@@ -11,7 +11,7 @@ order: 22
 
 [English](one-address.md)
 
-Nie musisz ręcznie zmieniać proxy. Wpisz raz w swoim programie adres, login i hasło. Każde nowe połączenie przejdzie przez kolejne działające proxy, a aplikacja pominie te, które nie działają.
+To rozwiązanie jest przeznaczone dla programu, który ma własne ustawienia proxy. W przeglądarce łatwiej [nacisnąć jeden przycisk](connect.pl.md). Proxy Workbench daje Ci jeden adres. Wpisz go raz: każde nowe połączenie przejdzie przez kolejne działające proxy, a te, które nie działają, zostaną pominięte.
 
 Najpierw [znajdź darmowe proxy](find-free-proxies.pl.md) albo [sprawdź własną listę](check-my-list.pl.md). Potrzebujesz co najmniej jednego działającego proxy.
 
@@ -22,8 +22,8 @@ Najpierw [znajdź darmowe proxy](find-free-proxies.pl.md) albo [sprawdź własn�
 1. Otwórz Proxy Workbench i wybierz po lewej **Brama**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). U góry zobaczysz **Włączona**, a pod spodem adres, zwykle `127.0.0.1:8899`.
 2. Widzisz **Wyłączona**? Włącz przełącznik obok.
 3. Naciśnij **Kopiuj** obok adresu.
-4. Otwórz ustawienia proxy swojego programu i wybierz typ **SOCKS5** lub **HTTP**.
-5. Wpisz adres `127.0.0.1` i port `8899` albo wartości pokazywane przez aplikację. Skopiuj też login i hasło z tej samej strony: bez nich adres nie zadziała. Program ma jedno pole na wszystko? Wklej do niego tekst skopiowany w kroku 3: login i hasło już w nim są.
+4. Otwórz ustawienia proxy swojego programu i wybierz typ **SOCKS5** lub **HTTP**. Zwykle oba działają.
+5. Program ma jedno pole na wszystko? Wklej do niego tekst skopiowany w kroku 3: login i hasło już w nim są. Ma kilka pól? Wpisz adres `127.0.0.1` i port `8899` albo wartości pokazywane przez aplikację, a potem skopiuj login i hasło z tej samej strony. Bez nich adres nie zadziała.
 6. W tym programie otwórz dowolną stronę pokazującą Twój adres IP. Powinien być inny niż Twój własny.
 
 ![Strona z adresem dla programów](../assets/screenshots/open/gateway.webp)
@@ -43,7 +43,7 @@ Nie zamykaj Proxy Workbench, gdy korzysta z niego Twój program. Możesz zamkną
 
 - **„Proxy w puli” pokazuje 0.** Tę informację znajdziesz w **Więcej ustawień**. W tej chwili nie działa żadne proxy. Wyszukaj je albo sprawdź ponownie.
 - **Nazwy po lewej stronie są inne.** Masz włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do widoku prostego opisanego na tej stronie.
-- **Program w ogóle nie może się połączyć.** Porównaj adres i port z tymi w aplikacji. Spróbuj drugiego typu: HTTP albo SOCKS5.
+- **Program w ogóle nie może się połączyć.** Porównaj adres, port, login i hasło z tymi w aplikacji i sprawdź, czy **Brama** jest włączona. Spróbuj drugiego typu, HTTP albo SOCKS5.
 - **Jedne strony się otwierają, a inne nie.** Proxy otwierające jedną stronę może być zablokowane na innej. Sprawdź proxy na potrzebnej Ci stronie.
 - **Twój program to skrypt.** Zobacz gotowe przykłady dla [kilku języków](../automation/clients-other-languages.md) (po angielsku) albo [podłącz go do API](api-mcp-n8n.pl.md).
 - **Chcesz wrócić do poprzednich ustawień.** Wyłącz proxy w ustawieniach swojego programu.

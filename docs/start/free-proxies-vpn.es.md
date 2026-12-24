@@ -34,7 +34,7 @@ El botón **Conectar** ya prueba proxies gratuitos si no encuentra una opción m
 
 ## Qué puede ver el dueño del proxy
 
-Estos proxies los usan desconocidos. Sus dueños pueden ver su dirección y qué sitios abre. No pueden leer lo que usted lee o escribe en un sitio con `https://`. Su proveedor de internet sigue viendo qué sitios abre.
+Personas desconocidas administran estos proxies. Sus dueños pueden ver su dirección y qué sitios abre. No pueden leer lo que usted lee o escribe en un sitio con `https://`. Su proveedor de internet sigue viendo qué sitios abre.
 
 **No lo use** para el banco, el correo, el trabajo ni nada que requiera una contraseña. Para eso, use [su propio proxy](own-proxy.es.md).
 

@@ -64,7 +64,7 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
         view = source_management.build_view(self.catalog, cli, {}, {'limit': 200})
         self.assertEqual(len(view['sources']), len(self.catalog['sources']))
         self.assertEqual(next(group['count'] for group in view['access_groups']
-                              if group['id'] == 'public_free'), 130)
+                              if group['id'] == 'public_free'), 129)
         all_set = next(item for item in view['sets'] if item['id'] == 'all-supported')
         self.assertEqual((all_set['members'], len(settings['source_selection']['selected_ids'])), (113, 113))
 

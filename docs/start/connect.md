@@ -18,19 +18,19 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 ## What to do
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Press **Connect**. The first time, the app asks about free servers: press **Got it, connect**, or **Only without other people’s servers** to go without them.
+2. Press **Connect**. The first time, the app asks about free servers. Strangers run them and see which sites you open: fine for sites and video, not for passwords and the bank. Press **Got it, connect**, or **Only without other people’s servers** to go without them.
 3. Wait, usually less than a minute.
 4. When you see **You are connected** or **On, without a server**, open the site that did not open before.
 5. Finished? Press **Disconnect**.
 
 ![The app is connected: the large round button, the country and the speed](../assets/screenshots/open/connected.webp)
 
-**One thing to know.** Free servers belong to strangers, and the owner can see which sites you open. Sites and video are fine, passwords and the bank are better without them. When the app uses a free proxy or a way without a server, your internet provider still sees which sites you open.
+**One thing to know.** When the app connects through a free proxy or in a way without a server, your internet provider still sees which sites you open.
 
 ## If it did not work
 
 - **“Not yet”.** The internet works, but this network has closed everything the app found. Press **Try again**.
-- **It did not help.** Leave the app open and connect to another Wi-Fi or to the hotspot of a phone. For half an hour the app then searches again by itself. Nothing happens? Press **Try again**.
+- **It did not help.** Leave the app open and connect to another Wi-Fi or to the hotspot of a phone. For an hour and a half the app notices a new network and searches again by itself. Nothing happens? Press **Try again**.
 - **“This network wants a sign-in or a payment first.”** Open any site in the browser and do that. The search goes on by itself.
 - **Nothing helps.** Try again later or in another network: free servers come and go. If you have bought a proxy, [connect through it](own-proxy.md).
 - **One site still does not open.** Press **All ways and settings**, then **Find out why a site does not open**, and [type its address](site-does-not-open.md).
@@ -50,7 +50,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 ## For experienced people
 
 - **Tor.** Press **All ways and settings**, then **For experienced people** and **Tor**. Press **Download Tor** if the app offers it, then **Turn on**, go back to the first page and press **Connect**. Tor is slow, and your provider may see that you use it, but not which sites you open.
-- **Cloudflare WARP.** Press **All ways and settings**, then **For experienced people** and **Cloudflare WARP**. Tick **I accept the Cloudflare terms** and press **Get a key**.
+- **Cloudflare WARP.** One more free way, through the company Cloudflare. Press **All ways and settings**, then **For experienced people** and **Cloudflare WARP**. Tick **I accept the Cloudflare terms** and press **Get a key**. Then press **Connect** again.
 - **More.** [Connect your own server](i-have-a-key.md) or [share your internet](help-relatives.md).
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

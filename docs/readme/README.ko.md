@@ -28,7 +28,7 @@ Windows, macOS, Linux와 Android를 지원해요. iPhone은 컴퓨터를 통해 
 
 <sub>Windows와 Mac에서 파일에 배포자 서명이 아직 없다는 경고가 표시될 수 있어요: [확인하고 여는 방법](#check-the-file).</sub>
 
-[브라우저에서 사용해 보기](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ko) · [안전한가요?](#know) · [모든 기능 보기](#everything) · [안내서](#guides)
+[브라우저에서 사용해 보기](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ko) · [안전한가요?](#know) · [모든 기능 보기](#everything) · [안내서](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 
@@ -91,11 +91,13 @@ Android 휴대전화에서는 <b>더보기 → 무료 프록시 → 프록시 �
 
 </details>
 
+[이용 약관](../terms.md)<sup>EN</sup>: 앱은 무료이며 보증 없이 있는 그대로 제공됩니다. 서버는 프로젝트가 아니라 저희가 모르는 사람들이 소유합니다.
+
 <details>
 <summary><b>직접 확인하는 방법</b></summary>
 
 - GitHub에서 이 코드로 파일을 만들고 기록에 서명해요: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS, Linux에서 자동 테스트를 18 000개 넘게 실행해요. [실행 결과 보기](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS, Linux에서 자동 테스트를 19 000개 넘게 실행해요. [실행 결과 보기](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - 보안 문제를 발견했나요? 공개 이슈에 올리지 말고 [비공개로 알려 주세요](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
 
 VPN을 작동시키는 오픈 소스 프로그램 [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo)가 포함돼 있어요. pip나 Docker로 설치하면 처음 연결할 때 다운로드해요. 용량은 약 20MB예요.
@@ -480,6 +482,8 @@ EN 표시가 있는 페이지는 영어로 되어 있어요.
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
 <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
+<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
+<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
 
 ## 개발자를 위한 정보
 

@@ -28,7 +28,7 @@ Windows, macOS, Linux və Android. iPhone kompüter vasitəsilə qoşulur. Hesab
 
 <sub>Windows və Mac faylın hələ naşir imzası olmadığını bildirən xəbərdarlıq göstərə bilər: [necə yoxlamaq və açmaq olar](#check-the-file).</sub>
 
-[Brauzerdə sınayın](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Təhlükəsizdirmi?](#know) · [Bütün imkanları](#everything) · [Təlimatlar](#guides)
+[Brauzerdə sınayın](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Təhlükəsizdirmi?](#know) · [Bütün imkanları](#everything) · [Təlimatlar](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 
@@ -91,11 +91,13 @@ Hesab yoxdur, istifadə statistikası və nasazlıq hesabatları toplanmır. [T�
 
 </details>
 
+[İstifadə şərtləri](../terms.md)<sup>EN</sup>: tətbiq pulsuzdur və heç bir zəmanət verilmədən olduğu kimi təqdim olunur. Serverlər layihəyə deyil, tanımadığımız insanlara məxsusdur.
+
 <details>
 <summary><b>Bizi necə yoxlamaq olar</b></summary>
 
 - GitHub faylları bu koddan yığır və bununla bağlı qeydi imzalayır: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS və Linux-da 18 000-dən çox avtomatik yoxlama aparılır. [İşə salınmalara baxın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS və Linux-da 19 000-dən çox avtomatik yoxlama aparılır. [İşə salınmalara baxın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Təhlükəsizlik problemi tapmısınız? Açıq müzakirədə yazmayın, bizə [məxfi şəkildə](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) bildirin.
 
 İçində VPN-i işlədən açıq mənbəli proqram [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) var. pip və ya Docker ilə quraşdıranda ilk bağlantı zamanı təxminən 20 MB ölçüsündə yüklənir.
@@ -480,6 +482,8 @@ Kömək edənlər:
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
 <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
+<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
+<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
 
 ## Tərtibatçılar üçün
 

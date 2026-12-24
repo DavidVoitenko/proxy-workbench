@@ -9,7 +9,7 @@
     <string name="risk_free_good">Sites and videos without signing in</string>
     <string name="risk_free_never">Passwords, your bank, work, documents, torrents</string>
     <string name="risk_proxy">Free proxy</string>
-    <string name="risk_proxy_sees">Its owner, a stranger, who also sees your address. Your provider too: the link to a proxy is usually not encrypted.</string>
+    <string name="risk_proxy_sees">Its owner, a stranger, who also sees your address. Your provider too: the connection to a proxy is usually not encrypted.</string>
     <string name="risk_proxy_good">Public pages, and seeing how a site looks from another country</string>
     <string name="risk_paid">Paid proxy or VPN</string>
     <string name="risk_paid_sees">The seller, who also sees your address and usually knows who paid. With a proxy without encryption, your provider too.</string>
@@ -54,5 +54,6 @@
     <string name="risk_rules_law">Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app.</string>
     <string name="risk_rules_fair">No attacks, no spam, no breaking in, no huge downloads through other people’s servers. Others use them too.</string>
     <string name="risk_rules_licence">The app is free and comes without a warranty, as its licence says. This page is not legal advice.</string>
+    <string name="risk_terms">Terms of use</string>
     <string name="risk_copied">Strangers run free proxies: do not enter passwords through them.</string>
 </resources>

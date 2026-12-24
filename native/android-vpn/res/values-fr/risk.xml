@@ -39,7 +39,7 @@
     <string name="risk_limits_vpn">Cacher à votre fournisseur d’accès que vous utilisez un VPN.</string>
     <string name="risk_limits_copied">Surveiller un proxy que vous avez copié dans une autre application. Ces vérifications n’y fonctionnent pas.</string>
     <string name="risk_after">Si vous avez déjà saisi quelque chose via le serveur d’un inconnu</string>
-    <string name="risk_after_1">Déconnectez-vous. Faites la suite avec votre connexion Internet habituelle. Si le site ne s’ouvre pas ainsi, utilisez votre propre serveur ou un VPN de confiance.</string>
+    <string name="risk_after_1">Déconnectez le VPN. Faites la suite avec votre connexion Internet habituelle. Si le site ne s’ouvre pas ainsi, utilisez votre propre serveur ou un VPN de confiance.</string>
     <string name="risk_after_2">Changez le mot de passe de ce site et de tous ceux où vous utilisez le même.</string>
     <string name="risk_after_3">Activez la connexion en deux étapes : un mot de passe et un code.</string>
     <string name="risk_after_4">Dans les paramètres du compte, déconnectez tous les autres appareils.</string>
@@ -49,6 +49,7 @@
     <string name="risk_rules_law">Les lois sur les VPN et les proxys varient selon les pays. Renseignez-vous sur celles de votre pays : vous êtes responsable de l’utilisation de l’application.</string>
     <string name="risk_rules_fair">Pas d’attaques, de spam, d’intrusions ni de téléchargements massifs via les serveurs d’autres personnes. D’autres les utilisent aussi.</string>
     <string name="risk_rules_licence">L’application est gratuite et fournie sans garantie, comme le précise sa licence. Cette page ne constitue pas un conseil juridique.</string>
+    <string name="risk_terms">Conditions d’utilisation</string>
     <string name="risk_copied">Les proxys gratuits sont gérés par des inconnus : n’y saisissez pas de mots de passe.</string>
     <string name="risk_who_note">Un serveur que quelqu’un partage avec tout le monde dans un chat ou un canal est lui aussi gratuit : il est géré par un inconnu.</string>
     <string name="risk_two">Deux serveurs</string>

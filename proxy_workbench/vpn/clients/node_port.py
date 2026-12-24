@@ -23,6 +23,7 @@ from types import SimpleNamespace
 import warnings
 
 from . import android_pool, nodes as vpn_nodes
+from proxy_workbench.base.held import patiently
 from proxy_workbench.base import local_files as corporate_bundle
 from ..devices import bundle as device_bundle
 from proxy_workbench.proxies.checks import engine as proxytool
@@ -159,7 +160,7 @@ def _policy(data, selected, target, address, publishers=(), *, parse_rules=None)
         # Match Denylist.from_file: read the actual contents at every
         # boundary. Neither size nor mtime can prove rules are unchanged.
         try:
-            rules = (Path(data) / 'denylist.txt').read_text(encoding='utf-8')
+            rules = patiently(lambda: (Path(data) / 'denylist.txt').read_text(encoding='utf-8'))
         except FileNotFoundError:
             rules = ''
         except (OSError, UnicodeError):

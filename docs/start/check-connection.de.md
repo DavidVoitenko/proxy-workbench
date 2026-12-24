@@ -36,7 +36,7 @@ Sie sind verbunden und möchten wissen, ob der Server gut ist? Ein Knopf beantwo
 - **Datenlecks.** Können Websites Ihre eigene Adresse am VPN vorbei sehen? Bei **Datenleck gefunden** verbinden Sie sich noch einmal. Bleibt es dabei? Nehmen Sie einen anderen Server.
 - **Nicht gefunden, unklar, nicht geprüft.** Das ist kein Fehler des Servers. Ein Dienst hat nicht geantwortet oder zwei Dienste sind sich uneinig. Versuchen Sie es später noch einmal.
 
-**Gut zu wissen.** Eine saubere Adresse macht einen Fremden nicht vertrauenswürdig: Geben Sie Passwörter ein und nutzen Sie Ihre Bank nicht über kostenlose Server. Die App fragt externe Dienste nach der Serveradresse. Welche das sind, steht auf der Seite [Datenschutz](../privacy.md).
+**Gut zu wissen.** Eine saubere Adresse macht einen Fremden nicht vertrauenswürdig: Geben Sie keine Passwörter ein und nutzen Sie Ihre Bank nicht über kostenlose Server. Die App fragt externe Dienste nach der Serveradresse. Welche das sind, steht auf der Seite [Datenschutz](../privacy.md).
 
 ## Wenn es nicht geklappt hat
 

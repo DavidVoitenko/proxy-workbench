@@ -17,7 +17,7 @@ A console or a TV cannot always install a VPN. A proxy is an address of your pho
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.md), [Nintendo Switch and Switch 2](nintendo-switch.md), a TV with a proxy setting | An address and port from an Android phone or computer | Yes (or a phone) |
 | [Android TV, Google TV, boxes, Fire TV](android-tv.md) | Our app right on the TV | No |
-| [Xbox (Series X|S, One)](xbox.md) | A Windows hotspot, an Ethernet cable from Windows, or a router | Yes, or a router |
+| [Xbox (Series X, Series S, One)](xbox.md) | A Windows hotspot, an Ethernet cable from Windows, or a router | Yes, or a router |
 | [Apple TV (tvOS)](android-tv.md#tvs-without-android-samsung-lg-and-others) | A router, AirPlay whole-screen mirroring, or an HDMI cable | Yes, or a router |
 | [TVs without Android (Samsung, LG)](android-tv.md#tvs-without-android-samsung-lg-and-others) | An HDMI cable, whole-screen mirroring, or a router (a proxy only on rare models) | Yes, or a router |
 | Everything at home | A router and your own server | No |
@@ -30,12 +30,12 @@ Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](ninte
 2. Press **All ways and settings → Connect a phone, a TV, a console or a router**, then **TV and console** and **Console, or a TV with a proxy setting**.
 3. Press **Show the address and the port**. The **Address** and **Port** appear on that page (usually port `8888`, `8080` or `3128`). On a public Wi-Fi without a password, the app asks first because strangers share that network.
 4. On the console or TV, open the network settings, choose your home network, turn on the proxy server and type this address and port. Leave the name and the password empty.
-5. Start the internet check on the console. The computer asks whether the device is yours: press **Yes, allow**.
+5. Start the internet check on the console. It may fail the first time. The computer asks whether the device is yours: press **Yes, allow**.
 6. Start the check on the console once more.
 
 The computer shows **It works through this computer.** next to the device. Up to 8 devices can use it at once, and access stays saved on the same home network after a restart. Use **Remove** beside a device or **Turn off for all** to stop. The devices reach only the internet, never the computer itself or the rest of your home network.
 
-The store, video and downloads then go through the computer (TCP only). Online play mostly uses UDP and goes past a proxy: for that you need a router. When the computer is off, turn the proxy off on the console too, or it has no internet.
+The store, video and downloads then go through the computer. Online play mostly goes past a proxy: for that you need a router. When the computer is off, turn the proxy off on the console too, or it has no internet.
 
 ## From an Android phone
 
@@ -52,7 +52,7 @@ With a proxy setting on a TV or console, the store, video and downloads go throu
 
 1. On the Android phone with a working VPN connection through a server, open **Share the VPN** and turn on sharing. The phone shows a QR code and the local address and port.
 2. On the other device, connect to the same Wi-Fi or the phone hotspot.
-3. Point the camera of the other device at the QR code. It opens a setup page served by the phone itself inside the local network. The page detects the device type and shows only the steps for it, with large copy buttons for the address and port.
+3. On a phone or a tablet, point the camera at the QR code. A page opens with the steps for this device and buttons that copy the address and the port. A computer, a TV or a console has no camera: type the address and the port from the screen of the phone.
    - **iPhone and iPad:** follow the steps for **Settings → Wi-Fi → i → Configure Proxy → Automatic** using the `/proxy.pac` address shown on the page, or set a manual proxy.
    - **Another Android phone:** download Workbench VPN directly from the first phone if needed, then tap **Connect through this phone** to add this phone as a server and connect. Calls and online games also work through the first phone when its current server carries UDP. Manual Wi-Fi proxy steps are also shown.
    - **Windows, macOS and Linux:** use the automatic setup script address (`/proxy.pac`) in system proxy settings, or set a manual proxy.

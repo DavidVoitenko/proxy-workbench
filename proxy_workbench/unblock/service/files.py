@@ -17,6 +17,7 @@ import threading
 import time
 import zipfile
 
+from proxy_workbench.base.held import BRIEF, patiently
 from ..nodes.model import UnblockError, unique
 from .jobs import Reported, action, blocking, code_of, job
 from .tools import Tool, agreed, local_path, stopper, through
@@ -512,7 +513,7 @@ class Uploads:
     def _drop(self):
         if self._path is not None:
             with suppress(OSError):
-                os.unlink(self._path)
+                patiently(lambda: os.unlink(self._path), BRIEF)
         self._id = self._path = None
 
 
@@ -700,7 +701,7 @@ def _fetched(pin, path):
     handle, temporary = tempfile.mkstemp(prefix='.core-', dir=path.parent)
     with os.fdopen(handle, 'wb') as stream:
         stream.write(raw)
-    os.replace(temporary, path)
+    patiently(lambda: os.replace(temporary, path))
     return path
 
 

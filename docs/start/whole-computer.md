@@ -19,7 +19,7 @@ At the start the VPN serves the browser and most programs. Some programs ignore 
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **Connect** and wait for **You are connected**.
-3. Press **All ways and settings** and turn on **Entire computer**. You see **On, without a server** and no such switch? The app has opened the sites without a server, so there is no VPN to extend. Press **Connect through a server**. Or choose **All ways and settings → Choose which sites go through the connection**, tick **Always hide my address**, press **Save** and connect again.
+3. Press **All ways and settings** and turn on **Entire computer**. You see **On, without a server** and no such switch? The app works without a server now. Press **Connect through a server**, then turn on **Entire computer**. To go through a server every time, choose **All ways and settings → Choose which sites go through the connection**, tick **Always hide my address**, press **Save** and connect again.
 4. The system asks for permission. Enter your password on a Mac or Linux, or press **Yes** on Windows. The window belongs to the system, and the app does not see the password.
 5. Wait for the words **All browsers and apps** under the switch.
 
@@ -41,7 +41,7 @@ Sites that open directly always see your own address.
 
 ## If the VPN breaks
 
-In the same place, tick **Stay offline if the connection drops** and press **Save**. Sites in the browser then wait until the VPN is back, and the app uses only ways through a server. Programs that ignore the VPN still go past it: for them turn on **Entire computer** as well. Quitting the app or pressing **Disconnect** ends this protection.
+So that sites do not see your real address when the VPN breaks off, open **All ways and settings → Choose which sites go through the connection**, tick **Stay offline if the connection drops** and press **Save**. Sites in the browser then wait until the VPN is back. Programs that ignore the VPN still go past it: for them turn on **Entire computer** as well. Quitting the app or pressing **Disconnect** ends this protection.
 
 ## If it did not work
 

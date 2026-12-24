@@ -11,7 +11,7 @@ order: 22
 
 [English](one-address.md)
 
-Proxy'leri elle değiştirmeniz gerekmez. Programınıza adresi, kullanıcı adını ve parolayı bir kez girin. Her yeni bağlantı çalışan sıradaki proxy üzerinden gider; uygulama çalışmayanları atlar.
+Bu, kendi proxy ayarları olan bir program içindir. Tarayıcınızdaki siteler için [tek düğmeye basmak](connect.tr.md) daha kolaydır. Proxy Workbench size tek bir adres verir. Adresi bir kez girin: her yeni bağlantı çalışan sıradaki proxy üzerinden gider; çalışmayanlar atlanır.
 
 Önce [ücretsiz proxy bulun](find-free-proxies.tr.md) veya [kendi listenizi kontrol edin](check-my-list.tr.md). Uygulamanın en az bir çalışan proxy'ye ihtiyacı var.
 
@@ -22,8 +22,8 @@ Proxy'leri elle değiştirmeniz gerekmez. Programınıza adresi, kullanıcı ad�
 1. Proxy Workbench'i açıp soldan **Geçit** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). En üstte **Açık** yazısını, hemen altında da genellikle `127.0.0.1:8899` olan adresi görürsünüz.
 2. **Kapalı** mı yazıyor? Yanındaki anahtarı açın.
 3. Adresin yanındaki **Kopyala** düğmesine basın.
-4. Programınızın proxy ayarlarını açıp tür olarak **SOCKS5** veya **HTTP** seçin.
-5. Adres olarak `127.0.0.1`, bağlantı noktası olarak `8899` yazın; uygulama başka değer gösteriyorsa onları kullanın. Kullanıcı adını ve parolayı da aynı sayfadan kopyalayın; bunlar olmadan adres çalışmaz. Programınızda her şey için tek alan mı var? 3. adımda kopyaladığınızı yapıştırın; kullanıcı adı ve parola da içindedir.
+4. Programınızın proxy ayarlarını açıp tür olarak **SOCKS5** veya **HTTP** seçin. Genellikle ikisi de çalışır.
+5. Programınızda her şey için tek alan mı var? 3. adımda kopyaladığınızı yapıştırın; kullanıcı adı ve parola zaten içindedir. Birden çok alan mı var? Adres olarak `127.0.0.1`, bağlantı noktası olarak `8899` yazın; uygulama başka değer gösteriyorsa onları kullanın ve kullanıcı adı ile parolayı aynı sayfadan kopyalayın. Bunlar olmadan adres çalışmaz.
 6. Programda IP adresinizi gösteren bir sayfa açın. Kendi adresiniz görünmemeli.
 
 ![Programlarınız için adresin bulunduğu sayfa](../assets/screenshots/open/gateway.webp)
@@ -42,7 +42,7 @@ Programınız çalışırken Proxy Workbench'i de açık tutun. Uygulama sayfas�
 ## İşe yaramadıysa
 
 - **“Proxy havuzunda” 0 gösteriyor.** Bu bilgiyi **Diğer ayarlar** altında görürsünüz. Şu anda çalışan proxy yok; yeniden arayın veya kontrol edin.
-- **Program hiç bağlanamıyor.** Adres ve bağlantı noktasını uygulamadakilerle karşılaştırın. HTTP ve SOCKS5 türlerinden diğerini deneyin.
+- **Program hiç bağlanamıyor.** Adres, bağlantı noktası, kullanıcı adı ve parolayı uygulamadakilerle karşılaştırın; **Geçit**'in açık olup olmadığına bakın. HTTP ve SOCKS5 türlerinden diğerini deneyin.
 - **Bazı siteler açılıyor, bazıları açılmıyor.** Bir siteyi açan proxy başka bir site tarafından engellenebilir. Proxy'leri ihtiyacınız olan siteye göre kontrol edin.
 - **Programınız bir betik.** [Birden çok dil için hazır örneklere](../automation/clients-other-languages.md) veya [API bağlantısına](api-mcp-n8n.tr.md) bakın.
 - **Önceki ayara dönmek istiyorsunuz.** Programınızın ayarlarından proxy'yi kapatın.

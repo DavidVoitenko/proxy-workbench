@@ -11,7 +11,7 @@ order: 3
 
 [English](phone-iphone.md)
 
-No tenemos una aplicación propia para iPhone. El ordenador lo prepara todo y el iPhone escanea un código. El ordenador y el teléfono deben estar conectados a la misma red Wi-Fi.
+Así se abren los sitios bloqueados en un iPhone. No tenemos una aplicación propia para iPhone: el ordenador lo prepara todo y el iPhone escanea un código. Ambos deben estar conectados a la misma red Wi-Fi.
 
 **Primero, en el ordenador:** abra Proxy Workbench, elija **Internet**, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router** y **iPhone**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -48,7 +48,7 @@ Los servidores son de desconocidos, que pueden ver qué sitios abre. No escriba 
 
 Funciona con Safari y la mayoría de las aplicaciones. Las llamadas, los juegos, el correo y algunos servicios de mensajería no pasan por el ordenador. Telegram tiene su propio botón en la misma página. Funciona hasta que desactive la conexión compartida en el ordenador, en un máximo de ocho dispositivos a la vez: pulse **Otro teléfono** para añadir el siguiente. Si el ordenador está apagado o lleva sin conexión aproximadamente un minuto y medio, el iPhone no se lo avisa: se conecta directamente a internet y los sitios ven su dirección real. Cuando vuelva la conexión, la misma dirección volverá a funcionar. Solo necesita un código nuevo y una dirección nueva si el router le ha dado otra dirección al ordenador.
 
-**Cuando termine,** elija **Desactivada** en el mismo sitio. Si el ordenador está apagado, los sitios tardarán mucho en abrirse o no se abrirán.
+**Cuando termine,** elija **Desactivada** en el mismo sitio. De lo contrario, cuando el ordenador esté apagado, los sitios tardarán mucho en abrirse, no se abrirán o se abrirán directamente y verán su dirección real.
 
 ## 3. Con mi propio proxy
 

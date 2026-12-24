@@ -28,7 +28,7 @@ Windows, macOS, Linux, dan Android. iPhone terhubung melalui komputer. Tanpa aku
 
 <sub>Windows dan Mac mungkin memberi peringatan tentang file ini karena belum memiliki tanda tangan penerbit: [cara memeriksa dan membukanya](#check-the-file).</sub>
 
-[Coba di browser](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=id) · [Apakah aman?](#know) · [Semua fiturnya](#everything) · [Panduan](#guides)
+[Coba di browser](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=id) · [Apakah aman?](#know) · [Semua fiturnya](#everything) · [Panduan](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 
@@ -91,11 +91,13 @@ Tanpa akun, statistik penggunaan, atau laporan kerusakan. [Kontak aplikasi dan d
 
 </details>
 
+[Ketentuan penggunaan](../terms.md)<sup>EN</sup>: aplikasi ini gratis dan disediakan apa adanya, tanpa jaminan. Server dimiliki oleh orang-orang yang tidak kami kenal, bukan oleh proyek ini.
+
 <details>
 <summary><b>Cara memeriksa kami</b></summary>
 
 - GitHub membuat file dari kode ini dan menandatangani catatannya: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Lebih dari 18 000 pengujian otomatis dijalankan di Windows, macOS, dan Linux. [Lihat prosesnya](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Lebih dari 19 000 pengujian otomatis dijalankan di Windows, macOS, dan Linux. [Lihat prosesnya](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Menemukan masalah keamanan? Beri tahu kami [secara pribadi](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), bukan lewat laporan publik.
 
 Di dalamnya sudah ada [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), program sumber terbuka yang menjalankan VPN. Jika dipasang dengan pip atau Docker, program ini akan diunduh saat koneksi pertama, ukurannya sekitar 20 MB.
@@ -480,6 +482,8 @@ Mereka telah membantu:
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
 <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
+<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
+<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
 
 ## Untuk pengembang
 

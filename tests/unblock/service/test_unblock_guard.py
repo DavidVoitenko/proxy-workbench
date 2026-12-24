@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 from pathlib import Path
+import re
 import shutil
 import socket
 import socketserver
@@ -63,6 +64,13 @@ class GateTests(unittest.IsolatedAsyncioTestCase):
         page = (await self.send('old.test', 8080, BROWSER.replace(b'ru-RU,ru', b'de'))).decode()
         self.assertIn('Page stopped', page)
         self.assertEqual((list(self.gate.pages), self.gate.total, self.gate.kinds['page'][0]), (['old.test'], 2, 2))
+
+    def test_the_page_names_the_place_and_the_button_that_are_on_the_screen(self):
+        for language in ('ru', 'en'):
+            words = (Path(__file__).parents[3] / f'frontend/app/{language}.mjs').read_text(encoding='utf-8')
+            for key in ('shield.title', 'guard.open'):
+                name = re.search(rf"'workspace\.unblock\.{re.escape(key)}': \"([^\"]+)\"", words)[1]
+                self.assertRegex(plain_gate._TEXTS[language][3], f'[«“]{re.escape(name)}[»”]')
 
     async def test_a_strange_address_cannot_write_into_the_page(self):
         found = await self.send('old.test', 80, BROWSER.replace(b'/a?b=1', b'/"><script>alert(1)</script>'))

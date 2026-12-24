@@ -23,7 +23,7 @@ Manche Websites öffnen sich nur für Besucher aus bestimmten Ländern. Wählen 
 4. Klicken Sie auf das Land. Die App prüft dort Server. Das dauert bis zu einer Minute. Ihre aktuelle Verbindung bleibt bis dahin bestehen.
 5. Wenn **Sie sind verbunden** angezeigt wird, öffnen Sie die Website.
 
-Der Pfeil neben einem Land öffnet dessen Seite. Dort sehen Sie bis zu 50 gefundene Server, jeweils mit Geschwindigkeit und Zeitpunkt der letzten Prüfung. Tippen Sie auf einen Server, um zu ihm zu wechseln, auf den Stern, damit er zuerst ausprobiert wird, oder auf den durchgestrichenen Kreis, damit er nie wieder verwendet wird. **Weitere Server suchen** unterbricht Ihre Verbindung nicht.
+Der Pfeil neben einem Land öffnet dessen Seite. Dort sehen Sie bis zu 50 gefundene Server, jeweils mit Geschwindigkeit und Zeitpunkt der letzten Prüfung. Klicken Sie auf einen Server, um zu ihm zu wechseln, auf den Stern, damit er zuerst ausprobiert wird, oder auf den durchgestrichenen Kreis, damit er nie wieder verwendet wird. **Weitere Server suchen** unterbricht Ihre Verbindung nicht.
 
 <img src="../assets/screenshots/open/countries.webp" alt="Die Länderliste mit der Geschwindigkeit der einzelnen Länder" width="440">
 
@@ -38,11 +38,11 @@ Der Pfeil neben einem Land öffnet dessen Seite. Dort sehen Sie bis zu 50 gefund
 
 **Alle Server eines Landes.** Tippen Sie auf das Land, mit dem Sie verbunden sind. Dort sehen Sie bis zu 20 gefundene Server, jeweils mit Geschwindigkeit und Zeitpunkt der letzten Prüfung. Tippen Sie auf einen Server, um zu ihm zu wechseln. Über die drei Punkte daneben sehen Sie, welche Seiten über ihn geöffnet werden, können ihn mit einem Stern markieren oder ausschalten. Gibt es zu wenige Server? Tippen Sie auf **Hier weitere Server suchen**. Ihre Verbindung bleibt bestehen.
 
-**Warum weitere Länder hinzukommen.** Einige Server sind schon in der App. Die großen Listen werden nach der ersten Verbindung heruntergeladen. Deshalb wächst die Liste in den ersten Minuten. Am Ende der Seite finden Sie **So funktioniert es**.
+**Warum weitere Länder hinzukommen.** Einige Server sind schon in der App. Die großen Listen werden nach der ersten Verbindung heruntergeladen. Deshalb wächst die Liste in den ersten Minuten. Mehr dazu erfahren Sie in der App unten unter **Länder** bei **So funktioniert es**.
 
 ## Was die Liste zeigt
 
-- **In den Listen.** So viele Server geben an, in diesem Land zu stehen. Ob und wie viele davon funktionieren, ist noch unbekannt.
+- **In den Listen.** So viele Server geben an, in diesem Land zu stehen. Wie viele davon funktionieren, ist noch unbekannt.
 - **Funktionierend.** So viele Server haben auf Ihrem Computer oder Handy bereits Websites geöffnet.
 - **Balken.** Je mehr Balken, desto schneller antwortet das Land. Ein Server dort hat bereits funktioniert. Die App hat festgestellt, dass er wirklich in diesem Land steht.
 - **Wir suchen dort einen Server.** Die Listen von heute nennen keinen Server in diesem Land. Klicken Sie am Computer darauf und die App sucht noch einmal. Auf dem Handy werden solche Länder nicht angezeigt.
@@ -50,7 +50,7 @@ Der Pfeil neben einem Land öffnet dessen Seite. Dort sehen Sie bis zu 50 gefund
 
 Möchten Sie ein bestimmtes Land nie nutzen, zum Beispiel Ihr eigenes? Klicken Sie am Computer am Ende der Liste auf **Nicht verbinden über…** und markieren Sie das Land.
 
-Zurück geht es mit **Das schnellste**, auf einem Android-Handy mit **Schnellster Server**.
+Damit die App das Land wieder selbst auswählt, wählen Sie **Das schnellste**, auf einem Android-Handy **Schnellster Server**.
 
 **Gut zu wissen.** Diese Server werden von Fremden betrieben. Sie sehen, welche Websites Sie öffnen. Geben Sie dort keine Passwörter ein und nutzen Sie nicht Ihre Bank.
 

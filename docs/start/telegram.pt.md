@@ -39,7 +39,7 @@ No iPhone, escolha uma destas [três maneiras](phone-iphone.pt.md).
 
 ## Quando não precisar mais
 
-No Telegram, abra **Definições → Avançado → Tipo de conexão** e escolha **Desativar proxy**. Se excluir o Proxy Workbench sem fazer isso, o Telegram continuará tentando se conectar pelo proxy.
+No Telegram, abra **Configurações → Avançado → Tipo de conexão** e escolha **Desativar proxy**. Se excluir o Proxy Workbench sem fazer isso, o Telegram continuará tentando se conectar pelo proxy.
 
 ## Se não funcionou
 

@@ -297,7 +297,7 @@ class ReadmeBuild(unittest.TestCase):
 
     def test_nothing_is_promised_that_nobody_can_keep(self):
         for code, pattern in (('en', r'100 ?%|every site opens|guarantee|anonymous|госуслуг'),
-                              ('ru', r'100 ?%|любые сайты|гарант|анонимн(?!ость)|госуслуг|рубл')):
+                              ('ru', r'100 ?%|любые сайты|(?<!без )гарант|анонимн(?!ость)|госуслуг|рубл')):
             for key, text in TEXTS[code].items():
                 self.assertNotRegex(text.lower(), pattern, key)
 

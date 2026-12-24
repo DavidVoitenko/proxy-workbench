@@ -30,7 +30,7 @@ Windows، macOS، Linux اور Android۔ iPhone کمپیوٹر کے ذریعے �
 
 <sub>Windows اور Mac فائل کے بارے میں خبردار کر سکتے ہیں، کیونکہ اس پر ابھی ناشر کے دستخط نہیں ہیں: [جانچنے اور کھولنے کا طریقہ](#check-the-file)۔</sub>
 
-[براؤزر میں آزمائیں](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [کیا یہ محفوظ ہے؟](#know) · [یہ کیا کیا کر سکتی ہے](#everything) · [رہنما](#guides)
+[براؤزر میں آزمائیں](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [کیا یہ محفوظ ہے؟](#know) · [یہ کیا کیا کر سکتی ہے](#everything) · [رہنما](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 
@@ -93,11 +93,13 @@ Android فون پر: <b>مزید → مفت پراکسی → پراکسی تلا
 
 </details>
 
+[استعمال کی شرائط](../terms.md)<sup>EN</sup>: ایپ مفت ہے اور بغیر کسی ضمانت کے جیسی ہے ویسی ہی فراہم کی جاتی ہے۔ سرور ایسے لوگوں کے ہیں جنہیں ہم نہیں جانتے، اس منصوبے کے نہیں۔
+
 <details>
 <summary><b>ہماری جانچ کیسے کریں</b></summary>
 
 - GitHub اس کوڈ سے فائلیں بناتا ہے اور اس کا ریکارڈ دستخط کرتا ہے: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`۔
-- Windows، macOS اور Linux پر 18 000 سے زیادہ خودکار جانچیں چلتی ہیں۔ [جانچ کے نتائج دیکھیں](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows، macOS اور Linux پر 19 000 سے زیادہ خودکار جانچیں چلتی ہیں۔ [جانچ کے نتائج دیکھیں](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - سیکیورٹی کا مسئلہ ملا؟ عوامی ایشو میں لکھنے کے بجائے ہمیں [نجی طور پر](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) بتائیں۔
 
 اس میں [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) شامل ہے، VPN چلانے والا اوپن سورس پروگرام۔ pip یا Docker سے انسٹال کرنے پر یہ پہلے کنکشن کے وقت ڈاؤن لوڈ ہوگا، تقریباً 20 MB۔
@@ -494,6 +496,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
 <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
+<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
+<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
 
 ## ڈویلپرز کے لیے
 

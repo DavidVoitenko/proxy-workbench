@@ -38,19 +38,19 @@ Strzałka obok kraju otwiera jego stronę. Zobaczysz tam do 50 znalezionych serw
 
 **Wszystkie serwery z kraju.** Naciśnij kraj, z którym jesteś połączony, aby zobaczyć do 20 znalezionych serwerów, ich szybkość i czas ostatniego sprawdzenia. Naciśnij serwer, aby się z nim połączyć. Trzy kropki obok pokazują, jakie strony otwierają się przez ten serwer, pozwalają oznaczyć go gwiazdką lub wyłączyć. Za mało serwerów? Naciśnij **Znajdź tu więcej serwerów**. Połączenie pozostanie aktywne.
 
-**Dlaczego przybywa krajów.** Część serwerów jest już w aplikacji, a duże listy są pobierane po pierwszym połączeniu. Dlatego w pierwszych minutach lista rośnie. Na dole strony znajdziesz **Jak to działa**.
+**Dlaczego przybywa krajów.** Część serwerów jest już w aplikacji, a duże listy są pobierane po pierwszym połączeniu. Dlatego w pierwszych minutach lista rośnie. Więcej informacji znajdziesz w aplikacji, na dole sekcji **Kraje**, pod nagłówkiem **Jak to działa**.
 
 ## Co pokazuje lista
 
-- **Na listach.** Tyle serwerów podaje, że znajduje się w tym kraju. Nie wiadomo jeszcze, ile z nich działa.
-- **Działające.** Tyle serwerów otworzyło już strony na Twoim komputerze lub telefonie.
+- **Na listach.** Ile serwerów podaje, że znajduje się w tym kraju. Nie wiadomo jeszcze, ile z nich działa.
+- **Działające.** Ile serwerów otworzyło już strony na Twoim komputerze lub telefonie.
 - **Paski.** Im więcej pasków, tym szybciej odpowiadają serwery z tego kraju. Serwer już działał, a aplikacja sprawdziła, że naprawdę znajduje się w tym kraju.
 - **Poszukamy tam serwera.** Dzisiejsze listy nie wymieniają żadnego serwera w tym kraju. Naciśnij ten kraj na komputerze, a aplikacja poszuka jeszcze raz. Telefon nie pokazuje takich krajów.
 - **Gwiazdka.** Telefon lub komputer najpierw próbuje połączyć się z oznaczonym serwerem. To Ty go wybierasz.
 
 Nie chcesz nigdy łączyć się przez konkretny kraj, na przykład swój? Na komputerze naciśnij na końcu listy **Nie łącz przez…** i zaznacz go.
 
-Aby wrócić do poprzedniego ustawienia, wybierz **Najszybszy**, a na telefonie z Androidem **Najszybszy**.
+Aby aplikacja znów wybrała kraj, wybierz **Najszybszy**, a na telefonie z Androidem **Najszybszy**.
 
 **Warto wiedzieć.** Serwerami zarządzają nieznajomi i widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani danych bankowych.
 

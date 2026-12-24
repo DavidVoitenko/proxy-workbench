@@ -37,6 +37,7 @@ Native clients, optional dependencies and system services have separate installa
 | Другой компьютер, удаление · Another computer, removal | [Перенести или удалить](program/uninstall.ru.md) · [Move or remove](program/uninstall.md) |
 | Насколько это безопасно? · How safe is it? | [Кто что видит и чего не делать](start/is-it-safe.ru.md) · [Who sees what and what to avoid](start/is-it-safe.md) |
 | Лицензии · Licenses | [Что можно делать с программой и её кодом](program/licences.ru.md) · [What you may do with the program and its code](program/licences.md) |
+| Условия использования · Terms of use | [Кто за что отвечает, если ваш сервер в списке](terms.ru.md) · [Who answers for what, your server in our list](terms.md) |
 | Интернет на компьютере · Internet on a computer | [Настройки подключения](vpn/internet-connection.ru.md) · [Connection settings](vpn/internet-connection.md) |
 | Первый запуск · First check | [Русский](program/manual.ru.md#check) · [English](program/manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](proxies/personal.ru.md) · [My proxies](proxies/personal.md) · [Много своих прокси](proxies/own-proxies.ru.md) · [Many own proxies](proxies/own-proxies.md) |

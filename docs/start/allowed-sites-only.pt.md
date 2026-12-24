@@ -15,6 +15,8 @@ Em algumas redes, só abrem os sites de uma lista aprovada, como bancos, sites d
 
 **Ninguém pode prometer uma saída desse tipo de rede, nem este aplicativo.** Tudo depende da operadora e da região e pode mudar em um dia.
 
+Quando quase tudo está bloqueado e só alguns sites abrem, ninguém consegue sair dessa rede.
+
 **O botão de que você precisa: Verificar se aqui só abrem sites permitidos**
 
 ## Em um celular Android
@@ -27,7 +29,7 @@ Nosso aplicativo [Workbench VPN](phone-android.pt.md) verifica a rede do própri
 4. Leia a resposta. Ela também fica na página principal.
    - **“Rede comum.”** Toque em **Início** e **Conectar**: só isso basta.
    - **“Aqui, só sites autorizados abrem.”** Continue no passo 5.
-   - **Sem uma resposta clara.** Por enquanto, o aplicativo conhece os sites aprovados de três países. Em outros lugares, faça um teste: se o banco abrir, mas `wikipedia.org` e `github.com` não, continue no passo 5.
+   - **Sem uma resposta clara.** Faça um teste manual: se o banco abrir, mas `wikipedia.org` e `github.com` não, continue no passo 5.
 5. Conecte-se a outra rede, por exemplo, ao Wi-Fi de casa, e toque em **Conectar**.
 6. Não tem outra rede? Toque em **Conectar** aqui mesmo. O aplicativo tenta os servidores que guardou antes.
 

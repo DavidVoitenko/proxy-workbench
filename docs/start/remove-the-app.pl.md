@@ -21,7 +21,7 @@ Nie potrzebujesz już Proxy Workbench? Najpierw przywróć komputerowi jego usta
 2. Naciśnij **Przywróć wszystko**. Aplikacja się rozłączy, przywróci ustawienia internetu, zamknie dostęp dla innych i przestanie uruchamiać się razem z komputerem. Sprawdzi każdą z tych rzeczy.
 3. Poczekaj na komunikat **Przywrócono poprzednie ustawienia komputera**. Linia bez zaznaczenia wskaże, co jeszcze trzeba zrobić.
 4. Nie potrzebujesz już serwerów, haseł ani wyników? Zaznacz **Rozumiem, że niczego nie da się odzyskać** i naciśnij **Usuń wszystko i zamknij aplikację**. Tych danych nie da się odzyskać.
-5. Włączono tu Telegrama? W Telegramie wybierz **Ustawienia → Zaawansowany → Typ połączenia** i **Wyłącz proxy**.
+5. Włączono tu Telegrama? W Telegramie wybierz **Ustawienia → Zaawansowane → Typ połączenia** i **Wyłącz proxy**.
 6. Zamknij aplikację i usuń program.
    - **Windows:** otwórz **Ustawienia → Aplikacje → Zainstalowane aplikacje**, znajdź **Proxy Workbench** i naciśnij **Odinstaluj**. Korzystasz z wersji przenośnej? Usuń jej folder.
    - **Mac:** w folderze **Programy** przeciągnij **Proxy Workbench** do Kosza.

@@ -433,9 +433,10 @@ func masked(request *http.Request, front string, dial dialing) (*http.Response, 
 }
 
 // again repeats a step that has failed only because of the dice. The library invents a new greeting for every connection,
-// and now and then it offers a key that it cannot make when the server asks for it.
+// and about one in seven offers a key that it cannot make when the server asks for it. Four tries in a row failed once
+// in some 2500 requests, eight fail once in six million.
 func again(step func() error) (err error) {
-	for range 4 {
+	for range 8 {
 		if err = step(); err == nil || !strings.Contains(err.Error(), "unsupported curve") {
 			return
 		}

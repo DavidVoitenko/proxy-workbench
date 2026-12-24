@@ -9,6 +9,7 @@ import stat
 import sys
 
 from . import project_sign
+from .held import patiently
 
 
 _VARIABLES = ('SSL_CERT_FILE', 'REQUESTS_CA_BUNDLE', 'PIP_CERT', 'NODE_EXTRA_CA_CERTS', 'GIT_SSL_CAINFO')
@@ -125,7 +126,7 @@ def _directory(path, parent_fd=None):
 def _publish(parent_fd, source, target):
     """A normal POSIX rename can overwrite an empty directory created by a racer."""
     if os.name == 'nt':
-        os.rename(source, target)  # Windows refuses existing targets.
+        patiently(lambda: os.rename(source, target))  # Windows refuses existing targets.
         return
     if sys.platform == 'darwin':
         operation, exclusive = 'renameatx_np', 4  # RENAME_EXCL
@@ -175,8 +176,10 @@ def publish_private_file(target, content, *, expected_parent=None):
         except BaseException:
             if stage in created:
                 with suppress(OSError):
-                    if os.path.samestat(created[stage], os.stat(stage, dir_fd=fd, follow_symlinks=False)):
-                        os.unlink(stage, dir_fd=fd)
+                    def _clean():
+                        if os.path.samestat(created[stage], os.stat(stage, dir_fd=fd, follow_symlinks=False)):
+                            os.unlink(stage, dir_fd=fd)
+                    patiently(_clean)
             raise
 
 
@@ -227,9 +230,10 @@ def publish(target, pem):
                     with _directory(stage, parent_fd) as fd:
                         for path, info in created.items():
                             with suppress(OSError):
-                                current = os.stat(path, dir_fd=fd, follow_symlinks=False)
-                                if os.path.samestat(info, current):
-                                    os.unlink(path, dir_fd=fd)
-                    os.rmdir(stage, dir_fd=parent_fd)
+                                def _clean(p=path, expected=info):
+                                    if os.path.samestat(expected, os.stat(p, dir_fd=fd, follow_symlinks=False)):
+                                        os.unlink(p, dir_fd=fd)
+                                patiently(_clean)
+                    patiently(lambda: os.rmdir(stage, dir_fd=parent_fd))
             raise
     return sorted(files)

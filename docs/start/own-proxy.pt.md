@@ -11,7 +11,7 @@ order: 4
 
 [English](own-proxy.md)
 
-Você comprou um proxy: o vendedor enviou um endereço, uma porta, um login e uma senha. Não precisa transformar a mensagem do vendedor em outro formato. O aplicativo entende uma linha, uma tabela, um e-mail com “Login: … Senha: …” e um link do Telegram.
+Você comprou um proxy e quer que o computador ou o celular acesse a internet por ele, como em uma VPN. Não precisa reescrever nada: o aplicativo entende uma linha, uma tabela, um e-mail com “Login: … Senha: …” e um link do Telegram.
 
 **O botão que você precisa: Verificar e conectar**
 
@@ -19,9 +19,9 @@ Você comprou um proxy: o vendedor enviou um endereço, uma porta, um login e um
 
 1. Copie tudo o que o vendedor enviou.
 2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Toque em **Tenho meu próprio proxy** e cole o conteúdo.
+3. Toque em **Tenho meu próprio proxy** e cole na caixa o que você copiou.
 4. Toque em **Verificar e conectar**. O aplicativo identifica o tipo de proxy, verifica se os sites abrem por ele e se conecta.
-5. Quando aparecer **Você está conectado**, confira o país. O aplicativo avisa se não for o país prometido pelo vendedor.
+5. Quando aparecer **Você está conectado**, confira o país. Se o vendedor mencionou um país e os sites mostrarem outro, o aplicativo avisa.
 
 <img src="../assets/screenshots/open/own-proxy-checked.webp" alt="A mensagem do vendedor no campo e, abaixo, o botão Verificar e conectar" width="440">
 
@@ -37,11 +37,11 @@ Você comprou um proxy: o vendedor enviou um endereço, uma porta, um login e um
 - **Um endereço novo a cada conexão.** Isso serve para programas, não para um navegador: [um endereço para meu programa](one-address.pt.md).
 - **Testar uma lista longa nos seus sites.** Veja [verificar minha lista](check-my-list.pt.md).
 
-**É bom saber.** O vendedor vê quais sites você acessa. Um proxy comum também não esconde essa informação da sua rede.
+**É bom saber.** O vendedor vê quais sites você acessa. Um proxy comum não criptografa a conexão, então seu provedor de internet e quem controla o Wi-Fi também veem esses sites.
 
 ## Se não funcionar
 
-- **“Usuário ou senha incorretos”.** Copie os dados de novo. Alguns vendedores só permitem acesso a partir de um endereço que você indica na sua conta.
+- **“Usuário ou senha incorretos”.** Copie os dados de novo. Alguns vendedores só permitem acesso de um endereço de internet que você cadastrou na sua conta no site deles.
 - **O proxy não responde.** Confira na sua conta se ele está pago e ativado.
 - **O aplicativo pergunta o tipo de proxy.** Procure HTTP, HTTPS ou SOCKS5 na mensagem do vendedor e escolha essa opção.
 - **SOCKS4.** A VPN não aceita esse tipo antigo. Peça SOCKS5 ao vendedor.

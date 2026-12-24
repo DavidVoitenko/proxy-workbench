@@ -19,6 +19,8 @@ import tempfile
 import threading
 import time
 
+from proxy_workbench.base.held import patiently
+
 INSTANCE_LOCK_NAME = 'desktop-instance.lock'
 CONTROL_SOCKET_NAME = 'desktop-control.sock'
 CONTROL_MAX_LINE = 64 * 1024
@@ -31,7 +33,7 @@ QUIT_WAIT_S = 60.0
 def _load_json(path, fallback):
     """Read JSON that a previous build wrote, tolerating damage."""
     try:
-        return json.loads(Path(path).read_text(encoding='utf-8'))
+        return json.loads(patiently(lambda: Path(path).read_text(encoding='utf-8')))
     except (OSError, ValueError, UnicodeError):
         return fallback
 

@@ -61,7 +61,7 @@ Se o endereço do site estava correto e o navegador não marcou a página como �
 
 - **A lei.** As leis sobre VPNs e proxies variam de um país para outro. Informe-se sobre as leis locais: você é responsável pelo uso do aplicativo.
 - **Servidores de outras pessoas.** Não faça ataques, não envie spam, não tente invadir sistemas nem faça downloads enormes por eles. Outras pessoas também os usam.
-- **Sem garantia.** O aplicativo é gratuito e não tem garantia, conforme suas licenças: [para computador](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) e [para Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Esta página não é uma orientação jurídica.
+- **Sem garantia.** O aplicativo é gratuito e não tem garantia, conforme suas licenças: [para computador](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) e [para Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Esta página não é uma orientação jurídica. [Termos de uso](../terms.md)
 
 ## Onde encontrar isso no aplicativo
 

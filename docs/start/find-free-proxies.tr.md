@@ -13,7 +13,7 @@ order: 20
 
 Proxy, isteklerinizi ileten başka birinin bilgisayarıdır. Site sizin adresiniz yerine o bilgisayarın adresini görür. Açık listelerde binlerce ücretsiz proxy bulunur ama çoğu çalışmaz. Uygulama yeterli sayıda çalışan proxy bulana kadar dener.
 
-Önce uygulama, GitHub'da üç saatte bir denetlenen HTTP ve SOCKS5 proxy'lerinin listesini okur. Liste yoksa diğer açık listelere geçer. Her proxy yine aynı izin ve uyarılarla kendi cihazınızda denetlenir.
+Uygulama birkaç saat önce denetlenmiş bir listeyle başlar; bu liste yoksa diğer açık listelere geçer. Her durumda her proxy'yi kendi cihazınızda bir kez daha denetler.
 
 > **Engelli siteler açılsın mı istiyorsunuz?** Bunun yerine [tek düğmeye basın](connect.tr.md); daha kolay ve hızlıdır.
 
@@ -27,7 +27,7 @@ Bu işlem bilgisayarda ve [Android telefonda](#android-telefonda) yapılabilir.
 2. Proxy'lerin açması gereken sitenin adresini yazın veya alanı boş bırakın. Yalnızca kontrol etme izniniz olan siteleri kontrol edin.
 3. **Bulun** düğmesine basın. Alttaki satır sayar: **Bulundu 7 / 20**. Arama üç dakikaya kadar sürer.
 4. **Kopyala** düğmesine basın. Çalışan adresler artık panonuzdadır; her satırda bir adres bulunur.
-5. Bir adresi programınızın proxy ayarlarına yapıştırın. Ya da uygulamanın adresler arasında geçiş yapmasını sağlayın: [Programım için tek adres](one-address.tr.md).
+5. Adreslerden birini veya programınız listeleri kabul ediyorsa listenin tamamını programınızın proxy ayarlarına yapıştırın. Ya da uygulamanın adresler arasında geçiş yapmasını sağlayın: [Programım için tek adres](one-address.tr.md).
 
 ![Uygulama çalışan proxy'ler buldu](../assets/screenshots/open/quick-start-found.webp)
 

@@ -28,7 +28,7 @@ Windows, macOS, Linux i Android. iPhone łączy się przez komputer. Bez konta, 
 
 <sub>Windows i Mac mogą ostrzec przed plikiem, bo nie ma jeszcze podpisu wydawcy: [jak go sprawdzić i otworzyć](#check-the-file).</sub>
 
-[Wypróbuj w przeglądarce](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=pl) · [Czy to bezpieczne?](#know) · [Wszystkie funkcje](#everything) · [Instrukcje](#guides)
+[Wypróbuj w przeglądarce](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=pl) · [Czy to bezpieczne?](#know) · [Wszystkie funkcje](#everything) · [Instrukcje](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 
@@ -91,11 +91,13 @@ Bez konta, statystyk użycia ani raportów o awariach. [Z czym łączy się apli
 
 </details>
 
+[Warunki korzystania](../terms.md)<sup>EN</sup>: aplikacja jest bezpłatna i udostępniana w stanie takim, w jakim jest, bez gwarancji. Serwery należą do osób, których nie znamy, a nie do projektu.
+
 <details>
 <summary><b>Jak nas sprawdzić</b></summary>
 
 - GitHub buduje pliki z tego kodu i podpisuje potwierdzenie: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Ponad 18 000 automatycznych testów działa w Windowsie, macOS i Linuksie. [Zobacz przebiegi](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Ponad 19 000 automatycznych testów działa w Windowsie, macOS i Linuksie. [Zobacz przebiegi](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Znalazłeś problem z bezpieczeństwem? Zgłoś go [prywatnie](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), nie w publicznym zgłoszeniu.
 
 W środku znajduje się [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), program open source obsługujący VPN. Instalacja przez pip lub Docker pobiera go przy pierwszym połączeniu, około 20 MB.
@@ -480,6 +482,8 @@ Pomogli nam:
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
 <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
+<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
+<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
 
 ## Dla programistów
 

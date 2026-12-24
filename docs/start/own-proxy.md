@@ -11,7 +11,7 @@ order: 4
 
 [Русский](own-proxy.ru.md)
 
-You bought a proxy: the seller sent an address, a port, a login and a password. You do not have to turn the seller’s message into anything: the app reads a line, a table, a letter with “Login: … Password: …” and a Telegram link.
+You bought a proxy and want the computer or the phone to go online through it, as through a VPN. Nothing has to be rewritten: the app reads a line, a table, a letter with “Login: … Password: …” and a Telegram link.
 
 **The button you need: Check and connect**
 
@@ -19,9 +19,9 @@ You bought a proxy: the seller sent an address, a port, a login and a password. 
 
 1. Copy everything the seller sent.
 2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Press **I have my own proxy** and paste.
+3. Press **I have my own proxy** and paste what you copied into the box.
 4. Press **Check and connect**. The app finds out the kind of the proxy, checks that sites open through it and connects.
-5. When you see **You are connected**, look at the country. The app tells you when it is not the one the seller promised.
+5. When you see **You are connected**, look at the country. If the message of the seller named one and sites see another, the app says so.
 
 <img src="../assets/screenshots/open/own-proxy-checked.webp" alt="The message of the seller in the field, under it the button Check and connect" width="440">
 
@@ -37,11 +37,11 @@ You bought a proxy: the seller sent an address, a port, a login and a password. 
 - **A new address for every connection.** That is for programs, not for a browser: [One address for my program](one-address.md).
 - **Check a long list on your site.** See [Check my own list](check-my-list.md).
 
-**One thing to know.** The seller sees which sites you open. A plain proxy does not hide that from your network either.
+**One thing to know.** The seller sees which sites you open. An ordinary proxy does not encrypt, so your internet provider and the owner of the Wi-Fi see them too.
 
 ## If it did not work
 
-- **“Wrong login or password”.** Copy them again. Some sellers let you in only from an address you name in your account.
+- **“Wrong login or password”.** Copy them again. Some sellers let you in only from an internet address that you have entered in your account on their site.
 - **The proxy does not answer.** Check in your account that it is paid and switched on.
 - **The app asks for the kind of the proxy.** Look in the seller’s message for HTTP, HTTPS or SOCKS5 and choose it.
 - **SOCKS4.** The VPN cannot use this old kind. Ask the seller for SOCKS5.

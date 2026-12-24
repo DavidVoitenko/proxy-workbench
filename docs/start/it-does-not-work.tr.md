@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Soldan **İnternet** bölümünü seçip büyük yazıya bakın. Ne olduğunu söyler. Solda **İnternet** yok mu? [İndirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) 4.0.0 veya daha yeni bir sürüm indirin.
+Bilgisayarda soldan **İnternet** bölümünü seçip büyük yazıya bakın: ne olduğunu söyler. Android telefonda [Her şey yolunda mı](#her-şey-yolunda-mı) ile başlayın. Solda **İnternet** yok mu? [İndirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) 4.0.0 veya daha yeni bir sürüm indirin.
 
 **Size gereken düğme: Yeniden deneyin**
 
@@ -30,7 +30,7 @@ Soldan **İnternet** bölümünü seçip büyük yazıya bakın. Ne olduğunu s�
 
 1. **Tüm yöntemler ve ayarlar**, ardından **Deneyimli kullanıcılar için** ve **Sunucularım** düğmelerine basın.
 2. **Hepsini denetle** düğmesine basın. Çalışan bir proxy'nin veya sunucunun yanında örneğin **84 ms** gibi bir süre görünür.
-3. Hepsinde **Çalışmıyor** mu yazıyor? Satıcıdan başka bir proxy isteyin veya hepsini kaldırıp **Bağlan** düğmesine basın. Uygulama ücretsiz sunucuları arar.
+3. Hepsinde **Çalışmıyor** mu yazıyor? Satıcıdan başka bir proxy isteyin. Ya da hepsini kaldırıp **İnternet** bölümüne dönün ve **Bağlan** düğmesine basın: uygulama ücretsiz sunucuları arar.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Denetimden sonra sunucu listesi; yanıt süreleri ve Çalışmıyor işareti -->
 
@@ -41,7 +41,7 @@ Bu kısmın fotoğrafını şimdi çekin: internet yokken bu sayfayı açamazsı
 
 1. Proxy Workbench'i başlatıp **İnternet** bölümünü seçin. Bilgisayarın ağ ayarlarının geri gelmediğini mi söylüyor? **Ayrıntılar**, ardından **Ayarları geri yükle** düğmesine basın. Büyük düğmede **Bağlantıyı kes** yazıyorsa ona basın.
 2. Uygulama başlamıyor mu? Proxy'yi elle kapatın.
-   - **Windows:** **Ayarlar → Ağ ve İnternet → Proxy** bölümünü açın. **El ile proxy kurulumu** altında **Proxy sunucusu kullan** seçeneğini kapatın. Windows 11'de önce yanındaki düğmeye, en son da **Kaydet** düğmesine basın.
+   - **Windows:** **Ayarlar → Ağ ve İnternet → Proxy** bölümünü açın ve **El ile proxy kurulumu**'nu bulun. Windows 11'de **Proxy sunucusu kullan** seçeneğinin yanındaki düğmeye basın, anahtarı kapatın ve **Kaydet** düğmesine basın. Windows 10'da **Proxy sunucusu kullan** seçeneğini kapatın.
    - **Mac:** **Sistem Ayarları → Ağ** bölümünü açın, bağlantınızı seçin ve **Ayrıntılar → Proxy'ler** bölümüne gidin. **Web proxy'sini (HTTP)** ve **Güvenli web proxy'sini (HTTPS)** kapatıp **Tamam** düğmesine basın.
 
 ## Her şey yolunda mı
@@ -49,7 +49,7 @@ Bu kısmın fotoğrafını şimdi çekin: internet yokken bu sayfayı açamazsı
 Android uygulamasında **Daha fazla** bölümünü, ardından **Yardım**'ı açın ve ilk satır olan **Her şey yolunda mı**'ya dokunun. Aynı satır, bağlantı başarısız olduktan sonra **Başka yollar** altında da görünür.
 
 1. **Denetle**'ye dokunun.
-2. Uygulama sırayla interneti, saati, ağ türünü, başka bir VPN'i, VPN iznini, sunucu listelerini, yedeği, bağlantı altyapısının başlatılmasını, mevcut bağlantıyı, pil kurallarını, bildirimleri, boş alanı, daha yeni bir sürümü ve son çökmeyi denetler.
+2. Birkaç saniye bekleyin. Uygulama interneti, telefon ayarlarını, sunucu listelerini ve VPN'i denetler; önce neyi düzeltmeniz gerektiğini söyler.
 3. Her satırda bir durum ve uygulamanın yardımcı olabildiği yerde bir düğme görünür. En altta önce ne yapmanız gerektiğini söyleyen kısa bir satır vardır.
 4. Projeye yazmak isterseniz **Raporu kopyala**'ya dokunun. Metinde adres, ağ adı, site veya uygulama adı yoktur.
 
@@ -57,11 +57,9 @@ Adresinizi gizli tuttuğunuzda veya çift koruma kullandığınızda, izin verme
 
 ## İnsanlara danışın
 
-1. **Gelişmiş mod**'u açın, **Nasıl çalışır** bölümünü açıp **Sorun bildir** düğmesine basın.
-2. Ne yaptığınızı anlatıp **Raporu kopyala** düğmesine basın.
+1. Bilgisayarda **Gelişmiş mod**'u açın, **Nasıl çalışır** bölümünü açıp **Sorun bildir** düğmesine basın. Android telefonda yukarıda anlatıldığı gibi raporu kopyalayıp 3. adıma geçin.
+2. Ne yaptığınızı anlatıp **Raporu kopyala** düğmesine basın. Paylaştıklarınızı herkes okuyabilir; bu nedenle bağlantılarınızı, parolalarınızı ve sunucu adreslerinizi yazmayın.
 3. Raporu [proje tartışmalarında](https://github.com/DavidVoitenko/proxy-workbench/discussions) paylaşın. İstediğiniz dilde yazabilirsiniz. Ücretsiz bir GitHub hesabı gerekir; site İngilizcedir.
-
-Herkes okuyabilir; bağlantılarınızı, parolalarınızı veya sunucu adreslerinizi asla paylaşmayın.
 
 ## İşe yaramadıysa
 

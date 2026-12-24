@@ -14,6 +14,7 @@ import re
 import sys
 from typing import NamedTuple
 
+from proxy_workbench.base.held import patiently
 from proxy_workbench.base import local_files as corporate_bundle
 from . import bundle_check as device_bundle_check, bundle_running as device_bundle_running
 from ..clients import policy_review as device_policy_review
@@ -575,7 +576,7 @@ def _stage_directory(parent_fd, path, files, children=()):
                     # Check the approved bytes again after staging all siblings.
                     flags = (os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
                              | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0))
-                    with os.fdopen(os.open(entry, flags, dir_fd=fd), 'rb') as handle:
+                    with os.fdopen(patiently(lambda: os.open(entry, flags, dir_fd=fd)), 'rb') as handle:
                         opened = os.fstat(handle.fileno())
                         vpn_distribution._safe(opened)
                         if (not os.path.samestat(saved, opened)

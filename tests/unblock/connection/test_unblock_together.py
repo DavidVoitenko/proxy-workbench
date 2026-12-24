@@ -258,7 +258,7 @@ class OneRuleTests(unittest.TestCase):
                     dict(hide_address=hide, kill_switch=stay, shield=level), exit, gone), wanted)
 
     def test_nobody_keeps_a_copy(self):
-        self.assertEqual(self.lines(r"\['sealed'\]|'sealed':|\.held\b|weaker"), [])
+        self.assertEqual(self.lines(r"\['sealed'\]|'sealed':|\.held\b(?! import)|weaker"), [])
         found = self.lines(r'may_be_open\(', but=('promise.py',))
         self.assertEqual(found, [], 'the rule is asked through `Promise` only')
 

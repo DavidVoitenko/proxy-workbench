@@ -354,6 +354,7 @@ limits.laws: "As leis sobre VPNs e sites bloqueados variam de um país para outr
 privacy.title: "Privacidade"
 privacy.local: "Sem cadastro, estatísticas de uso nem relatórios automáticos de falhas."
 privacy.others: "[O que o aplicativo acessa e o que armazena](@privacy)"
+privacy.terms: "[Termos de uso](@terms): o aplicativo é gratuito e fornecido como está, sem garantias. Os servidores pertencem a pessoas que não conhecemos, não ao projeto."
 
 verify.title: "Como conferir"
 verify.origin: "O GitHub cria os arquivos a partir deste código e assina o registro: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`."

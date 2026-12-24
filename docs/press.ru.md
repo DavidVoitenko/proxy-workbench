@@ -51,7 +51,7 @@ Proxy Workbench: бесплатная программа с открытым к�
 
 ### Робот в GitHub Actions каждые три часа (23 декабря 2026 года)
 
-Сценарий `.github/workflows/fresh-servers.yml` запускается на `ubuntu-latest` каждые 3 часа (`17 */3 * * *` UTC) и записывает `fresh.txt`, `proxies.txt` и `fresh.json` в отдельную ветку `servers` из одного коммита.
+Сценарий `.github/workflows/fresh-servers.yml` запускается на `ubuntu-latest` примерно каждые 3 часа (дважды в час он смотрит, не старше ли список 2 часов 45 минут) и записывает `fresh.txt`, `proxies.txt` и `fresh.json` в отдельную ветку `servers` из одного коммита.
 
 | Запуск (UTC) | Опрошено | Открыли страницу | Реальная страна (без WARP) | Опубликовано | Стран |
 | --- | --- | --- | --- | --- | --- |
@@ -91,15 +91,16 @@ Proxy Workbench: бесплатная программа с открытым к�
 - Приложение для Android целиком (с движком Mihomo внутри): [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE)
 - Сторонние компоненты и их лицензии: [THIRD_PARTY_NOTICES.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/THIRD_PARTY_NOTICES.md)
 
-## Контакты через GitHub
+## Контакты
 
-Публичная связь идёт через GitHub (все сообщения видны рядом с вашим именем на GitHub):
+По вопросам прессы и партнёрства пишите автору проекта в Telegram: [@david1799](https://t.me/david1799). Всё остальное идёт через GitHub, там сообщения видны всем рядом с вашим именем на GitHub:
 
-- **Общие вопросы и обращения от авторов:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
+- **Общие вопросы:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 - **Ошибки и предложения:** [GitHub Issues](https://github.com/DavidVoitenko/proxy-workbench/issues)
 - **Уязвимости безопасности (закрыто):** [GitHub Security Advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)
 - **Рассказать, где работает у вас (4 выбора, автоматический подсчёт):** [Форма отчёта о сети](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)
 - **Подробные заметки по сетям:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
+- **Видео:** [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 ## Напишите о нас
 

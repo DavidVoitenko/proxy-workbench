@@ -17,7 +17,7 @@ Nem sempre dá para instalar uma VPN em um console ou uma TV. Um proxy é um end
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.pt.md), [Nintendo Switch e Switch 2](nintendo-switch.pt.md), TV com configuração de proxy | Um endereço e uma porta do celular Android ou do computador | Sim (ou um celular) |
 | [Android TV, Google TV, aparelhos de TV, Fire TV](android-tv.pt.md) | Nosso app direto na TV | Não |
-| [Xbox (Series X|S, One)](xbox.pt.md) | Um ponto de acesso do Windows, um cabo Ethernet ligado ao Windows ou um roteador | Sim, ou um roteador |
+| [Xbox (Series X, Series S, One)](xbox.pt.md) | Um ponto de acesso do Windows, um cabo Ethernet ligado ao Windows ou um roteador | Sim, ou um roteador |
 | [Apple TV (tvOS)](android-tv.pt.md#tvs-sem-android-samsung-lg-e-outras) | Um roteador, espelhamento da tela inteira por AirPlay ou um cabo HDMI | Sim, ou um roteador |
 | [TVs sem Android (Samsung, LG)](android-tv.pt.md#tvs-sem-android-samsung-lg-e-outras) | Um cabo HDMI, espelhamento da tela inteira ou um roteador (proxy apenas em modelos raros) | Sim, ou um roteador |
 | Tudo em casa | Um roteador e seu próprio servidor | Não |
@@ -30,12 +30,12 @@ Guias rápidos por aparelho: [PlayStation](playstation.pt.md) · [Nintendo Switc
 2. Pressione **Todos os métodos e ajustes → Conectar um celular, uma TV, um console ou um roteador**, depois **TV e console** e **Console ou TV com configuração de proxy**.
 3. Pressione **Mostrar endereço e porta**. Os campos **Endereço** e **Porta** aparecem nessa página (geralmente a porta `8888`, `8080` ou `3128`). Em uma rede Wi-Fi pública sem senha, o app pergunta antes, pois outras pessoas usam essa rede.
 4. No console ou na TV, abra as configurações de rede, escolha sua rede doméstica, ative o servidor proxy e digite esse endereço e essa porta. Deixe o nome de usuário e a senha em branco.
-5. Inicie o teste de internet no console. O computador pergunta se o aparelho é seu: pressione **Sim, permitir**.
+5. Inicie o teste de internet no console. Ele pode falhar na primeira vez. O computador pergunta se o aparelho é seu: pressione **Sim, permitir**.
 6. Faça o teste mais uma vez no console.
 
 O computador mostra **Está funcionando pelo computador.** ao lado do aparelho. Até 8 aparelhos podem usar o proxy ao mesmo tempo, e o acesso continua salvo na mesma rede doméstica depois que o computador reinicia. Use **Remover** ao lado de um aparelho ou **Desativar para todos** para interromper o acesso. Os aparelhos só acessam a internet, nunca o próprio computador nem o restante da rede doméstica.
 
-A loja, os vídeos e os downloads passam pelo computador (somente TCP). A maioria dos jogos online usa UDP e passa direto pelo proxy: para isso, você precisa de um roteador. Quando o computador estiver desligado, desative também o proxy no console, ou ele ficará sem internet.
+A loja, os vídeos e os downloads passam pelo computador. A maioria dos jogos online passa direto pelo proxy: para isso, você precisa de um roteador. Quando o computador estiver desligado, desative também o proxy no console, ou ele ficará sem internet.
 
 ## Pelo celular Android
 
@@ -52,14 +52,14 @@ A loja, os vídeos e os downloads passam pelo celular (somente TCP). Os jogos on
 
 1. No celular Android conectado à VPN por um servidor, abra **Compartilhar VPN** e ative o compartilhamento. O celular mostra um código QR, o endereço local e a porta.
 2. No outro aparelho, conecte-se à mesma rede Wi-Fi ou ao ponto de acesso do celular.
-3. Aponte a câmera do outro aparelho para o código QR. Ele abre uma página de configuração servida pelo próprio celular na rede local. A página identifica o tipo de aparelho e mostra apenas as instruções correspondentes, com botões grandes para copiar o endereço e a porta.
+3. Em um celular ou tablet, aponte a câmera para o código QR. Abre uma página com as etapas para esse aparelho e botões para copiar o endereço e a porta. Um computador, uma TV ou um console não tem câmera: digite o endereço e a porta que aparecem na tela do celular.
    - **iPhone e iPad:** siga as etapas em **Ajustes → Wi-Fi → i → Configurar Proxy → Automático** usando o endereço `/proxy.pac` mostrado na página, ou configure um proxy manual.
-   - **Outro celular Android:** se precisar, baixe o Workbench VPN direto do primeiro celular e toque em **Conectar por este celular** para adicionar este celular como servidor e se conectar. Também aparecem as etapas para configurar o proxy manualmente no Wi-Fi.
+   - **Outro celular Android:** se precisar, baixe o Workbench VPN direto do primeiro celular e toque em **Conectar por este celular** para adicionar este celular como servidor e se conectar. Chamadas e jogos online também funcionam pelo primeiro celular quando o servidor atual oferece suporte a UDP. Também aparecem as etapas para configurar o proxy manualmente no Wi-Fi.
    - **Windows, macOS e Linux:** use o endereço do script de configuração automática (`/proxy.pac`) nas configurações de proxy do sistema ou configure um proxy manual.
    - **ChromeOS, navegadores de TV e console:** digite o endereço e a porta manualmente e deixe o nome de usuário e a senha em branco.
 4. Quando o outro aparelho realmente usar o proxy, o primeiro celular perguntará se ele é seu. Abrir a página de configuração ou `/proxy.pac` não dispara essa pergunta. Toque em **Sim, permitir** uma vez para esta sessão.
 
-O arquivo `/proxy.pac` envia os sites públicos pelo celular sem recorrer a uma conexão direta e mantém diretos apenas os endereços da rede doméstica. Navegação, vídeos e downloads passam pelo celular, enquanto a maioria dos jogos online e alguns apps ignoram o proxy e passam direto. Quando o compartilhamento terminar, desative o proxy no outro aparelho para que volte a ter internet.
+O arquivo `/proxy.pac` envia os sites públicos pelo celular sem recorrer a uma conexão direta e mantém diretos apenas os endereços da rede doméstica. Navegação, vídeos e downloads passam pelo celular, enquanto a maioria dos jogos online e alguns apps ignoram o proxy e passam direto. Outro celular Android com o Workbench VPN envia todos os aplicativos pelo primeiro celular, inclusive chamadas e jogos por UDP quando o servidor oferece suporte a UDP. Quando o compartilhamento terminar, desative o proxy no outro aparelho para que volte a ter internet.
 
 ## Apple TV, Samsung, LG ou Xbox
 

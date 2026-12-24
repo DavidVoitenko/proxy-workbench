@@ -374,6 +374,7 @@ limits.laws: "Laws on VPNs and blocked sites differ between countries."
 privacy.title: "Privacy"
 privacy.local: "No account, no usage statistics, no crash reports."
 privacy.others: "[What the app contacts and what it stores](@privacy)"
+privacy.terms: "[Terms of use](@terms): the app is free and comes as it is, without a warranty. The servers belong to strangers, not to the project."
 
 # What a careful person can check without believing us.
 verify.title: "How to check us"

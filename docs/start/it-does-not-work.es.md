@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Elija **Internet** a la izquierda y mire el mensaje grande. Ahí se indica qué está pasando. ¿No ve **Internet** a la izquierda? Descargue la versión 4.0.0 o posterior desde la [página de descarga](https://davidvoitenko.github.io/proxy-workbench/download.es.html).
+En un ordenador, elija **Internet** a la izquierda y mire el mensaje grande: ahí se indica qué está pasando. En un teléfono Android, empiece por [¿Todo está bien?](#todo-está-bien). ¿No ve **Internet** a la izquierda? Descargue la versión 4.0.0 o posterior desde la [página de descarga](https://davidvoitenko.github.io/proxy-workbench/download.es.html).
 
 **El botón que necesita: Volver a intentarlo**
 
@@ -30,7 +30,7 @@ Elija **Internet** a la izquierda y mire el mensaje grande. Ahí se indica qué 
 
 1. Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Mis servidores**.
 2. Pulse **Comprobar todas**. Junto a un proxy o servidor que funciona aparecerá un número, por ejemplo **84 ms**.
-3. ¿En todos aparece **No funciona**? Pida otro proxy al vendedor o elimínelos y pulse **Conectar**. La aplicación buscará servidores gratuitos.
+3. ¿En todos aparece **No funciona**? Pida otro proxy al vendedor. O elimínelos, vuelva a **Internet** y pulse **Conectar**: la aplicación buscará servidores gratuitos.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Lista de servidores después de comprobarlos, con los tiempos y la marca No funciona -->
 
@@ -40,7 +40,7 @@ Haga una foto de esta parte ahora: sin internet no podrá volver a abrirla.
 
 1. Inicie Proxy Workbench y elija **Internet**. ¿Indica que los ajustes de red del ordenador no se han restaurado? Pulse **Detalles** y después **Restaurar los ajustes**. Si el botón grande dice **Desconectar**, púlselo.
 2. ¿La aplicación no se inicia? Desactive el proxy manualmente.
-   - **Windows:** abra **Configuración → Red e Internet → Proxy**. En **Configuración manual del proxy**, desactive **Usar un servidor proxy**. En Windows 11, pulse primero el botón que hay al lado y, al final, pulse **Guardar**.
+   - **Windows:** abra **Configuración → Red e Internet → Proxy** y busque **Configuración manual del proxy**. En Windows 11, pulse el botón junto a **Usar un servidor proxy**, desactive el interruptor y pulse **Guardar**. En Windows 10, desactive **Usar un servidor proxy**.
    - **Mac:** abra **Ajustes del Sistema → Red**, elija su conexión y después **Detalles → Proxies**. Desactive **Proxy web (HTTP)** y **Proxy web seguro (HTTPS)** y pulse **Aceptar**.
 
 ## ¿Todo está bien?
@@ -48,7 +48,7 @@ Haga una foto de esta parte ahora: sin internet no podrá volver a abrirla.
 En la aplicación Android, abra **Más**, después **Ayuda** y pulse la primera fila, **¿Todo está bien?**. La misma fila también aparece después de un fallo de conexión, en **Otras opciones**.
 
 1. Pulse **Comprobar**.
-2. Por orden, la aplicación comprueba internet, la hora, el tipo de red, otra VPN, el permiso de VPN, las listas de servidores, la reserva, el inicio del motor, la conexión actual, los límites de batería, las notificaciones, el espacio libre, si hay una versión más reciente y el último fallo.
+2. Espere unos segundos. La aplicación comprueba internet, los ajustes del teléfono, las listas de servidores y la VPN, y le indica qué debe reparar primero.
 3. Cada fila muestra un estado y, cuando la aplicación puede ayudar, un botón. Abajo aparece una línea breve que indica qué hacer primero.
 4. Si quiere escribir al proyecto, pulse **Copiar informe**. El texto no incluye direcciones, nombres de redes, sitios ni aplicaciones.
 
@@ -56,11 +56,9 @@ Si oculta su dirección o usa la protección Doble, la comprobación directa de 
 
 ## Pida ayuda
 
-1. Active el **Modo avanzado**, abra **Cómo funciona** y pulse **Informar de un problema**.
-2. Explique qué hizo y pulse **Copiar informe**.
+1. En un ordenador, active el **Modo avanzado**, abra **Cómo funciona** y pulse **Informar de un problema**. En un teléfono Android, copie el informe como se explica arriba y vaya al paso 3.
+2. Explique qué hizo y pulse **Copiar informe**. Todo el mundo puede leer lo que publique, así que no incluya enlaces, contraseñas ni direcciones de servidores.
 3. Publíquelo en los [debates del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions). Puede escribir en cualquier idioma. Necesita una cuenta gratuita de GitHub y ese sitio está en inglés.
-
-Cualquiera puede leerlo. No publique nunca sus enlaces, contraseñas ni direcciones de servidores.
 
 ## Si no ha funcionado
 

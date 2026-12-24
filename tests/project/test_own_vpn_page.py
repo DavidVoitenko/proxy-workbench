@@ -116,7 +116,7 @@ class OwnVpn(Browser):
                 self.page.locator(f'#ob-{place} [data-ob-open=buy]').click()
                 expect(self.page.locator('#ob-buy-own > summary')).to_be_visible()
                 expect(self.page.locator('#ob-buy-few')).to_have_text('Do only some sites open?')
-        for language, name in (('ru', 'buy-own-vpn.ru'), ('en', 'buy-own-vpn'), ('de', 'buy-own-vpn')):
+        for language, name in (('ru', 'buy-own-vpn.ru'), ('en', 'buy-own-vpn'), ('de', 'buy-own-vpn.de')):
             self.page.goto('about:blank')
             self.page.goto(f'{self.url}?ob=buy#unblock')
             self.page.evaluate("code => setLang(code)", language) if self.page.evaluate("typeof setLang === 'function'") else None

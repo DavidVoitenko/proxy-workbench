@@ -61,7 +61,7 @@ Site adresi doğruysa ve tarayıcı **Güvenli değil** uyarısı vermediyse ya 
 
 - **Yasalar.** VPN ve proxy kullanımıyla ilgili yasalar ülkeden ülkeye değişir. Yaşadığınız yerdeki kuralları öğrenin; uygulamayı nasıl kullandığınızdan siz sorumlusunuz.
 - **Başkalarının sunucuları.** Bu sunucular üzerinden saldırı, istenmeyen ileti veya izinsiz erişim yapmayın; çok büyük dosyalar indirmeyin. Başkaları da sunucuları kullanıyor.
-- **Garanti yoktur.** Uygulama ücretsizdir ve lisanslarında belirtildiği gibi garanti verilmeden sunulur: [bilgisayar için](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) ve [Android için](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Bu sayfa hukuki tavsiye değildir.
+- **Garanti yoktur.** Uygulama ücretsizdir ve lisanslarında belirtildiği gibi garanti verilmeden sunulur: [bilgisayar için](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) ve [Android için](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Bu sayfa hukuki tavsiye değildir. [Kullanım koşulları](../terms.md)
 
 ## Uygulamada nerede bulabilirsiniz?
 

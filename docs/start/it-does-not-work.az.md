@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Solda **İnternet** bölməsini seçin və iri yazıya baxın. Orada nə baş verdiyi göstərilir. Solda **İnternet** yoxdur? [Yükləmə səhifəsindən](https://davidvoitenko.github.io/proxy-workbench/download.az.html) 4.0.0 və ya daha yeni versiyanı endirin.
+Kompüterdə solda **Internet** (İnternet) bölməsini seçin və iri yazıya baxın: orada nə baş verdiyi göstərilir. Android telefonda [Hər şey qaydasındadır](#hər-şey-qaydasındadır) bölməsindən başlayın. Solda **Internet** (İnternet) yoxdur? [Yükləmə səhifəsindən](https://davidvoitenko.github.io/proxy-workbench/download.az.html) 4.0.0 və ya daha yeni versiyanı endirin.
 
 Kompüter proqramında hələ Azərbaycan dili yoxdur və o, ingilis dilini göstərir. Bu təlimatdakı adlar orada belə görünür:
 
@@ -35,7 +35,7 @@ Kompüter proqramında hələ Azərbaycan dili yoxdur və o, ingilis dilini gös
 
 1. **Bütün üsullar və ayarlar**, sonra **Təcrübəli istifadəçilər üçün** və **Serverlərim** düymələrinə basın.
 2. **Hamısını yoxlayın** düyməsinə basın. İşləyən proksinin və ya serverin yanında, məsələn, **84 ms** görünür.
-3. Hamısında **İşləmir** yazılıb? Satıcıdan başqa proksi istəyin, ya da onları silib **Qoşulun** düyməsinə basın. Tətbiq pulsuz serverlər axtarır.
+3. Hamısında **İşləmir** yazılıb? Satıcıdan başqa proksi istəyin. Yaxud onları silin, **İnternet** bölməsinə qayıdın və **Qoşulun** düyməsinə basın: tətbiq pulsuz serverlər axtarır.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Yoxlamadan sonra serverlərin siyahısı, cavab vaxtları və İşləmir qeydi -->
 
@@ -45,7 +45,7 @@ Bu hissənin şəklini indi çəkin: internet olmayanda bu səhifəni aça bilm�
 
 1. Proxy Workbench-i başladın və **İnternet** bölməsini seçin. Kompüterin şəbəkə ayarlarının bərpa olunmadığını yazır? **Ətraflı**, sonra **Ayarları bərpa edin** düyməsinə basın. Böyük düymədə **Bağlantını kəsin** yazılıbsa, ona basın.
 2. Tətbiq başlamır? Proksini əl ilə söndürün.
-   - **Windows:** **Ayarlar → Şəbəkə və internet → Proksi** bölməsini açın. **Əl ilə proksi quraşdırması** altında **Proksi serverdən istifadə et** seçimini söndürün. Windows 11-də əvvəl yanındakı düyməyə basın, sonda **Saxla** düyməsinə basın.
+   - **Windows:** **Ayarlar → Şəbəkə və internet → Proksi** bölməsini açın və **Əl ilə proksi quraşdırması** hissəsini tapın. Windows 11-də **Proksi serverdən istifadə et** seçiminin yanındakı düyməyə basın, keçidi söndürün və **Saxla** düyməsinə basın. Windows 10-da **Proksi serverdən istifadə et** seçimini söndürün.
    - **macOS:** **Sistem ayarları → Şəbəkə** bölməsini açın, bağlantınızı seçin, sonra **Ətraflı → Proksilər** bölməsinə keçin. **Veb proksi (HTTP)** və **Təhlükəsiz veb proksi (HTTPS)** seçimlərini söndürüb **OK** düyməsinə basın.
 
 ## Hər şey qaydasındadır?
@@ -53,7 +53,7 @@ Bu hissənin şəklini indi çəkin: internet olmayanda bu səhifəni aça bilm�
 Android tətbiqində **Daha çox**, sonra **Kömək** bölməsini açın və ilk sətir olan **Hər şey qaydasındadır?** seçiminə toxunun. Uğursuz bağlantıdan sonra həmin sətir **Başqa yollar** bölməsində də görünür.
 
 1. **Yoxlayın** düyməsinə toxunun.
-2. Tətbiq ardıcıllıqla interneti, saatı, şəbəkə növünü, başqa VPN-i, VPN icazəsini, server siyahılarını, ehtiyatı, mühərrikin işə düşməsini, cari bağlantını, batareya qaydalarını, bildirişləri, boş yeri, daha yeni versiyanı və son nasazlığı yoxlayır.
+2. Bir neçə saniyə gözləyin. Tətbiq interneti, telefon ayarlarını, server siyahılarını və VPN-i yoxlayır, əvvəlcə nəyin düzəldilməli olduğunu bildirir.
 3. Hər sətirdə vəziyyət və tətbiqin kömək edə biləcəyi hallarda bir düymə göstərilir. Ən altda əvvəl nə etməli olduğunuzu bildirən qısa sətir var.
 4. Layihəyə yazmaq istəyirsinizsə, **Hesabatı kopyalayın** düyməsinə toxunun. Mətndə ünvanlar, şəbəkə, sayt və ya tətbiq adları yoxdur.
 
@@ -61,11 +61,9 @@ Android tətbiqində **Daha çox**, sonra **Kömək** bölməsini açın və ilk
 
 ## Başqalarından soruşun
 
-1. **Təkmil rejim**'i yandırın, **Necə işləyir** bölməsini açın və **Problem barədə məlumat verin** düyməsinə basın.
-2. Nə etdiyinizi yazın və **Hesabatı kopyalayın** düyməsinə basın.
+1. Kompüterdə **Təkmil rejim**'i yandırın, **Necə işləyir** bölməsini açın və **Problem barədə məlumat verin** düyməsinə basın. Android telefonda yuxarıda göstərildiyi kimi hesabatı kopyalayın və 3-cü addıma keçin.
+2. Nə etdiyinizi yazın və **Hesabatı kopyalayın** düyməsinə basın. Yazdıqlarınızı hamı oxuya bilər, ona görə keçidlərinizi, parollarınızı və server ünvanlarını yazmayın.
 3. Layihə [müzakirələrində](https://github.com/DavidVoitenko/proxy-workbench/discussions) paylaşın. İstənilən dildə yaza bilərsiniz. Pulsuz GitHub hesabı lazımdır və sayt ingilis dilindədir.
-
-Hər kəs bunu oxuya bilər, ona görə keçidlərinizi, parollarınızı və ya server ünvanlarınızı heç vaxt paylaşmayın.
 
 ## İşə yaramadısa
 

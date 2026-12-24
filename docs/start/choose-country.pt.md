@@ -38,11 +38,11 @@ A seta ao lado de um país abre a página dele: até 50 servidores encontrados, 
 
 **Todos os servidores de um país.** Toque no país ao qual você está conectado. Ele mostra até 20 servidores encontrados, cada um com a velocidade e o horário da última verificação. Toque em um servidor para mudar para ele. Nos três pontos ao lado, veja o que abre por ele, toque em **Tentar este primeiro** para marcá-lo com uma estrela ou em **Nunca mais usar** para desativá-lo. Poucos servidores? Toque em **Encontrar mais servidores aqui**: sua conexão continua ativa.
 
-**Por que aparecem mais países.** Alguns servidores já vêm com o aplicativo, e as listas maiores são baixadas depois da primeira conexão. Por isso, a lista cresce nos primeiros minutos. No fim da página há **Como funciona**.
+**Por que aparecem mais países.** Alguns servidores já vêm com o aplicativo, e as listas maiores são baixadas depois da primeira conexão. Por isso, a lista cresce nos primeiros minutos. Saiba mais no aplicativo, no fim de **Países**, em **Como funciona**.
 
 ## O que a lista informa
 
-- **Nas listas.** Esse número indica quantos servidores dizem estar nesse país. Ainda não se sabe quantos funcionam.
+- **Nas listas.** Quantos servidores dizem estar nesse país. Ainda não se sabe quantos funcionam.
 - **Funcionando.** Quantos servidores já abriram sites no seu computador ou celular.
 - **Barras.** Quanto mais barras, mais rápido o país responde. Um servidor de lá já funcionou, e o aplicativo confirmou que ele está mesmo nesse país.
 - **Vamos procurar um servidor lá.** As listas de hoje não mostram nenhum servidor neste país. Pressione-o no computador e o aplicativo procura mais uma vez. O celular não mostra esses países.
@@ -50,7 +50,7 @@ A seta ao lado de um país abre a página dele: até 50 servidores encontrados, 
 
 Não quer usar determinado país, por exemplo, o seu? No computador, pressione **Não conectar por…** no fim da lista e marque o país.
 
-Para voltar, escolha **O mais rápido**; no Android, **Mais rápido**.
+Para deixar o aplicativo escolher o país de novo, selecione **O mais rápido**; no Android, **Mais rápido**.
 
 **Uma coisa importante.** Desconhecidos operam esses servidores e veem quais sites você acessa: não use senhas nem acesse o banco por eles.
 

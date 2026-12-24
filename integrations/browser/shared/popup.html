@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Proxy Workbench Local Port</title>
+  <title data-i18n="pageTitle">Proxy Workbench Local Port</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -11,114 +11,114 @@
     <header class="header">
       <div class="title-wrap">
         <h1 class="title">Proxy Workbench</h1>
-        <p class="subtitle">Локальный порт группы</p>
+        <p class="subtitle" data-i18n="subtitle">Local group port</p>
       </div>
-      <span id="status-badge" class="badge badge-off">Отключено</span>
+      <span id="status-badge" class="badge badge-off" data-i18n="statusDisconnected">Disconnected</span>
     </header>
 
-    <section class="card" aria-label="Текущее состояние">
+    <section class="card" aria-label="Current status" data-i18n-aria-label="ariaStatus">
       <div class="row">
-        <span class="label">Локальный порт</span>
-        <strong id="endpoint-value" class="mono">Не выбран</strong>
+        <span class="label" data-i18n="labelLocalPort">Local port</span>
+        <strong id="endpoint-value" class="mono" data-i18n="endpointNone">Not selected</strong>
       </div>
       <div class="row">
-        <span class="label">IP из файла</span>
-        <strong id="exit-ip-value" class="mono">Неизвестно</strong>
+        <span class="label" data-i18n="labelExitIp">IP from file</span>
+        <strong id="exit-ip-value" class="mono" data-i18n="exitIpUnknown">Unknown</strong>
       </div>
-      <p id="exit-ip-note" class="hint">Нет локального подтверждённого измерения</p>
+      <p id="exit-ip-note" class="hint" data-i18n="exitIpNoteNone">No confirmed local measurement</p>
       <section id="echo-panel" hidden>
         <p id="echo-notice" class="hint"></p>
-        <button id="echo-check" class="secondary-btn" type="button" disabled>Проверить IP сейчас</button>
+        <button id="echo-check" class="secondary-btn" type="button" disabled data-i18n="echoCheckBtn">Check IP now</button>
         <p id="echo-result" role="status" class="mono"></p>
       </section>
       <div id="session-row" class="row" hidden>
-        <span class="label">До отключения</span>
+        <span class="label" data-i18n="labelTimeLeft">Time left</span>
         <strong class="mono" id="session-remaining" role="timer"></strong>
       </div>
     </section>
 
-    <section class="controls" aria-label="Выбор группы">
+    <section class="controls" aria-label="Group selection" data-i18n-aria-label="ariaGroupSelection">
       <label class="field" for="country-select">
-        <span>Страна</span>
+        <span data-i18n="labelCountry">Country</span>
         <select id="country-select"></select>
       </label>
 
       <label class="field" for="group-select">
-        <span>Группа</span>
+        <span data-i18n="labelGroup">Group</span>
         <select id="group-select"></select>
       </label>
 
       <label class="field" for="duration-select">
-        <span>Срок подключения</span>
+        <span data-i18n="labelDuration">Connection duration</span>
         <select id="duration-select">
-          <option value="0">До ручного отключения</option>
-          <option value="5">5 минут</option>
-          <option value="15">15 минут</option>
-          <option value="30">30 минут</option>
-          <option value="60">1 час</option>
-          <option value="120">2 часа</option>
-          <option value="240">4 часа</option>
-          <option value="480">8 часов</option>
+          <option value="0" data-i18n="durationManual">Until disconnected manually</option>
+          <option value="5" data-i18n="duration5m">5 minutes</option>
+          <option value="15" data-i18n="duration15m">15 minutes</option>
+          <option value="30" data-i18n="duration30m">30 minutes</option>
+          <option value="60" data-i18n="duration1h">1 hour</option>
+          <option value="120" data-i18n="duration2h">2 hours</option>
+          <option value="240" data-i18n="duration4h">4 hours</option>
+          <option value="480" data-i18n="duration8h">8 hours</option>
         </select>
       </label>
-      <button id="toggle-btn" disabled type="button" class="primary-btn">Включить</button>
-      <p id="lock-hint" class="hint" hidden>Для смены группы сначала выключите подключение.</p>
+      <button id="toggle-btn" disabled type="button" class="primary-btn" data-i18n="actionConnect">Connect</button>
+      <p id="lock-hint" class="hint" hidden data-i18n="lockHint">Disconnect before changing the group.</p>
       <p class="hint" id="active-scope"></p>
     </section>
 
-    <section class="import-row" aria-label="Импорт групп">
-      <label class="secondary-btn file-label" for="import-input">Импорт JSON или CSV</label>
+    <section class="import-row" aria-label="Import groups" data-i18n-aria-label="ariaImportGroups">
+      <label class="secondary-btn file-label" for="import-input" data-i18n="importBtn">Import JSON or CSV</label>
       <input id="import-input" type="file" accept=".json,.csv,.tsv,application/json,text/csv,text/tab-separated-values" hidden>
-      <button id="clear-btn" type="button" class="secondary-btn">Очистить</button>
+      <button id="clear-btn" type="button" class="secondary-btn" data-i18n="clearBtn">Clear</button>
     </section>
 
     <p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
 
     <details class="card settings-box">
-      <summary>Сайты и режим подключения</summary>
+      <summary data-i18n="sitesSummary">Sites and connection mode</summary>
       <label class="field" for="mode-select">
-        <span>Через личный шлюз</span>
+        <span data-i18n="labelMode">Through personal gateway</span>
         <select id="mode-select">
-          <option value="all">Весь профиль через выбранную группу</option>
-          <option value="sites">Только назначенные сайты</option>
+          <option value="all" data-i18n="modeAllOption">Whole profile through the selected group</option>
+          <option value="sites" data-i18n="modeSitesOption">Assigned sites only</option>
         </select>
       </label>
       <label class="field" for="site-list">
-        <span>Свои сайты и номера портов</span>
+        <span data-i18n="labelSiteList">Your sites and port numbers</span>
         <textarea id="site-list" rows="4" maxlength="53000" spellcheck="false"
-                  placeholder="shop.example 8901&#10;news.example 8902"></textarea>
+                  placeholder="shop.example 8901&#10;news.example 8902" data-i18n-placeholder="siteListPlaceholder"></textarea>
       </label>
-      <p class="hint">Одна строка на сайт. Укажите точное имя без пути и порт из списка групп. В режиме «Только назначенные сайты» остальные адреса открываются напрямую.</p>
-      <button id="save-settings" class="secondary-btn" type="button">Сохранить режим, сайты и срок</button>
+      <p class="hint" data-i18n="sitesHint">One line per site. Enter an exact domain name without a path and a port from your group list. In Assigned sites only mode, other addresses connect directly.</p>
+      <button id="save-settings" class="secondary-btn" type="button" data-i18n="saveSettingsBtn">Save mode, sites, and duration</button>
     </details>
 
     <details class="card settings-box">
-      <summary>Перенос настроек</summary>
-      <p class="hint">Отключите прокси перед переносом. Файл содержит имена ваших групп и сайтов. Храните его приватно.</p>
-      <button id="export-settings" class="secondary-btn" type="button">Сохранить настройки в JSON</button>
-      <button id="choose-settings" class="secondary-btn" type="button">Открыть файл настроек</button>
+      <summary data-i18n="transferSummary">Transfer settings</summary>
+      <p class="hint" data-i18n="transferHint">Disconnect before transferring. The file contains your group and site names. Keep it private.</p>
+      <button id="export-settings" class="secondary-btn" type="button" data-i18n="exportSettingsBtn">Save settings to JSON</button>
+      <button id="choose-settings" class="secondary-btn" type="button" data-i18n="openSettingsBtn">Open settings file</button>
       <input id="settings-file" type="file" accept=".json,application/json" hidden>
-      <button id="undo-settings" class="secondary-btn" type="button" disabled>Отменить последний импорт</button>
-      <section id="settings-plan" hidden aria-label="Сравнение настроек">
-        <h2 id="plan-heading" tabindex="-1">Сравнение настроек</h2>
+      <button id="undo-settings" class="secondary-btn" type="button" disabled data-i18n="undoSettingsBtn">Undo last import</button>
+      <section id="settings-plan" hidden aria-label="Compare settings" data-i18n-aria-label="ariaSettingsPlan">
+        <h2 id="plan-heading" tabindex="-1" data-i18n="planHeadingCompare">Compare settings</h2>
         <pre id="settings-diff"></pre>
         <p id="settings-conflicts" class="hint"></p>
         <label id="scope-warning" class="ack" hidden>
           <input type="checkbox" id="confirm-scope">
-          <span>Разрешаю показанные изменения охвата, срока или привязки портов.</span>
+          <span data-i18n="confirmScopeLabel">I allow the shown changes to scope, duration, or port bindings.</span>
         </label>
         <label class="ack">
           <input type="checkbox" id="confirm-settings">
-          <span>Эти сайты и локальные порты принадлежат мне. Заменить настройки без подключения.</span>
+          <span data-i18n="confirmSettingsLabel">I own these sites and local ports. Replace settings without connecting.</span>
         </label>
-        <button id="apply-settings" class="primary-btn" type="button" disabled>Применить изменения</button>
-        <button id="cancel-settings" class="secondary-btn" type="button">Отмена</button>
+        <button id="apply-settings" class="primary-btn" type="button" disabled data-i18n="applySettingsBtn">Apply changes</button>
+        <button id="cancel-settings" class="secondary-btn" type="button" data-i18n="cancelBtn">Cancel</button>
       </section>
     </details>
 
     <footer class="footer">
-      Прокси группы · 127.0.0.1<br>
-      <a href="https://github.com/DavidVoitenko/proxy-workbench" target="_blank" rel="noopener noreferrer">Proxy Workbench: бесплатный VPN и бесплатные прокси с открытым кодом</a>
+      <span data-i18n="footerPrefix">Group proxy · 127.0.0.1</span><br>
+      <a href="https://github.com/DavidVoitenko/proxy-workbench" target="_blank" rel="noopener noreferrer"><span data-i18n="footerLink">Proxy Workbench: free VPN and free proxies, open source</span></a>
     </footer>
   </main>
 

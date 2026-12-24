@@ -19,6 +19,7 @@ import threading
 import time
 
 from .control import _load_json
+from proxy_workbench.base.held import BRIEF, patiently
 from proxy_workbench.base.i18n import tr
 from proxy_workbench.base.paths import PACKAGE
 
@@ -599,7 +600,7 @@ def _write_json(path, payload):
     try:
         with handle:
             json.dump(payload, handle, ensure_ascii=False, indent=2, sort_keys=True)
-        os.replace(handle.name, path)
+        patiently(lambda: os.replace(handle.name, path), BRIEF)
     except BaseException:
         _unlink(handle.name)
         raise
@@ -607,7 +608,7 @@ def _write_json(path, payload):
 
 def _unlink(path):
     try:
-        Path(path).unlink()
+        patiently(lambda: Path(path).unlink(), BRIEF)
     except OSError:
         pass
 

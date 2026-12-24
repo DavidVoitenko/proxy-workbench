@@ -11,7 +11,7 @@ order: 4
 
 [English](own-proxy.md)
 
-Ha comprado un proxy: el vendedor le ha enviado una dirección, un puerto, un usuario y una contraseña. No tiene que cambiar su mensaje: la aplicación entiende una línea, una tabla, un correo con «Usuario: … Contraseña: …» o un enlace de Telegram.
+Ha comprado un proxy y quiere que el ordenador o el teléfono se conecte a internet a través de él, como con una VPN. No tiene que reescribir nada: la aplicación entiende una línea, una tabla, un correo con «Usuario: … Contraseña: …» y un enlace de Telegram.
 
 **El botón que necesita: Compruebe y conecte**
 
@@ -19,9 +19,9 @@ Ha comprado un proxy: el vendedor le ha enviado una dirección, un puerto, un us
 
 1. Copie todo lo que le envió el vendedor.
 2. Abra Proxy Workbench y, a la izquierda, elija **Internet**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Pulse **Tengo mi propio proxy** y pegue el texto.
+3. Pulse **Tengo mi propio proxy** y pegue lo que ha copiado en el campo.
 4. Pulse **Compruebe y conecte**. La aplicación identifica el tipo de proxy, comprueba si puede abrir sitios a través de él y se conecta.
-5. Cuando aparezca **Está conectado**, mire el país. La aplicación le avisará si no es el que prometió el vendedor.
+5. Cuando aparezca **Está conectado**, mire el país. Si el mensaje del vendedor indicaba un país y los sitios ven otro, la aplicación se lo indicará.
 
 <img src="../assets/screenshots/open/own-proxy-checked.webp" alt="El mensaje del vendedor en el campo y, debajo, el botón Compruebe y conecte" width="440">
 
@@ -37,11 +37,11 @@ Ha comprado un proxy: el vendedor le ha enviado una dirección, un puerto, un us
 - **Una dirección nueva en cada conexión.** Es para programas, no para el navegador: [Una dirección para mi programa](one-address.es.md).
 - **Comprobar una lista larga en su sitio.** Consulte [Comprobar mi propia lista](check-my-list.es.md).
 
-**Tenga en cuenta.** El vendedor puede ver qué sitios abre. Un proxy normal tampoco oculta esa información a su red.
+**Tenga en cuenta.** El vendedor puede ver qué sitios abre. Un proxy normal no cifra, así que su proveedor de internet y el dueño de la red Wi-Fi también los ven.
 
 ## Si no ha funcionado
 
-- **«Usuario o contraseña incorrectos».** Vuelva a copiarlos. Algunos vendedores solo permiten el acceso desde una dirección que usted indique en su cuenta.
+- **«Usuario o contraseña incorrectos».** Vuelva a copiarlos. Algunos vendedores solo permiten el acceso desde una dirección de internet que haya introducido en la cuenta que tiene en su sitio web.
 - **El proxy no responde.** Compruebe en su cuenta que está pagado y activado.
 - **La aplicación pregunta qué tipo de proxy tiene.** Busque HTTP, HTTPS o SOCKS5 en el mensaje del vendedor y elija esa opción.
 - **SOCKS4.** La VPN no puede usar este tipo antiguo. Pida al vendedor uno SOCKS5.

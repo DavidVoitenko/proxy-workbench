@@ -23,7 +23,7 @@ Certains sites ne s’ouvrent que pour les visiteurs de certains pays. Choisisse
 4. Appuyez dessus. L’application vérifie les serveurs disponibles, ce qui peut prendre jusqu’à une minute. Votre connexion actuelle reste active pendant ce temps.
 5. Quand **Vous êtes connecté** s’affiche, ouvrez le site.
 
-La flèche à côté d’un pays ouvre sa page : jusqu’à 50 serveurs trouvés, avec leur vitesse et l’heure de leur dernière vérification. Cliquez sur un serveur pour vous y connecter, sur l’étoile pour l’essayer en premier ou sur le cercle barré pour ne plus l’utiliser. **Trouver d’autres serveurs ici** ne coupe pas votre connexion.
+La flèche à côté d’un pays ouvre sa page : jusqu’à 50 serveurs trouvés, avec leur vitesse et l’heure de leur dernière vérification. Cliquez sur un serveur pour vous y connecter, sur l’étoile pour l’essayer en premier ou sur le cercle barré pour ne plus jamais l’utiliser. **Trouver d’autres serveurs ici** ne coupe pas votre connexion.
 
 <img src="../assets/screenshots/open/countries.webp" alt="La liste des pays et la vitesse de chacun" width="440">
 
@@ -36,21 +36,21 @@ La flèche à côté d’un pays ouvre sa page : jusqu’à 50 serveurs trouvés
 
 **Ordre de la liste.** Au-dessus des pays, choisissez **Plus rapides**, **Par nom**, **Plus de serveurs** ou **Par région**.
 
-**Tous les serveurs d’un pays.** Touchez le pays auquel vous êtes connecté. La page affiche jusqu’à 20 serveurs trouvés, avec leur vitesse et l’heure de leur dernière vérification. Touchez un serveur pour vous y connecter. Les trois points à côté indiquent ce qui s’ouvre par ce serveur, permettent de lui ajouter une étoile ou de le désactiver. Il y a trop peu de serveurs ? Touchez **Chercher d’autres serveurs ici** : votre connexion reste active.
+**Tous les serveurs d’un pays.** Touchez le pays auquel vous êtes connecté. La page affiche jusqu’à 20 serveurs trouvés, avec leur vitesse et l’heure de leur dernière vérification. Touchez un serveur pour vous y connecter. Les trois points à côté indiquent ce qui s’ouvre par ce serveur, permettent de lui ajouter une étoile ou de ne plus jamais l’utiliser. Il y a trop peu de serveurs ? Touchez **Chercher d’autres serveurs ici** : votre connexion reste active.
 
-**Pourquoi de nouveaux pays apparaissent.** Certains serveurs sont fournis avec l’application et les grandes listes sont téléchargées après la première connexion. La liste s’allonge donc pendant les premières minutes. En bas de la page, vous trouverez **Comment ça marche**.
+**Pourquoi de nouveaux pays apparaissent.** Certains serveurs sont fournis avec l’application et les grandes listes sont téléchargées après la première connexion. La liste s’allonge donc pendant les premières minutes. Vous en saurez plus dans l’application, en bas de **Pays**, sous **Comment ça marche**.
 
 ## Ce que la liste indique
 
-- **Dans les listes.** Autant de serveurs indiquent se trouver dans ce pays. On ne sait pas encore combien fonctionnent.
-- **Opérationnels.** Autant de serveurs ont déjà ouvert des sites sur votre ordinateur ou votre téléphone.
+- **Dans les listes.** Le nombre de serveurs qui indiquent se trouver dans ce pays. On ne sait pas encore combien fonctionnent.
+- **Opérationnels.** Le nombre de serveurs qui ont déjà ouvert des sites sur votre ordinateur ou votre téléphone.
 - **Barres.** Plus il y en a, plus le pays répond vite. Un serveur de ce pays a déjà fonctionné et l’application a confirmé qu’il s’y trouve bien.
 - **Nous y chercherons un serveur.** Les listes d’aujourd’hui n’indiquent aucun serveur dans ce pays. Appuyez sur ce pays sur l’ordinateur et l’application cherchera une nouvelle fois. Le téléphone n’affiche pas ces pays.
 - **Une étoile.** Votre téléphone ou ordinateur essaie d’abord le serveur marqué d’une étoile. C’est vous qui l’avez choisi.
 
 Vous voulez éviter un pays, par exemple le vôtre ? Sur ordinateur, appuyez sur **Ne pas se connecter via…** en bas de la liste, puis cochez-le.
 
-Pour revenir au réglage précédent, choisissez **Le plus rapide** ; sur Android, **Le plus rapide**.
+Pour laisser l’application choisir à nouveau le pays, choisissez **Le plus rapide** ; sur Android, **Le plus rapide**.
 
 **À savoir.** Ces serveurs appartiennent à des inconnus, qui voient les sites que vous ouvrez. N’y saisissez pas de mots de passe et n’accédez pas à votre banque.
 

@@ -357,6 +357,7 @@ limits.laws: "VPN やブロックされたサイトに関する法律は国に�
 privacy.title: "プライバシー"
 privacy.local: "アカウント、利用統計、クラッシュレポートはありません。"
 privacy.others: "[アプリが接続する先と保存する情報](@privacy)"
+privacy.terms: "[利用規約](@terms)：アプリは無料で、保証なしの現状有姿で提供されます。サーバーはプロジェクトではなく、私たちの知らない人々が所有しています。"
 
 verify.title: "安全性の確認方法"
 verify.origin: "GitHub はこのコードからファイルを作り、記録に署名します：`gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`。"

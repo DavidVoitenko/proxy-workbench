@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import select
 import signal
 import socket
 import subprocess
@@ -168,31 +169,64 @@ def _mac_linked(client, server, port):
     return mac._owns(server, port, int(address.split(b':')[1]), strict=True)
 
 
-def _exchange(client, server_pid, ports, listener, sock):
+def _reached(tunnel, listener):
+    """Whether the request came through to us. No: a program on the way closed the tunnel before."""
+    ready, _, _ = select.select([listener, tunnel], [], [], _TIMEOUT)
+    if not ready:
+        raise TimeoutError
+    if listener in ready:
+        return True
+    if tunnel.recv(1):
+        raise VpnError('loopback_mismatch')
+    return False
+
+
+def _attempt(client, server_pid, ports, listener):
     destination = listener.getsockname()[1]
-    if sys.platform == 'linux':
-        linux.connect(client, sock, ports.mixed_port)
-        owns = linux._owns
-    else:
-        mac._connect(client, sock, ports.mixed_port, mac._app(), os.getpid())
-        owns = mac._owns
-    with mac._tunnel(sock, ports, _HOST, destination) as tunnel:
-        request = secrets.token_bytes(32)
-        tunnel.sendall(request)
-        with listener.accept()[0] as origin:
-            host, source = origin.getpeername()
-            if host != _HOST or not owns(server_pid, source, destination):
-                raise VpnError('loopback_unverified_peer')
-            linked = linux.linked if sys.platform == 'linux' else _mac_linked
-            if not linked(client.pid, server_pid, ports.control_port):
-                raise VpnError('loopback_unverified_peer')
-            _expect(origin, request)
-            # A CONNECT success, reflected request or fixed reply cannot pass.
-            response = secrets.token_bytes(32)
-            origin.sendall(response)
-            _expect(tunnel, response)
-            if client.poll() is not None:
-                raise VpnError('loopback_unavailable')
+    with socket.socket() as sock:
+        sock.settimeout(_TIMEOUT)
+        sock.bind((_HOST, 0))
+        if sys.platform == 'linux':
+            linux.connect(client, sock, ports.mixed_port)
+            owns = linux._owns
+        else:
+            mac._connect(client, sock, ports.mixed_port, mac._app(), os.getpid())
+            owns = mac._owns
+        with mac._tunnel(sock, ports, _HOST, destination) as tunnel:
+            request = secrets.token_bytes(32)
+            try:
+                tunnel.sendall(request)
+                if not _reached(tunnel, listener):
+                    return False
+            except ConnectionError:         # Closed at once. Each system has its own name for it.
+                return False
+            with listener.accept()[0] as origin:
+                host, source = origin.getpeername()
+                if host != _HOST or not owns(server_pid, source, destination):
+                    raise VpnError('loopback_unverified_peer')
+                linked = linux.linked if sys.platform == 'linux' else _mac_linked
+                if not linked(client.pid, server_pid, ports.control_port):
+                    raise VpnError('loopback_unverified_peer')
+                _expect(origin, request)
+                # A CONNECT success, reflected request or fixed reply cannot pass.
+                response = secrets.token_bytes(32)
+                origin.sendall(response)
+                _expect(tunnel, response)
+                if client.poll() is not None:
+                    raise VpnError('loopback_unavailable')
+    return True
+
+
+def _exchange(client, server_pid, ports, listener):
+    # Mihomo opens its ports a moment before it serves them. A CONNECT in between gets its 200 and is closed at once
+    # (hub/executor/executor.go, ApplyConfig: updateListeners, later OnRunning), so ask again until the limit.
+    until = time.monotonic() + _TIMEOUT
+    while not _attempt(client, server_pid, ports, listener):
+        if client.poll() is not None:
+            raise VpnError('loopback_unavailable')
+        if time.monotonic() >= until:
+            raise TimeoutError
+        time.sleep(.05)
 
 
 def _probe(kind, client_pin, server, protocol, client_version):
@@ -217,9 +251,8 @@ def _probe(kind, client_pin, server, protocol, client_version):
 
 
 def _pair(kind, protocol, server_dir, client_dir):
-    with (socket.socket() as listener, socket.socket() as sock,
-          socket.socket() as mixed, socket.socket() as control):
-        for stream in (listener, sock, mixed, control):
+    with socket.socket() as listener, socket.socket() as mixed, socket.socket() as control:
+        for stream in (listener, mixed, control):
             stream.settimeout(_TIMEOUT)
             stream.bind((_HOST, 0))
         listener.listen(1)
@@ -231,7 +264,7 @@ def _pair(kind, protocol, server_dir, client_dir):
             _https(kind, server_config, client_config, ports.secret)
         with (_run(server_dir, 'clash', ports.control_port, destination, server_config, reservation=control) as server,
               _run(client_dir, kind, ports.mixed_port, ports.control_port, client_config, reservation=mixed) as client):
-            _exchange(client, server.pid, ports, listener, sock)
+            _exchange(client, server.pid, ports, listener)
             if server.poll() is not None:
                 raise VpnError('loopback_unavailable')
 
@@ -246,12 +279,11 @@ def running_exchange(kind, pin, version, server, *, protocol='http'):
         linux._user()
         upstream = server.running.exchange_port
         with (device_bundle_check._versioned_binary(kind, pin) as (work, _, release),
-              socket.socket() as listener, socket.socket() as sock, socket.socket() as mixed):
+              socket.socket() as listener, socket.socket() as mixed):
             if release != device_bundle_check.release(version):
                 raise VpnError('plan_changed')
-            for stream in (listener, sock):
-                stream.settimeout(_TIMEOUT)
-                stream.bind((_HOST, 0))
+            listener.settimeout(_TIMEOUT)
+            listener.bind((_HOST, 0))
             listener.listen(1)
             mixed.bind((_HOST, 0))
             ports = vpn_core.Bindings(mixed.getsockname()[1], upstream)
@@ -259,7 +291,7 @@ def running_exchange(kind, pin, version, server, *, protocol='http'):
             with _run(work, kind, ports.mixed_port, upstream, config,
                       reservation=mixed, existing_network=True) as client:
                 server.recheck_running()
-                _exchange(client, server.running.pid, ports, listener, sock)
+                _exchange(client, server.running.pid, ports, listener)
                 server.recheck_running()
     except VpnError as exc:
         if exc.code in ('loopback_unverified_peer', 'loopback_mismatch', 'tunnel_failed', 'loopback_unavailable'):

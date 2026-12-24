@@ -19,4 +19,4 @@ Anche senza server:
 - [Connettiti tramite proxy gratuiti](free-proxies-vpn.it.md)
 - [Non sai cosa scegliere? Quattro domande](choose.it.md)
 
-Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

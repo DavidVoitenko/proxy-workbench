@@ -38,19 +38,19 @@ The arrow beside a country opens its page: up to 50 servers that were found, eac
 
 **All servers of a country.** Tap the country you are connected to. It shows up to 20 servers that were found, each with its speed and the time of its last check. Tap a server to change to it. The three dots beside it show what opens through it, add a star or switch it off. Too few servers? Tap **Find more servers here**: your connection stays on.
 
-**Why more countries appear.** Some servers come with the app, and the large lists are downloaded after the first connection. So the list grows in the first minutes. At the end of the page there is **How this works**.
+**Why more countries appear.** Some servers come with the app, and the large lists are downloaded after the first connection. So the list grows in the first minutes. More about it is in the app, at the bottom of **Countries**, under **How this works**.
 
 ## What the list tells you
 
-- **In the lists.** So many servers say that they are in this country. How many of them work is not known yet.
-- **Working.** So many servers have already opened sites on your computer or phone.
+- **In the lists.** How many servers say that they are in this country. How many of them work is not known yet.
+- **Working.** How many servers have already opened sites on your computer or phone.
 - **Bars.** The more of them, the faster the country answers. A server there has already worked, and the app has seen that it really is in this country.
 - **We will look for a server there.** The lists of today name no server in this country. Press it on the computer and the app looks once more. The phone does not show such countries.
 - **A star.** Your phone or computer tries the server with the star first. You set it yourself.
 
 You never want a certain country, for example your own? On a computer press **Don’t connect through…** at the end of the list and mark it.
 
-To go back, choose **The fastest one**, on an Android phone **Fastest**.
+To let the app choose the country again, take **The fastest one**, on an Android phone **Fastest**.
 
 **One thing to know.** Strangers run these servers and see which sites you open: no passwords and no bank through them.
 

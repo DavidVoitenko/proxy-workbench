@@ -11,7 +11,7 @@ order: 4
 
 [English](own-proxy.md)
 
-Bir proxy satın aldınız: satıcı size adres, bağlantı noktası, kullanıcı adı ve parola gönderdi. Satıcının mesajını düzenlemenize gerek yok. Uygulama tek satırı, tabloyu, “Login: … Password: …” yazan e-postayı ve Telegram bağlantısını anlayabilir.
+Bir proxy satın aldınız ve bilgisayarınızın ya da telefonunuzun internete VPN gibi bunun üzerinden bağlanmasını istiyorsunuz. Hiçbir şeyi yeniden yazmanız gerekmez: uygulama tek satırı, tabloyu, “Login: … Password: …” yazan e-postayı ve Telegram bağlantısını anlayabilir.
 
 **Size gereken düğme: Denetleyin ve bağlanın**
 
@@ -19,9 +19,9 @@ Bir proxy satın aldınız: satıcı size adres, bağlantı noktası, kullanıc�
 
 1. Satıcının gönderdiği her şeyi kopyalayın.
 2. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. **Kendi proxy’m var** düğmesine basıp bilgileri yapıştırın.
+3. **Kendi proxy’m var** düğmesine basıp kopyaladıklarınızı kutuya yapıştırın.
 4. **Denetleyin ve bağlanın** düğmesine basın. Uygulama proxy türünü bulur, sitelerin açıldığını denetler ve bağlanır.
-5. **Bağlandınız** yazısını görünce ülkeye bakın. Satıcının söylediği ülke değilse uygulama size bildirir.
+5. **Bağlandınız** yazısını görünce ülkeye bakın. Satıcının mesajında bir ülke adı varsa ve siteler başka bir ülke görüyorsa uygulama bunu söyler.
 
 <img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Satıcının mesajı alanda, altında Denetleyin ve bağlanın düğmesi" width="440">
 
@@ -37,11 +37,11 @@ Bir proxy satın aldınız: satıcı size adres, bağlantı noktası, kullanıc�
 - **Her bağlantıda yeni adres.** Bu, tarayıcılar için değil programlar içindir: [Programım için tek adres](one-address.tr.md).
 - **Uzun bir listeyi kendi sitenizde denetleyin.** [Kendi listemi denetle](check-my-list.tr.md) sayfasına bakın.
 
-**Bilmeniz gereken bir şey var.** Satıcı hangi siteleri açtığınızı görebilir. Normal bir proxy bunu ağınızdan da gizlemez.
+**Bilmeniz gereken bir şey var.** Satıcı hangi siteleri açtığınızı görür. Sıradan bir proxy şifreleme yapmaz; internet sağlayıcınız ve Wi-Fi sahibi de bu siteleri görür.
 
 ## İşe yaramadıysa
 
-- **“Yanlış kullanıcı adı veya parola”.** Bilgileri yeniden kopyalayın. Bazı satıcılar yalnızca hesabınızda belirttiğiniz adresten bağlantıya izin verir.
+- **“Yanlış kullanıcı adı veya parola”.** Bilgileri yeniden kopyalayın. Bazı satıcılar yalnızca kendi sitelerindeki hesabınıza girdiğiniz internet adresinden bağlantıya izin verir.
 - **Proxy yanıt vermiyor.** Hesabınızda ücretinin ödendiğini ve açık olduğunu denetleyin.
 - **Uygulama proxy türünü soruyor.** Satıcının mesajında HTTP, HTTPS veya SOCKS5 olup olmadığına bakıp doğru türü seçin.
 - **SOCKS4.** Bu eski tür VPN ile kullanılamaz. Satıcıdan SOCKS5 isteyin.

@@ -21,7 +21,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 
 1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://davidvoitenko.github.io/proxy-workbench/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Country** (Ölkə) düyməsini basın. Artıq qoşulmusunuzsa, ölkənin adı olan karta basın.
-3. Ölkənin adını ingiliscə yazın. İki hərfli kodunu yazmaq da kifayətdir.
+3. Ölkənin adını öz dilinizdə və ya ingiliscə yazın. İki hərfli kodunu yazmaq da kifayətdir.
 4. Ölkəni seçin. Tətbiq oradakı serverləri yoxlayır, bu bir dəqiqəyədək çəkə bilər. Bu müddətdə hazırkı bağlantınız aktiv qalır.
 5. **You are connected** (Qoşuldunuz) yazısını görəndə saytı açın.
 
@@ -32,7 +32,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.az.md)-i açın və aşağıdakı **Ölkələr** bölməsinə toxunun.
-2. Ölkəni tapıb adına toxunun. **Hələ yoxlanmayıb** bölməsindəki ölkəni də seçmək olar.
+2. Ölkəni tapıb adına toxunun. **Hələ yoxlanmayıb** bölməsindəki ölkə də eyni qaydada işləyir.
 3. Gözləyin. Həmin ölkənin neçə serverinin yoxlandığını görəcəksiniz. Yeni server tapılanadək hazırkı bağlantınız aktiv qalır.
 4. **Qoşulub** yazısını görəndə saytı açın.
 
@@ -40,7 +40,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 
 **Ölkənin bütün serverləri.** Qoşulduğunuz ölkəyə toxunun. Tapılmış 20-dək serverin hər birinin sürəti və son yoxlanma vaxtı göstərilir. Serverə keçmək üçün ona toxunun. Yanındakı üç nöqtə həmin serverlə açılanları göstərir, ulduz əlavə etməyə və ya serveri söndürməyə imkan verir. Server azdır? **Burada daha çox server tap** düyməsinə toxunun, bağlantınız aktiv qalır.
 
-**Niyə daha çox ölkə görünür?** Bəzi serverlər tətbiqlə birlikdə gəlir, böyük siyahılar isə ilk bağlantıdan sonra yüklənir. Buna görə siyahı ilk dəqiqələrdə artır. Səhifənin sonunda **İş prinsipi** bölməsi var.
+**Niyə daha çox ölkə görünür?** Bəzi serverlər tətbiqlə birlikdə gəlir, böyük siyahılar isə ilk bağlantıdan sonra yüklənir. Buna görə siyahı ilk dəqiqələrdə artır. Bu barədə daha çox məlumatı tətbiqdə, **Ölkələr** bölməsinin aşağısında, **İş prinsipi** altında tapa bilərsiniz.
 
 ## Siyahı nəyi göstərir
 
@@ -52,7 +52,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 
 Məsələn, öz ölkənizdən heç vaxt qoşulmaq istəmirsiniz? Kompüterdə siyahının sonundakı **Don’t connect through…** (Bu ölkələrdən qoşulma…) düyməsinə basıb ölkəni işarələyin.
 
-Geri qayıtmaq üçün kompüterdə **The fastest one** (Ən sürətlisi), Android telefonda **Ən sürətli** seçin.
+Tətbiqin ölkəni yenidən seçməsi üçün kompüterdə **The fastest one** (Ən sürətlisi), Android telefonda **Ən sürətli** seçin.
 
 **Bilməli olduğunuz bir məqam.** Bu serverləri tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görə bilirlər. Onlarla şifrə daxil etməyin və bank əməliyyatı aparmayın.
 

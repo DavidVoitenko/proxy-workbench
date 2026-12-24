@@ -24,7 +24,7 @@ Vous ne pouvez pas installer d’application VPN sur une Nintendo Switch ou une 
 3. Connectez la Switch ou la Switch 2 au même Wi-Fi, au point d’accès du téléphone ou au même routeur avec un câble LAN.
 4. Ouvrez les paramètres du proxy : Menu HOME → Paramètres de la console → Internet → Paramètres Internet. Sous Réseaux enregistrés, sélectionnez votre réseau enregistré, choisissez Modifier les paramètres, faites défiler jusqu’à Paramètres proxy et activez-le. Si le nom d’un réglage diffère légèrement entre les versions de la Switch et de la Switch 2, ouvrez les paramètres du réseau enregistré et cherchez Proxy.
 5. Saisissez l’adresse du téléphone dans Serveur et le port dans Port. Laissez Authentification automatique sur Désactivée (laissez vides les champs du nom d’utilisateur et du mot de passe). Sélectionnez Enregistrer, puis **OK**.
-6. Connectez-vous au réseau ou lancez Tester la connexion. Le téléphone vous demande si l’appareil est à vous : appuyez sur **Oui**. Relancez Tester la connexion sur la console.
+6. Connectez-vous au réseau ou lancez Tester la connexion. Le téléphone vous demande si l’appareil est à vous : appuyez sur **Oui, autoriser**. Relancez Tester la connexion sur la console.
 
 **Comment vérifier que cela fonctionne :** Tester la connexion réussit, l’adresse de la console apparaît sous **Appareils autorisés** sur le téléphone, et Nintendo eShop ou une vidéo s’ouvre dans le pays du VPN.
 

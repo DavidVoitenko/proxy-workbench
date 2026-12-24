@@ -16,7 +16,7 @@ Un gioco o l’app della banca non funziona con la VPN? Lascialo collegare diret
 ## Un programma senza VPN, sul computer
 
 1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**.
+2. Premi **Tutti i metodi e le impostazioni**, poi **Quali siti passano dalla connessione**.
 3. Sotto **Programmi senza VPN**, premi **Scegli un programma** e seleziona il suo file. Viene salvato subito.
 4. Il programma ne avvia un altro, per esempio un gioco tramite un launcher? Aggiungi anche quello.
 
@@ -38,7 +38,7 @@ Il browser e tutti gli altri programmi continueranno a collegarsi come prima.
 ## Se non ha funzionato
 
 - **Il programma continua a usare la VPN.** Chiudilo e riaprilo. Su Linux seleziona il programma stesso, di solito in `/usr/lib` o `/opt`. Snap, Flatpak e AppImage non funzionano in questo modo.
-- **La riga mostra «Fornitore non trovato in questo archivio. Aggiorna l’elenco».** Un aggiornamento ha spostato il programma. Rimuovi la riga e selezionalo di nuovo.
+- **La riga mostra «Il programma non è stato trovato o non è quello giusto. Controlla il percorso completo del file».** Un aggiornamento ha spostato il programma. Rimuovi la riga e selezionalo di nuovo.
 - **Il programma non ha un campo per il proxy.** In quel caso è più semplice usare [**Tutto il computer**](whole-computer.it.md) e indicare quali programmi lasciare fuori.
 
 Qualcosa non funziona? Chiedi a un’IA o [scrivi al progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

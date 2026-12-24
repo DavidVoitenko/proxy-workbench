@@ -38,6 +38,8 @@ Pourquoi éviter les torrents ? Toutes les personnes qui partagent le même fich
 - **Pages non chiffrées.** L’application ne laisse pas passer les pages ordinaires en `http://` via les serveurs et proxys gratuits qu’elle trouve : leur propriétaire pourrait les lire et les modifier. Sur téléphone, vous pouvez les autoriser jusqu’à votre déconnexion : **Plus → Pour les utilisateurs avertis → Ce qui est protégé actuellement**. Elles s’ouvrent avec une clé que vous ajoutez vous-même.
 - **Deux serveurs.** La connexion peut passer par deux serveurs successifs. Le premier voit votre adresse, mais pas les sites ; le second voit les sites, mais pas votre adresse. C’est plus lent. Cela n’aide pas si les deux serveurs appartiennent à la même personne ou si le second est un proxy non chiffré. Il y a aussi **Cloisonnée**, sur ordinateur dans **Toutes les méthodes et réglages → Protection : normale, cloisonnée ou double**, et sur Android dans **Plus → Protection** : un serveur avec Cloudflare WARP derrière lui, de sorte que le propriétaire du serveur ne voit pas les sites que vous consultez et que Cloudflare ne voit pas votre adresse. [En savoir plus](../vpn/double-protection.md)
 
+Quand vous masquez toujours votre adresse ou utilisez la protection double, la vérification directe du réseau est ignorée, sauf si vous l’autorisez.
+
 ## Ce que l’application ne peut pas faire
 
 - Savoir qui gère un serveur gratuit ni ce qu’il enregistre. Une vérification confirme que le serveur fonctionne, pas qu’il est fiable.
@@ -61,7 +63,7 @@ Si l’adresse du site était correcte et que le navigateur ne l’a ni signalé
 
 - **La loi.** Les lois sur les VPN et les proxys varient selon les pays. Renseignez-vous sur celles qui s’appliquent : vous êtes responsable de votre utilisation de l’application.
 - **Les serveurs d’autres personnes.** N’y faites pas d’attaques, n’envoyez pas de spam, ne tentez pas de vous introduire dans des systèmes et n’effectuez pas de téléchargements massifs. D’autres personnes les utilisent aussi.
-- **Aucune garantie.** L’application est gratuite et fournie sans garantie, comme indiqué dans ses licences : [pour ordinateur](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) et [pour Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Cette page ne constitue pas un conseil juridique.
+- **Aucune garantie.** L’application est gratuite et fournie sans garantie, comme indiqué dans ses licences : [pour ordinateur](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) et [pour Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Cette page ne constitue pas un conseil juridique. [Conditions d’utilisation](../terms.md)
 
 ## Où trouver cette page dans l’application
 

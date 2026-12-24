@@ -38,7 +38,7 @@ O navegador e todos os outros programas continuam acessando a internet como ante
 ## Se não funcionou
 
 - **O programa continua usando a VPN.** Feche-o e abra de novo. No Linux, escolha o próprio programa, geralmente em `/usr/lib` ou `/opt`. Isso não funciona com Snap, Flatpak e AppImage.
-- **A linha diz “Provedor não encontrado neste armazenamento. Atualize a lista”.** Uma atualização pode ter mudado o local do programa. Remova a linha e escolha o programa de novo.
+- **A linha diz “não encontrado”.** Uma atualização pode ter mudado o local do programa. Remova a linha e escolha o programa de novo.
 - **O programa não tem um campo de proxy.** Nesse caso, [**Todo o computador**](whole-computer.pt.md), com uma lista de programas fora da VPN, é mais simples.
 
 Algo não funcionou? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

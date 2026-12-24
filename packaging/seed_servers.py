@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import datetime
+import importlib.util
 import ipaddress
 from itertools import zip_longest
 import json
@@ -29,6 +30,16 @@ sys.path.insert(0, str(ROOT))
 from proxy_workbench.unblock.nodes import public_nodes, seed            # noqa: E402
 from proxy_workbench.unblock.nodes.model import MAX_NODES, Node         # noqa: E402
 from proxy_workbench.unblock.service.countries import from_title  # noqa: E402
+
+
+def _left_out():
+    """The neighbour `left_out.py`: this file is run as a script and loaded by tests."""
+    if 'left_out' not in sys.modules:
+        spec = importlib.util.spec_from_file_location('left_out', Path(__file__).with_name('left_out.py'))
+        sys.modules['left_out'] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules['left_out'])
+    return sys.modules['left_out']
+
 
 #: Lists under the MIT licence, with the copyright line of each. MIT is compatible with the licence of this project.
 LISTS = {
@@ -141,7 +152,7 @@ def main(argv=None):
         days = (datetime.date.today() - datetime.date.fromisoformat(body['date'])).days
         print(f'{len(body["nodes"])} packed servers, {days} days old, {"tested" if body["tested"] else "not tested"}')
         return int(days > args.days or len(body['nodes']) < args.least)
-    found = asyncio.run(_collect())
+    found = {name: _left_out().keep_nodes(nodes) for name, nodes in asyncio.run(_collect()).items()}
     body = build(found, alive=(lambda nodes: _alive(nodes, 5.0)) if args.check_alive else None)
     if len(body['nodes']) < args.least:
         print(f'Only {len(body["nodes"])} servers: the old file stays.', file=sys.stderr)

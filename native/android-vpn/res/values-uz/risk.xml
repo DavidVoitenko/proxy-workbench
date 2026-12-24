@@ -54,5 +54,6 @@
     <string name="risk_rules_law">VPN va proksilar haqidagi qonunlar mamlakatga qarab farq qiladi. O‘z mamlakatingizdagi qonunlarni bilib oling: ilovadan qanday foydalanishingiz o‘zingizga bog‘liq.</string>
     <string name="risk_rules_fair">Boshqalarning serverlari orqali hujum, keraksiz xabar yuborish, buzib kirish yoki juda katta fayllarni yuklab olish mumkin emas. Ulardan boshqalar ham foydalanadi.</string>
     <string name="risk_rules_licence">Litsenziyada yozilganidek, ilova bepul va kafolatsiz. Bu sahifa yuridik maslahat emas.</string>
+    <string name="risk_terms">Foydalanish shartlari</string>
     <string name="risk_copied">Bepul proksilarni begona odamlar yuritadi: ular orqali parol kiritmang.</string>
 </resources>

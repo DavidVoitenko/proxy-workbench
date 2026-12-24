@@ -61,7 +61,7 @@ Jeśli adres strony był prawidłowy, a przeglądarka nie oznaczyła jej jako �
 
 - **Prawo.** Przepisy dotyczące VPN i proxy różnią się w zależności od kraju. Sprawdź, jakie obowiązują u Ciebie. Odpowiadasz za sposób korzystania z aplikacji.
 - **Serwery innych osób.** Nie przeprowadzaj przez nie ataków, nie rozsyłaj spamu, nie włamuj się i nie pobieraj ogromnych plików. Korzystają z nich też inni.
-- **Brak gwarancji.** Aplikacja jest darmowa i nie ma gwarancji, zgodnie z licencjami: [na komputer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) i [na Androida](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Ta strona nie jest poradą prawną.
+- **Brak gwarancji.** Aplikacja jest darmowa i nie ma gwarancji, zgodnie z licencjami: [na komputer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) i [na Androida](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Ta strona nie jest poradą prawną. [Warunki korzystania](../terms.md)
 
 ## Gdzie znaleźć tę stronę w aplikacji
 

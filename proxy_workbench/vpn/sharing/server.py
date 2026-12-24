@@ -1116,10 +1116,11 @@ class Subscriptions:
                     store = 'ok'
                 except VpnError:
                     rows, store = [], 'unavailable'
-                active = {row['id'] for row in rows if row['state'] == 'active'}
-                for grant_id, item in served.items():
-                    if grant_id not in active:
-                        item.sealed = None
+                if store == 'ok':
+                    active = {row['id'] for row in rows if row['state'] == 'active'}
+                    for grant_id, item in served.items():
+                        if grant_id not in active:
+                            item.sealed = None
                 for row in rows:
                     item = served.get(row['id'])
                     if item is not None and row['state'] == 'active':

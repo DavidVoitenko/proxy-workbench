@@ -333,6 +333,7 @@ limits.laws: "Aturan tentang VPN dan situs yang diblokir berbeda di tiap negara.
 privacy.title: "Privasi"
 privacy.local: "Tanpa akun, statistik penggunaan, atau laporan kerusakan."
 privacy.others: "[Kontak aplikasi dan data yang disimpannya](@privacy)"
+privacy.terms: "[Ketentuan penggunaan](@terms): aplikasi ini gratis dan disediakan apa adanya, tanpa jaminan. Server dimiliki oleh orang-orang yang tidak kami kenal, bukan oleh proyek ini."
 verify.title: "Cara memeriksa kami"
 verify.origin: "GitHub membuat file dari kode ini dan menandatangani catatannya: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`."
 verify.tests: "Lebih dari {tests} pengujian otomatis dijalankan di Windows, macOS, dan Linux. [Lihat prosesnya](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)"

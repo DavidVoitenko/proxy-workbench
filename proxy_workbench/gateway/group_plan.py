@@ -53,6 +53,7 @@ import time
 
 from . import group_ports
 from proxy_workbench.base import route_policy
+from proxy_workbench.base.held import patiently
 from proxy_workbench.base.storage.backup_guard import contains_credential
 from proxy_workbench.base.maintenance import exclusive_lock
 
@@ -118,7 +119,11 @@ def _read_raw(path):
     try:
         if path.is_symlink() or not path.is_file():
             raise PlanError('invalid_file')
-        with path.open('rb') as stream:
+        def _open_checked():
+            if path.is_symlink() or not path.is_file():
+                raise PlanError('invalid_file')
+            return path.open('rb')
+        with patiently(_open_checked) as stream:
             raw = stream.read(MAX_BYTES + 1)
     except OSError:
         raise PlanError('invalid_file') from None
@@ -385,7 +390,11 @@ def _read_config(data):
     try:
         if path.is_symlink():
             raise PlanError('invalid_config')
-        raw = path.read_bytes()
+        def _read_checked():
+            if path.is_symlink():
+                raise PlanError('invalid_config')
+            return path.read_bytes()
+        raw = patiently(_read_checked)
     except FileNotFoundError:
         return None, None, set()
     except OSError:
@@ -613,8 +622,10 @@ def _require_stamp(path, expected):
 def _restore(data, raw, expected_stamp):
     path = data / group_ports.CONFIG
     if raw is None:
-        _require_stamp(path, expected_stamp)
-        path.unlink()
+        def _unlink_checked():
+            _require_stamp(path, expected_stamp)
+            path.unlink()
+        patiently(_unlink_checked)
         return not path.exists()
     handle = tempfile.NamedTemporaryFile('wb', dir=data, prefix=path.name + '.', suffix='.tmp', delete=False)
     try:
@@ -623,15 +634,17 @@ def _restore(data, raw, expected_stamp):
             handle.flush()
             os.fsync(handle.fileno())
         # A writer could have replaced the file while the backup was staged.
-        _require_stamp(path, expected_stamp)
-        os.replace(handle.name, path)
+        def _replace_checked():
+            _require_stamp(path, expected_stamp)
+            os.replace(handle.name, path)
+        patiently(_replace_checked)
     except BaseException:
         try:
-            os.unlink(handle.name)
+            patiently(lambda: os.unlink(handle.name))
         except OSError:
             pass
         raise
-    return path.read_bytes() == raw
+    return patiently(path.read_bytes) == raw
 
 
 def _create_group(manager, group):

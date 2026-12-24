@@ -23,7 +23,7 @@ Não precisa mais do Proxy Workbench? Primeiro, devolva ao computador os ajustes
 4. Também quer apagar seus servidores, senhas e resultados? Marque **Entendo que não será possível recuperar nada** e pressione **Apagar tudo e fechar o app**. Não será possível recuperá-los.
 5. Você ativou o Telegram aqui? No Telegram, escolha **Configurações → Avançado → Tipo de conexão** e **Desativar proxy**.
 6. Feche o aplicativo e apague o programa.
-   - **Windows:** abra **Definições → Aplicativos → Aplicativos instalados**, encontre **Proxy Workbench** e pressione **Desinstalar**. Usa a versão portátil? Apague a pasta dela.
+   - **Windows:** abra **Configurações → Aplicativos → Aplicativos instalados**, encontre **Proxy Workbench** e pressione **Desinstalar**. Usa a versão portátil? Apague a pasta dela.
    - **Mac:** em **Aplicativos**, arraste **Proxy Workbench** para o Lixo.
    - **Linux:** apague o arquivo AppImage.
 
@@ -32,7 +32,7 @@ O aplicativo configurou um servidor para você? Antes da etapa 1, pressione **Re
 ## No celular
 
 - **Android:** abra o Workbench VPN e toque em **Desconectar**. Depois, apague-o como qualquer outro aplicativo.
-- **iPhone:** apague o aplicativo pela App Store. Usou o método sem aplicativos? Abra **Definições → Wi-Fi**, toque no “i” ao lado da sua rede, depois em **Configurar Proxy** e **Desligado**.
+- **iPhone:** apague o aplicativo pela App Store. Usou o método sem aplicativos? Abra **Ajustes → Wi-Fi**, toque no “i” ao lado da sua rede, depois em **Configurar Proxy** e **Desligado**.
 
 ## Se não funcionar
 

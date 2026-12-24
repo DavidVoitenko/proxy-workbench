@@ -49,6 +49,7 @@
     <string name="risk_rules_law">Luật về VPN và proxy khác nhau giữa các quốc gia. Hãy tìm hiểu luật ở nơi bạn sống: bạn chịu trách nhiệm về cách dùng ứng dụng.</string>
     <string name="risk_rules_fair">Không tấn công, gửi thư rác, xâm nhập trái phép hoặc tải lượng lớn qua máy chủ của người khác. Cũng có người khác dùng các máy chủ đó.</string>
     <string name="risk_rules_licence">Ứng dụng miễn phí và không có bảo đảm, như ghi trong giấy phép. Trang này không phải tư vấn pháp lý.</string>
+    <string name="risk_terms">Điều khoản sử dụng</string>
     <string name="risk_copied">Người lạ vận hành proxy miễn phí: đừng nhập mật khẩu qua proxy đó.</string>
     <string name="risk_who_note">Máy chủ được ai đó đăng công khai trong cuộc trò chuyện hoặc kênh cũng là máy chủ miễn phí: máy chủ do người lạ vận hành.</string>
     <string name="risk_two">Hai máy chủ</string>

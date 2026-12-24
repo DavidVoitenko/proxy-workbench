@@ -49,6 +49,7 @@
     <string name="risk_rules_law">VPN やプロキシに関する法律は国によって異なります。自分の国の法律を確認してください。アプリの使い方はあなたの責任です。</string>
     <string name="risk_rules_fair">他人のサーバー経由で、攻撃、スパム、不正侵入、大量のダウンロードをしないでください。ほかの人も使っています。</string>
     <string name="risk_rules_licence">アプリは無料で、ライセンスに記載のとおり保証はありません。このページは法律相談ではありません。</string>
+    <string name="risk_terms">利用規約</string>
     <string name="risk_copied">無料プロキシは知らない人が運営しています。そこでパスワードを入力しないでください。</string>
     <string name="risk_who_note">チャットやチャンネルで誰かが公開したサーバーも無料です。運営しているのは知らない人です。</string>
     <string name="risk_two">サーバーを2台経由</string>

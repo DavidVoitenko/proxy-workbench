@@ -55,6 +55,14 @@
     button.dataset.obOpen = id;
     return button;
   }
+  /** The whole page about who answers for what: it is on the site, in English and in Russian. */
+  function terms() {
+    const link = make('a', 'pw-safe-go', label('terms'));
+    link.href = `https://davidvoitenko.github.io/proxy-workbench/terms${lang === 'ru' ? '.ru' : ''}.html`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  }
   function fill(box) {
     const more = [go('own', 'unblock.ways.w.own'), go('more-keys', 'unblock.own.link')].filter(Boolean);
     box.replaceChildren(make('p', 'pw-safe-lead', label('lead')),
@@ -63,7 +71,7 @@
         ...[$('ob-guard') && go('guard', 'unblock.shield.title')].filter(Boolean)),
       part('limits', list('ul', ['owner', 'sites', 'copied', 'account', 'files', 'vpn'].map(name => 'limits.' + name))),
       part('after', list('ol', [1, 2, 3, 4, 5].map(step => 'after.' + step)), make('p', 'pw-safe-note', label('after.note'))),
-      part('rules', list('ul', ['law', 'fair', 'licence'].map(name => 'rules.' + name))));
+      part('rules', list('ul', ['law', 'fair', 'licence'].map(name => 'rules.' + name)), terms()));
   }
   function show(box) {
     box.classList.add('pw-safe');

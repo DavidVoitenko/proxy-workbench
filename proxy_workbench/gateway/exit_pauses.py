@@ -12,6 +12,7 @@ import tempfile
 import time
 
 from proxy_workbench.base import local_files as corporate_bundle, file_vault, maintenance
+from proxy_workbench.base.held import patiently
 
 
 _HOUR = 3600
@@ -92,7 +93,7 @@ def _folder(data, create):
 
 def _read(path, scope, stamp):
     flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
-    with os.fdopen(os.open(path, flags), 'rb') as stream:
+    with os.fdopen(patiently(lambda: os.open(path, flags)), 'rb') as stream:
         info = os.fstat(stream.fileno())
         _regular(info)
         if (info.st_dev, info.st_ino) != stamp[:2] or not 32 + _LEGACY.size <= info.st_size <= _MAX_BYTES:
@@ -171,16 +172,18 @@ def _publish(path, scope, stamp, state):
             stream.flush()
             file_vault._durable_file(stream.fileno())
             written = os.fstat(stream.fileno())
-        if (_stamp(path) != stamp or not os.path.samestat(os.lstat(stage), written)
-                or _folder(path.parent.parent, False)[1] != scope):
-            raise ValueError
-        os.replace(stage, path)
+        def _replace_checked():
+            if (_stamp(path) != stamp or not os.path.samestat(os.lstat(stage), written)
+                    or _folder(path.parent.parent, False)[1] != scope):
+                raise ValueError
+            os.replace(stage, path)
+        patiently(_replace_checked)
         file_vault._sync_directory(path.parent)
         if not os.path.samestat(path.lstat(), written):
             raise ValueError
     finally:
         if os.path.lexists(stage):
-            os.unlink(stage)
+            patiently(lambda: os.unlink(stage))
 
 
 def _remaining(pair, wall, now):

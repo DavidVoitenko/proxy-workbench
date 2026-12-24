@@ -88,6 +88,12 @@ can:
 # A string uses [text](@name). {version} works in links too.
 # A page PAGE.md is replaced by PAGE.<code>.md as soon as that file exists, so only exceptions are named here.
 links:
+  youtube:
+    default: "https://www.youtube.com/@ProxyWorkbench"
+  tiktok:
+    default: "https://www.tiktok.com/@proxyworkbench"
+  instagram:
+    default: "https://www.instagram.com/proxyworkbench/"
   site:
     default: "https://davidvoitenko.github.io/proxy-workbench/"
     ru: "https://davidvoitenko.github.io/proxy-workbench/index.ru.html"
@@ -332,6 +338,8 @@ links:
     my: "https://davidvoitenko.github.io/proxy-workbench/guides.my.html"
   privacy:
     default: docs/privacy.md
+  terms:
+    default: docs/terms.md
   api:
     default: docs/automation/api.md
   mcp:

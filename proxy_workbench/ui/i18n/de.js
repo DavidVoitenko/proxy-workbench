@@ -9731,6 +9731,7 @@
     'workspace.unblock.safe.rules.law': "Die Gesetze zu VPNs und Proxys unterscheiden sich von Land zu Land. Informieren Sie sich über die Regeln an Ihrem Wohnort. Sie sind dafür verantwortlich, wie Sie die App nutzen.",
     'workspace.unblock.safe.rules.fair': "Keine Angriffe, kein Spam, keine Einbrüche und keine riesigen Downloads über fremde Server. Andere nutzen sie auch.",
     'workspace.unblock.safe.rules.licence': "Die App ist kostenlos und wird laut Lizenz ohne Gewährleistung bereitgestellt. Diese Seite ist keine Rechtsberatung.",
+    'workspace.unblock.safe.terms': "Nutzungsbedingungen",
     'workspace.unblock.safe.copied': "Kostenlose Proxys werden von Fremden betrieben: Geben Sie darüber keine Passwörter ein.",
     'workspace.unblock.safe.plain': "Seiten ohne Verschlüsselung",
     'workspace.unblock.safe.plain.text': "Die App lässt gewöhnliche http://-Seiten nicht über kostenlose Server und Proxys zu, die sie selbst findet: Der Betreiber könnte sie lesen und verändern. Über einen Schlüssel, den Sie selbst hinzufügen, lassen sich solche Seiten öffnen.",

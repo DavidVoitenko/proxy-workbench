@@ -248,6 +248,7 @@ curl -x socks5h://HOST:PORT https://example.com/</code></pre>
   <section class="site-wrap block" aria-label="{{ p.caution_text }}">
     <div class="caution" role="note">
       <p>{{ p.caution_text }}</p>
+      <p>{{ p.yours_before }}{% include link.html path="terms" %}<a href="{{ url }}#your-server">{{ p.yours_link }}</a>{{ p.yours_after }}</p>
     </div>
   </section>
 </main>

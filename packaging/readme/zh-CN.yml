@@ -365,6 +365,7 @@ limits.laws: "各国关于 VPN 和被屏蔽网站的法律规定不同。"
 privacy.title: "隐私"
 privacy.local: "不用注册账号，不统计使用情况，也不自动发送崩溃报告。"
 privacy.others: "[应用会连接哪些地方、保存哪些内容](@privacy)"
+privacy.terms: "[使用条款](@terms)：应用免费提供，按现状提供，不作任何保证。服务器属于我们不认识的人，而不是项目。"
 
 verify.title: "如何检查我们"
 verify.origin: "GitHub 会根据这份代码构建文件，并为构建记录签名：`gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`。"

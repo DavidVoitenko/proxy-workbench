@@ -61,7 +61,7 @@ order: 15.5
 
 - **Закон.** Законы о VPN и прокси в разных странах разные. Узнайте свои: за то, как вы пользуетесь приложением, отвечаете вы.
 - **Чужие серверы.** Никаких атак, рассылок, взлома и огромных загрузок через них. Ими пользуются и другие люди.
-- **Гарантии.** Приложение бесплатное, и гарантий у него нет. Так написано в лицензиях: [для компьютера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) и [для Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Эта страница не юридическая консультация.
+- **Гарантии.** Приложение бесплатное, и гарантий у него нет. Так написано в лицензиях: [для компьютера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) и [для Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Эта страница не юридическая консультация. [Условия использования](../terms.ru.md)
 
 ## Где это в приложении
 

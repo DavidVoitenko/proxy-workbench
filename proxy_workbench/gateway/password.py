@@ -14,7 +14,6 @@ import stat
 
 from . import server as gateway
 from proxy_workbench.base.held import patiently
-from proxy_workbench.proxies.checks.engine import retry_file_access
 
 
 FILENAME = 'gateway-password.json'
@@ -57,13 +56,13 @@ def _save(path, password):
     temporary = path.with_name(path.name + '.tmp')      # One name: what a killed process has left is replaced.
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
     try:
-        temporary.unlink(missing_ok=True)
-        with os.fdopen(os.open(temporary, flags, 0o600), 'wb') as stream:
+        patiently(lambda: temporary.unlink(missing_ok=True))
+        with os.fdopen(patiently(lambda: os.open(temporary, flags, 0o600)), 'wb') as stream:
             stream.write(json.dumps(dict(password=password)).encode())
             stream.flush()
             os.fsync(stream.fileno())
-        retry_file_access(lambda: os.replace(temporary, path))
+        patiently(lambda: os.replace(temporary, path))
     except OSError:
         with suppress(OSError):
-            temporary.unlink(missing_ok=True)
+            patiently(lambda: temporary.unlink(missing_ok=True))
         raise

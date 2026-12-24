@@ -18,20 +18,20 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 ## Qué hacer
 
 1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Pulse **Conectar**. La primera vez, la aplicación le preguntará si quiere usar servidores gratuitos: pulse **Entendido, conectar** o **Solo sin servidores ajenos** para seguir sin ellos.
+2. Pulse **Conectar**. La primera vez, la aplicación le preguntará si quiere usar servidores gratuitos. Los gestionan desconocidos y sus dueños ven qué sitios abre: sirven para visitar sitios y ver vídeos, pero no para usar contraseñas ni el banco. Pulse **Entendido, conectar** o **Solo sin servidores ajenos** para seguir sin ellos.
 3. Espere; normalmente tarda menos de un minuto.
 4. Cuando aparezca **Está conectado** o **Activado, sin servidor**, abra el sitio que antes no se abría.
 5. Cuando termine, pulse **Desconectar**.
 
 ![La aplicación está conectada: botón redondo grande, país y velocidad](../assets/screenshots/open/connected.webp)
 
-**Tenga en cuenta.** Los servidores gratuitos pertenecen a desconocidos, y sus dueños pueden ver qué sitios abre. Puede usarlos para visitar sitios y ver vídeos; es mejor no usarlos para contraseñas ni para el banco. Cuando la aplicación usa un proxy gratuito o una opción sin servidor, su proveedor de internet también ve qué sitios abre.
+**Tenga en cuenta.** Cuando la aplicación se conecta mediante un proxy gratuito o una opción sin servidor, su proveedor de internet sigue viendo qué sitios abre.
 
 ## Si no ha funcionado
 
 - **«Todavía no».** Hay internet, pero esta red ha bloqueado todas las opciones que encontró la aplicación. Pulse **Volver a intentarlo**.
-- **No ha servido.** Deje la aplicación abierta y conéctese a otra red Wi-Fi o al punto de acceso de un teléfono. Durante media hora, la aplicación volverá a buscar por sí sola. ¿No pasa nada? Pulse **Volver a intentarlo**.
-- **«Esta red primero le pide que inicie sesión o pague. Abra cualquier sitio en el navegador y hágalo: la búsqueda continuará sola».** Abra cualquier sitio en el navegador y siga las instrucciones. La búsqueda continuará sola.
+- **No ha servido.** Deje la aplicación abierta y conéctese a otra red Wi-Fi o al punto de acceso de un teléfono. Durante una hora y media, la aplicación detectará la nueva red y volverá a buscar por sí sola. ¿No pasa nada? Pulse **Volver a intentarlo**.
+- **«Esta red primero le pide que inicie sesión o pague».** Abra cualquier sitio en el navegador y hágalo. La búsqueda continuará sola.
 - **Nada funciona.** Vuelva a intentarlo más tarde o desde otra red: los servidores gratuitos aparecen y desaparecen. Si ha comprado un proxy, [conéctese a través de él](own-proxy.es.md).
 - **Un sitio sigue sin abrirse.** Pulse **Todas las opciones y ajustes** y después **Averiguar por qué no abre un sitio**; [escriba su dirección](site-does-not-open.es.md).
 - **Un programa no usa la VPN.** Active [**Todo el ordenador**](whole-computer.es.md).
@@ -50,7 +50,7 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 ## Para usuarios con experiencia
 
 - **Tor.** Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Tor**. Pulse **Descargar Tor** si la aplicación se lo ofrece y, después, **Activar**. Vuelva a la primera página y pulse **Conectar**. Tor es lento, y su proveedor puede ver que lo usa, pero no qué sitios abre.
-- **Cloudflare WARP.** Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Cloudflare WARP**. Marque **Acepto las condiciones de Cloudflare** y pulse **Obtener una clave**.
+- **Cloudflare WARP.** Es otra opción gratuita, a través de la empresa Cloudflare. Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Cloudflare WARP**. Marque **Acepto las condiciones de Cloudflare** y pulse **Obtener una clave**. Después, pulse **Conectar** otra vez.
 - **Más.** [Conecte su propio servidor](i-have-a-key.es.md) o [comparta su conexión a internet](help-relatives.es.md).
 
 ¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

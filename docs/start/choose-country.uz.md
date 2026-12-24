@@ -21,7 +21,7 @@ Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsat
 
 1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://davidvoitenko.github.io/proxy-workbench/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Country** (Mamlakat)ni bosing. Ulangan bo‘lsangiz, mamlakat nomi yozilgan kartani bosing.
-3. Mamlakat nomini ingliz tilida yozing. Uning ikki harfli kodi ham yetarli.
+3. Mamlakat nomini o‘z tilingizda yoki ingliz tilida yozing. Uning ikki harfli kodi ham yetarli.
 4. Mamlakatni tanlang. Ilova u yerdagi serverlarni tekshiradi, bunga bir daqiqagacha vaqt ketishi mumkin. Ungacha joriy ulanish uzilmaydi.
 5. **You are connected** (Ulandingiz) degan yozuv chiqqanda saytni oching.
 
@@ -40,19 +40,19 @@ Mamlakat yonidagi strelka uning sahifasini ochadi. Unda topilgan 50 tagacha serv
 
 **Mamlakatdagi barcha serverlar.** Ulangan mamlakatingizga bosing. Unda topilgan 20 tagacha server, har birining tezligi va oxirgi tekshirilgan vaqti ko‘rsatiladi. Boshqa serverga o‘tish uchun uni bosing. Yonidagi uch nuqtada u orqali ochiladigan saytlar ko‘rsatiladi, serverga yulduzcha qo‘shiladi yoki u o‘chiriladi. Serverlar kammi? **Bu yerda ko‘proq server topish**ni bosing, ulanish uzilmaydi.
 
-**Nega mamlakatlar soni ko‘payadi?** Ayrim serverlar ilova bilan birga keladi, katta ro‘yxatlar esa birinchi ulanishdan keyin yuklanadi. Shu sababli ro‘yxat dastlabki daqiqalarda kengayadi. Sahifa oxirida **Qanday ishlaydi** bo‘limi bor.
+**Nega mamlakatlar soni ko‘payadi?** Ayrim serverlar ilova bilan birga keladi, katta ro‘yxatlar esa birinchi ulanishdan keyin yuklanadi. Shu sababli ro‘yxat dastlabki daqiqalarda kengayadi. Bu haqda ilovada **Mamlakatlar** bo‘limining eng pastidagi **Qanday ishlaydi**da batafsil yozilgan.
 
 ## Ro‘yxatdagi ma’lumotlar
 
-- **Ro‘yxatlarda.** Shuncha server shu mamlakatda deb ko‘rsatilgan. Ulardan nechta ishlashi hozircha noma’lum.
-- **Ishlayotgan.** Shuncha server kompyuter yoki telefoningizda saytlarni ochgan.
+- **Ro‘yxatlarda.** Bu mamlakatda deb ko‘rsatilgan serverlar soni. Ulardan nechta ishlashi hozircha noma’lum.
+- **Ishlayotgan.** Kompyuter yoki telefoningizda sayt ochib bergan serverlar soni.
 - **Chiziqlar.** Chiziqlar qancha ko‘p bo‘lsa, mamlakat shuncha tez javob beradi. U yerdagi server avval ishlagan va ilova uning haqiqatan ham shu mamlakatda ekanini aniqlagan.
 - **We will look for a server there** (U yerdan server qidiramiz). Bugungi ro‘yxatlarda bu mamlakatda server yo‘q. Kompyuterda mamlakatni bosing, ilova yana bir marta qidiradi. Telefonda bunday mamlakatlar ko‘rsatilmaydi.
 - **Yulduzcha.** Telefon yoki kompyuteringiz avval yulduzchali serverni sinaydi. Yulduzchani o‘zingiz qo‘yasiz.
 
 Masalan, o‘z mamlakatingiz orqali hech qachon ulanishni istamaysizmi? Kompyuterda ro‘yxat oxiridagi **Don’t connect through…** (Quyidagi mamlakatlar orqali ulanmaslik…)ni bosing va mamlakatni belgilang.
 
-Orqaga qaytish uchun **The fastest one** (Eng tezi)ni, Android telefonda **Eng tez**ni tanlang.
+Ilovaga mamlakatni qayta tanlatish uchun **The fastest one** (Eng tezi)ni, Android telefonda **Eng tez**ni tanlang.
 
 **Bilish kerak.** Bu serverlarni begona odamlar yuritadi va qaysi saytlarni ochganingizni ko‘radi. Ularda parol kiritmang va bankingizga kirmang.
 

@@ -28,7 +28,7 @@
 
 <sub>Windows 和 Mac 可能会警告文件，因为它还没有发布者签名：[了解如何检查并打开文件](#check-the-file)。</sub>
 
-[在浏览器中试用](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN) · [安全吗？](#know) · [全部功能](#everything) · [指南](#guides)
+[在浏览器中试用](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN) · [安全吗？](#know) · [全部功能](#everything) · [指南](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 
@@ -91,11 +91,13 @@
 
 </details>
 
+[使用条款](../terms.md)<sup>EN</sup>：应用免费提供，按现状提供，不作任何保证。服务器属于我们不认识的人，而不是项目。
+
 <details>
 <summary><b>如何检查我们</b></summary>
 
 - GitHub 会根据这份代码构建文件，并为构建记录签名：`gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`。
-- 超过 18 000 项自动化测试在 Windows、macOS 和 Linux 上运行。[查看运行记录](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- 超过 19 000 项自动化测试在 Windows、macOS 和 Linux 上运行。[查看运行记录](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - 发现安全问题？请[私下告诉我们](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)，不要发到公开问题区。
 
 应用内置开源程序 [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo)，负责建立 VPN。使用 pip 安装或通过 Docker 运行时，会在首次连接时下载该程序，大小约 20 MB。
@@ -480,6 +482,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
 <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
+<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
+<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
 
 ## 开发者
 

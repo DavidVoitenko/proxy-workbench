@@ -20,6 +20,7 @@ import threading
 import time
 from weakref import WeakKeyDictionary
 
+from proxy_workbench.base.held import BRIEF, patiently
 from ..nodes.model import UnblockError
 from .jobs import action, blocking, job
 from .tools import agreed
@@ -303,9 +304,14 @@ class Lists:
         if self.nodes:
             return self.at, self._count()
         if self._saved is None:
-            self._saved = {}
-            with suppress(OSError, ValueError):
-                found = json.loads(self.path.read_text('utf-8'))
+            try:
+                found = json.loads(patiently(lambda: self.path.read_text('utf-8'), BRIEF))
+            except (FileNotFoundError, ValueError):
+                self._saved = {}
+            except OSError:
+                return None, {}
+            else:
+                self._saved = {}
                 if type(found) is dict and type(found.get('at')) is int and type(found.get('counts')) is dict:
                     self._saved = dict(at=found['at'], counts={
                         code: count for code, count in found['counts'].items()

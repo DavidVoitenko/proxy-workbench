@@ -38,7 +38,7 @@ Le navigateur et tous les autres programmes se connectent alors comme avant.
 ## Si ça n’a pas marché
 
 - **Le programme passe toujours par le VPN.** Fermez-le et relancez-le. Sous Linux, choisissez le programme lui-même, généralement dans `/usr/lib` ou `/opt`. Cette méthode ne fonctionne pas avec Snap, Flatpak ni AppImage.
-- **La ligne indique « Fournisseur introuvable dans ce stockage. Actualisez la liste ».** Une mise à jour a déplacé le programme. Supprimez la ligne et choisissez-le de nouveau.
+- **La ligne indique « Introuvable ».** Une mise à jour a déplacé le programme. Supprimez la ligne et choisissez-le de nouveau.
 - **Le programme n’a pas de champ pour un proxy.** Dans ce cas, [**Tout l’ordinateur**](whole-computer.fr.md) avec une liste de programmes à exclure est plus simple.
 
 Un problème ? Demandez à une IA ou [écrivez au projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

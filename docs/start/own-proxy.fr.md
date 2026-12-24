@@ -11,7 +11,7 @@ order: 4
 
 [English](own-proxy.md)
 
-Vous avez acheté un proxy : le vendeur vous a envoyé une adresse, un port, un identifiant et un mot de passe. Pas besoin de remettre son message en forme : l’application comprend une ligne, un tableau, un e-mail avec « Login : … Password : … » ou un lien Telegram.
+Vous avez acheté un proxy et voulez que votre ordinateur ou votre téléphone se connecte à Internet par son intermédiaire, comme avec un VPN. Rien à réécrire : l’application comprend une ligne, un tableau, un e-mail avec « Login : … Password : … » ou un lien Telegram.
 
 **Le bouton qu’il vous faut : Vérifier et se connecter**
 
@@ -19,9 +19,9 @@ Vous avez acheté un proxy : le vendeur vous a envoyé une adresse, un port, un 
 
 1. Copiez tout ce que le vendeur vous a envoyé.
 2. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Appuyez sur **J’ai déjà un proxy** et collez le message.
+3. Appuyez sur **J’ai déjà un proxy** et collez dans le champ ce que vous avez copié.
 4. Appuyez sur **Vérifier et se connecter**. L’application reconnaît le type de proxy, vérifie que vos sites s’ouvrent et se connecte.
-5. Quand le message **Vous êtes connecté** apparaît, regardez le pays. L’application vous prévient s’il ne correspond pas à celui promis par le vendeur.
+5. Quand le message **Vous êtes connecté** apparaît, regardez le pays. Si le vendeur en a indiqué un et que les sites en voient un autre, l’application vous le signale.
 
 <img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Le message du vendeur dans le champ, puis le bouton Vérifier et se connecter" width="440">
 
@@ -37,11 +37,11 @@ Vous avez acheté un proxy : le vendeur vous a envoyé une adresse, un port, un 
 - **Une nouvelle adresse à chaque connexion.** Cette solution est faite pour les programmes, pas pour le navigateur : [Une adresse pour mon programme](one-address.fr.md).
 - **Vérifier une longue liste sur votre site.** Consultez [Vérifier ma liste](check-my-list.fr.md).
 
-**À savoir.** Le vendeur voit les sites que vous ouvrez. Un proxy classique ne les cache pas non plus à votre réseau.
+**À savoir.** Le vendeur voit les sites que vous ouvrez. Un proxy ordinaire ne chiffre pas la connexion : votre fournisseur d’accès à Internet et le propriétaire du Wi-Fi les voient aussi.
 
 ## Si ça n’a pas marché
 
-- **« Identifiant ou mot de passe incorrect ».** Copiez-les de nouveau. Certains vendeurs autorisent seulement les adresses indiquées dans votre compte.
+- **« Identifiant ou mot de passe incorrect ».** Copiez-les de nouveau. Certains vendeurs n’autorisent l’accès que depuis une adresse Internet que vous avez indiquée dans votre compte sur leur site.
 - **Le proxy ne répond pas.** Vérifiez dans votre compte qu’il est payé et activé.
 - **L’application demande le type de proxy.** Cherchez HTTP, HTTPS ou SOCKS5 dans le message du vendeur et choisissez le même type.
 - **SOCKS4.** Ce type ancien ne fonctionne pas avec le VPN. Demandez au vendeur une adresse SOCKS5.

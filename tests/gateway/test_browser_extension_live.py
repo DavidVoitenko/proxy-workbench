@@ -179,13 +179,14 @@ class BrowserExtensionLive(unittest.TestCase):
             self.profile, executable_path=os.environ['PWB_EXTENSION_CHROMIUM'],
             chromium_sandbox=True, ignore_default_args=True, args=[
                 *extra_args, '--headless', '--enable-automation', '--remote-debugging-pipe', '--use-mock-keychain',
-                '--no-first-run', '--no-default-browser-check', '--disable-sync', '--disable-component-update',
-                '--disable-background-networking', '--no-proxy-server',
+                '--lang=ru-RU', '--no-first-run', '--no-default-browser-check', '--disable-sync',
+                '--disable-component-update', '--disable-background-networking', '--no-proxy-server',
                 f'--host-resolver-rules=MAP {ECHO_HOST} ~NOTFOUND, MAP *.test 127.0.0.1, '
                 'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
                 f'--user-data-dir={self.profile}', f'--load-extension={folder}',
                 f'--disable-extensions-except={folder}', 'about:blank',
             ])
+        context.add_init_script("Object.defineProperty(navigator, 'language', { get: () => 'ru-RU' });")
         self.addCleanup(context.close)
         print('Chromium', context.browser.version)
         return context
@@ -453,6 +454,7 @@ class BrowserExtensionLive(unittest.TestCase):
 
         prefs = {
             'marionette.port': 0, 'network.dns.forceResolve': '127.0.0.1', 'network.trr.mode': 5,
+            'intl.locale.requested': 'ru-RU', 'intl.accept_languages': 'ru-RU, ru',
             'network.proxy.type': 0, 'network.captive-portal-service.enabled': False,
             'network.connectivity-service.enabled': False, 'browser.shell.checkDefaultBrowser': False,
             'browser.aboutwelcome.enabled': False, 'browser.newtabpage.enabled': False,

@@ -336,6 +336,7 @@ limits.laws: "VPN ve engellenen sitelerle ilgili yasalar ülkeden ülkeye deği�
 privacy.title: "Gizlilik"
 privacy.local: "Hesap yok, kullanım istatistiği yok, hata raporu yok."
 privacy.others: "[Uygulamanın bağlandığı ve sakladığı bilgiler](@privacy)"
+privacy.terms: "[Kullanım koşulları](@terms): uygulama ücretsizdir ve hiçbir garanti olmadan olduğu gibi sunulur. Sunucular projeye değil, tanımadığımız kişilere aittir."
 verify.title: "Bizi nasıl kontrol edebilirsiniz"
 verify.origin: "GitHub dosyaları bu koddan oluşturur ve kaydını imzalar: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`."
 verify.tests: "Windows, macOS ve Linux’ta {tests} üzerinde otomatik test çalışır. [Çalıştırma kayıtlarına bakın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)"

@@ -24,6 +24,7 @@ import threading
 import time
 from urllib.parse import unquote
 
+from proxy_workbench.base.held import patiently as _patiently
 from proxy_workbench.base.maintenance import exclusive_lock
 from . import public_nodes
 from .model import MAX_NAME, MAX_NODES, Node, UnblockError, unique
@@ -380,7 +381,7 @@ class Store:
                 if exc.code != 'store_damaged':
                     raise
             try:
-                with open(self.path, 'rb') as stream:
+                with _patiently(lambda: open(self.path, 'rb')) as stream:
                     raw = stream.read(MAX_FILE)
                 aside = self.folder / f'nodes.damaged-{secrets.token_hex(4)}.json'
                 _patiently(lambda: os.replace(self.path, aside))
@@ -390,7 +391,7 @@ class Store:
                 self._save(_salvage(raw))
             except UnblockError:
                 with suppress(OSError):
-                    os.replace(aside, self.path)        # The next start tries again.
+                    _patiently(lambda: os.replace(aside, self.path))  # The next start tries again.
                 raise
             return True
 
@@ -413,7 +414,7 @@ class Store:
             _patiently(lambda: os.replace(temporary, self.path))
         except OSError:
             with suppress(OSError):
-                temporary.unlink(missing_ok=True)
+                _patiently(lambda: temporary.unlink(missing_ok=True))
             raise UnblockError('store_unwritable') from None
         self._cache = self._stamp(), state
 
@@ -929,14 +930,3 @@ def _nowhere(server):
     if address is None:
         return server.rstrip('.') == 'localhost'
     return address.is_unspecified or address.is_loopback or address.is_link_local
-
-
-def _patiently(operation):
-    """Windows refuses to open or replace a file that another process holds at that moment."""
-    for attempt in range(40):
-        try:
-            return operation()
-        except PermissionError:
-            if os.name != 'nt' or attempt == 39:
-                raise
-            time.sleep(0.05)

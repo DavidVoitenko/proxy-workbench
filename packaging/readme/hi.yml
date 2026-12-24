@@ -333,6 +333,7 @@ limits.laws: "VPN और बंद साइटों के बारे मे
 privacy.title: "निजता"
 privacy.local: "कोई खाता नहीं, इस्तेमाल के आँकड़े नहीं, गड़बड़ी की रिपोर्ट नहीं।"
 privacy.others: "[ऐप किनसे जुड़ता है और क्या सेव करता है](@privacy)"
+privacy.terms: "[उपयोग की शर्तें](@terms): ऐप मुफ़्त है और बिना किसी वारंटी के जैसी है वैसी ही दी जाती है। सर्वर उन लोगों के हैं जिन्हें हम नहीं जानते, परियोजना के नहीं।"
 verify.title: "हमें कैसे जाँचें"
 verify.origin: "GitHub इस कोड से फ़ाइलें बनाता है और इसका रिकॉर्ड साइन करता है: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`।"
 verify.tests: "Windows, macOS और Linux पर {tests} से ज़्यादा अपने आप चलने वाली जाँचें होती हैं। [जाँच के नतीजे देखें](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)"
