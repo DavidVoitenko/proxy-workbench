@@ -30,7 +30,7 @@ else:
     program.parent.mkdir(exist_ok=True)
     get('linux-x86_64.AppImage').replace(program)
     program.chmod(0o755)
-    data = [home / '.local', home / '.config', home / '.cache']
+    data = [home / 'Applications', home / '.local', home / '.config', home / '.cache']      # An AppImage keeps its own beside itself.
     def version():
         found = subprocess.run([program, '--version'], capture_output=True, text=True, timeout=90)
         return (found.stdout + found.stderr).strip().split()[-1]
