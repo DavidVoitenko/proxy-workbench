@@ -10,17 +10,17 @@
 
 </details>
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/zh-CN/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/hero-dark.webp"><img src="../assets/readme/zh-CN/hero-light.webp" alt="“互联网”页面显示已连接、所在国家和醒目的圆形按钮" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/demo.html?lang=zh-CN"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/zh-CN/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/hero-dark.webp"><img src="../assets/readme/zh-CN/hero-light.webp" alt="“互联网”页面显示已连接、所在国家和醒目的圆形按钮" width="100%"></picture></a>
 
 <h1>免费 VPN 和免费代理</h1>
 
 <b>按一下按钮打开被屏蔽的网站</b><br>一个应用帮您查找并检测它们。 无需账号，代码开源。<br>支持 Windows、macOS、Linux 和 Android。 iPhone 需要通过电脑连接。
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="下载 Android 版" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="下载 Windows 版" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="选择 Mac 版文件" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="下载 Linux 版" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="一步步连接 iPhone" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/android-tv.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="在 Android TV 和 Google TV 上使用我们的应用" width="16.2%"></picture></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="下载 Android 版" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="下载 Windows 版" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="选择 Mac 版文件" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="下载 Linux 版" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/phone-iphone.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="一步步连接 iPhone" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="在 Android TV 和 Google TV 上使用我们的应用" width="16.2%"></picture></a>
 
-<sub>Windows 和 Mac 可能会警告文件，因为它还没有发布者签名：[了解如何检查并打开文件](#check-the-file)。<br>Android: [安装步骤说明](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)</sub>
+<sub>Windows 和 Mac 可能会警告文件，因为它还没有发布者签名：[了解如何检查并打开文件](#check-the-file)。<br>Android: [安装步骤说明](https://proxyworkbench.com/start/phone-android.zh-CN.html)</sub>
 
-[在浏览器中试用](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN) · [安全吗？](#know) · [全部功能](#everything) · [指南](#guides)
+[在浏览器中试用](https://proxyworkbench.com/demo.html?lang=zh-CN) · [安全吗？](#know) · [全部功能](#everything) · [指南](#guides)
 
 </div>
 
@@ -36,13 +36,13 @@
 
 <b>网站打不开？</b> 按 <b>连接</b>。应用会找到能正常打开网页的服务器，并开启 VPN。服务器没响应时，应用会自动换一个。
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.zh-CN.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.zh-CN.webp" width="210"><img src="../assets/readme/zh-CN/vpn.webp" alt="点一下“连接”，应用就会自动找到服务器，手机也会连上" width="100%"></picture></a></p>
+<p align="center"><a href="https://proxyworkbench.com/start/phone-android.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.zh-CN.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.zh-CN.webp" width="210"><img src="../assets/readme/zh-CN/vpn.webp" alt="点一下“连接”，应用就会自动找到服务器，手机也会连上" width="100%"></picture></a></p>
 
 1. 打开应用。在电脑上选择 <b>互联网</b>。
 2. 按 <b>连接</b>，并同意使用免费服务器。
 3. 等到出现 <b>您已连接</b>；手机上会显示 <b>已连接</b>，然后打开网站。
 
-<b>[连接步骤说明](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)</b><br><sub>Android 手机上也是按一下按钮。 4.1 版本的真实屏幕，搜索过程已缩短.</sub>
+<b>[连接步骤说明](https://proxyworkbench.com/start/connect.zh-CN.html)</b><br><sub>Android 手机上也是按一下按钮。 4.1 版本的真实屏幕，搜索过程已缩短.</sub>
 
 <a id="free-proxies"></a>
 
@@ -50,19 +50,19 @@
 
 <b>想给自己的程序或脚本用代理？</b> 输入网站，然后按 <b>查找</b>。找到能打开该网站的代理后，一键复制即可。
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/zh-CN/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/proxies-dark.webp"><img src="../assets/readme/zh-CN/proxies-light.webp" alt="应用找到可用代理，并显示“复制”按钮" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/zh-CN/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/proxies-dark.webp"><img src="../assets/readme/zh-CN/proxies-light.webp" alt="应用找到可用代理，并显示“复制”按钮" width="100%"></picture></a>
 
 1. 选择 <b>检测</b>，输入代理需要打开的网站；也可以留空。
 2. 按 <b>查找</b>，等到第一批代理出现。
 3. 按 <b>复制</b>，再粘贴到您的程序中。
 
-<b>[查找代理步骤说明](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)</b><br><sub>带示例数据的应用。</sub>
+<b>[查找代理步骤说明](https://proxyworkbench.com/start/find-free-proxies.zh-CN.html)</b><br><sub>带示例数据的应用。</sub>
 
 在家用网络上，应用在 4 到 5 秒内找到了 20 个可用代理（这是我们的测量结果）。<br>在 Android 手机上：<b>更多 → 免费代理 → 查找代理</b>。
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 或者使用现成列表，每三小时检查一次： [实时地图页面](https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html) · [按国家/地区分类的文件](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [服务器](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [代理](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 或者使用现成列表，每三小时检查一次： [实时地图页面](https://proxyworkbench.com/servers.zh-CN.html) · [按国家/地区分类的文件](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [服务器](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [代理](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="当前可用服务器" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="个国家/地区" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="每 3 小时检查一次" height="20"></a>
+<a href="https://proxyworkbench.com/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="当前可用服务器" height="20"></a> <a href="https://proxyworkbench.com/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="个国家/地区" height="20"></a> <a href="https://proxyworkbench.com/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="每 3 小时检查一次" height="20"></a>
 
 <a id="know"></a>
 
@@ -74,7 +74,7 @@
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="520" height="26" alt=""></picture><br><b>您购买的代理</b><br><sub>付费，卖家定价</sub> | 日常使用<br><b>从不:</b> 在不使用 HTTPS 的网站上输入密码<br><sub>谁能看到您访问的网站: 卖家和您的网络服务提供商</sub> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="520" height="26" alt=""></picture><br><b>您租用的服务器</b><br><sub>付费，服务器租金</sub> | 邮件、登录网站、日常使用<br><b>从不:</b> 把它的密钥交给陌生人<br><sub>谁能看到您访问的网站: 只有把服务器租给您的公司</sub> |
 
-您的地址并不总是隐藏的。如果屏幕显示 <b>已开启，不经过服务器</b>，应用会在不经过服务器的情况下打开网站，网站就能看到您的真实地址。[始终隐藏我的地址](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html) 会关闭这种连接方式。[完整了解谁能看到什么](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.zh-CN.html)
+您的地址并不总是隐藏的。如果屏幕显示 <b>已开启，不经过服务器</b>，应用会在不经过服务器的情况下打开网站，网站就能看到您的真实地址。[始终隐藏我的地址](https://proxyworkbench.com/start/connect.zh-CN.html) 会关闭这种连接方式。[完整了解谁能看到什么](https://proxyworkbench.com/start/is-it-safe.zh-CN.html)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>还需要了解什么</b></summary>
@@ -124,17 +124,17 @@ Linux · `sha256sum 'FILE'`
 
 | 系统 | 下载 |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 或更高版本<br><sub>ARM64，适用于大多数手机</sub> | [下载 Workbench VPN（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [安装步骤说明](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html) · [电视、旧手机、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [通过电脑：三种方法，分步说明](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 或更高版本<br><sub>ARM64，适用于大多数手机</sub> | [下载 Workbench VPN（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [安装步骤说明](https://proxyworkbench.com/start/phone-android.zh-CN.html) · [电视、旧手机、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [通过电脑：三种方法，分步说明](https://proxyworkbench.com/start/phone-iphone.zh-CN.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows</b><br><sub>x64，几乎所有电脑</sub> | [安装程序](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [便携版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>，Apple 芯片<br><sub>M1 及更新型号</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>，Intel 处理器 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Linux</b><br><sub>在文件属性中允许运行，然后打开</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 任何安装了 Python 3.11 或更高版本的系统 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [安装说明](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 任何安装了 Python 3.11 或更高版本的系统 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [安装说明](https://proxyworkbench.com/manual.en.html#install) |
 
 [全部下载](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [源代码](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 觉得有帮助？在[项目页面](https://github.com/DavidVoitenko/proxy-workbench)点个星，能让更多人找到这个应用。所有人都能看到是谁点的。<br>有人向您要这个应用吗？请把本页面链接发给对方，不要发文件。[如果 GitHub 在那里打不开](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 觉得有帮助？在[项目页面](https://github.com/DavidVoitenko/proxy-workbench)点个星，能让更多人找到这个应用。所有人都能看到是谁点的。<br>有人向您要这个应用吗？请把本页面链接发给对方，不要发文件。[如果 GitHub 在那里打不开](https://proxyworkbench.com/start/without-internet.zh-CN.html)
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
@@ -142,7 +142,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>功能一览</h2>
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/features.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/zh-CN/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/more-dark.webp"><img src="../assets/readme/zh-CN/more-light.webp" alt="检查速度、封锁名单，以及您的真实地址是否会显示, 从免费列表中选择任意国家/地区, 寻找 AI 服务接受的地址" width="100%"></picture></a><br><sub>示例数据。</sub>
+<a href="https://proxyworkbench.com/features.zh-CN.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/zh-CN/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/more-dark.webp"><img src="../assets/readme/zh-CN/more-light.webp" alt="检查速度、封锁名单，以及您的真实地址是否会显示, 从免费列表中选择任意国家/地区, 寻找 AI 服务接受的地址" width="100%"></picture></a><br><sub>示例数据。</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>主要功能</b>&nbsp;·&nbsp;22</summary>
@@ -177,99 +177,99 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>电脑上的 VPN</b>&nbsp;·&nbsp;21</summary>
 
-- [按一下按钮](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 应用会自动寻找可用方式：不经过服务器、通过免费服务器，或通过检测过的免费代理。
-- [国家/地区](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.zh-CN.html)。 选择速度最快的国家/地区，或从免费列表中任选一个。应用会寻找该地区的服务器，并检查网站看到的是否确实是该地区。
+- [按一下按钮](https://proxyworkbench.com/start/connect.zh-CN.html)。 应用会自动寻找可用方式：不经过服务器、通过免费服务器，或通过检测过的免费代理。
+- [国家/地区](https://proxyworkbench.com/start/choose-country.zh-CN.html)。 选择速度最快的国家/地区，或从免费列表中任选一个。应用会寻找该地区的服务器，并检查网站看到的是否确实是该地区。
 - [排除国家/地区](../vpn/internet-connection.md)<sup>EN</sup>，不使用您不想连接的地区，例如您自己的国家/地区。
-- [速度和地址是否干净](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.zh-CN.html)。按一下按钮即可查看速度、网站看到的地址，以及是否有流量绕过 VPN。
-- [自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html)。 粘贴卖家发来的那一行，再点击 <b>检查并连接</b>。
-- [服务器失效时](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)，应用会切换到下一个可用的服务器。如果您自己的服务器都没有响应，应用会先征求您的同意，再使用别人的服务器。
-- [整台电脑或仅浏览器](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 您可以选择哪些程序使用 VPN。
-- [游戏机、电视或路由器](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html)。 手机或电脑可以帮助 PlayStation、Switch、Apple TV、Samsung、LG 或 Xbox 联网；电脑还可以生成路由器配置文件。
-- [哪些网站走 VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
-- [不使用 VPN 的程序](https://davidvoitenko.github.io/proxy-workbench/start/one-program.zh-CN.html)。 请选择程序本身的文件；Snap、Flatpak 和 AppImage 不能这样设置。使用 macOS 27 的 Mac 用户请改为列出网站。
+- [速度和地址是否干净](https://proxyworkbench.com/start/check-connection.zh-CN.html)。按一下按钮即可查看速度、网站看到的地址，以及是否有流量绕过 VPN。
+- [自己的代理](https://proxyworkbench.com/start/own-proxy.zh-CN.html)。 粘贴卖家发来的那一行，再点击 <b>检查并连接</b>。
+- [服务器失效时](https://proxyworkbench.com/start/connect.zh-CN.html)，应用会切换到下一个可用的服务器。如果您自己的服务器都没有响应，应用会先征求您的同意，再使用别人的服务器。
+- [整台电脑或仅浏览器](https://proxyworkbench.com/start/whole-computer.zh-CN.html)。 您可以选择哪些程序使用 VPN。
+- [游戏机、电视或路由器](https://proxyworkbench.com/start/tv-console-router.zh-CN.html)。 手机或电脑可以帮助 PlayStation、Switch、Apple TV、Samsung、LG 或 Xbox 联网；电脑还可以生成路由器配置文件。
+- [哪些网站走 VPN](https://proxyworkbench.com/start/whole-computer.zh-CN.html)。 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
+- [不使用 VPN 的程序](https://proxyworkbench.com/start/one-program.zh-CN.html)。 请选择程序本身的文件；Snap、Flatpak 和 AppImage 不能这样设置。使用 macOS 27 的 Mac 用户请改为列出网站。
 - [屏蔽广告和跟踪器](../vpn/internet-connection.md)<sup>EN</sup>。 默认关闭。视频中的广告可能仍会显示。
-- [始终隐藏我的地址](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 开启后，应用会跳过不经过服务器的方式。如果没有打开 <b>整台电脑</b>，浏览器里的通话和部分程序仍可能绕过 VPN。
+- [始终隐藏我的地址](https://proxyworkbench.com/start/connect.zh-CN.html)。 开启后，应用会跳过不经过服务器的方式。如果没有打开 <b>整台电脑</b>，浏览器里的通话和部分程序仍可能绕过 VPN。
 - [防范陌生服务器](../vpn/strangers-servers.md)<sup>EN</sup>。如果免费服务器替换证书或更改网页，应用会将其排除；未加密的网页不会通过它传输。
 - [封闭保护](../vpn/double-protection.md)<sup>EN</sup>。 先连接服务器，再经由 Cloudflare WARP 访问网络：服务器所有者看不到您访问的网站，Cloudflare 看不到您的地址。
 - [双重保护](../vpn/double-protection.md)<sup>EN</sup>。 依次经过两个国家/地区的服务器：中途没有任何人能同时知道您是谁以及您访问哪些网站。速度会慢一些。
-- [断线时保持离线](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 默认关闭。开启后，浏览器中的网站会等待 VPN 恢复，不会绕过 VPN 打开。要让所有程序都这样，请同时开启 <b>整台电脑</b>。
+- [断线时保持离线](https://proxyworkbench.com/start/whole-computer.zh-CN.html)。 默认关闭。开启后，浏览器中的网站会等待 VPN 恢复，不会绕过 VPN 打开。要让所有程序都这样，请同时开启 <b>整台电脑</b>。
 - [连接断开时通知您](../vpn/internet-connection.md)<sup>EN</sup>，即使页面已关闭也会通知。
-- [重启后自动连接](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)：勾选 <b>电脑启动时自动连接</b>。如果开启了 <b>整台电脑</b>，请自行点击 <b>连接</b>；系统每次都会要求您授权。
-- [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.zh-CN.html)。 不用服务器，也不用注册其他账号，就能恢复消息连接。
-- [网站为什么打不开](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.zh-CN.html)。 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。
-- [浏览器扩展](https://davidvoitenko.github.io/proxy-workbench/start/extension.zh-CN.html)。 无法安装程序时，可在 Chrome、Edge、Brave、Opera 或 Firefox 中按一下按钮。项目网站上有现成的 ZIP 文件，浏览器商店里暂时还没有。
+- [重启后自动连接](https://proxyworkbench.com/start/connect.zh-CN.html)：勾选 <b>电脑启动时自动连接</b>。如果开启了 <b>整台电脑</b>，请自行点击 <b>连接</b>；系统每次都会要求您授权。
+- [Telegram](https://proxyworkbench.com/start/telegram.zh-CN.html)。 不用服务器，也不用注册其他账号，就能恢复消息连接。
+- [网站为什么打不开](https://proxyworkbench.com/start/site-does-not-open.zh-CN.html)。 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。
+- [浏览器扩展](https://proxyworkbench.com/start/extension.zh-CN.html)。 无法安装程序时，可在 Chrome、Edge、Brave、Opera 或 Firefox 中按一下按钮。项目网站上有现成的 ZIP 文件，浏览器商店里暂时还没有。
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>代理</b>&nbsp;·&nbsp;8</summary>
 
-- [免费列表](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)。 <b>查找</b>会读取 14 个精选列表，方便快速开始。在<b>更多设置</b>中勾选<b>所有已启用的来源</b>，就会读取全部 113 个列表。您也可以添加自己的列表。
-- [支持各种格式的自有代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html)。 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。
-- [通过免费代理连接 VPN](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.zh-CN.html)。 只有代理能打开您需要的网站时，应用才会连接。
-- [检查您指定的网站](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.zh-CN.html)。 应用会实际访问网站，您可以随时重复检查，并设定预期结果。
-- [响应时间](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>：每次搜索都会测量所有可用代理。
-- 在 来源 页面免费下载安装一次国家/地区数据库后，即可查看 <b>[国家/地区](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup></b>。
-- [速度和地址纯净度](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.zh-CN.html)，点击 <b>检查速度和纯净度</b>。也可以在搜索前勾选 <b>仅显示快速的</b> 或 <b>仅显示干净的</b>。
-- [失败原因](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>。 每次失败都会说明原因：没有响应、密码错误、网站拒绝连接等。
+- [免费列表](https://proxyworkbench.com/start/find-free-proxies.zh-CN.html)。 <b>查找</b>会读取 14 个精选列表，方便快速开始。在<b>更多设置</b>中勾选<b>所有已启用的来源</b>，就会读取全部 113 个列表。您也可以添加自己的列表。
+- [支持各种格式的自有代理](https://proxyworkbench.com/start/own-proxy.zh-CN.html)。 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。
+- [通过免费代理连接 VPN](https://proxyworkbench.com/start/free-proxies-vpn.zh-CN.html)。 只有代理能打开您需要的网站时，应用才会连接。
+- [检查您指定的网站](https://proxyworkbench.com/start/check-my-list.zh-CN.html)。 应用会实际访问网站，您可以随时重复检查，并设定预期结果。
+- [响应时间](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>：每次搜索都会测量所有可用代理。
+- 在 来源 页面免费下载安装一次国家/地区数据库后，即可查看 <b>[国家/地区](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup></b>。
+- [速度和地址纯净度](https://proxyworkbench.com/start/check-connection.zh-CN.html)，点击 <b>检查速度和纯净度</b>。也可以在搜索前勾选 <b>仅显示快速的</b> 或 <b>仅显示干净的</b>。
+- [失败原因](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>。 每次失败都会说明原因：没有响应、密码错误、网站拒绝连接等。
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
 
-- [手机上也能按同一个按钮](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 我们自己的应用，无需电脑或账号，支持 24 种语言。
-- [国家/地区](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.zh-CN.html)。 选择速度最快的国家/地区，也可以任选一个；支持排序，每个国家/地区最多显示 20 台可用服务器。
-- [检查连接](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.zh-CN.html)。 查看速度、地址是否干净，以及是否有流量泄漏。
-- [哪些网站能打开](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 检查 YouTube、Telegram、Instagram、AI 服务等网站，并寻找能打开无法访问网站的服务器。
-- [AI 服务](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.zh-CN.html)。 应用会寻找 ChatGPT、Claude、Gemini 等服务接受的服务器。
-- [免费代理](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)。 按国家/地区查找最多 30 个当前可用的代理。您可以复制，也可以通过其中一个连接。
-- [哪些应用使用 VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。可让除指定应用（例如银行应用）外的所有应用使用，也可只让指定应用使用。
-- [自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 粘贴卖家发来的那一行，或扫描二维码。
+- [手机上也能按同一个按钮](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 我们自己的应用，无需电脑或账号，支持 24 种语言。
+- [国家/地区](https://proxyworkbench.com/start/choose-country.zh-CN.html)。 选择速度最快的国家/地区，也可以任选一个；支持排序，每个国家/地区最多显示 20 台可用服务器。
+- [检查连接](https://proxyworkbench.com/start/check-connection.zh-CN.html)。 查看速度、地址是否干净，以及是否有流量泄漏。
+- [哪些网站能打开](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 检查 YouTube、Telegram、Instagram、AI 服务等网站，并寻找能打开无法访问网站的服务器。
+- [AI 服务](https://proxyworkbench.com/start/ai-services.zh-CN.html)。 应用会寻找 ChatGPT、Claude、Gemini 等服务接受的服务器。
+- [免费代理](https://proxyworkbench.com/start/find-free-proxies.zh-CN.html)。 按国家/地区查找最多 30 个当前可用的代理。您可以复制，也可以通过其中一个连接。
+- [哪些应用使用 VPN](https://proxyworkbench.com/start/phone-android.zh-CN.html)。可让除指定应用（例如银行应用）外的所有应用使用，也可只让指定应用使用。
+- [自己的代理](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 粘贴卖家发来的那一行，或扫描二维码。
 - [封闭保护](../vpn/double-protection.md)<sup>EN</sup>。 先连接服务器，再经由 Cloudflare WARP 访问网络：服务器所有者看不到您访问的网站，Cloudflare 看不到您的地址。
-- [双重保护](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 依次经过两个国家/地区的服务器：第一台知道您是谁，但不知道您访问哪些网站；第二台则相反。
+- [双重保护](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 依次经过两个国家/地区的服务器：第一台知道您是谁，但不知道您访问哪些网站；第二台则相反。
 - [防范陌生人服务器](../vpn/strangers-servers.md)<sup>EN</sup>。 连接期间，应用会继续检查知名网站的证书，并断开伪造证书的服务器。
-- [网站打不开？](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html) 手机会自动查找原因。
-- [一切正常吗](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.zh-CN.html)。 点按一次即可检查手机、网络和应用，告诉您先处理什么问题，并复制一份不含个人信息的报告。
-- [受限网络](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.zh-CN.html)。 检测到网络只能打开获准的网站时，会保留当天可用的备用服务器，最多 100 台。
+- [网站打不开？](https://proxyworkbench.com/start/phone-android.zh-CN.html) 手机会自动查找原因。
+- [一切正常吗](https://proxyworkbench.com/start/it-does-not-work.zh-CN.html)。 点按一次即可检查手机、网络和应用，告诉您先处理什么问题，并复制一份不含个人信息的报告。
+- [受限网络](https://proxyworkbench.com/start/allowed-sites-only.zh-CN.html)。 检测到网络只能打开获准的网站时，会保留当天可用的备用服务器，最多 100 台。
 - [必须能打开的网站](../phone/phone-extras.md)<sup>EN</sup>。 最多填写四个，应用只会选择能打开所有这些网站的服务器。
 - [屏蔽广告和跟踪器](../phone/phone-extras.md)<sup>EN</sup>。应用自带屏蔽列表。视频中的广告可能仍会出现。
 - [游戏和通话](../phone/phone-extras.md)<sup>EN</sup>。 检查服务器对通话和游戏的响应时间，寻找更快的服务器，也可以只让指定游戏通过 VPN。
-- [按用途选择](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 看视频、通话、玩游戏或使用 AI：应用会检查多台服务器，并选择合适的一台。
-- [共享 VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html)。 另一部手机或平板扫描二维码，就能查看适合自己的操作步骤。在电视、游戏机或电脑上输入地址和端口。
-- [暂停和快捷控制](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 可暂停 5、15 或 60 分钟，也可设置一小时后关闭；还提供通知栏按钮和主屏幕小组件。
-- [定时更换地址](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 每隔 10、30 或 60 分钟自动切换到另一台可用服务器，连接不会中断。
-- [在陌生 Wi-Fi 中自动连接](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 VPN 可在陌生网络中自动开启；如果愿意，也可以设置为回家后自动关闭。
-- [低调使用应用](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 可以更换图标和名称，用手机指纹或锁屏密码解锁，也可以点按“全部清除”。
-- [换到另一部手机](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 自有服务器、收藏和设置都可以通过一个代码迁移过去。
+- [按用途选择](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 看视频、通话、玩游戏或使用 AI：应用会检查多台服务器，并选择合适的一台。
+- [共享 VPN](https://proxyworkbench.com/start/tv-console-router.zh-CN.html)。 另一部手机或平板扫描二维码，就能查看适合自己的操作步骤。在电视、游戏机或电脑上输入地址和端口。
+- [暂停和快捷控制](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 可暂停 5、15 或 60 分钟，也可设置一小时后关闭；还提供通知栏按钮和主屏幕小组件。
+- [定时更换地址](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 每隔 10、30 或 60 分钟自动切换到另一台可用服务器，连接不会中断。
+- [在陌生 Wi-Fi 中自动连接](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 VPN 可在陌生网络中自动开启；如果愿意，也可以设置为回家后自动关闭。
+- [低调使用应用](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 可以更换图标和名称，用手机指纹或锁屏密码解锁，也可以点按“全部清除”。
+- [换到另一部手机](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 自有服务器、收藏和设置都可以通过一个代码迁移过去。
 - [快捷设置中的按钮](../phone/phone-extras.md)<sup>EN</sup>。 点一下即可打开或关闭 VPN。
 - [Android TV 和 Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>。 同一个应用，可用遥控器操作。
-- [分享给身边的人](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)。 即使没有网络，也可以把应用从一部手机传到另一部。
+- [分享给身边的人](https://proxyworkbench.com/start/without-internet.zh-CN.html)。 即使没有网络，也可以把应用从一部手机传到另一部。
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone：三种连接方式</b>&nbsp;·&nbsp;3</summary>
 
-- [不用自己的资源](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)。 电脑会查找免费服务器，并把列表提供给手机。电脑开着且两台设备连在同一个 Wi-Fi 网络时，列表会自动更新。
-- [不用安装任何应用](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)。 iPhone 和电脑连同一个 Wi-Fi，就能通过电脑上网。
-- [使用自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)。 手机扫描电脑生成的二维码后，就能脱离电脑使用。
+- [不用自己的资源](https://proxyworkbench.com/start/phone-iphone.zh-CN.html)。 电脑会查找免费服务器，并把列表提供给手机。电脑开着且两台设备连在同一个 Wi-Fi 网络时，列表会自动更新。
+- [不用安装任何应用](https://proxyworkbench.com/start/phone-iphone.zh-CN.html)。 iPhone 和电脑连同一个 Wi-Fi，就能通过电脑上网。
+- [使用自己的代理](https://proxyworkbench.com/start/phone-iphone.zh-CN.html)。 手机扫描电脑生成的二维码后，就能脱离电脑使用。
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI 服务</b>&nbsp;·&nbsp;2</summary>
 
-- [实际检测](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.zh-CN.html)。 ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney 和 Mistral：逐个检查它们是否接受您的地址和所在国家/地区。
-- [寻找可用方式并连接](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.zh-CN.html)。 勾选您需要的服务，应用会寻找一个它们都接受的地址。
+- [实际检测](https://proxyworkbench.com/start/ai-services.zh-CN.html)。 ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney 和 Mistral：逐个检查它们是否接受您的地址和所在国家/地区。
+- [寻找可用方式并连接](https://proxyworkbench.com/start/ai-services.zh-CN.html)。 勾选您需要的服务，应用会寻找一个它们都接受的地址。
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>只能访问获准网站的网络</b>&nbsp;·&nbsp;2</summary>
 
-- [检测网络](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.zh-CN.html)。看看您的网络是否属于这类网络。目前应用已了解多个国家/地区获准访问的网站。指南介绍了如何手动检测。
-- [备用服务器](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.zh-CN.html)。 网络还可以正常访问时，应用会保存可用服务器，供之后使用（电脑最多 200 台，手机最多 100 台）。
+- [检测网络](https://proxyworkbench.com/start/allowed-sites-only.zh-CN.html)。看看您的网络是否属于这类网络。目前应用已了解多个国家/地区获准访问的网站。指南介绍了如何手动检测。
+- [备用服务器](https://proxyworkbench.com/start/allowed-sites-only.zh-CN.html)。 网络还可以正常访问时，应用会保存可用服务器，供之后使用（电脑最多 200 台，手机最多 100 台）。
 
 没人能保证一定能绕过这种网络限制。能否连接取决于运营商和地区，而且情况每天都可能变化。
 
@@ -278,9 +278,9 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>与他人分享</b>&nbsp;·&nbsp;3</summary>
 
-- [不用网络也能传送应用](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)。 可以用 U 盘、Wi-Fi，或屏幕上的二维码。
-- [用密码保护](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)。 可以把可用服务器一起放进一个受保护的文件里带走。
-- 用二维码[连接手机](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)。
+- [不用网络也能传送应用](https://proxyworkbench.com/start/without-internet.zh-CN.html)。 可以用 U 盘、Wi-Fi，或屏幕上的二维码。
+- [用密码保护](https://proxyworkbench.com/start/without-internet.zh-CN.html)。 可以把可用服务器一起放进一个受保护的文件里带走。
+- 用二维码[连接手机](https://proxyworkbench.com/start/phone-iphone.zh-CN.html)。
 
 </details>
 
@@ -292,8 +292,8 @@ Linux · `sha256sum 'FILE'`
 - [应用会自动更新](../program/auto-update.md)<sup>EN</sup>，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。
 - 不用注册账号，也不统计使用情况。
 - [链接和结果都保存在您的电脑上](../privacy.md)<sup>EN</sup>，与设置一起放在同一个文件夹中。
-- [换一台电脑继续使用](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.zh-CN.html)。用一个带密码的文件即可带走服务器、设置和列表。
-- [恢复所有设置](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.zh-CN.html)。 按一下按钮，电脑就会恢复自己的设置，应用还会检查恢复情况。
+- [换一台电脑继续使用](https://proxyworkbench.com/start/new-computer.zh-CN.html)。用一个带密码的文件即可带走服务器、设置和列表。
+- [恢复所有设置](https://proxyworkbench.com/start/remove-the-app.zh-CN.html)。 按一下按钮，电脑就会恢复自己的设置，应用还会检查恢复情况。
 
 </details>
 
@@ -306,28 +306,28 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>自有服务器、Tor 和其他方式</b>&nbsp;·&nbsp;11</summary>
 
-- [连接自己的服务器](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.zh-CN.html)。 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。
-- [安全地使用自己的 VPN](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.zh-CN.html)。了解租哪种服务器、租在哪里、费用多少，以及之后该怎么操作。
-- [一次设置新服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-server.zh-CN.html)。 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。
-- [分享您的网络](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.zh-CN.html)。 身边的人可以通过您的电脑上网；每天的使用时长由您设置。
-- [自己的入口服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.zh-CN.html)。 只需七步，付款之前还会先测试地址。
+- [连接自己的服务器](https://proxyworkbench.com/start/i-have-a-key.zh-CN.html)。 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。
+- [安全地使用自己的 VPN](https://proxyworkbench.com/start/buy-own-vpn.zh-CN.html)。了解租哪种服务器、租在哪里、费用多少，以及之后该怎么操作。
+- [一次设置新服务器](https://proxyworkbench.com/start/own-server.zh-CN.html)。 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。
+- [分享您的网络](https://proxyworkbench.com/start/help-relatives.zh-CN.html)。 身边的人可以通过您的电脑上网；每天的使用时长由您设置。
+- [自己的入口服务器](https://proxyworkbench.com/start/own-entry-server.zh-CN.html)。 只需七步，付款之前还会先测试地址。
 - [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>。 在电脑上，您同意后应用会下载 Tor（19–34 MB）；Android 版已内置 Tor。还支持用于绕过 Tor 屏蔽的网桥。
 - [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>，可在电脑和 Android 上使用；需要先接受 Cloudflare 的条款。
-- [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 可配合 Psiphon 命令行客户端和您自行准备的设置文件使用。
-- [其他方法都行不通时](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 通过 DNS 建立隧道，或使用通话服务器（TURN）。
-- [帮助陌生人连接 Tor](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 您可以选择时间，让电脑转发加密流量。
-- [告诉大家您的运营商下哪些方式可用](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 提交前可以先查看报告内容，不含个人信息。
+- [Psiphon](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>。 可配合 Psiphon 命令行客户端和您自行准备的设置文件使用。
+- [其他方法都行不通时](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>。 通过 DNS 建立隧道，或使用通话服务器（TURN）。
+- [帮助陌生人连接 Tor](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>。 您可以选择时间，让电脑转发加密流量。
+- [告诉大家您的运营商下哪些方式可用](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>。 提交前可以先查看报告内容，不含个人信息。
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN 详细功能</b>&nbsp;·&nbsp;5</summary>
 
-- [必须能打开的网站](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 最多填写 8 个网站。应用只会通过能打开所有这些网站的方式连接。
-- Mac 上可以使用[时钟旁的菜单](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。在 Windows 上，请先开启 <b>高级模式</b>，再依次选择 <b>使用说明 → 后台层 → 显示系统托盘图标</b>，然后点击 <b>应用</b>。
-- [不用服务器打开网站](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.zh-CN.html)。 应用会把网站名称拆成几段发送，有些屏蔽系统就认不出来。
-- [加密 DNS](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 网络无法读取或伪造您查询的网站地址。
-- [另一个地址](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 选择另一台服务器，或为自己的调制解调器、移动代理或云服务器获取新地址。
+- [必须能打开的网站](https://proxyworkbench.com/start/connect.zh-CN.html)。 最多填写 8 个网站。应用只会通过能打开所有这些网站的方式连接。
+- Mac 上可以使用[时钟旁的菜单](https://proxyworkbench.com/start/connect.zh-CN.html)。在 Windows 上，请先开启 <b>高级模式</b>，再依次选择 <b>使用说明 → 后台层 → 显示系统托盘图标</b>，然后点击 <b>应用</b>。
+- [不用服务器打开网站](https://proxyworkbench.com/start/site-does-not-open.zh-CN.html)。 应用会把网站名称拆成几段发送，有些屏蔽系统就认不出来。
+- [加密 DNS](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>。 网络无法读取或伪造您查询的网站地址。
+- [另一个地址](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>。 选择另一台服务器，或为自己的调制解调器、移动代理或云服务器获取新地址。
 
 </details>
 
@@ -335,34 +335,34 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>详细检查代理</b>&nbsp;·&nbsp;7</summary>
 
 - [大量自有代理](../proxies/own-proxies.md)<sup>EN</sup>。 粘贴卖家提供的完整列表。地址可能每隔几分钟变化一次，每个浏览器配置文件都可以使用自己的代理。
-- [代理是否会暴露您](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>。 在 <b>高级模式</b> 中查看代理是否会把您的地址传给网站。
-- [伪造证书](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.zh-CN.html)。 如果检测到代理替换了受检网站的证书，应用就会排除它。
-- [历史记录](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>。 保留之前的检查结果，方便了解哪些代理能用得久。
+- [代理是否会暴露您](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>。 在 <b>高级模式</b> 中查看代理是否会把您的地址传给网站。
+- [伪造证书](https://proxyworkbench.com/start/free-proxies-vpn.zh-CN.html)。 如果检测到代理替换了受检网站的证书，应用就会排除它。
+- [历史记录](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>。 保留之前的检查结果，方便了解哪些代理能用得久。
 - [定时检查](../automation/schedule-cli.md)<sup>EN</sup>。 应用会按您设定的时间重新检查，也可以在家用服务器上运行。
 - [付费账号](../proxies/provider-adapters.md)<sup>EN</sup>。 从服务商导入代理列表，再用您指定的网站比较不同服务商。
-- [在家用路由器上也能运行](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)。 如果路由器限制新连接，搜索会放慢并自动重试。
+- [在家用路由器上也能运行](https://proxyworkbench.com/start/find-free-proxies.zh-CN.html)。 如果路由器限制新连接，搜索会放慢并自动重试。
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>给程序使用的单一地址</b>&nbsp;·&nbsp;7</summary>
 
-- [单一地址](https://davidvoitenko.github.io/proxy-workbench/start/one-address.zh-CN.html)，`127.0.0.1:8899`，带用户名和密码，支持 HTTP 和 SOCKS5，并为每个连接分配一个可用代理。
+- [单一地址](https://proxyworkbench.com/start/one-address.zh-CN.html)，`127.0.0.1:8899`，带用户名和密码，支持 HTTP 和 SOCKS5，并为每个连接分配一个可用代理。
 - [自动切换](../gateway/exit-rotation.md)<sup>EN</sup>：开启后，在连接失败或每隔几分钟时切换。https:// 网站拒绝连接时，点击 <b>立即更换</b>，也可以让脚本发出切换请求。
 - [自己的代理和付费代理](../gateway/exit-rotation.md)<sup>EN</sup>也会参与切换；付费代理每天有使用上限。
 - [移动代理](../gateway/exit-rotation.md)<sup>EN</sup>。 应用会访问服务商提供的链接，并等待新地址生效。
-- [保持同一个地址](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>。 在登录信息中填写会话名称，就能按设定时间使用同一个代理。
+- [保持同一个地址](https://proxyworkbench.com/manual.en.html#gateway)<sup>EN</sup>。 在登录信息中填写会话名称，就能按设定时间使用同一个代理。
 - [分组](../gateway/group-ports.md)<sup>EN</sup>。 一个端口用于一个国家/地区，另一个端口用于其他用途。
-- [家庭网络](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>。 其他设备输入密码后，也能使用这个地址。
+- [家庭网络](https://proxyworkbench.com/manual.en.html#gateway)<sup>EN</sup>。 其他设备输入密码后，也能使用这个地址。
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>导出</b>&nbsp;·&nbsp;4</summary>
 
-- [文件](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>。 支持 TXT、CSV、JSON、proxychains 列表、PAC 文件，也可以使用自定义格式。
+- [文件](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>。 支持 TXT、CSV、JSON、proxychains 列表、PAC 文件，也可以使用自定义格式。
 - [指纹浏览器](../gateway/antidetect.md)<sup>EN</sup>。 支持 AdsPower、Dolphin Anty、GoLogin、Multilogin、Octo Browser、Undetectable、Incogniton、MoreLogin 和 Kameleo。
-- [Clash 和 sing-box](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>。 可直接导入这些客户端的配置文件。
+- [Clash 和 sing-box](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>。 可直接导入这些客户端的配置文件。
 - [自己的 IPv6 地址段](../gateway/ipv6-prefix.md)<sup>EN</sup>。 租一台服务器，就能让每个连接使用不同地址的代理。
 
 </details>
@@ -414,7 +414,7 @@ curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
 proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal
 ```
 
-也可以输入一个地址，例如 `127.0.0.1:8899`，应用会在它后面更换代理。[操作方法](https://davidvoitenko.github.io/proxy-workbench/start/one-address.zh-CN.html) · [API、MCP、n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.zh-CN.html)
+也可以输入一个地址，例如 `127.0.0.1:8899`，应用会在它后面更换代理。[操作方法](https://proxyworkbench.com/start/one-address.zh-CN.html) · [API、MCP、n8n](https://proxyworkbench.com/start/api-mcp-n8n.zh-CN.html)
 
 </details>
 
@@ -424,66 +424,66 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-compass-dark.svg"><img src="../assets/readme/signs/chapter-compass-light.svg" width="48" alt=""></picture><br>按任务查看指南</h2>
 
-不知道从哪里开始？[回答四个问题，就能找到合适的页面](https://davidvoitenko.github.io/proxy-workbench/start/choose.zh-CN.html)。
+不知道从哪里开始？[回答四个问题，就能找到合适的页面](https://proxyworkbench.com/start/choose.zh-CN.html)。
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>打开网站</b></summary>
 
-- [在这台电脑上](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)
-- [在 Android 上](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)
-- [在 iPhone 上](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)
-- [选择国家/地区](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.zh-CN.html)
-- [使用自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html)
-- [AI 服务](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.zh-CN.html)
-- [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.zh-CN.html)
-- [整台电脑](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)
-- [单个程序](https://davidvoitenko.github.io/proxy-workbench/start/one-program.zh-CN.html)
-- [电视、游戏机或路由器](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html)
-- [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.zh-CN.html)
-- [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.zh-CN.html)
-- [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.zh-CN.html)
-- [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.zh-CN.html)
+- [在这台电脑上](https://proxyworkbench.com/start/connect.zh-CN.html)
+- [在 Android 上](https://proxyworkbench.com/start/phone-android.zh-CN.html)
+- [在 iPhone 上](https://proxyworkbench.com/start/phone-iphone.zh-CN.html)
+- [选择国家/地区](https://proxyworkbench.com/start/choose-country.zh-CN.html)
+- [使用自己的代理](https://proxyworkbench.com/start/own-proxy.zh-CN.html)
+- [AI 服务](https://proxyworkbench.com/start/ai-services.zh-CN.html)
+- [Telegram](https://proxyworkbench.com/start/telegram.zh-CN.html)
+- [整台电脑](https://proxyworkbench.com/start/whole-computer.zh-CN.html)
+- [单个程序](https://proxyworkbench.com/start/one-program.zh-CN.html)
+- [电视、游戏机或路由器](https://proxyworkbench.com/start/tv-console-router.zh-CN.html)
+- [PlayStation](https://proxyworkbench.com/start/playstation.zh-CN.html)
+- [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.zh-CN.html)
+- [Xbox](https://proxyworkbench.com/start/xbox.zh-CN.html)
+- [Android TV](https://proxyworkbench.com/start/android-tv.zh-CN.html)
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>代理</b></summary>
 
-- [查找免费代理](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)
-- [通过代理连接](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.zh-CN.html)
-- [检查列表](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.zh-CN.html)
-- [给程序使用的单一地址](https://davidvoitenko.github.io/proxy-workbench/start/one-address.zh-CN.html)
-- [脚本、AI 代理和 n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.zh-CN.html)
+- [查找免费代理](https://proxyworkbench.com/start/find-free-proxies.zh-CN.html)
+- [通过代理连接](https://proxyworkbench.com/start/free-proxies-vpn.zh-CN.html)
+- [检查列表](https://proxyworkbench.com/start/check-my-list.zh-CN.html)
+- [给程序使用的单一地址](https://proxyworkbench.com/start/one-address.zh-CN.html)
+- [脚本、AI 代理和 n8n](https://proxyworkbench.com/start/api-mcp-n8n.zh-CN.html)
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>把应用交给别人</b></summary>
 
-- [不通过互联网](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)
+- [不通过互联网](https://proxyworkbench.com/start/without-internet.zh-CN.html)
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>遇到问题</b></summary>
 
-- [应用无法使用](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.zh-CN.html)
-- [网站打不开](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.zh-CN.html)
-- [这台服务器好不好用？](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.zh-CN.html)
-- [只能打开少数网站](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.zh-CN.html)
-- [换到新电脑](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.zh-CN.html)
-- [卸载应用](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.zh-CN.html)
+- [应用无法使用](https://proxyworkbench.com/start/it-does-not-work.zh-CN.html)
+- [网站打不开](https://proxyworkbench.com/start/site-does-not-open.zh-CN.html)
+- [这台服务器好不好用？](https://proxyworkbench.com/start/check-connection.zh-CN.html)
+- [只能打开少数网站](https://proxyworkbench.com/start/allowed-sites-only.zh-CN.html)
+- [换到新电脑](https://proxyworkbench.com/start/new-computer.zh-CN.html)
+- [卸载应用](https://proxyworkbench.com/start/remove-the-app.zh-CN.html)
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>适合有经验的用户</b></summary>
 
-- [自己的 VPN：购买什么](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.zh-CN.html)
-- [自己的服务器](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.zh-CN.html)
-- [新服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-server.zh-CN.html)
-- [自己的入口服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.zh-CN.html)
-- [分享您的网络](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.zh-CN.html)
+- [自己的 VPN：购买什么](https://proxyworkbench.com/start/buy-own-vpn.zh-CN.html)
+- [自己的服务器](https://proxyworkbench.com/start/i-have-a-key.zh-CN.html)
+- [新服务器](https://proxyworkbench.com/start/own-server.zh-CN.html)
+- [自己的入口服务器](https://proxyworkbench.com/start/own-entry-server.zh-CN.html)
+- [分享您的网络](https://proxyworkbench.com/start/help-relatives.zh-CN.html)
 
 </details>
 
@@ -500,7 +500,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 标有 EN 的页面使用英语。
 
-[用户指南](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [全部文档](https://davidvoitenko.github.io/proxy-workbench/guides.zh-CN.html) · [网站](https://davidvoitenko.github.io/proxy-workbench/index.zh-CN.html)
+[用户指南](https://proxyworkbench.com/manual.en.html)<sup>EN</sup> · [全部文档](https://proxyworkbench.com/guides.zh-CN.html) · [网站](https://proxyworkbench.com/index.zh-CN.html)
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
@@ -558,4 +558,4 @@ flowchart LR
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E7%89%88%E6%9C%AC&amp;color=0f9d6b" alt="版本" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F&amp;color=0f9d6b" alt="下载量" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E8%AE%B8%E5%8F%AF%E8%AF%81&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="许可证" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/index.zh-CN.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.zh-CN.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

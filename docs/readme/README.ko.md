@@ -10,17 +10,17 @@
 
 </details>
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ko"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ko/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ko/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ko/hero-dark.webp"><img src="../assets/readme/ko/hero-light.webp" alt="Internet 페이지에 연결 상태와 국가, 큰 원형 버튼이 표시된 화면" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/demo.html?lang=ko"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ko/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ko/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ko/hero-dark.webp"><img src="../assets/readme/ko/hero-light.webp" alt="Internet 페이지에 연결 상태와 국가, 큰 원형 버튼이 표시된 화면" width="100%"></picture></a>
 
 <h1>무료 VPN과 무료 프록시를 앱 하나로 찾아요</h1>
 
 <b>버튼 하나로 차단된 사이트 열기</b><br>작동하는지도 확인해요. 계정이 필요 없고 소스 코드도 공개되어 있어요.<br>Windows, macOS, Linux와 Android를 지원해요. iPhone은 컴퓨터를 통해 연결해요.
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android용 다운로드" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows용 다운로드" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac용 파일 선택" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux용 다운로드" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone 연결 방법 보기" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV와 Google TV에서 앱 사용" width="16.2%"></picture></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android용 다운로드" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows용 다운로드" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac용 파일 선택" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux용 다운로드" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/phone-iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone 연결 방법 보기" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV와 Google TV에서 앱 사용" width="16.2%"></picture></a>
 
-<sub>Windows와 Mac에서 파일에 배포자 서명이 아직 없다는 경고가 표시될 수 있어요: [확인하고 여는 방법](#check-the-file).<br>Android: [설치 방법 보기](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html)</sub>
+<sub>Windows와 Mac에서 파일에 배포자 서명이 아직 없다는 경고가 표시될 수 있어요: [확인하고 여는 방법](#check-the-file).<br>Android: [설치 방법 보기](https://proxyworkbench.com/start/phone-android.ko.html)</sub>
 
-[브라우저에서 사용해 보기](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ko) · [안전한가요?](#know) · [모든 기능 보기](#everything) · [안내서](#guides)
+[브라우저에서 사용해 보기](https://proxyworkbench.com/demo.html?lang=ko) · [안전한가요?](#know) · [모든 기능 보기](#everything) · [안내서](#guides)
 
 </div>
 
@@ -36,13 +36,13 @@
 
 <b>사이트가 열리지 않나요?</b> 컴퓨터에서는 <b>Connect</b>, 휴대전화에서는 <b>연결</b>을 누르세요. 앱이 페이지를 제대로 여는 서버를 찾아 VPN을 켜요. 서버가 응답하지 않으면 다른 서버로 바꿔요.
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ko.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.ko.webp" width="210"><img src="../assets/readme/ko/vpn.webp" alt="‘연결’을 한 번 누르면 앱이 알아서 서버를 찾고 휴대폰이 연결됩니다" width="100%"></picture></a></p>
+<p align="center"><a href="https://proxyworkbench.com/start/phone-android.ko.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ko.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.ko.webp" width="210"><img src="../assets/readme/ko/vpn.webp" alt="‘연결’을 한 번 누르면 앱이 알아서 서버를 찾고 휴대폰이 연결됩니다" width="100%"></picture></a></p>
 
 1. 앱을 여세요. 컴퓨터에서는 <b>Internet</b>을 선택하세요.
 2. 컴퓨터에서는 <b>Connect</b>, 휴대전화에서는 <b>연결</b>을 누르고 무료 서버 사용에 동의하세요.
 3. 컴퓨터에서 <b>You are connected</b>, 휴대전화에서 <b>연결됨</b>이 표시될 때까지 기다린 다음 사이트를 여세요.
 
-<b>[연결 방법 보기](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)</b><br><sub>Android 휴대전화에서도 같은 버튼을 사용할 수 있어요. 버전 4.1의 실제 화면, 검색은 짧게 편집했습니다.</sub>
+<b>[연결 방법 보기](https://proxyworkbench.com/start/connect.html)</b><br><sub>Android 휴대전화에서도 같은 버튼을 사용할 수 있어요. 버전 4.1의 실제 화면, 검색은 짧게 편집했습니다.</sub>
 
 <a id="free-proxies"></a>
 
@@ -50,19 +50,19 @@
 
 <b>내 프로그램이나 스크립트에 쓸 프록시가 필요하신가요?</b> 사이트를 입력하고 <b>Find</b>를 누르세요. 해당 사이트를 여는 프록시가 나오면 버튼 하나로 복사할 수 있어요.
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="앱이 작동하는 프록시를 찾아 Copy 버튼을 표시해요" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="앱이 작동하는 프록시를 찾아 Copy 버튼을 표시해요" width="100%"></picture></a>
 
 1. <b>Check</b>를 선택하고 프록시로 열 사이트를 입력하세요. 입력란을 비워 둬도 돼요.
 2. <b>Find</b>를 누르고 첫 결과가 나올 때까지 기다리세요.
 3. <b>Copy</b>를 누른 다음 프록시를 사용할 앱에 붙여넣으세요.
 
-<b>[프록시 찾는 방법 보기](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)</b><br><sub>예시 데이터가 있는 앱</sub>
+<b>[프록시 찾는 방법 보기](https://proxyworkbench.com/start/find-free-proxies.html)</b><br><sub>예시 데이터가 있는 앱</sub>
 
 가정용 인터넷에서 앱이 4~5초 만에 작동하는 프록시 20개를 찾았어요 (자체 측정).<br>Android 휴대전화에서는 <b>더보기 → 무료 프록시 → 프록시 찾기</b>를 선택하세요.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 또는 세 시간마다 확인하는 준비된 목록을 이용하세요: [지도와 함께 보는 실시간 페이지](https://davidvoitenko.github.io/proxy-workbench/servers.ko.html) · [국가별 파일](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [서버](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [프록시](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 또는 세 시간마다 확인하는 준비된 목록을 이용하세요: [지도와 함께 보는 실시간 페이지](https://proxyworkbench.com/servers.ko.html) · [국가별 파일](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [서버](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [프록시](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.ko.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="현재 작동 중인 서버" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ko.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="국가" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ko.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="3시간마다 확인" height="20"></a>
+<a href="https://proxyworkbench.com/servers.ko.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="현재 작동 중인 서버" height="20"></a> <a href="https://proxyworkbench.com/servers.ko.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="국가" height="20"></a> <a href="https://proxyworkbench.com/servers.ko.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="3시간마다 확인" height="20"></a>
 
 <a id="know"></a>
 
@@ -74,7 +74,7 @@
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>구매한 프록시</b><br><sub>유료, 판매자가 가격을 정해요</sub> | 일상적인 사용<br><b>사용하지 마세요:</b> HTTPS 암호화가 없는 사이트에서 비밀번호 입력<br><sub>내가 여는 사이트를 볼 수 있는 사람: 판매자와 인터넷 제공업체</sub> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>임대한 서버</b><br><sub>유료, 서버 임대료</sub> | 메일, 사이트 로그인, 일상적인 사용<br><b>사용하지 마세요:</b> 서버 키를 모르는 사람에게 건네기<br><sub>내가 여는 사이트를 볼 수 있는 사람: 서버를 빌려준 회사만</sub> |
 
-주소가 항상 숨겨지는 것은 아니에요. 컴퓨터 화면에 <b>On, without a server</b>, 휴대전화 화면에 <b>켜짐, 서버 없음</b>이라고 표시되면 사이트에서 실제 주소를 볼 수 있어요. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>(항상 내 주소 숨기기)를 켜면 이를 방지할 수 있어요. [누가 무엇을 보는지 자세히 알아보기](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
+주소가 항상 숨겨지는 것은 아니에요. 컴퓨터 화면에 <b>On, without a server</b>, 휴대전화 화면에 <b>켜짐, 서버 없음</b>이라고 표시되면 사이트에서 실제 주소를 볼 수 있어요. [Always hide my address](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>(항상 내 주소 숨기기)를 켜면 이를 방지할 수 있어요. [누가 무엇을 보는지 자세히 알아보기](https://proxyworkbench.com/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>알아 두면 좋은 점</b></summary>
@@ -124,17 +124,17 @@ Linux · `sha256sum 'FILE'`
 
 | 시스템 | 다운로드 |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 이상<br><sub>ARM64, 대부분의 휴대전화</sub> | [Workbench VPN 다운로드 (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [설치 방법 보기](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html) · [TV, 구형 휴대전화, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [컴퓨터로 연결하는 세 가지 방법, 단계별 안내](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 이상<br><sub>ARM64, 대부분의 휴대전화</sub> | [Workbench VPN 다운로드 (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [설치 방법 보기](https://proxyworkbench.com/start/phone-android.ko.html) · [TV, 구형 휴대전화, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [컴퓨터로 연결하는 세 가지 방법, 단계별 안내](https://proxyworkbench.com/start/phone-iphone.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows</b><br><sub>x64, 대부분의 PC</sub> | [설치 프로그램](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [설치 없이 쓰는 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Apple 칩<br><sub>M1 이상</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Intel 프로세서 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Linux</b><br><sub>속성에서 실행을 허용한 다음 여세요</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11 이상이 설치된 모든 시스템 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [설치](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11 이상이 설치된 모든 시스템 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [설치](https://proxyworkbench.com/manual.en.html#install) |
 
 [모든 다운로드](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [소스 코드](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 도움이 됐나요? [프로젝트 페이지](https://github.com/DavidVoitenko/proxy-workbench)에 별표를 남기면 앱을 더 쉽게 찾을 수 있어요. 별표를 누른 사람은 누구나 볼 수 있어요.<br>누군가 앱을 부탁하나요? 파일 대신 이 페이지 링크를 보내세요. [그곳에서 GitHub가 열리지 않는다면](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 도움이 됐나요? [프로젝트 페이지](https://github.com/DavidVoitenko/proxy-workbench)에 별표를 남기면 앱을 더 쉽게 찾을 수 있어요. 별표를 누른 사람은 누구나 볼 수 있어요.<br>누군가 앱을 부탁하나요? 파일 대신 이 페이지 링크를 보내세요. [그곳에서 GitHub가 열리지 않는다면](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
@@ -142,7 +142,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>앱에서 할 수 있는 일</h2>
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/features.ko.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="속도와 차단 목록을 확인하고 실제 주소가 보이는지 확인해요, 무료 목록에서 원하는 국가 선택, AI 서비스에서 허용하는 주소를 찾아요" width="100%"></picture></a><br><sub>예시 데이터</sub>
+<a href="https://proxyworkbench.com/features.ko.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="속도와 차단 목록을 확인하고 실제 주소가 보이는지 확인해요, 무료 목록에서 원하는 국가 선택, AI 서비스에서 허용하는 주소를 찾아요" width="100%"></picture></a><br><sub>예시 데이터</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>주요 기능</b>&nbsp;·&nbsp;22</summary>
@@ -177,99 +177,99 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>컴퓨터 VPN</b>&nbsp;·&nbsp;21</summary>
 
-- [버튼 하나](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. 앱이 알아서 연결 방법을 찾아요. 서버 없이 연결하거나, 무료 서버 또는 확인된 무료 프록시를 사용할 수 있어요.
-- [국가](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ko.html). 가장 빠른 국가나 무료 목록에 있는 국가를 선택하세요. 앱이 해당 국가의 서버를 찾고 사이트에서 실제로 그 국가로 인식하는지 확인해요.
+- [버튼 하나](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. 앱이 알아서 연결 방법을 찾아요. 서버 없이 연결하거나, 무료 서버 또는 확인된 무료 프록시를 사용할 수 있어요.
+- [국가](https://proxyworkbench.com/start/choose-country.ko.html). 가장 빠른 국가나 무료 목록에 있는 국가를 선택하세요. 앱이 해당 국가의 서버를 찾고 사이트에서 실제로 그 국가로 인식하는지 확인해요.
 - 원하지 않는 국가, 예를 들어 내 국가에 [연결되지 않게 제외할 수 있어요](../vpn/internet-connection.md)<sup>EN</sup>.
-- [속도와 주소 상태](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. 버튼 하나로 속도, 사이트에 표시되는 주소, VPN을 거치지 않는 연결이 있는지 확인할 수 있어요.
-- [내 프록시](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. 판매자가 보낸 한 줄을 붙여넣고 <b>Check and connect</b>를 누르세요.
-- [서버가 응답하지 않으면](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, 앱이 작동하는 다음 서버로 전환해요. 직접 운영하는 서버가 있는데 모두 응답하지 않으면, 다른 사람의 서버를 사용하기 전에 물어봐요.
-- [컴퓨터 전체 또는 브라우저](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. 스위치 하나로 모든 앱이 VPN을 사용해요. 끄면 브라우저와 대부분의 앱만 VPN을 사용해요.
-- [게임기, TV 또는 라우터](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. 휴대전화나 컴퓨터로 PlayStation, Switch, Apple TV, Samsung, LG, Xbox를 연결할 수 있고, 컴퓨터에서는 라우터용 파일을 만들어요.
-- [VPN을 사용할 사이트](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. 모든 사이트, 목록에 있는 사이트만, 또는 은행처럼 목록에 있는 사이트를 제외한 모든 사이트 중에서 선택하세요.
-- [VPN을 사용하지 않을 앱](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. 앱 파일을 선택하세요. Snap, Flatpak, AppImage에서는 이 방법을 사용할 수 없어요. macOS 27을 사용하는 Mac에서는 앱 대신 사이트를 지정하세요.
+- [속도와 주소 상태](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. 버튼 하나로 속도, 사이트에 표시되는 주소, VPN을 거치지 않는 연결이 있는지 확인할 수 있어요.
+- [내 프록시](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. 판매자가 보낸 한 줄을 붙여넣고 <b>Check and connect</b>를 누르세요.
+- [서버가 응답하지 않으면](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, 앱이 작동하는 다음 서버로 전환해요. 직접 운영하는 서버가 있는데 모두 응답하지 않으면, 다른 사람의 서버를 사용하기 전에 물어봐요.
+- [컴퓨터 전체 또는 브라우저](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. 스위치 하나로 모든 앱이 VPN을 사용해요. 끄면 브라우저와 대부분의 앱만 VPN을 사용해요.
+- [게임기, TV 또는 라우터](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. 휴대전화나 컴퓨터로 PlayStation, Switch, Apple TV, Samsung, LG, Xbox를 연결할 수 있고, 컴퓨터에서는 라우터용 파일을 만들어요.
+- [VPN을 사용할 사이트](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. 모든 사이트, 목록에 있는 사이트만, 또는 은행처럼 목록에 있는 사이트를 제외한 모든 사이트 중에서 선택하세요.
+- [VPN을 사용하지 않을 앱](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. 앱 파일을 선택하세요. Snap, Flatpak, AppImage에서는 이 방법을 사용할 수 없어요. macOS 27을 사용하는 Mac에서는 앱 대신 사이트를 지정하세요.
 - [광고와 추적기 차단](../vpn/internet-connection.md)<sup>EN</sup>. 처음에는 꺼져 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.
-- [항상 내 주소 숨기기](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. 이 옵션을 켜면 서버 없이 연결하는 방법은 사용하지 않아요. <b>Entire computer</b>를 켜지 않으면 브라우저 통화와 일부 앱은 VPN을 거치지 않을 수 있어요.
+- [항상 내 주소 숨기기](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. 이 옵션을 켜면 서버 없이 연결하는 방법은 사용하지 않아요. <b>Entire computer</b>를 켜지 않으면 브라우저 통화와 일부 앱은 VPN을 거치지 않을 수 있어요.
 - [모르는 사람의 서버로부터 보호](../vpn/strangers-servers.md)<sup>EN</sup>. 인증서를 바꾸거나 페이지를 위조하는 무료 서버는 연결을 끊어요. 암호화되지 않은 페이지는 해당 서버를 거치지 않아요.
 - [봉인 보호](../vpn/double-protection.md)<sup>EN</sup>. 서버 뒤에 Cloudflare WARP를 연결해요. 서버 운영자는 방문한 사이트를 볼 수 없고, Cloudflare는 내 주소를 볼 수 없어요.
 - [이중 보호](../vpn/double-protection.md)<sup>EN</sup>. 두 국가의 서버 두 대를 연달아 사용해요. 중간에 있는 누구도 내 주소와 방문 사이트를 모두 알 수 없어요. 속도는 느려져요.
-- [연결이 끊기면 인터넷 사용 중지](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. 처음에는 꺼져 있어요. 켜면 연결이 끊겼을 때 브라우저의 사이트가 VPN을 우회해 열리지 않고 연결을 기다려요. 모든 앱에 적용하려면 <b>Entire computer</b>도 켜세요.
+- [연결이 끊기면 인터넷 사용 중지](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. 처음에는 꺼져 있어요. 켜면 연결이 끊겼을 때 브라우저의 사이트가 VPN을 우회해 열리지 않고 연결을 기다려요. 모든 앱에 적용하려면 <b>Entire computer</b>도 켜세요.
 - 페이지를 닫은 동안에도 [연결이 끊기면 알림을 받을 수 있어요](../vpn/internet-connection.md)<sup>EN</sup>.
-- [컴퓨터를 다시 시작한 뒤 연결](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>하려면 <b>Connect when the computer starts</b>를 체크하세요. <b>Entire computer</b>를 켰다면 직접 <b>Connect</b>를 누르세요. 시스템에서 매번 권한을 요청해요.
-- [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>. 서버나 새 계정 없이 메시지를 다시 사용할 수 있어요.
-- [사이트가 열리지 않는 이유](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>. 주소를 입력하면 알기 쉬운 설명과 도움이 될 수 있는 버튼을 보여 줘요.
-- [브라우저 확장 프로그램](https://davidvoitenko.github.io/proxy-workbench/start/extension.html)<sup>EN</sup>. 프로그램을 설치할 수 없을 때 Chrome, Edge, Brave, Opera 또는 Firefox에서 버튼 하나로 사용할 수 있어요. 웹사이트에 바로 쓸 수 있는 ZIP 파일이 있고 브라우저 스토어에는 아직 없어요.
+- [컴퓨터를 다시 시작한 뒤 연결](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>하려면 <b>Connect when the computer starts</b>를 체크하세요. <b>Entire computer</b>를 켰다면 직접 <b>Connect</b>를 누르세요. 시스템에서 매번 권한을 요청해요.
+- [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>. 서버나 새 계정 없이 메시지를 다시 사용할 수 있어요.
+- [사이트가 열리지 않는 이유](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>. 주소를 입력하면 알기 쉬운 설명과 도움이 될 수 있는 버튼을 보여 줘요.
+- [브라우저 확장 프로그램](https://proxyworkbench.com/start/extension.html)<sup>EN</sup>. 프로그램을 설치할 수 없을 때 Chrome, Edge, Brave, Opera 또는 Firefox에서 버튼 하나로 사용할 수 있어요. 웹사이트에 바로 쓸 수 있는 ZIP 파일이 있고 브라우저 스토어에는 아직 없어요.
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>프록시</b>&nbsp;·&nbsp;8</summary>
 
-- [무료 목록](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. <b>Find</b>를 누르면 빠르게 시작할 수 있도록 골라 둔 목록 14개를 확인해요. <b>More settings</b>에서 <b>All enabled sources</b>를 체크하면 113개를 전부 확인해요. 내 목록도 추가할 수 있어요.
-- [어떤 형식이든 내 프록시 추가](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. 한 줄, 표, 판매자가 보낸 메시지 또는 링크를 붙여넣으세요.
-- [무료 프록시로 VPN 사용](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. 내 사이트가 프록시를 통해 열릴 때만 연결해요.
-- [내 사이트에서 확인](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>. 원하는 만큼 실제 요청을 보내고 기대한 응답이 오는지 확인해요.
-- 작동하는 프록시를 검색할 때마다 [각 프록시의 응답 시간](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>도 확인해요.
-- Sources 페이지에서 국가 데이터베이스를 한 번 무료로 다운로드하면 <b>[국가](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup></b>를 확인할 수 있어요.
-- [속도와 차단 목록](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>을 <b>Check speed and cleanliness</b> 버튼으로 살펴보세요. 검색 전에 <b>Only fast</b> 또는 <b>Only clean</b>을 체크할 수도 있어요.
-- [실패 이유](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. 응답 없음, 잘못된 비밀번호, 사이트에서 거부됨 등 실패한 이유를 설명해요.
+- [무료 목록](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. <b>Find</b>를 누르면 빠르게 시작할 수 있도록 골라 둔 목록 14개를 확인해요. <b>More settings</b>에서 <b>All enabled sources</b>를 체크하면 113개를 전부 확인해요. 내 목록도 추가할 수 있어요.
+- [어떤 형식이든 내 프록시 추가](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. 한 줄, 표, 판매자가 보낸 메시지 또는 링크를 붙여넣으세요.
+- [무료 프록시로 VPN 사용](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>. 내 사이트가 프록시를 통해 열릴 때만 연결해요.
+- [내 사이트에서 확인](https://proxyworkbench.com/start/check-my-list.html)<sup>EN</sup>. 원하는 만큼 실제 요청을 보내고 기대한 응답이 오는지 확인해요.
+- 작동하는 프록시를 검색할 때마다 [각 프록시의 응답 시간](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>도 확인해요.
+- Sources 페이지에서 국가 데이터베이스를 한 번 무료로 다운로드하면 <b>[국가](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup></b>를 확인할 수 있어요.
+- [속도와 차단 목록](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>을 <b>Check speed and cleanliness</b> 버튼으로 살펴보세요. 검색 전에 <b>Only fast</b> 또는 <b>Only clean</b>을 체크할 수도 있어요.
+- [실패 이유](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. 응답 없음, 잘못된 비밀번호, 사이트에서 거부됨 등 실패한 이유를 설명해요.
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
 
-- [휴대폰에서도 같은 버튼](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 컴퓨터나 계정 없이 사용하는 자체 앱이에요. 24개 언어를 지원해요.
-- [국가](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ko.html). 가장 빠른 국가나 원하는 국가를 선택하고 정렬할 수 있어요. 국가마다 작동하는 서버를 최대 20개까지 보여 줘요.
-- [연결 확인](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. 속도, 주소 상태, 정보 유출을 확인해요.
-- [접속 가능한 서비스](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). YouTube, Telegram, Instagram, AI 서비스 등을 확인하고, 접속되지 않는 서비스에 맞는 서버를 찾아요.
-- [AI 서비스](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini 등이 허용하는 서버를 찾아요.
-- [무료 프록시](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. 국가별로 지금 작동하는 프록시를 최대 30개 찾아요. 복사하거나 하나를 골라 연결하세요.
-- [VPN을 사용할 앱](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 은행처럼 선택한 앱을 제외한 모든 앱 또는 선택한 앱만 VPN을 사용하게 할 수 있어요.
-- [내 프록시](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 판매자가 보낸 한 줄을 붙여넣거나 코드를 스캔하세요.
+- [휴대폰에서도 같은 버튼](https://proxyworkbench.com/start/phone-android.ko.html). 컴퓨터나 계정 없이 사용하는 자체 앱이에요. 24개 언어를 지원해요.
+- [국가](https://proxyworkbench.com/start/choose-country.ko.html). 가장 빠른 국가나 원하는 국가를 선택하고 정렬할 수 있어요. 국가마다 작동하는 서버를 최대 20개까지 보여 줘요.
+- [연결 확인](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. 속도, 주소 상태, 정보 유출을 확인해요.
+- [접속 가능한 서비스](https://proxyworkbench.com/start/phone-android.ko.html). YouTube, Telegram, Instagram, AI 서비스 등을 확인하고, 접속되지 않는 서비스에 맞는 서버를 찾아요.
+- [AI 서비스](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini 등이 허용하는 서버를 찾아요.
+- [무료 프록시](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. 국가별로 지금 작동하는 프록시를 최대 30개 찾아요. 복사하거나 하나를 골라 연결하세요.
+- [VPN을 사용할 앱](https://proxyworkbench.com/start/phone-android.ko.html). 은행처럼 선택한 앱을 제외한 모든 앱 또는 선택한 앱만 VPN을 사용하게 할 수 있어요.
+- [내 프록시](https://proxyworkbench.com/start/phone-android.ko.html). 판매자가 보낸 한 줄을 붙여넣거나 코드를 스캔하세요.
 - [봉인 보호](../vpn/double-protection.md)<sup>EN</sup>. 서버 뒤에 Cloudflare WARP를 연결해요. 서버 운영자는 방문한 사이트를 볼 수 없고, Cloudflare는 내 주소를 볼 수 없어요.
-- [이중 보호](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 두 국가의 서버 두 대를 사용해요. 첫 번째 서버는 내 주소만 알고 사이트는 모르며, 두 번째 서버는 그 반대예요.
+- [이중 보호](https://proxyworkbench.com/start/phone-android.ko.html). 두 국가의 서버 두 대를 사용해요. 첫 번째 서버는 내 주소만 알고 사이트는 모르며, 두 번째 서버는 그 반대예요.
 - [모르는 사람의 서버로부터 보호](../vpn/strangers-servers.md)<sup>EN</sup>. 연결 중에도 앱이 잘 알려진 사이트의 인증서를 계속 확인해요. 인증서를 위조하는 서버는 연결을 끊어요.
-- [사이트가 열리지 않나요?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html) 휴대폰이 이유를 직접 찾아요.
-- [문제가 없는지 확인](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ko.html). 버튼을 한 번 누르면 휴대전화, 네트워크, 앱을 확인하고 먼저 해결할 항목을 알려 줘요. 개인정보가 담기지 않은 보고서도 복사해요.
-- [제한된 네트워크](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ko.html). 허용된 사이트만 열리는 때를 알아채고, 그날 쓸 서버를 최대 100개까지 미리 보관해요.
+- [사이트가 열리지 않나요?](https://proxyworkbench.com/start/phone-android.ko.html) 휴대폰이 이유를 직접 찾아요.
+- [문제가 없는지 확인](https://proxyworkbench.com/start/it-does-not-work.ko.html). 버튼을 한 번 누르면 휴대전화, 네트워크, 앱을 확인하고 먼저 해결할 항목을 알려 줘요. 개인정보가 담기지 않은 보고서도 복사해요.
+- [제한된 네트워크](https://proxyworkbench.com/start/allowed-sites-only.ko.html). 허용된 사이트만 열리는 때를 알아채고, 그날 쓸 서버를 최대 100개까지 미리 보관해요.
 - [꼭 열려야 하는 사이트](../phone/phone-extras.md)<sup>EN</sup>. 최대 네 개를 지정하면 앱이 모두 열리는 서버만 선택해요.
 - [광고와 추적기 차단](../phone/phone-extras.md)<sup>EN</sup>. 차단 목록이 앱에 포함되어 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.
 - [게임과 통화](../phone/phone-extras.md)<sup>EN</sup>. 통화와 게임에 맞춰 서버 응답 속도를 확인하고 더 빠른 서버를 찾아요. 선택한 게임만 VPN으로 연결할 수도 있어요.
-- [용도에 맞는 서버](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 동영상, 통화, 게임, AI 중 필요한 작업을 고르면 앱이 여러 서버를 확인해 가장 잘 맞는 서버를 선택해요.
-- [VPN 공유](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. 다른 휴대전화나 태블릿이 QR 코드를 스캔하면 자기 기기에 맞는 단계를 봐요. TV, 게임 콘솔 또는 컴퓨터에서는 주소와 포트를 입력하세요.
-- [일시 중지와 빠른 제어](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 5분, 15분 또는 60분 동안 일시 중지하거나 한 시간 뒤 자동으로 끌 수 있어요. 알림 버튼과 홈 화면 위젯도 제공해요.
-- [정해진 시간마다 새 주소](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 연결을 끊지 않고 10분, 30분 또는 60분마다 다른 작동 중인 서버로 바꿔요.
-- [낯선 Wi-Fi에서 자동 연결](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 원하면 모르는 네트워크에서는 VPN을 켜고 집에서는 꺼요.
-- [눈에 띄지 않는 앱](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 아이콘과 이름을 바꾸고, 휴대전화 지문이나 잠금 코드로 앱을 열 수 있어요. ‘모두 지우기’ 버튼도 있어요.
-- [다른 휴대전화로 옮기기](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 내 서버, 즐겨찾기와 설정을 코드 하나로 옮겨요.
+- [용도에 맞는 서버](https://proxyworkbench.com/start/phone-android.ko.html). 동영상, 통화, 게임, AI 중 필요한 작업을 고르면 앱이 여러 서버를 확인해 가장 잘 맞는 서버를 선택해요.
+- [VPN 공유](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. 다른 휴대전화나 태블릿이 QR 코드를 스캔하면 자기 기기에 맞는 단계를 봐요. TV, 게임 콘솔 또는 컴퓨터에서는 주소와 포트를 입력하세요.
+- [일시 중지와 빠른 제어](https://proxyworkbench.com/start/phone-android.ko.html). 5분, 15분 또는 60분 동안 일시 중지하거나 한 시간 뒤 자동으로 끌 수 있어요. 알림 버튼과 홈 화면 위젯도 제공해요.
+- [정해진 시간마다 새 주소](https://proxyworkbench.com/start/phone-android.ko.html). 연결을 끊지 않고 10분, 30분 또는 60분마다 다른 작동 중인 서버로 바꿔요.
+- [낯선 Wi-Fi에서 자동 연결](https://proxyworkbench.com/start/phone-android.ko.html). 원하면 모르는 네트워크에서는 VPN을 켜고 집에서는 꺼요.
+- [눈에 띄지 않는 앱](https://proxyworkbench.com/start/phone-android.ko.html). 아이콘과 이름을 바꾸고, 휴대전화 지문이나 잠금 코드로 앱을 열 수 있어요. ‘모두 지우기’ 버튼도 있어요.
+- [다른 휴대전화로 옮기기](https://proxyworkbench.com/start/phone-android.ko.html). 내 서버, 즐겨찾기와 설정을 코드 하나로 옮겨요.
 - [빠른 설정 버튼](../phone/phone-extras.md)<sup>EN</sup>. 한 번 눌러 VPN을 켜거나 끄세요.
 - [Android TV와 Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. 같은 앱을 리모컨으로 사용할 수 있어요.
-- [가까운 사람에게 공유](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. 인터넷이 없어도 휴대폰에서 휴대폰으로 앱을 전달할 수 있어요.
+- [가까운 사람에게 공유](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>. 인터넷이 없어도 휴대폰에서 휴대폰으로 앱을 전달할 수 있어요.
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone에서 사용하는 세 가지 방법</b>&nbsp;·&nbsp;3</summary>
 
-- [내 프록시가 없어도](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. 컴퓨터에서 무료 서버를 찾아 휴대전화에 목록을 보내요. 컴퓨터가 켜져 있고 둘 다 같은 Wi-Fi에 있으면 목록은 저절로 갱신돼요.
-- [앱 없이 사용](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. iPhone을 같은 Wi-Fi에 연결하면 컴퓨터를 통해 인터넷을 사용할 수 있어요.
-- [내 프록시 사용](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. 컴퓨터에서 코드를 한 번 받으면 그다음부터는 컴퓨터 없이 휴대폰을 사용할 수 있어요.
+- [내 프록시가 없어도](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. 컴퓨터에서 무료 서버를 찾아 휴대전화에 목록을 보내요. 컴퓨터가 켜져 있고 둘 다 같은 Wi-Fi에 있으면 목록은 저절로 갱신돼요.
+- [앱 없이 사용](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone을 같은 Wi-Fi에 연결하면 컴퓨터를 통해 인터넷을 사용할 수 있어요.
+- [내 프록시 사용](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. 컴퓨터에서 코드를 한 번 받으면 그다음부터는 컴퓨터 없이 휴대폰을 사용할 수 있어요.
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI 서비스</b>&nbsp;·&nbsp;2</summary>
 
-- [실제 연결 확인](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, Mistral에서 내 주소와 국가를 허용하는지 각각 확인해요.
-- [연결 방법 찾기](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. 필요한 서비스를 체크하면 앱이 모두 허용하는 주소를 찾아요.
+- [실제 연결 확인](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, Mistral에서 내 주소와 국가를 허용하는지 각각 확인해요.
+- [연결 방법 찾기](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. 필요한 서비스를 체크하면 앱이 모두 허용하는 주소를 찾아요.
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>허용된 사이트만 열리는 네트워크</b>&nbsp;·&nbsp;2</summary>
 
-- [네트워크 확인](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ko.html). 내가 사용하는 네트워크가 여기에 해당하는지 확인하세요. 현재 앱은 세 국가의 허용된 사이트를 알고 있어요. 직접 확인하는 방법은 안내에 나와 있어요.
-- [서버 미리 저장](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ko.html). 네트워크가 열려 있을 때 나중에 쓸 작동 중인 서버를 앱에 저장해요. 컴퓨터에는 최대 200개, 휴대전화에는 최대 100개까지 저장할 수 있어요.
+- [네트워크 확인](https://proxyworkbench.com/start/allowed-sites-only.ko.html). 내가 사용하는 네트워크가 여기에 해당하는지 확인하세요. 현재 앱은 세 국가의 허용된 사이트를 알고 있어요. 직접 확인하는 방법은 안내에 나와 있어요.
+- [서버 미리 저장](https://proxyworkbench.com/start/allowed-sites-only.ko.html). 네트워크가 열려 있을 때 나중에 쓸 작동 중인 서버를 앱에 저장해요. 컴퓨터에는 최대 200개, 휴대전화에는 최대 100개까지 저장할 수 있어요.
 
 이런 네트워크에서 빠져나올 방법을 누구도 장담할 수 없어요. 통신사와 지역에 따라 다르고 매일 바뀌어요.
 
@@ -278,9 +278,9 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>다른 사람과 공유</b>&nbsp;·&nbsp;3</summary>
 
-- [인터넷 없이 앱 전달](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. USB 드라이브, Wi-Fi 또는 화면에 표시되는 코드를 사용하세요.
-- [비밀번호로 보호](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. 작동하는 서버를 보호된 파일 하나에 담아 앱과 함께 전달할 수 있어요.
-- QR 코드로 [휴대폰 연결](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>하기
+- [인터넷 없이 앱 전달](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>. USB 드라이브, Wi-Fi 또는 화면에 표시되는 코드를 사용하세요.
+- [비밀번호로 보호](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>. 작동하는 서버를 보호된 파일 하나에 담아 앱과 함께 전달할 수 있어요.
+- QR 코드로 [휴대폰 연결](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>하기
 
 </details>
 
@@ -292,8 +292,8 @@ Linux · `sha256sum 'FILE'`
 - [앱이 자동으로 업데이트돼요](../program/auto-update.md)<sup>EN</sup>. GitHub에서 업데이트를 받고 먼저 파일을 확인해요. Mac에서는 마지막 단계에서 직접 설치해야 하고, Android에서는 확인을 요청할 수 있어요. 이 기능은 끌 수 있어요.
 - 계정이 필요 없고 사용 통계도 수집하지 않아요.
 - [링크와 결과는 내 컴퓨터에 저장돼요](../privacy.md)<sup>EN</sup>. 설정과 함께 한 폴더에 보관해요.
-- [다른 컴퓨터로 옮기기](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup>. 비밀번호가 있는 파일 하나로 서버, 설정, 목록을 모두 옮길 수 있어요.
-- [모두 삭제하기](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>. 버튼 하나로 컴퓨터 설정을 원래대로 돌리고 확인할 수 있어요.
+- [다른 컴퓨터로 옮기기](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. 비밀번호가 있는 파일 하나로 서버, 설정, 목록을 모두 옮길 수 있어요.
+- [모두 삭제하기](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. 버튼 하나로 컴퓨터 설정을 원래대로 돌리고 확인할 수 있어요.
 
 </details>
 
@@ -306,28 +306,28 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>내 서버, Tor와 다른 연결 방법</b>&nbsp;·&nbsp;11</summary>
 
-- [내 서버 연결하기](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>. VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard, AmneziaWG 링크와 구독을 사용할 수 있어요.
-- [안전하게 내 VPN 만들기](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>. 어떤 서버를 어디서 임대할지, 비용은 얼마인지, 다음에 무엇을 해야 하는지 알아보세요.
-- [새 서버 한 번에 설정하기](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>. Debian 또는 Ubuntu 서버를 임대하세요. 앱에서 변경 내용을 하나씩 보여 준 뒤 설정해요.
-- [인터넷 공유하기](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>. 가까운 사람이 내 컴퓨터를 통해 인터넷을 사용할 수 있어요. 하루 사용량은 직접 정할 수 있어요.
-- [내 진입 서버](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>. 일곱 단계로 설정하고, 추가 비용을 내기 전에 주소가 작동하는지 확인해요.
+- [내 서버 연결하기](https://proxyworkbench.com/start/i-have-a-key.html)<sup>EN</sup>. VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard, AmneziaWG 링크와 구독을 사용할 수 있어요.
+- [안전하게 내 VPN 만들기](https://proxyworkbench.com/start/buy-own-vpn.html)<sup>EN</sup>. 어떤 서버를 어디서 임대할지, 비용은 얼마인지, 다음에 무엇을 해야 하는지 알아보세요.
+- [새 서버 한 번에 설정하기](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>. Debian 또는 Ubuntu 서버를 임대하세요. 앱에서 변경 내용을 하나씩 보여 준 뒤 설정해요.
+- [인터넷 공유하기](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>. 가까운 사람이 내 컴퓨터를 통해 인터넷을 사용할 수 있어요. 하루 사용량은 직접 정할 수 있어요.
+- [내 진입 서버](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>. 일곱 단계로 설정하고, 추가 비용을 내기 전에 주소가 작동하는지 확인해요.
 - [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. 컴퓨터에서는 동의하면 앱이 Tor를 내려받아요 (19–34 MB). Android에서는 앱 안에 들어 있어요. Tor를 차단하는 네트워크에서는 브리지도 사용할 수 있어요.
 - [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>는 컴퓨터와 Android에서 사용할 수 있어요. 먼저 Cloudflare 약관에 동의해야 해요.
-- [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. 직접 준비한 Psiphon 콘솔 클라이언트와 설정 파일을 사용해요.
-- [다른 방법이 모두 막혔을 때](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. DNS 터널이나 통화용 서버(TURN)를 사용할 수 있어요.
-- [다른 사람이 Tor에 연결하도록 돕기](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. 원하는 시간에 내 컴퓨터로 암호화된 트래픽을 전달해요.
-- [통신사 네트워크에서 작동하는지 알리기](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. 개인정보가 없는 글을 작성하고 게시 전에 직접 확인할 수 있어요.
+- [Psiphon](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. 직접 준비한 Psiphon 콘솔 클라이언트와 설정 파일을 사용해요.
+- [다른 방법이 모두 막혔을 때](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. DNS 터널이나 통화용 서버(TURN)를 사용할 수 있어요.
+- [다른 사람이 Tor에 연결하도록 돕기](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. 원하는 시간에 내 컴퓨터로 암호화된 트래픽을 전달해요.
+- [통신사 네트워크에서 작동하는지 알리기](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. 개인정보가 없는 글을 작성하고 게시 전에 직접 확인할 수 있어요.
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN 자세히 보기</b>&nbsp;·&nbsp;5</summary>
 
-- [꼭 열려야 하는 사이트](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. 최대 여덟 개를 지정하면 앱이 모두 열리는 방법으로만 연결해요.
-- Mac의 [시계 옆 메뉴](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Windows에서는 먼저 <b>Advanced mode</b>를 켠 뒤 <b>How it works → The background layer → Show the system tray icon</b>을 선택하고 <b>Apply</b>를 누르세요.
-- [서버 없이 사이트 열기](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>. 앱이 사이트 이름을 나누어 보내므로 일부 차단을 피할 수 있어요.
-- [암호화된 DNS](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. 앱이 보호된 연결을 통해 사이트 주소를 확인해요. 응답이 없으면 이전처럼 네트워크에 물어봐요.
-- [다른 주소](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. 다른 서버를 사용하거나 모뎀, 모바일 프록시 또는 클라우드 서버에 새 주소를 받으세요.
+- [꼭 열려야 하는 사이트](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. 최대 여덟 개를 지정하면 앱이 모두 열리는 방법으로만 연결해요.
+- Mac의 [시계 옆 메뉴](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Windows에서는 먼저 <b>Advanced mode</b>를 켠 뒤 <b>How it works → The background layer → Show the system tray icon</b>을 선택하고 <b>Apply</b>를 누르세요.
+- [서버 없이 사이트 열기](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>. 앱이 사이트 이름을 나누어 보내므로 일부 차단을 피할 수 있어요.
+- [암호화된 DNS](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. 앱이 보호된 연결을 통해 사이트 주소를 확인해요. 응답이 없으면 이전처럼 네트워크에 물어봐요.
+- [다른 주소](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. 다른 서버를 사용하거나 모뎀, 모바일 프록시 또는 클라우드 서버에 새 주소를 받으세요.
 
 </details>
 
@@ -335,34 +335,34 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>프록시를 자세히 확인하기</b>&nbsp;·&nbsp;7</summary>
 
 - [내 프록시 여러 개](../proxies/own-proxies.md)<sup>EN</sup>. 판매자가 준 목록을 모두 붙여 넣으세요. 주소는 몇 분마다 바뀔 수 있고, 브라우저 프로필마다 다른 프록시를 사용할 수 있어요.
-- [프록시가 내 정보를 드러내는지 확인](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. <b>Advanced mode</b>에서 프록시가 내 실제 주소를 사이트에 전달하는지 확인할 수 있어요.
-- [위조된 인증서](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. 확인한 사이트의 인증서를 바꿔치기한 프록시는 제외해요.
-- [기록](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. 이전 확인 결과도 남아 있어 어떤 프록시가 오래 작동하는지 볼 수 있어요.
+- [프록시가 내 정보를 드러내는지 확인](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. <b>Advanced mode</b>에서 프록시가 내 실제 주소를 사이트에 전달하는지 확인할 수 있어요.
+- [위조된 인증서](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>. 확인한 사이트의 인증서를 바꿔치기한 프록시는 제외해요.
+- [기록](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. 이전 확인 결과도 남아 있어 어떤 프록시가 오래 작동하는지 볼 수 있어요.
 - [예약 확인](../automation/schedule-cli.md)<sup>EN</sup>. 집에 있는 서버에서도 설정한 시간에 앱이 다시 확인해요.
 - [유료 계정](../proxies/provider-adapters.md)<sup>EN</sup>. 제공업체에서 목록을 가져와 내 사이트에서 제공업체별로 비교해 보세요.
-- [집 공유기에 부담 없이](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. 공유기가 새 연결을 거부하면 검색 속도를 낮추고 다시 시도해요.
+- [집 공유기에 부담 없이](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. 공유기가 새 연결을 거부하면 검색 속도를 낮추고 다시 시도해요.
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>프로그램마다 같은 주소 사용하기</b>&nbsp;·&nbsp;7</summary>
 
-- [하나의 주소](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>, 로그인 이름과 비밀번호가 있는 `127.0.0.1:8899`에서 HTTP와 SOCKS5를 받고, 연결할 때마다 작동하는 프록시를 사용해요.
+- [하나의 주소](https://proxyworkbench.com/start/one-address.html)<sup>EN</sup>, 로그인 이름과 비밀번호가 있는 `127.0.0.1:8899`에서 HTTP와 SOCKS5를 받고, 연결할 때마다 작동하는 프록시를 사용해요.
 - [자동으로 바꾸기](../gateway/exit-rotation.md)<sup>EN</sup> 기능을 켜 두면 연결이 끊겼을 때나 몇 분마다 주소를 바꿔요. https:// 사이트에서 거부되면 <b>Change now</b>를 누르거나 스크립트에서 요청하세요.
 - [내 프록시와 유료 프록시](../gateway/exit-rotation.md)<sup>EN</sup>도 사용할 수 있어요. 유료 프록시는 하루 사용량이 제한돼요.
 - [모바일 프록시](../gateway/exit-rotation.md)<sup>EN</sup>. 앱이 제공업체 링크를 호출하고 새 주소가 나올 때까지 기다려요.
-- [주소 하나 유지하기](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>. 로그인 이름에 세션 이름을 넣으면 설정한 시간 동안 같은 프록시를 사용해요.
+- [주소 하나 유지하기](https://proxyworkbench.com/manual.en.html#gateway)<sup>EN</sup>. 로그인 이름에 세션 이름을 넣으면 설정한 시간 동안 같은 프록시를 사용해요.
 - [그룹](../gateway/group-ports.md)<sup>EN</sup>. 한 국가에는 한 포트, 다른 작업에는 다른 포트를 사용하세요.
-- [집 네트워크](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>. 다른 기기도 비밀번호를 입력해 이 주소를 사용할 수 있어요.
+- [집 네트워크](https://proxyworkbench.com/manual.en.html#gateway)<sup>EN</sup>. 다른 기기도 비밀번호를 입력해 이 주소를 사용할 수 있어요.
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>내보내기</b>&nbsp;·&nbsp;4</summary>
 
-- [파일](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>. TXT, CSV, JSON, proxychains용 목록, PAC 파일 또는 직접 만든 형식으로 내보낼 수 있어요.
+- [파일](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>. TXT, CSV, JSON, proxychains용 목록, PAC 파일 또는 직접 만든 형식으로 내보낼 수 있어요.
 - [안티디텍트 브라우저](../gateway/antidetect.md)<sup>EN</sup>. AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin, Kameleo를 지원해요.
-- [Clash와 sing-box](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>. 이 클라이언트에서 바로 쓸 수 있는 프로필을 제공해요.
+- [Clash와 sing-box](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>. 이 클라이언트에서 바로 쓸 수 있는 프로필을 제공해요.
 - [내 IPv6 대역](../gateway/ipv6-prefix.md)<sup>EN</sup>. 임대한 서버 한 대를 연결할 때마다 새 주소를 쓰는 프록시로 만들 수 있어요.
 
 </details>
@@ -414,7 +414,7 @@ curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
 proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal
 ```
 
-또는 `127.0.0.1:8899` 주소 하나만 입력하세요. 앱이 그 뒤의 프록시를 알아서 바꿔요. [방법 보기](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup> · [API, MCP, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
+또는 `127.0.0.1:8899` 주소 하나만 입력하세요. 앱이 그 뒤의 프록시를 알아서 바꿔요. [방법 보기](https://proxyworkbench.com/start/one-address.html)<sup>EN</sup> · [API, MCP, n8n](https://proxyworkbench.com/start/api-mcp-n8n.html)<sup>EN</sup>
 
 </details>
 
@@ -424,66 +424,66 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-compass-dark.svg"><img src="../assets/readme/signs/chapter-compass-light.svg" width="48" alt=""></picture><br>작업별 안내</h2>
 
-어디서 시작할지 모르겠나요? [질문 네 개에 답하면 알맞은 페이지로 안내해요](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
+어디서 시작할지 모르겠나요? [질문 네 개에 답하면 알맞은 페이지로 안내해요](https://proxyworkbench.com/start/choose.html)<sup>EN</sup>.
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>사이트 열기</b></summary>
 
-- [이 컴퓨터에서](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>
-- [Android에서](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html)
-- [iPhone에서](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>
-- [국가 선택](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ko.html)
-- [내 프록시 사용](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>
-- [AI 서비스](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>
-- [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>
-- [컴퓨터 전체에 적용](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>
-- [프로그램 하나에 적용](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>
-- [TV, 게임기 또는 공유기](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>
-- [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup>
-- [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup>
-- [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup>
-- [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
+- [이 컴퓨터에서](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>
+- [Android에서](https://proxyworkbench.com/start/phone-android.ko.html)
+- [iPhone에서](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>
+- [국가 선택](https://proxyworkbench.com/start/choose-country.ko.html)
+- [내 프록시 사용](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>
+- [AI 서비스](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>
+- [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>
+- [컴퓨터 전체에 적용](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>
+- [프로그램 하나에 적용](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>
+- [TV, 게임기 또는 공유기](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>
+- [PlayStation](https://proxyworkbench.com/start/playstation.html)<sup>EN</sup>
+- [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.html)<sup>EN</sup>
+- [Xbox](https://proxyworkbench.com/start/xbox.html)<sup>EN</sup>
+- [Android TV](https://proxyworkbench.com/start/android-tv.html)<sup>EN</sup>
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>프록시</b></summary>
 
-- [무료 프록시 찾기](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>
-- [프록시로 연결하기](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>
-- [목록 확인하기](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>
-- [프로그램마다 하나의 주소 사용하기](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>
-- [스크립트, AI 에이전트, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
+- [무료 프록시 찾기](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>
+- [프록시로 연결하기](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>
+- [목록 확인하기](https://proxyworkbench.com/start/check-my-list.html)<sup>EN</sup>
+- [프로그램마다 하나의 주소 사용하기](https://proxyworkbench.com/start/one-address.html)<sup>EN</sup>
+- [스크립트, AI 에이전트, n8n](https://proxyworkbench.com/start/api-mcp-n8n.html)<sup>EN</sup>
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>다른 사람에게 앱 보내기</b></summary>
 
-- [인터넷 없이](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
+- [인터넷 없이](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>문제 해결</b></summary>
 
-- [작동하지 않아요](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ko.html)
-- [사이트가 열리지 않아요](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>
-- [이 서버를 써도 될까요?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>
-- [일부 사이트만 열려요](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ko.html)
-- [새 컴퓨터로 옮기기](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup>
-- [앱 삭제하기](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
+- [작동하지 않아요](https://proxyworkbench.com/start/it-does-not-work.ko.html)
+- [사이트가 열리지 않아요](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
+- [이 서버를 써도 될까요?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
+- [일부 사이트만 열려요](https://proxyworkbench.com/start/allowed-sites-only.ko.html)
+- [새 컴퓨터로 옮기기](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
+- [앱 삭제하기](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>경험자를 위한 안내</b></summary>
 
-- [내 VPN 만들기: 무엇을 살까요?](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>
-- [내 서버](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>
-- [새 서버](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>
-- [내 진입 서버](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>
-- [인터넷 공유하기](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
+- [내 VPN 만들기: 무엇을 살까요?](https://proxyworkbench.com/start/buy-own-vpn.html)<sup>EN</sup>
+- [내 서버](https://proxyworkbench.com/start/i-have-a-key.html)<sup>EN</sup>
+- [새 서버](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
+- [내 진입 서버](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
+- [인터넷 공유하기](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
 
 </details>
 
@@ -500,7 +500,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 EN 표시가 있는 페이지는 영어로 되어 있어요.
 
-[사용 설명서](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [전체 문서](https://davidvoitenko.github.io/proxy-workbench/guides.ko.html) · [웹사이트](https://davidvoitenko.github.io/proxy-workbench/index.ko.html)
+[사용 설명서](https://proxyworkbench.com/manual.en.html)<sup>EN</sup> · [전체 문서](https://proxyworkbench.com/guides.ko.html) · [웹사이트](https://proxyworkbench.com/index.ko.html)
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
@@ -558,4 +558,4 @@ flowchart LR
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%EB%B2%84%EC%A0%84&amp;color=0f9d6b" alt="버전" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&amp;color=0f9d6b" alt="다운로드" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="라이선스" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/index.ko.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.ko.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

@@ -4,7 +4,7 @@
 
 # GitHub allows 350 characters.
 description: "Free VPN and free proxies in one open-source app. It finds servers and proxies in public lists, tests them from your own device and keeps the ones that work now. One button turns the VPN on, no account. The proxy checker tries proxies on the sites you need and says why each one failed. Windows, macOS, Linux, Android. API, MCP, n8n, Docker."
-homepage: "https://davidvoitenko.github.io/proxy-workbench/"
+homepage: "https://proxyworkbench.com/"
 
 # GitHub allows 20 topics: lowercase letters, digits and hyphens. Chosen by what people look for: a page of the topic
 # windows or linux holds more than 100 000 projects, one such as vless or dpi-bypass between 500 and 5000 (23.12.2026).

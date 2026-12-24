@@ -17,6 +17,8 @@ from proxy_workbench.delivery.release_provenance import asset_names
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = run_path(str(ROOT / 'packaging' / 'readme' / 'build.py'))
 COMMON, TEXTS = BUILD['catalog']()
+#: The address of the website, for the patterns below.
+WEBSITE = re.escape(BUILD['WEBSITE'])
 ENGLISH = TEXTS['en']
 AVATARS = 'https://avatars.githubusercontent.com/u/'
 
@@ -115,7 +117,7 @@ class ReadmeBuild(unittest.TestCase):
                     self.assertEqual(re.findall(r'^([0-9])\. \S', part, re.M), ['1', '2', '3'])
                     self.assertIn(picture, part)
                     self.assertNotIn('<details>', part)
-                    self.assertRegex(part, rf'[^\]]\]\(https://davidvoitenko\.github\.io/proxy-workbench/start/{guide}\S*\.html\)')
+                    self.assertRegex(part, rf'[^\]]\]\({WEBSITE}start/{guide}\S*\.html\)')
 
     def test_the_pictures_are_real_files(self):
         for code in TEXTS:
@@ -166,7 +168,7 @@ class ReadmeBuild(unittest.TestCase):
                     self.assertIn(line.partition('{')[0], text.replace('**', ''), key)
             own = {path.name for path in (ROOT / 'docs/start').glob('*.ru.md')}
             guides = own if code == 'ru' else {name.replace('.ru.md', '.md') for name in own}
-            linked = {name + '.md' for name in re.findall(r'\(https://davidvoitenko\.github\.io/proxy-workbench/start/([^)#]+)\.html', text)}
+            linked = {name + '.md' for name in re.findall(rf'\({WEBSITE}start/([^)#]+)\.html', text)}
             # The short page no-key only leads to connect.
             self.assertEqual(guides - linked, {'no-key.ru.md' if code == 'ru' else 'no-key.md'})
 
@@ -176,7 +178,7 @@ class ReadmeBuild(unittest.TestCase):
             text = page(code, PRODUCT_VERSION)
             for name in re.findall(r'\]\((docs/[^)#]+\.md)', text):
                 self.assertFalse((ROOT / name).read_text(encoding='utf-8').startswith('---'), name)
-            for name in re.findall(r'https://davidvoitenko\.github\.io/proxy-workbench/([^)#"]+)\.html', text):
+            for name in re.findall(rf'{WEBSITE}([^)#"]+)\.html', text):
                 self.assertTrue(list((ROOT / 'docs').rglob(f'{name.removeprefix("start/")}.md')) + list((ROOT / 'docs').rglob(f'{name}.html')), f'{code} {name}')
 
     def test_a_link_to_an_english_page_says_so(self):

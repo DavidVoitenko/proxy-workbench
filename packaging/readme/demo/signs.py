@@ -173,7 +173,7 @@ def rule(theme):
                f'<linearGradient id="s" x2="0" y2="1"><stop stop-color="{steel[0]}"/><stop offset=".32" stop-color="{steel[1]}"/><stop offset="1" stop-color="{steel[2]}"/></linearGradient>'
                '<radialGradient id="r"><stop stop-color="#eafff5"/><stop offset=".4" stop-color="#5bf0b2" stop-opacity=".8"/><stop offset="1" stop-color="#5bf0b2" stop-opacity="0"/></radialGradient></defs>'
                + line(12, '#04301f') + line(9.5, '#0c7450') + line(9.5, '#04301f', ' stroke-opacity=".38" stroke-dasharray="1.6 3.6"')
-               + f'<g transform="translate(0 -1.6)">{line(3, "#3cc493", " stroke-opacity=\".6\" stroke-dasharray=\"3.4 1.8\"")}</g>'
+               + '<g transform="translate(0 -1.6)">' + line(3, '#3cc493', ' stroke-opacity=".6" stroke-dasharray="3.4 1.8"') + '</g>'
                + '<ellipse rx="17" ry="8" fill="url(#r)"/>' + clamp(150, 25.6) + clamp(690, 25.4))
 
 

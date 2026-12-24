@@ -35,7 +35,7 @@ from report_form import countries
 
 HERE = Path(__file__).resolve().parent
 REPOSITORY = 'https://github.com/DavidVoitenko/proxy-workbench'
-WEBSITE = 'https://davidvoitenko.github.io/proxy-workbench/'
+WEBSITE = 'https://proxyworkbench.com/'
 BADGES = 'https://img.shields.io'
 LIVE_RAW = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/'
 LIVE_BADGES = LIVE_RAW + 'servers/'

@@ -151,7 +151,7 @@ class SiteSources(unittest.TestCase):
                 continue
             text, code = path.read_text(encoding='utf-8'), name[2]
             with self.subTest(page=path.name):
-                for page in re.findall(r'github\.io/proxy-workbench/([\w-]+)\.html', text):
+                for page in re.findall(r'(?:github\.io/proxy-workbench|proxyworkbench\.com)/([\w-]+)\.html', text):
                     self.assertFalse((DOCS / 'pages' / f'{page}.{code}.html').is_file(), f'{page}.html')
                 for title, link in re.findall(r'\[([^\]]+)\]\(([^)#:]+)\.md\)', text):
                     own = path.parent / f'{link}.{code}.md'

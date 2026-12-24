@@ -16,7 +16,7 @@ from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[2]
 REPOSITORY = 'https://github.com/DavidVoitenko/proxy-workbench'
-WEBSITE = 'https://davidvoitenko.github.io/proxy-workbench/'
+WEBSITE = 'https://proxyworkbench.com/'
 PICTURES = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/{tag}/docs/assets/readme/en/'
 FEW = 8         # News that fit on the page without folding.
 WORDS = dict(
