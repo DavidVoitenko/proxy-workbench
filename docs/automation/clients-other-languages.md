@@ -121,6 +121,31 @@ func main() {
 
 Expected output: `200 OK`.
 
+## Ruby
+
+Uses only the standard library (`net/http`). Save as `gateway.rb` and run `ruby gateway.rb`:
+
+```ruby
+require "net/http"
+require "uri"
+
+uri = URI("https://example.org/")
+port = Integer(ENV.fetch("PROXY_WORKBENCH_GATEWAY_PORT", "8899"))
+token = ENV["PROXY_WORKBENCH_GATEWAY_TOKEN"]
+
+http = Net::HTTP.new(uri.host, uri.port, "127.0.0.1", port, token ? "workbench" : nil, token)
+http.use_ssl = true
+http.open_timeout = 10
+http.read_timeout = 15
+
+response = http.request(Net::HTTP::Get.new(uri))
+puts "#{response.code} #{response.message}"
+```
+
+Expected output: `200 OK`.
+
+If it fails, check that the gateway is started (`./run.sh gateway`, or **Gateway** in the desktop app), that the port matches the one the gateway listens on, and that `PROXY_WORKBENCH_GATEWAY_TOKEN` matches the gateway password. See [If it fails](#if-it-fails) below.
+
 ## PowerShell
 
 Works in Windows PowerShell 5.1 and PowerShell 7+. Syntax checked in **Windows PowerShell 5.1**; on Windows PowerShell 5.1, `-UseBasicParsing` avoids requiring the Internet Explorer HTML parser (in PowerShell 7+, `-UseBasicParsing` is obsolete and not needed).
