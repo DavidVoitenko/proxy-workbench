@@ -39,7 +39,7 @@ Na iPhonie skorzystaj z jednego z [tych trzech sposobów](phone-iphone.pl.md).
 
 ## Gdy już tego nie potrzebujesz
 
-W Telegramie otwórz **Ustawienia → Zaawansowany → Typ połączenia** i wybierz **Wyłącz proxy**. Jeśli usuniesz Proxy Workbench bez wykonania tego kroku, Telegram nadal będzie szukać aplikacji i nie połączy się.
+W Telegramie otwórz **Ustawienia → Zaawansowane → Typ połączenia** i wybierz **Wyłącz proxy**. Jeśli usuniesz Proxy Workbench bez wykonania tego kroku, Telegram nadal będzie szukać aplikacji i nie połączy się.
 
 ## Jeśli się nie udało
 

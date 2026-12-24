@@ -17,11 +17,11 @@ Digite o endereço. O aplicativo descobre o que está atrapalhando e oferece um 
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Em um celular Android, abra o [Workbench VPN](phone-android.pt.md), toque em **Mais**, depois em **Ajuda** e **Um site não abre?**. Digite o endereço do site e toque em **Teste**: o aplicativo explica o que fazer.
-2. Toque em **Todos os métodos e ajustes**, depois em **Descobrir por que um site não abre**.
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Em um celular Android, abra o [Workbench VPN](phone-android.pt.md), toque em **Mais**, depois em **Um site não abre?**. Digite o endereço do site e toque em **Verificar**: o aplicativo explica o que fazer.
+2. Pressione **Todos os métodos e ajustes**, depois em **Descobrir por que um site não abre**.
 3. Digite o endereço do site, como `example.org`. Para um mensageiro, digite o endereço dele: `whatsapp.com`, `signal.org` ou `discord.com`. O Telegram tem [um botão próprio](telegram.pt.md).
-4. Toque em **Descobrir**. Depois de esperar um pouco, você verá uma explicação simples, por exemplo: **Sua rede bloqueia este site**.
-5. Toque no botão verde grande que aparecer, por exemplo **Abrir por um servidor**.
+4. Pressione **Descobrir**. Depois de esperar um pouco, você verá uma explicação simples, por exemplo: **Sua rede bloqueia este site**.
+5. Pressione o botão verde grande que aparecer, por exemplo **Abrir por um servidor**.
 6. Atualize a página do site.
 
 <img src="../assets/screenshots/open/why-result.webp" alt="O motivo pelo qual um site não abre e um botão verde que pode ajudar" width="440">
@@ -38,7 +38,7 @@ Digite o endereço. O aplicativo descobre o que está atrapalhando e oferece um 
 
 - **“O site abre daqui.”** Sua rede não o bloqueia. Atualize a página ou desative as extensões do navegador.
 - **O site abre, mas o mensageiro não.** O mensageiro também usa outros endereços. Toque em [**Conectar**](connect.pt.md).
-- **“É uma suposição.”** Alguns testes não receberam resposta. Espere um minuto e toque em **Descobrir** de novo.
+- **“É uma suposição.”** Alguns testes não receberam resposta. Espere um minuto e pressione **Descobrir** de novo.
 - **Só alguns sites abrem, como os bancos.** Leia [só sites permitidos abrem](allowed-sites-only.pt.md).
 - **Um serviço de IA não aceita você.** Veja [ChatGPT e outros serviços de IA](ai-services.pt.md).
 - **Outra coisa.** Leia [não funciona: e agora?](it-does-not-work.pt.md).

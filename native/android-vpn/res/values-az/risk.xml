@@ -7,7 +7,7 @@
     <string name="risk_free">Pulsuz server</string>
     <string name="risk_free_sees">Sahibi, yəni tanımadığınız şəxs, ünvanınızı da görür. Server şifrələmirsə, internet provayderiniz də görür. Tətbiq yalnız şifrələyən serverləri tapır, amma çatdan alınan server şifrələməyə bilər.</string>
     <string name="risk_free_good">Hesaba girmədən saytlar və videolar</string>
-    <string name="risk_free_never">Parollar, bank, iş, sənədlər, fayl mübadiləsi</string>
+    <string name="risk_free_never">Parollar, bank, iş, sənədlər, torrentlər</string>
     <string name="risk_proxy">Pulsuz proxy</string>
     <string name="risk_proxy_sees">Sahibi, yəni tanımadığınız şəxs, ünvanınızı da görür. Proxy-yə bağlantı adətən şifrələnmir, ona görə internet provayderiniz də görür.</string>
     <string name="risk_proxy_good">Açıq səhifələr və saytın başqa ölkədən necə göründüyünə baxmaq</string>
@@ -48,11 +48,12 @@
     <string name="risk_after_2">Həmin saytda və eyni paroldan istifadə etdiyiniz bütün yerlərdə parolu dəyişin.</string>
     <string name="risk_after_3">İki addımlı girişi yandırın: parol və kod.</string>
     <string name="risk_after_4">Hesab ayarlarında bütün başqa cihazlardan çıxış edin.</string>
-    <string name="risk_after_5">Kart məlumatlarını daxil etmisiniz? Kartın üzərindəki nömrə ilə banka zəng edin.</string>
+    <string name="risk_after_5">Kart idi? Kartın üzərindəki nömrə ilə banka zəng edin.</string>
     <string name="risk_after_note">Saytın ünvanı doğru olubsa və brauzer “Təhlükəsiz deyil” yazmayıb, xəbərdarlıq etməyibsə, yəqin ki, parolu heç kim görməyib. Yenə də onu dəyişmək yaxşıdır.</string>
     <string name="risk_rules">Sizdən asılı olanlar</string>
     <string name="risk_rules_law">VPN və proxy qanunları ölkələrdə fərqlidir. Öz ölkənizdəki qaydaları öyrənin: tətbiqdən necə istifadə etdiyinizə görə siz məsuliyyət daşıyırsınız.</string>
     <string name="risk_rules_fair">Başqalarının serverləri ilə hücum, kütləvi lazımsız mesajlar, sındırma və böyük həcmli yükləmələr etməyin. Onlardan başqaları da istifadə edir.</string>
     <string name="risk_rules_licence">Lisenziyada yazıldığı kimi, tətbiq pulsuzdur və zəmanətsiz verilir. Bu səhifə hüquqi məsləhət deyil.</string>
+    <string name="risk_terms">İstifadə şərtləri</string>
     <string name="risk_copied">Pulsuz proxy-ləri tanımadığınız şəxslər işlədir: onlarla parol daxil etməyin.</string>
 </resources>

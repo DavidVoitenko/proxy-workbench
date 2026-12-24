@@ -10,7 +10,7 @@
     <string name="risk_free_never">Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents</string>
     <string name="risk_proxy">Kostenloser Proxy</string>
     <string name="risk_proxy_sees">Die Betreiber des Proxys sind fremde Personen. Sie sehen auch Ihre Adresse. Auch Ihr Internetanbieter sieht die Seiten: Die Verbindung zu einem Proxy ist meist nicht verschlüsselt.</string>
-    <string name="risk_proxy_good">Öffentliche Seiten und prüfen, wie eine Website aus einem anderen Land aussieht</string>
+    <string name="risk_proxy_good">Öffentliche Seiten und das Prüfen, wie eine Website aus einem anderen Land aussieht</string>
     <string name="risk_paid">Kostenpflichtiger Proxy oder VPN</string>
     <string name="risk_paid_sees">Der Anbieter sieht auch Ihre Adresse und weiß meist, wer bezahlt hat. Bei einem Proxy ohne Verschlüsselung sieht auch Ihr Internetanbieter die Seiten.</string>
     <string name="risk_paid_good">Alles, was Sie dem Anbieter anvertrauen würden</string>
@@ -49,6 +49,7 @@
     <string name="risk_rules_law">Die Gesetze zu VPNs und Proxys sind von Land zu Land verschieden. Informieren Sie sich über die Gesetze in Ihrem Land: Sie sind dafür verantwortlich, wie Sie die App nutzen.</string>
     <string name="risk_rules_fair">Keine Angriffe, kein Spam, keine Einbrüche und keine riesigen Downloads über Server anderer. Andere nutzen sie ebenfalls.</string>
     <string name="risk_rules_licence">Die App ist kostenlos und wird laut Lizenz ohne Gewährleistung bereitgestellt. Diese Seite ist keine Rechtsberatung.</string>
+    <string name="risk_terms">Nutzungsbedingungen</string>
     <string name="risk_copied">Kostenlose Proxys werden von Fremden betrieben: Geben Sie darüber keine Passwörter ein.</string>
     <string name="risk_who_note">Auch ein Server, den jemand in einem Chat oder Kanal für alle veröffentlicht, ist kostenlos: Er wird von einer fremden Person betrieben.</string>
     <string name="risk_two">Zwei Server</string>

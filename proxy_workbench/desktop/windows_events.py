@@ -16,6 +16,7 @@ _RESUME_SUSPEND = 7
 _RESUME_AUTOMATIC = 18
 _NETWORK_INTERVAL_S = .25
 _HINT_INTERVAL_S = 5.
+_SAMPLE_PAUSE_S = .05
 _ACM, _MSM = 0x08, 0x10
 # WLAN_NOTIFICATION_ACM: connection start/complete/failure, adapter
 # arrival/removal and disconnecting/disconnected. Ignore scans and profiles.
@@ -267,11 +268,13 @@ class WindowsEvents:
 
     def _sample(self):
         hint = _ConnectivityHint()
-        status = 'network_unsettled'
-        with contextlib.suppress(OSError):
-            if self._read(ct.byref(hint)) == 0:
-                status = _LEVELS.get(hint.ConnectivityLevel, status)
-        return status
+        for attempt in range(3):
+            with contextlib.suppress(OSError):
+                if self._read(ct.byref(hint)) == 0:
+                    return _LEVELS.get(hint.ConnectivityLevel, 'network_unsettled')
+            if attempt < 2 and not self._stopped:
+                time.sleep(_SAMPLE_PAUSE_S)
+        return 'network_unsettled'
 
     def _transition(self, name, details):
         # The first full hint on resume or reassociation may still describe

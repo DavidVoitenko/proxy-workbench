@@ -347,12 +347,24 @@ function sampleImport(overrides = {}) {
   });
 }
 
-function makeFakeDocument(dir = path.join(root, "shared")) {
+function makeFakeDocument(dir = path.join(root, "shared"), language = undefined) {
   const byId = new Map();
-  function makeElement(tag, id) {
+  const allElements = [];
+  function decodeEntities(text) {
+    return text.replace(/&#10;/g, "\n").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  }
+  function parseAttrs(openingTag) {
+    const attrs = {};
+    for (const m of openingTag.matchAll(/\s([a-zA-Z0-9-]+)="([^"]*)"/g)) {
+      attrs[m[1]] = decodeEntities(m[2]);
+    }
+    return attrs;
+  }
+  function makeElement(tag, id, attrs = {}) {
     const el = {
       tagName: tag.toUpperCase(),
       id: id || "",
+      attrs: { ...attrs },
       textContent: "",
       className: "",
       hidden: false,
@@ -362,6 +374,12 @@ function makeFakeDocument(dir = path.join(root, "shared")) {
       files: [],
       children: [],
       listeners: {},
+      getAttribute(name) {
+        return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+      },
+      setAttribute(name, val) {
+        this.attrs[name] = String(val);
+      },
       get firstChild() {
         return this.children[0] || null;
       },
@@ -389,24 +407,45 @@ function makeFakeDocument(dir = path.join(root, "shared")) {
       },
     };
     if (id) byId.set(id, el);
+    allElements.push(el);
     return el;
   }
 
   const html = fs.readFileSync(path.join(dir, "popup.html"), "utf8");
-  for (const [element, tag, id] of html.matchAll(/<(\w+)\b[^>]*\bid="([^"]+)"[^>]*>/g)) {
-    const el = makeElement(tag, id);
-    el.hidden = /\shidden\b/.test(element);
-    el.disabled = /\sdisabled\b/.test(element);
+  const htmlMatch = html.match(/<html\b[^>]*>/);
+  const documentElement = makeElement("html", "", htmlMatch ? parseAttrs(htmlMatch[0]) : {});
+  for (const match of html.matchAll(/<(\w+)\b([^>]*)>/g)) {
+    const tag = match[1];
+    if (tag.toLowerCase() === "html") continue;
+    const rawAttrs = match[2];
+    const attrs = parseAttrs(" " + rawAttrs);
+    if (!attrs.id && !attrs["data-i18n"] && !attrs["data-i18n-aria-label"] && !attrs["data-i18n-placeholder"]) {
+      continue;
+    }
+    const el = makeElement(tag, attrs.id || "", attrs);
+    el.hidden = /\shidden\b/.test(match[0]);
+    el.disabled = /\sdisabled\b/.test(match[0]);
   }
 
-  return {
+  const doc = {
+    documentElement,
     getElementById(id) {
       return byId.get(id) || null;
+    },
+    querySelectorAll(selector) {
+      const m = selector.match(/^\[([a-zA-Z0-9-]+)\]$/);
+      if (!m) return [];
+      const attr = m[1];
+      return allElements.filter((el) => Object.prototype.hasOwnProperty.call(el.attrs, attr));
     },
     createElement(tag) {
       return makeElement(tag, "");
     },
   };
+  if (language !== undefined) {
+    doc.defaultView = { navigator: { language } };
+  }
+  return doc;
 }
 
 function makeAlarms() {
@@ -768,12 +807,12 @@ async function runTests() {
     assert.strictEqual(mock.getProxyValue().proxyType, "system");
   }
 
-  // 4. Popup DOM controller test
+  // 4. Popup DOM controller test (Russian locale)
   {
     const mock = createChromeMock();
     const adapter = chromeAdapterMod.createChromeAdapter(mock.chrome);
     const ctrl = controllerMod.createController(adapter, contract);
-    const doc = makeFakeDocument();
+    const doc = makeFakeDocument(path.join(root, "shared"), "ru");
     const sendMessage = async (msg) => {
       if (msg.type === "get_state") return { ok: true, state: await ctrl.getState() };
       if (msg.type === "enable") return ctrl.enable(msg.groupId);
@@ -786,8 +825,10 @@ async function runTests() {
     };
     const ui = popupMod.mountPopup(doc, sendMessage, contract);
     await ui.refresh();
+    assert.strictEqual(doc.documentElement.getAttribute("lang"), "ru");
     assert.strictEqual(doc.getElementById("toggle-btn").disabled, true);
     assert.strictEqual(doc.getElementById("exit-ip-value").textContent, "Неизвестно");
+    assert.strictEqual(doc.querySelectorAll("[data-i18n-aria-label]")[0].getAttribute("aria-label"), "Текущее состояние");
 
     const input = doc.getElementById("import-input");
     // A delayed file must not overwrite a newer choice or undo Clear.
@@ -820,6 +861,79 @@ async function runTests() {
     assert.strictEqual(doc.getElementById("toggle-btn").textContent, "Выключить");
     assert.strictEqual(doc.getElementById("country-select").disabled, true);
     assert.strictEqual(doc.getElementById("group-select").disabled, true);
+  }
+
+  // 4b. Language selection and dictionary consistency checks
+  {
+    const enKeys = Object.keys(popupMod.MESSAGES.en).sort();
+    const ruKeys = Object.keys(popupMod.MESSAGES.ru).sort();
+    assert.deepStrictEqual(enKeys, ruKeys);
+    for (const key of enKeys) {
+      assert.strictEqual(typeof popupMod.MESSAGES.en[key], "string");
+      assert.ok(popupMod.MESSAGES.en[key].length > 0, `Empty en value for ${key}`);
+      assert.strictEqual(typeof popupMod.MESSAGES.ru[key], "string");
+      assert.ok(popupMod.MESSAGES.ru[key].length > 0, `Empty ru value for ${key}`);
+      assert.ok(!/[!\u2013\u2014]/.test(popupMod.MESSAGES.en[key]), `Forbidden punctuation in en.${key}`);
+      assert.ok(!/[\u0400-\u04ff]/.test(popupMod.MESSAGES.en[key]), `Cyrillic in en.${key}`);
+    }
+
+    // Verify popup.html has no Cyrillic, carries English defaults, and every key exists.
+    const htmlPath = path.join(root, "shared", "popup.html");
+    const htmlText = fs.readFileSync(htmlPath, "utf8");
+    assert.ok(!/[\u0400-\u04ff]/.test(htmlText), "Cyrillic found in static popup.html");
+    assert.match(htmlText, /<html\s+lang="en">/);
+    for (const m of htmlText.matchAll(/\bdata-i18n(?:-(?:aria-label|placeholder))?="([^"]+)"/g)) {
+      const key = m[1];
+      assert.ok(Object.prototype.hasOwnProperty.call(popupMod.MESSAGES.en, key), `Missing en key ${key}`);
+      assert.ok(Object.prototype.hasOwnProperty.call(popupMod.MESSAGES.ru, key), `Missing ru key ${key}`);
+    }
+    const decodeEntities = (text) =>
+      text.replace(/&#10;/g, "\n").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+    for (const m of htmlText.matchAll(/<(\w+)\b[^>]*\bdata-i18n="([^"]+)"[^>]*>([^<]*)<\/\1>/g)) {
+      assert.strictEqual(decodeEntities(m[3]), popupMod.MESSAGES.en[m[2]], `Static HTML mismatch for ${m[2]}`);
+    }
+    for (const m of htmlText.matchAll(/\baria-label="([^"]*)"[^>]*\bdata-i18n-aria-label="([^"]+)"/g)) {
+      assert.strictEqual(decodeEntities(m[1]), popupMod.MESSAGES.en[m[2]], `Static aria-label mismatch for ${m[2]}`);
+    }
+    for (const m of htmlText.matchAll(/\bplaceholder="([^"]*)"[^>]*\bdata-i18n-placeholder="([^"]+)"/g)) {
+      assert.strictEqual(decodeEntities(m[1]), popupMod.MESSAGES.en[m[2]], `Static placeholder mismatch for ${m[2]}`);
+    }
+
+    // Verify popup.js has no Cyrillic outside the ru dictionary block, and every key used exists.
+    const jsText = fs.readFileSync(path.join(root, "shared", "popup.js"), "utf8");
+    const ruStart = jsText.indexOf("    ru: Object.freeze({");
+    assert.ok(ruStart > 0, "Could not locate ru dictionary block");
+    const ruEnd = jsText.indexOf("\n    }),", ruStart);
+    assert.ok(ruEnd > ruStart, "Could not locate end of ru dictionary block");
+    const jsOutsideRu = jsText.slice(0, ruStart) + jsText.slice(ruEnd);
+    assert.ok(!/[\u0400-\u04ff]/.test(jsOutsideRu), "Cyrillic found in popup.js outside ru dictionary");
+    for (const m of jsText.matchAll(/\bt\(\s*"([^"]+)"/g)) {
+      assert.ok(Object.prototype.hasOwnProperty.call(popupMod.MESSAGES.en, m[1]), `Missing key used by t(): ${m[1]}`);
+    }
+
+    // Default (no navigator), de, run -> en; ru and ru-RU -> ru.
+    for (const [locale, expectedLang, expectedBadge, expectedToggle, expectedIp] of [
+      [undefined, "en", "Disconnected", "Connect", "Unknown"],
+      ["de", "en", "Disconnected", "Connect", "Unknown"],
+      ["de-DE", "en", "Disconnected", "Connect", "Unknown"],
+      ["run", "en", "Disconnected", "Connect", "Unknown"],
+      ["ru", "ru", "Отключено", "Включить", "Неизвестно"],
+      ["ru-RU", "ru", "Отключено", "Включить", "Неизвестно"],
+    ]) {
+      const mock = createChromeMock();
+      const ctrl = controllerMod.createController(chromeAdapterMod.createChromeAdapter(mock.chrome), contract);
+      const doc = makeFakeDocument(path.join(root, "shared"), locale);
+      const sendMessage = async (msg) => {
+        if (msg.type === "get_state") return { ok: true, state: await ctrl.getState() };
+        return { ok: false, error: "unknown" };
+      };
+      const ui = popupMod.mountPopup(doc, sendMessage, contract);
+      await ui.refresh();
+      assert.strictEqual(doc.documentElement.getAttribute("lang"), expectedLang, `lang for ${locale}`);
+      assert.strictEqual(doc.getElementById("status-badge").textContent, expectedBadge, `badge for ${locale}`);
+      assert.strictEqual(doc.getElementById("toggle-btn").textContent, expectedToggle, `toggle for ${locale}`);
+      assert.strictEqual(doc.getElementById("exit-ip-value").textContent, expectedIp, `exitIp for ${locale}`);
+    }
   }
 
   // 5. VM smoke test on unpacked packaged bundles (if provided)
@@ -902,6 +1016,7 @@ async function runTests() {
 
     // Exercise the real popup entry point, including callback vs Promise APIs.
     for (const [dir, key, initial] of [[chromeDir, "chrome", chromeToggle], [ffDir, "browser", ffToggle]]) {
+      // Russian locale
       const document = makeFakeDocument(dir);
       let loaded;
       document.addEventListener = (event, fn) => { if (event === "DOMContentLoaded") loaded = fn; };
@@ -913,14 +1028,29 @@ async function runTests() {
           return Promise.resolve(initial);
         }
       };
-      const popup = vm.createContext({ [key]: {runtime}, document, TextEncoder });
+      const popup = vm.createContext({ [key]: {runtime}, document, TextEncoder, navigator: { language: "ru-RU" } });
       for (const file of ["contract.js", "popup.js"]) {
         vm.runInContext(fs.readFileSync(path.join(dir, file), "utf8"), popup, {filename: file});
       }
       loaded();
       await new Promise(resolve => setImmediate(resolve));
+      assert.strictEqual(document.documentElement.getAttribute("lang"), "ru");
       assert.strictEqual(document.getElementById("status-badge").textContent, "Подключено");
       assert.strictEqual(document.getElementById("echo-panel").hidden, true);
+
+      // Default locale (English) when navigator is absent
+      const enDoc = makeFakeDocument(dir);
+      let enLoaded;
+      enDoc.addEventListener = (event, fn) => { if (event === "DOMContentLoaded") enLoaded = fn; };
+      const enPopup = vm.createContext({ [key]: {runtime}, document: enDoc, TextEncoder });
+      for (const file of ["contract.js", "popup.js"]) {
+        vm.runInContext(fs.readFileSync(path.join(dir, file), "utf8"), enPopup, {filename: file});
+      }
+      enLoaded();
+      await new Promise(resolve => setImmediate(resolve));
+      assert.strictEqual(enDoc.documentElement.getAttribute("lang"), "en");
+      assert.strictEqual(enDoc.getElementById("status-badge").textContent, "Connected");
+      assert.strictEqual(enDoc.getElementById("toggle-btn").textContent, "Disconnect");
 
       // Use the opt-in manifest with a fully synthetic reply. A control
       // change during the read must invalidate the second measurement.
@@ -937,6 +1067,7 @@ async function runTests() {
           return cb ? cb(current) : Promise.resolve(current);
         }}},
         document:panel, addEventListener() {}, TextDecoder, AbortController, setTimeout, clearTimeout,
+        navigator: { language: "ru-RU" },
         async fetch(url, opts) {
           requests++;
           assert.strictEqual(url, "https://ip.example.org/ip");

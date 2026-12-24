@@ -147,10 +147,10 @@ Telefon: po konfiguracji naciśnij **Pokaż kod telefonowi** i skieruj aparat na
 
 ## Jeśli się nie udało
 
-- **„The server did not let the app in.”** Sprawdź nazwę użytkownika i klucz. Ponownie naciśnij **Utwórz klucz do serwera**: to ten sam klucz. Wklej komendę w konsoli serwera. Nazwa w aplikacji musi być taka jak przy logowaniu do konsoli.
+- **„Serwer nie pozwolił aplikacji się połączyć.”** Sprawdź nazwę użytkownika i klucz. Ponownie naciśnij **Utwórz klucz do serwera**: to ten sam klucz. Wklej komendę w konsoli serwera. Nazwa w aplikacji musi być taka jak przy logowaniu do konsoli.
 - **Konsola prosi o hasło.** Znajdziesz je w panelu firmy hostingowej albo w wiadomości o serwerze. Często można je tam również zmienić. Konsola nie pozwala wkleić tekstu? Wpisz komendę.
-- **„The server is set up, but it does not answer from here.”** Firma hostingowa ma własną zaporę. Otwórz tam porty wskazane przez aplikację. Amazon Lightsail domyślnie otwiera tylko porty 22 i 80 dla Ubuntu i Debiana.
-- **„This server does not fit”** albo **„Another program on the server already holds a port.”** Zainstaluj na serwerze czysty Ubuntu lub Debian przez panel firmy hostingowej. Usunie to wszystko, co się na nim znajdowało.
+- **„Serwer jest skonfigurowany, ale stąd nie odpowiada.”** Firma hostingowa ma własną zaporę. Otwórz tam porty wskazane przez aplikację. Amazon Lightsail domyślnie otwiera tylko porty 22 i 80 dla Ubuntu i Debiana.
+- **„Serwer nie pasuje”** albo **„Inny program na serwerze używa już portu potrzebnego VPN.”** Zainstaluj na serwerze czysty Ubuntu lub Debian przez panel firmy hostingowej. Usunie to wszystko, co się na nim znajdowało.
 - **Potrzebna strona odmawia dostępu.** Wypróbuj inny kraj albo firmę. Usługi AI mają [własny test](ai-services.pl.md).
 - **Serwer nie jest już potrzebny.** Usuń go na stronie firmy hostingowej, bo inaczej nadal będziesz płacić.
 

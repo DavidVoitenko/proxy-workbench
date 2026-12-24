@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 import zipfile
 import zlib
 
+from proxy_workbench.base.held import patiently
 from proxy_workbench.base.maintenance import exclusive_lock
 from proxy_workbench.base.startup_help import disk_full
 from .exits import VpnError
@@ -223,7 +224,7 @@ def _read(path, *, private=True):
     before = path.lstat()
     _safe(before, private=private)
     flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0)
-    with os.fdopen(os.open(path, flags), 'rb') as stream:
+    with os.fdopen(patiently(lambda: os.open(path, flags)), 'rb') as stream:
         info = os.fstat(stream.fileno())
         _safe(info, private=private)
         if not os.path.samestat(info, before):
@@ -740,19 +741,25 @@ def _publish(path, *, pin=None, selection=None):
                 _verify(stream, pin.size, pin.sha256, 'binary_mismatch')
                 if _pins(pin.target).get(pin.version) != pin:
                     raise VpnError('invalid_manifest')
-        if not os.path.samestat(original, _root(root.parent).lstat()) or before != _destination(path):
-            raise VpnError('changed_file')
-        if selection is not None and selection != _destination(root / 'active.json'):
-            raise VpnError('changed_file')
-        ready = os.lstat(temp)
-        _safe(ready)
-        if not os.path.samestat(staged, ready):
-            raise VpnError('changed_file')
-        os.replace(temp, path)
+        def _commit():
+            if not os.path.samestat(original, _root(root.parent).lstat()) or before != _destination(path):
+                raise VpnError('changed_file')
+            if selection is not None and selection != _destination(root / 'active.json'):
+                raise VpnError('changed_file')
+            ready = os.lstat(temp)
+            _safe(ready)
+            if not os.path.samestat(staged, ready):
+                raise VpnError('changed_file')
+            os.replace(temp, path)
+
+        patiently(_commit)
     finally:
         try:
-            if os.path.samestat(original, root.lstat()) and os.path.samestat(staged, os.lstat(temp)):
-                Path(temp).unlink()
+            def _remove():
+                if os.path.samestat(original, root.lstat()) and os.path.samestat(staged, os.lstat(temp)):
+                    Path(temp).unlink()
+
+            patiently(_remove)
         except FileNotFoundError:
             pass
 

@@ -19,7 +19,7 @@ Na początku VPN obsługuje przeglądarkę i większość programów. Niektóre 
 
 1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Połącz** i poczekaj na komunikat **Połączono**.
-3. Naciśnij **Wszystkie sposoby i ustawienia** i włącz **Cały komputer**. Widzisz **Włączone, bez serwera** i nie ma przełącznika? Aplikacja otworzyła strony bez serwera, więc nie ma VPN-u, który można rozszerzyć. Naciśnij **Połącz przez serwer**. Możesz też wybrać **Wszystkie sposoby i ustawienia → Wybierz, które strony idą przez połączenie**, zaznaczyć **Zawsze ukrywaj mój adres**, nacisnąć **Zapisz** i połączyć się ponownie.
+3. Naciśnij **Wszystkie sposoby i ustawienia** i włącz **Cały komputer**. Widzisz **Włączone, bez serwera** i nie ma przełącznika? Aplikacja działa teraz bez serwera. Naciśnij **Połącz przez serwer**, a potem włącz **Cały komputer**. Aby za każdym razem łączyć się przez serwer, wybierz **Wszystkie sposoby i ustawienia → Wybierz, które strony idą przez połączenie**, zaznacz **Zawsze ukrywaj mój adres**, naciśnij **Zapisz** i połącz się ponownie.
 4. System poprosi o zgodę. Na Macu lub Linuksie wpisz swoje hasło, a w Windows naciśnij **Tak**. To okno systemowe. Aplikacja nie widzi Twojego hasła.
 5. Poczekaj, aż pod przełącznikiem pojawi się informacja **Wszystkie przeglądarki i aplikacje**.
 
@@ -41,7 +41,7 @@ Strony otwierane bezpośrednio zawsze widzą Twój adres.
 
 ## Gdy VPN przestanie działać
 
-W tym samym miejscu zaznacz **Nie wychodź do internetu, gdy połączenie zniknie** i naciśnij **Zapisz**. Strony w przeglądarce zaczekają, aż VPN znów będzie działać, a aplikacja będzie korzystać tylko ze sposobów prowadzących przez serwer. Programy, które ignorują VPN, nadal będą łączyć się poza nim: włącz też dla nich **Cały komputer**. Zamknięcie aplikacji albo naciśnięcie **Rozłącz** wyłącza tę ochronę.
+Żeby strony nie widziały Twojego prawdziwego adresu, gdy VPN przestanie działać, otwórz **Wszystkie sposoby i ustawienia → Wybierz, które strony idą przez połączenie**, zaznacz **Nie wychodź do internetu, gdy połączenie zniknie** i naciśnij **Zapisz**. Strony w przeglądarce zaczekają, aż VPN znów będzie działać. Programy, które ignorują VPN, nadal będą łączyć się poza nim: włącz też dla nich **Cały komputer**. Zamknięcie aplikacji albo naciśnięcie **Rozłącz** wyłącza tę ochronę.
 
 ## Jeśli się nie udało
 

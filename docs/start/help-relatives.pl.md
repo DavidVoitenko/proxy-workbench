@@ -13,7 +13,7 @@ order: 33
 
 Dla zaawansowanych. U Ciebie strony otwierają się bez ograniczeń, ale ktoś bliski ma z tym problem. Ta osoba może korzystać z internetu przez Twój komputer, gdy jest włączony, działa aplikacja i udostępnianie jest aktywne. To nic nie kosztuje. Zadziała tylko wtedy, gdy Twój dostawca internetu pozwala innym łączyć się z komputerem. Aplikacja sprawdzi to podczas uruchamiania.
 
-> **Wszystko, co gość robi w internecie, będzie wyglądało tak, jakby robił to ktoś z Twojego domu.** Dostawca zobaczy, jakie strony odwiedza gość. Udostępniaj połączenie tylko zaufanym osobom i sprawdź, czy dostawca na to pozwala.
+> **Wszystko, co gość robi w internecie, będzie wyglądało tak, jakbyś to Ty robił.** Dostawca zobaczy, jakie strony odwiedza gość. Udostępniaj połączenie tylko zaufanym osobom i sprawdź, czy dostawca na to pozwala.
 
 **Potrzebny przycisk: Zacznij udostępniać**
 

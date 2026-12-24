@@ -38,19 +38,19 @@ La flecha junto a un país abre su página: hasta 50 servidores encontrados, cad
 
 **Todos los servidores de un país.** Pulse el país al que está conectado. Aparecerán hasta 20 servidores encontrados, cada uno con su velocidad y la hora de la última comprobación. Pulse un servidor para cambiar a él. Los tres puntos junto a él muestran qué se abre a través de ese servidor, permiten marcarlo con una estrella o desactivarlo. ¿Hay pocos servidores? Pulse **Buscar más servidores aquí**: la conexión sigue activa.
 
-**Por qué aparecen más países.** Algunos servidores vienen con la aplicación y las listas grandes se descargan después de la primera conexión. Por eso la lista crece durante los primeros minutos. Al final de la página está **Cómo funciona**.
+**Por qué aparecen más países.** Algunos servidores vienen con la aplicación y las listas grandes se descargan después de la primera conexión. Por eso la lista crece durante los primeros minutos. Puede consultar más información en la aplicación, al final de **Países**, en **Cómo funciona**.
 
 ## Qué indica la lista
 
-- **En las listas.** Es la cantidad de servidores que dicen estar en ese país. Aún no se sabe cuántos funcionan.
-- **Funcionan.** Es la cantidad de servidores que ya han abierto sitios en su ordenador o teléfono.
+- **En las listas.** Indica cuántos servidores dicen estar en ese país. Aún no se sabe cuántos funcionan.
+- **Funcionan.** Indica cuántos servidores ya han abierto sitios en su ordenador o teléfono.
 - **Barras.** Cuantas más barras haya, más rápido responde el país. La aplicación ya ha usado un servidor y ha comprobado que está realmente en ese país.
 - **Buscaremos un servidor allí.** Las listas de hoy no indican ningún servidor en este país. Púlselo en el ordenador y la aplicación volverá a buscar. El teléfono no muestra esos países.
 - **Una estrella.** Su teléfono u ordenador probará primero el servidor marcado con la estrella. Usted elige cuál.
 
 ¿Hay algún país por el que nunca quiera conectarse, por ejemplo el suyo? En el ordenador, pulse **No conectar a través de…** al final de la lista y márquelo.
 
-Para volver, elija **El más rápido**; en Android, **El más rápido**.
+Para que la aplicación vuelva a elegir el país, seleccione **El más rápido**; en Android, **El más rápido**.
 
 **Un detalle importante.** Otras personas administran estos servidores y ven qué sitios abre: no los use para contraseñas ni para entrar en el banco.
 

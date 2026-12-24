@@ -19,7 +19,7 @@ Başlangıçta VPN, tarayıcıyı ve programların çoğunu kullanır. Bazı pro
 
 1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Bağlan** düğmesine basın ve **Bağlandınız** yazısını bekleyin.
-3. **Tüm yöntemler ve ayarlar** düğmesine basıp **Tüm bilgisayar** seçeneğini açın. **Açık, sunucusuz** yazıyor ve böyle bir anahtar mı göremiyorsunuz? Uygulama siteleri sunucusuz açmıştır; bu nedenle genişletilecek VPN yoktur. **Bir sunucu üzerinden bağlanın** düğmesine basın. Ya **Tüm yöntemler ve ayarlar → Bağlantıdan geçecek siteleri seçin** yolunu izleyin, **Adresimi her zaman gizle** seçeneğini işaretleyin, **Kaydet** düğmesine basın ve yeniden bağlanın.
+3. **Tüm yöntemler ve ayarlar** düğmesine basıp **Tüm bilgisayar** seçeneğini açın. **Açık, sunucusuz** yazıyor ve böyle bir anahtar mı göremiyorsunuz? Uygulama şu anda sunucusuz çalışıyor. **Bir sunucu üzerinden bağlanın** düğmesine basın, ardından **Tüm bilgisayar** seçeneğini açın. Her seferinde sunucu üzerinden bağlanmak için **Tüm yöntemler ve ayarlar → Bağlantıdan geçecek siteleri seçin** yolunu izleyin, **Adresimi her zaman gizle** seçeneğini işaretleyin, **Kaydet** düğmesine basın ve yeniden bağlanın.
 4. Sistem izin ister. Mac veya Linux'ta parolanızı girin, Windows'ta **Evet** düğmesine basın. Bu pencere sisteme aittir; uygulama parolanızı görmez.
 5. Düğmenin altında **Tüm tarayıcılar ve uygulamalar** yazmasını bekleyin.
 
@@ -41,7 +41,7 @@ Doğrudan açılan siteler kendi adresinizi görür.
 
 ## VPN kesilirse
 
-Aynı yerde **Bağlantı koparsa internete çıkma** seçeneğini işaretleyip **Kaydet** düğmesine basın. VPN geri gelene kadar tarayıcıdaki siteler bekler; uygulama da yalnızca sunucu üzerinden çalışan yolları kullanır. VPN'i dikkate almayan programlar yine doğrudan internete çıkar; onlar için **Tüm bilgisayar** seçeneğini de açın. Uygulamadan çıkmak veya **Bağlantıyı kes** düğmesine basmak bu korumayı sona erdirir.
+VPN kesildiğinde sitelerin gerçek adresinizi görmemesi için **Tüm yöntemler ve ayarlar → Bağlantıdan geçecek siteleri seçin** yolunu açın, **Bağlantı koparsa internete çıkma** seçeneğini işaretleyip **Kaydet** düğmesine basın. VPN geri gelene kadar tarayıcıdaki siteler bekler. VPN'i dikkate almayan programlar yine doğrudan internete çıkar; onlar için **Tüm bilgisayar** seçeneğini de açın. Uygulamadan çıkmak veya **Bağlantıyı kes** düğmesine basmak bu korumayı sona erdirir.
 
 ## İşe yaramadıysa
 

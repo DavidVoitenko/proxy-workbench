@@ -19,7 +19,7 @@ All’inizio la VPN protegge il browser e la maggior parte dei programmi. Alcuni
 
 1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Connetti** e aspetta di vedere **Sei connesso**.
-3. Premi **Tutti i metodi e le impostazioni** e attiva **Tutto il computer**. Vedi **Attivo, senza server** e non trovi l’interruttore? L’app ha aperto i siti senza server, quindi non c’è una VPN da estendere. Premi **Connetti attraverso un server**. Oppure scegli **Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione**, seleziona **Nascondi sempre il mio indirizzo**, premi **Salva** e connettiti di nuovo.
+3. Premi **Tutti i metodi e le impostazioni** e attiva **Tutto il computer**. Vedi **Attivo, senza server** e non trovi l’interruttore? L’app ora funziona senza server. Premi **Connetti attraverso un server**, poi attiva **Tutto il computer**. Per passare sempre da un server, scegli **Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione**, seleziona **Nascondi sempre il mio indirizzo**, premi **Salva** e connettiti di nuovo.
 4. Il sistema ti chiede il permesso. Su Mac o Linux inserisci la password; su Windows premi **Sì**. La finestra è del sistema e l’app non vede la password.
 5. Aspetta che sotto l’interruttore compaia **Tutti i browser e le app**.
 
@@ -41,7 +41,7 @@ I siti che si aprono direttamente vedono sempre il tuo indirizzo.
 
 ## Se la VPN si interrompe
 
-Nella stessa pagina seleziona **Resta offline se la connessione cade** e premi **Salva**. I siti nel browser aspetteranno che la VPN torni e l’app userà solo metodi tramite server. I programmi che ignorano la VPN continueranno a collegarsi fuori: attiva anche **Tutto il computer** per loro. Uscire dall’app o premere **Disconnetti** interrompe questa protezione.
+Per evitare che i siti vedano il tuo vero indirizzo quando la VPN si interrompe, apri **Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione**, seleziona **Resta offline se la connessione cade** e premi **Salva**. I siti nel browser aspetteranno che la VPN torni. I programmi che ignorano la VPN continueranno a collegarsi fuori: attiva anche **Tutto il computer** per loro. Uscire dall’app o premere **Disconnetti** interrompe questa protezione.
 
 ## Se non ha funzionato
 

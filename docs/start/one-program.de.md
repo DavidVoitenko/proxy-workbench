@@ -38,7 +38,7 @@ Der Browser und alle anderen Programme gehen danach wie gewohnt ins Internet.
 ## Wenn es nicht geklappt hat
 
 - **Das Programm nutzt weiterhin das VPN.** Schließen Sie es und starten Sie es neu. Wählen Sie unter Linux das Programm selbst aus, meist unter `/usr/lib` oder `/opt`. Mit Snap, Flatpak und AppImage funktioniert das nicht.
-- **In der Zeile steht „Anbieter in diesem Speicher nicht gefunden. Aktualisieren Sie die Liste“.** Ein Update hat das Programm verschoben. Entfernen Sie den Eintrag und wählen Sie es erneut aus.
+- **In der Zeile steht „nicht gefunden“.** Ein Update hat das Programm verschoben. Entfernen Sie den Eintrag und wählen Sie es erneut aus.
 - **Das Programm hat kein Proxy-Feld.** Dann ist [**Ganzer Computer**](whole-computer.de.md) mit einer Liste von Programmen ohne VPN einfacher.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder [schreiben Sie an das Projekt](https://github.com/DavidVoitenko/proxy-workbench/discussions).

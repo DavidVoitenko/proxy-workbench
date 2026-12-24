@@ -38,7 +38,7 @@ Su propio servidor no le vuelve invisible. La empresa de alojamiento sabe quién
 
 Se llama VPS o «servidor virtual». Al contratarlo, elija estas opciones:
 
-- **Memory:** 1 GB es suficiente; 512 MB también sirve. No hace falta pagar más.
+- **Memoria:** 1 GB es suficiente; 512 MB también sirve. No hace falta pagar más.
 - **Sistema:** Ubuntu o Debian sin añadidos. No elija una imagen con programas ya instalados (WordPress, LEMP o Plesk): su servidor web ocupa el puerto que necesita la VPN. En Amazon Lightsail, elija la pestaña **OS Only**.
 - **Dirección:** una dirección IPv4 propia. Los planes más baratos a veces solo tienen IPv6 y no sirven.
 - **Tráfico:** 500 GB al mes suelen bastar para una persona. El vídeo de alta definición consume varios gigabytes por hora. Algunos vendedores suman los datos que recibe el servidor y los que envía; en ese caso, de 1 TB le queda la mitad. Averigüe qué pasa si supera el límite: algunos reducen la velocidad y otros cobran más. En Amazon Lightsail, cada gigabyte extra cuesta desde 0,09 $; 100 GB salen más caros que el propio servidor.
@@ -150,7 +150,7 @@ Teléfono: al terminar la configuración, pulse **Mostrar el código en un telé
 - **«El servidor no dejó entrar a la aplicación».** Compruebe el nombre de usuario y la clave. Pulse otra vez **Crear una clave para el servidor**: será la misma. Pegue el comando en la consola del servidor. El nombre de la aplicación debe ser el que usó para entrar en la consola.
 - **La consola pide una contraseña.** Está en el panel de alojamiento o en el correo del servidor; muchas veces puede restablecerla allí. ¿La consola no permite pegar texto? Escriba el comando.
 - **«El servidor está configurado, pero no responde desde aquí».** El sitio de alojamiento tiene su propio cortafuegos. Abra allí los puertos que indica la aplicación. Al principio, Amazon Lightsail solo abre los puertos 22 y 80 para Ubuntu y Debian.
-- **«Este servidor no sirve. Use un servidor virtual normal con Debian o Ubuntu»** o **«Another program on the server already holds a port the VPN needs, most often a web server. Install plain Ubuntu or Debian on the server again in the hosting panel (this erases it), then set it up once more».** Vuelva a instalar Ubuntu o Debian sin añadidos desde el panel de alojamiento. Se borrará todo lo que había en el servidor.
+- **«Este servidor no sirve»** o **«Otro programa del servidor ya está usando un puerto que necesita la VPN, normalmente un servidor web».** Vuelva a instalar Ubuntu o Debian sin añadidos desde el panel de alojamiento. Se borrará todo lo que había en el servidor.
 - **Un sitio que necesita no le deja entrar.** Pruebe otro país u otro vendedor. Para servicios de IA hay [una comprobación específica](ai-services.es.md).
 - **Ya no lo necesita.** Elimine el servidor desde el sitio de alojamiento o seguirá pagando.
 

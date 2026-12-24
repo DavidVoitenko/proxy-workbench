@@ -1,6 +1,6 @@
 # Proxy Workbench for Chromium and Firefox
 
-The extension routes the browser profile through a **local group port you select**. Start the corresponding group in Workbench first. A group export does not start a listener, prove the identity of the process on a port, or verify its exit IP. Only import a fresh export from your own Workbench. Check the displayed port before enabling it.
+The extension routes the browser profile through a **local group port you select**. Start the corresponding group in Workbench first. A group export does not start a listener, prove the identity of the process on a port, or verify its exit IP. Only import a fresh export from your own Workbench. Check the displayed port before enabling it. The popup shows English by default and switches to Russian when the browser language is `ru`.
 
 ## Build and verify offline
 
@@ -37,7 +37,7 @@ If you run an HTTPS echo endpoint, add `--echo-host ip.example.org` to **both** 
 
 Serve a GET response with status 200, `Content-Type: text/plain`, `Access-Control-Allow-Origin: *` and only the observed client IPv4 or IPv6 address (64 bytes maximum). Use a dedicated endpoint without authentication, redirects or user-specific content.
 
-Connect in whole-profile mode. Check the URL shown in the popup and click **Проверить IP сейчас**. The popup checks browser control and the group endpoint before and after the request. Timed connections need more than six seconds remaining. The request omits credentials and referrer, bypasses cache, refuses redirects and has a five-second timeout with no application retry. The server sees the request address and may receive the extension origin. A browser setting cannot guarantee the actual network path, especially if settings change during a request. The timestamped reply describes this request alone. The extension never stores the reply or switches groups on failure.
+Connect in whole-profile mode. Check the URL shown in the popup and click **Check IP now**. The popup checks browser control and the group endpoint before and after the request. Timed connections need more than six seconds remaining. The request omits credentials and referrer, bypasses cache, refuses redirects and has a five-second timeout with no application retry. The server sees the request address and may receive the extension origin. A browser setting cannot guarantee the actual network path, especially if settings change during a request. The timestamped reply describes this request alone. The extension never stores the reply or switches groups on failure.
 
 The displayed IP belongs to the open popup. A proxy change clears it and
 cancels any pending check. A late reply cannot replace a newer result.
@@ -48,22 +48,22 @@ reconnect if necessary and request a new measurement.
 ## Export and connect
 
 1. In Workbench, open **Group ports → Export for extension**, select the [local group ports](../gateway/browser-groups.md) and save JSON. The exit address is omitted by default. When you opt in, the file may include the last confirmed address and time for a running group. This measurement may be out of date. For the CLI, run `python -m proxy_workbench browser-groups preview --data DATA_DIR --id GROUP_ID`. Repeat `--id` for additional groups. Inspect the document and copy its confirmation digest. Run `python -m proxy_workbench browser-groups export --data DATA_DIR --id GROUP_ID --confirm DIGEST --out groups.json` with the same IDs in the same order and a new filename.
-2. Open the extension and choose **Импорт JSON или CSV**. Check **Страна**, **Группа** and the displayed `127.0.0.1` port. Import alone leaves a disconnected profile disconnected. If the file cannot be read or contains invalid UTF-8 bytes, the extension keeps the existing groups. Export a fresh copy and retry.
-3. Choose **Срок подключения** and click **Включить**. **Подключено** means the browser reports this extension's selected proxy setting. Connecting sends no automatic probe. Workbench on localhost stays reachable.
-4. Click **Выключить** before changing group or country. Reimporting a changed or removed active endpoint releases the old setting first. A failed release keeps the previous group available for retry. **Очистить** releases the setting and forgets the imported list.
+2. Open the extension and choose **Import JSON or CSV**. Check **Country**, **Group** and the displayed `127.0.0.1` port. Import alone leaves a disconnected profile disconnected. If the file cannot be read or contains invalid UTF-8 bytes, the extension keeps the existing groups. Export a fresh copy and retry.
+3. Choose **Connection duration** and click **Connect**. **Connected** means the browser reports this extension's selected proxy setting. Connecting sends no automatic probe. Workbench on localhost stays reachable.
+4. Click **Disconnect** before changing group or country. Reimporting a changed or removed active endpoint releases the old setting first. A failed release keeps the previous group available for retry. **Clear** releases the setting and forgets the imported list.
 
-Reopen the popup after browser restart or a control change. The extension checks browser ownership and the actual endpoint. It never silently reapplies stored settings. If the browser retained the setting, use **Выключить** to release it. If the browser dropped it, reconnect explicitly. Policy and other extensions can prevent changes.
+Reopen the popup after browser restart or a control change. The extension checks browser ownership and the actual endpoint. It never silently reapplies stored settings. If the browser retained the setting, use **Disconnect** to release it. If the browser dropped it, reconnect explicitly. Policy and other extensions can prevent changes.
 
-If the saved group is missing or the port has changed, **Выключить** can still release this extension’s own setting. Automatic expiry and group imports leave mismatched settings alone. In Firefox you can import a group list while disconnected before granting private-window access. Connecting and transferring settings still require permission.
+If the saved group is missing or the port has changed, **Disconnect** can still release this extension’s own setting. Automatic expiry and group imports leave mismatched settings alone. In Firefox you can import a group list while disconnected before granting private-window access. Connecting and transferring settings still require permission.
 
-A stopped port can cause a page load failure. If the browser emits a proxy error, reopen the popup to see **Ошибка порта**. No automatic port selection takes place. Firefox may report a connection failure only on the page itself. Switch off before stopping Workbench.
+A stopped port can cause a page load failure. If the browser emits a proxy error, reopen the popup to see **Port error**. No automatic port selection takes place. Firefox may report a connection failure only on the page itself. Switch off before stopping Workbench.
 
 ### Import a local CSV
 
 **After 3.2.0, from source.** Keep the header when you
 [export local ports in Desktop](../gateway/group-csv.md). Disconnect the extension
 and clear any per-site assignments before replacing the list with CSV.
-Choose **Импорт JSON или CSV** and select the unedited file. Check the
+Choose **Import JSON or CSV** and select the unedited file. Check the
 country filter and port before enabling a connection. Importing leaves
 the browser disconnected. A malformed row rejects the entire file.
 If you select another file or clear the groups before a slow file
@@ -94,10 +94,10 @@ with `PWB_EXTENSION_CHROMIUM`, `PWB_EXTENSION_FIREFOX` and
 
 ## End a session automatically
 
-The default **До ручного отключения** keeps manual control. Before connecting,
-choose 5, 15 or 30 minutes, or 1, 2, 4 or 8 hours. **До отключения** shows
+The default **Until disconnected manually** keeps manual control. Before connecting,
+choose 5, 15 or 30 minutes, or 1, 2, 4 or 8 hours. **Time left** shows
 the remaining hours, minutes and seconds while the popup is open. Click
-**Выключить** to end a session early. To change the duration, disconnect
+**Disconnect** to end a session early. To change the duration, disconnect
 and explicitly start a new session.
 
 The deadline and selected group are stored locally before enabling a timed
@@ -119,7 +119,7 @@ leaves it alone. Check browser settings if an error persists.
 
 ## Assign your sites to local groups
 
-Disconnect first. Open **Сайты и режим подключения**. Enter one exact
+Disconnect first. Open **Sites and connection mode**. Enter one exact
 domain and one already imported local group port per line. Use only sites
 and ports you control. For example, these two names are placeholders.
 
@@ -128,9 +128,8 @@ shop.example 8901
 news.example 8902
 ```
 
-Choose **Только назначенные сайты** and use **Сохранить режим, сайты и
-срок**. Review the selected mode and confirm. Saving does not establish a
-connection. **Включить** starts a separate session after you confirm the
+Choose **Assigned sites only** and use **Save mode, sites, and duration**. Review the selected mode and confirm. Saving does not establish a
+connection. **Connect** starts a separate session after you confirm the
 site scope. In this mode, the selected group dropdown cannot override a
 site's assignment. Review the list in the editor to see each port.
 
@@ -143,7 +142,7 @@ page URL listeners are involved. A browser that refuses the inline
 configuration cannot use this mode. The extension does not switch to a
 broader mode on error.
 
-The original **Весь профиль через выбранную группу** mode remains the
+The original **Whole profile through the selected group** mode remains the
 default. It keeps existing site assignments inactive until you choose
 site-only mode again. Both modes use the same manual stop and optional
 session deadline. The group-only import refuses to remove or silently
@@ -155,32 +154,32 @@ redirect an assigned group. Edit the assignments first.
    control proxy settings. Transfer is refused while another extension
    or policy controls the proxy. In Firefox the required private-window
    permission must also be available.
-2. Save your preferred duration and site settings. Open **Перенос настроек**
-   and choose **Сохранить настройки в JSON**. Keep the downloaded
+2. Save your preferred duration and site settings. Open **Transfer settings**
+   and choose **Save settings to JSON**. Keep the downloaded
    `workbench-settings.json` private. Group names and site names can
    identify your work. Do not put credentials in names.
 3. On the destination computer, confirm your own Workbench groups are
    configured at the expected ports. Loopback always refers to the current
    device. The file cannot start a listener, authenticate its owner or
    establish which process owns a port.
-4. Open **Перенос настроек → Открыть файл настроек**. Compare the current
+4. Open **Transfer settings → Open settings file**. Compare the current
    and proposed settings, including group IDs, ports, schemes, assigned
    names, scope and duration. A matching group ID with a changed endpoint,
    a reused port or a reassigned site is flagged. Conflicting records
    inside the file are refused as a whole. Nothing is merged automatically.
 5. Confirm ownership. A change to the routing scope, a new assignment, a
    conflicting binding or a longer session can require a second explicit
-   acknowledgement. Click **Применить изменения** to replace the saved
-   settings. **Отмена** discards the proposed change. Reviews expire after
+   acknowledgement. Click **Apply changes** to replace the saved
+   settings. **Cancel** discards the proposed change. Reviews expire after
    five minutes and become invalid when the underlying settings change.
 6. The destination stays disconnected. Review the group selection and
    start a session manually. To restore the previous settings, disconnect,
-   click **Отменить последний импорт**, review the reverse change and
+   click **Undo last import**, review the reverse change and
    confirm. Only one prior configuration is retained. Another settings
    import replaces it. Saving edits, clearing the groups, importing a
    group file or starting with a changed duration discards it.
 
-The settings file is distinct from the original **Импорт JSON или CSV** group
+The settings file is distinct from the original **Import JSON or CSV** group
 list. It uses UTF-8 JSON with schema `proxy-workbench-browser-settings/1`
 and a maximum size of 256 KiB. It contains only the following fields
 besides the schema.
@@ -201,7 +200,7 @@ change. It does not authenticate the sender. No browser sync is used.
 
 ## Remove and return to the previous route
 
-Click **Выключить**, then **Очистить**. The browser resumes the applicable underlying setting when the extension releases its own override. Check the route again. If release fails, disable or remove the extension in `chrome://extensions` or `about:addons`. For a temporary Firefox add-on, choose **Remove** in `about:debugging`. Check the browser proxy settings and any policy indicators before continuing. The extension never reinstalls a saved copy of another controller's settings.
+Click **Disconnect**, then **Clear**. The browser resumes the applicable underlying setting when the extension releases its own override. Check the route again. If release fails, disable or remove the extension in `chrome://extensions` or `about:addons`. For a temporary Firefox add-on, choose **Remove** in `about:debugging`. Check the browser proxy settings and any policy indicators before continuing. The extension never reinstalls a saved copy of another controller's settings.
 
 ## Import format
 
@@ -224,7 +223,7 @@ The import accepts UTF-8 JSON up to 256 KiB with 1–200 groups. IDs and ports m
 }
 ```
 
-The default `exit_ip: null` is displayed as **Неизвестно**. When an imported record contains a valid literal `address`, `confirmed: true`, `source: "local_measurement"` and optionally `measured_at`, the popup shows the last measurement under **IP из файла**. It cannot authenticate the file or tell whether the address is still current.
+The default `exit_ip: null` is displayed as **Unknown**. When an imported record contains a valid literal `address`, `confirmed: true`, `source: "local_measurement"` and optionally `measured_at`, the popup shows the last measurement under **IP from file**. It cannot authenticate the file or tell whether the address is still current.
 
 ## Verification coverage
 
@@ -279,7 +278,7 @@ python -m unittest -v tests.gateway.test_browser_extension_live
   and two loopback groups. The test adds the disposable server certificate's
   SHA-256 fingerprint for `ip.workbench.test:443` to the temporary profile's
   `cert_override.txt` only. WebDriver keeps certificate validation enabled.
-  The test clicks **Проверить IP сейчас** for PL → DE → PL and checks both
+  The test clicks **Check IP now** for PL → DE → PL and checks both
   the receiving port and the displayed reply (IPv6 → IPv4 → IPv6). The
   endpoint receives no Cookie, Referer or Authorization header. Each
   disconnect clears the result and restores the direct route. The test
@@ -298,7 +297,7 @@ exit IP or availability of a real group.
 
 ## Кратко по-русски
 
-Запустите группу в Workbench и экспортируйте выбранные локальные порты. В отдельном профиле откройте расширение, выберите **Импорт JSON или CSV**, страну и группу. Сверьте номер порта и нажмите **Включить**. Если файл не читается или в нём повреждена кодировка UTF-8, прежний список сохраняется. Экспортируйте файл заново. Статус показывает настройку браузера. **IP из файла** может устареть.
+Запустите группу в Workbench и экспортируйте выбранные локальные порты. Панель открывается на английском языке, а при языке браузера `ru` переключается на русский. В отдельном профиле откройте расширение, выберите **Импорт JSON или CSV**, страну и группу. Сверьте номер порта и нажмите **Включить**. Если файл не читается или в нём повреждена кодировка UTF-8, прежний список сохраняется. Экспортируйте файл заново. Статус показывает настройку браузера. **IP из файла** может устареть.
 
 Для ручной проверки добавьте к командам сборки и проверки архива `--echo-host ip.example.org`, заменив пример доменом своего HTTPS-сервера. Требования к ответу описаны выше. Подключите весь профиль, сверьте адрес сервера и нажмите **Проверить IP сейчас**. Сервер увидит адрес запроса. Результат с отметкой времени остаётся только в открытой панели. При смене маршрута и за шесть секунд до конца сеанса панель убирает адрес и отменяет запрос. Запоздалый ответ не заменит новый. Без своего сервера проверка отключена.
 

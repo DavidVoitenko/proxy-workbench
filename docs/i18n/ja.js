@@ -3737,6 +3737,7 @@
     'workspace.unblock.safe.rules.law': "VPNやプロキシに関する法律は国によって異なります。お住まいの国の法律を確認し、アプリの利用はご自身の責任で行ってください。",
     'workspace.unblock.safe.rules.fair': "攻撃、スパム、不正侵入、大量ダウンロードはしないでください。他の人もサーバーを使います。",
     'workspace.unblock.safe.rules.licence': "アプリは無料で、ライセンスに記載のとおり保証なしで提供されます。このページは法律相談ではありません。",
+    'workspace.unblock.safe.terms': "利用規約",
     'workspace.unblock.safe.copied': "無料プロキシは見知らぬ人が運営しています。経由してパスワードを入力しないでください。",
     'workspace.unblock.safe.plain': "暗号化されていないページ",
     'workspace.unblock.safe.plain.text': "アプリが見つけた無料サーバーやプロキシでは、通常のhttp://ページを開けません。所有者が内容を読んだり変更したりできるためです。ご自身で追加した鍵を使う場合は開けます。",

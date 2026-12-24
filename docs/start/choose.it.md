@@ -9,7 +9,7 @@ order: 0
 
 # Da dove cominciare: quattro domande
 
-[Русский](choose.ru.md)
+[English](choose.md)
 
 Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi passaggi semplici.
 

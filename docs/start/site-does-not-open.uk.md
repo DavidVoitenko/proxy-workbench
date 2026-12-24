@@ -17,7 +17,7 @@ order: 9
 
 ## Що робити
 
-1. Відкрийте Proxy Workbench і ліворуч оберіть **Інтернет**. Ще не маєте застосунку? [Завантажте її](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download). На телефоні Android відкрийте [Workbench VPN](phone-android.uk.md), натисніть **Ще**, потім **Допомога** й **Сайт не відкривається?** Введіть адресу сайту й натисніть **Перевірка**: застосунок підкаже, що робити.
+1. Відкрийте Proxy Workbench і ліворуч оберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download). На телефоні Android відкрийте [Workbench VPN](phone-android.uk.md), натисніть **Ще**, потім **Сайт не відкривається?** Введіть адресу сайту й натисніть **Перевірити**: застосунок підкаже, що робити.
 2. Натисніть **Усі способи й налаштування**, потім **Дізнатися, чому не відкривається сайт**.
 3. Введіть адресу сайту, наприклад `example.org`. Для месенджера введіть адресу його сайту: `whatsapp.com`, `signal.org` або `discord.com`. Для Telegram є [окрема кнопка](telegram.uk.md).
 4. Натисніть **Дізнатися**. Трохи зачекайте: з’явиться проста причина, наприклад **Ваша мережа блокує цей сайт**.

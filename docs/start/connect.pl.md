@@ -18,7 +18,7 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 ## Co zrobić
 
 1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Naciśnij **Połącz**. Za pierwszym razem aplikacja zapyta o darmowe serwery: naciśnij **Rozumiem, połącz** albo **Tylko bez cudzych serwerów**, jeśli chcesz z nich zrezygnować.
+2. Naciśnij **Połącz**. Za pierwszym razem aplikacja zapyta o darmowe serwery. Obsługują je nieznajomi i widzą, jakie strony otwierasz: nadają się do stron i filmów, ale nie do wpisywania haseł ani korzystania z banku. Naciśnij **Rozumiem, połącz** albo **Tylko bez cudzych serwerów**, jeśli chcesz z nich zrezygnować.
 3. Poczekaj, zwykle krócej niż minutę.
 4. Gdy zobaczysz **Połączono** albo **Włączone, bez serwera**, otwórz stronę, która wcześniej się nie otwierała.
 5. Gotowe? Naciśnij **Rozłącz**.
@@ -26,12 +26,12 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 
 ![Aplikacja jest połączona: duży okrągły przycisk, kraj i prędkość](../assets/screenshots/open/connected.webp)
 
-**Warto wiedzieć.** Darmowe serwery należą do nieznajomych. Ich właściciel widzi, jakie strony otwierasz. Możesz przeglądać strony i oglądać filmy, ale haseł i banku lepiej przez nie nie używać. Gdy aplikacja korzysta z darmowego proxy albo sposobu bez serwera, Twój dostawca internetu nadal widzi, jakie strony otwierasz.
+**Warto wiedzieć.** Gdy aplikacja łączy się przez darmowe proxy albo bez serwera, Twój dostawca internetu nadal widzi, jakie strony otwierasz.
 
 ## Jeśli się nie udało
 
 - **„Jeszcze nie”.** Internet działa, ale ta sieć zablokowała wszystkie sposoby znalezione przez aplikację. Naciśnij **Spróbuj ponownie**.
-- **Nie pomogło.** Zostaw aplikację otwartą i połącz się z inną siecią Wi-Fi albo z hotspotem telefonu. Przez pół godziny aplikacja będzie ponawiać wyszukiwanie. Nic się nie dzieje? Naciśnij **Spróbuj ponownie**.
+- **Nie pomogło.** Zostaw aplikację otwartą i połącz się z inną siecią Wi-Fi albo z hotspotem telefonu. W ciągu półtorej godziny aplikacja zauważy nową sieć i sama ponowi wyszukiwanie. Nic się nie dzieje? Naciśnij **Spróbuj ponownie**.
 - **„Ta sieć wymaga najpierw zalogowania lub opłaty”.** Otwórz dowolną stronę w przeglądarce i wykonaj te czynności. Wyszukiwanie będzie kontynuowane automatycznie.
 - **Nic nie pomaga.** Spróbuj ponownie później albo połącz się z inną siecią. Darmowe serwery pojawiają się i znikają. Jeśli masz kupione proxy, [połącz się przez nie](own-proxy.pl.md).
 
@@ -52,7 +52,7 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 ## Dla zaawansowanych
 
 - **Tor.** Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Tor**. Naciśnij **Pobierz Tor**, jeśli aplikacja to oferuje, potem **Włącz**, wróć na pierwszą stronę i naciśnij **Połącz**. Tor działa wolno. Dostawca internetu może widzieć, że z niego korzystasz, ale nie zobaczy, jakie strony otwierasz.
-- **Cloudflare WARP.** Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Cloudflare WARP**. Zaznacz **Akceptuję warunki Cloudflare** i naciśnij **Pobierz klucz**.
+- **Cloudflare WARP.** Jeszcze jeden darmowy sposób przez firmę Cloudflare. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Cloudflare WARP**. Zaznacz **Akceptuję warunki Cloudflare** i naciśnij **Pobierz klucz**. Następnie ponownie naciśnij **Połącz**.
 - **Więcej.** [Podłącz własny serwer](i-have-a-key.pl.md) lub [udostępnij swój internet](help-relatives.pl.md).
 
 Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

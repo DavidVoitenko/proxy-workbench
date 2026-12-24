@@ -3737,6 +3737,7 @@
     'workspace.unblock.safe.rules.law': "Las leyes sobre VPN y proxies varían según el país. Infórmese sobre las de su país: usted es responsable del uso que haga de la aplicación.",
     'workspace.unblock.safe.rules.fair': "No lance ataques, envíe spam, acceda sin permiso ni haga descargas enormes a través de servidores ajenos. Otras personas también los usan.",
     'workspace.unblock.safe.rules.licence': "La aplicación es gratis y se ofrece sin garantía, como indica su licencia. Esta página no es asesoramiento legal.",
+    'workspace.unblock.safe.terms': "Términos de uso",
     'workspace.unblock.safe.copied': "Los proxies gratis los administra gente desconocida: no introduzca contraseñas a través de ellos.",
     'workspace.unblock.safe.plain': "Páginas sin cifrar",
     'workspace.unblock.safe.plain.text': "La aplicación no permite abrir páginas http:// normales a través de los servidores y proxies gratis que encuentra: sus propietarios podrían leerlas y modificarlas. Sí se abren a través de una clave que añada usted.",

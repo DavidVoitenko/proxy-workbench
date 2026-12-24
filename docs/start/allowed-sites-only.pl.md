@@ -29,7 +29,7 @@ Nasza aplikacja [Workbench VPN](phone-android.pl.md) sprawdza sieć bezpośredni
 4. Przeczytaj odpowiedź. Jest też widoczna na stronie głównej.
    - **„Zwykła sieć”.** Naciśnij **Start** i **Połącz**: wystarczy jeden przycisk.
    - **„Otwierają się tylko dozwolone strony”.** Przejdź do kroku 5.
-   - **Brak jasnej odpowiedzi.** Na razie aplikacja zna listę dozwolonych stron dla trzech krajów. W pozostałych krajach sprawdź to samodzielnie: jeśli otwiera się strona banku, ale `wikipedia.org` i `github.com` nie, przejdź do kroku 5.
+   - **Brak jasnej odpowiedzi.** Sprawdź to samodzielnie: jeśli otwiera się strona banku, ale `wikipedia.org` i `github.com` nie, przejdź do kroku 5.
 5. Połącz się z inną siecią, na przykład z domowym Wi-Fi, i naciśnij **Połącz**.
 6. Nie masz innej sieci? Naciśnij tutaj **Połącz**. Aplikacja spróbuje użyć wcześniej zapisanych serwerów.
 

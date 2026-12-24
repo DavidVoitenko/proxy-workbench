@@ -51,7 +51,7 @@ Always include the date and note that public servers change every hour.
 
 ### Three-hour GitHub Actions robot (23 December 2026)
 
-Workflow `.github/workflows/fresh-servers.yml` runs on `ubuntu-latest` every 3 hours (`17 */3 * * *` UTC) and writes `fresh.txt`, `proxies.txt`, and `fresh.json` to the single-commit orphan branch `servers`.
+Workflow `.github/workflows/fresh-servers.yml` runs on `ubuntu-latest` about every 3 hours (it looks twice an hour whether the list is older than 2 hours 45 minutes) and writes `fresh.txt`, `proxies.txt`, and `fresh.json` to the single-commit orphan branch `servers`.
 
 | Run (UTC) | Asked | Opened a page | Real exit country (no WARP) | Published | Countries |
 | --- | --- | --- | --- | --- | --- |
@@ -93,15 +93,16 @@ Please label screenshots marked "sample data" accordingly.
 - Android application as a whole (includes Mihomo engine): [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE)
 - Bundled third-party components and licences: [THIRD_PARTY_NOTICES.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/THIRD_PARTY_NOTICES.md)
 
-## Contact through GitHub
+## Contact
 
-All public contact goes through GitHub (posts are visible to everyone next to your GitHub username):
+For the press and partnerships, write to the maintainer on Telegram: [@david1799](https://t.me/david1799). Everything else goes through GitHub, where posts are visible to everyone next to your GitHub username:
 
-- **General questions and press inquiries:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
+- **General questions:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 - **Bug reports and feature requests:** [GitHub Issues](https://github.com/DavidVoitenko/proxy-workbench/issues)
 - **Security vulnerabilities (private):** [GitHub Security Advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)
 - **Tell where it works for you (4 choices, auto-counted):** [Network report form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)
 - **Detailed network notes:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
+- **Videos:** [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 ## Write about us
 

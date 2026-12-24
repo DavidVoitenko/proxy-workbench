@@ -13,7 +13,7 @@ order: 20
 
 A proxy is somebody else’s computer that passes your requests on. The site then sees its address instead of yours. Open lists hold thousands of free proxies, and most of them are dead. The app tests them until it has enough that work.
 
-First, the app reads a list of HTTP and SOCKS5 proxies checked on GitHub every three hours, then falls back to the other open lists if it is missing. Every proxy is still checked on your own device with the same consent and warnings.
+The app begins with a list that was checked a few hours ago, and takes other open lists when that one is missing. Either way it tests every proxy once more on your own device.
 
 > **You just want blocked sites to open?** Then [press one button](connect.md) instead: that is easier and faster.
 
@@ -27,7 +27,7 @@ This works on a computer and [on an Android phone](#on-an-android-phone).
 2. Type the site that the proxies must open, or leave the field empty. Check only sites that you are allowed to check.
 3. Press **Find**. The line below counts: **Found 7 / 20**. The search takes up to three minutes.
 4. Press **Copy**. The addresses that work are now on your clipboard, one per line.
-5. Paste an address into the proxy settings of your program. Or let the app switch between them: [One address for my program](one-address.md).
+5. Paste one of the addresses, or the whole list if your program takes lists, into its proxy settings. Or let the app switch between them: [One address for my program](one-address.md).
 
 ![The app has found proxies that work](../assets/screenshots/open/quick-start-found.webp)
 

@@ -1,8 +1,8 @@
 # Security / Безопасность
 
-**Found a weakness? Please report it [privately](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), not in a public issue.** The page needs a GitHub account and is seen only by you and the maintainer.
+**Found a weakness? Please report it [privately](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), not in a public issue.** The page needs a GitHub account and is seen only by you and the maintainer. Does it not open? Write to the maintainer on Telegram: [@david1799](https://t.me/david1799).
 
-**Нашли уязвимость? Сообщите о ней [закрыто](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в открытом issue.** Нужен аккаунт GitHub, сообщение увидите только вы и автор проекта.
+**Нашли уязвимость? Сообщите о ней [закрыто](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в открытом issue.** Нужен аккаунт GitHub, сообщение увидите только вы и автор проекта. Страница не открывается? Напишите автору в Telegram: [@david1799](https://t.me/david1799).
 
 ## What to write
 
@@ -28,7 +28,7 @@ A free server or proxy belongs to a stranger who can see which sites you open. T
 
 ## About the purpose
 
-The app opens blocked sites and checks proxies. It contains no exploits and takes nobody else's servers or accounts. Lists come from public pages. Does your server or proxy stand in such a list against your will? Whoever keeps that list can take it out, and we take it out of our own files: write in an [issue](https://github.com/DavidVoitenko/proxy-workbench/issues/new), or in the private way above if the address must not be seen.
+The app opens blocked sites and checks proxies. It contains no exploits and takes nobody else's servers or accounts. Lists come from public pages. Does your server or proxy stand in such a list against your will? [We take it out of the list that we publish](docs/terms.md#your-server). Other lists on the internet can be changed only by those who keep them.
 
 **Have you posted something here that can harm you?** Write in the same private way and give the link. You can delete the text yourself, but only the maintainer can remove a whole page.
 
@@ -44,6 +44,6 @@ The app opens blocked sites and checks proxies. It contains no exploits and take
 
 Бесплатный сервер или прокси принадлежит незнакомому человеку, и он видит, какие сайты вы открываете. Это [известное ограничение](docs/readme/README.ru.md#know), а не уязвимость. А вот сервер, который подменяет страницы, и программа этого не замечает, — уязвимость.
 
-Ваш сервер или прокси попал в список против вашей воли? Напишите в [issue](https://github.com/DavidVoitenko/proxy-workbench/issues/new) или закрыто, если адрес нельзя показывать: мы уберём его из своих файлов.
+Ваш сервер или прокси попал в список против вашей воли? [Мы уберём его из списка, который публикуем](docs/terms.ru.md#your-server). Другие списки в интернете могут изменить только их хозяева.
 
 **Написали здесь то, что может вам навредить?** Сообщите так же закрыто и дайте ссылку. Текст вы можете стереть сами, а убрать страницу целиком может только автор проекта.

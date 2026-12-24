@@ -17,6 +17,7 @@ from . import (
 from . import desktop_catalog as desktop_updates_catalog, version_notice
 from proxy_workbench.delivery import update_preflight as check
 from proxy_workbench.base.branding import PRODUCT_VERSION
+from proxy_workbench.base.held import patiently
 
 STATE_NAME = 'desktop-updates.json'
 PUBLIC_KEY = 'update-publisher.pub'
@@ -50,7 +51,7 @@ def _recovery_password(value):
 def _load(path, *, strict=False):
     empty = dict(enabled=False, checked_at=None, catalog=None, remote=False, remote_at=None, highest='')
     try:
-        _, state = check._read_pointer(path)
+        _, state = patiently(lambda: check._read_pointer(path))
         # A previous opt-in was explicitly offline. Never upgrade it to network access.
         if type(state) is dict and set(state) == {'enabled', 'checked_at', 'catalog'}:
             state = dict(empty, **state)

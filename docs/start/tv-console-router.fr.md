@@ -17,7 +17,7 @@ Une console ou un téléviseur ne peut pas toujours installer un VPN. Un proxy e
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.fr.md), [Nintendo Switch et Switch 2](nintendo-switch.fr.md), téléviseur avec réglage de proxy | Une adresse et un port fournis par un téléphone Android ou un ordinateur | Oui (ou un téléphone) |
 | [Android TV, Google TV, boîtiers et Fire TV](android-tv.fr.md) | Notre application directement sur le téléviseur | Non |
-| [Xbox (Series X|S, One)](xbox.fr.md) | Un point d’accès Windows, un câble Ethernet relié à Windows ou un routeur | Oui, ou un routeur |
+| [Xbox (Series X, Series S, One)](xbox.fr.md) | Un point d’accès Windows, un câble Ethernet relié à Windows ou un routeur | Oui, ou un routeur |
 | [Apple TV (tvOS)](android-tv.fr.md#téléviseurs-sans-android--samsung-lg-et-autres) | Un routeur, la recopie de l’écran entier par AirPlay ou un câble HDMI | Oui, ou un routeur |
 | [Téléviseurs sans Android (Samsung, LG)](android-tv.fr.md#téléviseurs-sans-android--samsung-lg-et-autres) | Un câble HDMI, la recopie de l’écran entier ou un routeur (proxy sur de rares modèles seulement) | Oui, ou un routeur |
 | Toute la maison | Un routeur et votre propre serveur | Non |
@@ -30,12 +30,12 @@ Guides par appareil : [PlayStation](playstation.fr.md) · [Nintendo Switch](nint
 2. Appuyez sur **Toutes les méthodes et réglages → Connecter un téléphone, une télé, une console ou un routeur**, puis sur **Télé et console** et **Console ou télé avec réglage de proxy**.
 3. Appuyez sur **Afficher l’adresse et le port**. L’**Adresse** et le **Port** s’affichent sur cette page (généralement le port `8888`, `8080` ou `3128`). Sur un Wi-Fi public sans mot de passe, l’application vous demande d’abord votre accord, car d’autres personnes partagent ce réseau.
 4. Sur la console ou le téléviseur, ouvrez les réglages réseau, choisissez votre réseau domestique, activez le serveur proxy et saisissez cette adresse et ce port. Laissez le nom et le mot de passe vides.
-5. Lancez le test de connexion Internet sur la console. L’ordinateur vous demande si l’appareil est à vous : appuyez sur **Oui, autoriser**.
+5. Lancez le test de connexion Internet sur la console. Il peut échouer la première fois. L’ordinateur vous demande si l’appareil est à vous : appuyez sur **Oui, autoriser**.
 6. Relancez le test sur la console.
 
 L’ordinateur affiche **La connexion passe par cet ordinateur.** à côté de l’appareil. Jusqu’à 8 appareils peuvent l’utiliser en même temps, et l’accès reste enregistré sur le même réseau domestique après un redémarrage. Utilisez **Retirer** à côté d’un appareil ou **Désactiver pour tous** pour arrêter le partage. Les appareils accèdent uniquement à Internet, jamais à l’ordinateur lui-même ni au reste de votre réseau domestique.
 
-La boutique, les vidéos et les téléchargements passent alors par l’ordinateur (TCP uniquement). Les jeux en ligne utilisent surtout UDP et contournent un proxy : pour les faire passer par le VPN, il faut un routeur. Quand l’ordinateur est éteint, désactivez aussi le proxy sur la console, sinon elle n’a plus Internet.
+La boutique, les vidéos et les téléchargements passent alors par l’ordinateur. Les jeux en ligne contournent généralement un proxy : pour les faire passer par le VPN, il faut un routeur. Quand l’ordinateur est éteint, désactivez aussi le proxy sur la console, sinon elle n’a plus Internet.
 
 ## Depuis un téléphone Android
 
@@ -52,7 +52,7 @@ La boutique, les vidéos et les téléchargements passent par le téléphone (TC
 
 1. Sur le téléphone Android où le VPN est connecté à un serveur, ouvrez **Partager le VPN** et activez le partage. Le téléphone affiche un code QR ainsi que l’adresse et le port locaux.
 2. Sur l’autre appareil, connectez-vous au même Wi-Fi ou au point d’accès du téléphone.
-3. Pointez la caméra de l’autre appareil vers le code QR. Une page de configuration hébergée par le téléphone dans le réseau local s’ouvre. Elle détecte le type d’appareil et affiche uniquement les étapes qui le concernent, avec de grands boutons pour copier l’adresse et le port.
+3. Sur un téléphone ou une tablette, pointez l’appareil photo vers le code QR. Une page s’ouvre avec les étapes pour cet appareil et des boutons pour copier l’adresse et le port. Un ordinateur, un téléviseur ou une console n’a pas d’appareil photo : saisissez l’adresse et le port affichés sur l’écran du téléphone.
    - **iPhone et iPad :** suivez les étapes **Réglages → Wi-Fi → i → Configurer le proxy → Automatique** avec l’adresse `/proxy.pac` affichée sur la page, ou configurez un proxy manuel.
    - **Autre téléphone Android :** téléchargez Workbench VPN directement depuis le premier téléphone si nécessaire, puis touchez **Se connecter via ce téléphone** pour ajouter ce téléphone comme serveur et vous connecter. Les étapes pour configurer manuellement le proxy Wi-Fi sont également affichées.
    - **Windows, macOS et Linux :** utilisez l’adresse du script de configuration automatique (`/proxy.pac`) dans les réglages proxy du système, ou configurez un proxy manuel.

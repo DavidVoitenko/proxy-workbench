@@ -11,7 +11,7 @@ order: 4
 
 [English](own-proxy.md)
 
-Sie haben einen Proxy gekauft: Der Anbieter hat Ihnen Adresse, Port, Benutzernamen und Passwort geschickt. Sie müssen seine Nachricht nicht umschreiben. Die App erkennt eine einzelne Zeile, eine Tabelle, eine E-Mail mit „Login: … Passwort: …“ und auch einen Telegram-Link.
+Sie haben einen Proxy gekauft und möchten mit Computer oder Handy darüber ins Internet, wie mit einem VPN. Sie müssen nichts umschreiben: Die App erkennt eine einzelne Zeile, eine Tabelle, eine E-Mail mit „Login: … Passwort: …“ und auch einen Telegram-Link.
 
 **Der Knopf, den Sie brauchen: Prüfen und verbinden**
 
@@ -19,9 +19,9 @@ Sie haben einen Proxy gekauft: Der Anbieter hat Ihnen Adresse, Port, Benutzernam
 
 1. Kopieren Sie alles, was Ihnen der Anbieter geschickt hat.
 2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Drücken Sie **Ich habe einen eigenen Proxy** und fügen Sie die Angaben ein.
+3. Drücken Sie **Ich habe einen eigenen Proxy** und fügen Sie das Kopierte in das Feld ein.
 4. Drücken Sie **Prüfen und verbinden**. Die App erkennt den Proxy-Typ, prüft, ob sich Websites damit öffnen lassen, und verbindet Sie.
-5. Sobald **Sie sind verbunden** angezeigt wird, sehen Sie sich das Land an. Die App weist Sie darauf hin, wenn es nicht dem versprochenen Land entspricht.
+5. Sobald **Sie sind verbunden** angezeigt wird, sehen Sie sich das Land an. Hat der Anbieter ein Land genannt, während Websites ein anderes erkennen, weist die App Sie darauf hin.
 
 <img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Die Nachricht des Anbieters im Feld, darunter die Taste Prüfen und verbinden" width="440">
 
@@ -37,11 +37,11 @@ Sie haben einen Proxy gekauft: Der Anbieter hat Ihnen Adresse, Port, Benutzernam
 - **Eine neue Adresse bei jeder Verbindung.** Das ist für Programme gedacht, nicht für einen Browser: [Eine Adresse für mein Programm](one-address.de.md).
 - **Eine lange Liste für Ihre Website prüfen.** Siehe [Meine eigene Liste prüfen](check-my-list.de.md).
 
-**Gut zu wissen.** Der Anbieter sieht, welche Websites Sie öffnen. Ein einfacher Proxy verbirgt das auch nicht vor Ihrem Netzwerk.
+**Gut zu wissen.** Der Anbieter sieht, welche Websites Sie öffnen. Ein normaler Proxy verschlüsselt die Verbindung nicht. Deshalb sehen auch Ihr Internetanbieter und der Betreiber des WLANs, welche Websites Sie öffnen.
 
 ## Wenn es nicht funktioniert
 
-- **„Falscher Benutzername oder falsches Passwort“.** Kopieren Sie beides noch einmal. Manche Anbieter erlauben den Zugang nur von einer Adresse aus, die Sie im Kundenkonto angegeben haben.
+- **„Falscher Benutzername oder falsches Passwort“.** Kopieren Sie beides noch einmal. Manche Anbieter erlauben den Zugang nur von einer Internetadresse aus, die Sie in Ihrem Konto auf deren Website eingetragen haben.
 - **Der Proxy antwortet nicht.** Prüfen Sie im Kundenkonto, ob er bezahlt und eingeschaltet ist.
 - **Die App fragt nach dem Proxy-Typ.** Suchen Sie in der Nachricht des Anbieters nach HTTP, HTTPS oder SOCKS5 und wählen Sie den passenden Typ.
 - **SOCKS4.** Diesen veralteten Typ kann das VPN nicht nutzen. Fragen Sie den Anbieter nach SOCKS5.

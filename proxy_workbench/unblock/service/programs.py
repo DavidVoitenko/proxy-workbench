@@ -11,6 +11,7 @@ import sys
 import threading
 
 from proxy_workbench.base.i18n import tr
+from proxy_workbench.base.held import BRIEF, patiently
 from . import ways as service_ways
 from ..nodes.model import MAX_NAME, UnblockError
 from .jobs import action, blocking, code_of, job
@@ -212,7 +213,7 @@ async def warp_reregister(service, job, accept_terms):
             if extra is not None and proxy is not None:
                 with suppress(UnblockError):
                     await warp.remove(extra, fetch=partial(warp.http_fetch, proxy=proxy, timeout=10.0))
-        paths[1].unlink(missing_ok=True)
+        patiently(lambda: paths[1].unlink(missing_ok=True), BRIEF)
     if service._shield is not None:
         service._shield._warp_cache = (None, None)
     if service.auto.way == service_shield.SEALED:

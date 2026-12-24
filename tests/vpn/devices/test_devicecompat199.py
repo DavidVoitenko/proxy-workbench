@@ -5,6 +5,8 @@ from pathlib import Path
 import socket
 import sys
 import tempfile
+import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -29,6 +31,66 @@ class GuardTests(unittest.TestCase):
                 right.shutdown(socket.SHUT_WR)
                 with self.assertRaisesRegex(VpnError, 'loopback_mismatch'):
                     loopback._expect(left, b'reply')
+
+    def proxy(self, *answers):
+        """A program that opens its port, says 200 to a CONNECT and then does what `answers` tell for each connection."""
+        port = self.enterContext(socket.socket())
+        port.bind(('127.0.0.1', 0))
+        port.listen(4)
+        target, seen = self.enterContext(socket.socket()), []
+        target.bind(('127.0.0.1', 0))
+        target.settimeout(3)
+        target.listen(1)
+
+        def serve():
+            for answer in answers:
+                try:
+                    stream = port.accept()[0]
+                except OSError:
+                    return
+                with stream:
+                    asked = b''
+                    while b'\r\n\r\n' not in asked:
+                        asked += stream.recv(4096)
+                    seen.append(answer)
+                    stream.sendall(b'HTTP/1.1 200 Connection established\r\n\r\n')
+                    if answer == 'pass on':
+                        with socket.create_connection(target.getsockname()) as onward:
+                            onward.sendall(stream.recv(32))
+                            stream.sendall(onward.recv(32))
+                            stream.recv(1)
+                    elif answer == 'talk':
+                        stream.recv(32)         # Bytes sent together with the 200 would belong to its reader.
+                        stream.sendall(b'not from the other end')
+                        stream.recv(1)
+        worker = threading.Thread(target=serve, daemon=True)
+        worker.start()
+        self.addCleanup(worker.join, 3)
+        self.addCleanup(port.close)
+        ports = SimpleNamespace(mixed_port=port.getsockname()[1], control_port=1, password='secret')
+        for name, stand_in in (('connect', lambda child, sock, number: sock.connect(('127.0.0.1', number))),
+                               ('_owns', lambda *_: True), ('linked', lambda *_: True)):
+            self.enterContext(patch.object(loopback.linux, name, stand_in))
+        self.enterContext(patch.object(loopback.sys, 'platform', 'linux'))
+        return seen, lambda: loopback._exchange(SimpleNamespace(pid=1, poll=lambda: None), 1, ports, target)
+
+    def test_a_program_that_closes_while_it_starts_is_asked_again(self):
+        seen, exchange = self.proxy('close', 'close', 'pass on')
+        exchange()
+        self.assertEqual(seen, ['close', 'close', 'pass on'])
+
+    def test_every_name_for_a_closed_connection_means_ask_again(self):
+        for error in (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            seen, exchange = self.proxy('close', 'pass on')
+            with patch.object(loopback, '_reached', side_effect=[error, True]):
+                exchange()
+            self.assertEqual(seen, ['close', 'pass on'])
+
+    def test_a_program_that_always_closes_or_speaks_itself_does_not_pass(self):
+        with patch.object(loopback, '_TIMEOUT', .4):
+            self.assertRaises(TimeoutError, self.proxy(*['close'] * 40)[1])
+        with self.assertRaisesRegex(VpnError, 'loopback_mismatch'):
+            self.proxy('talk')[1]()
 
     def test_no_fallback_without_isolation(self):
         with patch('subprocess.Popen', side_effect=AssertionError):

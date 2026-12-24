@@ -23,6 +23,7 @@ import time
 import weakref
 
 from proxy_workbench.base import route_policy, secrets as secretstore
+from proxy_workbench.base.held import BRIEF, patiently
 from proxy_workbench.web.api.server import is_loopback
 from ..pool import FixedPool as FixedPool, Pool
 from ..relay import (
@@ -242,7 +243,7 @@ class Ledger:
         if self.path is None:
             return use
         try:
-            saved = json.loads(self.path.read_text(encoding='utf-8'))
+            saved = json.loads(patiently(lambda: self.path.read_text(encoding='utf-8'), BRIEF))
             values = [saved[name] for name in ('day', 'bytes', 'requests')]
             if any(type(value) is not int or value < 0 for value in values):
                 raise ValueError

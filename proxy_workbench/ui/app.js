@@ -10426,7 +10426,7 @@ const messages = {
     'workspace.unblock.safe.free.good': "Sites and videos without signing in",
     'workspace.unblock.safe.free.never': "Passwords, your bank, work, documents, torrents",
     'workspace.unblock.safe.proxy': "Free proxy",
-    'workspace.unblock.safe.proxy.sees': "Its owner, a stranger, who also sees your address. Your provider too: the link to a proxy is usually not encrypted.",
+    'workspace.unblock.safe.proxy.sees': "Its owner, a stranger, who also sees your address. Your provider too: the connection to a proxy is usually not encrypted.",
     'workspace.unblock.safe.proxy.good': "Public pages, and seeing how a site looks from another country",
     'workspace.unblock.safe.paid': "Paid proxy or VPN",
     'workspace.unblock.safe.paid.sees': "The seller, who also sees your address and usually knows who paid. With a proxy without encryption, your provider too.",
@@ -10467,6 +10467,7 @@ const messages = {
     'workspace.unblock.safe.rules.law': "Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app.",
     'workspace.unblock.safe.rules.fair': "No attacks, no spam, no breaking in, no huge downloads through other people’s servers. Others use them too.",
     'workspace.unblock.safe.rules.licence': "The app is free and comes without a warranty, as its licence says. This page is not legal advice.",
+    'workspace.unblock.safe.terms': "Terms of use",
     'workspace.unblock.safe.copied': "Strangers run free proxies: do not enter passwords through them.",
     'workspace.unblock.safe.plain': "Pages without encryption",
     'workspace.unblock.safe.plain.text': "The app does not let ordinary http:// pages through the free servers and proxies that it finds: the owner could read and change them. Through a key that you add yourself they do open.",
@@ -21437,6 +21438,7 @@ const messages = {
     'workspace.unblock.safe.rules.law': "Законы о VPN и прокси в разных странах разные. Узнайте свои: за то, как вы пользуетесь приложением, отвечаете вы.",
     'workspace.unblock.safe.rules.fair': "Никаких атак, рассылок, взлома и огромных загрузок через чужие серверы. Ими пользуются и другие люди.",
     'workspace.unblock.safe.rules.licence': "Приложение бесплатное, и гарантий у него нет: так написано в лицензии. Эта страница не юридическая консультация.",
+    'workspace.unblock.safe.terms': "Условия использования",
     'workspace.unblock.safe.copied': "Бесплатные прокси держат незнакомые люди: не вводите через них пароли.",
     'workspace.unblock.safe.plain': "Страницы без шифрования",
     'workspace.unblock.safe.plain.text': "Через бесплатные серверы и прокси, которые приложение нашло само, обычные страницы http:// не открываются: владелец мог бы их прочитать и изменить. Через ключ, который добавили вы, они откроются.",
@@ -25998,6 +26000,14 @@ function setupStartChoice() {
     button.dataset.obOpen = id;
     return button;
   }
+  /** The whole page about who answers for what: it is on the site, in English and in Russian. */
+  function terms() {
+    const link = make('a', 'pw-safe-go', label('terms'));
+    link.href = `https://davidvoitenko.github.io/proxy-workbench/terms${lang === 'ru' ? '.ru' : ''}.html`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  }
   function fill(box) {
     const more = [go('own', 'unblock.ways.w.own'), go('more-keys', 'unblock.own.link')].filter(Boolean);
     box.replaceChildren(make('p', 'pw-safe-lead', label('lead')),
@@ -26006,7 +26016,7 @@ function setupStartChoice() {
         ...[$('ob-guard') && go('guard', 'unblock.shield.title')].filter(Boolean)),
       part('limits', list('ul', ['owner', 'sites', 'copied', 'account', 'files', 'vpn'].map(name => 'limits.' + name))),
       part('after', list('ol', [1, 2, 3, 4, 5].map(step => 'after.' + step)), make('p', 'pw-safe-note', label('after.note'))),
-      part('rules', list('ul', ['law', 'fair', 'licence'].map(name => 'rules.' + name))));
+      part('rules', list('ul', ['law', 'fair', 'licence'].map(name => 'rules.' + name)), terms()));
   }
   function show(box) {
     box.classList.add('pw-safe');

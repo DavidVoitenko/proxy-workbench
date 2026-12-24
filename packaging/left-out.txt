@@ -1,0 +1,3 @@
+# Servers and proxies that this project does not publish, because their owner asked for it.
+# Each line is the SHA-256 of an address, a network or a name, and the day. No addresses, no names, no reasons.
+# Add one with: python packaging/left_out.py add ADDRESS

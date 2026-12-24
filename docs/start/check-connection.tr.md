@@ -31,7 +31,7 @@ Bağlandınız ve sunucunun iyi çalışıp çalışmadığını mı merak ediyo
 
 ## Bu ifadeler ne anlama geliyor?
 
-- **Hız.** En yüksek hız 4K video için yeterlidir. **İyi**, HD video için; **Yavaş** ise yalnızca siteler ve mesajlar için uygundur.
+- **Hız.** **Mükemmel** 4K video için yeterlidir. **İyi**, HD video için; **Yavaş** ise yalnızca siteler ve mesajlar için uygundur.
 - **Adres temizliği.** Sunucunun adresi kara listelerde mi, siteler bunu VPN adresi olarak mı tanıyor? Ücretsiz sunucularda bu sık görülür. ChatGPT ve alışveriş siteleri robot olmadığınızı kanıtlamanızı isteyebilir. Adres kara listedeyse başka sunucu seçin.
 - **Sızıntılar.** Siteler VPN'i aşarak kendi adresinizi görebiliyor mu? **Sızıntı var** yazıyorsa yeniden bağlanın. Sorun sürerse başka sunucu seçin.
 - **Öğrenilemedi, belirsiz, kontrol edilmedi.** Bu, sunucuda sorun olduğu anlamına gelmez. Bir hizmet yanıt vermemiş ya da iki hizmet farklı sonuç vermiş olabilir. Daha sonra yeniden deneyin.

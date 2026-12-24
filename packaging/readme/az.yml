@@ -365,6 +365,7 @@ limits.laws: "VPN və bloklanan saytlarla bağlı qanunlar ölkədən ölkəyə 
 privacy.title: "Məxfilik"
 privacy.local: "Hesab yoxdur, istifadə statistikası və nasazlıq hesabatları toplanmır."
 privacy.others: "[Tətbiqin qoşulduğu yerlər və saxladığı məlumatlar](@privacy)"
+privacy.terms: "[İstifadə şərtləri](@terms): tətbiq pulsuzdur və heç bir zəmanət verilmədən olduğu kimi təqdim olunur. Serverlər layihəyə deyil, tanımadığımız insanlara məxsusdur."
 
 verify.title: "Bizi necə yoxlamaq olar"
 verify.origin: "GitHub faylları bu koddan yığır və bununla bağlı qeydi imzalayır: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`."

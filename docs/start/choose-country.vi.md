@@ -40,19 +40,19 @@ Mũi tên cạnh quốc gia mở trang của quốc gia đó. Trang này hiển 
 
 **Tất cả máy chủ của một quốc gia.** Chạm vào quốc gia đang kết nối. Trang này hiển thị tối đa 20 máy chủ đã tìm thấy, cùng tốc độ và thời điểm kiểm tra gần nhất của từng máy chủ. Chạm vào máy chủ để chuyển sang máy chủ đó. Chạm vào dấu ba chấm bên cạnh để xem các trang web mở qua máy chủ đó, ưu tiên thử máy chủ hoặc tắt máy chủ. Có quá ít máy chủ? Chạm **Tìm thêm máy chủ ở đây**. Kết nối vẫn hoạt động.
 
-**Vì sao có thêm quốc gia.** Một số máy chủ có sẵn trong ứng dụng, còn các danh sách lớn được tải xuống sau lần kết nối đầu tiên. Vì vậy, danh sách sẽ tăng lên trong những phút đầu. Cuối trang có mục **Cách hoạt động**.
+**Vì sao có thêm quốc gia.** Một số máy chủ có sẵn trong ứng dụng, còn các danh sách lớn được tải xuống sau lần kết nối đầu tiên. Vì vậy, danh sách sẽ tăng lên trong những phút đầu. Xem thêm trong ứng dụng, ở cuối mục **Quốc gia**, bên dưới **Cách hoạt động**.
 
 ## Thông tin trong danh sách
 
-- **Trong danh sách.** Số máy chủ được ghi là thuộc quốc gia này. Chưa biết có bao nhiêu máy chủ hoạt động.
-- **Đang hoạt động.** Số máy chủ đã mở trang web trên máy tính hoặc điện thoại của bạn.
+- **Trong danh sách.** Có bao nhiêu máy chủ được ghi là thuộc quốc gia này. Chưa biết có bao nhiêu máy chủ hoạt động.
+- **Đang hoạt động.** Có bao nhiêu máy chủ đã mở trang web trên máy tính hoặc điện thoại của bạn.
 - **Các vạch.** Càng nhiều vạch, quốc gia phản hồi càng nhanh. Máy chủ ở đó đã hoạt động và ứng dụng xác nhận máy chủ thực sự ở quốc gia này.
 - **We will look for a server there** (Đang tìm máy chủ ở đó). Danh sách hôm nay không có máy chủ nào ghi là ở quốc gia này. Nhấn vào quốc gia trên máy tính để ứng dụng tìm lại. Điện thoại không hiển thị các quốc gia như vậy.
 - **Ngôi sao.** Điện thoại hoặc máy tính sẽ ưu tiên thử máy chủ có ngôi sao. Bạn tự chọn máy chủ đó.
 
 Không muốn dùng một quốc gia nào đó, chẳng hạn quốc gia của bạn? Trên máy tính, nhấn **Don’t connect through…** (Không kết nối qua…) ở cuối danh sách rồi đánh dấu quốc gia đó.
 
-Để quay lại, chọn **The fastest one** (Nhanh nhất). Trên điện thoại Android, chọn **Nhanh nhất**.
+Để ứng dụng chọn lại quốc gia, chọn **The fastest one** (Nhanh nhất). Trên điện thoại Android, chọn **Nhanh nhất**.
 
 **Điều cần biết.** Người lạ vận hành các máy chủ này và thấy bạn mở trang web nào. Đừng dùng chúng cho mật khẩu hoặc ngân hàng.
 

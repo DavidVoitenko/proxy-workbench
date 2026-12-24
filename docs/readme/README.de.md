@@ -28,7 +28,7 @@ Windows, macOS, Linux und Android. Ein iPhone verbindet sich über einen Compute
 
 <sub>Windows und Mac warnen möglicherweise vor der Datei, weil sie noch keine Signatur des Herausgebers hat: [So prüfen und öffnen Sie sie](#check-the-file).</sub>
 
-[Im Browser ausprobieren](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=de) · [Ist das sicher?](#know) · [Alle Funktionen](#everything) · [Anleitungen](#guides)
+[Im Browser ausprobieren](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=de) · [Ist das sicher?](#know) · [Alle Funktionen](#everything) · [Anleitungen](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 
@@ -91,11 +91,13 @@ Kein Konto, keine Nutzungsstatistik, keine Absturzberichte. [Wen die App kontakt
 
 </details>
 
+[Nutzungsbedingungen](../terms.md)<sup>EN</sup>: Die App ist kostenlos und wird ohne Gewährleistung so bereitgestellt, wie sie ist. Die Server gehören Personen, die wir nicht kennen, nicht dem Projekt.
+
 <details>
 <summary><b>So können Sie uns prüfen</b></summary>
 
 - GitHub erstellt die Dateien aus diesem Code und signiert einen Nachweis dafür: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Mehr als 18 000 automatisierte Tests laufen unter Windows, macOS und Linux. [Ergebnisse ansehen](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Mehr als 19 000 automatisierte Tests laufen unter Windows, macOS und Linux. [Ergebnisse ansehen](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Ein Sicherheitsproblem gefunden? Melden Sie es uns [vertraulich](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), nicht in einem öffentlichen Issue.
 
 Enthalten ist [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), das quelloffene Programm, das die VPN-Verbindung herstellt. Bei einer Installation mit pip oder Docker wird es beim ersten Verbinden heruntergeladen, etwa 20 MB.
@@ -480,6 +482,8 @@ Geholfen haben:
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
 <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
+<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
+<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
 
 ## Für Entwickler
 

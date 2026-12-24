@@ -333,6 +333,7 @@ limits.laws: "تختلف قوانين VPN والمواقع المحجوبة من
 privacy.title: "الخصوصية"
 privacy.local: "لا حساب ولا إحصاءات استخدام ولا تقارير أعطال."
 privacy.others: "[ما الذي يتصل به التطبيق وما الذي يخزنه](@privacy)"
+privacy.terms: "[شروط الاستخدام](@terms): التطبيق مجاني ويُقدَّم كما هو، دون أي ضمان. الخوادم ملك لأشخاص لا نعرفهم، وليست ملكًا للمشروع."
 verify.title: "كيف تتحقق منا"
 verify.origin: "ينشئ GitHub الملفات من هذا الكود ويوقّع سجلًا بذلك: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`."
 verify.tests: "تُشغّل أكثر من {tests} اختبارات آلية على Windows وmacOS وLinux. [اطّلع على عمليات التشغيل](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)"

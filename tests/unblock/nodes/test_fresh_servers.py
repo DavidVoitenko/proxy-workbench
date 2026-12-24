@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import textwrap
 from textwrap import dedent
 import types
 import unittest
@@ -408,13 +409,36 @@ class EngineAndCli(unittest.TestCase):
 
 
 class WorkflowContract(unittest.TestCase):
+    @unittest.skipIf(os.name == 'nt', 'the workflow runs on Linux')
+    def test_a_young_list_is_left_alone_and_an_old_or_missing_one_is_renewed(self):
+        due = WORKFLOW.split('\n  due:\n', 1)[1].split('\n  collect:\n', 1)
+        self.assertIn("needs: due\n    if: needs.due.outputs.run == 'true'\n", due[1])
+        script = textwrap.dedent(due[0].split('        run: |\n', 1)[1])
+        now = 1_800_000_000
+
+        def run(event, age):
+            with tempfile.TemporaryDirectory() as tmp:
+                tools, told = Path(tmp), Path(tmp) / 'output'
+                answer = 'exit 1' if age is None else f'echo 2027-{age}'       # The stand-in for `date` takes the age from it.
+                (tools / 'gh').write_text(f'#!/bin/sh\n{answer}\n')
+                (tools / 'date').write_text(f'#!/bin/sh\nif [ "$1" = -d ]; then echo $(({now} - ${{2#2027-}})); else echo {now}; fi\n')
+                for tool in ('gh', 'date'):
+                    (tools / tool).chmod(0o755)
+                env = dict(PATH=f'{tmp}:/usr/bin:/bin', EVENT=event, GITHUB_REPOSITORY='o/r', GITHUB_OUTPUT=str(told))
+                subprocess.run(['bash', '-c', script], env=env, check=True, capture_output=True, timeout=10)
+                return told.read_text().strip()
+
+        self.assertEqual([run('schedule', age) for age in (60, 9899, 9901, 40000, None)],
+                         ['run=false', 'run=false', 'run=true', 'run=true', 'run=true'])
+        self.assertEqual(run('workflow_dispatch', 60), 'run=true')
+
     def test_schedule_limits_permissions_and_pins(self):
-        self.assertIn("cron: '17 */3 * * *'", WORKFLOW)
+        self.assertIn("cron: '13,43 * * * *'", WORKFLOW)
         self.assertIn('workflow_dispatch:', WORKFLOW)
         secret_refs = re.findall(r'secrets\.[A-Za-z0-9_]+', WORKFLOW)
         self.assertEqual(secret_refs, ['secrets.LIST_SIGNING_KEY'])
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW)]
-        self.assertEqual(len(timeouts), 2)
+        self.assertEqual(len(timeouts), 3)
         self.assertLessEqual(sum(timeouts), 40)
 
         head, publish = WORKFLOW.split('\n  publish:\n', 1)
@@ -531,8 +555,8 @@ class WorkflowContract(unittest.TestCase):
         head, publish = WORKFLOW.split('\n  publish:\n', 1)
         collect = head.split('\n  collect:\n', 1)[1]
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW)]
-        self.assertGreaterEqual(timeouts[0] * 60, 660 + 540 + 240 + 240)
-        self.assertLessEqual(sum(timeouts), 35)
+        self.assertGreaterEqual(timeouts[1] * 60, 660 + 540 + 240 + 240)
+        self.assertLessEqual(sum(timeouts), 36)
         self.assertIn('hard_fail: ${{ steps.check.outputs.hard_fail }}', collect)
         self.assertLess(publish.index('git push --force'), publish.index("needs.collect.outputs.hard_fail == 'true'"))
         fail_block = publish.split("needs.collect.outputs.hard_fail == 'true'", 1)[1]

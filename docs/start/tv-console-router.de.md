@@ -17,7 +17,7 @@ Auf einer Konsole oder einem Fernseher lässt sich nicht immer ein VPN installie
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.de.md), [Nintendo Switch und Switch 2](nintendo-switch.de.md), Fernseher mit Proxy-Einstellung | Eine Adresse und ein Port von einem Android-Handy oder Computer | Ja (oder ein Handy) |
 | [Android TV, Google TV, TV-Boxen, Fire TV](android-tv.de.md) | Unsere App direkt auf dem Fernseher | Nein |
-| [Xbox (Series X|S, One)](xbox.de.md) | Ein Windows-Hotspot, ein Ethernet-Kabel von Windows oder ein Router | Ja oder ein Router |
+| [Xbox (Series X, Series S, One)](xbox.de.md) | Ein Windows-Hotspot, ein Ethernet-Kabel von Windows oder ein Router | Ja oder ein Router |
 | [Apple TV (tvOS)](android-tv.de.md#fernseher-ohne-android-samsung-lg-und-andere) | Ein Router, AirPlay mit Übertragung des ganzen Bildschirms oder ein HDMI-Kabel | Ja oder ein Router |
 | [Fernseher ohne Android (Samsung, LG)](android-tv.de.md#fernseher-ohne-android-samsung-lg-und-andere) | Ein HDMI-Kabel, Übertragung des ganzen Bildschirms oder ein Router (Proxy nur bei seltenen Modellen) | Ja oder ein Router |
 | Alles im Zuhause | Ein Router und ein eigener Server | Nein |
@@ -30,12 +30,12 @@ Kurzanleitungen nach Gerät: [PlayStation](playstation.de.md) · [Nintendo Switc
 2. Klicken Sie auf **Alle Wege und Einstellungen → Telefon, Fernseher, Konsole oder Router verbinden**, dann auf **Fernseher und Konsole** und **Konsole oder Fernseher mit Proxy-Einstellung**.
 3. Klicken Sie auf **Adresse und Port anzeigen**. Auf dieser Seite werden **Adresse** und **Port** angezeigt (meist Port `8888`, `8080` oder `3128`). In einem öffentlichen WLAN ohne Passwort fragt die App vorher nach, weil auch Fremde dieses Netz nutzen.
 4. Öffnen Sie auf der Konsole oder dem Fernseher die Netzwerkeinstellungen, wählen Sie Ihr Heimnetzwerk, schalten Sie den Proxyserver ein und geben Sie diese Adresse und den Port ein. Lassen Sie Namen und Passwort leer.
-5. Starten Sie auf der Konsole die Internetprüfung. Der Computer fragt, ob das Gerät Ihnen gehört: Klicken Sie auf **Ja, erlauben**.
+5. Starten Sie auf der Konsole die Internetprüfung. Beim ersten Mal kann sie fehlschlagen. Der Computer fragt, ob das Gerät Ihnen gehört: Klicken Sie auf **Ja, erlauben**.
 6. Starten Sie die Prüfung auf der Konsole noch einmal.
 
 Neben dem Gerät zeigt der Computer **Funktioniert über diesen Computer.** an. Bis zu 8 Geräte können gleichzeitig darauf zugreifen. Im selben Heimnetz bleibt der Zugriff nach einem Neustart gespeichert. Klicken Sie neben einem Gerät auf **Entfernen** oder auf **Für alle ausschalten**, um den Zugriff zu beenden. Die Geräte erreichen nur das Internet, niemals den Computer selbst oder den Rest Ihres Heimnetzwerks.
 
-Der Store, Videos und Downloads laufen dann über den Computer (nur TCP). Online-Spiele verwenden meistens UDP und umgehen einen Proxy. Dafür brauchen Sie einen Router. Ist der Computer ausgeschaltet, schalten Sie auch den Proxy auf der Konsole aus, sonst hat sie kein Internet.
+Der Store, Videos und Downloads laufen dann über den Computer. Online-Spiele umgehen meistens einen Proxy. Dafür brauchen Sie einen Router. Ist der Computer ausgeschaltet, schalten Sie auch den Proxy auf der Konsole aus, sonst hat sie kein Internet.
 
 ## Über ein Android-Handy
 
@@ -52,7 +52,7 @@ Der Store, Videos und Downloads laufen über das Handy (nur TCP). Online-Spiele 
 
 1. Öffnen Sie auf dem Android-Handy mit einer funktionierenden VPN-Verbindung über einen Server **VPN teilen** und schalten Sie das Teilen ein. Das Handy zeigt einen QR-Code sowie die lokale Adresse und den Port.
 2. Verbinden Sie das andere Gerät mit demselben WLAN oder dem Hotspot des Handys.
-3. Richten Sie die Kamera des anderen Geräts auf den QR-Code. Dadurch wird eine Einrichtungsseite geöffnet, die das Handy selbst im lokalen Netzwerk bereitstellt. Die Seite erkennt den Gerätetyp und zeigt nur die passenden Schritte sowie große Schaltflächen zum Kopieren der Adresse und des Ports.
+3. Richten Sie auf einem Handy oder Tablet die Kamera auf den QR-Code. Eine Seite mit den passenden Schritten für dieses Gerät und Schaltflächen zum Kopieren der Adresse und des Ports wird geöffnet. Ein Computer, Fernseher oder eine Konsole hat keine Kamera. Geben Sie dort die Adresse und den Port ein, die auf dem Handy angezeigt werden.
    - **iPhone und iPad:** Folgen Sie den Schritten **Einstellungen → WLAN → i → Proxy konfigurieren → Automatisch** und verwenden Sie die auf der Seite angezeigte Adresse `/proxy.pac`. Sie können auch einen manuellen Proxy einrichten.
    - **Ein anderes Android-Handy:** Laden Sie bei Bedarf Workbench VPN direkt vom ersten Handy herunter. Tippen Sie dann auf **Über dieses Handy verbinden**, um dieses Handy als Server hinzuzufügen und die Verbindung herzustellen. Schritte für einen manuellen WLAN-Proxy werden ebenfalls angezeigt.
    - **Windows, macOS und Linux:** Verwenden Sie in den Systemeinstellungen für den Proxy die Adresse des automatischen Konfigurationsskripts (`/proxy.pac`) oder richten Sie einen manuellen Proxy ein.

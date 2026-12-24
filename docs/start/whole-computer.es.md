@@ -19,7 +19,7 @@ Al principio, la VPN funciona en el navegador y en la mayoría de los programas.
 
 1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Conectar** y espere a que aparezca **Está conectado**.
-3. Pulse **Todas las opciones y ajustes** y active **Todo el ordenador**. ¿Ve **Activado, sin servidor** y no aparece el interruptor? La aplicación ha abierto los sitios sin servidor y no hay una VPN que ampliar. Pulse **Conectar a través de un servidor**. O elija **Todas las opciones y ajustes → Elegir qué sitios pasan por la conexión**, marque **Ocultar siempre mi dirección**, pulse **Guardar** y vuelva a conectarse.
+3. Pulse **Todas las opciones y ajustes** y active **Todo el ordenador**. ¿Ve **Activado, sin servidor** y no aparece el interruptor? La aplicación funciona sin servidor en ese momento. Pulse **Conectar a través de un servidor** y active después **Todo el ordenador**. Para usar un servidor en cada conexión, elija **Todas las opciones y ajustes → Elegir qué sitios pasan por la conexión**, marque **Ocultar siempre mi dirección**, pulse **Guardar** y vuelva a conectarse.
 4. El sistema le pedirá permiso. Escriba su contraseña en Mac o Linux, o pulse **Sí** en Windows. La ventana es del sistema; la aplicación no ve su contraseña.
 5. Espere a que debajo del interruptor aparezca **Todos los navegadores y apps**.
 
@@ -41,7 +41,7 @@ Los sitios que se abren directamente siempre ven su dirección.
 
 ## Si la VPN se interrumpe
 
-En el mismo lugar, marque **No salir a internet si se corta la conexión** y pulse **Guardar**. Los sitios del navegador esperarán a que vuelva la VPN, y la aplicación solo usará opciones a través de un servidor. Los programas que ignoran la VPN seguirán conectándose por su cuenta: active también **Todo el ordenador** para incluirlos. Si cierra la aplicación o pulsa **Desconectar**, esta protección termina.
+Para que los sitios no vean su dirección real cuando la VPN se desconecte, abra **Todas las opciones y ajustes → Elegir qué sitios pasan por la conexión**, marque **No salir a internet si se corta la conexión** y pulse **Guardar**. Los sitios del navegador esperarán a que vuelva la VPN. Los programas que ignoran la VPN seguirán conectándose por su cuenta: active también **Todo el ordenador** para incluirlos. Si cierra la aplicación o pulsa **Desconectar**, esta protección termina.
 
 ## Si no ha funcionado
 

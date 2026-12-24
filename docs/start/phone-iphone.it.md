@@ -11,7 +11,7 @@ order: 3
 
 [English](phone-iphone.md)
 
-Non abbiamo un’app per iPhone. Il computer prepara tutto e l’iPhone scansiona un codice. Devono essere collegati alla stessa rete Wi-Fi.
+Ecco come si aprono i siti bloccati su un iPhone. Non abbiamo una nostra app per iPhone: il computer prepara tutto e l’iPhone scansiona un codice. Devono essere entrambi collegati alla stessa rete Wi-Fi.
 
 **Prima, sul computer:** apri Proxy Workbench, scegli **Internet**, premi **Tutti i metodi e le impostazioni**, poi **Connetti un telefono, una TV, una console o un router** e **iPhone**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -48,7 +48,7 @@ Questi server sono gestiti da sconosciuti, che vedono quali siti apri. Non inser
 
 Funziona con Safari e la maggior parte delle app. Chiamate, giochi, posta e alcune app di messaggistica passano fuori dal computer. Telegram ha un pulsante apposito nella stessa pagina. Funziona finché non disattivi la condivisione sul computer, su un massimo di otto dispositivi alla volta: per il telefono successivo, premi **Un altro telefono**. Se il computer è spento o resta senza connessione per circa un minuto e mezzo, l’iPhone non te lo segnala: si collega direttamente a internet e i siti vedono il tuo vero indirizzo. Quando la connessione torna, lo stesso indirizzo funziona di nuovo. Ti servono un nuovo codice e un nuovo indirizzo solo se il router ne ha assegnato un altro al computer.
 
-**Quando hai finito,** scegli **Spento** nella stessa schermata. Altrimenti, quando il computer è spento, i siti saranno molto lenti o non si apriranno.
+**Quando hai finito,** scegli **Spento** nella stessa schermata. Altrimenti, quando il computer è spento, i siti si aprono lentamente, non si aprono affatto oppure si aprono direttamente e vedono il tuo vero indirizzo.
 
 ## 3. Con il mio proxy
 

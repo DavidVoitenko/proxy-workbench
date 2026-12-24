@@ -17,7 +17,7 @@ Non sempre puoi installare una VPN su una console o una TV. Un proxy è un indir
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.it.md), [Nintendo Switch e Switch 2](nintendo-switch.it.md), una TV con impostazione proxy | Un indirizzo e una porta del telefono Android o del computer | Sì (o un telefono) |
 | [Android TV, Google TV, box, Fire TV](android-tv.it.md) | La nostra app direttamente sulla TV | No |
-| [Xbox (Series X|S, One)](xbox.it.md) | Un hotspot Windows, un cavo Ethernet da Windows o un router | Sì, oppure un router |
+| [Xbox (Series X, Series S, One)](xbox.it.md) | Un hotspot Windows, un cavo Ethernet da Windows o un router | Sì, oppure un router |
 | [Apple TV (tvOS)](android-tv.it.md#tv-senza-android-samsung-lg-e-altre) | Un router, il mirroring AirPlay dell’intero schermo o un cavo HDMI | Sì, oppure un router |
 | [TV senza Android (Samsung, LG)](android-tv.it.md#tv-senza-android-samsung-lg-e-altre) | Un cavo HDMI, il mirroring dell’intero schermo o un router (un proxy solo su rari modelli) | Sì, oppure un router |
 | Tutti i dispositivi di casa | Un router e un tuo server | No |
@@ -30,12 +30,12 @@ Guide brevi per dispositivo: [PlayStation](playstation.it.md) · [Nintendo Switc
 2. Premi **Tutti i metodi e le impostazioni → Connetti un telefono, una TV, una console o un router**, poi **TV e console** e **Console o TV con impostazione proxy**.
 3. Premi **Mostra indirizzo e porta**. In quella pagina compaiono **Indirizzo** e **Porta** (di solito `8888`, `8080` o `3128`). Su una rete Wi-Fi pubblica senza password, l’app chiede prima il permesso perché la rete è condivisa con estranei.
 4. Sulla console o sulla TV apri le impostazioni di rete, scegli la rete di casa, attiva il server proxy e inserisci questo indirizzo e questa porta. Lascia vuoti il nome utente e la password.
-5. Avvia il controllo della connessione sulla console. Il computer chiede se il dispositivo è tuo: premi **Sì, consenti**.
+5. Avvia il controllo della connessione sulla console. La prima volta potrebbe non riuscire. Il computer chiede se il dispositivo è tuo: premi **Sì, consenti**.
 6. Avvia di nuovo il controllo sulla console.
 
 Accanto al dispositivo, il computer mostra **Funziona tramite questo computer.** Puoi usarlo con un massimo di 8 dispositivi alla volta. Sulla stessa rete di casa, l’accesso resta salvato anche dopo un riavvio. Per interromperlo, usa **Rimuovi** accanto a un dispositivo oppure **Disattiva per tutti**. I dispositivi possono raggiungere solo internet, non il computer stesso né il resto della rete di casa.
 
-Il negozio, i video e i download passano quindi dal computer (solo TCP). I giochi online usano perlopiù UDP e aggirano il proxy: per usarli serve un router. Quando il computer è spento, disattiva il proxy anche sulla console, altrimenti non avrà internet.
+Il negozio, i video e i download passano quindi dal computer. I giochi online aggirano perlopiù il proxy: per usarli serve un router. Quando il computer è spento, disattiva il proxy anche sulla console, altrimenti non avrà internet.
 
 ## Da un telefono Android
 
@@ -46,13 +46,13 @@ Su una Android TV, Google TV o un box TV, installa Workbench VPN direttamente su
 3. Sulla TV, console o tablet apri le impostazioni di rete, connettiti alla stessa rete Wi-Fi o all’hotspot, scegli un proxy manuale e inserisci quell’indirizzo e quella porta. Lascia vuoti nome utente e password.
 4. Quando il dispositivo si connette, il telefono chiede se è tuo. Tocca **Sì**. Il dispositivo compare in **Dispositivi autorizzati** e resta autorizzato solo per questa sessione.
 
-Il negozio, i video e i download passano dal telefono (solo TCP). I giochi online e le app che ignorano il proxy del dispositivo lo aggirano. La condivisione si interrompe automaticamente se cade la VPN o il Wi-Fi. Puoi toccare **Disconnetti** accanto a qualsiasi dispositivo autorizzato o **Interrompi** in qualsiasi momento. Poi disattiva il proxy sulla TV o sulla console per ripristinare l’accesso a internet.
+Il negozio, i video e i download passano dal telefono (solo TCP). I giochi online e le app che ignorano il proxy del dispositivo lo aggirano. Un altro telefono Android con Workbench VPN invia tutte le app attraverso il primo telefono, comprese le chiamate e i giochi UDP se il server attivo supporta UDP. La condivisione si interrompe automaticamente se cade la VPN o il Wi-Fi. Puoi toccare **Disconnetti** accanto a qualsiasi dispositivo autorizzato o **Interrompi** in qualsiasi momento. Poi disattiva il proxy sulla TV o sulla console per ripristinare l’accesso a internet.
 
 ## Condividere la VPN con qualsiasi dispositivo tramite codice QR
 
 1. Sul telefono Android connesso alla VPN tramite un server, apri **Condividi la VPN** e attiva la condivisione. Il telefono mostra un codice QR e l’indirizzo e la porta locali.
 2. Sull’altro dispositivo, connettiti alla stessa rete Wi-Fi o all’hotspot del telefono.
-3. Inquadra il codice QR con la fotocamera dell’altro dispositivo. Si apre una pagina di configurazione fornita dal telefono stesso all’interno della rete locale. La pagina riconosce il tipo di dispositivo e mostra solo i passaggi necessari, con grandi pulsanti per copiare indirizzo e porta.
+3. Su un telefono o un tablet, inquadra il codice con la fotocamera. Si apre una pagina con i passaggi per questo dispositivo e pulsanti che copiano l’indirizzo e la porta. Un computer, una TV o una console non hanno una fotocamera: inserisci l’indirizzo e la porta mostrati sullo schermo del telefono.
    - **iPhone e iPad:** segui i passaggi **Impostazioni → Wi-Fi → i → Configura proxy → Automatico** usando l’indirizzo `/proxy.pac` mostrato nella pagina, oppure imposta un proxy manuale.
    - **Un altro telefono Android:** se serve, scarica Workbench VPN direttamente dal primo telefono, poi tocca **Connettiti tramite questo telefono** per aggiungerlo come server e connetterti. Sono indicati anche i passaggi per impostare manualmente il proxy Wi-Fi.
    - **Windows, macOS e Linux:** inserisci l’indirizzo dello script di configurazione automatica (`/proxy.pac`) nelle impostazioni proxy del sistema, oppure imposta un proxy manuale.

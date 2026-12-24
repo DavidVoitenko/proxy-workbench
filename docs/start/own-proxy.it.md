@@ -11,7 +11,7 @@ order: 4
 
 [English](own-proxy.md)
 
-Hai comprato un proxy: il venditore ti ha mandato un indirizzo, una porta, un nome utente e una password. Non serve trasformare il suo messaggio: l’app legge una riga, una tabella, un’email con «Login: … Password: …» e anche un link di Telegram.
+Hai comprato un proxy e vuoi che il computer o il telefono si colleghino a internet attraverso il proxy, come con una VPN. Non devi riscrivere nulla: l’app legge una riga, una tabella, un’email con «Login: … Password: …» e un link di Telegram.
 
 **Il pulsante che ti serve: Verifica e connetti**
 
@@ -19,9 +19,9 @@ Hai comprato un proxy: il venditore ti ha mandato un indirizzo, una porta, un no
 
 1. Copia tutto quello che ti ha mandato il venditore.
 2. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Premi **Ho un proxy personale** e incolla il testo.
+3. Premi **Ho un mio proxy** e incolla quello che hai copiato nel campo.
 4. Premi **Verifica e connetti**. L’app riconosce il tipo di proxy, controlla se apre i siti e si connette.
-5. Quando vedi **Sei connesso**, controlla il paese. L’app ti avvisa se non è quello promesso dal venditore.
+5. Quando vedi **Sei connesso**, controlla il paese. Se il messaggio del venditore indica un paese e i siti ne vedono un altro, l’app te lo dice.
 
 <img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Il messaggio del venditore nel campo e sotto il pulsante Verifica e connetti" width="440">
 
@@ -37,11 +37,11 @@ Hai comprato un proxy: il venditore ti ha mandato un indirizzo, una porta, un no
 - **Un indirizzo nuovo a ogni connessione.** Serve per i programmi, non per il browser: [Un solo indirizzo per il mio programma](one-address.it.md).
 - **Controllare una lista lunga sui tuoi siti.** Leggi [Controlla la mia lista](check-my-list.it.md).
 
-**Da sapere.** Il venditore vede quali siti apri. Un proxy normale non lo nasconde nemmeno alla tua rete.
+**Da sapere.** Il venditore vede quali siti apri. Un proxy normale non cifra il traffico, quindi il tuo provider internet e il proprietario del Wi-Fi vedono anche loro quali siti apri.
 
 ## Se non ha funzionato
 
-- **«Nome utente o password errati».** Ricopiali. Alcuni venditori accettano connessioni solo da un indirizzo che indichi nel tuo account.
+- **«Nome utente o password errati».** Ricopiali. Alcuni venditori ti fanno accedere solo da un indirizzo internet che hai inserito nel tuo account sul loro sito.
 - **Il proxy non risponde.** Controlla nel tuo account che sia pagato e attivo.
 - **L’app chiede il tipo di proxy.** Cerca HTTP, HTTPS o SOCKS5 nel messaggio del venditore e scegli quello.
 - **SOCKS4.** La VPN non può usare questo vecchio tipo. Chiedi al venditore un SOCKS5.

@@ -33,7 +33,7 @@ Mantenga la aplicación abierta mientras use Telegram. Puede cerrar su página e
 
 1. Abra [Workbench VPN](phone-android.es.md) y pulse **Conectar**.
 2. Espere a que aparezca **Conectado** y mire la línea de abajo. ¿Indica un país? Entonces Telegram pasa por un servidor. Ábralo.
-3. ¿La línea dice **Sin servidor**? Puede que otros sitios se abran, pero Telegram no. Pulse **Países**, elija un país y vuelva a conectarse: así la aplicación usará solo servidores.
+3. ¿La línea dice **Sin servidor**? Puede que otros sitios se abran, pero Telegram puede seguir sin abrirse. Pulse **Países**, elija un país y vuelva a conectarse: así la aplicación usará solo servidores.
 
 En un iPhone, pruebe una de [estas tres opciones](phone-iphone.es.md).
 

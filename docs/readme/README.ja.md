@@ -28,7 +28,7 @@ Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接
 
 <sub>Windows と Mac では、ファイルに発行元の署名がまだないため、警告が出ることがあります：[確認して開く方法](#check-the-file)。</sub>
 
-[ブラウザーで試す](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ja) · [安全ですか？](#know) · [全機能](#everything) · [ガイド](#guides)
+[ブラウザーで試す](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ja) · [安全ですか？](#know) · [全機能](#everything) · [ガイド](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 
@@ -91,11 +91,13 @@ Android スマホでは <b>その他 → 無料プロキシ → プロキシを�
 
 </details>
 
+[利用規約](../terms.md)<sup>EN</sup>：アプリは無料で、保証なしの現状有姿で提供されます。サーバーはプロジェクトではなく、私たちの知らない人々が所有しています。
+
 <details>
 <summary><b>安全性の確認方法</b></summary>
 
 - GitHub はこのコードからファイルを作り、記録に署名します：`gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`。
-- Windows、macOS、Linux で 18 000 件以上の自動テストを実行します。[実行結果を見る](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows、macOS、Linux で 19 000 件以上の自動テストを実行します。[実行結果を見る](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - セキュリティ上の問題を見つけましたか？公開の課題に書かず、[非公開でお知らせください](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)。
 
 [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) は VPN 通信を担うオープンソースのプログラムで、アプリに含まれています。pip または Docker でインストールした場合は初回接続時に約 20 MB をダウンロードします。
@@ -480,6 +482,8 @@ EN と表示されたページは英語です。
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
 <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
+<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
+<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
 
 ## 開発者の方へ
 

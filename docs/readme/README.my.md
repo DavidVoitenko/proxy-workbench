@@ -28,7 +28,7 @@ Windows၊ macOS၊ Linux နဲ့ Android ကို အသုံးပြု�
 
 <sub>Windows နဲ့ Mac က ဖိုင်အကြောင်း သတိပေးနိုင်ပါတယ်၊ ဖိုင်မှာ ထုတ်ဝေသူရဲ့ လက်မှတ် မရှိသေးပါ: [စစ်ဆေးပြီး ဖွင့်နည်း](#check-the-file).</sub>
 
-[ဘရောက်ဇာတွင် စမ်းသုံးရန်](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [လုံခြုံပါသလား။](#know) · [လုပ်ဆောင်ချက်အားလုံး](#everything) · [လမ်းညွှန်များ](#guides)
+[ဘရောက်ဇာတွင် စမ်းသုံးရန်](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [လုံခြုံပါသလား။](#know) · [လုပ်ဆောင်ချက်အားလုံး](#everything) · [လမ်းညွှန်များ](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 
@@ -91,11 +91,13 @@ Android ဖုန်းတွင်: <b>နောက်ထပ် → အခမ�
 
 </details>
 
+[အသုံးပြုမှု စည်းကမ်းချက်များ](../terms.md)<sup>EN</sup>။ အက်ပ်ကို အခမဲ့ပေးထားပြီး အာမခံချက်မရှိဘဲ လက်ရှိအတိုင်း ပေးထားပါသည်။ ဆာဗာများသည် ပရောဂျက်ပိုင်မဟုတ်ဘဲ ကျွန်ုပ်တို့မသိသော လူများ၏ ပိုင်ဆိုင်မှုဖြစ်သည်။
+
 <details>
 <summary><b>ကျွန်ုပ်တို့ကို စစ်ဆေးနည်း</b></summary>
 
 - GitHub က ဒီကုဒ်မှ ဖိုင်များကို တည်ဆောက်ပြီး မှတ်တမ်းကို လက်မှတ်ထိုးပေးသည်: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`။
-- Windows၊ macOS နှင့် Linux တွင် အလိုအလျောက်စမ်းသပ်မှု 18 000 ကျော် လုပ်ဆောင်သည်။ [စမ်းသပ်မှုလုပ်ဆောင်ချက်များကို ကြည့်ရန်](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows၊ macOS နှင့် Linux တွင် အလိုအလျောက်စမ်းသပ်မှု 19 000 ကျော် လုပ်ဆောင်သည်။ [စမ်းသပ်မှုလုပ်ဆောင်ချက်များကို ကြည့်ရန်](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - လုံခြုံရေးပြဿနာ တွေ့ပါသလား။ အများမြင် issue မှာ မတင်ဘဲ [သီးသန့်အသိပေးပါ](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)။
 
 အတွင်းတွင် VPN ကို လည်ပတ်ပေးသည့် အရင်းအမြစ်ဖွင့်ထားသော ပရိုဂရမ် [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) ပါပြီးသားဖြစ်သည်။ pip သို့မဟုတ် Docker ဖြင့် တပ်ဆင်ပါက ပထမဆုံးချိတ်ဆက်ချိန်တွင် ၂၀ MB ခန့် ဒေါင်းလုဒ်လုပ်မည်။
@@ -480,6 +482,8 @@ EN ဟု အမှတ်အသားပြုထားသော စာမျက
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
 <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
+<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
+<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
 
 ## ဖန်တီးသူများအတွက်
 

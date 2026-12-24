@@ -35,6 +35,7 @@ import time
 from proxy_workbench.base import paths
 from . import system as dns
 from proxy_workbench.base.file_vault import _durable_file, _sync_directory
+from proxy_workbench.base.held import patiently
 from proxy_workbench.base.maintenance import exclusive_lock
 from ..system_proxy import _encode
 from proxy_workbench.unblock.nodes.model import UnblockError
@@ -565,11 +566,13 @@ class Switch:
 
     def _load(self):
         try:
-            info = self.journal.lstat()
-            if (not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_JOURNAL
-                    or os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o077)):
-                raise ValueError
-            raw = self.journal.read_bytes()
+            def _once():
+                info = self.journal.lstat()
+                if (not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_JOURNAL
+                        or os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o077)):
+                    raise ValueError
+                return self.journal.read_bytes()
+            raw = patiently(_once)
             body = json.loads(raw.partition(b'\n')[2])
             if (_encode(body) != raw or body['version'] != 1 or not {'method', 'kind', 'choice'} <= body.keys()
                     or body['state'] not in ('applying', 'active', 'restoring')
@@ -588,15 +591,15 @@ class Switch:
                 stream.write(_encode(record))
                 stream.flush()
                 _durable_file(stream.fileno())
-            os.replace(name, self.journal)
+            patiently(lambda: os.replace(name, self.journal))
             _sync_directory(self.directory)
         except OSError:
             with suppress(OSError):
-                os.unlink(name)
+                patiently(lambda: os.unlink(name))
             raise UnblockError('journal_write_failed') from None
 
     def _retire(self):
-        self.journal.unlink(missing_ok=True)
+        patiently(lambda: self.journal.unlink(missing_ok=True))
         _sync_directory(self.directory)
 
     def _retire_profile(self):
@@ -706,13 +709,22 @@ class Switch:
                     self._activate(backend, record)
                     if on_active is not None:
                         on_active()
-                    turn = 0
+                    turn = read_misses = 0
                     while not stop.wait(self.tick):
                         turn += 1
                         if not guard.alive:
                             raise UnblockError('resolver_failed')
-                        if turn % backend.watch == 0 and backend.read(list(record['after'])) != record['after']:
-                            raise UnblockError('settings_changed')
+                        if turn % backend.watch == 0 or read_misses:
+                            try:
+                                current = backend.read(list(record['after']))
+                                read_misses = 0
+                            except UnblockError as error:
+                                if error.code not in ('read_failed', 'system_timeout') or read_misses >= 2:
+                                    raise
+                                read_misses += 1
+                                continue
+                            if current != record['after']:
+                                raise UnblockError('settings_changed')
                 finally:
                     self._revert(record)
                     restored = True

@@ -11,7 +11,7 @@ order: 22
 
 [English](one-address.md)
 
-Você não precisa trocar proxies à mão. Informe o endereço, o login e a senha no seu programa uma única vez. Cada nova conexão passa pelo próximo proxy que funciona, e o aplicativo pula os que falham.
+Este guia é para programas com configurações próprias de proxy. Para os sites no navegador, é mais fácil [pressionar um botão](connect.pt.md). O Proxy Workbench fornece um endereço. Informe-o uma vez: cada nova conexão passa pelo próximo proxy que funciona, e os que falham são ignorados.
 
 Primeiro, [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique sua própria lista](check-my-list.pt.md): o aplicativo precisa de pelo menos um proxy que funcione.
 
@@ -22,8 +22,8 @@ Primeiro, [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique su
 1. Abra o Proxy Workbench e escolha **Gateway** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). No alto, aparece **Ligado** e, logo abaixo, um endereço, geralmente `127.0.0.1:8899`.
 2. Aparece **Desligado**? Ligue a chave ao lado.
 3. Pressione **Copiar** ao lado do endereço.
-4. Abra as configurações de proxy do seu programa e escolha o tipo **SOCKS5** ou **HTTP**.
-5. Digite `127.0.0.1` como endereço e `8899` como porta, ou os valores que o aplicativo mostrar. Copie também o login e a senha na mesma página: o endereço não funciona sem eles. Seu programa tem um único campo para tudo? Cole o que copiou na etapa 3: o login e a senha já estão incluídos.
+4. Abra as configurações de proxy do seu programa e escolha o tipo **SOCKS5** ou **HTTP**. Em geral, os dois funcionam.
+5. Seu programa tem um único campo para tudo? Cole o que copiou na etapa 3: o login e a senha já estão incluídos. Ele tem vários campos? Digite o endereço `127.0.0.1` e a porta `8899`, ou os valores que o aplicativo mostrar, e copie o login e a senha da mesma página. O endereço não funciona sem eles.
 6. Nesse programa, abra uma página que mostre seu endereço IP. Ele não deve ser o seu.
 
 ![A página com o endereço para seus programas](../assets/screenshots/open/gateway.webp)
@@ -43,7 +43,7 @@ Deixe o Proxy Workbench aberto enquanto usa o programa. Você pode fechar a pág
 
 - **“Proxies no pool” mostra 0.** Essa informação aparece em **Mais configurações**. Nenhum proxy está funcionando no momento: pesquise ou verifique de novo.
 - **Os nomes à esquerda estão diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visão simples descrita nesta página.
-- **O programa não consegue se conectar.** Compare o endereço e a porta com os que aparecem no aplicativo. Tente o outro tipo, HTTP ou SOCKS5.
+- **O programa não consegue se conectar.** Compare o endereço, a porta, o login e a senha com os que aparecem no aplicativo e confira se **Gateway** está ligado. Tente o outro tipo, HTTP ou SOCKS5.
 - **Alguns sites abrem, outros não.** Um proxy que abre um site pode ser bloqueado por outro. Verifique os proxies com o site de que precisa.
 - **Seu programa é um script.** Veja exemplos prontos para [várias linguagens](../automation/clients-other-languages.md) ou [conecte-o à API](api-mcp-n8n.pt.md).
 - **Você quer voltar ao normal.** Desative o proxy nas configurações do programa.

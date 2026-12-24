@@ -11,6 +11,7 @@ import httpx
 
 from .. import host as desktop
 from proxy_workbench.base.branding import PRODUCT_ID, PRODUCT_VERSION, PROJECT_URL
+from proxy_workbench.base.held import patiently
 
 
 LATEST_URL = 'https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/latest'
@@ -69,10 +70,15 @@ def _latest(transport):
 
 def _load(path):
     empty = dict(schema=1, enabled=False, checked_at=None, version='', notes='', skipped_version='')
-    try:
+    def _read():
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 128 * 1024:
+            return None
+        return path.read_text(encoding='utf-8')
+    try:
+        raw = patiently(_read)
+        if raw is None:
             return empty
-        data = json.loads(path.read_text(encoding='utf-8'))
+        data = json.loads(raw)
     except (OSError, ValueError, RecursionError):
         return empty
     if (not isinstance(data, dict) or data.keys() != empty.keys()

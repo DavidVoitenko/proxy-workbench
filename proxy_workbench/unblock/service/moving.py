@@ -7,6 +7,7 @@ import json
 import os
 import time
 
+from proxy_workbench.base.held import patiently
 from ..sharing import moving
 from ..nodes.model import MAX_NAME, UnblockError
 from ..servers.portmap import save_private
@@ -222,7 +223,7 @@ def _take_rented(service, part):
                     _access(saved)
                     service.private.set(server=saved)
                 except Exception:
-                    path.unlink(missing_ok=True)
+                    patiently(lambda: path.unlink(missing_ok=True))
                     raise
     return kept
 

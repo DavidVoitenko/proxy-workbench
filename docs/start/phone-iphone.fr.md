@@ -11,7 +11,7 @@ order: 3
 
 [English](phone-iphone.md)
 
-Nous n’avons pas d’application pour iPhone. Votre ordinateur prépare tout, puis l’iPhone lit un code. L’ordinateur et le téléphone doivent être sur le même Wi-Fi.
+C’est ainsi que vous ouvrez les sites bloqués sur un iPhone. Nous n’avons pas d’application iPhone : votre ordinateur prépare tout, puis l’iPhone lit un code. Les deux appareils doivent être sur le même Wi-Fi.
 
 **D’abord, sur l’ordinateur :** ouvrez Proxy Workbench, choisissez **Internet**, appuyez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur** et **iPhone**. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -48,7 +48,7 @@ Ces serveurs appartiennent à des inconnus, qui voient les sites que vous ouvrez
 
 Safari et la plupart des applications fonctionnent ainsi. Les appels, les jeux, les e-mails et certaines messageries ne passent pas par l’ordinateur. Telegram a son propre bouton sur la même page. Cette connexion fonctionne jusqu’à ce que vous désactiviez le partage sur l’ordinateur, pour huit appareils au maximum à la fois : appuyez sur **Un autre téléphone** pour ajouter le suivant. Si l’ordinateur est éteint ou n’a plus de connexion depuis environ une minute et demie, l’iPhone ne vous prévient pas : il se connecte directement à Internet et les sites voient votre propre adresse. Quand la connexion revient, la même adresse fonctionne de nouveau. Vous n’avez besoin d’un nouveau code et d’une nouvelle adresse que si le routeur en a donné une autre à l’ordinateur.
 
-**Quand vous avez fini,** choisissez **Désactivée** au même endroit. Sinon, les sites s’ouvriront très lentement, ou pas du tout, quand l’ordinateur sera éteint.
+**Quand vous avez fini,** choisissez **Désactivée** au même endroit. Sinon, une fois l’ordinateur éteint, les sites s’ouvriront lentement, ne s’ouvriront pas du tout ou s’ouvriront directement et verront votre adresse.
 
 ## 3. Avec mon proxy
 

@@ -21,10 +21,10 @@ O Xbox Series X|S e o Xbox One não têm configuração de proxy no menu de rede
 
 1. Abra o Proxy Workbench no Windows e escolha **Internet** à esquerda. Ainda não tem o app? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Pressione **Conectar**.
 2. Abra **Todos os métodos e ajustes** e ative **Todo o computador**. Pressione **Sim** quando o Windows pedir permissão e aguarde aparecer **Todos os navegadores e apps**. Veja [como escolher o que passa pela VPN](whole-computer.pt.md).
-3. No Windows, abra Configurações → Rede e Internet → Hotspot móvel. Escolha a conexão de internet para compartilhar, selecione Wi-Fi, anote o nome e a senha da rede e ative o Hotspot móvel.
+3. No Windows, abra Configurações → Rede e Internet → Ponto de acesso móvel. Escolha a conexão de internet para compartilhar, selecione Wi-Fi, anote o nome e a senha da rede e ative o Ponto de acesso móvel.
 4. No Xbox, pressione o botão Xbox e abra Perfil e sistema → Configurações → Geral → Configurações de rede. Conecte-se à rede Wi-Fi do Windows.
 
-Em algumas versões do Windows, o Hotspot móvel compartilha diretamente o adaptador Wi-Fi ou Ethernet, sem usar o túnel da VPN. Verifique se a loja ou os apps do Xbox veem o país da VPN. Se o Xbox ainda mostrar seu endereço ou região habitual, use o método do cabo Ethernet ou um roteador abaixo.
+Em algumas versões do Windows, o Ponto de acesso móvel compartilha diretamente o adaptador Wi-Fi ou Ethernet, sem usar o túnel da VPN. Verifique se a loja ou os apps do Xbox veem o país da VPN. Se o Xbox ainda mostrar seu endereço ou região habitual, use o método do cabo Ethernet ou um roteador abaixo.
 
 ## Cabo Ethernet entre o computador com Windows e o Xbox
 
@@ -44,11 +44,11 @@ Execute Testar conexão de rede nas Configurações de rede do Xbox e abra a loj
 
 - Quando o túnel do Windows ou o roteador encaminha o tráfego do Xbox, a loja, os apps de vídeo e os downloads passam pela VPN.
 - Os jogos online e o bate-papo em grupo usam UDP. Em servidores grátis, o UDP pode ser lento ou resultar em NAT restrito. Para jogar online por UDP, um roteador com seu próprio servidor é a opção mais confiável.
-- O Xbox não tem uma configuração de proxy para desativar. Quando terminar, desative o Hotspot móvel ou o compartilhamento de internet no Windows e conecte o Xbox de novo ao Wi-Fi ou roteador de casa.
+- O Xbox não tem uma configuração de proxy para desativar. Quando terminar, desative o Ponto de acesso móvel ou o compartilhamento de internet no Windows e conecte o Xbox de novo ao Wi-Fi ou roteador de casa.
 
 ## Se não funcionou
 
-- **O Xbox ainda mostra seu endereço habitual.** O Hotspot móvel do Windows pode ter ignorado o adaptador VPN. Compartilhe a conexão do adaptador VPN por um cabo Ethernet ou use um roteador.
+- **O Xbox ainda mostra seu endereço habitual.** O Ponto de acesso móvel do Windows pode ter ignorado o adaptador VPN. Compartilhe a conexão do adaptador VPN por um cabo Ethernet ou use um roteador.
 - **O jogo online ou o bate-papo por voz falha.** Muitas vezes, o motivo é o UDP ou o NAT de um servidor grátis. Tente outro servidor ou use seu próprio servidor em um roteador.
 - **Não há internet depois de desconectar o cabo.** Conecte o Xbox de novo ao Wi-Fi de casa e confira se as configurações de IP e DNS estão em Automático.
 

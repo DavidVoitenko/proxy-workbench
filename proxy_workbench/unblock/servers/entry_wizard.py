@@ -51,6 +51,7 @@ import time
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
+from proxy_workbench.base.held import patiently
 from proxy_workbench.base.maintenance import exclusive_lock
 from ..nodes.model import Node, UnblockError, host as _host, port as _port
 
@@ -227,7 +228,7 @@ def new_identity(folder, name='entry-ssh'):
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         if path.exists():
-            key = form.load_ssh_private_key(path.read_bytes(), None)
+            key = form.load_ssh_private_key(patiently(path.read_bytes), None)
         else:
             key = Ed25519PrivateKey.generate()
             if sys.platform == 'win32':     # OpenSSH accepts a key only with an access list for this user alone
@@ -237,12 +238,13 @@ def new_identity(folder, name='entry-ssh'):
                 flags = os.O_WRONLY | os.O_BINARY
             with os.fdopen(os.open(temporary, flags, 0o600), 'wb') as stream:
                 stream.write(key.private_bytes(form.Encoding.PEM, form.PrivateFormat.OpenSSH, form.NoEncryption()))
-            os.replace(temporary, path)
+            patiently(lambda: os.replace(temporary, path))
         line = key.public_key().public_bytes(form.Encoding.OpenSSH, form.PublicFormat.OpenSSH).decode('ascii')
     except (OSError, TypeError, ValueError, VpnError):      # TypeError: a key with a password
         raise UnblockError('identity_unavailable') from None
     finally:
-        temporary.unlink(missing_ok=True)
+        with suppress(OSError):
+            patiently(lambda: temporary.unlink(missing_ok=True))
     return dict(path=str(path), public=line + ' proxy-workbench')
 
 

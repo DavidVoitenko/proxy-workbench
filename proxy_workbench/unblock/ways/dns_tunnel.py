@@ -31,6 +31,7 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
+from proxy_workbench.base.held import BRIEF, patiently
 from proxy_workbench.network.dns import lab as dns_lab
 from ..nodes.model import Node, UnblockError, host as validate_host, port as validate_port
 
@@ -483,7 +484,7 @@ class Tunnel:
             await child.bind()
             await self._until_listening(child)
             with suppress(OSError):     # the client has read it
-                os.unlink(key_file)
+                patiently(lambda: os.unlink(key_file), BRIEF)
             now = os.stat(path)
             if not os.path.samestat(now, info) or now.st_mtime_ns != info.st_mtime_ns:
                 raise UnblockError('binary_changed')

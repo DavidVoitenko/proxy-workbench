@@ -16,8 +16,8 @@ from urllib.parse import urlsplit
 
 CATALOG_SCHEMA_VERSION = 1
 CATALOG_ID = "proxy-workbench.sources"
-DEFAULT_REVISION = 2026122301
-DEFAULT_PUBLISHED_AT = "2026-12-23T12:00:00Z"
+DEFAULT_REVISION = 2026122401
+DEFAULT_PUBLISHED_AT = "2026-12-24T00:00:00Z"
 DEFAULT_MINIMUM_APP_VERSION = "2.3.0"
 ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{2,63}\Z")
 HEX_RE = re.compile(r"[0-9a-f]{16,64}\Z")

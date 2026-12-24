@@ -11,7 +11,7 @@ order: 30
 
 [Русский](it-does-not-work.ru.md)
 
-Choose **Internet** on the left and look at the big line. It says what is going on. There is no **Internet** on the left? Download version 4.0.0 or later from the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html).
+On a computer, choose **Internet** on the left and look at the big line: it says what is going on. On an Android phone, begin with [Is everything all right](#is-everything-all-right). There is no **Internet** on the left? Download version 4.0.0 or later from the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html).
 
 **The button you need: Try again**
 
@@ -30,7 +30,7 @@ Choose **Internet** on the left and look at the big line. It says what is going 
 
 1. Press **All ways and settings**, then **For experienced people** and **My servers**.
 2. Press **Check all**. A proxy or a server that works shows a number, for example **84 ms**.
-3. All of them say **Does not work**? Ask the seller for another proxy, or remove them and press **Connect**: the app looks for free servers.
+3. All of them say **Does not work**? Ask the seller for another proxy. Or remove them, go back to **Internet** and press **Connect**: the app looks for free servers.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: The list of servers after a check, with times and the mark Does not work -->
 
@@ -40,7 +40,7 @@ Take a photo of this part now: without the internet you cannot open it.
 
 1. Start Proxy Workbench and choose **Internet**. Does it say that the network settings of the computer are not back? Press **Details**, then **Restore the settings**. If the large button says **Disconnect**, press it.
 2. The app does not start? Turn the proxy off by hand.
-   - **Windows:** open **Settings → Network & internet → Proxy**. Under **Manual proxy setup**, turn off **Use a proxy server**. On Windows 11, first press the button next to it and finish with **Save**.
+   - **Windows:** open **Settings → Network & internet → Proxy** and find **Manual proxy setup**. On Windows 11, press the button beside **Use a proxy server**, turn the switch off and press **Save**. On Windows 10, turn off **Use a proxy server**.
    - **Mac:** open **System Settings → Network**, choose your connection, then **Details → Proxies**. Turn off **Web proxy (HTTP)** and **Secure web proxy (HTTPS)** and press **OK**.
 
 ## Is everything all right
@@ -48,7 +48,7 @@ Take a photo of this part now: without the internet you cannot open it.
 In the Android app, open **More**, then **Help**, and tap the first row **Is everything all right**. The same row also appears after a failed connection under **Other ways**.
 
 1. Tap **Check**.
-2. In order, the app checks the internet, the clock, the type of network, another VPN, VPN permission, server lists, the reserve, engine startup, the current connection, battery rules, notifications, free space, a newer version and the last crash.
+2. Wait a few seconds. The app checks the internet, the settings of the phone, the lists of servers and the VPN, and says what to repair first.
 3. Each row shows a status and, where the app can help, one button. At the bottom is one short line saying what to do first.
 4. If you want to write to the project, tap **Copy report**. The text has no addresses, names of networks, sites or apps.
 
@@ -56,11 +56,9 @@ When you keep your address hidden or use double protection, the direct network c
 
 ## Ask people
 
-1. Turn on **Advanced mode**, open **How it works** and press **Report a problem**.
-2. Describe what you did and press **Copy report**.
+1. On a computer, turn on **Advanced mode**, open **How it works** and press **Report a problem**. On an Android phone, copy the report as described above and go to step 3.
+2. Describe what you did and press **Copy report**. Everyone can read what you post, so leave out your links, passwords and server addresses.
 3. Post it in the [project discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions). You can write in any language. You need a free GitHub account, and that site is in English.
-
-Everyone can read it, so never post your links, passwords or server addresses.
 
 ## If it did not work
 

@@ -333,6 +333,7 @@ limits.laws: "Luật về VPN và trang web bị chặn khác nhau giữa các q
 privacy.title: "Quyền riêng tư"
 privacy.local: "Không cần tài khoản, không thu thập thống kê sử dụng hay báo cáo lỗi."
 privacy.others: "[Ứng dụng kết nối đến đâu và lưu những gì](@privacy)"
+privacy.terms: "[Điều khoản sử dụng](@terms): ứng dụng miễn phí và được cung cấp nguyên trạng, không có bảo đảm. Máy chủ thuộc về những người chúng tôi không quen biết, không thuộc về dự án."
 verify.title: "Cách kiểm tra chúng tôi"
 verify.origin: "GitHub tạo các tệp từ mã nguồn này và ký xác nhận: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`."
 verify.tests: "Hơn {tests} bài kiểm tra tự động chạy trên Windows, macOS và Linux. [Xem các lần chạy](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)"

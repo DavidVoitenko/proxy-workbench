@@ -382,6 +382,7 @@ limits.laws: "Les lois sur les VPN et les sites bloqués varient selon les pays.
 privacy.title: "Confidentialité"
 privacy.local: "Pas de compte, pas de statistiques d’utilisation, pas de rapports de plantage."
 privacy.others: "[Ce que l’application contacte et ce qu’elle enregistre](@privacy)"
+privacy.terms: "[Conditions d’utilisation](@terms) : l’application est gratuite et fournie en l’état, sans garantie. Les serveurs appartiennent à des personnes que nous ne connaissons pas, et non au projet."
 
 developers.title: "Pour les développeurs"
 developers.text: "[Organisation et tests du code](@contributing) · [API](@api) · [MCP](@mcp) · [Feuille de route](@plans) · [Historique des versions](@changelog)"

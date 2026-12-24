@@ -13,9 +13,9 @@ order: 32
 
 Önce [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md) sayfasını okuyun. Ücretleri, kimlerin sizi tanıyabileceğini ve sonucun neden garanti edilemeyeceğini anlatır.
 
-[Yurt dışında kendi sunucunuz](own-server.tr.md) ve ülkenizde kiralayacağınız ikinci bir sunucu, yani giriş sunucusu için para gerekir. Devam etmeden önce uygulama, ağın bu sunucunun adresine izin verip vermediğini kontrol eder.
-
 Şimdilik uygulama yalnızca bir ülkenin izin verilen sitelerini biliyor; bu yöntem de bu bilgiye ihtiyaç duyar. Başka yerlerde ilk denetim net bir yanıt vermez.
+
+[Yurt dışında kendi sunucunuz](own-server.tr.md) ve ülkenizde kiralayacağınız ikinci bir sunucu, yani giriş sunucusu için para gerekir. Devam etmeden önce uygulama, ağın bu sunucunun adresine izin verip vermediğini kontrol eder.
 
 **İhtiyacınız olan düğme: Bu bilgisayardan denetle**
 

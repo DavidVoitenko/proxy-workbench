@@ -22,6 +22,7 @@ import signal
 import subprocess
 from urllib.parse import urlsplit
 
+from proxy_workbench.base.held import BRIEF, patiently
 from ..nodes.model import Node, UnblockError, port as _valid_port
 
 
@@ -259,7 +260,7 @@ class Client:
             self._starting = False
             if path is not None:
                 with suppress(OSError):
-                    path.unlink(missing_ok=True)        # it holds the identifiers; the client has read it
+                    patiently(lambda: path.unlink(missing_ok=True), BRIEF)        # it holds the identifiers; the client has read it
 
     async def _read(self, process):
         notices = Notices()
