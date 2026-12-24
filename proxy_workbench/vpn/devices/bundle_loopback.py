@@ -198,7 +198,7 @@ def _attempt(client, server_pid, ports, listener):
                 tunnel.sendall(request)
                 if not _reached(tunnel, listener):
                     return False
-            except (BrokenPipeError, ConnectionResetError):
+            except ConnectionError:         # Closed at once. Each system has its own name for it.
                 return False
             with listener.accept()[0] as origin:
                 host, source = origin.getpeername()

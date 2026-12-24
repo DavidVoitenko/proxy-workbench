@@ -79,6 +79,13 @@ class GuardTests(unittest.TestCase):
         exchange()
         self.assertEqual(seen, ['close', 'close', 'pass on'])
 
+    def test_every_name_for_a_closed_connection_means_ask_again(self):
+        for error in (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            seen, exchange = self.proxy('close', 'pass on')
+            with patch.object(loopback, '_reached', side_effect=[error, True]):
+                exchange()
+            self.assertEqual(seen, ['close', 'pass on'])
+
     def test_a_program_that_always_closes_or_speaks_itself_does_not_pass(self):
         with patch.object(loopback, '_TIMEOUT', .4):
             self.assertRaises(TimeoutError, self.proxy(*['close'] * 40)[1])
