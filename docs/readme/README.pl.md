@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=pl"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/pl/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/pl/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/pl/hero-dark.webp"><img src="../assets/readme/pl/hero-light.webp" alt="Widok Internet po połączeniu, z krajem i dużym okrągłym przyciskiem" width="100%"></picture></a>
 
-<h1>Darmowy VPN i darmowe proxy</h1>
+<h1>Darmowy VPN i darmowe proxy</h1>
 
 **Otwieraj zablokowane strony jednym przyciskiem**<br>Jedna aplikacja sama je znajduje i sprawdza. Bez konta, z otwartym kodem źródłowym.<br>Windows, macOS, Linux i Android. iPhone łączy się przez komputer.
 

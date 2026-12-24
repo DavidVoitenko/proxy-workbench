@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=it"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/it/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/it/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/it/hero-dark.webp"><img src="../assets/readme/it/hero-light.webp" alt="La pagina Internet: connessione attiva, paese e grande pulsante rotondo" width="100%"></picture></a>
 
-<h1>VPN gratis e proxy gratis</h1>
+<h1>VPN gratis e proxy gratis</h1>
 
 **Aprire i siti bloccati con un pulsante**<br>Un’app li trova e li controlla per te. Nessun account, codice sorgente aperto.<br>Windows, macOS, Linux e Android. L’iPhone si connette tramite un computer.
 

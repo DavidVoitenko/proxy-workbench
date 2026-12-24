@@ -87,6 +87,8 @@ SENTENCE = re.compile(r'(?<=[.。।။۔])\s*(?=\S)')
 LATIN_FIRST = re.compile(r'[^\w<]*[A-Za-z]')
 #: GitHub does not close ** between a sign and a letter of these languages, so their bold words are written as HTML.
 NO_SPACES = ('ja', 'zh-CN', 'fa', 'ar', 'hi', 'ko', 'ur', 'bn', 'my')
+#: shields.io pulls the joined letters of these languages apart, so their badges have English words.
+PLAIN_BADGES = ('ar', 'bn', 'fa', 'hi', 'my', 'ur')
 SCRIPT = """```sh
 # {one}
 curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
@@ -258,6 +260,14 @@ def wish(text):
     return [title, links.split(' · ')]
 
 
+def tied(text):
+    """The headline, its first sentence: a short word such as "and" goes to the next line with the word after it."""
+    first, *more = SENTENCE.split(text, maxsplit=1)
+    held = re.sub(r'(?<= )([^\W\d_]{1,3}) ', lambda match: match[0] if match[1] != match[1].lower() else f'{match[1]}\u00a0', first)
+    held = held.replace('ပရောက်စီ', 'ပ\u2060ရောက်စီ')      # browsers do not know this word and break it after the first letter
+    return text.replace(first, held, 1)
+
+
 def front(common, texts, version=PRODUCT_VERSION):
     """Everything the website takes from the README, as one JSON file for all languages."""
     english = texts['en']
@@ -267,6 +277,7 @@ def front(common, texts, version=PRODUCT_VERSION):
         _, t = reader(code, own, english, common, version, mark_prefix='docs/start/')
         pages[code] = {key: re.sub(r'\]\(([^)]+)\)', lambda match: f']({site_address(match[1], code)})', t(key, '<sup>EN</sup>')).replace('\u00ad', '').replace('&shy;', '')
                        for key in keys}         # soft hyphens are for the narrow tables on GitHub
+        pages[code]['intro.line'] = tied(pages[code]['intro.line'])
     # The front page names every function in a word or two: the bold words of its line.
     names = {code: {key: function_name(page[key]) for part in FEATURES for key in lines(part, english)}
              for code, page in pages.items()}
@@ -417,7 +428,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     languages = ' · '.join(f'<b>{name}</b>' if other == code else f'<a href="{readme_name(other)}">{name}</a>' for other, name in names.items())
     language_line = (f'<details>\n<summary>{sign("globe", 18)} {names[code]} · {names[second]} · +{len(others)}</summary>\n<br>\n\n'
                      f'<p align="center"{latin}>{languages}</p>\n\n</details>')
-    label = {name: quote(t(f'badge.{name}')) for name in ('version', 'downloads', 'license')}
+    label = {name: quote(english[f'badge.{name}'] if code in PLAIN_BADGES else t(f'badge.{name}')) for name in ('version', 'downloads', 'license')}
     project = REPOSITORY.removeprefix('https://github.com/')
     badges = ' '.join([
         badge('version', f'github/v/release/{project}?label={label["version"]}&color=0f9d6b', '#download'),
@@ -430,7 +441,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         f'<a href="{live_url}"><img src="{LIVE_BADGES}countries{live_suffix}" alt="{t("live.badge_countries")}" height="20"></a>',
         f'<a href="{live_url}"><img src="{LIVE_BADGES}checked{live_suffix}" alt="{t("live.badge_checked")}" height="20"></a>',
     ])
-    promise, *more = SENTENCE.split(t('intro.line'), maxsplit=1)
+    promise, *more = SENTENCE.split(tied(t('intro.line')), maxsplit=1)
     *facts_of_it, last = SENTENCE.split(t('intro.check'))
 
     def way_on(key, target):
@@ -480,7 +491,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         '<a id="check-the-file"></a>', closed('unsigned', t('unsigned.title'),
                                               ' '.join(t(f'unsigned.{name}') for name in ('warning', 'compare', 'stop', 'meaning')),
                                               t('unsigned.file'), ltr(HASH_COMMANDS), f'{t("unsigned.link")}. {t("unsigned.mac")} {t("unsigned.update")}'),
-        ltr(table([t('table.system'), t('table.download')], systems)),
+        table([t('table.system'), t('table.download')], systems),
         ' · '.join([f'[{t("asset.all")}]({REPOSITORY}/releases/tag/v{version})', f'[SHA256SUMS]({link("sums")})',
                     f'[{t("asset.source")}]({download}proxy-workbench-v{version}.tar.gz)']),
         # Asked once, after everything a beginner needs.

@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ko"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ko/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ko/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ko/hero-dark.webp"><img src="../assets/readme/ko/hero-light.webp" alt="Internet 페이지에 연결 상태와 국가, 큰 원형 버튼이 표시된 화면" width="100%"></picture></a>
 
-<h1>무료 VPN과 무료 프록시를 앱 하나로 찾아요</h1>
+<h1>무료 VPN과 무료 프록시를 앱 하나로 찾아요</h1>
 
 <b>버튼 하나로 차단된 사이트 열기</b><br>작동하는지도 확인해요. 계정이 필요 없고 소스 코드도 공개되어 있어요.<br>Windows, macOS, Linux와 Android를 지원해요. iPhone은 컴퓨터를 통해 연결해요.
 

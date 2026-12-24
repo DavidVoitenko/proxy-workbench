@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=hi"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/hi/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/hi/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/hi/hero-dark.webp"><img src="../assets/readme/hi/hero-light.webp" alt="Internet पेज: कनेक्ट है, देश और बड़ा गोल बटन दिख रहा है" width="100%"></picture></a>
 
-<h1>मुफ़्त VPN और मुफ़्त प्रॉक्सी</h1>
+<h1>मुफ़्त VPN और मुफ़्त प्रॉक्सी</h1>
 
 <b>एक बटन से ब्लॉक की गई साइटें खोलें</b><br>एक ऐप उन्हें खुद ढूँढ़कर जाँचता है। बिना खाते के, ओपन सोर्स।<br>Windows, macOS, Linux और Android। iPhone कंप्यूटर के ज़रिए कनेक्ट होता है।
 
@@ -556,6 +556,6 @@ flowchart LR
 
 प्रोग्राम का कोड: [AGPL-3.0](../../LICENSE)। Android ऐप पूरा: [GPL-3.0](../../native/android-vpn/LICENSE), इसमें Mihomo इंजन है। [सभी हिस्से और उनके लाइसेंस](../../THIRD_PARTY_NOTICES.md) · [नाम और लोगो](../../TRADEMARKS.md)
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E0%A4%B5%E0%A4%B0%E0%A5%8D%E0%A4%B6%E0%A4%A8&amp;color=0f9d6b" alt="वर्शन" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E0%A4%A1%E0%A4%BE%E0%A4%89%E0%A4%A8%E0%A4%B2%E0%A5%8B%E0%A4%A1&amp;color=0f9d6b" alt="डाउनलोड" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E0%A4%B2%E0%A4%BE%E0%A4%87%E0%A4%B8%E0%A5%87%E0%A4%82%E0%A4%B8&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="लाइसेंस" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="वर्शन" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="डाउनलोड" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="लाइसेंस" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 [Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/index.hi.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

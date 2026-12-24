@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=vi"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/vi/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/vi/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/vi/hero-dark.webp"><img src="../assets/readme/vi/hero-light.webp" alt="Trang Internet: đã kết nối, có quốc gia và nút tròn lớn" width="100%"></picture></a>
 
-<h1>VPN miễn phí và proxy miễn phí</h1>
+<h1>VPN miễn phí và proxy miễn phí</h1>
 
 **Mở trang web bị chặn bằng một nút**<br>Ứng dụng tự tìm và kiểm tra chúng. Không cần tài khoản, mã nguồn mở.<br>Windows, macOS, Linux và Android. iPhone kết nối qua máy tính.
 

@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=es"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/es/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/es/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/es/hero-dark.webp"><img src="../assets/readme/es/hero-light.webp" alt="La página Internet muestra la conexión, el país y el gran botón redondo" width="100%"></picture></a>
 
-<h1>VPN gratis y proxies gratis</h1>
+<h1>VPN gratis y proxies gratis</h1>
 
 **Abrir sitios bloqueados con un botón**<br>Una app los encuentra y los comprueba por usted. Sin cuenta y con el código abierto.<br>Windows, macOS, Linux y Android. El iPhone se conecta a través de un ordenador.
 

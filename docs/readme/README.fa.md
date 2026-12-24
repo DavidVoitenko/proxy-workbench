@@ -14,7 +14,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=fa"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/fa/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/fa/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/fa/hero-dark.webp"><img src="../assets/readme/fa/hero-light.webp" alt="صفحهٔ Internet: اتصال برقرار است و کشور و دکمهٔ بزرگ و گرد دیده می‌شوند" width="100%"></picture></a>
 
-<h1>‏VPN رایگان و پروکسی‌های رایگان</h1>
+<h1>‏VPN رایگان و پروکسی‌های رایگان</h1>
 
 <b>باز کردن سایت‌های مسدودشده با یک دکمه</b><br>یک برنامه آن‌ها را پیدا می‌کند و برایتان بررسی می‌کند. بدون حساب کاربری و با کد منبع باز.<br>‏Windows، macOS، Linux و Android. iPhone از راه رایانه وصل می‌شود.
 
@@ -128,8 +128,6 @@ Linux · `sha256sum 'FILE'`
 
 </details>
 
-<div dir="ltr">
-
 | سیستم | دانلود |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Android</b> 10 یا جدیدتر<br><sub>ARM64، بیشتر گوشی‌ها</sub> | [دانلود Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [روش نصب، قدم‌به‌قدم](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html) · [تلویزیون، گوشی قدیمی، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
@@ -139,8 +137,6 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Mac</b>، پردازندهٔ Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Linux</b><br><sub>در ویژگی‌های فایل اجازهٔ اجرا بدهید، سپس آن را باز کنید</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; هر سیستمی با Python 3.11 یا جدیدتر | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [راه‌اندازی](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
-
-</div>
 
 [همهٔ دانلودها](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [کد منبع](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
@@ -574,7 +570,7 @@ flowchart LR
 
 کد برنامه: [AGPL-3.0](../../LICENSE). کل برنامهٔ Android: [GPL-3.0](../../native/android-vpn/LICENSE)، با موتور Mihomo درون آن. [همهٔ بخش‌ها و مجوزهایشان](../../THIRD_PARTY_NOTICES.md) · [نام و نشان](../../TRADEMARKS.md)
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D9%86%D8%B3%D8%AE%D9%87&amp;color=0f9d6b" alt="نسخه" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D8%A8%D8%A7%D8%B1%DA%AF%DB%8C%D8%B1%DB%8C&amp;color=0f9d6b" alt="بارگیری" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D9%85%D8%AC%D9%88%D8%B2&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="مجوز" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="نسخه" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="بارگیری" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="مجوز" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 [Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/index.fa.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 

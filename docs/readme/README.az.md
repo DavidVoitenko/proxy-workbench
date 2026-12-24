@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/az/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/az/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/az/hero-dark.webp"><img src="../assets/readme/az/hero-light.webp" alt="Internet səhifəsi: bağlantı qurulub, ölkə və böyük dairəvi düymə görünür" width="100%"></picture></a>
 
-<h1>Pulsuz VPN və pulsuz proxy-lər</h1>
+<h1>Pulsuz VPN və pulsuz proxy-lər</h1>
 
 **Bloklanmış saytları bir düymə ilə açın**<br>Tətbiq onları tapıb yoxlayır. Hesab tələb olunmur, mənbə kodu açıqdır.<br>Windows, macOS, Linux və Android. iPhone kompüter vasitəsilə qoşulur.
 

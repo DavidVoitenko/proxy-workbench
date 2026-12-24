@@ -12866,7 +12866,7 @@
  "texts": {
   "en": {
    "intro.alt": "An open garden gate with a bright path to a glowing globe, a laptop and a phone with a large round power button",
-   "intro.line": "Free VPN and free proxies. One app finds them and checks them for you.",
+   "intro.line": "Free VPN and free proxies. One app finds them and checks them for you.",
    "intro.what": "People post free servers and proxies in public lists, but most of them never answer. Proxy Workbench tests them right from your computer or phone and keeps the ones that work now.",
    "intro.vpn": "**A site does not open?** Press **Connect**. The app finds a server that really opens pages and turns the VPN on. If that server goes silent, the app moves to another one.",
    "intro.proxies": "**Need proxies for your own program or script?** Type your site and press **Find**. You get the proxies that open it and copy them with one button.",
@@ -13147,7 +13147,7 @@
   },
   "ru": {
    "intro.alt": "Открытые садовые ворота, светлая дорога к сияющему глобусу, ноутбук и телефон с большой круглой кнопкой включения",
-   "intro.line": "Бесплатный VPN и бесплатные прокси. Программа сама находит их и проверяет.",
+   "intro.line": "Бесплатный VPN и бесплатные прокси. Программа сама находит их и проверяет.",
    "intro.what": "Люди выкладывают в открытые списки бесплатные серверы и прокси, но большая часть из них не отвечает. Proxy Workbench проверяет их прямо с вашего компьютера или телефона и оставляет те, что работают сейчас.",
    "intro.vpn": "**Не открывается сайт?** Нажмите **Подключить**. Программа найдёт сервер, через который страницы действительно открываются, и включит VPN. Если этот сервер замолчит, она перейдёт на другой.",
    "intro.proxies": "**Нужны прокси для своей программы или скрипта?** Впишите сайт и нажмите **Найти**. Вы получите прокси, которые его открывают, и скопируете их одной кнопкой.",
@@ -13428,7 +13428,7 @@
   },
   "uk": {
    "intro.alt": "Відчинена хвіртка, за нею світла стежка до сяйного глобуса; поруч ноутбук і телефон із великою круглою кнопкою живлення",
-   "intro.line": "Безкоштовний VPN і безкоштовні проксі. Один застосунок сам знаходить їх і перевіряє.",
+   "intro.line": "Безкоштовний VPN і безкоштовні проксі. Один застосунок сам знаходить їх і перевіряє.",
    "intro.what": "Люди публікують безкоштовні сервери й проксі у відкритих списках, але більшість із них не відповідає. Proxy Workbench перевіряє їх прямо з вашого комп’ютера або телефона й залишає ті, що працюють зараз.",
    "intro.vpn": "**Сайт не відкривається?** Натисніть **Підключити**. Застосунок знайде сервер, через який сторінки справді відкриваються, і ввімкне VPN. Якщо цей сервер замовкне, застосунок перейде на інший.",
    "intro.proxies": "**Потрібні проксі для власної програми чи скрипту?** Введіть сайт і натисніть **Знайти**. Ви отримаєте проксі, через які цей сайт відкривається, і скопіюєте їх однією кнопкою.",
@@ -13709,7 +13709,7 @@
   },
   "pl": {
    "intro.alt": "Otwarta furtka ogrodowa, jasna ścieżka prowadząca do świecącego globu, laptop i telefon z dużym okrągłym przyciskiem zasilania",
-   "intro.line": "Darmowy VPN i darmowe proxy. Jedna aplikacja sama je znajduje i sprawdza.",
+   "intro.line": "Darmowy VPN i darmowe proxy. Jedna aplikacja sama je znajduje i sprawdza.",
    "intro.what": "Ludzie publikują darmowe serwery i proxy na publicznych listach, ale większość z nich nigdy nie odpowiada. Proxy Workbench sprawdza je bezpośrednio na komputerze lub telefonie i zostawia te, które działają teraz.",
    "intro.vpn": "**Strona się nie otwiera?** Naciśnij **Połącz**. Aplikacja znajdzie serwer, przez który strony naprawdę się otwierają, i włączy VPN. Jeśli ten serwer przestanie odpowiadać, aplikacja przełączy się na inny.",
    "intro.proxies": "**Potrzebujesz proxy do własnego programu lub skryptu?** Wpisz stronę i naciśnij **Szukaj**. Dostaniesz proxy, przez które ta strona się otwiera, i skopiujesz je jednym przyciskiem.",
@@ -13990,7 +13990,7 @@
   },
   "de": {
    "intro.alt": "Ein offenes Gartentor mit einem hellen Weg zu einem leuchtenden Globus, dazu ein Laptop und ein Telefon mit großem rundem Einschaltknopf",
-   "intro.line": "Kostenloses VPN und kostenlose Proxys. Eine App findet sie und prüft sie für Sie.",
+   "intro.line": "Kostenloses VPN und kostenlose Proxys. Eine App findet sie und prüft sie für Sie.",
    "intro.what": "Menschen veröffentlichen kostenlose Server und Proxys in öffentlichen Listen, aber die meisten antworten nie. Proxy Workbench prüft sie direkt auf Ihrem Computer oder Telefon und behält nur die, die jetzt funktionieren.",
    "intro.vpn": "**Eine Website öffnet sich nicht?** Drücken Sie **Verbinden**. Die App findet einen Server, über den sich Seiten wirklich öffnen lassen, und schaltet das VPN ein. Wenn dieser Server nicht mehr antwortet, wechselt die App zu einem anderen.",
    "intro.proxies": "**Brauchen Sie Proxys für Ihr eigenes Programm oder Skript?** Geben Sie Ihre Website ein und drücken Sie **Suchen**. Sie erhalten die Proxys, mit denen sich die Website öffnen lässt, und kopieren sie mit einem Klick.",
@@ -14271,7 +14271,7 @@
   },
   "fr": {
    "intro.alt": "Un portail de jardin ouvert, un chemin lumineux vers un globe, un ordinateur portable et un téléphone avec un grand bouton rond",
-   "intro.line": "VPN gratuit et proxys gratuits. Une appli les trouve et vérifie lesquels fonctionnent.",
+   "intro.line": "VPN gratuit et proxys gratuits. Une appli les trouve et vérifie lesquels fonctionnent.",
    "intro.what": "Des gens publient des serveurs et des proxys gratuits dans des listes publiques, mais la plupart ne répondent jamais. Proxy Workbench les teste directement depuis votre ordinateur ou votre téléphone et ne garde que ceux qui fonctionnent encore.",
    "intro.vpn": "**Un site ne s’ouvre pas ?** Appuyez sur **Se connecter**. L’application trouve un serveur qui ouvre vraiment les pages et active le VPN. Si ce serveur ne répond plus, elle en choisit un autre.",
    "intro.proxies": "**Besoin de proxys pour votre programme ou votre script ?** Saisissez le site et appuyez sur **Chercher**. Vous obtenez les proxys qui l’ouvrent et pouvez les copier en un seul clic.",
@@ -14552,7 +14552,7 @@
   },
   "es": {
    "intro.alt": "Una puerta de jardín abierta y un camino luminoso hacia un globo brillante, un portátil y un teléfono con un gran botón redondo de encendido",
-   "intro.line": "VPN gratis y proxies gratis. Una app los encuentra y los comprueba por usted.",
+   "intro.line": "VPN gratis y proxies gratis. Una app los encuentra y los comprueba por usted.",
    "intro.what": "La gente comparte servidores y proxies gratis en listas públicas, pero la mayoría no responde. Proxy Workbench los prueba desde su ordenador o teléfono y se queda con los que funcionan ahora.",
    "intro.vpn": "**¿No se abre una página?** Pulse **Conectar**. La app busca un servidor que sí abra páginas y activa la VPN. Si ese servidor deja de responder, la app cambia a otro.",
    "intro.proxies": "**¿Necesita proxies para su programa o script?** Escriba el sitio y pulse **Buscar**. Verá los proxies que lo abren y podrá copiarlos con un solo botón.",
@@ -14833,7 +14833,7 @@
   },
   "pt": {
    "intro.alt": "Um portão aberto com um caminho iluminado até um globo brilhante, um notebook e um celular com um grande botão redondo de ligar",
-   "intro.line": "VPN grátis e proxies grátis. Um aplicativo encontra e testa tudo para você.",
+   "intro.line": "VPN grátis e proxies grátis. Um aplicativo encontra e testa tudo para você.",
    "intro.what": "As pessoas publicam servidores e proxies grátis em listas abertas, mas a maioria nunca responde. O Proxy Workbench testa tudo no seu computador ou celular e guarda só o que está funcionando agora.",
    "intro.vpn": "**Um site não abre?** Pressione **Conectar**. O aplicativo encontra um servidor que realmente abre páginas e ativa a VPN. Se ele parar de responder, o aplicativo muda para outro.",
    "intro.proxies": "**Precisa de proxies para seu programa ou script?** Digite o site e pressione **Procurar**. Você recebe os proxies que abrem o site e pode copiá-los com um botão.",
@@ -15114,7 +15114,7 @@
   },
   "it": {
    "intro.alt": "Un cancello aperto dà su un sentiero luminoso verso un globo, un portatile e un telefono con un grande pulsante rotondo",
-   "intro.line": "VPN gratis e proxy gratis. Un’app li trova e li controlla per te.",
+   "intro.line": "VPN gratis e proxy gratis. Un’app li trova e li controlla per te.",
    "intro.what": "Le persone pubblicano server e proxy gratuiti in elenchi pubblici, ma la maggior parte non risponde. Proxy Workbench li prova dal tuo computer o telefono e conserva quelli che funzionano in quel momento.",
    "intro.vpn": "**Un sito non si apre?** Premi **Connetti**. L’app trova un server che apre davvero le pagine e attiva la VPN. Se smette di rispondere, passa a un altro.",
    "intro.proxies": "**Ti servono proxy per un tuo programma o script?** Inserisci il sito e premi **Cerca**. Ottieni i proxy che lo aprono e li copi con un solo pulsante.",
@@ -15395,7 +15395,7 @@
   },
   "tr": {
    "intro.alt": "Parlak bir yola açılan bahçe kapısı; ışık saçan bir küre, büyük yuvarlak güç düğmeli bir dizüstü bilgisayar ve telefon",
-   "intro.line": "Ücretsiz VPN ve ücretsiz proxy’ler. Bir uygulama onları bulup sizin için kontrol eder.",
+   "intro.line": "Ücretsiz VPN ve ücretsiz proxy’ler. Bir uygulama onları bulup sizin için kontrol eder.",
    "intro.what": "İnsanlar ücretsiz sunucuları ve proxy’leri herkese açık listelerde paylaşır, ama çoğu hiç yanıt vermez. Proxy Workbench onları doğrudan bilgisayarınızdan veya telefonunuzdan test eder ve şu anda çalışanları saklar.",
    "intro.vpn": "**Bir site açılmıyor mu?** **Bağlan**’a basın. Uygulama sayfaları gerçekten açan bir sunucu bulur ve VPN’i açar. O sunucu yanıt vermeyi keserse uygulama başka bir sunucuya geçer.",
    "intro.proxies": "**Kendi programınız veya betiğiniz için proxy mi gerekiyor?** Siteyi yazıp **Bulun**’a basın. Siteyi açan proxy’leri alır ve tek düğmeyle kopyalarsınız.",
@@ -16238,7 +16238,7 @@
   },
   "fa": {
    "intro.alt": "دروازه‌ای باز به باغ، راهی روشن به‌سوی کره‌ای درخشان، لپ‌تاپ و گوشی‌ای با دکمهٔ بزرگ و گرد روشن/خاموش",
-   "intro.line": "VPN رایگان و پروکسی‌های رایگان. یک برنامه آن‌ها را پیدا می‌کند و برایتان بررسی می‌کند.",
+   "intro.line": "VPN رایگان و پروکسی‌های رایگان. یک برنامه آن‌ها را پیدا می‌کند و برایتان بررسی می‌کند.",
    "intro.what": "مردم سرورها و پروکسی‌های رایگان را در فهرست‌های عمومی منتشر می‌کنند، اما بیشترشان هیچ‌وقت پاسخ نمی‌دهند. Proxy Workbench آن‌ها را مستقیم از رایانه یا گوشی شما بررسی می‌کند و فقط مواردی را نگه می‌دارد که همین حالا کار می‌کنند.",
    "intro.vpn": "**سایتی باز نمی‌شود؟** در رایانه **Connect** و در گوشی **اتصال** را بزنید. برنامه سروری پیدا می‌کند که صفحه‌ها را واقعاً باز می‌کند و VPN را روشن می‌کند. اگر آن سرور دیگر پاسخ ندهد، برنامه به سرور دیگری وصل می‌شود.",
    "intro.proxies": "**برای برنامه یا اسکریپت خودتان پروکسی می‌خواهید؟** نشانی سایت را بنویسید و **Find** را بزنید. پروکسی‌هایی را می‌گیرید که آن سایت را باز می‌کنند و با یک دکمه کپی‌شان می‌کنید.",
@@ -16800,7 +16800,7 @@
   },
   "hi": {
    "intro.alt": "खुले बगीचे का फाटक, चमकते ग्लोब तक जाती रोशन राह, लैपटॉप और बड़े गोल पावर बटन वाला फ़ोन",
-   "intro.line": "मुफ़्त VPN और मुफ़्त प्रॉक्सी। एक ऐप उन्हें खुद ढूँढ़कर जाँचता है।",
+   "intro.line": "मुफ़्त VPN और मुफ़्त प्रॉक्सी। एक ऐप उन्हें खुद ढूँढ़कर जाँचता है।",
    "intro.what": "लोग सार्वजनिक सूचियों में मुफ़्त सर्वर और प्रॉक्सी डालते हैं, लेकिन उनमें से ज़्यादातर कभी जवाब नहीं देते। Proxy Workbench उन्हें सीधे आपके कंप्यूटर या फ़ोन से जाँचता है और जो अभी काम कर रहे हैं, उन्हीं को रखता है।",
    "intro.vpn": "**साइट नहीं खुल रही?** कंप्यूटर पर **Connect** या फ़ोन पर **कनेक्ट करें** दबाएँ। ऐप ऐसा सर्वर ढूँढ़ता है जिससे पेज सच में खुलते हैं और VPN चालू कर देता है। अगर वह सर्वर जवाब देना बंद कर दे, तो ऐप दूसरे सर्वर पर चला जाता है।",
    "intro.proxies": "**अपने प्रोग्राम या स्क्रिप्ट के लिए प्रॉक्सी चाहिए?** अपनी साइट लिखें और **Find** दबाएँ। आपको वे प्रॉक्सी मिलेंगी जिनसे वह साइट खुलती है, और आप उन्हें एक बटन से कॉपी कर सकते हैं।",
@@ -17081,7 +17081,7 @@
   },
   "id": {
    "intro.alt": "Gerbang taman yang terbuka dengan jalan terang menuju globe bercahaya, laptop, dan ponsel dengan tombol daya bulat besar",
-   "intro.line": "VPN gratis dan proxy gratis. Satu aplikasi menemukan dan memeriksanya untuk Anda.",
+   "intro.line": "VPN gratis dan proxy gratis. Satu aplikasi menemukan dan memeriksanya untuk Anda.",
    "intro.what": "Orang-orang membagikan server dan proxy gratis di daftar publik, tetapi kebanyakan tidak pernah merespons. Proxy Workbench mengujinya langsung dari komputer atau ponsel Anda dan menyimpan yang saat ini berfungsi.",
    "intro.vpn": "**Situs tidak bisa dibuka?** Tekan **Connect** di komputer atau **Hubungkan** di ponsel. Aplikasi menemukan server yang benar-benar bisa membuka halaman dan menyalakan VPN. Jika server itu berhenti merespons, aplikasi beralih ke server lain.",
    "intro.proxies": "**Butuh proxy untuk program atau skrip Anda sendiri?** Masukkan situs Anda lalu tekan **Find**. Anda mendapatkan proxy yang bisa membukanya, lalu menyalinnya dengan satu tombol.",
@@ -17362,7 +17362,7 @@
   },
   "vi": {
    "intro.alt": "Cánh cổng vườn đang mở, con đường sáng dẫn đến quả địa cầu phát sáng, một máy tính xách tay và điện thoại có nút nguồn tròn lớn",
-   "intro.line": "VPN miễn phí và proxy miễn phí. Ứng dụng tự tìm và kiểm tra chúng.",
+   "intro.line": "VPN miễn phí và proxy miễn phí. Ứng dụng tự tìm và kiểm tra chúng.",
    "intro.what": "Mọi người đăng máy chủ và proxy miễn phí lên các danh sách công khai, nhưng phần lớn không phản hồi. Proxy Workbench kiểm tra ngay trên máy tính hoặc điện thoại của bạn và chỉ giữ lại những máy chủ, proxy còn hoạt động.",
    "intro.vpn": "**Trang web không mở được?** Nhấn **Connect** trên máy tính hoặc **Kết nối** trên điện thoại. Ứng dụng tìm máy chủ thực sự mở được trang web rồi bật VPN. Nếu máy chủ đó ngừng phản hồi, ứng dụng sẽ chuyển sang máy chủ khác.",
    "intro.proxies": "**Cần proxy cho chương trình hoặc tập lệnh của bạn?** Nhập trang web rồi nhấn **Find**. Bạn sẽ nhận được các proxy mở được trang đó và có thể sao chép chỉ bằng một nút.",
@@ -17643,7 +17643,7 @@
   },
   "ko": {
    "intro.alt": "밝은 길이 빛나는 지구본으로 이어지는 열린 정원 문, 큰 원형 전원 버튼이 있는 노트북과 휴대전화",
-   "intro.line": "무료 VPN과 무료 프록시를 앱 하나로 찾아요. 작동하는지도 확인해요.",
+   "intro.line": "무료 VPN과 무료 프록시를 앱 하나로 찾아요. 작동하는지도 확인해요.",
    "intro.what": "사람들이 공개 목록에 무료 서버와 프록시를 올리지만, 대부분은 응답하지 않아요. Proxy Workbench가 컴퓨터나 휴대전화에서 직접 확인해 지금 작동하는 것만 남겨요.",
    "intro.vpn": "**사이트가 열리지 않나요?** 컴퓨터에서는 **Connect**, 휴대전화에서는 **연결**을 누르세요. 앱이 페이지를 제대로 여는 서버를 찾아 VPN을 켜요. 서버가 응답하지 않으면 다른 서버로 바꿔요.",
    "intro.proxies": "**내 프로그램이나 스크립트에 쓸 프록시가 필요하신가요?** 사이트를 입력하고 **Find**를 누르세요. 해당 사이트를 여는 프록시가 나오면 버튼 하나로 복사할 수 있어요.",
@@ -17924,7 +17924,7 @@
   },
   "ur": {
    "intro.alt": "چمکتے ہوئے گلوب تک جاتی روشن راہ والا کھلا باغی دروازہ، ایک لیپ ٹاپ اور فون، جس پر بجلی کا بڑا گول بٹن ہے",
-   "intro.line": "مفت VPN اور مفت پراکسی۔ ایک ایپ انہیں ڈھونڈ کر آپ کے لیے جانچتی ہے۔",
+   "intro.line": "مفت VPN اور مفت پراکسی۔ ایک ایپ انہیں ڈھونڈ کر آپ کے لیے جانچتی ہے۔",
    "intro.what": "لوگ مفت سرور اور پراکسی عوامی فہرستوں میں ڈالتے ہیں، مگر ان میں سے زیادہ تر جواب ہی نہیں دیتے۔ Proxy Workbench انہیں آپ کے کمپیوٹر یا فون سے جانچتی ہے اور صرف وہی رکھتی ہے جو ابھی کام کر رہے ہوں۔",
    "intro.vpn": "**ویب سائٹ نہیں کھل رہی؟** کمپیوٹر پر **Connect** یا فون پر **کنیکٹ کریں** دبائیں۔ ایپ ایسا سرور ڈھونڈتی ہے جس سے ویب صفحے واقعی کھلتے ہیں اور VPN چلا دیتی ہے۔ اگر وہ سرور جواب دینا بند کر دے تو ایپ دوسرے سرور پر چلی جاتی ہے۔",
    "intro.proxies": "**اپنے پروگرام یا اسکرپٹ کے لیے پراکسی چاہیے؟** ویب سائٹ لکھیں اور **Find** دبائیں۔ آپ کو وہ پراکسی ملیں گی جن سے ویب سائٹ کھلتی ہے، اور آپ انہیں ایک بٹن سے کاپی کر سکتے ہیں۔",
@@ -18205,7 +18205,7 @@
   },
   "bn": {
    "intro.alt": "খোলা বাগানের ফটক দিয়ে আলোকিত পথ চলে গেছে উজ্জ্বল পৃথিবীর দিকে; পাশে ল্যাপটপ ও বড় গোলাকার চালু করার বোতামসহ ফোন",
-   "intro.line": "ফ্রি VPN আর ফ্রি প্রক্সি। অ্যাপটি নিজেই সেগুলো খুঁজে বের করে যাচাই করে।",
+   "intro.line": "ফ্রি VPN আর ফ্রি প্রক্সি। অ্যাপটি নিজেই সেগুলো খুঁজে বের করে যাচাই করে।",
    "intro.what": "মানুষ উন্মুক্ত তালিকায় বিনামূল্যের সার্ভার ও প্রক্সির ঠিকানা দেয়, কিন্তু বেশির ভাগই সাড়া দেয় না। Proxy Workbench আপনার কম্পিউটার বা ফোন থেকেই সেগুলো পরীক্ষা করে, আর এই মুহূর্তে যেগুলো কাজ করে সেগুলো রেখে দেয়।",
    "intro.vpn": "**কোনো সাইট খুলছে না?** কম্পিউটারে **Connect** বা ফোনে **সংযোগ করুন** চাপুন। অ্যাপটি এমন একটি সার্ভার খুঁজে নেবে, যেটি দিয়ে সত্যিই ওয়েবপেজ খোলে, তারপর VPN চালু করবে। সার্ভারটি সাড়া দেওয়া বন্ধ করলে অ্যাপটি অন্য সার্ভারে চলে যাবে।",
    "intro.proxies": "**নিজের প্রোগ্রাম বা স্ক্রিপ্টের জন্য প্রক্সি দরকার?** সাইটের ঠিকানা লিখে **Find** চাপুন। যে প্রক্সিগুলো সাইটটি খুলতে পারে, সেগুলো পাবেন এবং এক বোতামেই কপি করতে পারবেন।",
@@ -18486,7 +18486,7 @@
   },
   "uz": {
    "intro.alt": "Yorug‘ yo‘lak porlab turgan globusga eltadi, ochiq bog‘ darvozasi yonida noutbuk va katta dumaloq quvvat tugmasi bor telefon",
-   "intro.line": "Bepul VPN va bepul proksilar. Bitta ilova ularni o‘zi topib, tekshiradi.",
+   "intro.line": "Bepul VPN va bepul proksilar. Bitta ilova ularni o‘zi topib, tekshiradi.",
    "intro.what": "Odamlar ochiq ro‘yxatlarda bepul serverlar va proksilarni ulashadi, ammo ularning ko‘pi hech qachon javob bermaydi. Proxy Workbench ularni kompyuteringiz yoki telefoningizdan to‘g‘ridan-to‘g‘ri tekshiradi va hozir ishlayotganlarini qoldiradi.",
    "intro.vpn": "**Sayt ochilmayaptimi?** Kompyuterda **Connect**, telefonda **Ulanish** tugmasini bosing. Ilova sahifalarni rostdan ham ochadigan serverni topib, VPN’ni yoqadi. U server javob bermay qolsa, ilova boshqasiga o‘tadi.",
    "intro.proxies": "**O‘z dasturingiz yoki skriptingiz uchun proksilar kerakmi?** Saytni yozing va **Find** tugmasini bosing. Saytni ochadigan proksilarni olasiz va ularni bitta tugma bilan ko‘chirasiz.",
@@ -19048,7 +19048,7 @@
   },
   "az": {
    "intro.alt": "Parlaq qlobusa aparan işıqlı yol, açıq bağ darvazası, böyük dairəvi güc düyməsi olan noutbuk və telefon",
-   "intro.line": "Pulsuz VPN və pulsuz proxy-lər. Tətbiq onları tapıb yoxlayır.",
+   "intro.line": "Pulsuz VPN və pulsuz proxy-lər. Tətbiq onları tapıb yoxlayır.",
    "intro.what": "İnsanlar pulsuz server və proxy-ləri açıq siyahılarda paylaşırlar, amma onların çoxu cavab vermir. Proxy Workbench onları birbaşa kompüterinizdə və ya telefonunuzda yoxlayır, hazırda işləyənləri saxlayır.",
    "intro.vpn": "**Sayt açılmır?** Kompüterdə **Connect**, telefonda **Qoşulun** düyməsinə basın. Tətbiq səhifələri həqiqətən açan server tapıb VPN-i qoşur. Server cavab verməyi dayandırsa, tətbiq başqa serverə keçir.",
    "intro.proxies": "**Öz proqramınız və ya skriptiniz üçün proxy lazımdır?** Saytı yazın və **Find** düyməsinə basın. Həmin saytı açan proxy-lər tapılacaq, onları bir düymə ilə köçürə biləcəksiniz.",
@@ -19329,7 +19329,7 @@
   },
   "my": {
    "intro.alt": "တောက်ပသောကမ္ဘာလုံးဆီသို့ လင်းလက်နေသည့်လမ်း၊ လက်ပ်တော့တစ်လုံးနှင့် ပါဝါခလုတ်ဝိုင်းကြီးပါသော ဖုန်းတစ်လုံးရှိရာ ဖွင့်ထားသည့် ဥယျာဉ်တံခါး",
-   "intro.line": "အခမဲ့ VPN နဲ့ အခမဲ့ ပရောက်စီတွေ။ အက်ပ်တစ်ခုတည်းနဲ့ ရှာပြီး စစ်ဆေးနိုင်ပါတယ်။",
+   "intro.line": "အခမဲ့ VPN နဲ့ အခမဲ့ ပ⁠ရောက်စီတွေ။ အက်ပ်တစ်ခုတည်းနဲ့ ရှာပြီး စစ်ဆေးနိုင်ပါတယ်။",
    "intro.what": "လူတွေက အခမဲ့ဆာဗာနဲ့ ပရောက်စီတွေကို အများသုံးစာရင်းတွေမှာ မျှဝေကြပေမယ့် အများစုက တုံ့ပြန်မှုမရှိပါဘူး။ Proxy Workbench က သင့်ကွန်ပျူတာ ဒါမှမဟုတ် ဖုန်းကနေ တိုက်ရိုက်စမ်းသပ်ပြီး အခုအလုပ်လုပ်တာတွေကိုပဲ သိမ်းထားပါတယ်။",
    "intro.vpn": "**ဝဘ်ဆိုက် ဖွင့်မရဘူးလား။** ကွန်ပျူတာမှာ **Connect**၊ ဖုန်းမှာ **ချိတ်ဆက်ရန်** ကိုနှိပ်ပါ။ အက်ပ်က ဝဘ်စာမျက်နှာတွေ တကယ်ဖွင့်ပေးနိုင်တဲ့ ဆာဗာကိုရှာပြီး VPN ကို ဖွင့်ပေးပါတယ်။ အဲဒီဆာဗာက တုံ့ပြန်မှုမရှိတော့ရင် နောက်တစ်ခုကို ပြောင်းပေးပါတယ်။",
    "intro.proxies": "**ကိုယ့်ပရိုဂရမ် ဒါမှမဟုတ် စခရစ်အတွက် ပရောက်စီလိုပါသလား။** ဝဘ်ဆိုက်ကို ရိုက်ထည့်ပြီး **Find** ကိုနှိပ်ပါ။ အဲဒီဆိုက်ကို ဖွင့်ပေးနိုင်တဲ့ ပရောက်စီတွေကို ရပြီး ခလုတ်တစ်ချက်နှိပ်ရုံနဲ့ ကူးယူနိုင်ပါတယ်။",

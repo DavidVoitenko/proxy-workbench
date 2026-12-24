@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=tr"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/tr/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/tr/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/tr/hero-dark.webp"><img src="../assets/readme/tr/hero-light.webp" alt="İnternet sayfası: ülke ve büyük yuvarlak düğmeyle bağlantı durumu" width="100%"></picture></a>
 
-<h1>Ücretsiz VPN ve ücretsiz proxy’ler</h1>
+<h1>Ücretsiz VPN ve ücretsiz proxy’ler</h1>
 
 **Engellenen siteleri tek düğmeyle açın**<br>Bir uygulama onları bulup sizin için kontrol eder. Hesap gerekmez, kaynak kodu açıktır.<br>Windows, macOS, Linux ve Android. iPhone bilgisayar üzerinden bağlanır.
 

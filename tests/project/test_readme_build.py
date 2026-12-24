@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from runpy import run_path
 import unittest
+from urllib.parse import unquote
 from xml.etree import ElementTree
 
 from proxy_workbench.base.branding import PRODUCT_VERSION
@@ -49,7 +50,7 @@ class ReadmeBuild(unittest.TestCase):
                 self.assertEqual(len(re.findall(r'href="(?:docs/readme/)?README[^"]*\.md"', first)), len(TEXTS) - 1)
                 # The languages are closed: the page begins with the application itself, what it is, the files, and how to check a file.
                 self.assertTrue(first.lstrip().startswith(('<!--', '<div')) and first.index('<details>') < first.index(f'<b>{own}</b>') < first.index('</details>'))
-                promise = BUILD['SENTENCE'].split(words['intro.line'], maxsplit=1)[0].rstrip('.。।။۔')
+                promise = BUILD['SENTENCE'].split(BUILD['tied'](words['intro.line']), maxsplit=1)[0].rstrip('.。।။۔')
                 marks = ['</details>', '/hero-light.webp', '<h1>', promise, BUILD['SENTENCE'].split(words['intro.check'])[0], 'signs/get-android-light.svg',
                          'signs/get-windows-light.svg', 'signs/get-iphone-light.svg', '(#check-the-file)']
                 self.assertEqual([first.index(mark) for mark in marks], sorted(first.index(mark) for mark in marks))
@@ -212,7 +213,7 @@ class ReadmeBuild(unittest.TestCase):
                 self.assertTrue((ROOT / 'packaging/readme' / f'{code}.yml').is_file())
                 self.assertTrue((ROOT / BUILD['readme_name'](code)).is_file())
 
-    def test_rtl_readmes_use_one_rtl_block_and_keep_code_and_files_ltr(self):
+    def test_rtl_readmes_use_one_rtl_block_and_keep_code_ltr(self):
         front = json.loads((ROOT / BUILD['SITE']).read_text(encoding='utf-8'))
         rtl_codes = [item['code'] for item in COMMON['languages'] if item.get('dir') == 'rtl']
         self.assertTrue({'fa', 'ar'} <= set(rtl_codes))
@@ -224,19 +225,15 @@ class ReadmeBuild(unittest.TestCase):
                 self.assertTrue(text.endswith('\n\n</div>\n'))
                 self.assertIn('<div align="center">', text)
                 self.assertIn('<p align="center">', text)
-                # Commands, code blocks, mermaid drawing, and download table stay LTR with blank lines around Markdown.
-                dl_start = text.index('<a id="download"></a>')
-                for marker, start in (
-                    ("(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash", 0),
-                    ('```sh', 0),
-                    ('```mermaid', 0),
-                    ('windows-x64-setup.exe', dl_start),
-                ):
-                    pos = text.index(marker, start)
-                    before = text[:pos]
-                    last_ltr = before.rfind('<div dir="ltr">\n\n')
-                    last_close = before.rfind('\n\n</div>')
-                    self.assertGreater(last_ltr, last_close, f'{code}: {marker} is not wrapped in <div dir="ltr">')
+                # Commands, code blocks and the mermaid drawing stay LTR with blank lines around Markdown.
+                def is_ltr(marker, start=0):
+                    before = text[:text.index(marker, start)]
+                    return before.rfind('<div dir="ltr">\n\n') > before.rfind('\n\n</div>')
+
+                for marker in ("(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash", '```sh', '```mermaid'):
+                    self.assertTrue(is_ltr(marker), f'{code}: {marker} is not wrapped in <div dir="ltr">')
+                # The table of files has words in both columns, so it begins on the right like every other table of the page.
+                self.assertFalse(is_ltr('windows-x64-setup.exe', text.index('<a id="download"></a>')), code)
                 # Every **...** from own strings is converted to HTML <b>...</b>.
                 self.assertNotRegex(text, r'\*\*[^*]+\*\*')
                 # Missing docs/start pages lead to English with <sup>EN</sup> in both README and front.json.
@@ -305,6 +302,16 @@ class ReadmeBuild(unittest.TestCase):
                               ('ru', r'100 ?%|любые сайты|(?<!без )гарант|анонимн(?!ость)|госуслуг|рубл')):
             for key, text in TEXTS[code].items():
                 self.assertNotRegex(text.lower(), pattern, key)
+
+    def test_the_headline_keeps_a_short_word_with_the_next_one(self):
+        self.assertEqual(BUILD['tied']('Free VPN and free proxies. One app finds them and checks them.'),
+                         'Free VPN and\u00a0free proxies. One app finds them and checks them.')
+        self.assertIn('<h1>Free VPN and\u00a0free proxies</h1>', page('en', PRODUCT_VERSION))
+
+    def test_badges_have_letters_that_the_service_can_draw(self):
+        for code in TEXTS:
+            for label in re.findall(r'shields\.io/[^"]*?label=([^&"]+)', page(code, PRODUCT_VERSION)):
+                self.assertNotRegex(unquote(label), r'[\u0590-\u109f]', code)       # Arabic, Indic and Burmese letters come out torn apart
 
     def test_repository_card_fits_github_limits(self):
         card = BUILD['load']('repository.yml')

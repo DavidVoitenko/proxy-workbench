@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=id"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/id/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/id/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/id/hero-dark.webp"><img src="../assets/readme/id/hero-light.webp" alt="Halaman Internet: terhubung, dengan Negara dan tombol bulat besar" width="100%"></picture></a>
 
-<h1>VPN gratis dan proxy gratis</h1>
+<h1>VPN gratis dan proxy gratis</h1>
 
 **Buka situs yang diblokir dengan satu tombol**<br>Satu aplikasi menemukan dan memeriksanya untuk Anda. Tanpa akun, dengan kode sumber terbuka.<br>Windows, macOS, Linux, dan Android. iPhone terhubung melalui komputer.
 

@@ -248,6 +248,17 @@ def single(code, folder):
         screen.save(OUT / code / f'screen-{name}.webp', quality=78, method=6)
 
 
+def steady(page):
+    """A busy computer now and then gives a picture made of repeated pieces. Two equal ones in a row are right."""
+    last = None
+    for _ in range(8):
+        shot = page.screenshot(omit_background=True)
+        if shot == last:
+            return shot
+        last = shot
+    raise RuntimeError('The picture is a different one each time.')
+
+
 def draw(code, folder):
     (OUT / code).mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
@@ -261,7 +272,7 @@ def draw(code, folder):
                              f'--shade:{shade};--edge:{edge};--rim:{rim};--ink:{INK[theme]}">{parts}</div>', encoding='utf-8')
             page.goto(sheet.as_uri())
             page.evaluate('Promise.all([...document.images].map(image => image.decode()))')
-            shot = Image.open(io.BytesIO(page.screenshot(omit_background=True)))
+            shot = Image.open(io.BytesIO(steady(page)))
             shot.save(OUT / code / f'{title}.webp', quality=80, alpha_quality=80, method=6)
         chrome.close()
     single(code, folder)

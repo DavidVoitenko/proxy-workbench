@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=de"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/de/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/de/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/de/hero-dark.webp"><img src="../assets/readme/de/hero-light.webp" alt="Die Seite Internet: verbunden, mit Land und großem rundem Knopf" width="100%"></picture></a>
 
-<h1>Kostenloses VPN und kostenlose Proxys</h1>
+<h1>Kostenloses VPN und kostenlose Proxys</h1>
 
 **Gesperrte Webseiten mit einem Knopf öffnen**<br>Eine App findet sie und prüft sie für Sie. Ohne Konto, mit offenem Quellcode.<br>Windows, macOS, Linux und Android. Ein iPhone verbindet sich über einen Computer.
 

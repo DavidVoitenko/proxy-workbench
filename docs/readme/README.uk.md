@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=uk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/uk/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/uk/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/uk/hero-dark.webp"><img src="../assets/readme/uk/hero-light.webp" alt="Сторінка «Інтернет»: підключення активне, показано країну та велику круглу кнопку" width="100%"></picture></a>
 
-<h1>Безкоштовний VPN і безкоштовні проксі</h1>
+<h1>Безкоштовний VPN і безкоштовні проксі</h1>
 
 **Відкривати заблоковані сайти однією кнопкою**<br>Один застосунок сам знаходить їх і перевіряє. Без облікового запису, з відкритим кодом.<br>Windows, macOS, Linux і Android. iPhone підключається через комп’ютер.
 

@@ -43,7 +43,7 @@
 .hero h1 { max-width: 22ch; margin: 0; font-size: clamp(2.05rem, min(1.1rem + 4.1vw, 9.2svh), 4.25rem); font-weight: 770; letter-spacing: -.036em; line-height: 1.04; text-wrap: balance; }
 .hero h1 span { display: block; }
 .hero h1, .orb-state, .orb-clock { text-shadow: 0 2px 26px rgb(0 24 16 / .6); }
-.hero h1 span + span { margin-top: .55em; color: #d2ffeb; font-size: .37em; font-weight: 600; letter-spacing: -.012em; line-height: 1.3; }
+.hero h1 span + span { margin-top: .55em; color: #d2ffeb; font-size: max(1.125rem, .37em); font-weight: 600; letter-spacing: -.012em; line-height: 1.3; }
 .switch { position: relative; display: grid; align-content: center; justify-items: center; gap: .35rem; min-height: 14.5rem; padding: .5rem 0; }
 .orb-state, .orb-clock { margin: 0; color: #fff; font-size: 1.1875rem; font-weight: 680; letter-spacing: -.012em; }
 .orb-state { padding: .2rem .95rem .25rem; border-radius: 999px; background: rgb(4 18 14 / .62); }
@@ -86,8 +86,10 @@
 /* 2 and 3. Parts that stay on the screen while the page goes on. */
 .story { position: relative; isolation: isolate; }
 .pin { position: relative; isolation: isolate; display: grid; align-items: center; padding: calc(var(--bar) + 2rem) 0 3rem; overflow: hidden; }
-.js .story { height: calc((var(--steps, 3) + .4) * 100svh); }
-.js .pin { position: sticky; top: 0; height: 100svh; min-height: 34rem; padding: calc(var(--bar) + 1rem) 0 1.5rem; }
+/* On a low screen the words may be higher than it is. Then they pass first, and the part stays when its lower edge is there.
+   home.js gives the height. */
+.js .story { height: calc((var(--steps, 3) + .4) * 100svh + max(0px, var(--tall, 0px) - 100svh)); }
+.js .pin { position: sticky; top: min(0px, 100svh - var(--tall, 0px)); min-height: max(34rem, 100svh); padding: calc(var(--bar) + 1rem) 0 1.5rem; }
 .js #lists .pin { align-items: stretch; padding-top: calc(var(--bar) + clamp(1.25rem, 6svh, 4.5rem)); }
 .js #vpn .pin { padding-bottom: 5rem; }
 .front h2 { margin: 0; font-size: clamp(1.95rem, min(1.2rem + 2.9vw, 7.4svh), 3.5rem); font-weight: 760; letter-spacing: -.033em; line-height: 1.06; text-wrap: balance; }
@@ -95,9 +97,9 @@
 .front .lead { max-width: 42rem; margin: 1rem 0 0; font-size: clamp(1.0625rem, 1rem + .35vw, 1.25rem); line-height: 1.55; text-wrap: pretty; }
 #lists .backdrop img { object-position: 64% 50%; }
 #lists .backdrop::before { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(70rem 34rem at 0 18%, rgb(4 16 13 / .92), rgb(4 16 13 / .55) 48%, transparent 74%), linear-gradient(#04100d, transparent 14%); }
-[dir=rtl] #lists .backdrop::before { background: radial-gradient(70rem 34rem at 100% 18%, rgb(4 16 13 / .92), rgb(4 16 13 / .55) 48%, transparent 74%), linear-gradient(#04100d, transparent 14%); }
+[dir=rtl] #lists .backdrop { transform: scaleX(-1); }      /* the lighthouse stands beside the words, not behind them */
 .backdrop .lights { z-index: 0; }      /* below the shade that the words stand on */
-.story-in { display: grid; grid-template-rows: auto auto 1fr auto; height: 100%; }
+.story-in { display: grid; grid-template-rows: auto auto 1fr auto; }
 #lists h2 { max-width: 17ch; }
 .said { display: grid; gap: .75rem; max-width: 40rem; margin-top: 1.25rem; }
 .said p { margin: 0; color: #e6f4ee; font-size: clamp(1.0625rem, 1rem + .45vw, 1.3125rem); line-height: 1.5; text-shadow: 0 1px 12px rgb(0 0 0 / .8); transition: opacity .7s, transform .7s; }
@@ -118,8 +120,8 @@
 #vpn .backdrop { filter: brightness(calc(.42 + .3 * var(--step, 0))); transition: filter 1.2s; }
 #vpn[data-now="2"] .backdrop { --step: 1; }
 #vpn[data-now="3"] .backdrop { --step: 2.2; }
-#vpn .backdrop::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(4 16 13 / .94), rgb(4 16 13 / .84) 36%, rgb(4 16 13 / .4) 52%, transparent 66%), linear-gradient(#04100d, transparent 16%); }
-[dir=rtl] #vpn .backdrop::before { background: linear-gradient(-90deg, rgb(4 16 13 / .94), rgb(4 16 13 / .84) 36%, rgb(4 16 13 / .4) 52%, transparent 66%), linear-gradient(#04100d, transparent 16%); }
+#vpn .backdrop::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(4 16 13 / .94), rgb(4 16 13 / .88) 42%, rgb(4 16 13 / .72) 55%, transparent 74%), linear-gradient(#04100d, transparent 16%); }
+[dir=rtl] #vpn .backdrop::before { background: linear-gradient(-90deg, rgb(4 16 13 / .94), rgb(4 16 13 / .88) 42%, rgb(4 16 13 / .72) 55%, transparent 74%), linear-gradient(#04100d, transparent 16%); }
 .front .road { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: center; padding: 0; }
 .walk-steps { position: relative; display: grid; gap: .3rem; margin: 1.6rem 0 1.5rem; padding: 0; list-style: none; }
 .walk-steps li { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: start; padding: .55rem 0; color: #b3cac2; line-height: 1.5; transition: color .5s; }
@@ -199,6 +201,7 @@
 .terminal-body p + .is-word { margin-top: 1.2rem; }
 .terminal-body code { display: inline-block; max-width: 100%; padding: 0; background: none; color: #e9fff6; font: inherit; overflow-wrap: anywhere; }
 .terminal-body .is-answer { color: #4be3a8; }
+.front .terminal p { max-width: none; }
 .terminal-foot { margin: 1rem 0 0; padding: 1rem clamp(1.1rem, 3vw, 1.75rem) 1.25rem; border-top: 1px solid var(--pw-line); }
 .copy { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid var(--pw-line); border-radius: 12px; background: rgb(255 255 255 / .05); color: #dff5ec; cursor: pointer; }
 .copy[hidden] { display: none; }
@@ -227,7 +230,8 @@
 .who-node .who-eye { position: absolute; top: -34%; width: 46%; padding: 6%; border-radius: 40%; background: #06150f; box-shadow: 0 0 0 1.5px var(--hue); }
 .who-road { position: relative; flex: 1; height: 2px; background: linear-gradient(90deg, rgb(150 235 205 / .5), var(--hue)); }
 .who-node.is-middle + .who-road { background: linear-gradient(90deg, var(--hue), rgb(150 235 205 / .5)); }
-.who-road i { position: absolute; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: #d7fff0; box-shadow: 0 0 14px 2px #7dffcb; opacity: 0; }
+.who-road i { position: absolute; inset: -4px 0 auto; height: 10px; opacity: 0; }
+.who-road i::before { content: ""; position: absolute; inset-inline-start: 0; width: 10px; height: 10px; border-radius: 50%; background: #d7fff0; box-shadow: 0 0 14px 2px #7dffcb; }
 .who-panel h3 { margin-bottom: 1rem; }
 .js .who-panel h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .who-panel dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0; }
@@ -262,6 +266,7 @@
 .book-part summary { display: flex; align-items: baseline; gap: .7rem; padding: .9rem 0; cursor: pointer; }
 .book-part summary h3 { display: inline; font-size: 1.125rem; }
 .book-part .count { color: var(--pw-muted); }
+.is-search .book-part .count { display: inline; }
 .is-live .book-part { border: 0; }
 .is-live .book-part summary { display: none; }
 .is-search .book-part summary { display: flex; padding: 1rem 0 .3rem; pointer-events: none; list-style: none; }
@@ -318,6 +323,7 @@
 .makers b { color: var(--pw-ink); font: 700 1.0625rem/1.3 var(--pw-mono); }
 
 @media (prefers-color-scheme: dark) {
+  .site:has(.front) { --pw-bg: #04100d; --pw-surface: #0b1a17; --pw-sunken: #0a1916; --pw-line: rgb(150 230 200 / .16); --pw-glass: linear-gradient(155deg, rgb(22 48 42 / .78), rgb(8 22 19 / .82)); }      /* the night goes on */
   .site .devices a { border-color: rgb(160 235 208 / .2); background: rgb(8 26 22 / .74); color: #f0faf6; }
   .devices span { color: #b4cbc3; }
   .dawn .caution { background: rgb(60 44 10 / .72); color: #fcd98a; }
@@ -348,12 +354,9 @@
   .js .versus .is-ours { opacity: 0; transform: translateX(1.5rem); transition: opacity .6s calc(.25s + var(--n) * .16s), transform .7s calc(.25s + var(--n) * .16s) cubic-bezier(.2, .8, .2, 1); }
   .js [dir=rtl] .versus .is-ours { transform: translateX(-1.5rem); }
   .js .versus.is-seen .is-ours { opacity: 1; transform: none; }
-  .js .terminal .terminal-body code { clip-path: inset(0 100% 0 0); }
-  .js .terminal.is-seen .terminal-body code { animation: type 1.3s .3s steps(46) forwards; }
-  .js .terminal.is-seen .terminal-body p:last-child code { animation-delay: 2.4s; }
-  .js .terminal .is-answer { opacity: 0; }
-  .js .terminal.is-seen .is-answer { opacity: 1; transition: opacity .3s 1.9s; }
+  .is-away, .is-away *, .is-away *::before, .is-away *::after { animation-play-state: paused !important; }      /* nobody sees it: it waits */
   .who-road i { animation: travel 2.7s linear infinite; }
+  [dir=rtl] .who-road i { --way-on: -1; }
   .who-road i:nth-child(2) { animation-delay: .9s; }
   .who-road i:nth-child(3) { animation-delay: 1.8s; }
   [data-way=free] .who-eye { animation: breathe 2s ease-in-out infinite; }
@@ -371,9 +374,17 @@
 @keyframes pass { to { transform: translateX(-50%); } }
 @keyframes pass-back { to { transform: translateX(50%); } }
 @keyframes type { to { clip-path: inset(0); } }
-@keyframes travel { 0% { inset-inline-start: 0; opacity: 0; } 12%, 88% { opacity: 1; } 100% { inset-inline-start: calc(100% - 10px); opacity: 0; } }
+@keyframes travel { 0% { opacity: 0; } 12%, 88% { opacity: 1; } 100% { opacity: 0; transform: translateX(calc(var(--way-on, 1) * (100% - 10px))); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(.9rem); } }
 
+/* The commands are typed where each one has a line of its own. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 48.01rem) {
+  .js .terminal .terminal-body code { clip-path: inset(0 100% 0 0); }
+  .js .terminal.is-seen .terminal-body code { animation: type .7s .1s steps(46) forwards; }
+  .js .terminal.is-seen .terminal-body p:last-child code { animation-delay: .5s; }
+  .js .terminal .is-answer { opacity: 0; }
+  .js .terminal.is-seen .is-answer { opacity: 1; transition: opacity .3s .8s; }
+}
 @media (max-width: 64rem) { .site:has(.front) { --bar: 6.15rem; } }      /* the menu takes a second line */
 @media (max-width: 60rem) {
   .devices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -382,14 +393,14 @@
 @media (max-width: 48rem) {
   .site:has(.front) { scroll-padding-top: 0; }
   .site:has(.front) .site-header { position: relative; }
-  .js .pin, .js #lists .pin { padding-top: 2.25rem; }
+  .js .pin, .js #lists .pin { align-items: stretch; padding-top: 2.25rem; }
   .hero { min-height: calc(100svh + 1rem); }
   .orb-stages { inset-inline-start: 50%; top: auto; bottom: -.4rem; grid-auto-flow: column; gap: 0; transform: translateX(-50%); font-size: 0; }
   [dir=rtl] .orb-stages { transform: translateX(50%); }
   .orb-stages li { padding: 0; width: 1.9rem; height: 1rem; }
   .switch { min-height: 15rem; }
   .hero .actions { width: 100%; }
-  .front .road { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem 1rem; align-content: space-between; align-items: start; height: 100%; }
+  .front .road { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem 1rem; align-content: space-between; align-items: start; }
   .road-text { display: contents; }
   .road-text > :not(.walk-steps) { grid-column: 1 / -1; margin: 0; }
   #vpn .lead { font-size: 1rem; line-height: 1.45; }
@@ -413,7 +424,7 @@
   .js #vpn .pin { padding-bottom: 7.4rem; }
   #vpn .backdrop { filter: brightness(calc(.42 + .17 * var(--step, 0))); }
   #vpn .backdrop::before, [dir=rtl] #vpn .backdrop::before { background: linear-gradient(rgb(4 16 13 / .92), rgb(4 16 13 / .8) 36%, rgb(4 16 13 / .55) 62%, rgb(4 16 13 / .3)); }
-  #lists .backdrop::before, [dir=rtl] #lists .backdrop::before { background: linear-gradient(rgb(4 16 13 / .9), rgb(4 16 13 / .74) 34%, transparent 52%); }
+  #lists .backdrop::before { background: linear-gradient(rgb(4 16 13 / .9), rgb(4 16 13 / .74) 34%, transparent 52%); }
   #choice .backdrop::before { background: linear-gradient(#04100d, transparent 22% 42%, rgb(4 16 13 / .84) 62%); }
   .js #lists .pin { padding-bottom: 5.2rem; }
   .services { bottom: 4.6rem; }

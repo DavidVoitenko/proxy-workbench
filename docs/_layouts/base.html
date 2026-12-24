@@ -23,8 +23,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  {%- if key == "home" %}
+  <meta name="theme-color" content="#04100d">
+  {%- else %}
   <meta name="theme-color" content="#f4f7f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#080c12" media="(prefers-color-scheme: dark)">
+  {%- endif %}
   <title>{{ title | strip_html | escape_once }}</title>
   <meta name="description" content="{{ description | escape_once }}">
   <link rel="canonical" href="{{ address }}">

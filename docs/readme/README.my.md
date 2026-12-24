@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/my/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/my/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/my/hero-dark.webp"><img src="../assets/readme/my/hero-light.webp" alt="Internet စာမျက်နှာတွင် ချိတ်ဆက်ထားပြီး နိုင်ငံနှင့် ခလုတ်ဝိုင်းကြီးကို ပြထားသည်" width="100%"></picture></a>
 
-<h1>အခမဲ့ VPN နဲ့ အခမဲ့ ပရောက်စီတွေ</h1>
+<h1>အခမဲ့ VPN နဲ့ အခမဲ့ ပ⁠ရောက်စီတွေ</h1>
 
 <b>ခလုတ်တစ်ချက်နှိပ်ပြီး ပိတ်ထားသော ဝဘ်ဆိုက်များကို ဖွင့်ပါ</b><br>အက်ပ်တစ်ခုတည်းနဲ့ ရှာပြီး စစ်ဆေးနိုင်ပါတယ်။ အကောင့်မလိုပါဘူး၊ ဆော့ဖ်ဝဲကုဒ်ကိုလည်း အများမြင်နိုင်ပါတယ်။<br>Windows၊ macOS၊ Linux နဲ့ Android ကို အသုံးပြုနိုင်ပါတယ်။ iPhone ကတော့ ကွန်ပျူတာကတစ်ဆင့် ချိတ်ဆက်ရပါတယ်။
 
@@ -556,6 +556,6 @@ flowchart LR
 
 ပရိုဂရမ်ကုဒ်: [AGPL-3.0](../../LICENSE)။ Android အက်ပ်တစ်ခုလုံး: [GPL-3.0](../../native/android-vpn/LICENSE)၊ အတွင်းတွင် Mihomo အင်ဂျင်ပါသည်။ [အစိတ်အပိုင်းများနှင့် လိုင်စင်အားလုံး](../../THIRD_PARTY_NOTICES.md) · [အမည်နှင့် လိုဂို](../../TRADEMARKS.md)
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E1%80%97%E1%80%AC%E1%80%B8%E1%80%9B%E1%80%BE%E1%80%84%E1%80%BA%E1%80%B8&amp;color=0f9d6b" alt="ဗားရှင်း" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E1%80%92%E1%80%B1%E1%80%AB%E1%80%84%E1%80%BA%E1%80%B8%E1%80%9C%E1%80%AF%E1%80%92%E1%80%BA%E1%80%A1%E1%80%80%E1%80%BC%E1%80%AD%E1%80%99%E1%80%BA%E1%80%9B%E1%80%B1&amp;color=0f9d6b" alt="ဒေါင်းလုဒ်အကြိမ်ရေ" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E1%80%9C%E1%80%AD%E1%80%AF%E1%80%84%E1%80%BA%E1%80%85%E1%80%84%E1%80%BA&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="လိုင်စင်" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="ဗားရှင်း" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="ဒေါင်းလုဒ်အကြိမ်ရေ" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="လိုင်စင်" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 [Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/index.my.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

@@ -191,6 +191,7 @@
     };
     const switchOn = async quick => {
       const mine = run += 1;
+      state.setAttribute('aria-live', quick ? 'off' : 'polite');       // Nobody hears of a connection that they did not ask for.
       face('search', orb.dataset.server, orb.dataset.server);
       for (const [index, item] of stages.entries()) {
         item.className = 'is-now';
@@ -213,14 +214,22 @@
 
   // ---- Parts that tell their story while the page is scrolled.
 
-  const stories = $$('.story').map(part => ({ part, steps: Number(part.dataset.steps || 1), lines: $$('[data-step]', part), last: -1 }));
+  const stories = $$('.story').map(part => ({ part, pin: $('.pin', part), steps: Number(part.dataset.steps || 1), lines: $$('[data-step]', part), last: -1, over: 0 }));
   let asked = 0;
+  // Words that are higher than the screen pass first. The steps begin when their lower edge is there.
+  const measure = () => {
+    for (const story of stories) {
+      story.part.style.setProperty('--tall', `${story.pin.offsetHeight}px`);
+      story.over = Math.max(0, -parseFloat(getComputedStyle(story.pin).top) || 0);
+    }
+    later();
+  };
   const follow = () => {
     asked = 0;
     for (const story of stories) {
-      const box = story.part.getBoundingClientRect(), room = box.height - innerHeight;
+      const box = story.part.getBoundingClientRect(), room = box.height - innerHeight - story.over;
       if (box.bottom < -200 || box.top > innerHeight + 200) continue;
-      const way = room > 40 ? clamp(-box.top / room) : clamp((innerHeight * .75 - box.top) / box.height);
+      const way = room > 40 ? clamp((-box.top - story.over) / room) : clamp((innerHeight * .75 - box.top) / box.height);
       story.part.style.setProperty('--way', way.toFixed(4));
       const step = Math.min(story.steps, 1 + Math.floor(way * story.steps * .999));
       if (step === story.last) continue;
@@ -232,12 +241,15 @@
   };
   const later = () => { asked ||= requestAnimationFrame(follow); };
   addEventListener('scroll', later, { passive: true });
-  addEventListener('resize', later);
+  addEventListener('resize', measure);
+  const sizes = new ResizeObserver(measure);
+  for (const story of stories) sizes.observe(story.pin);
+  measure();
   follow();
   for (const button of $$('.story [data-go]')) {
     button.addEventListener('click', () => {
-      const story = button.closest('.story'), steps = Number(story.dataset.steps), room = story.offsetHeight - innerHeight;
-      scrollTo({ top: story.offsetTop + room * (Number(button.dataset.go) - .5) / steps, behavior: calm.matches ? 'auto' : 'smooth' });
+      const { part, steps, over } = stories.find(story => story.part.contains(button)), room = part.offsetHeight - innerHeight - over;
+      scrollTo({ top: part.offsetTop + over + room * (Number(button.dataset.go) - .5) / steps, behavior: calm.matches ? 'auto' : 'smooth' });
     });
   }
 
@@ -450,6 +462,11 @@
     new ResizeObserver(fit).observe(sails);
   }
 
+  // ---- What nobody sees does not move.
+
+  const away = new IntersectionObserver(entries => { for (const entry of entries) entry.target.classList.toggle('is-away', !entry.isIntersecting); });
+  for (const part of $$('.front > section')) away.observe(part);
+
   // ---- Things that come in when they are seen.
 
   const seen = new IntersectionObserver(entries => {
@@ -517,6 +534,7 @@
         }
         part.hidden = words.length ? !own : part.dataset.part !== chosen;
         part.open = true;
+        $('.count', part).textContent = words.length ? own : $$('li', part).length;
         found += part.hidden ? 0 : own;
       }
       for (const chip of chips) chip.setAttribute('aria-pressed', !words.length && chip.dataset.part === chosen);

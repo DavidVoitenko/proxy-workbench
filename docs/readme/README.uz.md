@@ -12,7 +12,7 @@
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/uz/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/uz/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/uz/hero-dark.webp"><img src="../assets/readme/uz/hero-light.webp" alt="Internet sahifasi: ulangan, mamlakat va katta dumaloq tugma ko‘rsatilgan" width="100%"></picture></a>
 
-<h1>Bepul VPN va bepul proksilar</h1>
+<h1>Bepul VPN va bepul proksilar</h1>
 
 **Bloklangan saytlarni bitta tugma bilan ochish**<br>Bitta ilova ularni o‘zi topib, tekshiradi. Hisob kerak emas, ochiq kodli.<br>Windows, macOS, Linux va Android. iPhone kompyuter orqali ulanadi.
 
