@@ -25,6 +25,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Terms of use.** A new page says [in plain words](docs/terms.md) whose servers these are, who answers for what and where to write. The app, the phone app and the site link to it.
 - **Your server can leave our list.** When the owner of a server asks for it, the address no longer enters the list that the project publishes.
 
+- **An index of the examples.** `examples/README.md` now says what every example file and folder is for and links its guide.
+
 ## [4.1.0] — 2026-12-24
 
 **Понятно, что происходит: какие есть страны и серверы, что проверяется сейчас и что открывается.**
