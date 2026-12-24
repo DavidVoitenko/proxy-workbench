@@ -43,7 +43,7 @@ SCHEMA = 'proxy-workbench/field-summary/1'
 FILE = 'field-summary.json'
 #: The same file from the repository and from the project site, in case one is blocked.
 URLS = ('https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/HEAD/docs/field-summary.json',
-        'https://davidvoitenko.github.io/proxy-workbench/field-summary.json')
+        'https://proxyworkbench.com/field-summary.json')
 #: Raw Ed25519 public key of the project owner. Without it only a pinned file is accepted.
 PUBLISHER = None
 
