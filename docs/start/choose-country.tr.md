@@ -30,7 +30,7 @@ Bir ülkenin yanındaki ok, o ülkenin sayfasını açar: bulunan en fazla 50 su
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.tr.md)'i açın ve alttaki **Ülkeler**'e dokunun.
-2. Ülkeyi bulun ve adına dokunun. **Henüz denetlenmedi** başlığı altındaki bir ülkeyi de seçebilirsiniz.
+2. Ülkeyi bulun ve adına dokunun. **Henüz denetlenmedi** başlığı altındaki bir ülke de aynı şekilde çalışır.
 3. Bekleyin. Bu ülkenin kaç sunucusunun kontrol edildiğini görürsünüz. Yeni bir sunucu bulunana kadar mevcut bağlantınız kesilmez.
 4. **Bağlandı** yazısını görünce siteyi açın.
 

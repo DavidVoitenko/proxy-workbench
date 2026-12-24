@@ -39,10 +39,10 @@ Para quem entende do assunto. Você aluga um servidor pequeno em outro país e o
 
 ## Se não funcionou
 
-- **“Não foi possível acessar o servidor.”** Confira o endereço. Algumas empresas usam outro nome no lugar de `root`, como `ubuntu`: digite-o em **Usuário**.
+- **“Não foi possível trabalhar com o servidor.”** Confira o endereço. Algumas empresas usam outro nome no lugar de `root`, como `ubuntu`: digite-o em **Usuário**.
 - **Você recebeu só uma senha.** Abra o console do servidor no site de hospedagem e entre. Execute este comando, substituindo `LINE` pela sua linha: `umask 077; mkdir -p ~/.ssh; echo 'LINE' >> ~/.ssh/authorized_keys`
 - **O site de hospedagem não mostra uma impressão digital.** No mesmo console, execute `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
-- **“Este site de cobertura não serve.”** Digite o endereço de outro site grande.
+- **“Este site não serve como disfarce.”** Digite o endereço de outro site grande.
 - **Funcionou, mas depois parou.** Pressione **Verificar o servidor**. Se ele estiver funcionando, talvez o endereço tenha sido bloqueado. Peça outro à empresa de hospedagem.
 - **Você não precisa mais dele.** Pressione **Remover do servidor**. Depois, exclua o servidor no site de hospedagem para não continuar pagando.
 

@@ -21,7 +21,7 @@ Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsat
 
 1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://davidvoitenko.github.io/proxy-workbench/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Country** (Mamlakat)ni bosing. Ulangan bo‘lsangiz, mamlakat nomi yozilgan kartani bosing.
-3. Mamlakat nomini ingliz tilida yozing. Uning ikki harfli kodi ham yetarli.
+3. Mamlakat nomini o‘z tilingizda yoki ingliz tilida yozing. Uning ikki harfli kodi ham yetarli.
 4. Mamlakatni tanlang. Ilova u yerdagi serverlarni tekshiradi, bunga bir daqiqagacha vaqt ketishi mumkin. Ungacha joriy ulanish uzilmaydi.
 5. **You are connected** (Ulandingiz) degan yozuv chiqqanda saytni oching.
 

@@ -54,12 +54,12 @@ La tienda, los vídeos y las descargas pasan por el teléfono (solo TCP). Los ju
 2. En el otro dispositivo, conéctese a la misma red Wi-Fi o a la zona Wi-Fi del teléfono.
 3. Apunte la cámara del otro dispositivo al código QR. Se abrirá una página de configuración servida por el propio teléfono dentro de la red local. La página detecta el tipo de dispositivo y muestra solo los pasos correspondientes, con botones grandes para copiar la dirección y el puerto.
    - **iPhone y iPad:** siga los pasos de **Ajustes → Wi-Fi → i → Configurar proxy → Automático** con la dirección `/proxy.pac` que aparece en la página, o configure un proxy manual.
-   - **Otro teléfono Android:** si hace falta, descargue Workbench VPN directamente desde el primer teléfono y pulse **Conectar a través de este teléfono** para añadir este teléfono como servidor y conectarse. También se muestran los pasos para configurar manualmente el proxy de Wi-Fi.
+   - **Otro teléfono Android:** si hace falta, descargue Workbench VPN directamente desde el primer teléfono y pulse **Conectar a través de este teléfono** para añadir este teléfono como servidor y conectarse. Las llamadas y los juegos en línea también funcionan a través del primer teléfono cuando el servidor actual admite UDP. También se muestran los pasos para configurar manualmente el proxy de Wi-Fi.
    - **Windows, macOS y Linux:** use la dirección del script de configuración automática (`/proxy.pac`) en los ajustes de proxy del sistema o configure un proxy manual.
    - **ChromeOS, televisores y navegadores de consolas:** introduzca manualmente la dirección y el puerto y deje vacíos el usuario y la contraseña.
 4. Cuando el otro dispositivo use el proxy, el primer teléfono le preguntará si el dispositivo es suyo. Abrir la página de configuración o `/proxy.pac` no provoca esta pregunta. Pulse **Sí, permitir** una vez para esta sesión.
 
-El archivo `/proxy.pac` envía los sitios públicos a través del teléfono sin recurrir a una conexión directa y mantiene directas solo las direcciones de la red doméstica. Los navegadores, los vídeos y las descargas pasan por el teléfono, mientras que la mayoría de los juegos en línea y algunas aplicaciones ignoran el proxy. Cuando deje de compartir, desactive el proxy en el otro dispositivo para que vuelva a tener internet.
+El archivo `/proxy.pac` envía los sitios públicos a través del teléfono sin recurrir a una conexión directa y mantiene directas solo las direcciones de la red doméstica. Los navegadores, los vídeos y las descargas pasan por el teléfono, mientras que la mayoría de los juegos en línea y algunas aplicaciones ignoran el proxy y pasan por fuera. Otro teléfono Android con Workbench VPN envía todas las aplicaciones a través del primer teléfono, incluidas las llamadas y los juegos por UDP cuando el servidor admite UDP. Cuando deje de compartir, desactive el proxy en el otro dispositivo para que vuelva a tener internet.
 
 ## Apple TV, Samsung, LG o Xbox
 

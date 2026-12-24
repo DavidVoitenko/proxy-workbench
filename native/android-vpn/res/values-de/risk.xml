@@ -10,7 +10,7 @@
     <string name="risk_free_never">Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents</string>
     <string name="risk_proxy">Kostenloser Proxy</string>
     <string name="risk_proxy_sees">Die Betreiber des Proxys sind fremde Personen. Sie sehen auch Ihre Adresse. Auch Ihr Internetanbieter sieht die Seiten: Die Verbindung zu einem Proxy ist meist nicht verschlüsselt.</string>
-    <string name="risk_proxy_good">Öffentliche Seiten und prüfen, wie eine Website aus einem anderen Land aussieht</string>
+    <string name="risk_proxy_good">Öffentliche Seiten und das Prüfen, wie eine Website aus einem anderen Land aussieht</string>
     <string name="risk_paid">Kostenpflichtiger Proxy oder VPN</string>
     <string name="risk_paid_sees">Der Anbieter sieht auch Ihre Adresse und weiß meist, wer bezahlt hat. Bei einem Proxy ohne Verschlüsselung sieht auch Ihr Internetanbieter die Seiten.</string>
     <string name="risk_paid_good">Alles, was Sie dem Anbieter anvertrauen würden</string>

@@ -21,7 +21,7 @@ Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa
 
 1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://davidvoitenko.github.io/proxy-workbench/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Tekan **Country** (Negara). Sudah terhubung? Tekan kartu dengan nama negara.
-3. Ketik nama negara dalam bahasa Inggris. Dua huruf kodenya juga cukup.
+3. Ketik nama negara dalam bahasa Anda atau dalam bahasa Inggris. Dua huruf kodenya juga cukup.
 4. Tekan negara itu. Aplikasi akan memeriksa server di sana, proses ini memerlukan waktu hingga satu menit. Koneksi saat ini tetap aktif sampai saat itu.
 5. Saat melihat **You are connected** (Terhubung), buka situsnya.
 
@@ -40,7 +40,7 @@ Panah di samping negara membuka halamannya: hingga 50 server yang ditemukan, mas
 
 **Semua server di suatu negara.** Ketuk negara yang sedang Anda gunakan untuk terhubung. Hingga 20 server yang ditemukan akan ditampilkan, masing-masing dengan kecepatannya dan waktu terakhir diperiksa. Ketuk server untuk beralih ke server itu. Tiga titik di sampingnya menampilkan apa yang terbuka melaluinya, pilihan untuk menambahkan bintang, atau menonaktifkannya. Server terlalu sedikit? Ketuk **Cari server lain di sini**. Koneksi Anda tetap aktif.
 
-**Mengapa negara bertambah.** Beberapa server disertakan dalam aplikasi, sedangkan daftar besar diunduh setelah koneksi pertama. Karena itu, daftar bertambah dalam beberapa menit pertama. Di bagian akhir halaman ada **Cara kerjanya**.
+**Mengapa negara bertambah.** Beberapa server disertakan dalam aplikasi, sedangkan daftar besar diunduh setelah koneksi pertama. Karena itu, daftar bertambah dalam beberapa menit pertama. Di aplikasi, info selengkapnya ada di bagian bawah **Negara**, di bawah **Cara kerjanya**.
 
 ## Arti daftar
 
@@ -52,7 +52,7 @@ Panah di samping negara membuka halamannya: hingga 50 server yang ditemukan, mas
 
 Tidak ingin menggunakan negara tertentu, misalnya negara Anda sendiri? Di komputer, tekan **Don’t connect through…** (Jangan hubungkan melalui…) di bagian akhir daftar, lalu tandai negara itu.
 
-Untuk kembali, pilih **The fastest one** (Tercepat), di ponsel Android **Tercepat**.
+Agar aplikasi memilih negara lagi, pilih **The fastest one** (Tercepat), di ponsel Android **Tercepat**.
 
 **Yang perlu diketahui.** Server ini dikelola orang lain. Mereka dapat melihat situs yang Anda buka. Jangan gunakan server ini untuk kata sandi atau perbankan.
 

@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Chap tomondan **Internet** bo‘limini tanlang va katta yozuvga qarang. Unda nima bo‘layotgani aytiladi. Chap tomonda **Internet** yo‘qmi? [Yuklab olish sahifasidan](https://davidvoitenko.github.io/proxy-workbench/download.uz.html) 4.0.0 yoki undan keyingi versiyani yuklab oling.
+Kompyuterda chap tomondan **Internet** bo‘limini tanlang va katta yozuvga qarang. Unda nima bo‘layotgani aytiladi. Android telefonda [Hammasi joyidami](#hammasi-joyidami) bo‘limidan boshlang. Chap tomonda **Internet** yo‘qmi? [Yuklab olish sahifasidan](https://davidvoitenko.github.io/proxy-workbench/download.uz.html) 4.0.0 yoki undan keyingi versiyani yuklab oling.
 
 Kompyuter dasturida hali o‘zbek tili yo‘q, u ingliz tilini ko‘rsatadi. Ushbu qo‘llanmadagi nomlar unda quyidagicha ko‘rinadi:
 
@@ -53,7 +53,7 @@ Hozir shu qismni suratga oling: internet bo‘lmasa, bu sahifani qayta ocholmays
 Android ilovasida **Yana**, keyin **Yordam** bo‘limini oching va birinchi qatordagi **Hammasi joyidami**ni bosing. Ulanish amalga oshmagandan keyin shu qator **Boshqa yo‘llar** ostida ham chiqadi.
 
 1. **Tekshirish**ni bosing.
-2. Ilova navbat bilan internetni, soatni, tarmoq turini, boshqa VPNni, VPN ruxsatini, serverlar ro‘yxatini, zaxirani, ulanish mexanizmi ishga tushishini, joriy ulanishni, batareya qoidalarini, bildirishnomalarni, bo‘sh joyni, yangi versiya bor-yo‘qligini va oxirgi nosozlikni tekshiradi.
+2. Bir necha soniya kuting. Ilova internetni, telefon sozlamalarini, serverlar ro‘yxatini va VPNni tekshiradi, avval nimani tuzatish kerakligini aytadi.
 3. Har bir qatorda holat va ilova yordam bera oladigan joylarda bitta tugma ko‘rsatiladi. Eng pastda avval nima qilish kerakligini aytadigan qisqa yozuv bor.
 4. Loyiha jamoasiga yozmoqchi bo‘lsangiz, **Hisobotni nusxalash**ni bosing. Matnda manzillar, tarmoq, sayt yoki ilova nomlari bo‘lmaydi.
 
@@ -61,8 +61,8 @@ Manzilingizni yashirganingizda yoki ikki karra himoyadan foydalanganingizda, roz
 
 ## Boshqalardan so‘rang
 
-1. **Kengaytirilgan rejim**ni yoqing, **Qanday ishlaydi** bo‘limini oching va **Muammo haqida xabar berish** tugmasini bosing.
-2. Nima qilganingizni yozing va **Hisobotni nusxalash** tugmasini bosing.
+1. Kompyuterda **Kengaytirilgan rejim**ni yoqing, **Qanday ishlaydi** bo‘limini oching va **Muammo haqida xabar berish** tugmasini bosing. Android telefonda yuqorida aytilganidek hisobotni nusxalab, 3-bosqichga o‘ting.
+2. Kompyuterda nima qilganingizni yozing va **Hisobotni nusxalash** tugmasini bosing.
 3. Uni [loyiha muhokamalariga](https://github.com/DavidVoitenko/proxy-workbench/discussions) joylang. Istalgan tilda yozishingiz mumkin. Bepul GitHub hisobi kerak bo‘ladi, sayt esa ingliz tilida.
 
 Bu yozuvni hamma ko‘ra oladi, shuning uchun havolalaringiz, parollaringiz yoki server manzillarini hech qachon joylamang.

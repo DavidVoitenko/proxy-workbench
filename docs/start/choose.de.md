@@ -63,4 +63,4 @@ Das alles brauchen Sie am Anfang nicht.
 - **Was Sie für ein sicheres eigenes VPN mieten sollten:** [Preise und Anbieter](buy-own-vpn.de.md).
 - **Einen Server mieten und von der App einrichten lassen:** [Neuen Server](own-server.de.md).
 - **Jemandem über Ihren Computer den Internetzugang ermöglichen:** [Internetverbindung teilen](help-relatives.de.md).
-- **Ein Netz, in dem nur genehmigte Websites öffnen:** [Eigener Eingangsserver](own-entry-server.de.md).
+- **Ein Netz, in dem sich nur genehmigte Websites öffnen:** [Eigener Eingangsserver](own-entry-server.de.md).

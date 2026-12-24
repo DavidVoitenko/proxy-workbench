@@ -19,7 +19,7 @@ Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hiso
 
 1. Telefonda [yuklab olish sahifasini](https://davidvoitenko.github.io/proxy-workbench/download.uz.html) oching va Android fayliga, `.apk` ga teging. Faylni faqat shu yerdan oling, hech qachon suhbatdan olmang.
 2. Faylni oching. Android brauzeringiz ilovalarni o‘rnatishiga ruxsat berishni so‘raydi. Ruxsat bering va **O‘rnatish** tugmasini bosing.
-3. **Workbench VPN** ilovasini oching, **Boshlash**, keyin **Ulanish** va **Tushundim, ulanish** tugmalarini bosing. Bepul serverlarsiz davom etish uchun **Begonalar serverlarisiz** tugmasini bosing.
+3. **Workbench VPN** ilovasini oching, **Boshlash**, keyin **Ulanish**ni bosing. Ilova begonalarning serverlari haqida ogohlantiradi. Bu sizga ma’qul bo‘lsa, **Tushundim, ulanish**ni bosing. Saytlaringiz ular orqali o‘tishini istamasangiz, **Begonalar serverlarisiz**ni bosing.
 4. Android ilova trafigingizni kuzatishi mumkinligi haqida ogohlantiradi. Barcha VPN ilovalari haqida shunday deydi, chunki barcha trafik ilova orqali o‘tadi. Bepul server egasi qaysi saytlarni ochganingizni ko‘rishi mumkin. Bu sizga ma’qul bo‘lsa, rozilik bering.
 5. **Ulangan** yozuvini ko‘rsangiz, avval ochilmagan saytni oching.
 
@@ -45,7 +45,7 @@ Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hiso
 - **O‘zi yoqilsin.** **Yana**, keyin **Avtomatik yoqish**ni bosing. Sahifada Android sozlamalaridagi uch qadam ko‘rsatiladi.
 - **Notanish Wi-Fi tarmog‘ida yoqilsin.** **Yana → Avtomatik yoqish → Begona Wi-Fi’da yoqish** bo‘limida (dastlab o‘chiq), **Bu uy tarmog‘i** deb belgilanmagan har qanday Wi-Fi tarmog‘ida VPN oxirgi mamlakat, himoya va sayt sozlamalaringiz bilan avtomatik ulanadi. Mobil tarmoqlar uchun alohida tugma bor. Tarmoqlar joylashuv ruxsatisiz va Wi-Fi nomlarisiz aniqlanadi, marshrutizatoringizni almashtirsangiz **Bu uy tarmog‘i**ni qayta belgilang. Qo‘lda o‘chirilgan VPN tarmoq o‘zgarmaguncha o‘chiq turadi, tizimga kirish sahifasi bor Wi-Fi esa tizimga kirguningizcha kutadi. Ilova yopiq paytda Androidning doimiy yoqilgan VPNi ishonchliroq; batareya cheklovlarisiz ilova fonda ham ishga tushishi mumkin. Android bunga yo‘l qo‘ymasa, bitta **Ulanish** tugmasi bor bildirishnoma chiqadi.
 - **Vaqtincha to‘xtatish va avtomatik o‘chirish.** Ulangan paytda **Tanaffus**ni bosing. VPN 5 daqiqa, 15 daqiqa yoki 1 soatga o‘chib, keyin avtomatik qayta yoqiladi. Yoki **Bir soatdan keyin o‘chirish**ni tanlang.
-- **Bildirishnoma tugmalari.** Ulangan paytda bildirishnomada **Uzish**, **Boshqa server** va **Tanaffus** (15 daqiqa) tugmalari bor.
+- **Bildirishnoma tugmalari.** Ulangan paytda bildirishnomada **Uzish**, **Boshqa server** va **Tanaffus** (15 daqiqa) tugmalari bor. Telefon qulflangan bo‘lsa, **Uzish** va **Tanaffus** uchun PIN-kod yoki barmoq izi kerak (Android 12 va undan yangisida).
 - **Bosh ekran vidjeti.** Holatni ko‘rish va VPNni yoqib-o‘chirish uchun **Yana → Avtomatik yoqish → Bosh ekranga tugma qo‘shish** orqali 2x1 tugmani qo‘shing.
 - **Yaqinda tanlangan mamlakatlar.** Asosiy sahifada oxirgi uch mamlakat bayrog‘idan birini bosib ulaning; olib tashlash uchun bosib turing.
 - **Ilovani yoningizdagi odamga bering.** **Yana**, keyin **Ilovani ulashish**ni bosing. Kod ishlashi uchun boshqa telefonda internet bo‘lishi kerak. Internet bo‘lmasa, shu sahifada <b>GitHub ochilmayaptimi?</b>ni bosing, keyin **Wi-Fi orqali ulashish** yoki **Fayl qilib yuborish**ni bosing.

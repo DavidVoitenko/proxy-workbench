@@ -43,4 +43,4 @@ Scrivi l’indirizzo. L’app scopre cosa impedisce di aprirlo e ti propone un p
 - **Un servizio di IA non ti fa entrare.** Leggi [ChatGPT e altri servizi di IA](ai-services.it.md).
 - **Il problema è un altro.** Leggi [Non funziona: cosa fare](it-does-not-work.it.md).
 
-Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

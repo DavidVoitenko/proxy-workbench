@@ -54,12 +54,12 @@ Mağaza, video ve indirmeler telefon üzerinden geçer (yalnızca TCP). Çevrimi
 2. Diğer cihazı aynı Wi-Fi ağına veya telefonun erişim noktasına bağlayın.
 3. Diğer cihazın kamerasını QR koda tutun. Telefonun yerel ağ içinde kendi sunduğu kurulum sayfası açılır. Sayfa cihaz türünü algılar ve yalnızca o cihaza uygun adımları, adresle bağlantı noktası için büyük kopyalama düğmeleriyle gösterir.
    - **iPhone ve iPad:** Sayfada gösterilen `/proxy.pac` adresini kullanarak **Ayarlar → Wi-Fi → i → Proxy’yi Ayarla → Otomatik** adımlarını izleyin veya el ile proxy ayarlayın.
-   - **Başka bir Android telefon:** Gerekirse Workbench VPN'i doğrudan ilk telefondan indirin, ardından bu telefonu sunucu olarak ekleyip bağlanmak için **Bu telefon üzerinden bağlan**'a dokunun. El ile Wi-Fi proxy ayarlarının adımları da gösterilir.
+   - **Başka bir Android telefon:** Gerekirse Workbench VPN'i doğrudan ilk telefondan indirin, ardından bu telefonu sunucu olarak ekleyip bağlanmak için **Bu telefon üzerinden bağlan**'a dokunun. İlk telefonun bağlı olduğu sunucu UDP'yi destekliyorsa aramalar ve çevrimiçi oyunlar da ilk telefon üzerinden çalışır. El ile Wi-Fi proxy ayarlarının adımları da gösterilir.
    - **Windows, macOS ve Linux:** Sistem proxy ayarlarında otomatik yapılandırma betiğinin (`/proxy.pac`) adresini kullanın veya el ile proxy ayarlayın.
    - **ChromeOS, TV ve oyun konsolu tarayıcıları:** Adresi ve bağlantı noktasını el ile girin; kullanıcı adıyla parolayı boş bırakın.
 4. Diğer cihaz proxy'yi gerçekten kullanınca ilk telefon cihazın size ait olup olmadığını sorar. Kurulum sayfasını veya `/proxy.pac`'i açmak bu soruyu tetiklemez. Bu oturum için bir kez **Evet**'e dokunun.
 
-`/proxy.pac` dosyası, doğrudan bağlantıya geri dönmeden genel siteleri telefon üzerinden gönderir ve yalnızca ev ağı adreslerini doğrudan bırakır. Tarayıcılar, video ve indirmeler telefon üzerinden geçerken çoğu çevrimiçi oyun ve bazı uygulamalar proxy'yi yok sayıp doğrudan bağlanır. Paylaşım bitince internetin yeniden çalışması için diğer cihazdaki proxy'yi kapatın.
+`/proxy.pac` dosyası, doğrudan bağlantıya geri dönmeden genel siteleri telefon üzerinden gönderir ve yalnızca ev ağı adreslerini doğrudan bırakır. Tarayıcılar, video ve indirmeler telefon üzerinden geçerken çoğu çevrimiçi oyun ve bazı uygulamalar proxy'yi yok sayıp doğrudan bağlanır. Workbench VPN yüklü başka bir Android telefon ise UDP destekleyen bir sunucuya bağlıyken aramalar ve oyunlar dahil tüm uygulamaları ilk telefon üzerinden gönderir. Paylaşım bitince internetin yeniden çalışması için diğer cihazdaki proxy'yi kapatın.
 
 ## Apple TV, Samsung, LG veya Xbox
 

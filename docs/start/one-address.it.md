@@ -48,4 +48,4 @@ Lascia Proxy Workbench in funzione mentre usi il programma. Puoi chiudere la pag
 - **I nomi a sinistra sono diversi.** È attiva la **Modalità avanzata**. Premila in alto per tornare alla vista semplice descritta qui.
 - **Vuoi tornare alla situazione di prima.** Disattiva il proxy nelle impostazioni del programma.
 
-Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

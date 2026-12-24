@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Pilih **Internet** di sebelah kiri, lalu lihat baris besar. Baris itu menjelaskan apa yang terjadi. Tidak ada **Internet** di sebelah kiri? Unduh versi 4.0.0 atau yang lebih baru dari [halaman unduhan](https://davidvoitenko.github.io/proxy-workbench/download.id.html).
+Di komputer, pilih **Internet** di sebelah kiri, lalu lihat baris besar. Baris itu menjelaskan apa yang terjadi. Di ponsel Android, mulai dari [Apakah semuanya baik-baik saja](#apakah-semuanya-baik-baik-saja). Tidak ada **Internet** di sebelah kiri? Unduh versi 4.0.0 atau yang lebih baru dari [halaman unduhan](https://davidvoitenko.github.io/proxy-workbench/download.id.html).
 
 Program komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Nama-nama dalam panduan ini terlihat seperti ini di sana:
 
@@ -35,7 +35,7 @@ Program komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa In
 
 1. Tekan **Semua cara dan setelan**, lalu **Untuk pengguna berpengalaman** dan **Server saya**.
 2. Tekan **Periksa semua**. Proxy atau server yang berfungsi akan menampilkan angka, misalnya **84 md**.
-3. Semuanya menampilkan **Tidak berfungsi**? Minta proxy lain kepada penjual, atau hapus semuanya lalu tekan **Hubungkan**: aplikasi akan mencari server gratis.
+3. Semuanya menampilkan **Tidak berfungsi**? Minta proxy lain kepada penjual, atau hapus semuanya, kembali ke **Internet**, lalu tekan **Hubungkan**: aplikasi akan mencari server gratis.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Daftar server setelah diperiksa, dengan waktu respons dan tanda Tidak berfungsi -->
 
@@ -61,7 +61,7 @@ Jika Anda menyembunyikan alamat atau menggunakan Perlindungan Ganda, pemeriksaan
 
 ## Bertanya kepada orang lain
 
-1. Aktifkan **Mode lanjutan**, buka **Cara kerja**, lalu tekan **Laporkan masalah**.
+1. Di komputer, aktifkan **Mode lanjutan**, buka **Cara kerja**, lalu tekan **Laporkan masalah**. Di ponsel Android, salin laporan seperti dijelaskan di atas, lalu lanjut ke langkah 3.
 2. Jelaskan tindakan Anda, lalu tekan **Salin laporan**.
 3. Kirimkan ke [diskusi proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions). Anda dapat menulis dalam bahasa apa pun. Anda memerlukan akun GitHub gratis, dan situs itu berbahasa Inggris.
 

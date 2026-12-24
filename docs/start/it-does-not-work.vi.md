@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Chọn **Internet** ở bên trái và xem dòng chữ lớn. Dòng này cho biết điều gì đang xảy ra. Không thấy **Internet** ở bên trái? Tải phiên bản 4.0.0 trở lên từ [trang tải xuống](https://davidvoitenko.github.io/proxy-workbench/download.vi.html).
+Trên máy tính, chọn **Internet** ở bên trái và xem dòng chữ lớn. Dòng này cho biết điều gì đang xảy ra. Trên điện thoại Android, bắt đầu từ mục [Mọi thứ ổn chứ](#mọi-thứ-ổn-chứ). Không thấy **Internet** ở bên trái? Tải phiên bản 4.0.0 trở lên từ [trang tải xuống](https://davidvoitenko.github.io/proxy-workbench/download.vi.html).
 
 Chương trình trên máy tính chưa có tiếng Việt và hiển thị bằng tiếng Anh. Các tên trong hướng dẫn này trông như sau:
 
@@ -35,7 +35,7 @@ Chương trình trên máy tính chưa có tiếng Việt và hiển thị bằn
 
 1. Nhấn **Tất cả cách và cài đặt**, rồi **Dành cho người có kinh nghiệm** và **Máy chủ của tôi**.
 2. Nhấn **Kiểm tra tất cả**. Proxy hoặc máy chủ đang hoạt động sẽ hiện thời gian, chẳng hạn **84 ms**.
-3. Tất cả đều báo **Không hoạt động**? Hỏi người bán xin proxy khác, hoặc xóa chúng rồi nhấn **Kết nối**: ứng dụng sẽ tìm máy chủ miễn phí.
+3. Tất cả đều báo **Không hoạt động**? Hỏi người bán xin proxy khác, hoặc xóa chúng, quay lại **Internet** rồi nhấn **Kết nối**: ứng dụng sẽ tìm máy chủ miễn phí.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Danh sách máy chủ sau khi kiểm tra, có thời gian phản hồi và dấu báo Không hoạt động -->
 

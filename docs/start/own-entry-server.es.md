@@ -31,7 +31,7 @@ Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la apl
    - **Se puede acceder a la dirección.** Vaya al paso 6.
    - **No se puede.** Contrate primero una dirección nueva y luego elimine el servidor antiguo. De lo contrario, podrían asignarle otra vez la misma. Escriba la dirección nueva y pulse **Tomar otra dirección**.
 6. **Configure el servidor.** Conecte el ordenador a su internet habitual y pulse **Empezar a configurar**. Compare la huella con la que aparece en la web de alojamiento. ¿Coinciden? Pulse **Son iguales**, lea la lista de cambios y pulse **Configurar el servidor**.
-7. **Comprobar los dos servidores juntos.** Vuelva a la zona con el punto de acceso y pulse **Comprobar desde este ordenador**. Cuando aparezca **Todo funciona**, pulse **Conectar**.
+7. **Comprobar los dos servidores juntos.** Vuelva a conectarse al punto de acceso y pulse **Comprobar desde este ordenador**. Cuando aparezca **Todo funciona**, pulse **Conectar**.
 
 <!-- screenshot: ../assets/screenshots/open/entry-check.png | alt: La aplicación indica si la red permite el acceso a la dirección del servidor de entrada -->
 

@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Solda **İnternet** bölməsini seçin və iri yazıya baxın. Orada nə baş verdiyi göstərilir. Solda **İnternet** yoxdur? [Yükləmə səhifəsindən](https://davidvoitenko.github.io/proxy-workbench/download.az.html) 4.0.0 və ya daha yeni versiyanı endirin.
+Kompüterdə solda **Internet** (İnternet) bölməsini seçin və iri yazıya baxın: orada nə baş verdiyi göstərilir. Android telefonda [Hər şey qaydasındadır](#hər-şey-qaydasındadır) bölməsindən başlayın. Solda **Internet** (İnternet) yoxdur? [Yükləmə səhifəsindən](https://davidvoitenko.github.io/proxy-workbench/download.az.html) 4.0.0 və ya daha yeni versiyanı endirin.
 
 Kompüter proqramında hələ Azərbaycan dili yoxdur və o, ingilis dilini göstərir. Bu təlimatdakı adlar orada belə görünür:
 
@@ -35,7 +35,7 @@ Kompüter proqramında hələ Azərbaycan dili yoxdur və o, ingilis dilini gös
 
 1. **Bütün üsullar və ayarlar**, sonra **Təcrübəli istifadəçilər üçün** və **Serverlərim** düymələrinə basın.
 2. **Hamısını yoxlayın** düyməsinə basın. İşləyən proksinin və ya serverin yanında, məsələn, **84 ms** görünür.
-3. Hamısında **İşləmir** yazılıb? Satıcıdan başqa proksi istəyin, ya da onları silib **Qoşulun** düyməsinə basın. Tətbiq pulsuz serverlər axtarır.
+3. Hamısında **İşləmir** yazılıb? Satıcıdan başqa proksi istəyin. Yaxud onları silin, **İnternet** bölməsinə qayıdın və **Qoşulun** düyməsinə basın: tətbiq pulsuz serverlər axtarır.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Yoxlamadan sonra serverlərin siyahısı, cavab vaxtları və İşləmir qeydi -->
 
@@ -61,7 +61,7 @@ Android tətbiqində **Daha çox**, sonra **Kömək** bölməsini açın və ilk
 
 ## Başqalarından soruşun
 
-1. **Təkmil rejim**'i yandırın, **Necə işləyir** bölməsini açın və **Problem barədə məlumat verin** düyməsinə basın.
+1. Kompüterdə **Təkmil rejim**'i yandırın, **Necə işləyir** bölməsini açın və **Problem barədə məlumat verin** düyməsinə basın. Android telefonda yuxarıda göstərildiyi kimi hesabatı kopyalayın və 3-cü addıma keçin.
 2. Nə etdiyinizi yazın və **Hesabatı kopyalayın** düyməsinə basın.
 3. Layihə [müzakirələrində](https://github.com/DavidVoitenko/proxy-workbench/discussions) paylaşın. İstənilən dildə yaza bilərsiniz. Pulsuz GitHub hesabı lazımdır və sayt ingilis dilindədir.
 

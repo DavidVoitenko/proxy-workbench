@@ -13,7 +13,7 @@ order: 3
 
 Não temos um aplicativo próprio para iPhone. O computador prepara tudo, e o iPhone lê um código. O computador e o celular precisam estar na mesma rede Wi-Fi.
 
-**Primeiro, no computador:** abra o Proxy Workbench, escolha **Internet**, toque em **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador** e **iPhone**. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Primeiro, no computador:** abra o Proxy Workbench, escolha **Internet**, pressione **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador** e **iPhone**. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | O que você precisa | Funciona fora de casa |
 | --- | --- | --- |
@@ -39,21 +39,21 @@ Esses servidores são mantidos por desconhecidos, que podem ver quais sites voc�
 
 ## 2. Sem aplicativos, usando este Wi-Fi
 
-1. No computador, toque em **Conectar** e espere aparecer **Você está conectado**.
-2. Escolha **Sem aplicativos, por este Wi-Fi**. Um código aparecerá.
+1. No computador, pressione **Conectar** e espere aparecer **Você está conectado**.
+2. Escolha **Sem aplicativos, por este Wi‑Fi**. Um código aparecerá.
 3. Leia o código com o iPhone e toque em **Copiar endereço** na página.
-4. No iPhone, abra **Definições → Wi-Fi** e toque no “i” ao lado da sua rede.
+4. No iPhone, abra **Ajustes → Wi-Fi** e toque no “i” ao lado da sua rede.
 5. No fim da página, abra **Configurar Proxy**, escolha **Automático**, cole o endereço no campo **URL** e toque em **Salvar**.
 6. Volte à página e toque em **Verificar**.
 
-Isso funciona no Safari e na maioria dos aplicativos. Chamadas, jogos, e-mail e alguns mensageiros não passam pelo computador. A mesma página tem um botão próprio para o Telegram. Isso funciona até você desligar o compartilhamento no computador, em até oito dispositivos ao mesmo tempo: toque em **Mais um celular** para adicionar o próximo. Se o computador estiver desligado ou ficar sem conexão por cerca de um minuto e meio, o iPhone não avisa: ele acessa a internet diretamente, e os sites veem seu endereço real. Quando a conexão voltar, o mesmo endereço funcionará novamente. Você só precisa de um código novo e de um endereço novo se o roteador tiver dado outro ao computador.
+Isso funciona no Safari e na maioria dos aplicativos. Chamadas, jogos, e-mail e alguns mensageiros não passam pelo computador. A mesma página tem um botão próprio para o Telegram. Isso funciona até você desligar o compartilhamento no computador, em até oito dispositivos ao mesmo tempo: pressione **Mais um celular** para adicionar o próximo. Se o computador estiver desligado ou ficar sem conexão por cerca de um minuto e meio, o iPhone não avisa: ele acessa a internet diretamente, e os sites veem seu endereço real. Quando a conexão voltar, o mesmo endereço funcionará novamente. Você só precisa de um código novo e de um endereço novo se o roteador tiver dado outro ao computador.
 
 **Quando terminar,** escolha **Desligado** no mesmo lugar. Caso contrário, quando o computador estiver desligado, os sites vão abrir muito devagar ou nem vão abrir.
 
 ## 3. Com meu próprio proxy
 
 1. No computador, [adicione seu proxy](own-proxy.pt.md) e conecte.
-2. Toque em **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador**, **iPhone** e **Com o meu servidor**. Um código aparecerá.
+2. Pressione **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador**, **iPhone** e **Com o meu servidor**. Um código aparecerá.
 3. No iPhone, siga as etapas 2 a 7 da primeira opção.
 
 Depois disso, o celular funciona sem o computador. O código dá acesso ao seu proxy, então não o mostre a desconhecidos. Um link do [seu próprio servidor](i-have-a-key.pt.md) também pode ser enviado ao celular da mesma forma.
@@ -64,7 +64,7 @@ Depois disso, o celular funciona sem o computador. O código dá acesso ao seu p
 - **A App Store não tem o aplicativo.** A seleção depende do país da sua conta. No computador, pressione **Escolher outro aplicativo**.
 - **O aplicativo pede dinheiro logo no início.** Confira se o nome do desenvolvedor é o mesmo que aparece na página: há cópias falsas. Alguns aplicativos legítimos também são pagos; nesse caso, escolha outro.
 - **O celular está conectado, mas os sites não abrem.** Mostre o código de novo e envie uma lista atualizada, ou use a segunda opção.
-- **Seu proxy não serve.** O computador explica o motivo. Toque em **Escolher outro aplicativo**.
+- **Seu proxy não serve.** O computador explica o motivo. Pressione **Escolher outro aplicativo**.
 - **Você não tem computador.** O computador de alguém próximo serve para a primeira e a terceira opção: o celular só precisa dele uma vez.
 
 Esses aplicativos são feitos por outras pessoas, e o projeto não é responsável por eles.

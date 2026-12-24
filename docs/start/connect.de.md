@@ -31,7 +31,7 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken einen Knopf, und d
 
 - **„Noch nicht geklappt“.** Das Internet funktioniert, aber dieses Netzwerk blockiert alle Verbindungen, die die App gefunden hat. Drücken Sie **Erneut versuchen**.
 - **Es hat nicht geholfen.** Lassen Sie die App geöffnet und wechseln Sie zu einem anderen WLAN oder zum Hotspot eines Handys. Die App sucht dann eine halbe Stunde lang automatisch erneut. Passiert nichts? Klicken Sie auf **Erneut versuchen**.
-- **Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung. Öffnen Sie eine beliebige Webseite im Browser und erledigen Sie das. Die Suche wird automatisch fortgesetzt**
+- **„Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung.“** Öffnen Sie eine beliebige Webseite im Browser und erledigen Sie das. Die Suche wird automatisch fortgesetzt.
 - **Nichts hilft.** Versuchen Sie es später oder in einem anderen Netz noch einmal: Kostenlose Server kommen und gehen. Haben Sie einen Proxy gekauft, [verbinden Sie sich darüber](own-proxy.de.md).
 - **Eine Website lässt sich weiterhin nicht öffnen.** Drücken Sie **Alle Wege und Einstellungen** und dann **Herausfinden, warum sich eine Seite nicht öffnet**. [Geben Sie die Adresse ein](site-does-not-open.de.md).
 - **Ein Programm nutzt das VPN nicht.** Schalten Sie [**Ganzer Computer**](whole-computer.de.md) ein.

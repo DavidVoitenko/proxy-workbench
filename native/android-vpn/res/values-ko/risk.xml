@@ -18,7 +18,7 @@
     <string name="risk_own">내 서버</string>
     <string name="risk_own_sees">호스팅 업체는 서버 트래픽이 어디로 가는지 볼 수 있고, 보통 누가 비용을 내는지도 알아요. 모르는 사람은 볼 수 없어요.</string>
     <string name="risk_own_good">계정, 이메일, 일상적인 용도. 은행에서 서버 주소를 차단할 수도 있어요.</string>
-    <string name="risk_own_never">모르는 사람과 공유하기: 그들이 하는 일이 내가 한 것처럼 보일 수 있어요.</string>
+    <string name="risk_own_never">모르는 사람과 공유하기: 그들이 하는 일은 내가 한 것처럼 보여요.</string>
     <string name="risk_none">서버 없이</string>
     <string name="risk_none_sees">평소처럼 인터넷 제공업체가 볼 수 있어요.</string>
     <string name="risk_none_good">은행을 포함해 평소 인터넷에서 하는 모든 일</string>
@@ -37,7 +37,7 @@
     <string name="risk_limits_account">로그인한 사이트에서 나를 숨길 수 없어요.</string>
     <string name="risk_limits_files">파일 속 바이러스나 가짜 사이트로부터 보호할 수 없어요.</string>
     <string name="risk_limits_vpn">VPN을 사용한다는 사실을 인터넷 제공업체에서 숨길 수 없어요.</string>
-    <string name="risk_limits_copied">다른 프로그램에 복사한 프록시는 보호할 수 없어요. 그곳에서는 이런 확인이 작동하지 않아요.</string>
+    <string name="risk_limits_copied">다른 프로그램에 복사한 프록시를 관리할 수 없어요. 그곳에서는 이런 확인이 작동하지 않아요.</string>
     <string name="risk_after">모르는 사람이 운영하는 서버를 통해 이미 정보를 입력했다면</string>
     <string name="risk_after_1">연결을 끊으세요. 나머지는 평소 인터넷으로 하세요. 그곳에서 사이트가 열리지 않으면 내 서버나 신뢰하는 VPN을 사용하세요.</string>
     <string name="risk_after_2">해당 사이트와 같은 비밀번호를 쓰는 모든 곳에서 비밀번호를 바꾸세요.</string>

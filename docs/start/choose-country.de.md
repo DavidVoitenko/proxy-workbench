@@ -23,7 +23,7 @@ Manche Websites öffnen sich nur für Besucher aus bestimmten Ländern. Wählen 
 4. Klicken Sie auf das Land. Die App prüft dort Server. Das dauert bis zu einer Minute. Ihre aktuelle Verbindung bleibt bis dahin bestehen.
 5. Wenn **Sie sind verbunden** angezeigt wird, öffnen Sie die Website.
 
-Der Pfeil neben einem Land öffnet dessen Seite. Dort sehen Sie bis zu 50 gefundene Server, jeweils mit Geschwindigkeit und Zeitpunkt der letzten Prüfung. Tippen Sie auf einen Server, um zu ihm zu wechseln, auf den Stern, damit er zuerst ausprobiert wird, oder auf den durchgestrichenen Kreis, damit er nie wieder verwendet wird. **Weitere Server suchen** unterbricht Ihre Verbindung nicht.
+Der Pfeil neben einem Land öffnet dessen Seite. Dort sehen Sie bis zu 50 gefundene Server, jeweils mit Geschwindigkeit und Zeitpunkt der letzten Prüfung. Klicken Sie auf einen Server, um zu ihm zu wechseln, auf den Stern, damit er zuerst ausprobiert wird, oder auf den durchgestrichenen Kreis, damit er nie wieder verwendet wird. **Weitere Server suchen** unterbricht Ihre Verbindung nicht.
 
 <img src="../assets/screenshots/open/countries.webp" alt="Die Länderliste mit der Geschwindigkeit der einzelnen Länder" width="440">
 

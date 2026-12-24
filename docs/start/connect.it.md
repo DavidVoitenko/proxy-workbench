@@ -47,11 +47,10 @@ order: 1
 - **Indicare i siti che devono aprirsi.** Premi **Tutti i metodi e le impostazioni**, poi **Impostare quali siti devono aprirsi** e **Quali siti devono aprirsi?**. Scrivine fino a otto e premi **Salva**. L’app si connette solo tramite un modo che li apre tutti.
 - **Nascondere sempre il tuo indirizzo.** Alcuni modi aprono i siti senza un server, che così vedono il tuo indirizzo. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**, seleziona **Nascondi sempre il mio indirizzo** e premi **Salva**. L’app salta questi modi. Le chiamate nel browser e alcuni programmi possono comunque aggirare la VPN: attiva anche [**Tutto il computer**](whole-computer.it.md).
 
-
 ## Per chi se ne intende
 
 - **Tor.** Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Tor**. Premi **Scarica Tor** se l’app te lo propone, poi **Attiva**. Torna alla prima pagina e premi **Connetti**. Tor è lento e il provider può vedere che lo usi, ma non quali siti apri.
-- **Cloudflare WARP.** Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Cloudflare WARP**. Seleziona **Accetto le condizioni di Cloudflare** e premi **Ottieni una chiave**.
+- **Cloudflare WARP.** Un altro metodo gratuito, tramite Cloudflare. Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Cloudflare WARP**. Seleziona **Accetto le condizioni di Cloudflare** e premi **Ottieni una chiave**. Poi premi di nuovo **Connetti**.
 - **Altro.** [Collega il tuo server](i-have-a-key.it.md) o [condividi la tua connessione](help-relatives.it.md).
 
 Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

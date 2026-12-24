@@ -54,12 +54,12 @@ A loja, os vídeos e os downloads passam pelo celular (somente TCP). Os jogos on
 2. No outro aparelho, conecte-se à mesma rede Wi-Fi ou ao ponto de acesso do celular.
 3. Aponte a câmera do outro aparelho para o código QR. Ele abre uma página de configuração servida pelo próprio celular na rede local. A página identifica o tipo de aparelho e mostra apenas as instruções correspondentes, com botões grandes para copiar o endereço e a porta.
    - **iPhone e iPad:** siga as etapas em **Ajustes → Wi-Fi → i → Configurar Proxy → Automático** usando o endereço `/proxy.pac` mostrado na página, ou configure um proxy manual.
-   - **Outro celular Android:** se precisar, baixe o Workbench VPN direto do primeiro celular e toque em **Conectar por este celular** para adicionar este celular como servidor e se conectar. Também aparecem as etapas para configurar o proxy manualmente no Wi-Fi.
+   - **Outro celular Android:** se precisar, baixe o Workbench VPN direto do primeiro celular e toque em **Conectar por este celular** para adicionar este celular como servidor e se conectar. Chamadas e jogos online também funcionam pelo primeiro celular quando o servidor atual oferece suporte a UDP. Também aparecem as etapas para configurar o proxy manualmente no Wi-Fi.
    - **Windows, macOS e Linux:** use o endereço do script de configuração automática (`/proxy.pac`) nas configurações de proxy do sistema ou configure um proxy manual.
    - **ChromeOS, navegadores de TV e console:** digite o endereço e a porta manualmente e deixe o nome de usuário e a senha em branco.
 4. Quando o outro aparelho realmente usar o proxy, o primeiro celular perguntará se ele é seu. Abrir a página de configuração ou `/proxy.pac` não dispara essa pergunta. Toque em **Sim, permitir** uma vez para esta sessão.
 
-O arquivo `/proxy.pac` envia os sites públicos pelo celular sem recorrer a uma conexão direta e mantém diretos apenas os endereços da rede doméstica. Navegação, vídeos e downloads passam pelo celular, enquanto a maioria dos jogos online e alguns apps ignoram o proxy e passam direto. Quando o compartilhamento terminar, desative o proxy no outro aparelho para que volte a ter internet.
+O arquivo `/proxy.pac` envia os sites públicos pelo celular sem recorrer a uma conexão direta e mantém diretos apenas os endereços da rede doméstica. Navegação, vídeos e downloads passam pelo celular, enquanto a maioria dos jogos online e alguns apps ignoram o proxy e passam direto. Outro celular Android com o Workbench VPN envia todos os aplicativos pelo primeiro celular, inclusive chamadas e jogos por UDP quando o servidor oferece suporte a UDP. Quando o compartilhamento terminar, desative o proxy no outro aparelho para que volte a ter internet.
 
 ## Apple TV, Samsung, LG ou Xbox
 

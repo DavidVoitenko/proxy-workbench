@@ -31,7 +31,7 @@ order: 15
 
 ## Qué significan los resultados
 
-- **Velocidad.** La mejor velocidad basta para ver vídeo en 4K; **Buena**, para vídeo en alta definición; **Lenta**, solo para páginas y mensajes.
+- **Velocidad.** **Rápida** basta para ver vídeo en 4K; **Buena**, para vídeo en alta definición; **Lenta**, solo para páginas y mensajes.
 - **Dirección limpia.** ¿La dirección del servidor aparece en listas negras? ¿Los sitios la reconocen como VPN? Con un servidor gratuito es frecuente: ChatGPT y las tiendas podrían pedirle que demuestre que no es un robot. Si aparece en listas negras, pruebe otro servidor.
 - **Fugas.** ¿Los sitios pueden ver su dirección real pese a la VPN? Si aparece **Hay una fuga**, vuelva a conectarse. ¿Sigue igual? Pruebe otro servidor.
 - **No se pudo averiguar, no está claro o no se ha comprobado.** No significa que el servidor falle: puede que un servicio no haya respondido o que dos servicios no coincidan. Vuelva a probar más tarde.

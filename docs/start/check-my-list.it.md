@@ -36,4 +36,4 @@ Hai un elenco di proxy e vuoi sapere quali aprono il sito che ti serve.
 - **Non è stato possibile verificare tutto in tempo.** Questa verifica rapida si ferma dopo tre minuti. Per un elenco lungo usa il modulo completo in **Altre impostazioni** nella pagina **Verifica**. Lo spiega [il manuale](../program/manual.en.md#check) (in inglese).
 - **I nomi a sinistra sono diversi.** È attiva la **Modalità avanzata**. Premi il pulsante in alto per tornare alla vista semplice descritta in questa pagina.
 
-Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -31,14 +31,14 @@ Esto funciona en un [ordenador y un teléfono Android](#en-un-teléfono-android)
 
 ![La aplicación ha encontrado proxies que funcionan](../assets/screenshots/open/quick-start-found.webp)
 
-**Una cosa que debe saber.** Los proxies gratis los gestionan desconocidos: no escriba contraseñas ni acceda a su banco a través de ellos.
-
 ## En un teléfono Android
 
 1. En [Workbench VPN](phone-android.es.md), pulse **Más** y después **Proxies gratis**.
 2. Pulse **Buscar proxies**. Los primeros suelen aparecer en diez segundos. La búsqueda termina al encontrar 30 proxies, tras cuatro minutos o al salir de la página.
 3. ¿Necesita un país concreto o solo **HTTP** o **SOCKS5**? Elíjalo encima de la lista.
 4. Pulse un proxy para copiar su dirección o conectarse a través de él. **Copiar todos** copia la lista entera.
+
+**Una cosa que debe saber.** Los proxies gratis los gestionan desconocidos: no escriba contraseñas ni acceda a su banco a través de ellos.
 
 ## Si no ha funcionado
 

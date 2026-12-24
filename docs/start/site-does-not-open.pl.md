@@ -17,7 +17,7 @@ Wpisz adres. Aplikacja ustali, co przeszkadza, i zaproponuje jeden przycisk, kt�
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [otwórz ją bezpiecznie](../program/download-warnings.md#if-your-system-warns-about-a-download). Na telefonie z Androidem otwórz [Workbench VPN](phone-android.pl.md), naciśnij **Więcej**, potem **Pomoc** i **Strona się nie otwiera?**. Wpisz adres strony i naciśnij **Test**: aplikacja podpowie, co zrobić.
+1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [otwórz ją bezpiecznie](../program/download-warnings.md#if-your-system-warns-about-a-download). Na telefonie z Androidem otwórz [Workbench VPN](phone-android.pl.md), naciśnij **Więcej**, potem **Strona się nie otwiera?**. Wpisz adres strony i naciśnij **Sprawdź**: aplikacja podpowie, co zrobić.
 2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Sprawdź, dlaczego strona się nie otwiera**.
 3. Wpisz adres strony, na przykład `example.org`. W przypadku komunikatora wpisz adres jego strony: `whatsapp.com`, `signal.org` lub `discord.com`. Telegram ma [własny przycisk](telegram.pl.md).
 4. Naciśnij **Sprawdź przyczynę**. Po krótkiej chwili zobaczysz prostą informację o przyczynie, na przykład **Twoja sieć blokuje tę stronę**.
@@ -36,9 +36,9 @@ Wpisz adres. Aplikacja ustali, co przeszkadza, i zaproponuje jeden przycisk, kt�
 
 ## Jeśli się nie udało
 
-- **„Ta strona się stąd otwiera”.** Twoja sieć jej nie blokuje. Odśwież stronę albo wyłącz rozszerzenia przeglądarki.
+- **„Stąd strona się otwiera”.** Twoja sieć jej nie blokuje. Odśwież stronę albo wyłącz rozszerzenia przeglądarki.
 - **Strona się otwiera, ale komunikator nie.** Komunikator korzysta też z innych adresów. Naciśnij [**Połącz**](connect.pl.md).
-- **„To tylko przypuszczenie”.** Część testów nie otrzymała odpowiedzi. Odczekaj minutę i ponownie naciśnij **Sprawdź przyczynę**.
+- **„To przypuszczenie: część prób pozostała bez odpowiedzi”.** Odczekaj minutę i ponownie naciśnij **Sprawdź przyczynę**.
 - **Otwierają się tylko niektóre strony, na przykład banków.** Przeczytaj [Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
 - **Usługa AI odmawia Ci dostępu.** Zobacz [ChatGPT i inne usługi AI](ai-services.pl.md).
 - **Coś innego.** Przeczytaj [Nie działa: co teraz](it-does-not-work.pl.md).

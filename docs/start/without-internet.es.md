@@ -50,6 +50,6 @@ Desde un teléfono Android es más sencillo: pulse **Más**, luego **Compartir l
 - **El otro ordenador dice que falta una parte de la aplicación.** Probablemente la haya quitado un antivirus: [qué hacer](../program/download-warnings.md#the-antivirus-removes-only-the-network-component). O pulse **Tomarlo de un archivo** y elija el archivo `.pwopen`, si incluyó en él la aplicación para ese sistema.
 - **La contraseña no coincide.** Compárela con lo que apuntó, grupo por grupo. No contiene las letras I, L, O ni U.
 - **El navegador avisa del certificado de la página.** Es normal: la página está en su ordenador. Compare el número.
-- **La otra persona tiene un iPhone.** Consulte [Conectar un iPhone](phone-iphone.es.md) (en inglés).
+- **La otra persona tiene un iPhone.** Consulte [Conectar un iPhone](phone-iphone.es.md).
 
 ¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

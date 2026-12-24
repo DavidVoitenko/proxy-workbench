@@ -59,7 +59,7 @@ Alcuni siti, a volte anche una banca, riconoscono gli indirizzi dei centri dati 
 ## Come pagare e cosa potrebbero chiederti
 
 - La maggior parte dei venditori accetta carte e PayPal. Non tutti accettano criptovalute.
-- La tua banca potrebbe rifiutare pagamenti all’estero. Prima di inserire i dati, controlla sul sito del venditore i metodi accettati.
+- La carta della tua banca potrebbe essere rifiutata all’estero. Prima di inserire i dati, controlla sul sito del venditore i metodi accettati.
 - A volte non accettano carte virtuali o prepagate.
 - A un nuovo cliente potrebbero chiedere di verificare il numero di telefono o mostrare un documento. Inserisci dati veri: un ordine con dati inventati o di un’altra persona potrebbe essere annullato.
 - Durante l’ordine disattiva VPN e proxy. Alcuni venditori lo chiedono.
@@ -141,10 +141,10 @@ Sul telefono, dopo la configurazione premi **Mostra il codice al telefono** e in
 
 ## Se non ha funzionato
 
-- **«The server did not let the app in. Check the user: some sellers use ubuntu, debian or admin instead of root. And check that the key from the app is on the server»** Controlla il nome utente e la chiave. Premi di nuovo **Crea una chiave per il server**: la chiave è la stessa. Incolla il comando nella console del server. Il nome nell’app deve essere quello usato per accedere alla console.
+- **«Il server non ha permesso l’accesso all’app. Controlla il nome utente: alcuni venditori usano ubuntu, debian o admin invece di root. Controlla anche che la chiave dell’app sia sul server.»** Controlla il nome utente e la chiave. Premi di nuovo **Crea una chiave per il server**: la chiave è la stessa. Incolla il comando nella console del server. Il nome nell’app deve essere quello usato per accedere alla console.
 - **La console chiede una password.** Si trova nel pannello dell’hosting o nell’email sul server; spesso puoi reimpostarla lì. La console non accetta il testo incollato? Digita il comando.
-- **«The server is set up, but it does not answer from here. Open these ports in the firewall of the hosting panel, then press “Connect”: {ports}»** Il sito dell’hosting ha un firewall proprio. Apri lì le porte indicate dall’app. All’inizio Amazon Lightsail apre solo le porte 22 e 80 per Ubuntu e Debian.
-- **«Questo server non va bene. Prendi un normale server virtuale con Debian o Ubuntu»** oppure **«Another program on the server already holds a port the VPN needs, most often a web server. Install plain Ubuntu or Debian on the server again in the hosting panel (this erases it), then set it up once more»**. Installa di nuovo Ubuntu o Debian senza programmi aggiuntivi dal pannello dell’hosting. Tutto ciò che c’è sul server verrà cancellato.
+- **«Il server è configurato, ma da qui non risponde. Apri queste porte nel firewall del pannello di hosting, poi premi “Connetti”: {ports}.»** Il sito dell’hosting ha un firewall proprio. Apri lì le porte indicate dall’app. All’inizio Amazon Lightsail apre solo le porte 22 e 80 per Ubuntu e Debian.
+- **«Questo server non va bene. Prendi un normale server virtuale con Debian o Ubuntu»** oppure **«Un altro programma sul server, spesso un server web, occupa già una porta necessaria alla VPN. Reinstalla Ubuntu o Debian senza modifiche dal pannello di hosting (il server verrà cancellato), poi configurala di nuovo»**. Installa di nuovo Ubuntu o Debian senza programmi aggiuntivi dal pannello dell’hosting. Tutto ciò che c’è sul server verrà cancellato.
 - **Un sito che ti serve rifiuta la connessione.** Prova un altro paese o venditore. Per i servizi di IA c’è un [controllo specifico](ai-services.it.md).
 - **Non ti serve più.** Elimina il server dal sito dell’hosting, altrimenti continuerai a pagare.
 

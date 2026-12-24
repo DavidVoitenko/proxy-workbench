@@ -23,7 +23,7 @@ Alcuni siti si aprono solo per chi arriva da certi paesi. Scegline uno: l’app 
 4. Selezionalo. L’app controlla i server disponibili: può volerci fino a un minuto. Nel frattempo la connessione attuale resta attiva.
 5. Quando compare **Sei connesso**, apri il sito.
 
-La freccia accanto a un paese apre la relativa pagina: fino a 50 server trovati, ciascuno con la velocità e l’ora dell’ultimo controllo. Seleziona un server per passare a quello, la stella per provarlo per primo o il cerchio barrato per non usarlo più. **Trova altri server qui** non interrompe la connessione.
+La freccia accanto a un paese apre la relativa pagina: fino a 50 server trovati, ciascuno con la velocità e l’ora dell’ultimo controllo. Seleziona un server per passare a quello, la stella per provarlo per primo o il cerchio barrato per non usarlo mai più. **Trova altri server qui** non interrompe la connessione.
 
 <img src="../assets/screenshots/open/countries.webp" alt="Elenco dei paesi e velocità di ciascuno" width="440">
 

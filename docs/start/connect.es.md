@@ -31,7 +31,7 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 
 - **«Todavía no».** Hay internet, pero esta red ha bloqueado todas las opciones que encontró la aplicación. Pulse **Volver a intentarlo**.
 - **No ha servido.** Deje la aplicación abierta y conéctese a otra red Wi-Fi o al punto de acceso de un teléfono. Durante media hora, la aplicación volverá a buscar por sí sola. ¿No pasa nada? Pulse **Volver a intentarlo**.
-- **«Esta red primero le pide que inicie sesión o pague. Abra cualquier sitio en el navegador y hágalo: la búsqueda continuará sola».** Abra cualquier sitio en el navegador y siga las instrucciones. La búsqueda continuará sola.
+- **«Esta red primero le pide que inicie sesión o pague».** Abra cualquier sitio en el navegador y hágalo. La búsqueda continuará sola.
 - **Nada funciona.** Vuelva a intentarlo más tarde o desde otra red: los servidores gratuitos aparecen y desaparecen. Si ha comprado un proxy, [conéctese a través de él](own-proxy.es.md).
 - **Un sitio sigue sin abrirse.** Pulse **Todas las opciones y ajustes** y después **Averiguar por qué no abre un sitio**; [escriba su dirección](site-does-not-open.es.md).
 - **Un programa no usa la VPN.** Active [**Todo el ordenador**](whole-computer.es.md).

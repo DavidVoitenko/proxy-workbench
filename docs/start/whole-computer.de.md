@@ -11,7 +11,7 @@ order: 7
 
 [English](whole-computer.md)
 
-Zu Beginn schützt das VPN den Browser und die meisten Programme. Manche Programme nutzen es nicht und gehen wie gewohnt ins Internet. Mit einem Schalter nehmen Sie alle Programme mit.
+Zu Beginn läuft das VPN für den Browser und die meisten Programme. Manche Programme nutzen es nicht und gehen wie gewohnt ins Internet. Mit einem Schalter nehmen Sie alle Programme mit.
 
 **Der Schalter, den Sie brauchen: Ganzer Computer**
 

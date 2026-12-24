@@ -2,10 +2,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="risk_title">Seberapa aman?</string>
-    <string name="risk_lead">Server milik orang lain aman untuk membuka situs dan menonton video. Jangan gunakan untuk kata sandi, bank, pekerjaan, atau dokumen.</string>
+    <string name="risk_lead">Server milik orang lain cukup untuk membuka situs dan menonton video. Jangan gunakan untuk kata sandi, bank, pekerjaan, atau dokumen.</string>
     <string name="risk_who">Siapa yang melihat situs yang Anda buka</string>
     <string name="risk_free">Server gratis</string>
-    <string name="risk_free_sees">Pemiliknya, orang yang tidak Anda kenal, juga melihat Alamat Anda. Penyedia internet Anda juga bisa melihat aktivitas Anda jika Server tidak mengenkripsi koneksi. Aplikasi hanya menemukan Server yang mengenkripsi koneksi, tetapi Server dari chat mungkin tidak.</string>
+    <string name="risk_free_sees">Pemiliknya, orang yang tidak Anda kenal, juga melihat Alamat Anda. Penyedia internet Anda juga bisa melihat situs yang Anda buka jika Server tidak mengenkripsi koneksi. Aplikasi hanya menemukan Server yang mengenkripsi koneksi, tetapi Server dari chat mungkin tidak.</string>
     <string name="risk_free_good">Situs dan video tanpa masuk ke akun</string>
     <string name="risk_free_never">Kata sandi, bank, pekerjaan, dokumen, torrent</string>
     <string name="risk_proxy">Proxy gratis</string>

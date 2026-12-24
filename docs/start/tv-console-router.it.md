@@ -46,7 +46,7 @@ Su una Android TV, Google TV o un box TV, installa Workbench VPN direttamente su
 3. Sulla TV, console o tablet apri le impostazioni di rete, connettiti alla stessa rete Wi-Fi o all’hotspot, scegli un proxy manuale e inserisci quell’indirizzo e quella porta. Lascia vuoti nome utente e password.
 4. Quando il dispositivo si connette, il telefono chiede se è tuo. Tocca **Sì**. Il dispositivo compare in **Dispositivi autorizzati** e resta autorizzato solo per questa sessione.
 
-Il negozio, i video e i download passano dal telefono (solo TCP). I giochi online e le app che ignorano il proxy del dispositivo lo aggirano. La condivisione si interrompe automaticamente se cade la VPN o il Wi-Fi. Puoi toccare **Disconnetti** accanto a qualsiasi dispositivo autorizzato o **Interrompi** in qualsiasi momento. Poi disattiva il proxy sulla TV o sulla console per ripristinare l’accesso a internet.
+Il negozio, i video e i download passano dal telefono (solo TCP). I giochi online e le app che ignorano il proxy del dispositivo lo aggirano. Un altro telefono Android con Workbench VPN invia tutte le app attraverso il primo telefono, comprese le chiamate e i giochi UDP se il server attivo supporta UDP. La condivisione si interrompe automaticamente se cade la VPN o il Wi-Fi. Puoi toccare **Disconnetti** accanto a qualsiasi dispositivo autorizzato o **Interrompi** in qualsiasi momento. Poi disattiva il proxy sulla TV o sulla console per ripristinare l’accesso a internet.
 
 ## Condividere la VPN con qualsiasi dispositivo tramite codice QR
 

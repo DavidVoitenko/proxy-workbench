@@ -52,7 +52,7 @@ Mũi tên cạnh quốc gia mở trang của quốc gia đó. Trang này hiển 
 
 Không muốn dùng một quốc gia nào đó, chẳng hạn quốc gia của bạn? Trên máy tính, nhấn **Don’t connect through…** (Không kết nối qua…) ở cuối danh sách rồi đánh dấu quốc gia đó.
 
-Để quay lại, chọn **The fastest one** (Nhanh nhất). Trên điện thoại Android, chọn **Nhanh nhất**.
+Để ứng dụng tự chọn lại quốc gia, chọn **The fastest one** (Nhanh nhất). Trên điện thoại Android, chọn **Nhanh nhất**.
 
 **Điều cần biết.** Người lạ vận hành các máy chủ này và thấy bạn mở trang web nào. Đừng dùng chúng cho mật khẩu hoặc ngân hàng.
 
