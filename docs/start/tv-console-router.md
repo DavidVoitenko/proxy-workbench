@@ -26,7 +26,7 @@ Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](ninte
 
 ## PlayStation, Nintendo Switch, a TV with a proxy setting (from a computer)
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
 2. Press **All ways and settings → Connect a phone, a TV, a console or a router**, then **TV and console** and **Console, or a TV with a proxy setting**.
 3. Press **Show the address and the port**. The **Address** and **Port** appear on that page (usually port `8888`, `8080` or `3128`). On a public Wi-Fi without a password, the app asks first because strangers share that network.
 4. On the console or TV, open the network settings, choose your home network, turn on the proxy server and type this address and port. Leave the name and the password empty.

@@ -33,7 +33,7 @@ PlayStationにはVPNアプリをインストールできませんが、ネット
 
 ## パソコンを使う
 
-1. パソコンでProxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。<b>接続</b>を押します。
+1. パソコンでProxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。<b>接続</b>を押します。
 2. <b>すべての方法と設定 → スマートフォン、テレビ、ゲーム機、ルーターを接続</b>、<b>テレビとゲーム機</b>、<b>ゲーム機、またはプロキシ設定のあるテレビ</b>、<b>アドレスとポートを表示</b>の順に押します。そのページに<b>アドレス</b>と<b>ポート</b>が表示されます（ポートは通常 `8888`、`8080`、または `3128` です）。パスワードのない公衆Wi-Fiでは、ほかの人もそのネットワークを使うため、アプリが先に確認します。
 3. PS5またはPS4の同じ「プロキシーサーバー」メニューで、表示されたアドレスとポートを入力して「使う」を選びます。
 4. PlayStationで「インターネット接続を診断する」を実行します。パソコンで<b>はい、許可</b>を押し、ゲーム機でもう一度「インターネット接続を診断する」を実行します。

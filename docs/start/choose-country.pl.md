@@ -17,7 +17,7 @@ Niektóre strony otwierają się tylko dla osób z wybranych krajów. Wybierz kr
 
 ## Na komputerze
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Kraj**. Masz już połączenie? Naciśnij kartę z nazwą kraju.
 3. Wpisz nazwę kraju po polsku albo po angielsku. Wystarczą też jego dwie litery.
 4. Naciśnij nazwę kraju. Aplikacja sprawdzi tamtejsze serwery; może to potrwać minutę. Obecne połączenie pozostanie aktywne do znalezienia nowego serwera.

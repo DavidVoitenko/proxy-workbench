@@ -17,7 +17,7 @@ Bir proxy listeniz var ve listedekilerden hangilerinin ihtiyacınız olan siteyi
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açıp soldan **Kaynaklar** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açıp soldan **Kaynaklar** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm genel listeler** seçeneğini kapatın. Böylece uygulama açık listelerden hiçbir şey eklemez.
 3. **Diğer ayarlar** bölümünü açın. Proxy'lerinizi **Kendi listenizi ekleyin** alanına satır satır yapıştırın. Şöyle görünürler: `203.0.113.5:8080` veya `socks5://203.0.113.5:1080`. **↑ TXT dosyası seç** düğmesine de basabilirsiniz.
 4. Soldan **Test** bölümünü seçin.

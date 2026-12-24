@@ -19,7 +19,7 @@ order: 33
 
 ## 手順
 
-1. Proxy Workbench を開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbench を開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. <b>すべての方法と設定</b>、<b>上級者向け</b>、<b>インターネットを共有</b>の順に押します。
 3. 3 つの上限を確認します。1 日 2000 MB、30 日間、1 人です。そのままでもかまいません。
 4. <b>変更内容を確認</b>を押します。このパソコンで開くポートが表示されます。

@@ -20,7 +20,7 @@ Un file protetto da password trasferisce server, proxy, impostazioni ed elenchi 
 1. Sul vecchio computer apri Proxy Workbench e scegli **Internet** a sinistra. Premi **Tutti i metodi e le impostazioni**, poi **Passa a un altro computer**.
 2. Premi **Crea il file** e annota la password. Il browser salva il file nella cartella Download.
 3. Porta il file sul nuovo computer, per esempio con una chiavetta USB.
-4. Apri lì la stessa pagina e premi **Apri un file dal vecchio computer**. Scegli il file e inserisci la password. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
+4. Apri lì la stessa pagina e premi **Apri un file dal vecchio computer**. Scegli il file e inserisci la password. Non hai ancora l’app? [Scaricala](https://proxyworkbench.com/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 5. Premi **Sì, trasferisci tutto**, poi **Connetti**. Elimina il file dalla chiavetta.
 
 **Cosa resta sul vecchio computer.** Risultati delle verifiche, accessi ai servizi di hosting, inviti per le persone vicine, Tor e il file con una chiave SSH. La pagina ti indica quali hai.

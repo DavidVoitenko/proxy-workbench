@@ -15,7 +15,7 @@ Un gioco o l’app della banca non funziona con la VPN? Lascialo collegare diret
 
 ## Un programma senza VPN, sul computer
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://proxyworkbench.com/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Tutti i metodi e le impostazioni**, poi **Quali siti passano dalla connessione**.
 3. Sotto **Programmi senza VPN**, premi **Scegli un programma** e seleziona il suo file. Viene salvato subito.
 4. Il programma ne avvia un altro, per esempio un gioco tramite un launcher? Aggiungi anche quello.

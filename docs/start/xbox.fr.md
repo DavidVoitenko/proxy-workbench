@@ -19,7 +19,7 @@ Les Xbox Series X|S et Xbox One n’ont pas de réglage de proxy dans leur menu 
 
 ## Point d’accès mobile sur un ordinateur Windows
 
-1. Ouvrez Proxy Workbench sous Windows et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). Appuyez sur **Se connecter**.
+1. Ouvrez Proxy Workbench sous Windows et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html) et [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). Appuyez sur **Se connecter**.
 2. Ouvrez **Toutes les méthodes et réglages** et activez **Tout l’ordinateur**. Appuyez sur **Oui** quand Windows demande l’autorisation, puis attendez que **Tous les navigateurs et applis** s’affiche. Voir [choisir ce qui passe par le VPN](whole-computer.fr.md).
 3. Sous Windows, ouvrez Paramètres → Réseau et Internet → Point d’accès sans fil mobile. Choisissez la connexion Internet à partager, sélectionnez Wi-Fi, notez le nom du réseau et le mot de passe, puis activez le point d’accès mobile.
 4. Sur la Xbox, appuyez sur la touche Xbox, ouvrez Profil et système → Paramètres → Général → Paramètres réseau, puis connectez-vous au réseau Wi-Fi de Windows.

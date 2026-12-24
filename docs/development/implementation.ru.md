@@ -1,6 +1,6 @@
 # Proxy Workbench · состояние 248 требований
 
-[Открыть карту всех возможностей](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Телефон](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=mob) · [Только VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel) · [Будущие обновления](next.md#ru)
+[Открыть карту всех возможностей](https://proxyworkbench.com/roadmap.html) · [Телефон](https://proxyworkbench.com/roadmap.html?list=mob) · [Только VPN](https://proxyworkbench.com/roadmap.html?list=tunnel) · [Будущие обновления](next.md#ru)
 
 **134 из 248** пунктов проверены в указанных условиях. Ещё 101 уже работает, но ждёт проверки на настоящих устройствах, сервисах или в сети с блокировками. Начаты 7, открыты 5, отложен 1.
 

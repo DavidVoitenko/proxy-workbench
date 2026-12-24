@@ -17,7 +17,7 @@ Você tem uma lista de proxies e quer saber quais deles abrem o site de que prec
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Fontes** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Fontes** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Desative **Todas as listas públicas**. Assim, o aplicativo não adiciona nada das listas abertas.
 3. Abra **Mais configurações**. Em **Adicionar a sua própria lista**, cole os proxies, um por linha. Eles podem ter este formato: `203.0.113.5:8080` ou `socks5://203.0.113.5:1080`. Você também pode pressionar **↑ Escolher arquivo TXT**.
 4. Escolha **Teste** à esquerda.

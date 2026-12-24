@@ -15,7 +15,7 @@ Gra albo program banku nie działa przez VPN? Pozwól mu łączyć się bezpośr
 
 ## Jeden program bez VPN na komputerze
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Wybierz, które strony idą przez połączenie**.
 3. W sekcji **Programy bez VPN** naciśnij **Wybierz program** i wskaż jego plik. Zmiana zapisze się od razu.
 4. Program uruchamia inny program, na przykład grę z launchera? Dodaj również tamten.

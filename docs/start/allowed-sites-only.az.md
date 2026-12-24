@@ -40,7 +40,7 @@ Bir neçə saytdan başqa hər şey sizə bağlıdırsa, heç kim şəbəkədən
 Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
 
 1. Telefonda Wi-Fi-ni və VPN-i söndürün, sonra giriş nöqtəsini yandırın (iPhone-da **Şəxsi giriş nöqtəsi**). Kompüteri telefona qoşun. İndi kompüter mobil internetdən istifadə edir.
-2. Proxy Workbench-i açın və solda **Internet** (İnternet) bölməsini seçin. Tətbiq hələ quraşdırılmayıb? [Yükləyin](https://davidvoitenko.github.io/proxy-workbench/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy Workbench-i açın və solda **Internet** (İnternet) bölməsini seçin. Tətbiq hələ quraşdırılmayıb? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Find out why a site does not open** (Saytın niyə açılmadığını öyrənin) düyməsinə basın.
 4. **Check whether only allowed sites open here** (Burada yalnız icazə verilən saytların açılıb-açılmadığını yoxlayın) düyməsinə basın və cavabı oxuyun.
    - **“This network has no allowed list.”** (“Bu şəbəkədə icazə verilən saytların siyahısı yoxdur.”) [Bir düymə](connect.md) kifayətdir.

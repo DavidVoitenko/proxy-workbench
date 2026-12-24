@@ -19,7 +19,7 @@ First [find free proxies](find-free-proxies.md) or [check your own list](check-m
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Gateway** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). At the top you see **On**, and below it an address, usually `127.0.0.1:8899`.
+1. Open Proxy Workbench and choose **Gateway** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). At the top you see **On**, and below it an address, usually `127.0.0.1:8899`.
 2. It says **Off**? Turn on the switch next to it.
 3. Press **Copy** next to the address.
 4. Open the proxy settings of your program and choose the type **SOCKS5** or **HTTP**. Usually either works.

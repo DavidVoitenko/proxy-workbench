@@ -38,7 +38,7 @@ order: 10
 ## パソコンで
 
 1. スマホで Wi-Fi と VPN をオフにし、テザリングをオンにします（iPhone では<b>インターネット共有</b>）。パソコンをスマホにつなぎます。これでモバイル回線を使えます。
-2. Proxy Workbench を開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+2. Proxy Workbench を開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 3. <b>すべての方法と設定</b>を押し、<b>サイトが開かない原因を調べる</b>を押します。
 4. <b>許可されたサイトしか開けないか確認する</b>を押し、結果を読みます。
    - <b>「このネットワークに許可リストはありません。」</b> [ボタン 1 つ](connect.ja.md)で接続できます。

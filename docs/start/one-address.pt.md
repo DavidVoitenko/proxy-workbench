@@ -19,7 +19,7 @@ Primeiro, [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique su
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Gateway** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). No alto, aparece **Ligado** e, logo abaixo, um endereço, geralmente `127.0.0.1:8899`.
+1. Abra o Proxy Workbench e escolha **Gateway** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). No alto, aparece **Ligado** e, logo abaixo, um endereço, geralmente `127.0.0.1:8899`.
 2. Aparece **Desligado**? Ligue a chave ao lado.
 3. Pressione **Copiar** ao lado do endereço.
 4. Abra as configurações de proxy do seu programa e escolha o tipo **SOCKS5** ou **HTTP**. Em geral, os dois funcionam.

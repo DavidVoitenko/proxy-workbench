@@ -13,7 +13,7 @@ description: Установка, первая проверка личного с
 
 Нативные VPN-клиенты собираются отдельно. В конце каждого раздела можно раскрыть дополнительные инструкции.
 
-[Карта возможностей](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Настройка VPN](../development/vpn-preview.ru.md) · [Статус функций VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+[Карта возможностей](https://proxyworkbench.com/roadmap.html) · [Настройка VPN](../development/vpn-preview.ru.md) · [Статус функций VPN](https://proxyworkbench.com/roadmap.html?list=tunnel)
 
 <a id="install"></a>
 

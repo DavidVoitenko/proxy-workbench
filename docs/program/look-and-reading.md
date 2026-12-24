@@ -51,7 +51,7 @@ Pages, error messages, and the desktop tray menu all switch to the chosen langua
 
 ## Try the app offline with sample data
 
-1. Without installing anything, open [the demo page on the project site](https://davidvoitenko.github.io/proxy-workbench/try.html), or open `docs/demo.html` in your browser with `demo.js` and `demo.css` in the same folder.
+1. Without installing anything, open [the demo page on the project site](https://proxyworkbench.com/try.html), or open `docs/demo.html` in your browser with `demo.js` and `demo.css` in the same folder.
 2. Inside a running app, open `/demo.html` on the app's local address, or press `Ctrl+K` (on macOS `⌘K`) and pick **Interactive demo ↗** in **Find a tool**.
 3. When **Advanced mode** is on (or inside the **Settings** sheet in a narrow window), you can also press **Interactive demo ↗** in the **Getting started** bar.
 4. Explore **Internet**, **Check**, **Proxies**, **Gateway**, and **Sources**. A banner at the top reads **This is a demo: there is no real connection, and all data is made up.**

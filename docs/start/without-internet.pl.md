@@ -19,7 +19,7 @@ Druga osoba nie może otworzyć strony pobierania. Przekaż jej aplikację i dzi
 
 ## Jesteście w jednym miejscu: przez Wi-Fi
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Udostępnij aplikację**. Otwórz **GitHub się nie otwiera?** i naciśnij **Przekaż bez internetu**.
 3. W polu **Dodaj aplikację dla** wybierz system drugiego urządzenia.
 4. Naciśnij **Udostępnij przez Wi-Fi**. Zobaczysz kod QR i numer.
@@ -32,7 +32,7 @@ Z telefonu z Androidem można to zrobić szybciej: naciśnij **Więcej**, potem 
 
 ## Przenosisz aplikację na pendrivie
 
-1. Pobierz aplikację dla drugiego komputera ze [strony pobierania](https://davidvoitenko.github.io/proxy-workbench/download.pl.html). [Porównaj sumę kontrolną](../program/download-warnings.md#step-2-compare-the-checksum) i skopiuj plik na pendrive.
+1. Pobierz aplikację dla drugiego komputera ze [strony pobierania](https://proxyworkbench.com/download.pl.html). [Porównaj sumę kontrolną](../program/download-warnings.md#step-2-compare-the-checksum) i skopiuj plik na pendrive.
 2. Otwórz Proxy Workbench, wybierz **Internet**, następnie **Wszystkie sposoby i ustawienia** oraz **Udostępnij aplikację**. Otwórz **GitHub się nie otwiera?**, naciśnij **Przekaż bez internetu** i wybierz serwery w polu **Które serwery przekazać**.
 3. Naciśnij **Utwórz plik**. Zobaczysz plik z nazwą kończącą się na `.pwopen` oraz hasło.
 4. Skopiuj plik na pendrive. Zapisz hasło na kartce i przechowuj ją osobno.

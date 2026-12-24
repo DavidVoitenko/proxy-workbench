@@ -19,7 +19,7 @@ A outra pessoa não consegue abrir a página de download. Entregue o aplicativo 
 
 ## Vocês estão no mesmo lugar: usem o Wi-Fi
 
-1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pressione **Todos os métodos e ajustes**, depois **Compartilhar o app**. Abra **O GitHub não abre?** e pressione **Compartilhar sem internet**.
 3. Em **Incluir o aplicativo para**, escolha o sistema do outro aparelho.
 4. Pressione **Compartilhar por Wi-Fi**. Vai aparecer um código QR e um número.
@@ -32,7 +32,7 @@ Num celular Android é mais simples: toque em **Mais**, depois em **Compartilhar
 
 ## Leve num pendrive
 
-1. Baixe o aplicativo para o outro computador na [página de downloads](https://davidvoitenko.github.io/proxy-workbench/download.pt.html). [Confira a soma de verificação](../program/download-warnings.md#step-2-compare-the-checksum) e copie o arquivo para o pendrive.
+1. Baixe o aplicativo para o outro computador na [página de downloads](https://proxyworkbench.com/download.pt.html). [Confira a soma de verificação](../program/download-warnings.md#step-2-compare-the-checksum) e copie o arquivo para o pendrive.
 2. Abra o Proxy Workbench, escolha **Internet**, depois **Todos os métodos e ajustes** e **Compartilhar o app**. Abra **O GitHub não abre?**, pressione **Compartilhar sem internet** e escolha os servidores em **Quais servidores passar**.
 3. Pressione **Criar um arquivo**. Vai aparecer um arquivo com nome terminado em `.pwopen` e uma senha.
 4. Copie o arquivo para o pendrive. Anote a senha num papel e guarde-a em outro lugar.

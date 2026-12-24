@@ -26,7 +26,7 @@ order: 18
 
 ## PlayStation、Nintendo Switch、プロキシ設定のあるテレビ（パソコンから）
 
-1. Proxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。**接続**を押します。
+1. Proxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。**接続**を押します。
 2. **すべての方法と設定 → スマートフォン、テレビ、ゲーム機、ルーターを接続**、**テレビとゲーム機**、**ゲーム機、またはプロキシ設定のあるテレビ**の順に押します。
 3. **アドレスとポートを表示**を押します。そのページに**アドレス**と**ポート**が表示されます（通常はポート`8888`、`8080`または`3128`）。パスワードのない公衆Wi-Fiでは、ほかの人も同じネットワークを使うため、アプリが先に確認します。
 4. ゲーム機またはテレビのネットワーク設定を開き、自宅のネットワークを選んで、プロキシサーバーをオンにします。このアドレスとポートを入力します。名前とパスワードは空欄のままにします。

@@ -17,7 +17,7 @@ An AI service may show its page and still refuse your country or your address. T
 
 ## On a computer
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **All ways and settings**, then **For AI services: ChatGPT, Claude, Gemini**.
 3. Choose only the services you need, and press **Check from here**. If everything says **works**, the problem is not the network.
 4. Press **Find a way and connect**. The app tries your own servers first and asks before it uses servers of strangers.

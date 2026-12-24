@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-在电脑上，选择左侧的 **互联网**，然后查看大字提示，了解当前情况。在 Android 手机上，请先查看[一切正常吗](#一切正常吗)。左侧没有 **互联网**？请从[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)下载 4.0.0 或更新版本。
+在电脑上，选择左侧的 **互联网**，然后查看大字提示，了解当前情况。在 Android 手机上，请先查看[一切正常吗](#一切正常吗)。左侧没有 **互联网**？请从[下载页面](https://proxyworkbench.com/download.zh-CN.html)下载 4.0.0 或更新版本。
 
 **要找的按钮：重试**
 

@@ -17,7 +17,7 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken einen Knopf, und d
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). 
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). 
 2. Klicken Sie auf **Verbinden**. Beim ersten Mal fragt die App nach kostenlosen Servern. Sie werden von Fremden betrieben, die sehen, welche Websites Sie öffnen: Für Websites und Videos ist das in Ordnung, für Passwörter und Bankgeschäfte nicht. Klicken Sie auf **Verstanden, verbinden** oder auf **Nur ohne fremde Server**, wenn Sie diese nicht nutzen möchten.
 3. Warten Sie. Meist dauert es weniger als eine Minute.
 4. Sobald **Sie sind verbunden** oder **Eingeschaltet, ohne Server** angezeigt wird, öffnen Sie die Website, die vorher nicht erreichbar war.

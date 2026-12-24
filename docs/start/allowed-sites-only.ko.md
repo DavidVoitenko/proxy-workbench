@@ -40,7 +40,7 @@ order: 10
 컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
 
 1. 휴대전화에서 Wi-Fi와 VPN을 끈 다음 핫스팟을 켜세요. iPhone에서는 **개인용 핫스팟**을 켜세요. 컴퓨터를 핫스팟에 연결하세요. 이제 컴퓨터는 모바일 인터넷을 사용해요.
-2. Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 앱이 아직 없나요? [다운로드하세요](https://davidvoitenko.github.io/proxy-workbench/download.ko.html). 그런 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 앱이 아직 없나요? [다운로드하세요](https://proxyworkbench.com/download.ko.html). 그런 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **All ways and settings** (모든 방법 및 설정)을 누른 다음 **Find out why a site does not open** (사이트가 열리지 않는 이유 알아보기)를 누르세요.
 4. **Check whether only allowed sites open here** (여기서 허용된 사이트만 열리는지 확인해 보세요)을 누르고 결과를 읽어 보세요.
    - **“This network has no allowed list.”** (“이 네트워크에는 허용 목록이 없어요.”) [버튼 하나](connect.md)면 돼요.

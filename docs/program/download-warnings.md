@@ -15,7 +15,7 @@
 
 ### Шаг 1. Скачайте с нужной страницы
 
-Откройте [страницу загрузки](https://davidvoitenko.github.io/proxy-workbench/download.ru.html) и нажмите на файл для своей системы. Он скачается с `github.com/DavidVoitenko/proxy-workbench`, так и должно быть. Не берите файл с других сайтов и из чатов.
+Откройте [страницу загрузки](https://proxyworkbench.com/download.ru.html) и нажмите на файл для своей системы. Он скачается с `github.com/DavidVoitenko/proxy-workbench`, так и должно быть. Не берите файл с других сайтов и из чатов.
 
 Браузер придержал файл и пишет, что его редко скачивают или не удалось проверить? Откройте список загрузок и в меню рядом с файлом выберите «Сохранить». Браузер называет файл опасным или вирусом? Остановитесь.
 
@@ -160,7 +160,7 @@ The Android file is signed with the project's own key, but the phone may still w
 
 ### Step 1. Download from the right page
 
-Open the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html) and click the file for your system. It comes from `github.com/DavidVoitenko/proxy-workbench`, as it should. Do not take the file from other sites or from chats.
+Open the [download page](https://proxyworkbench.com/download.html) and click the file for your system. It comes from `github.com/DavidVoitenko/proxy-workbench`, as it should. Do not take the file from other sites or from chats.
 
 The browser holds the file back and says that it is rarely downloaded or not verified? Open the list of downloads and choose “Keep” in the menu next to the file. The browser calls the file dangerous or a virus? Stop.
 

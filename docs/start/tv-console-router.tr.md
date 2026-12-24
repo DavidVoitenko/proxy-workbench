@@ -26,7 +26,7 @@ Cihaza göre kısa kılavuzlar: [PlayStation](playstation.tr.md) · [Nintendo Sw
 
 ## PlayStation, Nintendo Switch veya proxy ayarı bulunan TV (bilgisayardan)
 
-1. Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlan**'a basın.
+1. Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlan**'a basın.
 2. **Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın** seçeneğine, ardından **TV ve oyun konsolu** ve **Oyun konsolu veya proxy ayarı olan TV**'ye basın.
 3. **Adresi ve bağlantı noktasını gösterin**'e basın. Bu sayfada **Adres** ve **Bağlantı noktası** görünür (genellikle bağlantı noktası `8888`, `8080` veya `3128`). Parolasız bir ortak Wi-Fi ağındaysanız, bu ağı yabancılarla paylaştığınız için uygulama önce izin ister.
 4. Konsolda veya TV'de ağ ayarlarını açın, ev ağınızı seçin, proxy sunucusunu açıp bu adresle bağlantı noktasını girin. Kullanıcı adı ve parola alanlarını boş bırakın.

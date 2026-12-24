@@ -38,7 +38,7 @@ Birkaç site dışında her şey sizin için kapalıysa, kimse dışarı çıkam
 ## Bilgisayarda
 
 1. Telefonda Wi-Fi'yi ve varsa VPN'i kapatıp erişim noktasını açın (iPhone'da **Kişisel Erişim Noktası**). Bilgisayarı telefona bağlayın; artık mobil interneti kullanır.
-2. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **Tüm yöntemler ve ayarlar**, ardından **Bir sitenin neden açılmadığını bulun** seçeneğine basın.
 4. **Burada yalnızca izinli sitelerin açılıp açılmadığını denetle** seçeneğine basıp yanıtı okuyun.
    - **“Bu ağda izin verilen site listesi yok.”** [Tek düğmeyle bağlanın](connect.tr.md).

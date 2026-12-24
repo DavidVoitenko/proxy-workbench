@@ -27,4 +27,4 @@ São planos, não promessas: não há datas, e a ordem pode mudar. [Vote no que 
 
 VPN com um botão no computador e no Android (inclusive Android TV com controle remoto), proteção “Selada” e proteção dupla, proxies grátis no computador e no celular, iPhone pelo computador, videogame, TV ou roteador pelo computador. O celular compartilha a VPN por um código QR, ativa a VPN sozinho em uma rede Wi-Fi desconhecida, pode se disfarçar com outro ícone e uma senha, migra para um celular novo com um código e troca de servidor em cerca de três segundos quando um para de responder. O servidor é escolhido conforme o uso: vídeos, chamadas, jogos ou IA. O GitHub verifica a lista de servidores e proxies grátis a cada três horas. [Tudo o que o aplicativo faz](../readme/README.pt.md#everything)
 
-A lista completa de recursos e o estado de cada um estão no [mapa interativo](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), em russo.
+A lista completa de recursos e o estado de cada um estão no [mapa interativo](https://proxyworkbench.com/roadmap.html), em russo.

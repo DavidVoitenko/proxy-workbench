@@ -17,7 +17,7 @@ order: 1
 
 ## 手順
 
-1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
+1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
 2. <b>接続</b>を押します。初回は無料サーバーについて確認されます。無料サーバーは見知らぬ人が運営しており、開いたサイトがわかります。サイトや動画には使えますが、パスワードや銀行には使わないでください。<b>わかりました、接続</b>を押すか、使わない場合は<b>他人のサーバーは使わない</b>を押します。
 3. しばらく待ちます。通常は1分以内です。
 4. <b>接続しました</b>または<b>オン（サーバーなし）</b>と表示されたら、さっきまで開かなかったサイトを開きます。

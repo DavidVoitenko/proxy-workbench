@@ -19,7 +19,7 @@ order: 11
 
 ## 在同一个房间：通过 Wi-Fi
 
-1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://proxyworkbench.com/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，再点击 **分享应用**。打开 **打不开 GitHub？**，然后点击 **离线分享应用**。
 3. 在 **附带适用于以下系统的应用** 中选择对方设备的系统。
 4. 点击 **通过 Wi-Fi 分享**。屏幕上会显示一个二维码和一个数字。
@@ -32,7 +32,7 @@ order: 11
 
 ## 用 U 盘传递
 
-1. 从[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)下载适用于另一台电脑的应用。[核对校验和](../program/download-warnings.md#step-2-compare-the-checksum)，然后把文件复制到 U 盘。
+1. 从[下载页面](https://proxyworkbench.com/download.zh-CN.html)下载适用于另一台电脑的应用。[核对校验和](../program/download-warnings.md#step-2-compare-the-checksum)，然后把文件复制到 U 盘。
 2. 打开 Proxy Workbench，选择 **互联网 → 所有方式与设置 → 分享应用 → 打不开 GitHub？ → 离线分享应用**，然后在 **传递哪些服务器** 中选择服务器。
 3. 点击 **生成文件**。应用会生成一个扩展名为 `.pwopen` 的文件，并显示密码。
 4. 把文件复制到 U 盘。将密码写在纸上，分开保管。

@@ -17,7 +17,7 @@ Masz połączenie i chcesz sprawdzić, czy serwer jest dobry? Jeden przycisk odp
 
 ## Na komputerze
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Połącz**.
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Połącz**.
 2. Naciśnij **Szybkość i czystość**. Trzy karty wypełnią się po kolei, zwykle w mniej niż pół minuty.
 3. Wynik na karcie jest zły? Naciśnij na niej **Inny serwer**. Aplikacja przejdzie do następnego i ponowi sprawdzanie.
 

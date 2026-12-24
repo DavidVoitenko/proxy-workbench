@@ -19,7 +19,7 @@ L’autre personne ne peut pas ouvrir la page de téléchargement. Donnez-lui l�
 
 ## Vous êtes dans la même pièce : par Wi-Fi
 
-1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Partager l’application**.
    Ouvrez **GitHub ne s’ouvre pas ?** et cliquez sur **Transmettre sans Internet**.
 3. Dans **Ajouter l’application pour**, choisissez le système de l’autre appareil.
@@ -33,7 +33,7 @@ C’est plus rapide depuis un téléphone Android : touchez **Plus**, puis **Par
 
 ## Vous l’apportez sur une clé USB
 
-1. Téléchargez l’application pour l’autre ordinateur depuis la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.fr.html). [Vérifiez sa somme de contrôle](../program/download-warnings.md#step-2-compare-the-checksum), puis copiez le fichier sur la clé.
+1. Téléchargez l’application pour l’autre ordinateur depuis la [page de téléchargement](https://proxyworkbench.com/download.fr.html). [Vérifiez sa somme de contrôle](../program/download-warnings.md#step-2-compare-the-checksum), puis copiez le fichier sur la clé.
 2. Ouvrez Proxy Workbench, choisissez **Internet**, puis **Toutes les méthodes et réglages** et **Partager l’application**. Ouvrez **GitHub ne s’ouvre pas ?**, cliquez sur **Transmettre sans Internet** et choisissez les serveurs dans **Quels serveurs donner**.
 3. Cliquez sur **Créer un fichier**. Un fichier dont le nom se termine par `.pwopen` et un mot de passe s’affichent.
 4. Copiez ce fichier sur la clé. Notez le mot de passe sur papier et gardez-le à part.

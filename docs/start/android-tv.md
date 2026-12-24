@@ -21,7 +21,7 @@ You need Android 10 or newer. Take `android-arm64.apk`. If the TV refuses it, ta
 
 ### How to put the APK on the TV
 
-- **Through a browser or Downloader on the TV.** Open a browser or the Downloader app on the TV, go to the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html), and download the Android APK.
+- **Through a browser or Downloader on the TV.** Open a browser or the Downloader app on the TV, go to the [download page](https://proxyworkbench.com/download.html), and download the Android APK.
 - **On a USB stick.** Download the APK on a computer, copy it to a USB stick, plug the stick into the TV, and open the file with a file manager.
 - **From an Android phone with Share over Wi-Fi.** On the phone open **Workbench VPN**, tap **More → Share the app → GitHub does not open? → Share over Wi-Fi**. In the TV browser or Downloader on the same Wi-Fi, open the address shown on the phone, enter the code number, and download the APK even without internet.
 

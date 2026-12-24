@@ -19,7 +19,7 @@ Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置。在 **设置 �
 
 ## 在 Windows 电脑上开启移动热点
 
-1. 在 Windows 电脑上打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。点击 **连接**。
+1. 在 Windows 电脑上打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。点击 **连接**。
 2. 打开 **所有方式与设置**，然后开启 **整台电脑**。Windows 询问是否允许时，点击 **是**，等待出现 **所有浏览器和应用**。另请参阅[选择哪些内容通过 VPN 连接](whole-computer.zh-CN.md)。
 3. 在 Windows 中打开 **设置 → 网络和 Internet → 移动热点**。选择要共享的网络连接，选择 Wi-Fi，记下网络名称和密码，然后开启移动热点。
 4. 在 Xbox 上按 Xbox 按钮，打开 **个人资料和系统 → 设置 → 常规 → 网络设置**，然后连接到 Windows 的 Wi-Fi 网络。

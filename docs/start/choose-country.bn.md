@@ -19,7 +19,7 @@ order: 14
 
 কম্পিউটারের প্রোগ্রামটি এখনও বাংলায় পাওয়া যায় না এবং ইংরেজি দেখায়। তাই এর বোতামগুলোর নাম এখানে ইংরেজিতে, বন্ধনীর মধ্যে অর্থসহ দেওয়া হয়েছে।
 
-1. Proxy Workbench খুলুন এবং বাঁ দিক থেকে **Internet** (ইন্টারনেট) বেছে নিন। অ্যাপটি নেই? [ডাউনলোড করুন](https://davidvoitenko.github.io/proxy-workbench/download.bn.html) এবং [নিরাপদে খুলুন](../program/download-warnings.md#if-your-system-warns-about-a-download)।
+1. Proxy Workbench খুলুন এবং বাঁ দিক থেকে **Internet** (ইন্টারনেট) বেছে নিন। অ্যাপটি নেই? [ডাউনলোড করুন](https://proxyworkbench.com/download.bn.html) এবং [নিরাপদে খুলুন](../program/download-warnings.md#if-your-system-warns-about-a-download)।
 2. **Country** (দেশ) চাপুন। আগে থেকেই সংযুক্ত থাকলে দেশের নাম লেখা কার্ডটি চাপুন।
 3. নিজের ভাষায় বা ইংরেজিতে দেশের নাম লিখুন। এর দুই অক্ষরের কোডও যথেষ্ট।
 4. দেশটি চাপুন। অ্যাপ সেখানে সার্ভার পরীক্ষা করবে, এতে এক মিনিট পর্যন্ত লাগতে পারে। ততক্ষণ আপনার বর্তমান সংযোগ চালু থাকবে।

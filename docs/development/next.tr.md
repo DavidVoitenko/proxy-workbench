@@ -27,4 +27,4 @@ Bunlar söz değil, plan: tarih yok ve sıralama değişebilir. [Önce ne yapıl
 
 Bilgisayarda ve Android’de (kumandalı Android TV dâhil) VPN’i tek tuşla açma, “Mühürlü” ve çift koruma, bilgisayarda ve telefonda ücretsiz proxy’ler, iPhone’u bilgisayar üzerinden internete bağlama; oyun konsolu, televizyon veya yönlendiriciyi de bilgisayar üzerinden bağlama. Telefon VPN’ini QR koduyla paylaşır, tanımadığı bir Wi-Fi ağına bağlanınca VPN’i kendi açar, başka bir simge ve kilit arkasına gizlenebilir, tek kodla yeni telefona taşınır ve sunucu yanıt vermeyi keserse yaklaşık üç saniyede başka sunucuya geçer. Sunucu yapılacak işe göre seçilir: video, arama, oyun veya yapay zekâ. GitHub, sunucu ve ücretsiz proxy listesini üç saatte bir denetler. [Uygulamanın yapabildikleri](../readme/README.tr.md#everything)
 
-Özelliklerin ve durumlarının tam listesi [etkileşimli haritada](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), Rusça olarak yer alıyor.
+Özelliklerin ve durumlarının tam listesi [etkileşimli haritada](https://proxyworkbench.com/roadmap.html), Rusça olarak yer alıyor.

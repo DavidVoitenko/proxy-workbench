@@ -27,4 +27,4 @@ Ce sont des projets, pas des promesses : aucune date n’est fixée et l’ordre
 
 Le VPN en un clic sur ordinateur et Android, y compris Android TV avec une télécommande, la protection cloisonnée et la double protection, des proxys gratuits sur ordinateur et téléphone, l’iPhone via l’ordinateur, une console, un téléviseur ou un routeur via l’ordinateur. Le téléphone partage son VPN avec un code QR, l’active automatiquement sur un réseau Wi-Fi inconnu, peut se cacher derrière une autre icône et un verrouillage, se transfère sur un nouveau téléphone avec un seul code et passe à un autre serveur en environ trois secondes quand le précédent ne répond plus. Le serveur est choisi selon l’usage : vidéos, appels, jeux ou IA. GitHub vérifie la liste des serveurs et des proxys gratuits toutes les trois heures. [Tout ce que l’application sait faire](../readme/README.fr.md#everything)
 
-La liste complète des fonctions et leur état se trouvent dans la [carte interactive](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), en russe.
+La liste complète des fonctions et leur état se trouvent dans la [carte interactive](https://proxyworkbench.com/roadmap.html), en russe.

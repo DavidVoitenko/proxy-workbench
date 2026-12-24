@@ -20,7 +20,7 @@ Eine passwortgeschützte Datei nimmt Ihre Server, Proxys, Einstellungen und Webs
 1. Öffnen Sie Proxy Workbench auf dem alten Computer und wählen Sie links **Internet**. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Auf einen anderen Computer übertragen**.
 2. Klicken Sie auf **Datei erstellen** und notieren Sie das Passwort. Der Browser speichert die Datei im Download-Ordner.
 3. Bringen Sie die Datei zum neuen Computer, zum Beispiel auf einem USB-Stick.
-4. Öffnen Sie dort dieselbe Seite und klicken Sie auf **Datei vom alten Computer öffnen**. Wählen Sie die Datei und geben Sie das Passwort ein. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+4. Öffnen Sie dort dieselbe Seite und klicken Sie auf **Datei vom alten Computer öffnen**. Wählen Sie die Datei und geben Sie das Passwort ein. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 5. Klicken Sie auf **Ja, alles übertragen** und dann auf **Verbinden**. Löschen Sie die Datei vom USB-Stick.
 
 **Was nicht mitkommt.** Prüfergebnisse, Zugangsschlüssel zu Hosting-Anbietern, Einladungen für Menschen aus Ihrem Umfeld, Tor und die Datei mit einem SSH-Schlüssel. Auf der Seite sehen Sie, was davon vorhanden ist.

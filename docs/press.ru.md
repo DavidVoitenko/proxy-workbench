@@ -20,8 +20,8 @@ Proxy Workbench: бесплатная программа с открытым к�
 | --- | --- |
 | Название | Proxy Workbench (компьютер) и Workbench VPN (Android) |
 | Репозиторий | https://github.com/DavidVoitenko/proxy-workbench |
-| Сайт и инструкции | https://davidvoitenko.github.io/proxy-workbench/ |
-| Демо в браузере (без установки, примерные данные) | https://davidvoitenko.github.io/proxy-workbench/demo.html |
+| Сайт и инструкции | https://proxyworkbench.com/ |
+| Демо в браузере (без установки, примерные данные) | https://proxyworkbench.com/demo.html |
 | Платформы | Windows x64, macOS (Apple Silicon и Intel), Linux (x86_64 и ARM64), Android 10+ (ARM64, Android TV и Google TV), Docker, Python 3.11+ |
 | iPhone | Подключение через компьютер (три пошаговых способа) |
 | Устройство | Компьютер: Python, локальный веб-интерфейс, SQLite, ядро Mihomo. Android: Java и движок Go/Mihomo |

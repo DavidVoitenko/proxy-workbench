@@ -20,7 +20,7 @@ Un archivo con contraseña guarda sus servidores, proxies, ajustes y listas de s
 1. En el ordenador antiguo, abra Proxy Workbench y elija **Internet** a la izquierda. Pulse **Todas las opciones y ajustes** y después **Pasar a otro ordenador**.
 2. Pulse **Crear el archivo** y apunte la contraseña. El navegador guardará el archivo en Descargas.
 3. Lleve el archivo al ordenador nuevo, por ejemplo, en una memoria USB.
-4. Allí, abra la misma página y pulse **Abrir un archivo del ordenador antiguo**. Elija el archivo y escriba la contraseña. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
+4. Allí, abra la misma página y pulse **Abrir un archivo del ordenador antiguo**. Elija el archivo y escriba la contraseña. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 5. Pulse **Sí, trasladarlo todo** y después **Conectar**. Borre el archivo de la memoria USB.
 
 **Qué se queda atrás.** Los resultados de las comprobaciones, las claves de acceso a empresas de alojamiento, las invitaciones para personas cercanas, Tor y el archivo con la clave SSH. La página le indica cuáles tiene.

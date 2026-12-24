@@ -17,7 +17,7 @@ On a computer you need no server. The app carries Telegram through the address t
 
 ## On a computer
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **All ways and settings**, then **Free ways: without a server, Telegram** and **Telegram**.
 3. Press **Turn on for Telegram**. When the button changes to **Open in Telegram**, press it again.
 4. Telegram shows a small window about a proxy server with the address `127.0.0.1`. That is your own computer. Press **Connect Proxy**.

@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-컴퓨터에서는 왼쪽에서 **Internet** (인터넷)을 선택하고 큰 글씨로 표시된 줄을 확인하세요. 현재 상황이 적혀 있어요. Android 휴대전화에서는 [모두 괜찮나요](#모두-괜찮나요)부터 확인하세요. 왼쪽에 **Internet** (인터넷)이 없나요? [다운로드 페이지](https://davidvoitenko.github.io/proxy-workbench/download.ko.html)에서 4.0.0 이상 버전을 받으세요.
+컴퓨터에서는 왼쪽에서 **Internet** (인터넷)을 선택하고 큰 글씨로 표시된 줄을 확인하세요. 현재 상황이 적혀 있어요. Android 휴대전화에서는 [모두 괜찮나요](#모두-괜찮나요)부터 확인하세요. 왼쪽에 **Internet** (인터넷)이 없나요? [다운로드 페이지](https://proxyworkbench.com/download.ko.html)에서 4.0.0 이상 버전을 받으세요.
 
 컴퓨터 프로그램은 아직 한국어를 지원하지 않아 영어로 표시됩니다. 이 안내서의 이름은 프로그램에서 다음과 같이 보입니다:
 

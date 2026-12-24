@@ -13,7 +13,7 @@ order: 3
 
 这就是在 iPhone 上打开被屏蔽的网站的方法。我们没有自己的 iPhone 应用：电脑会准备好连接，iPhone 扫描一个二维码即可。两台设备必须连接同一个 Wi-Fi。
 
-**先在电脑上操作**：打开 Proxy Workbench，选择 **互联网**，点击 **所有方式与设置**，然后点击 **连接手机、电视、游戏机或路由器**，再选 **iPhone**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+**先在电脑上操作**：打开 Proxy Workbench，选择 **互联网**，点击 **所有方式与设置**，然后点击 **连接手机、电视、游戏机或路由器**，再选 **iPhone**。还没有安装应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 
 | | 需要什么 | 离家后能用吗 |
 | --- | --- | --- |

@@ -19,7 +19,7 @@ order: 14
 
 컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
 
-1. Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 아직 앱이 없나요? [다운로드](https://davidvoitenko.github.io/proxy-workbench/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Country** (국가)를 누르세요. 이미 연결되어 있나요? 국가 이름이 있는 카드를 누르세요.
 3. 국가 이름을 한국어나 영어로 입력하세요. 두 글자 코드만 입력해도 됩니다.
 4. 해당 국가를 누르세요. 앱이 그곳의 서버를 확인하며 최대 1분이 걸려요. 그동안 현재 연결은 유지돼요.

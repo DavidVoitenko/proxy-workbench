@@ -17,7 +17,7 @@ order: 6
 
 ## На комп’ютері
 
-1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://proxyworkbench.com/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Натисніть **Усі способи й налаштування**, потім **Безкоштовні способи: без сервера, через Telegram** і **Telegram**.
 3. Натисніть **Увімкнути для Telegram**. Коли на кнопці з’явиться напис **Відкрити в Telegram**, натисніть її ще раз.
 4. У Telegram з’явиться невелике вікно про проксі-сервер із адресою `127.0.0.1`. Це ваш комп’ютер. Натисніть **Підключити проксі**.

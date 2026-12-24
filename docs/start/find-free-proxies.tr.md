@@ -23,7 +23,7 @@ Bu işlem bilgisayarda ve [Android telefonda](#android-telefonda) yapılabilir.
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açıp soldan **Test** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açıp soldan **Test** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Proxy'lerin açması gereken sitenin adresini yazın veya alanı boş bırakın. Yalnızca kontrol etme izniniz olan siteleri kontrol edin.
 3. **Bulun** düğmesine basın. Alttaki satır sayar: **Bulundu 7 / 20**. Arama üç dakikaya kadar sürer.
 4. **Kopyala** düğmesine basın. Çalışan adresler artık panonuzdadır; her satırda bir adres bulunur.

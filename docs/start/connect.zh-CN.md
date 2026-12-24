@@ -17,7 +17,7 @@ order: 1
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **连接**。第一次使用时，应用会询问您是否使用免费服务器。服务器由陌生人运行，他们能看到您访问了哪些网站：浏览网站和看视频没问题，但不要用它输入密码或访问银行。点击 **明白，连接**，或点击 **仅不使用他人的服务器** 来跳过免费服务器。
 3. 等待，通常不到一分钟。
 4. 看到 **您已连接** 或 **已开启，不经过服务器** 后，打开之前打不开的网站。

@@ -20,7 +20,7 @@ order: 30
 ## 手順
 
 1. 先頭から末尾まで、リンク全体をコピーします。
-2. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
+2. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
 3. <b>自分のプロキシを使う</b>を押して、リンクを貼り付けます。サーバーのリンクも入力でき、アプリが読み取った内容を知らせます。
 4. <b>確認して接続</b>を押します。
 5. <b>接続しました</b>と表示されたら、さっきまで開かなかったサイトを開きます。

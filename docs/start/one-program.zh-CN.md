@@ -11,7 +11,7 @@ order: 17
 
 游戏或银行应用无法通过 VPN 使用？可以让它直接连接网络。也可以反过来，只让一个程序通过 VPN 连接。
 ## 在电脑上让一个程序绕过 VPN
-1. 打开 Proxy Workbench，在左侧选择 <b>互联网</b>。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 <b>互联网</b>。还没有安装应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 <b>所有方式与设置</b>，再点击 <b>选择哪些网站走连接</b>。
 3. 在 <b>不使用 VPN 的程序</b> 下点击 <b>选择程序</b>，然后选择程序文件。设置会立即保存。
 4. 如果这个程序还会启动另一个程序，例如从启动器打开游戏，也请把另一个程序加进来。

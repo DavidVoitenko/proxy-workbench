@@ -30,7 +30,7 @@ Nintendo Switch’e veya Switch 2’ye VPN uygulaması yükleyemezsiniz, ancak a
 
 ## Bilgisayarla
 
-1. Bilgisayarda Proxy Workbench’i açın ve soldan **İnternet**’i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlanın**’a basın.
+1. Bilgisayarda Proxy Workbench’i açın ve soldan **İnternet**’i seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlanın**’a basın.
 2. **Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın**’a, ardından **TV ve oyun konsolu**, **Oyun konsolu veya proxy ayarı olan TV** ve **Adresi ve bağlantı noktasını gösterin** seçeneklerine basın. Bu sayfada **Adres** ve **Bağlantı noktası** görünür (bağlantı noktası genellikle `8888`, `8080` veya `3128` olur). Parolasız bir ortak Wi-Fi ağındaysanız, bu ağı yabancılarla paylaştığınız için uygulama önce sorar.
 3. Bu adresi ve bağlantı noktasını Switch veya Switch 2’de Proxy Ayarları’na girin, Otomatik Kimlik Doğrulama’yı Kapalı bırakın ve Kaydet’i, ardından **Tamam**’ı seçin.
 4. Konsolda Bağlantı Testi’ni çalıştırın. Bilgisayarda **Evet, izin verin**’e basın, ardından Bağlantı Testi’ni tekrarlayın.

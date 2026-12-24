@@ -40,7 +40,7 @@ order: 10
 कंप्यूटर का प्रोग्राम अभी हिंदी में उपलब्ध नहीं है और अंग्रेज़ी दिखाता है। इसलिए उसके बटनों के नाम यहाँ अंग्रेज़ी में दिए हैं और अर्थ कोष्ठक में है।
 
 1. फ़ोन पर Wi-Fi और कोई भी VPN बंद करें, फिर हॉटस्पॉट चालू करें (iPhone पर **निजी हॉटस्पॉट**)। कंप्यूटर को उससे जोड़ें: अब वह मोबाइल इंटरनेट इस्तेमाल करेगा।
-2. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://davidvoitenko.github.io/proxy-workbench/download.hi.html) और [सुरक्षित ढंग से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
+2. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.hi.html) और [सुरक्षित ढंग से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
 3. **All ways and settings** (सभी तरीके और सेटिंग) दबाएँ, फिर **Find out why a site does not open** (पता करें कि साइट क्यों नहीं खुलती)।
 4. **Check whether only allowed sites open here** (जाँचें कि यहाँ सिर्फ़ अनुमति वाली साइटें तो नहीं खुलतीं) दबाएँ और जवाब पढ़ें।
    - **“This network has no allowed list.”** (“इस नेटवर्क में अनुमति वाली सूची नहीं है।”) [एक बटन](connect.md) काफ़ी है।

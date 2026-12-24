@@ -17,7 +17,7 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Bağlan** düğmesine basın. İlk seferinde uygulama ücretsiz sunucularla ilgili soru sorar. Bunları yabancılar işletir ve hangi siteleri açtığınızı görür: siteleri açmak ve video izlemek için uygundur, parola girmek ve banka işlemleri için uygun değildir. **Anladım, bağlanın** düğmesine veya onlarsız devam etmek için **Yalnızca başkalarının sunucuları olmadan** seçeneğine basın.
 3. Bekleyin; genellikle bir dakikadan kısa sürer.
 4. **Bağlandınız** veya **Açık, sunucusuz** yazısını görünce daha önce açılmayan siteyi açın.

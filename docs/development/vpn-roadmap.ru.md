@@ -1,10 +1,10 @@
 # VPN, устройства и сетевые инструменты
 
-[Открыть интерактивную карту](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=vpn) · [Сводка по всем разделам](implementation.ru.md) · [Что планируется](next.md#ru)
+[Открыть интерактивную карту](https://proxyworkbench.com/roadmap.html?list=vpn) · [Сводка по всем разделам](implementation.ru.md) · [Что планируется](next.md#ru)
 
 В таблице сохранены исходные номера. Статус «Проверено» относится к указанному сценарию. «Внедрено» означает, что функция доступна, а часть проверок ещё предстоит выполнить.
 
-[Как открыть настройки VPN](vpn-preview.ru.md) · [31 функция VPN со статусами](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+[Как открыть настройки VPN](vpn-preview.ru.md) · [31 функция VPN со статусами](https://proxyworkbench.com/roadmap.html?list=tunnel)
 
 ## 31 функция VPN
 

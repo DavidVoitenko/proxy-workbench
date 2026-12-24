@@ -30,7 +30,7 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 - **Konkretny kraj:** [wybierz kraj](choose-country.pl.md).
 - **Czy ten serwer jest dobry?** [Sprawdź szybkość i adres](check-connection.pl.md).
 - **Czy to jest bezpieczne?** [Kto co widzi](is-it-safe.pl.md).
-- **Aktualna lista sprawdzonych serwerów:** [działające serwery i mapa](https://davidvoitenko.github.io/proxy-workbench/servers.pl.html).
+- **Aktualna lista sprawdzonych serwerów:** [działające serwery i mapa](https://proxyworkbench.com/servers.pl.html).
 
 ## 2. Potrzebuję proxy, a nie VPN
 

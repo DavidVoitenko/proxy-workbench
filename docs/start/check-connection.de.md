@@ -17,7 +17,7 @@ Sie sind verbunden und möchten wissen, ob der Server gut ist? Ein Knopf beantwo
 
 ## Auf dem Computer
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Klicken Sie auf **Verbinden**.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Klicken Sie auf **Verbinden**.
 2. Klicken Sie auf **Geschwindigkeit und Sauberkeit**. Drei Karten füllen sich nacheinander, meist in einer halben Minute.
 3. Ist eine Karte schlecht? Klicken Sie darin auf **Anderer Server**. Die App nimmt den nächsten Server und prüft erneut.
 

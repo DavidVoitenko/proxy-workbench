@@ -17,7 +17,7 @@ order: 15
 
 ## パソコンの場合
 
-1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。<b>接続</b>を押します。
+1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。<b>接続</b>を押します。
 2. <b>速度とアドレスの安全性</b>を押します。3つのカードが順に表示されます。通常は30秒ほどです。
 3. 結果がよくないカードで<b>別のサーバー</b>を押します。次のサーバーに切り替えて、もう一度確認します。
 

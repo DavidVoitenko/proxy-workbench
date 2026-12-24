@@ -13,7 +13,7 @@ order: 3
 
 Ecco come si aprono i siti bloccati su un iPhone. Non abbiamo una nostra app per iPhone: il computer prepara tutto e l’iPhone scansiona un codice. Devono essere entrambi collegati alla stessa rete Wi-Fi.
 
-**Prima, sul computer:** apri Proxy Workbench, scegli **Internet**, premi **Tutti i metodi e le impostazioni**, poi **Connetti un telefono, una TV, una console o un router** e **iPhone**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Prima, sul computer:** apri Proxy Workbench, scegli **Internet**, premi **Tutti i metodi e le impostazioni**, poi **Connetti un telefono, una TV, una console o un router** e **iPhone**. Non hai ancora l’app? [Scaricala](https://proxyworkbench.com/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Cosa serve | Funziona fuori casa |
 | --- | --- | --- |

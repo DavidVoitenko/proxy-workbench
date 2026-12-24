@@ -19,7 +19,7 @@ Bəzi saytlar yalnız müəyyən ölkələrdən gələn ziyarətçilər üçün 
 
 Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
 
-1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://davidvoitenko.github.io/proxy-workbench/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Country** (Ölkə) düyməsini basın. Artıq qoşulmusunuzsa, ölkənin adı olan karta basın.
 3. Ölkənin adını öz dilinizdə və ya ingiliscə yazın. İki hərfli kodunu yazmaq da kifayətdir.
 4. Ölkəni seçin. Tətbiq oradakı serverləri yoxlayır, bu bir dəqiqəyədək çəkə bilər. Bu müddətdə hazırkı bağlantınız aktiv qalır.

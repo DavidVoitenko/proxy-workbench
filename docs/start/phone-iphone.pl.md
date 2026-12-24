@@ -13,7 +13,7 @@ order: 3
 
 W ten sposób otworzysz zablokowane strony na iPhonie. Nie mamy własnej aplikacji na iPhone’a: wszystko przygotowuje komputer, a iPhone skanuje jeden kod. Oba urządzenia muszą być w tej samej sieci Wi-Fi.
 
-**Najpierw na komputerze:** otwórz Proxy Workbench, wybierz **Internet**, naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz telefon, telewizor, konsolę lub router** i **iPhone**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Najpierw na komputerze:** otwórz Proxy Workbench, wybierz **Internet**, naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz telefon, telewizor, konsolę lub router** i **iPhone**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Czego potrzebujesz | Działa poza domem |
 | --- | --- | --- |
