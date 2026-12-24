@@ -121,6 +121,31 @@ func main() {
 
 Expected output: `200 OK`.
 
+## Ruby
+
+Uses only the standard library (`net/http`). Save as `gateway.rb` and run `ruby gateway.rb`:
+
+```ruby
+require "net/http"
+require "uri"
+
+uri = URI("https://example.org/")
+port = Integer(ENV.fetch("PROXY_WORKBENCH_GATEWAY_PORT", "8899"))
+token = ENV["PROXY_WORKBENCH_GATEWAY_TOKEN"]
+
+http = Net::HTTP.new(uri.host, uri.port, "127.0.0.1", port, token ? "workbench" : nil, token)
+http.use_ssl = true
+http.open_timeout = 10
+http.read_timeout = 15
+
+response = http.request(Net::HTTP::Get.new(uri))
+puts "#{response.code} #{response.message}"
+```
+
+Expected output: `200 OK`.
+
+If it fails, check that the gateway is started (`./run.sh gateway`, or **Gateway** in the desktop app), that the port matches the one the gateway listens on, and that `PROXY_WORKBENCH_GATEWAY_TOKEN` matches the gateway password. See [If it fails](#if-it-fails) below.
+
 ## PowerShell
 
 Works in Windows PowerShell 5.1 and PowerShell 7+. Syntax checked in **Windows PowerShell 5.1**; on Windows PowerShell 5.1, `-UseBasicParsing` avoids requiring the Internet Explorer HTML parser (in PowerShell 7+, `-UseBasicParsing` is obsolete and not needed).
@@ -229,6 +254,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 Expected output: `200 OK`.
+
+## Selenium (Python)
+
+```sh
+pip install selenium
+```
+
+Chrome (or Chromium) must be installed; Selenium Manager fetches the matching driver. Save as `gateway_selenium.py` and run `python gateway_selenium.py`:
+
+```python
+from selenium import webdriver
+
+options = webdriver.ChromeOptions()
+options.add_argument("--proxy-server=http://127.0.0.1:8899")
+# options.add_argument("--headless=new")  # uncomment to run without a window
+
+driver = webdriver.Chrome(options=options)
+try:
+    driver.get("https://example.org/")
+    print(driver.title)
+finally:
+    driver.quit()
+```
+
+Expected output: `Example Domain`.
+
+Chrome's `--proxy-server` flag cannot carry a password, so this form works with a gateway that needs no password on this computer, such as a [private gateway](../proxies/personal.md); the app can also copy a ready Chrome flag for it. If the page does not load, check that the gateway is started, that the port in the flag matches the gateway, and — for a password-protected gateway — use a private gateway or the flag copied from the app instead. See [If it fails](#if-it-fails) below.
 
 ## If it fails
 

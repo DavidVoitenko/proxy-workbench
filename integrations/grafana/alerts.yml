@@ -1,0 +1,43 @@
+# Example Prometheus alerting rules for the live gateway/group listeners.
+# The scrape job "workbench_groups" matches docs/gateway/group-metrics.md;
+# change it if your scrape_configs job_name differs.
+# These rules do not inspect upstream IPs, destinations, or private pool data.
+groups:
+  - name: proxy-workbench-gateway
+    rules:
+      - alert: ProxyWorkbenchGatewayScrapeDown
+        expr: up{job="workbench_groups"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Proxy Workbench gateway cannot be scraped"
+          description: "Prometheus cannot scrape this gateway target. Check the listener, /metrics access, and network reachability."
+
+      # Only alert when there is meaningful 5-minute traffic and the window
+      # has fully matured. A quiet or recently started listener is not failing.
+      # Retain the group label when joining gauges from different families.
+      - alert: ProxyWorkbenchGatewayLowSuccessRatio
+        expr: |
+          (proxy_workbench_gateway_success_ratio{window="5m"} < 0.80)
+          and on (job, instance, group)
+          (proxy_workbench_gateway_judged{window="5m"} >= 20)
+          and on (job, instance, group)
+          (proxy_workbench_gateway_window_complete{window="5m"} == 1)
+          and on (job, instance, group)
+          (proxy_workbench_gateway_pool_addresses{state="available"} > 0)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Proxy Workbench gateway success ratio is low despite available addresses"
+          description: "The mature 5-minute window has at least 20 judged exchanges, success ratio below 80%, and available pool addresses. Inspect gateway outcomes and retries."
+
+      - alert: ProxyWorkbenchGatewayNoAvailableAddresses
+        expr: proxy_workbench_gateway_pool_addresses{state="available"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Proxy Workbench gateway has no available addresses"
+          description: "The live gateway reports zero usable pool addresses. Check pool contents, resting addresses, and capacity."
