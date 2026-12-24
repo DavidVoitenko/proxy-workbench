@@ -2,14 +2,14 @@
 layout: base
 ---
 {%- comment -%}
-The front page tells one story: a dark lake where nothing opens, one press on the button of the app, and the way to the morning.
-Its light and motion are in home.js and home.css. Without scripts every text, picture and link of the story is simply there.
+The front page is one instrument: a glass button, a display, lamps and a green cable that leads from part to part.
+What moves is in home.js and site.js, the look in home.css. Without scripts every text, picture and link of the story is simply there.
 {%- endcomment -%}
 {%- include setup.html -%}
 {%- assign p = t.home -%}
 {%- assign app = front.app[lang] | default: front.app.en -%}
 {%- assign sd = site.data.servers[lang] | default: site.data.servers.en -%}
-{%- assign scenes = "/assets/site/" | relative_url -%}
+{%- assign parts = "/assets/site/" | relative_url -%}
 {%- assign screens = "/assets/readme/" | relative_url -%}
 {%- capture own_computer -%}|/assets/readme/{{ lang }}/screen-listed.webp|{%- endcapture -%}
 {%- assign computer = "en" -%}{%- if shots contains own_computer -%}{%- assign computer = lang -%}{%- endif -%}
@@ -17,74 +17,85 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
 <main class="front">
   <script>document.documentElement.classList.add('js');</script>
 
-  <section class="hero night" id="start" data-state="off">
-    <div class="backdrop" data-living data-water=".648" data-place=".64" aria-hidden="true">
-      <picture><source media="(max-width: 48rem)" srcset="{{ scenes }}lake-off-narrow.webp"><img class="is-dark" src="{{ scenes }}lake-off.webp" alt="" width="1920" height="1080" fetchpriority="high"></picture>
-      <picture><source media="(max-width: 48rem)" srcset="{{ scenes }}lake-on-narrow.webp"><img class="is-light" src="{{ scenes }}lake-on.webp" alt="" width="1920" height="1080"></picture>
-    </div>
-    <div class="site-wrap hero-in">
+  <section class="hero" id="start" data-state="off" data-cable-home>
+    <div class="hero-in">
       {%- comment -%}Two sentences in every language: the promise and what it takes.{%- endcomment -%}
       {%- assign promise = f["intro.line"] | replace: ". ", ".|" | replace: "。", "。|" | replace: "। ", "।|" | replace: "။ ", "။|" | replace: "۔ ", "۔|" | split: "|" %}
-      <h1><span>{{ promise[0] }}</span> <span>{{ f["can.button"] }}</span></h1>
+      <div class="hero-words">
+        <h1>{{ promise[0] }}</h1>
+        <p class="hero-sub">{{ f["can.button"] }}</p>
+        {% include link.html path="download" %}{% assign get = url %}
+        <p class="actions"><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}"><svg class="button-sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg><span>{{ t.nav.download }}</span></a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}"><svg class="button-sign is-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg><span>{{ p.try }}</span></a></p>
+        <p class="hero-facts">{{ promise[1] }} {% include line.html key="intro.check" %}</p>
+      </div>
       <div class="switch">
-        <p class="orb-state" role="status">{{ app.off }}</p>
         <button class="orb" type="button" aria-describedby="orb-note" data-connect="{{ app.connect | escape }}" data-disconnect="{{ app.disconnect | escape }}" data-off="{{ app.off | escape }}" data-server="{{ app.server | escape }}" data-on="{{ app.on | escape }}">
-          <svg class="orb-ring" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96"/></svg>
-          <svg class="orb-sign" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 14.500a14.500 14.500 0 1 0 18 0M24 6v16"/></svg>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-off-dark.webp"><img class="orb-off" src="{{ parts }}button-off.webp" alt="" width="880" height="880" fetchpriority="high"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-on-dark.webp"><img class="orb-on" src="{{ parts }}button-on.webp" alt="" width="880" height="880"></picture>
           <span class="orb-word">{{ app.connect }}</span>
         </button>
-        <p class="orb-clock" aria-hidden="true"></p>
-        <p class="hero-note" id="orb-note">{{ p.show.note }}</p>
-        <ol class="orb-stages" aria-hidden="true"><li>{{ app.network }}</li><li>{{ app.server }}</li><li>{{ app.site }}</li><li>{{ app.ready }}</li></ol>
+        <i class="ferrule" aria-hidden="true"><i data-cable="down"></i></i>
       </div>
-      {% include link.html path="download" %}{% assign get = url %}
-      {%- include link.html path=t.download.iphone.setup_path %}
-      <p class="actions"><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}">{{ t.nav.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.try }}</a></p>
-      <p class="hero-facts">{{ promise[1] }} {% include line.html key="intro.check" %}</p>
+      <div class="monitor">
+        <p class="orb-state" role="status">{{ app.off }}</p>
+        <ol class="stages" aria-hidden="true"><li><i class="lamp"></i>{{ app.network }}</li><li><i class="lamp"></i>{{ app.server }}</li><li><i class="lamp"></i>{{ app.site }}</li><li><i class="lamp"></i>{{ app.ready }}</li></ol>
+        <div class="display"><i class="display-port" data-cable="down" aria-hidden="true"></i>
+          <div class="display-in">
+            {%- assign faces = "idle wait done" | split: " " %}
+            {%- for face in faces %}
+            <picture data-face="{{ face }}"><source media="(prefers-color-scheme: dark)" srcset="{{ screens }}{{ computer }}/screen-{{ face }}-dark.webp"><img src="{{ screens }}{{ computer }}/screen-{{ face }}-light.webp" alt="{% if face == "done" %}{{ f["open.alt"] | escape }}{% endif %}" width="960" height="640"{% unless face == "idle" %} loading="lazy"{% endunless %} decoding="async"></picture>
+            {%- endfor %}
+          </div>
+        </div>
+        <p class="hero-note" id="orb-note">{{ p.show.note }}</p>
+      </div>
       <p class="hero-truth">{% include line.html key="intro.free" %} <a href="#choice">{{ f["limits.title"] }}</a></p>
     </div>
-    <a class="hero-down" href="#vpn" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></a>
+    <div class="ports site-wrap" aria-hidden="true"><i class="port is-out" data-cable="down"></i></div>
   </section>
 
-  {%- comment -%}The way of light: three steps of the VPN, on the real screens of the phone.{%- endcomment -%}
-  <section class="story night" id="vpn" data-steps="3" data-now="1">
-    <div class="pin">
-      <div class="backdrop" data-living data-lit="true" data-water=".52" data-place=".5" aria-hidden="true"><img src="{{ scenes }}bridge.webp" alt="" width="1920" height="1080" loading="lazy"></div>
+  {%- comment -%}The cable holds the three steps of the VPN, a real phone stands beside it.{%- endcomment -%}
+  <section class="story" id="vpn" data-steps="3" data-now="1">
+    <div class="pin" data-cable-home>
+      <div class="ports site-wrap" aria-hidden="true"><i class="port is-in" data-cable="down"></i></div>
       <div class="site-wrap road" id="workflow">
-        <div class="road-text">
-          <p class="kicker">{{ t.jobs.open }}</p>
-          <h2>{{ f["open.title"] }}</h2>
-          <p class="lead">{% include line.html key="intro.vpn" %}</p>
-          <ol class="walk-steps">
-            {%- for number in steps %}{% capture step %}open.step{{ number }}{% endcapture %}
-            <li data-step="{{ number }}"{% if number == "1" %} class="is-now"{% endif %}><button type="button" data-go="{{ number }}" aria-hidden="true" tabindex="-1">{{ number }}</button><span>{% include line.html key=step %}</span></li>
-            {%- endfor %}
-          </ol>
-          {% include link.html path="open" %}<p class="actions"><a class="button quiet" href="{{ url }}">{{ f["open.link"] }}</a></p>
-        </div>
         <figure class="handset">
           <div class="handset-body">
             {%- for state in steps %}{% case state %}{% when "1" %}{% capture file %}{{ screens }}{{ lang }}/screen-off.webp{% endcapture %}{% when "2" %}{% capture file %}{{ screens }}{{ lang }}/screen-searching.webp{% endcapture %}{% when "3" %}{% capture file %}{{ "/assets/screenshots/readme/android-on" | relative_url }}{% unless lang == "en" %}.{{ lang }}{% endunless %}.webp{% endcapture %}{% endcase %}
             <img data-step="{{ state }}"{% if state == "1" %} class="is-now"{% endif %} src="{{ file }}" alt="{% if state == "3" %}{{ f["phone.alt_film"] | escape }}{% endif %}" width="520" height="1155" loading="lazy" decoding="async">
             {%- endfor %}
           </div>
-          <figcaption>{{ f["top.phone"] }}</figcaption>
+          <figcaption class="site-hidden">{{ f["top.phone"] }}</figcaption>
         </figure>
+        <div class="road-text">
+          <p class="kicker">{{ t.jobs.open }}</p>
+          <h2>{{ f["open.title"] }}</h2>
+          <p class="lead">{% include line.html key="intro.vpn" %}</p>
+          <ol class="walk-steps">
+            {%- for number in steps %}{% capture step %}open.step{{ number }}{% endcapture %}
+            <li data-step="{{ number }}"{% if number == "1" %} class="is-now"{% endif %}><button type="button" data-go="{{ number }}" aria-hidden="true" tabindex="-1">{{ number }}<i data-cable="down"></i></button><span>{% include line.html key=step %}</span></li>
+            {%- endfor %}
+          </ol>
+          {% include link.html path="open" %}<p class="actions"><a class="button quiet" href="{{ url }}">{{ f["open.link"] }}</a></p>
+        </div>
       </div>
       <div class="services" aria-label="YouTube, Instagram, X, TikTok, Facebook, Telegram, WhatsApp, Discord, ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, Mistral" role="img">
         {%- assign all_svcs = "youtube instagram x tiktok facebook telegram whatsapp discord chatgpt claude gemini copilot grok perplexity deepseek midjourney mistral" | split: " " %}
         <div class="services-row">{% for round in (1..2) %}{% for sign in all_svcs %}{% include service-sign.html id=sign %}{% endfor %}{% endfor %}</div>
       </div>
+      <div class="ports site-wrap" aria-hidden="true"><i class="port is-out is-middle" data-cable="down"></i></div>
     </div>
   </section>
 
-  {%- comment -%}Hundreds of lanterns: what the public lists are like, with the numbers of the last check.{%- endcomment -%}
+  {%- comment -%}One lamp for every address of the last check, with its real numbers.{%- endcomment -%}
   {%- assign truth = f["intro.what"] | replace: ". ", ".|" | replace: "。", "。|" | replace: "। ", "।|" | replace: "။ ", "။|" | replace: "۔ ", "۔|" | split: "|" %}
-  <section class="story night" id="lists" data-steps="3">
-    <div class="pin">
-      <div class="backdrop" data-place=".5" data-side=".64" aria-hidden="true"><img src="{{ scenes }}lanterns.webp" alt="" width="1920" height="1080" loading="lazy"><canvas class="lights" data-lanterns="{{ scenes }}lanterns.json" data-lamp-x=".693" data-lamp-y=".285"></canvas></div>
+  <section class="story" id="lists" data-steps="3">
+    <div class="pin" data-cable-home>
+      <div class="ports site-wrap" aria-hidden="true"><i class="port is-in is-middle" data-cable="down"></i></div>
       <div class="site-wrap story-in">
         <h2>{{ p.show.lists }}</h2>
+        <div class="lists-plate plate"><i class="plate-in" data-cable="down" aria-hidden="true"></i>
+        <div class="wall well"><canvas aria-hidden="true"></canvas></div>
+        <div class="lists-side">
         <div class="said">
           {%- for sentence in truth %}
           <p>{{ sentence }}</p>
@@ -95,34 +106,48 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
           <div><dt>{{ p.show.opened }}</dt><dd data-count="opened"></dd></div>
           <div><dt>{{ p.show.kept }}</dt><dd data-count="published"></dd></div>
         </dl>
-        <p class="live-line">{% include link.html path="servers" %}<a href="{{ url }}">{{ sd.heading }}</a><span class="live-now" hidden> · {{ sd.stat_servers }}: <b data-count="servers"></b> · {{ sd.stat_countries }}: <b data-count="countries"></b> <span class="live-when" data-word="{{ sd.checked_prefix | escape }}"></span></span></p>
+        <p class="live-line">{% include link.html path="servers" %}<i class="lamp is-on"></i><a href="{{ url }}">{{ sd.heading }}</a><span class="live-now" hidden> · {{ sd.stat_servers }}: <b data-count="servers"></b> · {{ sd.stat_countries }}: <b data-count="countries"></b> <span class="live-when" data-word="{{ sd.checked_prefix | escape }}"></span></span></p>
+        </div>
+        </div>
       </div>
+      <div class="ports site-wrap" aria-hidden="true"><i class="port is-out is-middle" data-cable="down"></i></div>
     </div>
   </section>
 
-  {%- comment -%}The harbour: every boat is a proxy with its own way.{%- endcomment -%}
-  <section class="chapter night" id="proxies">
-    <div class="backdrop" data-living data-lit="true" data-water=".222" data-wave=".4" data-place=".5" data-glow="false" aria-hidden="true"><img src="{{ scenes }}harbour.webp" alt="" width="1800" height="1013" loading="lazy"><canvas class="lights sails" data-pier=".5024 .79" data-boats="0.1567,0.5877 0.2996,0.5335 0.3403,0.4580 0.4426,0.4304 0.4898,0.3326 0.5365,0.3943 0.6220,0.3985 0.6657,0.4867 0.7362,0.5579 0.8487,0.6344 0.0772,0.4655 0.1938,0.4368 0.2410,0.3783 0.3571,0.3815 0.3014,0.3464 0.3906,0.3273 0.1094,0.3826 0.5754,0.3475 0.6059,0.3135 0.6728,0.3358 0.7590,0.3836 0.8128,0.4400 0.9336,0.4793 0.9187,0.3911 0.8553,0.3390 0.7333,0.3379 0.1842,0.3209 0.2530,0.3114 0.3122,0.3050 0.4234,0.2986 0.4563,0.2859 0.5161,0.2529 0.5748,0.2837"></canvas></div>
+  {%- comment -%}The proxies come out as a printed list. The addresses belong to the examples of the app.{%- endcomment -%}
+  <section class="chapter" id="proxies" data-cable-home>
+    <div class="ports site-wrap" aria-hidden="true"><i class="port is-in is-middle" data-cable="down"></i></div>
     <div class="site-wrap">
-      <div class="chapter-head is-over rise">
-        <p class="kicker">{{ t.jobs.proxies }}</p>
-        <h2>{{ f["proxies.title"] }}</h2>
-        <p class="lead">{% include line.html key="intro.proxies" %}</p>
+      <div class="press">
+        <div class="chapter-head rise">
+          <p class="kicker">{{ t.jobs.proxies }}</p>
+          <h2>{{ f["proxies.title"] }}</h2>
+          <p class="lead">{% include line.html key="intro.proxies" %}</p>
+          {% include link.html path="proxies" %}<p class="actions"><a class="button quiet" href="{{ url }}">{{ f["proxies.link"] }}</a></p>
+        </div>
+        <div class="printer draw" aria-hidden="true" dir="ltr">
+          <i class="printer-in" data-cable="down"></i>
+          <div class="printer-slot"></div>
+          <div class="tape"><div class="tape-in">
+            {%- assign printed = "192.0.2.11:8080 HTTP 42,198.51.100.23:3128 HTTPS 52,203.0.113.35:1080 SOCKS5 63,192.0.2.47:8080 HTTP 71,198.51.100.59:1080 SOCKS5 84,203.0.113.71:3128 HTTPS 96,192.0.2.83:8080 HTTP 108" | split: "," %}
+            {%- for row in printed %}{% assign cells = row | split: " " %}
+            <p><b>{{ cells[0] }}</b><span>{{ cells[1] }}</span><span>{{ cells[2] }} ms</span><i class="lamp is-on"></i></p>
+            {%- endfor %}
+          </div></div>
+        </div>
       </div>
       <ol class="trio draw">
         {%- assign shown = "typed found listed" | split: " " %}
         {%- for number in steps %}{% assign index = forloop.index0 %}{% capture step %}proxies.step{{ number }}{% endcapture %}
         <li>
           <span class="trio-number" aria-hidden="true">{{ number }}</span>
-          <div class="lean"><img src="{{ screens }}{{ computer }}/screen-{{ shown[index] }}.webp" alt="{% if number == "3" %}{{ f["proxies.alt"] | escape }}{% endif %}" width="520" height="792" loading="lazy" decoding="async"></div>
+          <div class="display"><img src="{{ screens }}{{ computer }}/screen-{{ shown[index] }}.webp" alt="{% if number == "3" %}{{ f["proxies.alt"] | escape }}{% endif %}" width="520" height="792" loading="lazy" decoding="async"></div>
           <p>{% include line.html key=step %}</p>
         </li>
         {%- endfor %}
       </ol>
       <p class="chapter-foot rise">{% include line.html key="proxies.fast" %} {% include line.html key="proxies.phone" %}</p>
-      {% include link.html path="proxies" %}<p class="actions is-middle rise"><a class="button quiet" href="{{ url }}">{{ f["proxies.link"] }}</a></p>
-
-      <div class="versus" id="better">
+      <div class="versus paper" id="better">
         <h3>{{ f["better.title"] }}</h3>
         <p>{% include line.html key="better.text" %}</p>
         <div class="versus-heads" aria-hidden="true"><span></span><span>{{ f["better.list"] }}</span><span>{{ f["better.app"] }}</span></div>
@@ -137,16 +162,15 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
     </div>
   </section>
 
-  {%- comment -%}The jetty of somebody else: who sees what, said plainly.{%- endcomment -%}
-  <section class="chapter night" id="choice">
-    <div class="backdrop" data-living data-lit="true" data-water=".5" data-place=".5" data-side=".74" data-shore=".7" data-lamp=".721 .475 1" aria-hidden="true"><img src="{{ scenes }}pier.webp" alt="" width="1920" height="1080" loading="lazy"></div>
+  {%- comment -%}A switch with three positions: who sees what, said plainly.{%- endcomment -%}
+  <section class="chapter" id="choice">
     <div class="site-wrap">
-      <div class="chapter-head is-aside rise">
+      <div class="chapter-head rise">
         <h2>{{ f["limits.title"] }}</h2>
         <p class="lead">{% include line.html key="choice.text" %}</p>
         <p class="caution">{% include line.html key="intro.free" %}</p>
       </div>
-      <div class="who rise" data-way="free">
+      <div class="who plate rise" data-way="free">
         <div class="who-tabs" role="tablist" aria-label="{{ f["choice.what"] | escape }}">
           {%- for choice in front.choices %}{% capture title %}choice.{{ choice }}{% endcapture %}
           <button type="button" role="tab" id="way-{{ choice }}" aria-controls="who-{{ choice }}" data-way="{{ choice }}">{{ f[title] }}</button>
@@ -170,28 +194,28 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
         </div>
         {%- endfor %}
       </div>
-      <div class="plain-truth rise" id="limits">
+      <div class="plain-truth plate rise" id="limits">
         <h3>{{ f["more.limits"] }}</h3>
         <ul>{% for key in front.limits %}<li>{% include line.html key=key %}</li>{% endfor %}<li>{% include line.html key="privacy.terms" %}</li></ul>
       </div>
     </div>
   </section>
 
-  {%- comment -%}Everything it can do: three real screens, and a book of all functions.{%- endcomment -%}
-  <section class="chapter night is-plain" id="functions">
+  {%- comment -%}Everything it can do: three real screens, and all functions behind keys and a search.{%- endcomment -%}
+  <section class="chapter" id="functions" data-cable-home>
     <div class="site-wrap">
       <div class="chapter-head rise"><h2>{{ f["features.title"] }}</h2></div>
       <ul class="trio is-open">
         {%- assign shown = "speed countries ai" | split: " " %}{%- assign told = "can.speed can.country can.ai" | split: " " %}
         {%- for name in shown %}{% assign words = told[forloop.index0] %}
-        <li class="rise" style="--n: {{ forloop.index0 }}"><div class="lean"><img src="{{ screens }}{{ computer }}/screen-{{ name }}.webp" alt="" width="520" height="792" loading="lazy" decoding="async"></div><p>{{ f[words] }}</p></li>
+        <li class="rise" style="--n: {{ forloop.index0 }}"><div class="display"><img src="{{ screens }}{{ computer }}/screen-{{ name }}.webp" alt="" width="520" height="792" loading="lazy" decoding="async"></div><p>{{ f[words] }}</p></li>
         {%- endfor %}
       </ul>
-      <div class="book" data-all="{{ sd.clear_filter | escape }}">
-        <div class="book-find"><label class="site-hidden" for="book-word">{{ t.features.search }}</label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300 20 20"/></svg><input id="book-word" type="search" placeholder="{{ t.features.search | escape }}" autocomplete="off"></div>
+      <div class="book plate" data-all="{{ sd.clear_filter | escape }}">
+        <div class="book-find"><label class="site-hidden" for="book-word">{{ t.features.search }}</label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300 20 20"/></svg><input class="slot" id="book-word" type="search" placeholder="{{ t.features.search | escape }}" autocomplete="off"></div>
         <div class="chips" role="group" aria-label="{{ f["features.title"] | escape }}">
           {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}
-          <button type="button" class="chip{% if part.expert %} is-expert{% endif %}" data-part="{{ part.id }}" aria-pressed="false">{{ f[title] }} <span>{{ part.lines.size }}</span></button>
+          <button type="button" class="chip station{% if part.expert %} is-expert{% endif %}" data-part="{{ part.id }}" aria-pressed="false">{{ f[title] }} <span>{{ part.lines.size }}</span></button>
           {%- endfor %}
         </div>
         <div class="book-parts">
@@ -205,48 +229,53 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
           <p class="book-none" role="status" hidden>{{ t.features.none }}</p>
         </div>
         {% include link.html path="features" %}<p class="actions is-middle"><a class="button quiet" href="{{ url }}">{{ t.nav.features }}</a></p>
+        <i class="book-out" data-cable="down" aria-hidden="true"></i>
       </div>
     </div>
+    <div class="ports site-wrap" aria-hidden="true"><i class="port is-out is-end" data-cable="down"></i></div>
   </section>
 
-  {%- comment -%}The morning: the files.{%- endcomment -%}
-  <section class="chapter dawn" id="get">
-    <div class="backdrop" data-living data-lit="true" data-by="scroll" data-water=".625" data-place=".6" data-heart=".37 .5" data-edge="1 .72 .4" aria-hidden="true"><img src="{{ scenes }}dawn.webp" alt="" width="1800" height="1013" loading="lazy"><picture><source media="(prefers-color-scheme: dark)" srcset="{{ scenes }}dawn.webp"><img src="{{ scenes }}morning.webp" alt="" width="1800" height="1013" loading="lazy"></picture></div>
+  {%- comment -%}The files stand as cartridges in one bay. The cable is plugged into the one for this device.{%- endcomment -%}
+  <section class="chapter" id="get" data-cable-home>
+    <div class="ports site-wrap" aria-hidden="true"><i class="port is-in is-end" data-cable="down"></i></div>
     <div class="site-wrap">
       <div class="chapter-head rise">
         <h2>{% include text.html s=t.download.heading %}</h2>
         <p class="lead">{% include line.html key="privacy.local" %}</p>
       </div>
-      <ul class="devices" id="install">
+      <ul class="bay well" id="install">
+        <li class="bay-bend" aria-hidden="true"><i data-cable="left 150"></i></li>
         {%- assign systems = "windows mac linux android iphone docker" | split: " " %}
         {%- for system in systems %}
-        <li class="rise" style="--n: {{ forloop.index0 }}"><a href="{{ get }}#{{ system }}" data-system="{{ system }}" data-name="{{ t.download[system].heading | escape }}">
+        <li><a class="cartridge" href="{{ get }}#{{ system }}" data-system="{{ system }}" data-name="{{ t.download[system].heading | escape }}">
+          <i class="plug" aria-hidden="true"><i data-cable="down 64"></i></i>
           <svg viewBox="0 0 24 24" aria-hidden="true">{% case system %}{% when "windows" %}<path d="M6.200 3.800h11.600a2.400 2.400 0 0 1 2.400 2.400v11.600a2.400 2.400 0 0 1-2.400 2.400H6.200a2.400 2.400 0 0 1-2.400-2.400V6.200a2.400 2.400 0 0 1 2.400-2.400zM12 3.800v16.400M3.800 12h16.400"/>{% when "mac" %}<path d="M6.700 4.800h10.600a2 2 0 0 1 2 2v8.400H4.700V6.800a2 2 0 0 1 2-2zM2.600 18.600h18.800"/>{% when "linux" %}<path d="M5.900 4.200h12.200a2.500 2.500 0 0 1 2.500 2.500v10.600a2.500 2.500 0 0 1-2.500 2.500H5.900a2.500 2.500 0 0 1-2.500-2.500V6.700a2.500 2.500 0 0 1 2.500-2.500zM7.300 9.200l2.900 2.800-2.900 2.800M12.500 15h4"/>{% when "android" %}<path d="M3.600 18.200a8.400 8.400 0 0 1 16.800 0zM6.300 6.200l2 3.400M17.700 6.200l-2 3.400M8.600 14.700v.05M15.400 14.700v.05"/>{% when "iphone" %}<path d="M9.300 2.800h5.400a2.500 2.500 0 0 1 2.500 2.500v13.400a2.500 2.500 0 0 1-2.500 2.500H9.300a2.500 2.500 0 0 1-2.500-2.500V5.300a2.500 2.500 0 0 1 2.500-2.500zM11 5.600h2"/>{% else %}<path d="M6 4h12a2.200 2.200 0 0 1 2.200 2.200v2.400A2.200 2.200 0 0 1 18 10.800H6a2.200 2.200 0 0 1-2.200-2.200V6.200A2.200 2.200 0 0 1 6 4zM6 13.200h12a2.200 2.200 0 0 1 2.200 2.200v2.400A2.200 2.200 0 0 1 18 20H6a2.200 2.200 0 0 1-2.200-2.200v-2.400A2.200 2.200 0 0 1 6 13.200zM7.500 7.400v.05M7.500 16.600v.05"/>{% endcase %}</svg>
           <b>{{ t.download[system].heading }}</b>
           <span>{% case system %}{% when "windows" %}{{ t.download.windows.installer }} · {{ t.download.windows.portable }}{% when "mac" %}{{ t.download.mac.arm }} · {{ t.download.mac.intel }}{% when "linux" %}AppImage · x86_64 · ARM64 · Python{% when "android" %}Workbench VPN · APK · Android 10+ · Android TV{% when "iphone" %}{{ f["asset.iphone"] }}{% else %}Docker{% endcase %}</span>
+          <svg class="cartridge-get" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>
         </a></li>
         {%- endfor %}
       </ul>
       {%- capture check %}{{ get }}#check{% endcapture %}
       <p class="caution rise">{{ f["top.files"] | replace: "#check-the-file", check | markdownify | remove: "<p>" | remove: "</p>" | strip }}</p>
-      <p class="actions is-middle rise"><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}">{{ t.nav.download }}</a> <a class="button quiet" href="{{ site.repo_url }}"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.210.612a.75.75 0 0 1 .416 1.279l-3.046 2.970.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.980a.75.75 0 0 1-1.088-.790l.720-4.194L.818 6.374a.75.75 0 0 1 .416-1.280l4.210-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg> {{ sd.btn_star }}</a></p>
+      <p class="actions is-middle rise"><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}"><span>{{ t.nav.download }}</span></a> <a class="button quiet" href="{{ site.repo_url }}"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.210.612a.75.75 0 0 1 .416 1.279l-3.046 2.970.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.980a.75.75 0 0 1-1.088-.790l.720-4.194L.818 6.374a.75.75 0 0 1 .416-1.280l4.210-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg> {{ sd.btn_star }}</a></p>
     </div>
   </section>
 
-  <section class="chapter day" id="documentation">
+  <section class="chapter" id="documentation">
     <div class="site-wrap">
       <div class="chapter-head rise"><h2>{{ f["guides.title"] }}</h2><p class="lead">{% include line.html key="guides.text" %}</p></div>
-      <ul class="wishes">
+      <ul class="wishes cabinet">
         {%- assign wishes = "open people proxies trouble expert" | split: " " %}{%- assign told = front.wishes[lang] | default: front.wishes.en %}
         {%- for name in wishes %}
-        <li class="card rise is-{{ name }}"><h3>{{ told[name][0] }}</h3><ul>{% for item in told[name][1] %}<li>{{ item | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>{% endfor %}</ul></li>
+        <li class="drawer is-{{ name }}"><h3>{{ told[name][0] }}</h3><ul>{% for item in told[name][1] %}<li>{{ item | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>{% endfor %}</ul></li>
         {%- endfor %}
-        <li class="card rise is-privacy" id="workspace"><h3>{{ f["privacy.title"] }}</h3><p>{% include line.html key="privacy.local" %} {% include line.html key="privacy.others" %}</p></li>
+        <li class="drawer is-privacy" id="workspace"><h3>{{ f["privacy.title"] }}</h3><p>{% include line.html key="privacy.local" %} {% include line.html key="privacy.others" %}</p></li>
       </ul>
       {% if lang != "en" and f["guides.open"] contains "<sup>EN</sup>" %}<p class="small">{{ f["guides.english"] }}</p>{% endif %}
       <div class="makers rise" id="api">
         <h2>{{ p.developers.heading }}</h2>
-      <div class="terminal night" dir="ltr">
+      <div class="terminal" dir="ltr">
         <div class="terminal-head"><span class="terminal-dots" aria-hidden="true"></span><h3 dir="auto">{{ f["script.title"] }}</h3><button type="button" class="copy" data-copy="#script-one" aria-label="{{ sd.copy_url | escape }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg></button></div>
         <div class="terminal-body">
           <p class="is-word" dir="auto"># {{ f["script.one"] }}</p>
@@ -268,6 +297,6 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
       </div>
     </div>
   </section>
-  <p class="get-bar" hidden><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}">{{ t.nav.download }}</a></p>
+  <p class="get-bar" hidden><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}"><span>{{ t.nav.download }}</span></a></p>
   <script defer src="{{ '/home.js' | relative_url }}?v={{ version }}"></script>
 </main>

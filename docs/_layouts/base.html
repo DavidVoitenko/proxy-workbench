@@ -23,12 +23,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  {%- if key == "home" %}
-  <meta name="theme-color" content="#04100d">
-  {%- else %}
-  <meta name="theme-color" content="#f4f7f8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#080c12" media="(prefers-color-scheme: dark)">
-  {%- endif %}
+  <meta name="theme-color" content="#ece8e0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191e1c" media="(prefers-color-scheme: dark)">
   <title>{{ title | strip_html | escape_once }}</title>
   <meta name="description" content="{{ description | escape_once }}">
   <link rel="canonical" href="{{ address }}">
@@ -72,9 +68,12 @@
   {%- endif %}
   </script>
   <link rel="stylesheet" href="{{ '/site.css' | relative_url }}?v={{ version }}">
-  {%- if key == "home" %}
-  <link rel="stylesheet" href="{{ '/home.css' | relative_url }}?v={{ version }}">
-  {%- endif %}
+  {%- assign sheet = page.layout -%}
+  {%- case page.layout -%}{%- when "open" or "proxies" -%}{%- assign sheet = "entry" -%}{%- when "guide" or "manual" -%}{%- assign sheet = "doc" -%}{%- when "base" or "servers" or "demo" -%}{%- assign sheet = "" -%}{%- endcase -%}
+  {%- unless sheet == "" %}
+  <link rel="stylesheet" href="{{ sheet | prepend: '/' | append: '.css' | relative_url }}?v={{ version }}">
+  {%- endunless %}
+  <script defer src="{{ '/site.js' | relative_url }}?v={{ version }}"></script>
   {%- for file in page.styles %}
   <link rel="stylesheet" href="{{ file | prepend: '/' | relative_url }}">
   {%- endfor %}

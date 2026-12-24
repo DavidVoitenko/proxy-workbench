@@ -11,7 +11,8 @@ Written to docs/assets/readme/<language>/:
     proxies, -narrow    free proxies in three screens: the site, the search, the list to copy
     more, -narrow       speed, countries, AI services
 
-    screen-...          single dark screens for the front page of the website: off and searching of the phone, and six of the computer
+    screen-...          single screens for the front page of the website: off and searching of the phone, six of the computer, and
+                        idle, wait, done for the display of the instrument, light and dark
 
 -light and -dark follow the theme of the reader. The computer has 12 languages: a page in another language shows the English
 pictures, so only hero and vpn exist for it. It needs Google Chrome, Playwright and Pillow, and the demo of build.py.
@@ -38,7 +39,7 @@ MARK = (DOCS / '_includes' / 'mark.html').read_text(encoding='utf-8').replace('w
 #: The languages of the app on a computer.
 COMPUTER = ('en', 'ru', 'uk', 'pl', 'de', 'fr', 'es', 'pt', 'it', 'tr', 'ja', 'zh-CN')
 THEMES = ('light', 'dark')
-WINDOW, CARD = (1040, 668), (420, 640)
+WINDOW, CARD, DISPLAY = (1040, 668), (420, 640), (900, 600)
 
 # ---- the raw screens
 
@@ -53,6 +54,12 @@ def search(page):
     typed(page)
     page.locator('#shell-submit button').first.click()
     page.wait_for_timeout(8000)
+
+
+def wait(page):
+    page.locator('#ob-connect').click()
+    page.locator('#ob-find-agree').click()
+    page.wait_for_timeout(300)
 
 
 def solid_head(page):
@@ -101,7 +108,12 @@ SCREENS = {
     'speed': (CARD, pictures.PICTURES['speed-check']),
     'countries': (CARD, pictures.PICTURES['countries']),
     'ai': (CARD, pictures.PICTURES['ai-services']),
+    'idle': (DISPLAY, lambda page: None),
+    'wait': (DISPLAY, wait),
+    'done': (DISPLAY, pictures.connect),
 }
+#: What the display of the website shows, in both themes.
+SHOWN = ('idle', 'wait', 'done')
 
 
 def take(job):
@@ -241,10 +253,11 @@ def single(code, folder):
     """The website moves the screens itself, so it takes them one by one."""
     names = {'off': f'phone-off.{code}', 'searching': f'phone-searching.{code}'}
     if code in COMPUTER:
-        names |= {name: f'{name}-dark.{code}' for name in SCREENS if name != 'window'}
+        names |= {name: f'{name}-dark.{code}' for name in SCREENS if name != 'window' and name not in SHOWN}
+        names |= {f'{name}-{theme}': f'{name}-{theme}.{code}' for name in SHOWN for theme in THEMES}
     for name, file in names.items():
-        screen = Image.open(folder / f'{file}.png').convert('RGBA')
-        screen = screen.resize((520, round(screen.height * 520 / screen.width)), Image.LANCZOS)
+        screen, width = Image.open(folder / f'{file}.png').convert('RGBA'), 960 if name.partition('-')[0] in SHOWN else 520
+        screen = screen.resize((width, round(screen.height * width / screen.width)), Image.LANCZOS)
         screen.save(OUT / code / f'screen-{name}.webp', quality=78, method=6)
 
 

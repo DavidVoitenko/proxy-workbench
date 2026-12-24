@@ -1,7 +1,9 @@
 <footer class="site-footer">
   <div class="site-wrap">
-    <p>{% include text.html s=t.footer.about %}</p>
-    {% unless page.layout == "guide" %}<p>{% include text.html s=t.footer.star %}</p>{% endunless %}
+    <div class="plate"><b>Proxy Workbench</b>
+      <p>{% include text.html s=t.footer.about %}</p>
+      {% unless page.layout == "guide" %}<p>{% include text.html s=t.footer.star %}</p>{% endunless %}
+    </div>
     <ul>
       {% include link.html path="try" %}<li><a href="{{ url }}">{{ t.footer.demo }}</a></li>
       {% include link.html path="features" %}<li><a href="{{ url }}">{{ t.nav.features }}</a></li>
