@@ -32,7 +32,8 @@ class Guests:
         """What `ask(rows)` finds, `rows` being (way, port, login, password) of those that the core has taken. Blocks.
 
         `ways` are tuples of nodes, entry first. The connection keeps its server meanwhile, or stays closed. Whoever
-        changes it during the question ends the visit, and then the answers are missing.
+        changes it during the question ends the visit: the next document knows no guests, and a login that it does not
+        know goes the ordinary way. The answer would be that of the server in use, so there is none then, but None.
         """
         ways = [tuple(way) for way in ways][:AT_ONCE]
         good = {node.key for node in pins.look([node for way in ways for node in way])}
@@ -59,15 +60,22 @@ class Guests:
             try:
                 public = self._options.allow_public or any(node.source != 'personal' for node in nodes.values())
                 self._put(core, (*live, *nodes.values()), replace(self._options, guests=seats, allow_public=public))
+                mine = self._documents
             except UnblockError:
                 self._put(core, live, self._options)    # What was refused must not stay half loaded.
                 raise
         try:
-            return ask([(way, self.port, login, login) for login, way in guests])
+            found = ask([(way, self.port, login, login) for login, way in guests])
+            return found if self._documents == mine and self._core is core else None
         finally:
             with self._op, suppress(UnblockError):
                 if self._core is core and not self._stop.is_set():
                     self._put(core, self._live, self._options)
+
+    def _count_document(self):
+        """Before a core gets another document: from here on an answer to a guest may not be its own."""
+        with self._lock:
+            self._documents += 1
 
     def _put(self, core, nodes, options):
         """Another document for the running core. The route is the same before and after it."""
@@ -76,6 +84,7 @@ class Guests:
         with self._lock:
             self._epoch += 1                        # What was asked meanwhile may belong to either document.
         config = self._config(core, nodes, options)
+        self._count_document()
         if hasattr(core, 'load'):                   # The administrator's process builds the same document itself.
             core.load(nodes, options, port=self.port, listen=self.port, password=self._password,
                       kill_switch=closes)

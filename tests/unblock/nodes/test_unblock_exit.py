@@ -402,6 +402,32 @@ class LiveTests(unittest.TestCase):
         self.only_the_question(leaky)
         self.only_moments()
 
+    def test_an_answer_of_another_server_is_not_taken_for_its_own(self):
+        """The connection gets a new document in the middle of the question. It knows no guest, so the question goes out
+        through the server in use, and what sites see behind that one says nothing about the new one."""
+        self.enterContext(mock.patch.object(runtime.Session, 'whole', True))
+        good, leaky = self.exit('Good', '203.0.113.9'), self.exit('Leaky', '198.51.100.1')
+        self.connect(good)
+        session, ask, kept, turns = self.service.connection.session, service_auto.exit_address, [], []
+        self.enterContext(mock.patch.object(type(self.service.exits), 'keep', autospec=True, side_effect=(
+            lambda exits, way, seen, asked=None, real=type(self.service.exits).keep: (
+                kept.append((way[-1].name, str(seen))), real(exits, way, seen, asked))[1])))
+
+        async def disturbed(proxy=None):
+            if proxy is not None and '//guest-' in proxy and not turns:
+                turns.append(proxy)
+                with session._op:
+                    session._load(session._core, session._live, session._options, port=session.port)
+            return await ask(proxy)
+        self.enterContext(mock.patch.object(service_auto, 'exit_address', disturbed))
+        self.act('add', text=leaky.link)
+        until(lambda: [row for row in kept if row[0] == 'Leaky'], 30)
+        time.sleep(2)
+        self.assertEqual(len(turns), 1)
+        self.assertEqual({row for row in kept if row[0] == 'Leaky'}, {('Leaky', '198.51.100.1')})
+        self.only_the_question(leaky)
+        self.assertNotIn('Leaky', self.answers)
+
     def test_as_a_guest_of_a_closed_connection(self):
         """As with a card for the whole computer, where only the running core gets out: the server has died."""
         self.enterContext(mock.patch.object(runtime.Session, 'whole', True))

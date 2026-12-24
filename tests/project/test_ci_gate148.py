@@ -31,9 +31,9 @@ MATRIX_SMOKES = {
 }
 PYTHONS = ('3.11', '3.12', '3.14')
 # Test jobs per system and Python version. GitHub drops Apple silicon macOS
-# jobs when arm64 capacity is exhausted, so a PR runs the oldest and newest
-# Python in thirds on Intel Macs and nightly.yml runs all three versions.
-CI_PASSES = {**{('ubuntu', version): 2 for version in PYTHONS}, ('macos', '3.11'): 3, ('macos', '3.14'): 3,
+# jobs when arm64 capacity is exhausted, and Intel Macs are few. So a PR runs the newest
+# Python in thirds on Intel Macs, and nightly.yml runs all three versions.
+CI_PASSES = {**{('ubuntu', version): 2 for version in PYTHONS}, ('macos', '3.14'): 3,
              **{('windows', version): 3 for version in PYTHONS}}
 NIGHTLY_PASSES = {**{('macos', version): 3 for version in PYTHONS}, ('ubuntu', '3.14'): 2, ('windows', '3.14'): 3}
 TEST_ROWS = {
@@ -120,18 +120,17 @@ class CIGateTests(unittest.TestCase):
         self.assertCountEqual(matrix_rows(unit), TEST_ROWS.values())
         self.assertIn("--workers ${{ runner.os == 'Windows' && 3 || 4 }}", unit)
 
-    def test_a_pr_spends_two_macos_jobs_on_the_oldest_and_newest_python(self):
+    def test_a_pr_spends_the_few_macs_on_the_newest_python_only(self):
         project = tomllib.loads((GITHUB.parent / 'pyproject.toml').read_text(encoding='utf-8'))['project']
         versions = {system: sorted({row[1] for row in TEST_ROWS.values() if row[0] == system},
                                    key=lambda version: tuple(map(int, version.split('.'))))
                     for system in ('ubuntu', 'macos', 'windows')}
         self.assertEqual(versions['ubuntu'], list(PYTHONS))
         self.assertEqual(versions['windows'], list(PYTHONS))
-        self.assertEqual(versions['macos'], [PYTHONS[0], PYTHONS[-1]])
+        self.assertEqual(versions['macos'], [PYTHONS[-1]], 'the older ones run at night')
         self.assertEqual(project['requires-python'], '>=' + PYTHONS[0])
         self.assertEqual([row for row in matrix_rows(JOBS['local-mock-unit-tests']) if row[0] == 'macos'],
-                         [('macos', PYTHONS[0], index, 3) for index in range(3)]
-                         + [('macos', PYTHONS[-1], index, 3) for index in range(3)])
+                         [('macos', PYTHONS[-1], index, 3) for index in range(3)])
 
     def test_only_a_pr_cancels_its_own_running_checks(self):
         block = CI.split('\nconcurrency:\n', 1)[1].split('\n\n', 1)[0]
@@ -210,13 +209,13 @@ class CIGateTests(unittest.TestCase):
                 checks[job]['outputs'].pop(key, None)
 
         checks = green_checks()
-        lose(checks, unit, 'macos-311-0')
+        lose(checks, unit, 'macos-314-0')
         lose(checks, package, 'macos-15-intel')
         code, log = run_step(gate, checks)
         self.assertRegex(code, r'^GitHub gave no machine, so these checks never started: '
-                               r'local-mock-unit-tests/macos-311-0, package/macos-15-intel\. .*Re-run failed jobs')
+                               r'local-mock-unit-tests/macos-314-0, package/macos-15-intel\. .*Re-run failed jobs')
         self.assertNotIn('did not succeed', code)
-        self.assertRegex(log, r'(?m)^::warning title=GitHub gave no machine::Not a test failure\. .*macos-311-0')
+        self.assertRegex(log, r'(?m)^::warning title=GitHub gave no machine::Not a test failure\. .*macos-314-0')
         self.assertNotIn('::error', log)
 
         # A missing machine must not hide the row whose tests really failed.
@@ -227,7 +226,7 @@ class CIGateTests(unittest.TestCase):
         failed, lost = code.split('\n')
         self.assertEqual(failed, 'Required CI checks did not succeed: '
                                  'local-mock-unit-tests/windows-314-1, package/ubuntu-latest')
-        self.assertIn('never started: local-mock-unit-tests/macos-311-0, package/macos-15-intel.', lost)
+        self.assertIn('never started: local-mock-unit-tests/macos-314-0, package/macos-15-intel.', lost)
         self.assertRegex(log, r'(?m)^::error title=CI checks failed::.*windows-314-1')
 
         # A job without rows, the reusable Windows workflow and the first job.

@@ -159,6 +159,7 @@ class Session(Guests, Ruled):
         self._pool, self._live, self._named, self._health, self._refused = (), (), {}, {}, {}
         self._options = self._current = self._started = None
         self._groups, self._chosen, self._epoch, self._dns = {}, None, 0, None
+        self._documents = 0                 # How many the cores of this session were given, see `runtime_guests`.
         self._traffic, self._base, self._closer = Traffic(), Traffic(), None
         self._failed = self._restarts = self._crashes = self._scans = self._mute = 0
         self._next, self._signal, self._sweep_now, self._seek = 0.0, None, False, False
@@ -646,6 +647,7 @@ class Session(Guests, Ruled):
             core.provide_geoip(self.data)
         while True:
             config, closes = self._config(core, nodes, options), self.closes
+            self._count_document()
             try:
                 if hasattr(core, 'load'):   # The administrator's process builds the same document itself.
                     core.load(nodes, options, port=self.port, listen=port, password=self._password,

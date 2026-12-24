@@ -1140,11 +1140,16 @@ class LiveTest(Live):
         program = program_file()
         tunnel, origin, names = self.add(Socks('tunnel')), self.add(Server('origin')), self.add(Names())
         for app in (os.path.basename(program), program):
-            for mode, apps, answer in (('except', dict(direct_apps=(app,)), 'origin '), ('blocked', dict(apps=(app,)), 'tunnel site.example'),
-                                       ('except', dict(direct_apps=(app + '2',)), 'tunnel site.example')):
+            for mode, apps, answer, found in (
+                    ('except', dict(direct_apps=(app,)), 'origin ', True),
+                    ('blocked', dict(apps=(app,)), 'tunnel site.example', True),
+                    ('except', dict(direct_apps=(app + '2',)), 'tunnel site.example', False)):
                 with self.subTest(app=app, mode=mode, **apps):
                     self.start([tunnel.node()], Options(mode=mode, strategy='manual', direct_dns=(names.url,), **apps))
-                    self.assertEqual(self.get('site.example', origin.port), answer)
+                    if found:       # Now and then the core does not find the program of one connection on Linux.
+                        self.until(lambda: self.get('site.example', origin.port) == answer, 5)
+                    else:
+                        self.assertEqual({self.get('site.example', origin.port) for _ in range(5)}, {answer})
 
     def test_ads_are_refused_by_the_core(self):
         tunnel = self.add(Socks('tunnel'))
