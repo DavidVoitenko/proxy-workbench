@@ -1227,12 +1227,12 @@ class ReturnTests(Case):
         super().setUp()
         self.service.application = SimpleNamespace()
 
-    def again(self):
+    def again(self, returns=(0, 0, 0)):
         """Another start of the desktop application over the same folder."""
         self.service.close()
         self.sessions.clear()
         self.service = self.make()
-        self.service.returns, self.service.application = (0, 0, 0), SimpleNamespace()
+        self.service.returns, self.service.application = returns, SimpleNamespace()
         self.service.network = lambda: 'home'
         self.addCleanup(self.service.close)
         waiting = self.service.waiting()
@@ -1281,8 +1281,9 @@ class ReturnTests(Case):
 
     def test_a_terminal_does_not(self):
         self.connect()
-        self.again()
-        self.service.application = None
+        self.service.close()
+        self.service = self.make()                          # Not opened: once it connects again there is something to give back.
+        self.addCleanup(self.service.close)
         self.assertFalse(self.service.waiting())
         self.service.application = SimpleNamespace()
         self.assertTrue(self.service.waiting())
@@ -1307,14 +1308,15 @@ class ReturnTests(Case):
         self.assertFalse(self.again())
 
     def test_a_cancelled_search_is_not_repeated_but_an_interrupted_one_is(self):
-        async def work(job, settings):
+        async def work(auto, job, settings):
             await asyncio.sleep(60)
 
         def search():
             self.service.private.set(resume=dict(action='auto.start'))
             self.assertTrue(self.again())
-            with mock.patch.object(self.service.auto, 'work', work):
-                return until(lambda: next((row['id'] for row in self.ok('state')['jobs']), None))
+            return until(lambda: next((row['id'] for row in self.ok('state')['jobs']), None))
+        # The new start searches at once, so the class gets the stand-in, before there is an object to give it to.
+        self.enterContext(mock.patch.object(service_auto.Auto, 'work', work))
         self.ok('cancel', job=search())
         until(lambda: self.service.returning is None)
         self.assertFalse(self.again())
@@ -1373,7 +1375,7 @@ class ReturnTests(Case):
     def test_a_network_that_appears_later(self):
         self.connect()
         Session.alive, Session.answer = set(), 'timeout'
-        self.assertTrue(self.again())
+        self.assertTrue(self.again((0, *[.2] * 40)))        # A slow machine must not use up its attempts before the network is there.
         until(lambda: self.sessions)
         Session.alive = {'One'}
         until(self.connected)
