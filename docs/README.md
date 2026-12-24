@@ -399,7 +399,7 @@ Native clients, optional dependencies and system services have separate installa
 | Migrate local tools | [proxy_pool HTTP API](gateway/proxy-pool.md) · [Redis snapshots](gateway/pool-redis.md) · [ProxyBroker queue](automation/proxybroker.md) |
 | Monitor an owned service | [changedetection.io](automation/change-monitor.md) · [Crawlee for Python and JavaScript](automation/crawlee.md) · [n8n nodes](automation/n8n.md) |
 | Prepare a device | [OpenWrt package](gateway/openwrt.md) · [Offline Android kit](phone/mobile-kit.md) |
-| Connect an application | [Python clients](automation/clients.md) · [Other languages](automation/clients-other-languages.md) · [Web Bot Auth for your own service](automation/web-bot-auth.md) · [Gateway traffic and metrics](gateway/gateway-stats.md) |
+| Connect an application | [Python clients](automation/clients.md) · [Other languages](automation/clients-other-languages.md) · [Web Bot Auth for your own service](automation/web-bot-auth.md) · [Download tools: wget, curl, aria2, yt-dlp](gateway/download-tools.md) · [Gateway traffic and metrics](gateway/gateway-stats.md) |
 | Run a scheduled or on-demand check | [Command line](program/guide.md#-command-line) · [API examples](automation/api.md) · [Guest keys](gateway/team-access.md) · [OpenAPI](../proxy_workbench/openapi.json) |
 | Host the service | [Docker and Compose](automation/docker.md) · [Workload configuration](gateway/workload-proxy.md) · [Inspect unused data](development/orphans.md) |
 | Install or release the wheel | [Python packaging](development/python-package.md) |
