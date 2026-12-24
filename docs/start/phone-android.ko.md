@@ -17,7 +17,7 @@ order: 2
 
 ## 사용 방법
 
-1. 휴대전화에서 [다운로드 페이지](https://davidvoitenko.github.io/proxy-workbench/download.html)를 열고 Android 파일인 `.apk`를 누르세요. 반드시 이 페이지에서 받으세요. 채팅에서 받지 마세요.
+1. 휴대전화에서 [다운로드 페이지](https://davidvoitenko.github.io/proxy-workbench/download.ko.html)를 열고 Android 파일인 `.apk`를 누르세요. 반드시 이 페이지에서 받으세요. 채팅에서 받지 마세요.
 2. 파일을 여세요. Android에서 브라우저가 앱을 설치해도 되는지 물어요. 허용한 다음 **설치**를 누르세요.
 3. **Workbench VPN**을 열고 **시작하기**, **연결**, **알겠어요, 연결**을 차례로 누르세요. 무료 서버를 사용하지 않으려면 **낯선 사람의 서버 제외**를 누르세요.
 4. Android에서 앱이 트래픽을 확인할 수 있다고 경고해요. 모든 트래픽이 앱을 거치기 때문에 모든 VPN 앱에 표시되는 안내예요. 무료 서버 운영자는 내가 여는 사이트를 볼 수 있어요. 괜찮다면 동의하세요.

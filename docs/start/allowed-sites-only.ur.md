@@ -40,7 +40,7 @@ order: 10
 کمپیوٹر کا پروگرام ابھی اردو میں دستیاب نہیں ہے اور انگریزی دکھاتا ہے۔ اس لیے اس کے بٹنوں کے نام یہاں انگریزی میں، اور معنی قوسین میں دیے گئے ہیں۔
 
 1. فون پر Wi-Fi اور کوئی VPN بند کریں، پھر ہاٹ اسپاٹ چالو کریں (iPhone پر **ذاتی ہاٹ اسپاٹ**)۔ کمپیوٹر کو اس سے جوڑیں: اب وہ موبائل انٹرنیٹ استعمال کرے گا۔
-2. Proxy Workbench کھولیں اور بائیں طرف **Internet** (انٹرنیٹ) منتخب کریں۔ ایپ ابھی نہیں ہے؟ [اسے ڈاؤن لوڈ کریں](https://davidvoitenko.github.io/proxy-workbench/download.html) اور [محفوظ طریقے سے کھولیں](../program/download-warnings.md#if-your-system-warns-about-a-download)۔
+2. Proxy Workbench کھولیں اور بائیں طرف **Internet** (انٹرنیٹ) منتخب کریں۔ ایپ ابھی نہیں ہے؟ [اسے ڈاؤن لوڈ کریں](https://davidvoitenko.github.io/proxy-workbench/download.ur.html) اور [محفوظ طریقے سے کھولیں](../program/download-warnings.md#if-your-system-warns-about-a-download)۔
 3. **All ways and settings** (تمام طریقے اور ترتیبات) دبائیں، پھر **Find out why a site does not open** (جانیں کہ کوئی ویب سائٹ کیوں نہیں کھلتی)۔
 4. **Check whether only allowed sites open here** (جانچیں کہ یہاں صرف منظور شدہ ویب سائٹس ہی کھلتی ہیں) دبائیں اور جواب پڑھیں۔
    - **“This network has no allowed list.”** (“اس نیٹ ورک میں منظور شدہ ویب سائٹس کی فہرست نہیں ہے۔”) [ایک بٹن](connect.md) کافی ہے۔

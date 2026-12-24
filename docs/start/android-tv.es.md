@@ -21,7 +21,7 @@ Necesita Android 10 o posterior. Descargue `android-arm64.apk`. Si el televisor 
 
 ### Cómo pasar el APK al televisor
 
-- **Con un navegador o Downloader en el televisor.** Abra un navegador o la aplicación Downloader en el televisor, vaya a la [página de descargas](https://davidvoitenko.github.io/proxy-workbench/download.html) y descargue el APK de Android.
+- **Con un navegador o Downloader en el televisor.** Abra un navegador o la aplicación Downloader en el televisor, vaya a la [página de descargas](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y descargue el APK de Android.
 - **Con una memoria USB.** Descargue el APK en un ordenador, cópielo en una memoria USB, conecte la memoria al televisor y abra el archivo con un gestor de archivos.
 - **Desde un teléfono Android con Compartir por Wi-Fi.** En el teléfono, abra **Workbench VPN** y pulse **Más → Compartir la aplicación → ¿No puedes abrir GitHub? → Compartir por Wi-Fi**. En el navegador o Downloader del televisor, conectado a la misma red Wi-Fi, abra la dirección que aparece en el teléfono, introduzca el código y descargue el APK incluso sin internet.
 

@@ -17,7 +17,7 @@ Telefonlar üçün Workbench VPN adlı pulsuz tətbiq var. Kompüter və hesab l
 
 ## Nə etməli
 
-1. Telefonda [yükləmə səhifəsini](https://davidvoitenko.github.io/proxy-workbench/download.html) açın və Android faylına, `.apk` faylına toxunun. Yalnız həmin səhifədən götürün, çatdan gələn faylı heç vaxt istifadə etməyin.
+1. Telefonda [yükləmə səhifəsini](https://davidvoitenko.github.io/proxy-workbench/download.az.html) açın və Android faylına, `.apk` faylına toxunun. Yalnız həmin səhifədən götürün, çatdan gələn faylı heç vaxt istifadə etməyin.
 2. Faylı açın. Android brauzerinizin tətbiq quraşdırmasına icazə verib-vermədiyini soruşur. İcazə verin və **Quraşdır** düyməsinə toxunun.
 3. **Workbench VPN** tətbiqini açın, **Başla**, sonra **Qoşulun** və **Aydındır, qoşul** düymələrinə toxunun. Pulsuz serverlərdən istifadə etmədən davam etmək üçün **Başqalarının serverləri olmadan** düyməsinə toxunun.
 4. Android tətbiqin trafikinizə nəzarət edə biləcəyi barədə xəbərdarlıq edir. Hər VPN tətbiqi üçün bu xəbərdarlıq göstərilir, çünki bütün trafik tətbiqdən keçir. Pulsuz serverin sahibi hansı saytları açdığınızı görə bilər. Bu sizin üçün uyğundursa, razılaşın.

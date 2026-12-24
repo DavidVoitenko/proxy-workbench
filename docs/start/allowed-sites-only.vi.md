@@ -40,7 +40,7 @@ Khi mọi thứ ngoài một vài trang web đều bị chặn, không ai thoát
 Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
 
 1. Trên điện thoại, tắt Wi-Fi và mọi VPN, rồi bật điểm phát sóng (trên iPhone, **Điểm truy cập cá nhân**). Kết nối máy tính với điểm phát sóng: lúc này máy tính dùng mạng di động.
-2. Mở Proxy Workbench và chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải ứng dụng](https://davidvoitenko.github.io/proxy-workbench/download.html) rồi [mở ứng dụng an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Mở Proxy Workbench và chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải ứng dụng](https://davidvoitenko.github.io/proxy-workbench/download.vi.html) rồi [mở ứng dụng an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Nhấn **All ways and settings** (Tất cả cách và cài đặt), rồi nhấn **Find out why a site does not open** (Tìm hiểu lý do trang web không mở được).
 4. Nhấn **Check whether only allowed sites open here** (Kiểm tra xem ở đây chỉ những trang được cho phép có mở được không) và đọc kết quả.
    - **“This network has no allowed list.”** (“Mạng này không có danh sách cho phép.”) Chỉ cần [một nút](connect.md).

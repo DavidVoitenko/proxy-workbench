@@ -17,7 +17,7 @@ Algunos sitios solo se abren para visitantes de ciertos países. Elija uno y la 
 
 ## En un ordenador
 
-1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.html) y [ábrala con seguridad](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala con seguridad](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **País**. ¿Ya está conectado? Pulse la tarjeta con el nombre del país.
 3. Escriba el nombre del país en su idioma o en inglés. También bastan sus dos letras.
 4. Púlselo. La aplicación comprobará los servidores de allí; puede tardar hasta un minuto. Mientras tanto, seguirá usando la conexión actual.

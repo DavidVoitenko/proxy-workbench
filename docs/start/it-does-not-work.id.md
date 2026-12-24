@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Pilih **Internet** di sebelah kiri, lalu lihat baris besar. Baris itu menjelaskan apa yang terjadi. Tidak ada **Internet** di sebelah kiri? Unduh versi 4.0.0 atau yang lebih baru dari [halaman unduhan](https://davidvoitenko.github.io/proxy-workbench/download.html).
+Pilih **Internet** di sebelah kiri, lalu lihat baris besar. Baris itu menjelaskan apa yang terjadi. Tidak ada **Internet** di sebelah kiri? Unduh versi 4.0.0 atau yang lebih baru dari [halaman unduhan](https://davidvoitenko.github.io/proxy-workbench/download.id.html).
 
 Program komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Nama-nama dalam panduan ini terlihat seperti ini di sana:
 

@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Solda **İnternet** bölməsini seçin və iri yazıya baxın. Orada nə baş verdiyi göstərilir. Solda **İnternet** yoxdur? [Yükləmə səhifəsindən](https://davidvoitenko.github.io/proxy-workbench/download.html) 4.0.0 və ya daha yeni versiyanı endirin.
+Solda **İnternet** bölməsini seçin və iri yazıya baxın. Orada nə baş verdiyi göstərilir. Solda **İnternet** yoxdur? [Yükləmə səhifəsindən](https://davidvoitenko.github.io/proxy-workbench/download.az.html) 4.0.0 və ya daha yeni versiyanı endirin.
 
 Kompüter proqramında hələ Azərbaycan dili yoxdur və o, ingilis dilini göstərir. Bu təlimatdakı adlar orada belə görünür:
 

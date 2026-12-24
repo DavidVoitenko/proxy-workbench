@@ -30,7 +30,7 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 - **Belirli bir ülke:** [ülke seçin](choose-country.tr.md).
 - **Bu sunucu iyi mi?** [Hızını ve adresini denetleyin](check-connection.tr.md).
 - **Güvenli mi?** [Kimin ne gördüğünü öğrenin](is-it-safe.tr.md).
-- **Denetlenmiş sunucuların canlı listesi:** [şu anda çalışan sunucular ve harita](https://davidvoitenko.github.io/proxy-workbench/servers.html).
+- **Denetlenmiş sunucuların canlı listesi:** [şu anda çalışan sunucular ve harita](https://davidvoitenko.github.io/proxy-workbench/servers.tr.html).
 
 ## 2. VPN değil, proxy arıyorum
 

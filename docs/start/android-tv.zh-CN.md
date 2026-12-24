@@ -21,7 +21,7 @@ order: 18.4
 
 ### 如何将 APK 传到电视
 
-- **通过电视上的浏览器或 Downloader。** 在电视上打开浏览器或 Downloader 应用，进入[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.html)，下载 Android APK。
+- **通过电视上的浏览器或 Downloader。** 在电视上打开浏览器或 Downloader 应用，进入[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，下载 Android APK。
 - **使用 U 盘。** 在电脑上下载 APK，复制到 U 盘，将 U 盘插入电视，再用文件管理器打开文件。
 - **通过 Android 手机的 Wi-Fi 分享功能。** 在手机上打开 **Workbench VPN**，点按 **更多 → 分享应用 → 无法打开 GitHub？ → 通过 Wi-Fi 分享**。在连接同一 Wi-Fi 的电视浏览器或 Downloader 中打开手机显示的地址，输入数字代码，即使没有互联网也能下载 APK。
 

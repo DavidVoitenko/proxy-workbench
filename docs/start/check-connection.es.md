@@ -17,7 +17,7 @@ order: 15
 
 ## En un ordenador
 
-1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.html) y [ábrala con seguridad](../program/download-warnings.md#if-your-system-warns-about-a-download). Pulse **Conectar**.
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala con seguridad](../program/download-warnings.md#if-your-system-warns-about-a-download). Pulse **Conectar**.
 2. Pulse **Velocidad y limpieza**. Aparecerán tres tarjetas una tras otra, normalmente en menos de medio minuto.
 3. ¿Sale mal una tarjeta? Pulse **Otro servidor** dentro de ella. La aplicación pasa al siguiente y vuelve a comprobarlo.
 

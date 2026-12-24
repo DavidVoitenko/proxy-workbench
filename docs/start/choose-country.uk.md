@@ -17,7 +17,7 @@ order: 14
 
 ## На комп’ютері
 
-1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Натисніть **Країна**. Уже підключилися? Натисніть картку з назвою країни.
 3. Введіть назву країни своєю мовою або англійською. Можна ввести й дві літери її коду.
 4. Натисніть країну. Застосунок перевірятиме сервери — це може тривати до хвилини. Поки що попереднє підключення не переривається.

@@ -19,7 +19,7 @@ order: 14
 
 برنامهٔ رایانه هنوز به زبان فارسی در دسترس نیست و انگلیسی را نشان می‌دهد. بنابراین نام دکمه‌های آن اینجا به انگلیسی و معنایشان داخل پرانتز آمده است.
 
-1. Proxy Workbench را باز کنید و در سمت چپ **Internet** (اینترنت) را انتخاب کنید. هنوز برنامه را ندارید؟ [آن را بارگیری کنید](https://davidvoitenko.github.io/proxy-workbench/download.html) و [با خیال آسوده بازش کنید](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench را باز کنید و در سمت چپ **Internet** (اینترنت) را انتخاب کنید. هنوز برنامه را ندارید؟ [آن را بارگیری کنید](https://davidvoitenko.github.io/proxy-workbench/download.fa.html) و [با خیال آسوده بازش کنید](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Country** (کشور) را بزنید. از قبل وصل هستید؟ کارتی را بزنید که نام کشور روی آن است.
 3. نام کشور را به انگلیسی بنویسید. وارد کردن دو حرف آن هم کافی است.
 4. روی کشور بزنید. برنامه سرورهای آنجا را بررسی می‌کند و این کار تا یک دقیقه طول می‌کشد. اتصال فعلی شما تا آن زمان برقرار می‌ماند.

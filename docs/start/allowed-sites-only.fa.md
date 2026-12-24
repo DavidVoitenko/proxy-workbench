@@ -40,7 +40,7 @@ order: 10
 برنامهٔ رایانه هنوز به زبان فارسی در دسترس نیست و انگلیسی را نشان می‌دهد. بنابراین نام دکمه‌های آن اینجا به انگلیسی و معنایشان داخل پرانتز آمده است.
 
 1. در گوشی Wi-Fi و هر VPN را خاموش کنید، سپس نقطهٔ اتصال را روشن کنید. در iPhone، **نقطهٔ اتصال شخصی** را روشن کنید. رایانه را به آن وصل کنید: حالا از اینترنت همراه استفاده می‌کند.
-2. Proxy Workbench را باز کنید و از سمت چپ **Internet** (اینترنت) را انتخاب کنید. هنوز برنامه را ندارید؟ [آن را دریافت کنید](https://davidvoitenko.github.io/proxy-workbench/download.html) و [با خیال راحت بازش کنید](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy Workbench را باز کنید و از سمت چپ **Internet** (اینترنت) را انتخاب کنید. هنوز برنامه را ندارید؟ [آن را دریافت کنید](https://davidvoitenko.github.io/proxy-workbench/download.fa.html) و [با خیال راحت بازش کنید](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **All ways and settings** (همهٔ روش‌ها و تنظیمات) را بزنید، سپس **Find out why a site does not open** (بفهمید چرا یک سایت باز نمی‌شود).
 4. **Check whether only allowed sites open here** (بررسی کنید آیا فقط سایت‌های مجاز اینجا باز می‌شوند) را بزنید و پاسخ را بخوانید.
    - **“This network has no allowed list.”** («این شبکه فهرست مجاز ندارد») [یک دکمه](connect.md) کافی است.

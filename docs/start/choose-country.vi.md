@@ -19,7 +19,7 @@ Một số trang web chỉ mở cho khách truy cập từ một số quốc gia
 
 Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
 
-1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://davidvoitenko.github.io/proxy-workbench/download.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://davidvoitenko.github.io/proxy-workbench/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Nhấn **Country** (Quốc gia). Đã kết nối? Nhấn vào thẻ có tên quốc gia.
 3. Nhập tên quốc gia bằng tiếng Anh. Bạn cũng chỉ cần nhập hai chữ cái mã của quốc gia.
 4. Nhấn vào quốc gia đó. Ứng dụng kiểm tra máy chủ ở đó, mất tối đa một phút. Kết nối hiện tại vẫn hoạt động trong lúc chờ.

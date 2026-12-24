@@ -21,7 +21,7 @@ Android 10以降が必要です。`android-arm64.apk` を使います。テレ�
 
 ### APKをテレビに移す
 
-- **テレビのブラウザーまたはDownloaderを使う。** テレビでブラウザーまたはDownloaderアプリを開き、[ダウンロードページ](https://davidvoitenko.github.io/proxy-workbench/download.html)にアクセスして、Android用APKをダウンロードします。
+- **テレビのブラウザーまたはDownloaderを使う。** テレビでブラウザーまたはDownloaderアプリを開き、[ダウンロードページ](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)にアクセスして、Android用APKをダウンロードします。
 - **USBメモリーを使う。** パソコンでAPKをダウンロードしてUSBメモリーにコピーします。USBメモリーをテレビに挿し、ファイルマネージャーでAPKを開きます。
 - **AndroidスマートフォンからWi-Fiで共有する。** スマートフォンで **Workbench VPN** を開き、**その他 → アプリを共有 → GitHubが開きませんか？ → Wi-Fi で共有** をタップします。同じWi-Fiに接続したテレビでブラウザーまたはDownloaderを開き、スマートフォンに表示されたアドレスを開いてコードの番号を入力すると、インターネットがなくてもAPKをダウンロードできます。
 

@@ -15,7 +15,7 @@ Oyun veya banka uygulaması VPN ile çalışmıyor mu? Doğrudan internete bağl
 
 ## Bilgisayarda tek programı VPN dışında bırakın
 
-1. Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yöntemler ve ayarlar**'a, ardından **Bağlantıdan geçecek siteleri seçin**'e basın.
 3. **VPN kullanmayan programlar** altında **Program seç**'e basıp programın dosyasını seçin. Ayar hemen kaydedilir.
 4. Program başka bir programı, örneğin başlatıcıdaki bir oyunu açıyor mu? Onu da ekleyin.

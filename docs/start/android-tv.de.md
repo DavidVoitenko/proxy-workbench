@@ -21,7 +21,7 @@ Sie benötigen Android 10 oder neuer. Laden Sie `android-arm64.apk` herunter. Fa
 
 ### So übertragen Sie die APK auf den Fernseher
 
-- **Über einen Browser oder Downloader auf dem Fernseher.** Öffnen Sie auf dem Fernseher einen Browser oder die App Downloader, rufen Sie die [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.html) auf und laden Sie die Android-APK herunter.
+- **Über einen Browser oder Downloader auf dem Fernseher.** Öffnen Sie auf dem Fernseher einen Browser oder die App Downloader, rufen Sie die [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) auf und laden Sie die Android-APK herunter.
 - **Auf einem USB-Stick.** Laden Sie die APK auf einem Computer herunter, kopieren Sie sie auf einen USB-Stick, schließen Sie den Stick an den Fernseher an und öffnen Sie die Datei mit einem Dateimanager.
 - **Von einem Android-Handy über „Über WLAN teilen“.** Öffnen Sie auf dem Handy **Workbench VPN** und tippen Sie auf **Mehr → App teilen → GitHub öffnet sich nicht? → Über WLAN teilen**. Rufen Sie im Browser oder in Downloader auf dem Fernseher im selben WLAN die auf dem Handy angezeigte Adresse auf, geben Sie den Zahlencode ein und laden Sie die APK auch ohne Internet herunter.
 

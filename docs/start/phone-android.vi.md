@@ -17,7 +17,7 @@ order: 2
 
 ## Cách sử dụng
 
-1. Trên điện thoại, mở [trang tải xuống](https://davidvoitenko.github.io/proxy-workbench/download.html) rồi chạm vào tệp Android `.apk`. Chỉ tải tệp ở đó, đừng tải từ tin nhắn.
+1. Trên điện thoại, mở [trang tải xuống](https://davidvoitenko.github.io/proxy-workbench/download.vi.html) rồi chạm vào tệp Android `.apk`. Chỉ tải tệp ở đó, đừng tải từ tin nhắn.
 2. Mở tệp. Android sẽ hỏi trình duyệt có được phép cài ứng dụng không. Hãy cho phép rồi chạm **Cài đặt**.
 3. Mở **Workbench VPN**, chạm **Bắt đầu**, sau đó chạm **Kết nối** rồi **Đã hiểu, kết nối**. Để không dùng máy chủ miễn phí, chạm **Không dùng máy chủ của người khác**.
 4. Android cảnh báo rằng ứng dụng có thể theo dõi lưu lượng mạng. Android cảnh báo như vậy với mọi ứng dụng VPN vì toàn bộ lưu lượng đều đi qua ứng dụng đó. Chủ sở hữu máy chủ miễn phí có thể thấy bạn mở những trang web nào. Nếu bạn đồng ý, hãy chấp nhận cảnh báo.

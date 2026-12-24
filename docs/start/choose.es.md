@@ -30,7 +30,7 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 - **Un país concreto:** [elija un país](choose-country.es.md).
 - **¿Es bueno este servidor?** [Compruebe la velocidad y la dirección](check-connection.es.md).
 - **¿Es seguro?** [Quién ve qué](is-it-safe.es.md).
-- **Lista actualizada de servidores comprobados:** [servidores que funcionan ahora con un mapa](https://davidvoitenko.github.io/proxy-workbench/servers.html).
+- **Lista actualizada de servidores comprobados:** [servidores que funcionan ahora con un mapa](https://davidvoitenko.github.io/proxy-workbench/servers.es.html).
 
 ## 2. Necesito proxies, no una VPN
 
