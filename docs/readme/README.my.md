@@ -28,7 +28,7 @@ Windows၊ macOS၊ Linux နဲ့ Android ကို အသုံးပြု�
 
 <sub>Windows နဲ့ Mac က ဖိုင်အကြောင်း သတိပေးနိုင်ပါတယ်၊ ဖိုင်မှာ ထုတ်ဝေသူရဲ့ လက်မှတ် မရှိသေးပါ: [စစ်ဆေးပြီး ဖွင့်နည်း](#check-the-file).</sub>
 
-[ဘရောက်ဇာတွင် စမ်းသုံးရန်](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [လုံခြုံပါသလား။](#know) · [လုပ်ဆောင်ချက်အားလုံး](#everything) · [လမ်းညွှန်များ](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[ဘရောက်ဇာတွင် စမ်းသုံးရန်](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [လုံခြုံပါသလား။](#know) · [လုပ်ဆောင်ချက်အားလုံး](#everything) · [လမ်းညွှန်များ](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 

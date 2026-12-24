@@ -30,7 +30,7 @@ Windows، macOS، Linux و Android. iPhone از راه رایانه وصل می�
 
 <sub>ویندوز و مک ممکن است دربارهٔ این فایل هشدار بدهند؛ هنوز امضای ناشر را ندارد: [روش بررسی و باز کردن آن](#check-the-file).</sub>
 
-[در مرورگر امتحان کنید](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=fa) · [امن است؟](#know) · [همهٔ امکانات](#everything) · [راهنماها](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[در مرورگر امتحان کنید](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=fa) · [امن است؟](#know) · [همهٔ امکانات](#everything) · [راهنماها](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 

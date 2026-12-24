@@ -30,7 +30,7 @@ Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر. ب
 
 <sub>قد يحذّرك Windows وMac من الملف، إذ لا يحمل توقيع الناشر بعد: [كيفية التحقق منه وفتحه](#check-the-file).</sub>
 
-[جرّبه في المتصفح](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ar) · [هل هو آمن؟](#know) · [كل ما يمكنه فعله](#everything) · [الأدلة](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[جرّبه في المتصفح](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ar) · [هل هو آمن؟](#know) · [كل ما يمكنه فعله](#everything) · [الأدلة](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 

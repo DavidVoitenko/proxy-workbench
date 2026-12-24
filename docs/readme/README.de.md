@@ -28,7 +28,7 @@ Windows, macOS, Linux und Android. Ein iPhone verbindet sich über einen Compute
 
 <sub>Windows und Mac warnen möglicherweise vor der Datei, weil sie noch keine Signatur des Herausgebers hat: [So prüfen und öffnen Sie sie](#check-the-file).</sub>
 
-[Im Browser ausprobieren](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=de) · [Ist das sicher?](#know) · [Alle Funktionen](#everything) · [Anleitungen](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[Im Browser ausprobieren](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=de) · [Ist das sicher?](#know) · [Alle Funktionen](#everything) · [Anleitungen](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 

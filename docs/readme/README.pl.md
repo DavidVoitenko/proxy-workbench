@@ -28,7 +28,7 @@ Windows, macOS, Linux i Android. iPhone łączy się przez komputer. Bez konta, 
 
 <sub>Windows i Mac mogą ostrzec przed plikiem, bo nie ma jeszcze podpisu wydawcy: [jak go sprawdzić i otworzyć](#check-the-file).</sub>
 
-[Wypróbuj w przeglądarce](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=pl) · [Czy to bezpieczne?](#know) · [Wszystkie funkcje](#everything) · [Instrukcje](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[Wypróbuj w przeglądarce](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=pl) · [Czy to bezpieczne?](#know) · [Wszystkie funkcje](#everything) · [Instrukcje](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 

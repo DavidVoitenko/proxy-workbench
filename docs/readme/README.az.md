@@ -28,7 +28,7 @@ Windows, macOS, Linux və Android. iPhone kompüter vasitəsilə qoşulur. Hesab
 
 <sub>Windows və Mac faylın hələ naşir imzası olmadığını bildirən xəbərdarlıq göstərə bilər: [necə yoxlamaq və açmaq olar](#check-the-file).</sub>
 
-[Brauzerdə sınayın](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Təhlükəsizdirmi?](#know) · [Bütün imkanları](#everything) · [Təlimatlar](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[Brauzerdə sınayın](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Təhlükəsizdirmi?](#know) · [Bütün imkanları](#everything) · [Təlimatlar](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 

@@ -28,7 +28,7 @@ Windows, macOS, Linux ও Android। iPhone কম্পিউটারের �
 
 <sub>Windows ও Mac ফাইলটি নিয়ে সতর্ক করতে পারে, কারণ এতে এখনো প্রকাশকের স্বাক্ষর নেই: [কীভাবে যাচাই করে খুলবেন](#check-the-file)।</sub>
 
-[ব্রাউজারে চেষ্টা করুন](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [এটি কি নিরাপদ?](#know) · [যা যা করা যায়](#everything) · [নির্দেশিকা](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[ব্রাউজারে চেষ্টা করুন](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [এটি কি নিরাপদ?](#know) · [যা যা করা যায়](#everything) · [নির্দেশিকা](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 

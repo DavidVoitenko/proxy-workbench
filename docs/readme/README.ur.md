@@ -30,7 +30,7 @@ Windows، macOS، Linux اور Android۔ iPhone کمپیوٹر کے ذریعے �
 
 <sub>Windows اور Mac فائل کے بارے میں خبردار کر سکتے ہیں، کیونکہ اس پر ابھی ناشر کے دستخط نہیں ہیں: [جانچنے اور کھولنے کا طریقہ](#check-the-file)۔</sub>
 
-[براؤزر میں آزمائیں](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [کیا یہ محفوظ ہے؟](#know) · [یہ کیا کیا کر سکتی ہے](#everything) · [رہنما](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[براؤزر میں آزمائیں](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [کیا یہ محفوظ ہے؟](#know) · [یہ کیا کیا کر سکتی ہے](#everything) · [رہنما](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 

@@ -28,7 +28,7 @@ Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接
 
 <sub>Windows と Mac では、ファイルに発行元の署名がまだないため、警告が出ることがあります：[確認して開く方法](#check-the-file)。</sub>
 
-[ブラウザーで試す](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ja) · [安全ですか？](#know) · [全機能](#everything) · [ガイド](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[ブラウザーで試す](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ja) · [安全ですか？](#know) · [全機能](#everything) · [ガイド](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 
