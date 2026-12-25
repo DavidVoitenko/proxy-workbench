@@ -212,6 +212,30 @@ for name in ("ip_forward", "conf/all/rp_filter", "conf/eth0/rp_filter"):
     print(name, pathlib.Path("/proc/sys/net/ipv4", name).read_text().strip())
 '''
 
+_GATEWAY_SCRIPT = r'''
+# The same program. Only its core writes down what it does: a failure on a computer of GitHub would say nothing else.
+import runpy, subprocess
+from proxy_workbench.unblock.nodes import profile
+
+start, build = subprocess.Popen, profile.build
+
+def popen(command, *args, **options):
+    if isinstance(command, list) and "-d" in command and command[-2:] == ["-f", "-"]:
+        options.update(stdout=open("/tmp/core.log", "ab"), stderr=subprocess.STDOUT)
+    return start(command, *args, **options)
+
+subprocess.Popen = popen
+profile.build = lambda *args, **options: dict(build(*args, **options), **{"log-level": "debug"})
+runpy.run_module("proxy_workbench.container_vpn", run_name="__main__")
+'''
+
+_CORE_LOG_SCRIPT = r'''
+lines = open("/tmp/core.log", encoding="utf-8", errors="replace").read().splitlines()
+print(len(lines), "lines")
+told = [line for line in lines if any(word in line for word in ("level=error", "level=warning", "level=fatal", "10.88.0.70", "echo.test"))]
+print("\n".join([*lines[:30], "...", *told[-60:], "...", *lines[-25:]]))
+'''
+
 _REACH_SCRIPT = r'''
 import socket, sys
 
@@ -347,6 +371,9 @@ class GatewayDockerAcceptance(unittest.TestCase):
         status = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench', 'unblock', 'status', '--json'],
                       check=False)
         print('\n--- the program in the gateway', status.stdout[:6000], status.stderr[:1000], sep='\n', flush=True)
+        core = _run(['docker', 'exec', self.names['gateway'], 'python', '-c', _CORE_LOG_SCRIPT], check=False)
+        print('\n--- the core in the gateway', core.stdout[-16000:], core.stderr[-600:], sep='\n', flush=True)
+        print('\n--- counted outside', _run(['docker', 'exec', self.names['outside'], 'cat', '/tmp/counters.json'], check=False).stdout, flush=True)
         for key in ('exit1', 'exit2', 'gateway', 'console'):
             print(f'\n--- {key} reaches', self._reaches(key), sep='\n', flush=True)
         for key in ('gateway', 'console'):
@@ -474,7 +501,7 @@ class GatewayDockerAcceptance(unittest.TestCase):
             '-e', 'PW_VPN_WHEN_DOWN=closed',
             '-e', 'PROXY_WORKBENCH_LANG=en',
             '--entrypoint', 'python', self.image, '-c', _ROUTE_EXEC_SCRIPT,
-            OUTSIDE_IP, 'python', '-m', 'proxy_workbench.container_vpn',
+            OUTSIDE_IP, 'python', '-c', _GATEWAY_SCRIPT,
         ])
         _run(['docker', 'network', 'connect', '--ip', GW_OUT_IP, self.out_net, self.names['gateway']])
         _run(['docker', 'start', self.names['gateway']])
