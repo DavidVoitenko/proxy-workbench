@@ -7,6 +7,11 @@ Usage:
 ZeroOmega (the successor of SwitchyOmega) reads the file through
 Import/Export -> Restore from file. Restoring replaces the profiles that are
 already there, so export your current profiles first if you want to keep them.
+
+A line with a login keeps it for HTTP proxies: ZeroOmega stores it in the
+profile's ``auth`` block, so the proxy answers with credentials instead of a
+407. SOCKS proxies have no login field in Chrome, so lines with a login on a
+SOCKS scheme are skipped rather than imported without it.
 """
 
 from __future__ import annotations
@@ -36,11 +41,15 @@ def convert(lines: Iterable[str]) -> str:
         except ValueError:
             continue
         scheme = parsed.scheme.lower()
-        if scheme not in _SUPPORTED_SCHEMES or not host or port is None:
+        if scheme not in _SUPPORTED_SCHEMES or not host or not port:
+            continue
+        username = parsed.username
+        password = parsed.password
+        if username is not None and scheme.startswith("socks"):
             continue
         count += 1
         name = f"p{count}"
-        document[f"+{name}"] = {
+        profile: dict[str, object] = {
             "name": name,
             "profileType": "FixedProfile",
             "color": _PROFILE_COLOR,
@@ -51,6 +60,14 @@ def convert(lines: Iterable[str]) -> str:
             },
             "bypassList": [],
         }
+        if username is not None:
+            profile["auth"] = {
+                "fallbackProxy": {
+                    "username": username,
+                    "password": password or "",
+                }
+            }
+        document[f"+{name}"] = profile
     return json.dumps(document, indent=2)
 
 

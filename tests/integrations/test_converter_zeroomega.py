@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from examples.converters.zeroomega import convert
@@ -82,6 +83,31 @@ class TestZeroOmegaConverter(unittest.TestCase):
     def test_empty_file(self):
         self.assertEqual(
             convert([]),
+            "{\n  \"schemaVersion\": 2\n}",
+        )
+
+    def test_http_login_is_kept(self):
+        document = json.loads(convert(["http://user:pw@192.0.2.10:8080"]))
+
+        profile = document["+p1"]
+        self.assertEqual(
+            profile["fallbackProxy"],
+            {"scheme": "http", "host": "192.0.2.10", "port": 8080},
+        )
+        self.assertEqual(
+            profile["auth"],
+            {"fallbackProxy": {"username": "user", "password": "pw"}},
+        )
+
+    def test_socks_login_is_skipped(self):
+        self.assertEqual(
+            convert(["socks5://user:pw@192.0.2.20:1080"]),
+            "{\n  \"schemaVersion\": 2\n}",
+        )
+
+    def test_port_zero_is_skipped(self):
+        self.assertEqual(
+            convert(["http://192.0.2.1:0"]),
             "{\n  \"schemaVersion\": 2\n}",
         )
 
