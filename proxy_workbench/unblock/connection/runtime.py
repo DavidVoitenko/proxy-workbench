@@ -45,8 +45,9 @@ class Timing:
     timeout: float = 5.0
     failures: int = 3               # Failures in a row that condemn the current node.
     hush: int = 2                   # Seconds without a byte from the servers, after some have come, before somebody asks.
-    hesitate: float = .6            # What a server in doubt gets to answer, or three times its usual delay.
-    loyal: float = 1.0              # The same for one that was chosen by name, or that keeps the address for the sites.
+    # What a server in doubt gets to answer, or three times its usual delay. A lost first packet is repeated after one
+    # second, so with less than that a line that loses one packet in a while would change the server and the address.
+    hesitate: float = 1.5
     spare: float = 60.0             # Between two questions to the server that would take over.
     rescan: tuple = (5, 10, 20, 40, 60)
     restart: tuple = (.5, 1, 2, 4, 8, 15, 30)
@@ -1039,6 +1040,10 @@ class Session(Guests, Apart, Spare, Ruled):
         if self._state == 'on' and self._hurry:
             return self._race(core)
         if self._state == 'on':
+            home, self._home = self._home, None
+            if home is not None:
+                self._return_home(*home)
+            self._look_home(core)
             self._keep_warm(core)
             if time.monotonic() >= self._next:
                 self._probe(core)

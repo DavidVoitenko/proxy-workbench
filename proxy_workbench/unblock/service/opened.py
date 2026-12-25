@@ -8,6 +8,7 @@ It lies in the private file of the service on this computer, goes nowhere, and g
 """
 from __future__ import annotations
 
+import asyncio
 from contextlib import suppress
 import re
 import threading
@@ -15,6 +16,7 @@ import time
 
 from ..diagnosis.blocked_sites import REFUSALS
 from ..nodes.model import UnblockError
+from .jobs import blocking
 
 
 #: Servers for one site, and how long an opened site says anything about a server.
@@ -67,11 +69,17 @@ class Opened:
                 self._save({site: dict(sorted(row.items(), key=lambda item: -item[1])[:EACH]) for site, row in rows.items()})
 
     def clean(self):
-        """The list of sites has changed: what is no longer in it is forgotten."""
+        """Take out of the file what does not count any more: sites that have left the list, and what has grown old."""
         with self._lock:
             rows = self._rows()
             if rows != self._service.private.get('opened', {}):
                 self._save(rows)
+
+    async def keep(self):
+        """Once an hour in a running application. Nobody may search or change anything for months."""
+        while True:
+            await asyncio.sleep(3600)
+            await blocking(self.clean)
 
     def drop(self, idents):
         """The person has deleted these servers."""

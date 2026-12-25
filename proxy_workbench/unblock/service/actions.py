@@ -137,12 +137,15 @@ def remove(service, ids, subscription, confirmed):
                 row['id'] in chosen and not entry.manual and not entry.groups and entry.subscriptions
                 and removing.issuperset(entry.subscriptions) for entry, row in service.entries()):
             raise UnblockError('server_in_chain')
+    before = {public['id'] for _, public in service.entries()}
     count = service.store.remove(*targets)
     kept = {public['id'] for _, public in service.entries()}
     for name in ('names', 'promised', 'seen'):
         if values := service.private.get(name, {}):
             service.private.set(**{name: {ident: value for ident, value in values.items() if ident in kept}})
-    service.opened.drop(ids or ())
+    # Also those that a subscription has taken along. What the reserve still has is tried again, unless he does not want it.
+    away = service_countries._banned_keys(service)
+    service.opened.drop(before - kept - {node.key[:16] for node in service.reserve.nodes() if node.key not in away})
     if ids and service.private.get('selected') in ids:
         service.private.forget('selected')
     service.guard.parted()

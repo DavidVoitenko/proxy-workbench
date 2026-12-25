@@ -138,7 +138,7 @@ title: "All 1,267 functions"
 - [Switch to a personal server when available](../vpn/connection-control.md). If a new key opens your required sites, the app can use it in place of a public server.
 - [Connect only the browser with the extension](../start/extension.md). One button in Chrome, Edge, Brave, Opera or Firefox: a checked free proxy, your own proxy or your gateway. For a computer on which programs cannot be installed. A ready archive is on the website.
 - [Go on when a server falls silent](../start/connect.md). Notices the silence and changes to another server of the list in about four seconds.
-- [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about two seconds to a spare one that is known to work.
+- [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about three seconds to a spare one that is known to work.
 
 **Rules of the connection**
 

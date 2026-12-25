@@ -51,11 +51,11 @@ Good to know:
 - **Stay offline if the connection drops** and **Always hide my address** count here as well. If no server answers, no site opens until one does or until you press **Disconnect**.
 - **Entire computer** needs the password of the computer, so at first only the browser is protected, and the message says so. With **Only these programs through the VPN** the app only reminds you, for the same reason.
 - The app needs a server that it may use: one of your own, or your earlier yes to free servers. Without one it only reminds you.
-- The app knows a network by its router and keeps a protected print of it on this computer, without a name or an address. There is room for 64 networks. A network without a router cannot be marked and counts as unfamiliar. Somebody who copies your router on purpose can pass for your home. Then the VPN does not turn itself on, as without this setting.
+- The app knows a network by its router and keeps a protected print of it on this computer, without a name or an address. There is room for 64 networks. A network without a router cannot be marked and counts as unfamiliar. The same holds in some offices and hotels where two routers stand in for each other, and inside a virtual machine: their address is the same in many places. Somebody who copies your router on purpose can pass for your home. Then the VPN does not turn itself on, as without this setting.
 
 ## When a server stops answering
 
-The app usually notices it and changes to another server in about two seconds. While you use the connection, it asks the best spare server one small question a minute, so it knows who can take over. Your traffic does not go there before the change.
+The app usually notices it and changes to another server in about three seconds. It does not hurry more than that, because a weak Wi-Fi also loses an answer now and then. While you use the connection, it asks the best spare server one small question a minute, so it knows who can take over. Your traffic does not go there before the change.
 
 - What was loading at that moment may break off or hang for about five seconds. Load the page again.
 - Sites see another address after the change, so a call can drop and a site can ask you to sign in again.
