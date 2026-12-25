@@ -37,6 +37,12 @@ def _connecting(add):
     add('--node', metavar='ID', help=tr('использовать этот ключ', 'use this key'))
     add('--site', action='append', metavar='HOST', help=tr('сайт для режима blocked', 'a site for the blocked mode'))
     add('--direct', action='append', metavar='HOST', help=tr('сайт напрямую для режима except', 'a direct site for the except mode'))
+    add('--only-app', action='append', metavar='PATH', help=tr(
+        'вести через VPN только эти программы (нужен --device). Остальные идут напрямую. Можно указать несколько раз',
+        'send only these programs through the VPN (needs --device). Everything else goes directly. May be repeated'))
+    add('--apps-mode', choices=('direct', 'only'), help=tr(
+        'как применять список программ: direct (без VPN) или only (только они через VPN, нужен --device)',
+        'how to apply the program list: direct (without the VPN) or only (only them through the VPN, needs --device)'))
     add('--chain', metavar='ID,ID', help=tr('два или больше серверов подряд', 'two or more servers in a row'))
     add('--system-proxy', action=argparse.BooleanOptionalAction, help=tr('включить для всего компьютера', 'use for the whole computer'))
     add('--auto', action='store_true', help=tr('найти способ самому, даже без ключа', 'find a way by itself, even without a key'))
@@ -461,11 +467,14 @@ def _up(args):
     if args.change_every is not None and not (.05 <= args.change_every <= 1440 and not args.node and not args.chain):
         raise Failed('invalid_minutes')
     project_sign.banner()
+    if args.only_app and args.apps_mode == 'direct':
+        raise Failed('invalid_option')
     options = dict(mode=args.mode, strategy='manual' if args.node else args.strategy, domains=args.site,
                    direct_domains=args.direct, chain=[item.strip() for item in args.chain.split(',')] if args.chain else None,
                    system_proxy=args.system_proxy, kill_switch=args.kill_switch, allow_public=args.allow_public,
                    use_desync=args.desync, must_open=[*(args.must_open or ()), *(args.services or ())] or None,
-                   device=args.device,
+                   device=args.device, apps_mode='only' if args.only_app else args.apps_mode,
+                   direct_apps=args.only_app,
                    hide_address=args.hide_address, remember=False)
     if args.found and args.own:             # One's own first, in the order of the list. Strangers only when all are gone.
         options.update(strategy='fallback', allow_public=True)
@@ -495,16 +504,17 @@ def _up(args):
             client.act('select', id=args.node)
         before = frozenset(json.dumps(row) for row in client.act('state')['events'])
         seen, shown, whole, climbed, noted, due, far = set(before), None, False, [], False, None, None
+        auto_job = None
         if args.auto:
             if not args.agree and not client.json and sys.stdin.isatty():
                 with suppress(Failed):          # A no leaves the ways without strangers.
                     service_commands.stranger(client, args)
                     args.agree = True
-            wanted = ('system_proxy', 'must_open', 'device', 'kill_switch', 'hide_address', 'remember', 'answer_ports',
-                      'listen')
+            wanted = ('system_proxy', 'must_open', 'device', 'kill_switch', 'hide_address', 'remember', 'apps_mode',
+                      'direct_apps', 'answer_ports', 'listen')
             more = dict(use_tor=args.tor, use_warp=args.accept_warp_terms)
-            client.act('auto.start', allow_public=args.agree, **{name: options[name] for name in wanted},
-                       **{name: value for name, value in more.items() if value is not None})
+            auto_job = client.act('auto.start', allow_public=args.agree, **{name: options[name] for name in wanted},
+                                  **{name: value for name, value in more.items() if value is not None}).get('job')
         else:
             client.act('start', **options)
 
@@ -614,6 +624,9 @@ def _up(args):
                 if code in ('no_working_node', 'auth', 'node_unavailable') and not args.found and (own or not named):
                     service_commands.why(client, own)
                 raise Failed(code, events[-1].get('reason') if events else None)
+            if auto_job and (failed := next((row for row in state['jobs'] if row['id'] == auto_job
+                                             and row['state'] == 'failed' and row.get('code')), None)):
+                raise Failed(failed['code'], failed.get('reason'))
         session = client.act('state')['session']
         computer(session)
         client.show(dict(session=session), say(PHASES, 'stopped'))

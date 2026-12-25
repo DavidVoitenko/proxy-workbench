@@ -250,6 +250,7 @@ class Options:
     geoip: bool = False
     mode: str = 'rule'
     desync_port: int | None = None
+    apps: tuple = ()
     direct_apps: tuple = ()
 
 
@@ -1283,6 +1284,35 @@ class SessionTests(SessionCase):
         self.assertEqual((session.state()['state'], self.current(session)), ('on', 'a'))
         session.stop()
         self.fails('not_running', session.change, direct_apps=())
+
+    def test_apps_only_changes_close_old_connections(self):
+        self.health(a=1, b=5, rule='tunnel-apps')
+        session = self.session()
+        session.start([node('a'), node('b')], Options(mode='blocked', apps=('/one',)))
+        self.wait(lambda: self.current(session) == 'a')
+        sock = self.hold(session.port)
+        # Removing a program closes its tunnel-apps connection.
+        session.change(mode='blocked', apps=('/two',))
+        self.assertTrue(self.closed(sock))
+        # Adding a program calls close_past so direct connections stop immediately.
+        with mock.patch.object(session._core.controller, 'close_past', wraps=session._core.controller.close_past) as past:
+            session.change(mode='blocked', apps=('/two', '/three'))
+            past.assert_called_once_with('Open')
+        # Switching from mode='all' to apps-only closes unlisted connections in Open.
+        session.change(mode='all', apps=())
+        sock = self.hold(session.port)
+        session.change(mode='blocked', apps=('/one',))
+        self.assertTrue(self.closed(sock))
+        session.stop()
+
+    def test_ruled_strict_strips_apps_when_hiding_but_not_for_kill_switch_only(self):
+        session = self.session()
+        session.rule = SimpleNamespace(past=lambda: True, back=lambda: False)
+        opts = Options(mode='blocked', apps=('/one',), direct_apps=('/two',))
+        self.assertEqual(session.strict(opts), opts)
+        session.rule = SimpleNamespace(past=lambda: False, back=lambda: False)
+        strict = session.strict(opts)
+        self.assertEqual((strict.mode, strict.apps, strict.direct_apps), ('all', (), ()))
 
     def test_open_connections_finish_on_a_server_that_still_works(self):
         """A download must not be cut because another server is better now."""

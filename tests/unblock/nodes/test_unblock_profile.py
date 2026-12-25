@@ -315,6 +315,55 @@ class MihomoTest(unittest.TestCase):
             self.assertEqual(config['find-process-mode'], 'strict')
         self.assertEqual(send(make([reality()], Options(domains=('x.example',), direct_domains=('d.example',))), 'd.example'), 'Open')
 
+    def test_only_listed_programs_go_through_the_vpn(self):
+        browser = r'C:\Program Files\Browser\browser.exe'
+        helper = '/Applications/My Browser.app'
+        core_helper = '/opt/proxy-workbench/helper'
+        options = Options(mode='blocked', apps=(browser, helper), tun=True, platform='windows',
+                          local_apps=(core_helper,), bypass_addresses=('198.51.100.5/32',),
+                          near_dns=('192.168.1.1',), block_quic=True)
+        config = make([reality()], options)
+        sealed = profile.sealed(config)
+        self.assertEqual(config['find-process-mode'], 'strict')
+        self.assertTrue(config['tun']['auto-detect-interface'])
+        # Listed program and helper inside the same .app bundle use the VPN; sibling names do not.
+        for app in (browser, helper + '/Contents/MacOS/My Browser', helper + '/Contents/Helpers/child'):
+            self.assertEqual(send(sealed, 'site.example', 443, 'tcp', app=app), 'Open', app)
+            self.assertEqual(send(sealed, 'site.example', 5000, 'udp', app=app), 'Open', app)
+            # When the tunnel cannot carry UDP or fails, listed programs are REJECTed, never DIRECT.
+            self.assertEqual(send(sealed, 'site.example', 5000, 'udp', app=app, tunnel_udp=False), 'REJECT', app)
+            # Raw DNS port 53, IPv6 (when off), and QUIC (when blocked) are blocked only for listed programs.
+            self.assertEqual(send(sealed, '1.1.1.1', 53, 'udp', app=app), 'REJECT', app)
+            self.assertEqual(send(sealed, '2001:4860:4860::8888', 443, 'tcp', app=app), 'REJECT', app)
+            self.assertEqual(send(sealed, 'site.example', 443, 'udp', app=app), 'REJECT', app)
+        # Other programs (including core helpers and bypass addresses) go directly including DNS/IPv6/QUIC.
+        for app in ('bank.exe', 'game.exe', browser + '2', helper + 'x/y'):
+            self.assertEqual(send(sealed, 'bank.example', 443, 'tcp', app=app), 'DIRECT', app)
+            self.assertEqual(send(sealed, '1.1.1.1', 53, 'udp', app=app), 'DIRECT', app)
+            self.assertEqual(send(sealed, '2001:4860:4860::8888', 443, 'tcp', app=app), 'DIRECT', app)
+            self.assertEqual(send(sealed, 'game.example', 443, 'udp', app=app), 'DIRECT', app)
+        # Own helper and bypass addresses always stay direct.
+        self.assertEqual(send(sealed, 'site.example', 443, 'tcp', app=core_helper), 'DIRECT')
+        self.assertEqual(send(sealed, '198.51.100.5', 443, 'tcp', app=browser), 'DIRECT')
+        # DNS keeps nameserver on #Open, direct-nameserver and proxy-server-nameserver direct, and NCSI direct.
+        dns = config['dns']
+        self.assertTrue(all(item.endswith('#Open') for item in dns['nameserver']))
+        self.assertFalse(any('#Open' in item for item in dns['direct-nameserver']))
+        self.assertFalse(any('#Open' in item for item in dns['proxy-server-nameserver']))
+        self.assertEqual(dns['nameserver-policy']['dns.msftncsi.com,www.msftncsi.com,www.msftconnecttest.com'],
+                         dns['direct-nameserver'])
+        self.assertTrue(dns['direct-nameserver-follow-policy'])
+        # Kill switch: even when Open is switched to REJECT, the profile has RULE-SET,tunnel-apps,REJECT before MATCH,DIRECT.
+        rules = config['rules']
+        self.assertLess(rules.index('RULE-SET,tunnel-apps,Open'), rules.index('RULE-SET,tunnel-apps,REJECT'))
+        self.assertLess(rules.index('RULE-SET,tunnel-apps,REJECT'), rules.index('MATCH,DIRECT'))
+        # Empty list must be refused.
+        self.assertEqual(self.code([reality()], Options(mode='blocked', apps=(), tun=True)), 'domains_required')
+        # Global udp=False is also scoped to tunnel-apps only.
+        no_udp = make([reality()], Options(mode='blocked', apps=(browser,), tun=True, udp=False))
+        self.assertEqual(send(no_udp, 'site.example', 5000, 'udp', app=browser), 'REJECT')
+        self.assertEqual(send(no_udp, 'game.example', 5000, 'udp', app='game.exe'), 'DIRECT')
+
     def test_ads_go_nowhere_and_needed_sites_are_never_ads(self):
         ads = ('+.ads.example', 'only.example', '.below.example', '+.needed.example', '+.local')
         for more in (dict(mode='all'), dict(mode='except', direct_domains=('ads.example',)), dict(

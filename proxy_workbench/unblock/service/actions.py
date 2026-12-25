@@ -26,7 +26,7 @@ from . import (
 from ..nodes.model import MAX_NAME, UnblockError
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
-from .rules import clean_programs
+from .rules import clean_apps_mode, clean_programs
 from .tools import Tool, agreed, given, stopper
 
 
@@ -210,7 +210,7 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
                  hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
-                 direct_apps=(list, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None),
+                 direct_apps=(list, None), apps_mode=(str, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None),
                  shield=(str, None), entry_country=(str, None), own_place=(str, None), checked_only=(bool, None))
 
 
@@ -242,12 +242,16 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         changes['country'] = service_countries.clean(changes['country'])
     if 'direct_apps' in changes:
         changes['direct_apps'] = clean_programs(changes['direct_apps'], service.options()['direct_apps'])
+    if 'apps_mode' in changes:
+        changes['apps_mode'] = clean_apps_mode(changes['apps_mode'])
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     changes = service_shield.checked(service.options(), changes)
     asked = {**service.options(changes), **reached, 'once': not remember, 'loyal': loyal}
+    if not without_server:
+        service.connection.check_apps(asked)
     # Two servers or Tor are found by the search alone. A command for one server or none would undo that in silence.
     if asked['shield'] != 'one' and (without_server or only):
         raise UnblockError('shield_on')

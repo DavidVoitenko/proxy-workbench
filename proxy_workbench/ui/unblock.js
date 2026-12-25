@@ -217,6 +217,7 @@
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   // These have a better message elsewhere on the page.
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
+    ['apps_required', 'programs.needOne'], ['apps_need_device', 'programs.needDevice'], ['apps_unsupported', 'programs.system'],
     ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint']]) errorKeys.set(code, key);
   // The service may answer with a wider code. These reasons say what to do about it.
   const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node']);
@@ -300,9 +301,10 @@
     }
     // Refusing the password is an answer, not a failure: the choice without a password is back.
     if (/^(device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
-      act('save_options', {...options(), device: false, system_proxy: true}).catch(() => {});
+      const onlyApps = appsMode() === 'only';
+      if (!onlyApps) act('save_options', {...options(), device: false, system_proxy: true}).catch(() => {});
       return notice(area, {key: code === 'device_refused' ? 'reach.refused' : errorKeys.get(code) || 'err.deviceLost', code: code === 'device_refused' ? '' : code,
-        buttons: running() ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]]});
+        buttons: running() || onlyApps ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]]});
     }
     // The shared API client already translated its own transport messages.
     if (!code && error?.message) return notice(area, {text: error.message, tone: 'bad'});
@@ -316,7 +318,9 @@
       'err.otherVpnOn': running() ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]],
       'err.nothingWorked': [['addKey', openAdd]], 'err.entryNeeded': [['entry.title', () => openSection('entry')]],
       'err.avoided': [['avoid.change', () => openSection('avoid')]],
-      'err.consent': [['pub.title', () => openSection('free', 'public-agree')]]
+      'err.consent': [['pub.title', () => openSection('free', 'public-agree')]],
+      'programs.needOne': [['programs.add', () => openSection('routes', 'programs-add')]],
+      'programs.needDevice': view?.capabilities?.device === false ? [] : [['programs.turnDevice', () => connect({device: true}, true)]]
     }[key] || [];
     notice(area, {key, tone: 'bad', code: [code, error.reason].filter(Boolean).join(' · '), buttons});
   }
@@ -4023,6 +4027,8 @@
     else if (on && truth().other_vpn && !session().device && session().mode === 'all' && !session().code) text = label(stranger ? 'home.workVpnFree' : 'home.workVpn');
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = shield.told;
     else if (on) text = full;
+    else if (!searching && !reconnecting && !problem && appsMissing()) text = label('programs.emptyHome');
+    else if (!searching && !reconnecting && !problem && appsNeedDevice()) text = label(view?.capabilities?.device === false ? 'programs.needDeviceUnavailable' : 'programs.needDevice');
     else text = label('home.helloHint');
     if (pictured && news?.key === 'err.chainMissing') text = '';  // Keep the repair button with its message.
     else if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
@@ -4107,6 +4113,7 @@
     write(el('connect-word'), label(searching ? 'home.search' : on || reconnecting || running() ? 'disconnect' : 'connect'));
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
+    el('connect').disabled = !running() && !busy && appsMissing();
     el('again').hidden = !pictured || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
     const clock = pictured && networkWants() === 'home.clock';
     el('again').dataset.clock = clock ? 'yes' : '';
@@ -4125,8 +4132,14 @@
     }
     el('cancel').hidden = !searching;
     const details = (message && news?.tone !== 'good' && !el('main-message').closest('#ob-hero')) || available || !el('core-file').hidden || !el('must-checks').hidden || (view?.recovery || view?.dns_recovery);
-    el('review').hidden = busy || !details;
-    if (on && !busy && !problem && !message && truth().other_vpn && !session().device && session().mode === 'all') {
+    el('review').hidden = busy || !details && !(!on && !problem && (appsMissing() || appsNeedDevice() && view?.capabilities?.device === true));
+    if (!on && !busy && !problem && !message && appsMissing()) {
+      write(el('review'), label('programs.add'));
+      el('review').dataset.action = 'programs';
+    } else if (!on && !busy && !problem && !message && appsNeedDevice() && view?.capabilities?.device === true) {
+      write(el('review'), label('programs.turnDevice'));
+      el('review').dataset.action = 'programs-device';
+    } else if (on && !busy && !problem && !message && truth().other_vpn && !session().device && session().mode === 'all') {
       el('review').hidden = false;
       write(el('review'), label('home.workSites'));
       el('review').dataset.action = 'work-sites';
@@ -4865,7 +4878,10 @@
       await act('stop').catch(error => report('main', error));
       return;
     }
-    if (!running()) return findsWay() && (homeReady || !el('text').value.trim()) ? openAuto() : connect({}, true);
+    if (!running()) {
+      if (appsMissing()) return;
+      return findsWay() && (homeReady || !el('text').value.trim()) ? openAuto() : connect({}, true);
+    }
     notice('main');
     stopping = true;
     try { await act('stop'); } catch (error) {
@@ -4978,6 +4994,7 @@
       button.setAttribute('aria-label', says);
     }
     button.setAttribute('aria-busy', String(busy));
+    button.disabled = !running() && !busy && appsMissing();
     el('core-note').hidden = !download || busy || el('hero').hidden || !el('find').hidden;
     write(el('core-note'), download ? label('coreNote', {size: download}) : '');
     el('whole').hidden = !appsOnly;
@@ -5738,17 +5755,43 @@
 
   const rules = () => view?.saved?.rules;
   const waits = {system: 'programs.system', hide: 'programs.hide', chain: 'programs.chain', shield: 'programs.shield'};
+  let appsModeAsked = null;
+  const appsMode = () => rules()?.apps_mode || view?.options?.apps_mode || 'direct';
+  const appsMissing = () => {
+    const now = rules();
+    return Boolean(now && now.waits !== 'system' && !['hide', 'chain', 'shield'].includes(now.waits) && appsMode() === 'only' && !list(now.programs).length);
+  };
+  const appsNeedDevice = () => {
+    const now = rules();
+    return Boolean(now && now.waits !== 'system' && !['hide', 'chain', 'shield'].includes(now.waits) && appsMode() === 'only' && list(now.programs).length > 0 && !(running() ? session().device : options().device));
+  };
   function renderRules() {
     const now = rules(), listed = list(now?.programs), why = waits[now?.waits];
+    const mode = working.has('programs') && appsModeAsked !== null ? appsModeAsked : appsMode(), only = mode === 'only';
+    const paused = Boolean(why), systemOff = now?.waits === 'system';
     el('programs').hidden = el('ads').hidden = !now;
     if (!now) return;
-    el('programs-more').hidden = !listed.length || Boolean(why);
-    el('programs-add').hidden = now.waits === 'system';
-    el('programs-linux').hidden = now.waits === 'system' || !String(view?.core?.platform || '').startsWith('linux');
-    el('programs-wait').hidden = !why || !listed.length && now.waits !== 'system';
+    el('programs-mode').hidden = systemOff;
+    if (!systemOff) {
+      const radio = el('programs-mode').querySelector(`input[name="ob-apps-mode"][value="${only ? 'only' : 'direct'}"]`);
+      if (radio && !radio.checked) radio.checked = true;
+    }
+    el('programs-more').hidden = !listed.length || paused;
+    el('programs-add').hidden = systemOff;
+    el('programs-linux').hidden = systemOff || !String(view?.core?.platform || '').startsWith('linux');
+    const emptyOnly = only && !listed.length && !paused;
+    const needDev = only && !paused && !(running() ? session().device : options().device);
+    el('programs-device').hidden = !needDev;
+    if (needDev) {
+      const canDev = view?.capabilities?.device !== false;
+      write(el('programs-device-text'), label(canDev ? 'programs.needDevice' : 'programs.needDeviceUnavailable'));
+      el('programs-turn-device').hidden = !canDev;
+    }
+    el('programs-wait').hidden = !emptyOnly && (!why || !listed.length && !systemOff);
     el('sites-wait').hidden = !now?.sites_wait;
-    el('programs-hint').hidden = !el('programs-wait').hidden;     // They do not go directly while the list waits.
-    write(el('programs-wait'), why ? label(why) : '');
+    el('programs-hint').hidden = paused;
+    write(el('programs-hint'), label(only ? 'programs.onlyHint' : 'programs.hint'));
+    write(el('programs-wait'), why ? label(why) : emptyOnly ? label('programs.needOne') : '');
     const busy = loadingAds(), on = working.has('ads') ? adsAsked : busy || view.options?.block_ads === true;
     for (const item of [el('ads'), el('ads-switch')]) item.setAttribute('aria-checked', String(on));
     el('ads').setAttribute('aria-busy', String(busy));
@@ -5778,6 +5821,23 @@
     await act('save_options', {direct_apps: [...list(rules()?.programs).map(item => item.path), path]});
     notice('programs', {key: 'saved', tone: 'good'});
   });
+  const saveAppsMode = value => {
+    appsModeAsked = value;
+    return work('programs', async () => {
+      try {
+        await act('save_options', {apps_mode: value});
+        notice('programs', {key: 'saved', tone: 'good'});
+      } finally {
+        appsModeAsked = null;
+      }
+    });
+  };
+  const turnOnDeviceForPrograms = () => running()
+    ? work('main', () => apply({device: true}))
+    : work('programs', async () => {
+      await act('save_options', {device: true});
+      notice('programs', {key: 'saved', tone: 'good'});
+    });
   let adsAsked = false;
   // A page that was opened again finds the download of the last one still running.
   const loadingAds = () => working.has('ads') || jobs().some(job => job.action === 'ads.block' && job.state === 'running');
@@ -8073,6 +8133,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     const action = el('review').dataset.action;
     if (!action) return;
     event.stopPropagation();
+    if (action === 'programs') {
+      openSection('routes', 'programs-add');
+      return;
+    }
+    if (action === 'programs-device') return void work('main', () => connect({device: true}, true));
     if (action === 'work-sites') {
       openSection('routes');
       el('routes-form').elements['ob-mode'].value = 'except';
@@ -8102,10 +8167,15 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('lost-why', () => openSection('why', 'host'));
   submit('routes-form', saveRoutes);
   click('programs-add', addProgram);
+  click('programs-turn-device', turnOnDeviceForPrograms);
+  el('programs-mode').addEventListener('change', event => {
+    if (event.target?.name === 'ob-apps-mode') saveAppsMode(event.target.value);
+  });
   click('ads', switchAds);
   click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
   el('avoid-find').addEventListener('input', renderAvoid);
-  el('routes-form').addEventListener('input', () => {
+  el('routes-form').addEventListener('input', event => {
+    if (event.target?.name === 'ob-apps-mode') return;
     routesDirty = true;
     notice('routes');
     showDomainFields();

@@ -26770,6 +26770,10 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 
 /* Programs without the VPN and the switch against ads, on the page Internet. */
 #ob-programs .hint { margin: 0 0 6px; }
+.ob-programs-mode { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
+.ob-programs-device { margin: 0 0 8px; }
+.ob-programs-device .ob-programs-wait { margin: 0 0 6px; }
+#ob-connect:disabled { opacity: .55; cursor: not-allowed; }
 .ob-programs { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; padding: 0; list-style: none; }
 .ob-programs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--pw-border); }
 .ob-programs b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }

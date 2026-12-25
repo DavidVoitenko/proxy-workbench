@@ -83,23 +83,68 @@ def clean_programs(paths, saved=()):
     return list(result.values())
 
 
+APPS_MODES = ('direct', 'only')
+
+
+def clean_apps_mode(value):
+    if value not in APPS_MODES:
+        raise UnblockError('invalid_option', 'apps_mode')
+    return value
+
+
 def waits(options):
-    """Why the listed programs go through the connection all the same, or None."""
+    """Why the listed programs do not take effect right now, or None."""
     if not told_apart():
         return 'system'
     if options.get('shield', 'one') != 'one':   # Two servers or Tor on purpose: nothing may weaken that in silence.
         return 'shield'
-    return 'hide' if options['hide_address'] else 'chain' if options['chain'] else None
+    if options['hide_address']:
+        return 'hide'
+    if options['chain']:
+        return 'chain'
+    if options.get('apps_mode', 'direct') == 'only':
+        if not options.get('direct_apps'):
+            return 'empty'
+        if not options.get('device'):
+            return 'device'
+    return None
 
 
-def _wishes(service, settings):
-    """The saved options. A stricter wish for one connection alone counts as well, as the command line asks for it."""
-    options, settings = service.options(), settings if settings and settings.get('once') else {}
-    pair = () if settings.get('ladder') else settings.get('chain')      # The search takes one without being asked.
-    wishes = dict(options, hide_address=options['hide_address'] or bool(settings.get('hide_address')),
-                  chain=options['chain'] or pair or [])
-    if settings.get('shield', 'one') != 'one':
-        wishes['shield'] = settings['shield']
+def _wishes(service, settings, *, live=False):
+    """The saved options merged with a connection's settings.
+
+    With `live=False` (preparing a start before options are saved), `settings` overrides
+    program choices directly. With `live=True` (an active session), saved choices win
+    unless this connection asked for stricter ones with `once=True`.
+    """
+    options = service.options()
+    if not settings:
+        return dict(options)
+    once = bool(settings.get('once'))
+    wishes = dict(options)
+    if 'device' in settings:
+        wishes['device'] = settings['device']
+    if once or not live:
+        pair = () if settings.get('ladder') else settings.get('chain')      # The search takes one without being asked.
+        hides = False if settings.get('country_only') else bool(settings.get('hide_address'))
+        if once:
+            wishes['hide_address'] = options['hide_address'] or hides
+            wishes['chain'] = options['chain'] or pair or []
+            if settings.get('shield', 'one') != 'one':
+                wishes['shield'] = settings['shield']
+            if 'apps_mode' in settings:
+                wishes['apps_mode'] = settings['apps_mode']
+            if settings.get('direct_apps'):
+                wishes['direct_apps'] = settings['direct_apps']
+        else:
+            wishes['hide_address'] = hides
+            wishes['chain'] = pair or []
+            if 'shield' in settings:
+                wishes['shield'] = settings['shield']
+            if 'apps_mode' in settings:
+                wishes['apps_mode'] = settings['apps_mode']
+            if 'direct_apps' in settings:
+                wishes['direct_apps'] = settings['direct_apps']
     return wishes
 
 
@@ -282,12 +327,16 @@ async def ads_block(service, job, enabled):
 
 # The connection -----------------------------------------------------------------
 
-def given(service, settings=None):
+def given(service, settings=None, *, live=False):
     """The part of `profile.Options` that comes from here, for a connection with these settings."""
     from proxy_workbench.proxies.checks.ai_services import services
-    options, result = _wishes(service, settings), {}
+    options, result = _wishes(service, settings, live=live), {}
     if options['direct_apps'] and waits(options) is None:
-        result['direct_apps'] = tuple(options['direct_apps'])
+        if options.get('apps_mode', 'direct') == 'only':
+            direct = tuple(options['direct_domains']) if options['mode'] == 'except' else ()
+            result.update(mode='blocked', apps=tuple(options['direct_apps']), domains=(), direct_domains=direct)
+        else:
+            result['direct_apps'] = tuple(options['direct_apps'])
     if options['block_ads'] and (rows := service.names.rows()):
         names = ('must_open', 'domains', 'direct_domains')
         listed = [*(site for source in (options, settings or {}) for name in names for site in source.get(name) or ()),
@@ -326,8 +375,9 @@ async def _renew(service):
 def view(service):
     """For the page. A path belongs to the person, and only this computer sees the page."""
     connection = service.connection
-    options = _wishes(service, connection.settings if connection.session is not None else None)
+    options = _wishes(service, connection.settings if connection.session is not None else None, live=True)
     # Exceptions among the sites wait as long as the address is to stay hidden, see `service_connection.everywhere`.
     wait = options['mode'] == 'except' and (
         'shield' if options.get('shield', 'one') != 'one' else 'hide' if options['hide_address'] else None) or None
-    return dict(programs=programs(options), waits=waits(options), sites_wait=wait, names=len(service.names.rows()) if options['block_ads'] else 0)
+    return dict(programs=programs(options), apps_mode=options['apps_mode'], waits=waits(options), sites_wait=wait,
+                names=len(service.names.rows()) if options['block_ads'] else 0)
