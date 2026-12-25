@@ -86,7 +86,7 @@ class InvitationFlow(unittest.TestCase):
         return self.remote.post('/claim', headers={'Origin': origin or self.tls.origin}, json=dict(ticket=ticket))
 
     def test_instruction_pictures_bound_to_one_pending_claim(self):
-        image = Path(__file__).parents[3] / 'docs/assets/social-preview.png'
+        image = Path(__file__).parents[3] / 'docs/assets/icon.png'
         png = base64.b64encode(image.read_bytes()).decode('ascii')
         grant, ticket = self.invite()
         other, second = self.invite()
@@ -250,7 +250,7 @@ class InvitationFlow(unittest.TestCase):
         self.assertFalse('inv_' in panel.inner_text())
         panel.locator('summary').filter(has_text='Add screenshots to the guide').click()
         panel.get_by_label('Install the app', exact=True).set_input_files(
-            Path(__file__).parents[3] / 'docs/assets/social-preview.png')
+            Path(__file__).parents[3] / 'docs/assets/icon.png')
         attach = panel.get_by_role('button', name='Attach to this invitation')
         page.once('dialog', lambda d: d.dismiss())
         attach.click()

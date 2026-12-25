@@ -186,7 +186,7 @@ class Service(unittest.TestCase):
         sites = re.findall(r'"([^"]+)"', re.search(r'watchedSites = \[\]string\{(.*?)\}', core).group(1))
         names = re.findall(r'"([^"]+)"', re.search(r'WATCHED = \{(.*?)\}', page).group(1))
         self.assertEqual([site.removeprefix('www.').rsplit('.', 1)[0] for site in sites], [name.lower() for name in names])
-        for guide in ('privacy.md', 'privacy.ru.md'):
+        for guide in ('privacy-technical.md', 'privacy-technical.ru.md'):
             text = (PHONE.parents[1] / 'docs' / guide).read_text(encoding='utf-8')
             for site in sites:
                 self.assertIn(f'`{site}`', text)
