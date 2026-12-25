@@ -17,7 +17,7 @@ El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita or
 
 ## Qué hacer
 
-1. En el teléfono, abra la [página de descarga](https://proxyworkbench.com/download.es.html) y pulse el archivo de Android, `.apk`. Descárguelo solo desde ahí, nunca desde un chat.
+1. En el teléfono, abra la [página de descarga](https://proxyworkbench.com/download.es.html) y pulse el archivo de Android, `.apk`. Descárguelo solo desde ahí, nunca desde un chat. El archivo principal (`ARM64`) sirve para casi todos los teléfonos. ¿No se instala? Vea [qué hacer](#does-not-install).
 2. Abra el archivo. Android le preguntará si permite que el navegador instale aplicaciones. Permítalo y pulse **Instalar**.
 3. Abra **Workbench VPN**, pulse **Empezar** y luego **Conectar**. La aplicación le informa sobre los servidores de desconocidos: pulse **Entendido, conectar**. Si no quiere que sus sitios pasen por ellos, pulse **Sin servidores de otras personas** en su lugar.
 4. Android le avisará de que la aplicación puede supervisar su tráfico. Lo indica con todas las aplicaciones VPN, porque todo el tráfico pasa por ella. El dueño de un servidor gratuito puede ver qué sitios abre. Si le parece bien, acepte.
@@ -71,10 +71,24 @@ En un solo paso puede transferir sus servidores con sus nombres, el país elegid
 
 No envíe nunca el archivo junto con su frase. Una versión antigua de la aplicación del teléfono rechaza con un aviso los códigos de transferencia más recientes. También puede abrir el mismo archivo `.pwopen` en el programa del ordenador: importa sus propios servidores y omite los ajustes del teléfono sin mostrar ningún error.
 
+<a id="does-not-install"></a>
+
+## El archivo no se instala
+
+Fíjese en lo que dice el teléfono.
+
+- **«No se ha podido analizar el paquete».** Lo más habitual es que el teléfono sea demasiado antiguo. Abra **Ajustes** y luego **Información del teléfono**: hace falta Android 10 o posterior. En una versión anterior la aplicación no funcionará, pero el teléfono puede [conectarse a través de un ordenador](tv-console-router.es.md). Si la versión de Android es correcta, la descarga está incompleta: borre el archivo y descárguelo otra vez.
+- **«La aplicación no se ha instalado porque no es compatible con tu teléfono».** Ese no es el archivo correcto. En la [página de descarga](https://proxyworkbench.com/download.es.html#android) pulse el botón grande: ese archivo sirve para casi todos los teléfonos. Si tampoco se instala y el teléfono es antiguo o es una TV Box, abra los otros archivos de abajo y elija `ARMv7`. Para un Chromebook o un emulador hace falta `x86-64`.
+- **«La aplicación no se ha instalado debido a un conflicto con un paquete».** El teléfono ya tiene Workbench VPN de otro sitio. Desinstálelo e instale el archivo de nuestra página.
+- **Un teléfono Samsung no deja instalar ni actualizar.** Su protección Auto Blocker lo impide. Abra **Ajustes**, luego **Seguridad y privacidad** y después **Auto Blocker**. Desactívela, instale la aplicación y vuelva a activarla.
+- **El teléfono dice que esta fuente no puede instalar aplicaciones.** Pulse **Ajustes** en ese mensaje y permita que el navegador instale aplicaciones. Después retire el permiso.
+- **No hay espacio suficiente.** Libere al menos 200 MB.
+
+¿Nada ha funcionado? [Escríbanos](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): indique el modelo del teléfono, la versión de Android y el texto que aparece en pantalla.
+
 ## Si no ha funcionado
 
 - **El teléfono avisa sobre el archivo.** «Desarrollador desconocido» es normal en una aplicación que no viene de la tienda. Si el teléfono indica que hay un virus o que la aplicación es peligrosa, deténgase y no desactive la protección.
-- **El archivo no se instala.** En los ajustes, abra **Información del teléfono** y compruebe que tiene Android 10 o posterior.
 - **«Aún sin conexión».** Pulse **Volver a intentarlo**. Si aparece el botón **Elegir otra red**, pruebe esa opción.
 - **Un sitio no se abre.** Pulse **Más** y después **¿No se abre un sitio?**. Escriba su dirección.
 - **Hay otra VPN activada.** Android solo permite una. Desactive la otra.

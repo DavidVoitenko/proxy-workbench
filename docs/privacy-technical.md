@@ -643,6 +643,10 @@ Each address is contacted only after you press the matching button, except for u
 
 Keys and subscriptions are stored in the app’s data folder, readable only by your account on this computer. They are not encrypted there.
 
+### Other apps on the phone do not get into our VPN
+
+Some VPN apps keep a proxy without a password on the phone, and every other app there can use it. Workbench VPN has no such door: sites go only through the tunnel of Android. **Share the VPN** listens on the address of the phone in the Wi-Fi, refuses the phone itself and lets in only the devices you have allowed. A [test](https://github.com/DavidVoitenko/proxy-workbench/blob/main/tests/android/test_android_doors.py) checks every new version: a new door without a guard does not pass. That a VPN is on cannot be hidden, Android tells it to apps.
+
 ### Other new connections
 
 Export to antidetect browsers can talk to the program on this computer or to its service: `dolphin-anty-api.com`, `app.octobrowser.net` and its mirrors `app.octobrowser-mirror1.com`, `app.octobrowser-mirror1.net`, `app.octobrowser-mirror1.org`. It sends the proxies you selected, with passwords if you allowed that. ProxyBroker commands can ask `httpbin.org` or `proxyjudge.us` which headers a proxy adds.

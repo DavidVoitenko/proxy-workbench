@@ -17,7 +17,7 @@ Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap 
 
 ## Ne yapmalısınız
 
-1. Telefonunuzdan [indirme sayfasını](https://proxyworkbench.com/download.tr.html) açıp Android dosyasına, `.apk` uzantılı olana dokunun. Yalnızca bu sayfadan indirin, sohbetten gelen dosyaları kullanmayın.
+1. Telefonunuzdan [indirme sayfasını](https://proxyworkbench.com/download.tr.html) açıp Android dosyasına, `.apk` uzantılı olana dokunun. Yalnızca bu sayfadan indirin, sohbetten gelen dosyaları kullanmayın. Ana dosya (`ARM64`) neredeyse tüm telefonlara uyar. Yüklenmiyor mu? [Ne yapacağınız burada](#does-not-install).
 2. Dosyayı açın. Android, tarayıcınızın uygulama yüklemesine izin verip vermeyeceğini sorar. İzin verin ve **Yükle** düğmesine dokunun.
 3. **Workbench VPN** uygulamasını açın, **Başla**'ya, ardından **Bağlan**'a dokunun. Uygulama yabancıların sunucularıyla ilgili bilgi verir: **Anladım, bağlan**'a dokunun. Sitelerinizin bu sunuculardan geçmesini istemiyorsanız **Yabancıların sunucuları olmadan** seçeneğine dokunun.
 4. Android, uygulamanın trafiğinizi izleyebileceği konusunda uyarır. Her VPN uygulaması için bu uyarı çıkar; çünkü tüm trafik uygulamadan geçer. Ücretsiz sunucu sahibi açtığınız siteleri görebilir. Sizin için uygunsa kabul edin.
@@ -71,11 +71,25 @@ Tek adımda kendi sunucularınız ve adları, seçtiğiniz ülke ve koruma düze
 
 Dosyayı asla ifadeyle birlikte göndermeyin. Eski bir telefon uygulaması daha yeni aktarım kodlarını nazikçe reddeder. Aynı `.pwopen` dosyası bilgisayar programında da açılabilir: kendi sunucularınızı içe aktarır, telefon ayarlarını hata vermeden dışarıda bırakır.
 
+<a id="does-not-install"></a>
+
+## Dosya yüklenmiyor
+
+Telefonun ne yazdığına bakın.
+
+- **“Paketin ayrıştırılmasında bir sorun oluştu”.** Çoğu zaman telefon çok eskidir. **Ayarlar**’ı, ardından **Telefon hakkında** bölümünü açın: Android 10 veya sonrası gerekir. Daha eski sürümde uygulama çalışmaz ama telefon [bilgisayar üzerinden](tv-console-router.tr.md) bağlanabilir. Android sürümü uygunsa indirme yarım kalmıştır: dosyayı silin ve yeniden indirin.
+- **“Telefonunuzla uyumlu olmadığından uygulama yüklenemedi”.** Bu yanlış dosyadır. [İndirme sayfasındaki](https://proxyworkbench.com/download.tr.html#android) büyük düğmeye dokunun: bu dosya neredeyse tüm telefonlara uyar. Bu da yüklenmiyorsa ve telefon eskiyse ya da bir TV kutusuysa düğmenin altındaki diğer dosyaları açıp `ARMv7` alın. Chromebook veya emülatör için `x86-64` gerekir.
+- **“Paket, mevcut bir paketle çakıştığından uygulama yüklenemedi”.** Telefonda başka bir yerden yüklenmiş Workbench VPN zaten var. Onu kaldırın ve sayfamızdaki dosyayı yükleyin.
+- **Samsung telefon yüklemeye veya güncellemeye izin vermiyor.** Auto Blocker koruması engelliyor. **Ayarlar**’ı, ardından **Güvenlik ve gizlilik** bölümünü, ardından **Auto Blocker**’ı açın. Kapatın, uygulamayı yükleyin ve yeniden açın.
+- **Telefon bu kaynaktan uygulama yüklenemeyeceğini söylüyor.** O mesajda **Ayarlar**’a dokunun ve tarayıcıya yükleme izni verin. Sonrasında izni geri alın.
+- **Yer yetersiz.** En az 200 MB boşaltın.
+
+Hiçbiri işe yaramadı mı? [Bize yazın](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): telefon modeli, Android sürümü ve ekrandaki yazılar.
+
 <a id="işe-yaramadıysa"></a>
 ## İşe yaramadıysa
 
 - **Telefon dosya konusunda uyarıyor.** Mağaza dışından yüklenen uygulamalarda “Bilinmeyen geliştirici” uyarısı olağandır. Telefon virüs olduğunu söyler veya uygulamayı zararlı olarak işaretlerse durun; korumayı kapatmayın.
-- **Dosya yüklenmiyor.** Ayarlarda **Telefon hakkında** bölümünden Android 10 veya daha yenisi olduğunu denetleyin.
 - **“Henüz bağlanamadık”.** **Yeniden deneyin** düğmesine dokunun. **Başka ağ seç** düğmesi varsa ona da dokunup deneyin.
 - **Bir site açılmıyor.** **Daha fazla**, ardından **Bir site açılmıyor mu?** seçeneğine dokunup adresi yazın.
 - **Başka bir VPN açık.** Android aynı anda yalnızca bir VPN'e izin verir. Diğer VPN'i kapatın.

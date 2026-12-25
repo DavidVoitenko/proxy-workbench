@@ -17,7 +17,7 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 
 ## So geht es
 
-1. Öffnen Sie auf dem Handy die [Downloadseite](https://proxyworkbench.com/download.de.html) und tippen Sie auf die Android-Datei `.apk`. Laden Sie sie nur dort herunter, niemals aus einem Chat.
+1. Öffnen Sie auf dem Handy die [Downloadseite](https://proxyworkbench.com/download.de.html#android) und tippen Sie auf die Android-Datei `.apk`. Laden Sie sie nur dort herunter, niemals aus einem Chat. Die Hauptdatei (`ARM64`) passt auf fast jedes Handy. Lässt sie sich nicht installieren? Sehen Sie sich an, [was zu tun ist](#does-not-install).
 2. Öffnen Sie die Datei. Android fragt, ob Ihr Browser Apps installieren darf. Erlauben Sie es und tippen Sie auf **Installieren**.
 3. Öffnen Sie **Workbench VPN** und tippen Sie auf **Los geht’s**, dann auf **Verbinden**. Die App informiert Sie über die Server anderer. Tippen Sie auf **Verstanden, verbinden**. Wenn Ihre Websites nicht über diese Server laufen sollen, tippen Sie stattdessen auf **Ohne Server anderer**.
 4. Android warnt, dass die App Ihren Datenverkehr überwachen kann. Diese Warnung erscheint bei jeder VPN-App, weil der gesamte Datenverkehr durch sie läuft. Der Betreiber eines kostenlosen Servers kann sehen, welche Websites Sie öffnen. Wenn das für Sie in Ordnung ist, stimmen Sie zu.
@@ -71,10 +71,24 @@ Mit einem Schritt übertragen Sie Ihre eigenen Server samt Namen, das gewählte 
 
 Senden Sie die Datei niemals zusammen mit ihrer Passphrase. Eine ältere App auf dem Handy lehnt neuere Übertragungscodes freundlich ab. Dieselbe `.pwopen`-Datei lässt sich auch im Computerprogramm öffnen. Dabei werden Ihre eigenen Server importiert, die Handy-Einstellungen ausgelassen und kein Fehler angezeigt.
 
+<a id="does-not-install"></a>
+
+## Die Datei lässt sich nicht installieren
+
+Schauen Sie, was auf dem Handy steht.
+
+- **„Beim Parsen des Pakets ist ein Problem aufgetreten“.** Meistens ist das Handy zu alt. Öffnen Sie **Einstellungen**, dann **Über das Telefon**: Sie brauchen Android 10 oder neuer. Auf einer älteren Version läuft die App nicht, aber das Handy kann [über einen Computer laufen](tv-console-router.de.md). Wenn die Android-Version passt, wurde die Datei nicht vollständig heruntergeladen: Löschen Sie sie und laden Sie sie noch einmal herunter.
+- **„Die App wurde nicht installiert, da sie nicht mit deinem Smartphone kompatibel ist“.** Das ist die falsche Datei. Tippen Sie auf der [Downloadseite](https://proxyworkbench.com/download.de.html#android) auf die große Schaltfläche: Diese Datei passt auf fast jedes Handy. Lässt sich auch diese nicht installieren und ist das Handy alt oder eine TV-Box, öffnen Sie darunter die anderen Dateien und nehmen Sie `ARMv7`. Ein Chromebook oder Emulator braucht `x86-64`.
+- **„Die App wurde nicht installiert, da das Paket in Konflikt mit einem bestehenden Paket steht“.** Auf dem Handy ist bereits ein Workbench VPN aus einer anderen Quelle installiert. Entfernen Sie es und installieren Sie die Datei von unserer Seite.
+- **Ein Samsung-Handy lässt sich nicht installieren oder aktualisieren.** Der Schutz Auto Blocker ist im Weg. Öffnen Sie **Einstellungen**, dann **Sicherheit und Datenschutz**, dann **Auto Blocker**. Schalten Sie ihn aus, installieren Sie die App und schalten Sie ihn wieder ein.
+- **Das Handy sagt, diese Quelle darf keine Apps installieren.** Tippen Sie in dieser Meldung auf **Einstellungen** und erlauben Sie dem Browser die Installation. Entziehen Sie die Erlaubnis danach wieder.
+- **Zu wenig Speicherplatz.** Geben Sie mindestens 200 MB frei.
+
+Nichts hat geholfen? [Schreiben Sie uns](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): Handymodell, Android-Version und die Meldung auf dem Bildschirm.
+
 ## Wenn es nicht funktioniert
 
 - **Das Handy warnt vor der Datei.** „Unbekannter Entwickler“ ist bei Apps außerhalb des App Stores normal. Nennt das Handy einen Virus oder eine schädliche App, brechen Sie ab und schalten Sie den Schutz nicht aus.
-- **Die Datei lässt sich nicht installieren.** Suchen Sie in den Einstellungen unter **Über das Telefon** nach der Android-Version. Sie brauchen Android 10 oder neuer.
 - **„Noch keine Verbindung“.** Tippen Sie auf **Erneut versuchen**. Gibt es die Schaltfläche **Anderes Netz wählen**, versuchen Sie es damit.
 - **Eine Website lässt sich nicht öffnen.** Tippen Sie auf **Mehr** und dann auf **Eine Seite öffnet sich nicht?** Geben Sie die Adresse ein.
 - **Ein anderes VPN ist eingeschaltet.** Android erlaubt nur eines. Schalten Sie das andere aus.

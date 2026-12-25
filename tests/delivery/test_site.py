@@ -266,6 +266,23 @@ class SiteSources(unittest.TestCase):
         linked = {name.replace('{{ version }}', PRODUCT_VERSION) for name in re.findall(r'\{\{ files \}\}([^"]+)"', page)}
         self.assertLessEqual({name for name in linked if not name.endswith(('.sha256', 'SHA256SUMS'))}, names)
 
+    def test_an_old_phone_hears_at_once_that_the_app_does_not_fit(self):
+        page = (DOCS / '_layouts/download.html').read_text(encoding='utf-8')
+        oldest = int(re.search(r'minSdkVersion="(\d+)"', (ROOT / 'native/android-vpn/AndroidManifest.xml').read_text(encoding='utf-8'))[1])
+        self.assertEqual(oldest, 29)                    # Android 10
+        self.assertIn('version < 10', page)
+        for code, words in self.languages.items():
+            with self.subTest(code):
+                android = words['download']['android']
+                self.assertEqual(android['old'].count('{version}'), 1)
+                self.assertIn('10', android['old'])
+                self.assertTrue(android['old_link'] and android['trouble'])
+                suffix = '' if code == 'en' else f'.{code}'
+                guide = (DOCS / f'start/phone-android{suffix}.md').read_text(encoding='utf-8')
+                self.assertEqual(guide.count('<a id="does-not-install"></a>'), 1)
+                self.assertEqual(guide.count('](#does-not-install)'), 1)
+                self.assertIn('Auto Blocker', guide)
+
     def test_download_texts_say_what_a_checksum_proves(self):
         markers = {'en': ('no publisher signature', 'SHA-256', 'release page of this project', '64',
                           'Do not open the file', 'missing or differs', 'does not verify the publisher'),
