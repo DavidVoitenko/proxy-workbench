@@ -7,5 +7,5 @@
     <string name="apps_only_none">حداقل یک برنامه انتخاب کنید.</string>
     <string name="apps_reconnect_now">اتصال دوباره</string>
     <string name="apps_locked">Android اکنون دسترسی برنامه‌های بدون VPN به اینترنت را مسدود می‌کند.</string>
-    <string name="apps_gap">برای چند ثانیه، سایت‌ها آدرس شما را می‌بینند.</string>
+    <string name="apps_gap">اتصال از نو شروع می‌شود و چند ثانیه صفحه‌ها باز نمی‌شوند.</string>
 </resources>

@@ -7,5 +7,5 @@
     <string name="apps_only_none">Kamida bitta ilovani tanlang.</string>
     <string name="apps_reconnect_now">Qayta ulanish</string>
     <string name="apps_locked">Android VPNsiz qolgan ilovalarning internet aloqasini uzadi.</string>
-    <string name="apps_gap">Bir necha soniya davomida saytlar manzilingizni ko‘radi.</string>
+    <string name="apps_gap">Ulanish qaytadan boshlanadi, bir necha soniya sahifalar ochilmaydi.</string>
 </resources>

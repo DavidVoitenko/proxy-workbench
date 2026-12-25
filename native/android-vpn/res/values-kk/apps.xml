@@ -7,5 +7,5 @@
     <string name="apps_only_none">Кемінде бір қолданбаны таңдаңыз.</string>
     <string name="apps_reconnect_now">Қазір қайта қосылу</string>
     <string name="apps_locked">Android VPN-сіз қолданбалардың интернетін қазір бұғаттап тұр.</string>
-    <string name="apps_gap">Сайттар мекенжайыңызды бірнеше секунд көреді.</string>
+    <string name="apps_gap">Қосылу қайта басталады, бірнеше секунд беттер ашылмайды.</string>
 </resources>

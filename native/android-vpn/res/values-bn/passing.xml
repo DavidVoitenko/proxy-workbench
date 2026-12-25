@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">VPN-এর বাইরে চলে। VPN দিয়ে এটি চালু হয় না।</string>
+    <string name="past_car_off">VPN দিয়ে চলে। গাড়িতে চালু নাও হতে পারে।</string>
+    <string name="past_phone">SMS, RCS চ্যাট ও Wi-Fi কল</string>
+    <string name="past_phone_on">ফোনের নিজের মেসেজ ও কল VPN-এর বাইরে যায়, নইলে কিছু পৌঁছায় না।</string>
+    <string name="past_phone_off">ফোনের নিজের মেসেজ ও কল VPN দিয়ে যায়। কিছু নাও পৌঁছাতে পারে।</string>
+    <string name="past_sites">ব্যাংক, পেমেন্ট ও বিক্রেতার অ্যাকাউন্ট</string>
+    <string name="past_sites_on">এগুলো অন্যদের সার্ভার দিয়ে যায় না এবং আপনার নিয়মিত ঠিকানা দেখে, তাই নতুন দেশের কারণে অ্যাকাউন্ট বন্ধ হয় না। আপনার নিজের সার্ভার দিয়ে আগের মতোই যায়।</string>
+    <string name="past_sites_off">এখন এগুলো অন্যদের সার্ভার দিয়েও যায়। প্রতিবার নতুন দেশ থেকে খোলা অ্যাকাউন্ট PayPal, eBay ও অন্যরা বন্ধ করে দিতে পারে। এটি চালু করলে তারা আপনার নিয়মিত ঠিকানা দেখবে।</string>
+    <string name="past_sites_hide">“সব সময় আমার ঠিকানা লুকান” চালু আছে, তাই এই সাইটগুলোও সার্ভার দিয়ে যায়।</string>
+    <string name="past_strict">আপনি বেছে নিয়েছেন যে VPN-এর বাইরে কিছুই যাবে না।</string>
+    <string name="past_ask">আপনি বেছে নিয়েছেন যে VPN-এর বাইরে কিছুই যাবে না। ব্যতিক্রম করবেন? এই সেবাগুলো আপনার নিয়মিত ঠিকানা দেখবে।</string>
+    <string name="past_allow">VPN-এর বাইরে যেতে দিন</string>
+    <string name="past_keep">না, VPN-এ রাখুন</string>
+    <string name="past_row">এই অ্যাপটি পাতার উপরে “%1$s”-এর অংশ। সেখানে বদলান।</string>
+    <string name="past_offer">VPN চালু থাকলে এগুলো প্রায়ই কাজ করে না</string>
+    <string name="past_offer_more">এগুলোকে VPN-এর বাইরে যেতে দেবেন? এই সেবাগুলো আপনার নিয়মিত ঠিকানা দেখবে। পরে “আরও” থেকে এটি বদলাতে পারবেন।</string>
+    <string name="apps_system">সিস্টেম অ্যাপ দেখান</string>
+    <string name="apps_system_hint">ফোনের যে অংশগুলোর নিজের আইকন নেই</string>
+    <string name="apps_none_more">ওয়ার্ক প্রোফাইল বা দ্বিতীয় স্পেসের অ্যাপের নিজস্ব VPN সেটিং আছে, তাই সেগুলো এই তালিকায় নেই।</string>
+    <string name="home_share">টিভির সঙ্গে VPN শেয়ার করুন</string>
+    <string name="home_share_on">VPN শেয়ার হচ্ছে</string>
+</resources>

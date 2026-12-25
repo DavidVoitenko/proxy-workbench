@@ -76,6 +76,45 @@ class Apps(unittest.TestCase):
         self.assertIn('if (isLockdownEnabled()) request.keepInside();', opening)
         self.assertLess(opening.index('request.keepInside()'), opening.index('builder::addDisallowedApplication'))
 
+    def test_blocking_without_a_vpn_is_noticed_during_a_connection(self):
+        # Android calls nobody when the person changes that setting. The apps outside would then have no internet at all, or
+        # Android Auto would stay inside after the person has turned the setting off for it.
+        start = method(read('src/MainActivity.java'), 'protected void onStart()')
+        self.assertLess(start.index('TunnelService.settle();'), start.index('refresh();'))
+        check = method(self.service, 'void recheck()')
+        self.assertLess(check.index('blocked = now;'), check.index('main.post(TunnelService::settle);'))    # one try for every change
+        screen = self.service[self.service.index('BroadcastReceiver screenState'):self.service.index('@Override public void onCreate()')]
+        self.assertIn('connection.recheck();', screen[screen.index('ACTION_SCREEN_ON'):])
+        reconcile = self.service[self.service.index('Runnable reconcile = () -> {'):self.service.index('private void reconsider()')]
+        self.assertIn('recheck();', reconcile)
+        self.assertIn('recheck();', method(self.service, 'public void status(int index, String... words)'))
+        self.assertIn('request.outdated(PassingStore.apps(TunnelService.this, nodes), isLockdownEnabled())', self.service)
+
+    def test_sharing_with_a_television_survives_a_new_interface(self):
+        again = method(self.service, 'void restart(VpnRequest next)')
+        order = [again.index(part) for part in ('switching = ', 'beside.suspendForSwitch();', 'closeTunnel();', 'establish(next, false);', 'notifyBesideChanged();')]
+        self.assertEqual(order, sorted(order))
+        self.assertIn('if (connection == null || !connection.switching) resetBeside();', method(self.service, 'private void closeTunnel()'))
+        self.assertIn('if (!switching && (beside.snapshot()', method(self.service, 'public void cancelWorker()'))
+
+    def test_an_exception_ends_with_the_choice_that_it_was_made_from(self):
+        # The rule is in PassingTest. Here: every place that changes a strong choice asks it.
+        for name, head, after in (('src/search/Shield.java', 'public static void choose(', 'putString("level"'),
+                                  ('src/search/Shield.java', 'public static void resetToOne(', 'putString("level"'),
+                                  ('src/MainActivity.java', 'private boolean write(', 'OpenStore.save(')):
+            body = method(read(name), head)
+            self.assertLess(body.index(after), body.index('PassingStore.expire('), head)
+        for path in (PHONE / 'src').rglob('*.java'):
+            if path.name not in ('Shield.java', 'MoveStore.java'):      # nobody else writes the level
+                self.assertNotIn('getSharedPreferences("guard"', path.read_text(encoding='utf-8'), path.name)
+
+    def test_the_answers_move_to_another_phone(self):
+        # The file and the rules are in PhoneMoveTest. Here: both phones really read and write them.
+        store = read('src/state/MoveStore.java')
+        self.assertIn('PassingStore.answers(app, state)', method(store, 'public static PhoneMove.Snapshot capture('))
+        apply = method(store, 'public static Applied apply(')
+        self.assertLess(apply.index('guard.commit();'), apply.index('PassingStore.answers(app, saved.state, merged.passing);'))
+
     def test_a_new_interface_takes_over_before_the_old_one_closes(self):
         again = method(self.service, 'void restart(VpnRequest next)')
         order = [again.index(part) for part in ('ParcelFileDescriptor before = tun;', 'tun = null;', 'closeTunnel();', 'establish(next, false);',
@@ -117,6 +156,28 @@ class ListOfApps(unittest.TestCase):
         self.assertIn('if (wanted.isEmpty() && !system && row.getValue().system() && !selected().contains(row.getKey())) continue;', page)
         self.assertIn('t("apps_system")', page)
         self.assertIn('t("apps_none_more")', page)
+
+
+class Languages(unittest.TestCase):
+    #: The word "address" in every language, as the old warning about a gap had it.
+    ADDRESS = dict(ar='عنوان', az='ünvan', bn='ঠিকানা', de='Adresse', en='address', es='direcci', fa='آدرس', fr='adresse', hi='पता', it='indirizzo',
+                   ja='アドレス', kk='мекенжай', ko='주소', my='လိပ်စာ', pl='adres', pt='endereço', ru='адрес', tr='adres', uk='адрес', ur='پتہ',
+                   uz='manzil', vi='địa chỉ', zh='地址') | {'in': 'alamat'}
+
+    def test_no_language_says_that_a_reconnection_shows_the_address(self):
+        # The new interface takes over from the old one, so the warning would frighten people away from "Reconnect now".
+        folders = {path.parent.name.partition('-')[2] or 'en': path for path in (PHONE / 'res').glob('values*/apps.xml')}
+        self.assertEqual(set(folders), set(self.ADDRESS))
+        for language, path in folders.items():
+            rows = {row.get('name'): row.text for row in ET.parse(path).getroot().findall('string')}
+            self.assertNotIn(self.ADDRESS[language], rows['apps_gap'], language)
+            self.assertIn(self.ADDRESS[language], rows['apps_only_hint'], language)     # so the word above is the right one
+
+    def test_the_lines_name_the_switches_as_their_pages_do(self):
+        for folder in (PHONE / 'res').glob('values*'):
+            rows = {row.get('name'): row.text for path in folder.glob('*.xml') for row in ET.parse(path).getroot().findall('string')}
+            self.assertIn(rows['more'], rows['past_offer_more'], folder.name)
+            self.assertIn(rows['routes_hide'], rows['past_sites_hide'], folder.name)
 
 
 class Sites(unittest.TestCase):

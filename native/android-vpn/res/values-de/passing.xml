@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">Läuft am VPN vorbei. Über ein VPN startet es nicht.</string>
+    <string name="past_car_off">Läuft über das VPN. Im Auto startet es dann vielleicht nicht.</string>
+    <string name="past_phone">SMS, RCS-Chats und WLAN-Anrufe</string>
+    <string name="past_phone_on">Nachrichten und Anrufe des Telefons selbst gehen am VPN vorbei. Sonst kommen manche nicht an.</string>
+    <string name="past_phone_off">Nachrichten und Anrufe des Telefons selbst gehen über das VPN. Manche kommen vielleicht nicht an.</string>
+    <string name="past_sites">Banken, Zahlungsdienste und Verkäuferkonten</string>
+    <string name="past_sites_on">Sie gehen an fremden Servern vorbei und sehen Ihre gewohnte Adresse. So wird das Konto nicht wegen eines neuen Landes gesperrt. Über Ihren eigenen Server gehen sie wie bisher.</string>
+    <string name="past_sites_off">Jetzt gehen sie auch über fremde Server. PayPal, eBay und andere können ein Konto sperren, das jedes Mal aus einem neuen Land geöffnet wird. Schalten Sie dies ein, und sie sehen Ihre gewohnte Adresse.</string>
+    <string name="past_sites_hide">„Meine Adresse immer verbergen“ ist eingeschaltet, deshalb gehen auch diese Websites über den Server.</string>
+    <string name="past_strict">Sie haben gewählt, dass nichts am VPN vorbeigeht.</string>
+    <string name="past_ask">Sie haben gewählt, dass nichts am VPN vorbeigeht. Eine Ausnahme machen? Diese Dienste sehen dann Ihre gewohnte Adresse.</string>
+    <string name="past_allow">Am VPN vorbeilassen</string>
+    <string name="past_keep">Nein, im VPN lassen</string>
+    <string name="past_row">Diese App gehört zu „%1$s“ oben auf der Seite. Ändern Sie es dort.</string>
+    <string name="past_offer">Das funktioniert mit VPN oft nicht</string>
+    <string name="past_offer_more">Am VPN vorbeilassen? Diese Dienste sehen dann Ihre gewohnte Adresse. Ändern können Sie das später unter „Mehr“.</string>
+    <string name="apps_system">System-Apps anzeigen</string>
+    <string name="apps_system_hint">Teile des Telefons ohne eigenes Symbol</string>
+    <string name="apps_none_more">Apps eines Arbeitsprofils oder eines zweiten Bereichs haben eine eigene VPN-Einstellung und fehlen deshalb hier.</string>
+    <string name="home_share">VPN mit dem Fernseher teilen</string>
+    <string name="home_share_on">Das VPN wird geteilt</string>
+</resources>

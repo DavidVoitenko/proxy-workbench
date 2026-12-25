@@ -7,5 +7,5 @@
     <string name="apps_only_none">Ən azı bir tətbiq seçin.</string>
     <string name="apps_reconnect_now">İndi yenidən qoşulun</string>
     <string name="apps_locked">Android indi VPN-siz tətbiqlərin internetini kəsir.</string>
-    <string name="apps_gap">Bir neçə saniyə saytlar ünvanınızı görəcək.</string>
+    <string name="apps_gap">Bağlantı yenidən başlayacaq, bir neçə saniyə səhifələr açılmayacaq.</string>
 </resources>

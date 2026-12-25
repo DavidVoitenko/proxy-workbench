@@ -18,7 +18,7 @@ import org.proxyworkbench.vpn.state.Passing;
 
 /** The answers of the person about what goes past the VPN by itself, and what follows from them in the present mode. */
 public final class PassingStore {
-    private static final String FILE = "passing";
+    private static final String FILE = "passing", FOR = "_for"; // the strong choices from which ALWAYS is an exception
     private static volatile List<String> sites;
     private static volatile Map<Passing.Who, Set<String>> here; // from the last look()
 
@@ -26,21 +26,53 @@ public final class PassingStore {
 
     private static SharedPreferences prefs(Context context) { return context.getSharedPreferences(FILE, Context.MODE_PRIVATE); }
 
-    public static Passing.Answer answer(Context context, Passing.Who who) { return Passing.Answer.of(prefs(context).getString(who.id(), null)); }
+    /** The answer as far as it counts in the present mode. */
+    private static Passing.Answer answer(Context context, Passing.Who who, Passing.Mode mode) {
+        SharedPreferences saved = prefs(context);
+        return Passing.counts(Passing.Answer.of(saved.getString(who.id(), null)), saved.getString(who.id() + FOR, ""), mode);
+    }
 
-    public static void answer(Context context, Passing.Who who, Passing.Answer answer) {
-        prefs(context).edit().putString(who.id(), answer.name()).apply();
+    public static void answer(Context context, OpenNodes state, Passing.Who who, Passing.Answer answer) {
+        String promise = mode(context, state, false).promise();
+        SharedPreferences.Editor saved = prefs(context).edit().putString(who.id(), answer.name());
+        (answer == Passing.Answer.ALWAYS ? saved.putString(who.id() + FOR, promise) : saved.remove(who.id() + FOR)).apply();
+    }
+
+    /** All answers that the person has given, for the move to another phone. */
+    public static Map<Passing.Who, Passing.Answer> answers(Context context, OpenNodes state) {
+        Map<Passing.Who, Passing.Answer> given = new EnumMap<>(Passing.Who.class);
+        for (Passing.Who who : Passing.Who.values()) {
+            Passing.Answer answer = answer(context, who, mode(context, state, false));
+            if (answer != Passing.Answer.NONE) given.put(who, answer);
+        }
+        return given;
+    }
+
+    /** These answers and no others. */
+    public static void answers(Context context, OpenNodes state, Map<Passing.Who, Passing.Answer> given) {
+        for (Passing.Who who : Passing.Who.values()) answer(context, state, who, given.getOrDefault(who, Passing.Answer.NONE));
+    }
+
+    /**
+     * After every change of a strong choice. An exception from one that has ended is a usual yes from now on, so it waits when the
+     * same choice is turned on again. Reading alone could not know that the choice was off in between.
+     */
+    public static void expire(Context context, OpenNodes state) {
+        for (Passing.Who who : Passing.Who.values())
+            if (prefs(context).getString(who.id(), "").equals(Passing.Answer.ALWAYS.name()))
+                answer(context, state, who, answer(context, who, mode(context, state, false)));
     }
 
     public static Passing.Mode mode(Context context, OpenNodes state) { return mode(context, state, TunnelService.lockdown()); }
 
     private static Passing.Mode mode(Context context, OpenNodes state, boolean lockdown) {
-        return new Passing.Mode(state.everything, state.hide, Shield.level(context) != Shield.Level.ONE, lockdown);
+        return new Passing.Mode(state.everything, state.hide, Shield.level(context).name(), lockdown);
     }
 
     /** For the sites any thread may ask. What Android blocks does not count for them. */
     public static Passing.Place place(Context context, OpenNodes state, Passing.Who who) {
-        return Passing.place(who, answer(context, who), mode(context, state, who != Passing.Who.SITES && TunnelService.lockdown()));
+        Passing.Mode mode = mode(context, state, who != Passing.Who.SITES && TunnelService.lockdown());
+        return Passing.place(who, answer(context, who, mode), mode);
     }
 
     /** The packages that go past the VPN now, beside those that the person has chosen. With "Only the chosen ones" all others do anyway. */

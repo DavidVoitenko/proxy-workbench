@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">VPN-dən kənar işləyir. VPN ilə başlamır.</string>
+    <string name="past_car_off">VPN ilə işləyir. Avtomobildə başlamaya bilər.</string>
+    <string name="past_phone">SMS, RCS söhbətləri və Wi-Fi zəngləri</string>
+    <string name="past_phone_on">Telefonun öz mesajları və zəngləri VPN-dən kənar gedir. Əks halda bəziləri çatmır.</string>
+    <string name="past_phone_off">Telefonun öz mesajları və zəngləri VPN ilə gedir. Bəziləri çatmaya bilər.</string>
+    <string name="past_sites">Banklar, ödənişlər və satıcı hesabları</string>
+    <string name="past_sites_on">Onlar başqalarının serverlərindən keçmir və adi ünvanınızı görür, ona görə hesab yeni ölkəyə görə bloklanmır. Öz serverinizdən əvvəlki kimi keçirlər.</string>
+    <string name="past_sites_off">İndi onlar başqalarının serverlərindən də keçir. PayPal, eBay və digərləri hər dəfə yeni ölkədən açılan hesabı bloklaya bilər. Bunu yandırın, onda adi ünvanınızı görəcəklər.</string>
+    <string name="past_sites_hide">“Ünvanımı həmişə gizlət” aktivdir, ona görə bu saytlar da serverdən keçir.</string>
+    <string name="past_strict">VPN-dən kənara heç nə çıxmamasını seçmisiniz.</string>
+    <string name="past_ask">VPN-dən kənara heç nə çıxmamasını seçmisiniz. İstisna edilsin? Bu xidmətlər adi ünvanınızı görəcək.</string>
+    <string name="past_allow">VPN-dən kənara burax</string>
+    <string name="past_keep">Xeyr, VPN-də qalsın</string>
+    <string name="past_row">Bu tətbiq səhifənin yuxarısındakı “%1$s” sətrinə aiddir. Orada dəyişin.</string>
+    <string name="past_offer">VPN aktiv olanda bunlar tez-tez işləmir</string>
+    <string name="past_offer_more">Bunlar VPN-dən kənara buraxılsın? Bu xidmətlər adi ünvanınızı görəcək. Sonra “Daha çox” bölməsində dəyişə bilərsiniz.</string>
+    <string name="apps_system">Sistem tətbiqlərini göstər</string>
+    <string name="apps_system_hint">Telefonun öz ikonu olmayan hissələri</string>
+    <string name="apps_none_more">İş profilindəki və ya ikinci sahədəki tətbiqlərin öz VPN ayarı var, ona görə bu siyahıda deyil.</string>
+    <string name="home_share">VPN-i televizorla paylaş</string>
+    <string name="home_share_on">VPN paylaşılır</string>
+</resources>

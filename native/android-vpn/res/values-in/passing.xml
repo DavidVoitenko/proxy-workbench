@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">Tidak melewati VPN. Lewat VPN, aplikasi ini tidak bisa dimulai.</string>
+    <string name="past_car_off">Melewati VPN. Di mobil mungkin tidak bisa dimulai.</string>
+    <string name="past_phone">SMS, obrolan RCS, dan panggilan Wi-Fi</string>
+    <string name="past_phone_on">Pesan dan panggilan milik ponsel sendiri tidak melewati VPN. Jika lewat VPN, sebagian tidak sampai.</string>
+    <string name="past_phone_off">Pesan dan panggilan milik ponsel sendiri melewati VPN. Sebagian mungkin tidak sampai.</string>
+    <string name="past_sites">Bank, pembayaran, dan akun penjual</string>
+    <string name="past_sites_on">Situs ini tidak melewati server orang lain dan melihat alamat Anda yang biasa, jadi akun tidak diblokir karena negara baru. Lewat server Anda sendiri tetap seperti sebelumnya.</string>
+    <string name="past_sites_off">Sekarang situs ini juga melewati server orang lain. PayPal, eBay, dan lainnya dapat memblokir akun yang setiap kali dibuka dari negara baru. Aktifkan ini agar mereka melihat alamat Anda yang biasa.</string>
+    <string name="past_sites_hide">“Selalu sembunyikan alamat saya” aktif, jadi situs ini juga melewati server.</string>
+    <string name="past_strict">Anda memilih agar tidak ada yang keluar dari VPN.</string>
+    <string name="past_ask">Anda memilih agar tidak ada yang keluar dari VPN. Buat pengecualian? Layanan ini akan melihat alamat Anda yang biasa.</string>
+    <string name="past_allow">Izinkan di luar VPN</string>
+    <string name="past_keep">Tidak, tetap di VPN</string>
+    <string name="past_row">Aplikasi ini termasuk dalam “%1$s” di bagian atas halaman. Ubah di sana.</string>
+    <string name="past_offer">Ini sering bermasalah saat VPN aktif</string>
+    <string name="past_offer_more">Izinkan di luar VPN? Layanan ini akan melihat alamat Anda yang biasa. Anda dapat mengubahnya nanti di “Lainnya”.</string>
+    <string name="apps_system">Tampilkan aplikasi sistem</string>
+    <string name="apps_system_hint">Bagian ponsel yang tidak memiliki ikon sendiri</string>
+    <string name="apps_none_more">Aplikasi di profil kerja atau ruang kedua memiliki setelan VPN sendiri, jadi tidak ada dalam daftar ini.</string>
+    <string name="home_share">Bagikan VPN ke TV</string>
+    <string name="home_share_on">VPN sedang dibagikan</string>
+</resources>

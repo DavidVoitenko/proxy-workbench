@@ -7,5 +7,5 @@
     <string name="apps_only_none">Виберіть хоча б один застосунок.</string>
     <string name="apps_reconnect_now">Підключити знову</string>
     <string name="apps_locked">Android зараз блокує інтернет для застосунків без VPN.</string>
-    <string name="apps_gap">Кілька секунд сайти бачитимуть вашу адресу.</string>
+    <string name="apps_gap">Підключення почнеться заново, кілька секунд сторінки не відкриватимуться.</string>
 </resources>

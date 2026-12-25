@@ -20,7 +20,8 @@ import java.util.Set;
  *   them has given up something for it, and a question on the main page would ask to give the protection up again.
  * - "Block connections without VPN": no app goes past, whatever the answer was. Android closes everything outside the VPN then,
  *   so outside there would be no way at all.
- * A yes that was given in a weaker mode waits while a stronger one is on, as the list of sites without the VPN does.
+ * A yes that was given in a weaker mode waits while a stronger one is on, as the list of sites without the VPN does. An
+ * exception from a strong choice belongs to that choice alone: when it ends or another one is added, it is such a yes again.
  */
 public final class Passing {
     public enum Who {
@@ -31,7 +32,7 @@ public final class Passing {
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
-    /** ALWAYS is a yes that was given while a stronger mode was on. */
+    /** ALWAYS is a yes that was given while a stronger mode was on, and it holds only there, see counts(). */
     public enum Answer {
         NONE, YES, NO, ALWAYS;
 
@@ -51,18 +52,27 @@ public final class Passing {
 
     /** The mode of the connection, as far as it matters here. */
     public static final class Mode {
-        final boolean everything, hide, guarded, lockdown;
+        final boolean everything, hide, lockdown;
+        final String level;
 
-        /** `guarded`: sealed or double protection. `lockdown`: Android itself blocks connections without a VPN. */
-        public Mode(boolean everything, boolean hide, boolean guarded, boolean lockdown) {
+        /** `level`: of Shield, "ONE" for the usual one. `lockdown`: Android itself blocks connections without a VPN. */
+        public Mode(boolean everything, boolean hide, String level, boolean lockdown) {
             this.everything = everything;
             this.hide = hide;
-            this.guarded = guarded;
+            this.level = level;
             this.lockdown = lockdown;
         }
 
         /** The person has chosen that nothing leaves in the usual way. */
-        public boolean strict() { return hide || guarded; }
+        public boolean strict() { return !promise().isEmpty(); }
+
+        /** The strong choices that are on, as they are saved beside an exception from them. */
+        public String promise() {
+            List<String> parts = new ArrayList<>();
+            if (hide) parts.add("HIDE");
+            if (!"ONE".equals(level)) parts.add(level);
+            return String.join(" ", parts);
+        }
     }
 
     private Passing() { }
@@ -77,6 +87,19 @@ public final class Passing {
         if (answer == Answer.YES || !mode.everything) return Place.PAST;
         return Place.OFFERED;
     }
+
+    /**
+     * What a saved answer is worth now. `promise`: the strong choices from which ALWAYS was an exception. A choice that was not
+     * among them has never been asked about, and without any strong choice the exception has done its work.
+     */
+    public static Answer counts(Answer saved, String promise, Mode mode) {
+        if (saved != Answer.ALWAYS) return saved;
+        List<String> known = Arrays.asList(promise.split(" "));
+        return mode.strict() && known.containsAll(Arrays.asList(mode.promise().split(" "))) ? Answer.ALWAYS : Answer.YES;
+    }
+
+    /** The name of the line on every page. */
+    public static String title(Who who) { return Lang.t(who == Who.CAR ? "past_car" : who == Who.PHONE ? "past_phone" : "past_sites"); }
 
     /** What a yes means now. In a stronger mode the page asks before, and only such a yes counts there. */
     public static Answer yes(Mode mode) { return mode.strict() ? Answer.ALWAYS : Answer.YES; }

@@ -193,9 +193,20 @@ public final class VpnRequestTest {
         locked.configure(POOL, 1, INSTALLED, allowed::add, excluded::add);
         expect(excluded.equals(Arrays.asList(OWN, A)) && locked.count() == 1);
 
+        // The person had switched off by hand what also goes past by itself. The interface is right as it is, or every change of
+        // the server would open another one.
+        expect(!request.outdated(set(car, A, gone), false) && !request.outdated(set(gone, car, OWN), false));
+        expect(request.outdated(set(car, A), false) && request.outdated(set(), false) && request.outdated(set(car, gone, B), false));
+        // Android blocks connections without a VPN since then, or no longer: both need another interface, also without such apps.
+        expect(request.outdated(set(car, A, gone), true) && locked.outdated(set(car), false) && !locked.outdated(set(car), true));
+        VpnRequest plain = VpnRequest.open(POOL, "", false, OWN, 10001, INSTALLED, 0);
+        expect(!plain.outdated(set(), false) && plain.outdated(set(), true));
+
         VpnRequest only = VpnRequest.open(POOL, A, true, OWN, 10001, INSTALLED, 0).passing(set(car));
+        expect(!only.outdated(set(car), false) && !only.outdated(set(), true)); // everything else is outside there anyway
         expect(only.passing().isEmpty() && only.count() == 1);
         refuse(() -> review(false, "", INSTALLED).passing(set(car))); // the private pool carries everything
+        expect(!review(false, "", INSTALLED).outdated(set(car), true));
     }
 
     /** Only devices of the same network stay outside, also with an address that hides an IPv4 one inside IPv6. */

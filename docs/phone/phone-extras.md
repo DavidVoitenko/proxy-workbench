@@ -48,9 +48,9 @@ What happens before you decide anything:
 | **Block connections without VPN** in Android | They stay in the VPN, whatever you have chosen | Android closes everything outside the VPN then, so there they would have no internet at all |
 
 - After your yes the main page says **Your address is not hidden in every app**, because these parts show it. The sites in your browser still see the server.
-- When you turn on a stronger choice later, whatever went past comes back at once. Your earlier yes waits until you turn that choice off.
+- When you turn on a stronger choice later, whatever went past comes back at once. Your earlier yes waits until you turn that choice off. An exception that you allow under **Sealed**, **Double** or **Always hide my address** holds for that choice only. When you turn it off, or turn on another one, the exception waits as well, and the app asks again.
 - Only parts of the phone are meant: Android Auto, the telephony, Google Messages and Carrier Services, the apps for SMS and calls that came with the phone, the services for Wi-Fi calls and voicemail. Browsers and messengers never go past the VPN this way.
-- Android Auto still does not start? Look whether **Block connections without VPN** is on in the VPN settings of Android. With it Android Auto has no connection outside the VPN and refuses the one inside. Turn it off for the trip, and connect the phone to the car again.
+- Android Auto still does not start? Look whether **Block connections without VPN** is on in the VPN settings of Android. With it Android Auto has no connection outside the VPN and refuses the one inside. Turn it off for the trip, open Workbench VPN for a moment so that it takes the change over, and connect the phone to the car again.
 
 ## Banks, payments and seller accounts
 

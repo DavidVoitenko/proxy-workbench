@@ -7,5 +7,5 @@
     <string name="apps_only_none">Scegli almeno un’app.</string>
     <string name="apps_reconnect_now">Riconnetti ora</string>
     <string name="apps_locked">Android ora blocca internet alle app senza VPN.</string>
-    <string name="apps_gap">Per qualche secondo i siti vedranno il tuo indirizzo.</string>
+    <string name="apps_gap">La connessione riparte e per qualche secondo le pagine non si apriranno.</string>
 </resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">Omija VPN. Przez VPN się nie uruchamia.</string>
+    <string name="past_car_off">Działa przez VPN. W samochodzie może się nie uruchomić.</string>
+    <string name="past_phone">SMS-y, czaty RCS i rozmowy przez Wi-Fi</string>
+    <string name="past_phone_on">Wiadomości i rozmowy samego telefonu omijają VPN. Inaczej część z nich nie dociera.</string>
+    <string name="past_phone_off">Wiadomości i rozmowy samego telefonu idą przez VPN. Część z nich może nie dotrzeć.</string>
+    <string name="past_sites">Banki, płatności i konta sprzedawców</string>
+    <string name="past_sites_on">Omijają obce serwery i widzą Twój zwykły adres, więc konto nie zostanie zablokowane z powodu nowego kraju. Przez Twój własny serwer idą jak dotąd.</string>
+    <string name="past_sites_off">Teraz idą też przez obce serwery. PayPal, eBay i inne mogą zablokować konto otwierane za każdym razem z nowego kraju. Włącz tę opcję, a zobaczą Twój zwykły adres.</string>
+    <string name="past_sites_hide">Opcja „Zawsze ukrywaj mój adres” jest włączona, więc te strony też idą przez serwer.</string>
+    <string name="past_strict">Wybrano, że nic nie omija VPN.</string>
+    <string name="past_ask">Wybrano, że nic nie omija VPN. Zrobić wyjątek? Te usługi zobaczą Twój zwykły adres.</string>
+    <string name="past_allow">Puść z pominięciem VPN</string>
+    <string name="past_keep">Nie, zostaw w VPN</string>
+    <string name="past_row">Ta aplikacja należy do pozycji „%1$s” na górze strony. Zmień to tam.</string>
+    <string name="past_offer">Przy włączonym VPN to często nie działa</string>
+    <string name="past_offer_more">Puścić to z pominięciem VPN? Te usługi zobaczą wtedy Twój zwykły adres. Możesz to później zmienić w sekcji „Więcej”.</string>
+    <string name="apps_system">Pokaż aplikacje systemowe</string>
+    <string name="apps_system_hint">Części telefonu bez własnej ikony</string>
+    <string name="apps_none_more">Aplikacje z profilu służbowego lub drugiej przestrzeni mają własne ustawienie VPN, dlatego nie ma ich na tej liście.</string>
+    <string name="home_share">Udostępnij VPN telewizorowi</string>
+    <string name="home_share_on">VPN jest udostępniany</string>
+</resources>

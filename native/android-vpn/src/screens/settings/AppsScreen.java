@@ -213,7 +213,7 @@ public final class AppsScreen extends Screen {
         toggle[0] = p.toggle(row, through, on -> {
             boolean add = on == only;
             if (by != null) {
-                app.notice(t("past_row", PassingLine.title(by)));
+                app.notice(t("past_row", Passing.title(by)));
                 return false;
             }
             if (add && chosen.size() >= VpnRequest.APART) {
