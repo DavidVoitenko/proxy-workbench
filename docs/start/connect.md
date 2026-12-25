@@ -69,9 +69,9 @@ The script picks the latest release for your computer and checks its SHA-256 aga
 
 - **Preview** by replacing `| sh` with `| PW_DRY_RUN=1 sh`. In PowerShell, run `$env:PW_DRY_RUN='1'` first.
 - **Choose a version** the same way with `PW_VERSION` instead of `PW_DRY_RUN` and a number like `4.2.0` instead of `1`.
-- **Remove the app and keep your data** by replacing `| sh` with `| sh -s -- --uninstall`. In a new PowerShell window, run `$env:PW_UNINSTALL='1'` and then the Windows command above. Close that window to clear the setting.
+- **Remove the app and keep your data** by replacing `| sh` with `| sh -s -- --uninstall`. In a new PowerShell window, run `$env:PW_UNINSTALL='1'` and then the Windows command above. Close that window to clear the setting. The app first gives the settings of the system back. If that does not work, it stays, and the script says [what to do](remove-the-app.md).
 
-On Linux and macOS the script leaves files it cannot recognise in place, including copies changed by another updater.
+On Linux and macOS the script starts the new app once before it reports success. If your system cannot run it, the script names the reason and what helps. The command still works after the app has [updated itself](../program/auto-update.md). A file that is neither from this script nor from one of our releases stays in place.
 
 ## For experienced people
 
