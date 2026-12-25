@@ -88,16 +88,27 @@ class SiteSources(unittest.TestCase):
                 self.assertIsNotNone(tag.fullmatch(found), f'{path.name}: {found}')
 
     def test_every_language_has_the_same_texts(self):
-        english = shape(self.languages['en'])
+        english = shape({k: v for k, v in self.languages['en'].items() if k != 'opens'})
         known = {item['code'] for item in self.config['languages']}
+        opens_shape = shape(self.languages['en']['opens'])
         for code, data in self.languages.items():
             with self.subTest(code=code):
                 self.assertIn(code, known)
+                core = {k: v for k, v in data.items() if k != 'opens'}
                 # A name may live in another file per language, the rest must match.
-                self.assertEqual(shape(data), english)
-                for trail, text in texts(data):
+                self.assertEqual(shape(core), english)
+                for trail, text in texts(core):
                     self.assertTrue(isinstance(text, str) and text.strip(), trail)
                     self.assertLessEqual(set(re.findall(r'\{\w+\}', text)), {'{version}', '{sources}', '{n}', '{file}', '{system}'}, trail)
+                if 'opens' in data:
+                    self.assertEqual(shape(data['opens']), opens_shape)
+                    for trail, text in texts(data['opens']):
+                        self.assertTrue(isinstance(text, str) and text.strip(), f'opens.{trail}')
+                        self.assertNotIn('!', text, f'opens.{trail}')
+                        self.assertNotIn('—', text, f'opens.{trail}')
+                        self.assertLessEqual(set(re.findall(r'\{\w+\}', text)), {'{open}', '{total}', '{names}', '{n}', '{service}'}, f'opens.{trail}')
+        self.assertIn('opens', self.languages['en'])
+        self.assertIn('opens', self.languages['ru'])
 
     def test_every_common_language_has_site_data_pages_and_readme(self):
         common = load(ROOT / 'packaging' / 'readme' / 'common.yml')
@@ -342,6 +353,35 @@ class SiteSources(unittest.TestCase):
         self.assertIn('history.json', privacy_ru)
         self.assertIn('никого не считает', privacy_ru)
 
+    def test_live_servers_opens_section_and_texts(self):
+        layout = (DOCS / '_layouts' / 'servers.html').read_text(encoding='utf-8')
+        map_pos = layout.index('id="map-section"')
+        opens_pos = layout.index('id="opens-section"')
+        countries_pos = layout.index('id="countries-section"')
+        self.assertLess(map_pos, opens_pos)
+        self.assertLess(opens_pos, countries_pos)
+        for marker in ('id="opens-grid"', 'id="opens-time"', 'id="country-service-filter"', 'id="opens-i18n"', '| default: opens_en.'):
+            self.assertIn(marker, layout, marker)
+
+        servers_js = (DOCS / 'servers.js').read_text(encoding='utf-8')
+        for marker in ('opens.json', 'validateOpens', 'OPENS_MAX_AGE_MS', 'OPENS_MAX_SERVICES',
+                       'countryName', 'pluralKey', 'aria-pressed'):
+            self.assertIn(marker, servers_js, marker)
+        self.assertNotIn('innerHTML', servers_js)
+
+        servers_css = (DOCS / 'servers.css').read_text(encoding='utf-8')
+        self.assertIn('.live-opens-', servers_css)
+        self.assertIn('.live-service-filter', servers_css)
+        self.assertNotRegex(servers_css, OUTSIDE)
+
+        app_en = (ROOT / 'frontend/app/en.mjs').read_text(encoding='utf-8')
+        app_ru = (ROOT / 'frontend/app/ru.mjs').read_text(encoding='utf-8')
+        self.assertIn("'workspace.unblock.ai.title': \"For AI services\"", app_en)
+        self.assertIn("'workspace.unblock.ai.title': \"Для ИИ-сервисов\"", app_ru)
+        self.assertIn('**For AI services**', self.languages['en']['opens']['note'])
+        self.assertIn('**Для ИИ-сервисов**', self.languages['ru']['opens']['note'])
+        self.assertIn('ещё', self.languages['ru']['opens']['more_many'])
+
 
 class Page(HTMLParser):
     def __init__(self, text):
@@ -537,6 +577,172 @@ class BuiltSite(unittest.TestCase):
             self.assertEqual(name in page.locator('#verdict').inner_text(), expected == 'match')
             self.assertEqual(page.locator('#ask').is_visible(), expected == 'differs')
         self.assertEqual(sent[before:], [])
+
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+    def test_servers_page_opens_section_and_filters(self):
+        from datetime import datetime, timedelta, timezone
+        from playwright.sync_api import sync_playwright
+
+        now = datetime.now(timezone.utc)
+        fresh_ts = (now - timedelta(minutes=15)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        stale_ts = (now - timedelta(hours=25)).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+        base_countries = {
+            'DE': 12, 'NL': 10, 'US': 8, 'JP': 7, 'HK': 6, 'RU': 5,
+            'AL': 4, 'AT': 4, 'BR': 3, 'CA': 3, 'FR': 3, 'GB': 3,
+        }
+        fresh_payload = json.dumps({
+            'checked_at': fresh_ts,
+            'published': sum(base_countries.values()),
+            'countries': base_countries,
+            'best_ms': {cc: 40 + i for i, cc in enumerate(base_countries)},
+        }).encode('utf-8')
+        proxies_payload = json.dumps({
+            'checked_at': fresh_ts,
+            'published': 20,
+            'countries': {'DE': 10, 'NL': 5, 'US': 5},
+            'kinds': {'http': 12, 'socks5': 8},
+        }).encode('utf-8')
+        history_payload = json.dumps({'rows': []}).encode('utf-8')
+        works_payload = json.dumps({'updated': '', 'rows': []}).encode('utf-8')
+
+        def make_opens(ts, services, countries):
+            return json.dumps({
+                'schema': 1,
+                'checked_at': ts,
+                'services': services,
+                'countries': countries,
+            }).encode('utf-8')
+
+        four_services = [
+            {'id': 'chatgpt', 'name': 'ChatGPT'},
+            {'id': 'claude', 'name': 'Claude'},
+            {'id': 'gemini', 'name': 'Gemini'},
+            {'id': 'copilot', 'name': 'Copilot'},
+        ]
+        opens_countries = {}
+        for cc in base_countries:
+            opens_countries[cc] = {
+                'chatgpt': {'asked': 3, 'opened': 0 if cc in ('HK', 'RU') else 3, 'refused': 3 if cc in ('HK', 'RU') else 0},
+                'claude': {'asked': 3, 'opened': 3 if cc == 'DE' else 0, 'refused': 0 if cc == 'DE' else 3},
+                'gemini': {'asked': 3, 'opened': 0 if cc in ('AL', 'RU') else 2, 'refused': 1 if cc == 'RU' else 0},
+                'copilot': {'asked': 3, 'opened': 3, 'refused': 0},
+            }
+
+        def serve_with(opens_body, opens_status=200):
+            def handler(route):
+                url = route.request.url
+                if url.endswith('/fresh.json'):
+                    return route.fulfill(body=fresh_payload, content_type='application/json')
+                if url.endswith('/proxies.json'):
+                    return route.fulfill(body=proxies_payload, content_type='application/json')
+                if url.endswith('/history.json'):
+                    return route.fulfill(body=history_payload, content_type='application/json')
+                if url.endswith('/works.json'):
+                    return route.fulfill(body=works_payload, content_type='application/json')
+                if url.endswith('/opens.json'):
+                    if opens_status != 200:
+                        return route.fulfill(status=opens_status, body=b'not found')
+                    return route.fulfill(body=opens_body, content_type='application/json')
+                found = self.local('', url)
+                path = self.folder / found[0] if found else None
+                if path is not None and path.is_file():
+                    return route.fulfill(body=path.read_bytes(), content_type=TYPES.get(path.suffix, 'application/octet-stream'))
+                return route.abort()
+            return handler
+
+        chrome = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True)
+        self.addCleanup(chrome.close)
+
+        # (a) Fresh data, card order, counts, lamp state, capped refused list, filter interactions
+        errors = []
+        ctx = chrome.new_context(viewport={'width': 1280, 'height': 900})
+        self.addCleanup(ctx.close)
+        ctx.route('**/*', serve_with(make_opens(fresh_ts, four_services, opens_countries)))
+        page = ctx.new_page()
+        page.on('pageerror', lambda exc: errors.append(str(exc)))
+        page.goto(self.root + 'servers.html')
+        page.locator('#opens-section:not([hidden])').wait_for()
+        cards = page.locator('#opens-grid button.live-opens-card')
+        self.assertEqual(cards.count(), 4)
+        self.assertEqual(cards.locator('.live-opens-name').all_inner_texts(), ['ChatGPT', 'Claude', 'Gemini', 'Copilot'])
+        self.assertIn('Opens in 10 of 12 countries', cards.nth(0).inner_text())
+        self.assertIn('Opens in 1 of 12 countries', cards.nth(1).inner_text())
+        self.assertIn('Opens in 10 of 11 countries', cards.nth(2).inner_text())
+        self.assertIn('Opens in 12 of 12 countries', cards.nth(3).inner_text())
+        self.assertIn('is-on', cards.nth(0).locator('.lamp').get_attribute('class'))
+        self.assertNotIn('is-on', cards.nth(1).locator('.lamp').get_attribute('class'))
+        self.assertIn('and 5 more', cards.nth(1).locator('.live-opens-refused').inner_text())
+        self.assertEqual(cards.nth(3).locator('.live-opens-refused').count(), 0)
+
+        # (b) Filter composes with search, sort, map and clears via #clear-country-filter
+        cards.nth(0).click()
+        self.assertEqual(cards.nth(0).get_attribute('aria-pressed'), 'true')
+        self.assertTrue(page.locator('#country-service-filter').is_visible())
+        self.assertEqual(page.locator('#country-service-filter').inner_text(), 'Only countries where ChatGPT opens')
+        row_codes = page.locator('#country-rows .live-country-code').all_inner_texts()
+        self.assertNotIn('HK', row_codes)
+        self.assertNotIn('RU', row_codes)
+        self.assertIn('DE', row_codes)
+
+        page.locator('#country-search').fill('DE')
+        self.assertEqual(page.locator('#country-rows .live-country-code').all_inner_texts(), ['DE'])
+        page.locator('#country-search').fill('')
+        page.locator('.live-sort-keys [data-sort="name"]').click()
+        sorted_names = page.locator('#country-rows .live-country-name').all_inner_texts()
+        self.assertEqual(sorted_names, sorted(sorted_names))
+
+        page.locator('.map-marker[data-code="HK"]').click(force=True)
+        self.assertEqual(page.locator('#country-rows tr').count(), 0)
+        page.locator('#clear-country-filter').click()
+        self.assertEqual(cards.nth(0).get_attribute('aria-pressed'), 'false')
+        self.assertTrue(page.locator('#country-service-filter').is_hidden())
+        self.assertIn('HK', page.locator('#country-rows .live-country-code').all_inner_texts())
+        self.assertEqual(errors, [])
+
+        # (c) Stale (>24h) and 404 keep #opens-section hidden with zero errors
+        for body, status in ((make_opens(stale_ts, four_services, opens_countries), 200), (b'', 404)):
+            e2 = []
+            c2 = chrome.new_context(viewport={'width': 1280, 'height': 900})
+            c2.route('**/*', serve_with(body, opens_status=status))
+            p2 = c2.new_page()
+            p2.on('pageerror', lambda exc: e2.append(str(exc)))
+            p2.goto(self.root + 'servers.html')
+            p2.locator('#countries-section:not([hidden])').wait_for()
+            self.assertTrue(p2.locator('#opens-section').is_hidden())
+            self.assertEqual(e2, [])
+            c2.close()
+
+        # (d) Hostile / >8 services sanitized and capped at 8
+        many_services = [{'id': f'svc{i}', 'name': f'<img src=x onerror="window.__xss=1"> S{i}'} for i in range(10)]
+        hostile_countries = {
+            'DE': {f'svc{i}': {'asked': 2, 'opened': 1, 'refused': 0} for i in range(10)},
+            'XX': {'svc0': {'asked': 1, 'opened': 1, 'refused': 0}},
+            'NL': {'svc0': {'asked': 2, 'opened': 2, 'refused': 1}, 'unknown': {'asked': 1, 'opened': 1, 'refused': 0}},
+        }
+        c3 = chrome.new_context(viewport={'width': 1280, 'height': 900})
+        c3.route('**/*', serve_with(make_opens(fresh_ts, many_services, hostile_countries)))
+        p3 = c3.new_page()
+        p3.goto(self.root + 'servers.html')
+        p3.locator('#opens-section:not([hidden])').wait_for()
+        self.assertEqual(p3.locator('#opens-grid button.live-opens-card').count(), 8)
+        self.assertIsNone(p3.evaluate('window.__xss'))
+        self.assertEqual(p3.locator('#opens-grid img').count(), 0)
+        self.assertIn('Opens in 1 of 1 country', p3.locator('#opens-grid button.live-opens-card').first.inner_text())
+        c3.close()
+
+        # (e) Fallback to English in non-en/ru languages (de, ar) if built
+        for name in ('servers.de.html', 'servers.ar.html'):
+            if not (self.folder / name).is_file():
+                continue
+            c4 = chrome.new_context(viewport={'width': 390, 'height': 844})
+            c4.route('**/*', serve_with(make_opens(fresh_ts, four_services, opens_countries)))
+            p4 = c4.new_page()
+            p4.goto(self.root + name)
+            p4.locator('#opens-section:not([hidden])').wait_for()
+            self.assertEqual(p4.locator('#opens-title').inner_text(), 'Where ChatGPT and other AI open')
+            self.assertLessEqual(p4.evaluate('document.documentElement.scrollWidth'), 390, name)
+            c4.close()
 
 
 if __name__ == '__main__':

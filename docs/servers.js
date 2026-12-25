@@ -14,6 +14,10 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const FETCH_TIMEOUT_MS = 5000;
   const DEFAULT_LIMIT = 15;
+  const OPENS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+  const OPENS_MAX_SERVICES = 8;
+  const OPENS_MAX_REFUSED_NAMES = 6;
+  const SERVICE_ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
   const MAP_W = 96;
   const MAP_H = 44;
@@ -95,6 +99,10 @@
   const i18nNode = document.getElementById('servers-i18n');
   let T = {};
   try { T = i18nNode ? JSON.parse(i18nNode.textContent) : {}; } catch { T = {}; }
+  const opensI18nNode = document.getElementById('opens-i18n');
+  try {
+    if (opensI18nNode) Object.assign(T, JSON.parse(opensI18nNode.textContent));
+  } catch { /* fallback defaults in code */ }
 
   const fmt = (tpl, vars) => String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : ''));
   // A link of this kind opens the app Hiddify, and the app asks whether to add the list. Without the app nothing happens,
@@ -326,6 +334,65 @@
     return { updated, rows };
   };
 
+  const isPlainObj = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+  const validateOpens = (raw, nowMs = Date.now()) => {
+    if (!isPlainObj(raw)) return null;
+    if (!Number.isInteger(raw.schema) || raw.schema !== 1) return null;
+    if (typeof raw.checked_at !== 'string') return null;
+    const ts = Date.parse(raw.checked_at);
+    if (!Number.isFinite(ts) || nowMs - ts >= OPENS_MAX_AGE_MS) return null;
+    if (!Array.isArray(raw.services) || !isPlainObj(raw.countries)) return null;
+
+    const services = [];
+    const seenIds = new Set();
+    for (const item of raw.services) {
+      if (services.length >= OPENS_MAX_SERVICES) break;
+      if (!isPlainObj(item)) continue;
+      const id = typeof item.id === 'string' ? item.id : '';
+      const name = typeof item.name === 'string' ? item.name.trim() : '';
+      if (!SERVICE_ID_RE.test(id) || seenIds.has(id) || !name || name.length > 64) continue;
+      seenIds.add(id);
+      services.push({ id, name, openCodes: new Set(), refusedSet: new Set() });
+    }
+    if (!services.length) return null;
+
+    for (const [rawCode, stats] of Object.entries(raw.countries)) {
+      const code = String(rawCode).trim().toUpperCase();
+      if (!/^[A-Z]{2}$/.test(code) || code === 'XX' || !isPlainObj(stats)) continue;
+      for (const svc of services) {
+        if (!Object.prototype.hasOwnProperty.call(stats, svc.id)) continue;
+        const cell = stats[svc.id];
+        if (!isPlainObj(cell)) continue;
+        const { asked, opened, refused } = cell;
+        if (!Number.isInteger(asked) || !Number.isInteger(opened) || !Number.isInteger(refused)) continue;
+        if (asked <= 0 || opened < 0 || refused < 0 || opened + refused > asked) continue;
+        if (opened > 0) {
+          svc.openCodes.add(code);
+          svc.refusedSet.delete(code);
+        } else if (refused > 0 && !svc.openCodes.has(code)) {
+          svc.refusedSet.add(code);
+        }
+      }
+    }
+
+    const cleanServices = services
+      .map(svc => {
+        const refusedCodes = [...svc.refusedSet];
+        return {
+          id: svc.id,
+          name: svc.name,
+          openCodes: svc.openCodes,
+          refusedCodes,
+          openCount: svc.openCodes.size,
+          totalCount: svc.openCodes.size + refusedCodes.length,
+        };
+      })
+      .filter(svc => svc.totalCount > 0);
+    if (!cleanServices.length) return null;
+    return { checked_at: raw.checked_at, ts, services: cleanServices };
+  };
+
   async function fetchWithTimeout(url, ms = FETCH_TIMEOUT_MS) {
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), ms) : null;
@@ -393,6 +460,8 @@
     activeBase: RAW_BASE,
     layer: 'all',
     selectedCountry: '',
+    opens: null,
+    selectedService: '',
     search: '',
     sort: 'servers',
     showAll: false,
@@ -410,7 +479,11 @@
     mapSection: document.getElementById('map-section'),
     map: document.getElementById('world-map'),
     mapTip: document.getElementById('map-tip'),
+    opensSection: document.getElementById('opens-section'),
+    opensTime: document.getElementById('opens-time'),
+    opensGrid: document.getElementById('opens-grid'),
     countriesSection: document.getElementById('countries-section'),
+    serviceFilter: document.getElementById('country-service-filter'),
     filterBar: document.querySelector('.live-filter-bar'),
     search: document.getElementById('country-search'),
     sort: document.getElementById('country-sort'),
@@ -497,7 +570,99 @@
 
   function syncClearButton() {
     if (!els.clearFilter) return;
-    els.clearFilter.hidden = !(state.selectedCountry || state.search.trim() || state.layer !== 'all');
+    els.clearFilter.hidden = !(state.selectedCountry || state.selectedService || state.search.trim() || state.layer !== 'all');
+  }
+
+  function appendRefusedLine(target, refusedCodes) {
+    const names = refusedCodes
+      .map(code => countryName(code, dnLocal))
+      .sort((a, b) => a.localeCompare(b, lang));
+    let listed;
+    if (names.length > OPENS_MAX_REFUSED_NAMES) {
+      const extra = names.length - OPENS_MAX_REFUSED_NAMES;
+      const more = fmt(T[pluralKey(extra, 'opens_more')] || 'and {n} more', { n: fmtNum(extra) });
+      listed = `${names.slice(0, OPENS_MAX_REFUSED_NAMES).join(', ')} ${more}`;
+    } else {
+      listed = names.join(', ');
+    }
+    const tpl = String(T.opens_refused_prefix || 'Does not let in: {names}');
+    const marker = '{names}';
+    const idx = tpl.indexOf(marker);
+    if (idx === -1) {
+      target.textContent = tpl;
+      return;
+    }
+    const before = tpl.slice(0, idx);
+    const after = tpl.slice(idx + marker.length);
+    if (before) target.append(document.createTextNode(before));
+    target.append(el('bdi', null, listed));
+    if (after) target.append(document.createTextNode(after));
+  }
+
+  function syncServiceButtons() {
+    if (!els.opensGrid) return;
+    for (const btn of els.opensGrid.querySelectorAll('.live-opens-card')) {
+      btn.setAttribute('aria-pressed', btn.dataset.service === state.selectedService ? 'true' : 'false');
+    }
+  }
+
+  function renderOpens(opens) {
+    if (!els.opensSection || !els.opensGrid) return;
+    if (!opens || !opens.services.length) {
+      els.opensSection.hidden = true;
+      els.opensGrid.textContent = '';
+      if (els.opensTime) els.opensTime.textContent = '';
+      return;
+    }
+
+    if (els.opensTime) {
+      const rel = relativeTime(opens.checked_at);
+      const utc = formatUtc(opens.checked_at);
+      els.opensTime.textContent = `${T.checked_prefix || 'Checked'} ${rel}${utc ? ` (${utc})` : ''}`;
+    }
+
+    els.opensGrid.textContent = '';
+    for (const svc of opens.services) {
+      const isSelected = state.selectedService === svc.id;
+      const btn = el('button', {
+        type: 'button',
+        class: 'station live-opens-card',
+        'data-service': svc.id,
+        'aria-pressed': isSelected ? 'true' : 'false',
+      });
+      const head = el('span', { class: 'live-opens-head' });
+      const lamp = el('span', {
+        class: `lamp${svc.openCount * 2 > svc.totalCount ? ' is-on' : ''}`,
+        'aria-hidden': 'true',
+      });
+      head.append(lamp, el('span', { class: 'live-opens-name' }, svc.name));
+      btn.append(
+        head,
+        el('span', { class: 'live-opens-count', dir: 'auto' }, fmt(
+          T[pluralKey(svc.totalCount, 'opens_of')] || 'Opens in {open} of {total} countries',
+          { open: fmtNum(svc.openCount), total: fmtNum(svc.totalCount) },
+        )),
+      );
+      if (svc.refusedCodes.length > 0) {
+        const refusedEl = el('span', { class: 'live-opens-refused', dir: 'auto' });
+        appendRefusedLine(refusedEl, svc.refusedCodes);
+        btn.append(refusedEl);
+      }
+      btn.addEventListener('click', () => {
+        const activating = state.selectedService !== svc.id;
+        state.selectedService = activating ? svc.id : '';
+        syncServiceButtons();
+        renderTable();
+        syncClearButton();
+        if (activating && els.countriesSection) {
+          const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          els.countriesSection.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+        }
+      });
+      els.opensGrid.append(btn);
+    }
+
+    els.opensSection.hidden = false;
   }
 
   function showTip(row, markerX, markerY, pinned = false) {
@@ -807,6 +972,10 @@
     let list = state.rows;
     if (state.layer === 'vpn') list = list.filter(r => r.servers > 0);
     else if (state.layer === 'proxies') list = list.filter(r => r.proxies > 0);
+    if (state.selectedService && state.opens) {
+      const svc = state.opens.services.find(s => s.id === state.selectedService);
+      if (svc) list = list.filter(r => svc.openCodes.has(r.code));
+    }
 
     const rawQuery = state.search.trim();
     const query = rawQuery.toLowerCase();
@@ -911,6 +1080,21 @@
 
     if (els.table) els.table.hidden = list.length === 0;
     if (els.empty) els.empty.hidden = list.length > 0;
+    if (els.serviceFilter) {
+      const activeSvc = state.selectedService && state.opens
+        ? state.opens.services.find(s => s.id === state.selectedService)
+        : null;
+      if (activeSvc) {
+        els.serviceFilter.textContent = fmt(
+          T.opens_filter_active || 'Only countries where {service} opens',
+          { service: activeSvc.name },
+        );
+        els.serviceFilter.hidden = false;
+      } else {
+        els.serviceFilter.textContent = '';
+        els.serviceFilter.hidden = true;
+      }
+    }
     if (els.found) {
       const label = T.found_label || 'Countries shown:';
       if (canSlice) {
@@ -993,9 +1177,11 @@
     if (els.clearFilter) {
       els.clearFilter.addEventListener('click', () => {
         state.selectedCountry = '';
+        state.selectedService = '';
         state.search = '';
         state.layer = 'all';
         syncLayerChips('all');
+        syncServiceButtons();
         if (els.search) els.search.value = '';
         hideTip();
         renderMap();
@@ -1334,10 +1520,11 @@
 
   async function init() {
     if (els.status) els.status.hidden = false;
-    const [freshRes, proxiesRes, historyRes, works] = await Promise.all([
+    const [freshRes, proxiesRes, historyRes, opensRes, works] = await Promise.all([
       fetchJsonWithFallback('fresh.json', validateSummary),
       fetchJsonWithFallback('proxies.json', validateSummary),
       fetchJsonWithFallback('history.json', validateHistory),
+      fetchJsonWithFallback('opens.json', validateOpens),
       fetchWorks(),
     ]);
 
@@ -1421,7 +1608,9 @@
       els.status.classList.add('is-live');
     }
 
+    state.opens = opensRes ? opensRes.data : null;
     if (els.mapSection) els.mapSection.hidden = false;
+    renderOpens(state.opens);
     if (els.countriesSection) els.countriesSection.hidden = false;
     wireControls();
     renderMap();
