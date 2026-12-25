@@ -130,6 +130,7 @@ exclude:
   - "development/api-soak.md"
   - "development/asset-catalog.md"
   - "development/glossary/zh.md"
+  - "development/ideas.ru.md"
   - "development/integrated-workflows.ru.md"
   - "development/local-explanation.md"
   - "development/macos-intel.md"
