@@ -105,6 +105,7 @@ const (
 	once      = 102 // works for one page and not for the second
 	declining = 103
 	forging   = 104 // answers with a certificate of its own
+	picky     = 105 // the same, but only for a site that is not the test page
 	sockProxy = 201
 )
 
@@ -148,10 +149,14 @@ func (c *crowd) serve(conn net.Conn, host string, port int) {
 		}
 		conn.Write([]byte{5, 0, 0, 1, 0, 0, 0, 0, 0, 1})
 	} else {
-		for head := one; !bytes.HasSuffix(head, []byte("\r\n\r\n")); head = append(head, one[0]) {
+		head := one
+		for ; !bytes.HasSuffix(head, []byte("\r\n\r\n")); head = append(head, one[0]) {
 			if one = make([]byte, 1); !read(conn, one) {
 				return
 			}
+		}
+		if port == picky && bytes.HasPrefix(head, []byte("CONNECT other.example.com:")) {
+			port = forging
 		}
 		if port == declining {
 			io.WriteString(conn, "HTTP/1.1 403 Forbidden\r\n\r\n")
@@ -207,6 +212,7 @@ func world(t *testing.T, lists ...string) (*crowd, *proxyTask) {
 	swap(t, &testURL, "https://example.com/generate_204")
 	swap(t, &traceURL, "https://example.com/trace")
 	swap(t, &proxyTrace, "https://example.com/closed") // some networks close one of the two
+	swap(t, &proxySites, []string{"example.com", "other.example.com"})
 	swap(t, &proxyPause, 20*time.Millisecond)
 	swap(t, &proxyTime, time.Second)
 	c.site = server.Listener.Addr().String()
@@ -238,7 +244,7 @@ func told(t *testing.T, sent *bytes.Buffer) (found []proxyFound, dead []string, 
 }
 
 func TestOnlyProxiesThatOpenTwoPages(t *testing.T) {
-	c, task := world(t, "203.0.113.1:101\n203.0.113.2:102\n203.0.113.3:103\n203.0.113.4:104\n203.0.113.5:80\n",
+	c, task := world(t, "203.0.113.1:101\n203.0.113.2:102\n203.0.113.3:103\n203.0.113.4:104\n203.0.113.5:80\n203.0.113.8:105\n",
 		"socks5://203.0.113.6:201\nhttp://203.0.113.7:201\n203.0.113.1:101\n")
 	sent := &bytes.Buffer{}
 	end := task.search(context.Background(), openRequest{}, c.dial, sent).(proxyEnd)
@@ -255,10 +261,11 @@ func TestOnlyProxiesThatOpenTwoPages(t *testing.T) {
 	if want := "[http 203.0.113.1:101 JP 203.0.113.1 socks5 203.0.113.6:201 NL 203.0.113.6 socks5 203.0.113.7:201 JP 203.0.113.7]"; fmt.Sprint(rows) != want {
 		t.Fatal(rows)
 	}
-	if end != (proxyEnd{2, 3, "all"}) || last.Addresses != 7 || last.Checked != 7 || last.Lists != 2 {
+	if end != (proxyEnd{2, 3, "all"}) || last.Addresses != 8 || last.Checked != 8 || last.Lists != 2 {
 		t.Fatal(end, last)
 	}
-	if !slices.Contains(dead, "203.0.113.4:104") || len(dead) != 4 {
+	// The one with port 105 opens the test pages truly and forges another site.
+	if !slices.Contains(dead, "203.0.113.4:104") || !slices.Contains(dead, "203.0.113.8:105") || len(dead) != 5 {
 		t.Fatal("not told about the silent ones", dead)
 	}
 	// "Find more" leaves out all of them.
@@ -266,7 +273,7 @@ func TestOnlyProxiesThatOpenTwoPages(t *testing.T) {
 	again := *task
 	again.Skip = append(dead, "203.0.113.1:101", "203.0.113.6:201")
 	end = again.search(context.Background(), openRequest{}, c.dial, sent).(proxyEnd)
-	if found, _, _ = told(t, sent); end.Total != 1 || len(found) != 1 || found[0].Address != "203.0.113.7:201" || c.all.Load()-before > 4 {
+	if found, _, _ = told(t, sent); end.Total != 1 || len(found) != 1 || found[0].Address != "203.0.113.7:201" || int(c.all.Load()-before) > 4+len(proxySites) {
 		t.Fatal(end, found, c.all.Load()-before)
 	}
 	// The same question about one of them, and about one that has died.
