@@ -475,6 +475,10 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>문제 해결</b></summary>
 
 - [작동하지 않아요](https://proxyworkbench.com/start/it-does-not-work.ko.html)
+- [연결됐는데 아무것도 안 열림](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [VPN 끄기](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [VPN 구독 해지](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [프록시, VPN, Tor, DNS 중 무엇?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [사이트가 열리지 않아요](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
 - [이 서버를 써도 될까요?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [일부 사이트만 열려요](https://proxyworkbench.com/start/allowed-sites-only.ko.html)

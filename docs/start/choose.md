@@ -34,6 +34,7 @@ Pick the line that sounds like you. Every page has a few short steps.
 - **A certain country:** [choose a country](choose-country.md).
 - **Is this server any good?** [Check the speed and the address](check-connection.md).
 - **Is it safe?** [Who sees what](is-it-safe.md).
+- **What is a VPN?** [Proxy, VPN, Tor or DNS](vpn-proxy-tor-dns.md).
 - **Live list of checked servers:** [servers working now with a map](https://proxyworkbench.com/servers.html).
 
 </details>
@@ -61,6 +62,12 @@ Pick the line that sounds like you. Every page has a few short steps.
 - **Only a few sites work, such as banks:** [only approved sites open](allowed-sites-only.md).
 - **One site does not open:** [find the reason](site-does-not-open.md).
 - **The app does not work:** [find your message](it-does-not-work.md).
+- **Connected, but nothing opens:** [five reasons](connected-but-nothing-opens.md).
+
+## Another VPN
+
+- **It is in the way:** [turn it off or remove it](turn-off-vpn.md).
+- **It takes money:** [cancel the subscription](cancel-vpn-subscription.md).
 
 ## The app is already here
 

@@ -475,6 +475,10 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Problem</b></summary>
 
 - [işləmir](https://proxyworkbench.com/start/it-does-not-work.az.html)
+- [qoşulub, amma heç nə açılmır](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [VPN-i söndürmək](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [VPN abunəliyini ləğv etmək](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [proksi, VPN, Tor, yoxsa DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [sayt açılmır](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
 - [bu server yaxşıdır?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [yalnız bir neçə sayt açılır](https://proxyworkbench.com/start/allowed-sites-only.az.html)

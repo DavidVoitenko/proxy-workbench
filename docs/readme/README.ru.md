@@ -475,6 +475,10 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Не получается</b></summary>
 
 - [программа не работает](https://proxyworkbench.com/start/it-does-not-work.ru.html)
+- [подключено, а не открывается](https://proxyworkbench.com/start/connected-but-nothing-opens.ru.html)
+- [выключить VPN](https://proxyworkbench.com/start/turn-off-vpn.ru.html)
+- [отменить подписку на VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.ru.html)
+- [прокси, VPN, Tor или DNS](https://proxyworkbench.com/start/vpn-proxy-tor-dns.ru.html)
 - [сайт не открывается](https://proxyworkbench.com/start/site-does-not-open.ru.html)
 - [хороший ли это сервер](https://proxyworkbench.com/start/check-connection.ru.html)
 - [открываются только некоторые сайты](https://proxyworkbench.com/start/allowed-sites-only.ru.html)

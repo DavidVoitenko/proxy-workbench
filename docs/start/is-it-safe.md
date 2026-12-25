@@ -78,6 +78,8 @@ On Android, open **More → An app that does not stand out**:
 - **App lock.** Require your phone fingerprint, face, PIN or pattern when opening the app, at once or after 1 or 5 minutes in the background. Pages never appear in the list of recent apps. The connection, quick settings button and notice buttons keep working so you are never locked out of turning the connection off.
 - **Erase everything.** After one confirmation, deletes all saved connections, settings, lists and reports from the phone and closes the app as after installation.
 
+Not sure what you need? [Proxy, VPN, Tor or DNS](vpn-proxy-tor-dns.md). Want to get rid of a VPN? [Turn it off or remove it](turn-off-vpn.md), and [cancel the payment](cancel-vpn-subscription.md).
+
 Would you rather have no strangers at all? Take [a proxy or a VPN from somebody you trust](i-have-a-key.md), or set up [your own server](own-server.md). Which addresses the app itself asks is written in [Privacy](../privacy.md).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -28,7 +28,10 @@ ELSEWHERE = dict(
         |Internet Protocol Version 6 (TCP/IPv6)|Build number|System|Developer options|USB debugging|Software information|OS version
         |Additional settings|Install via USB|Configure IP|Configure DNS|IP Address|Subnet Mask|Downloads|Shortcuts|Automation|App|Is Opened|Run Immediately
         |New Blank Automation|ON|Is Closed|Connect On Demand|Always keep connected|Always-on VPN|Modify network|Advanced options
-        |Opens in 53 of 55 countries''',
+        |Opens in 53 of 55 countries|General|VPN & Device Management|Delete VPN|Remove App|Delete Profile|VPN|Forget
+        |Google Play|Manage apps & devices|Manage|System Settings|Remove Configuration|Connect on demand|Device Management
+        |Set up|Use setup script|Wi-Fi|Ethernet|Edit|IP assignment|Automatic (DHCP)|Subscriptions|Cancel Subscription
+        |Cancel subscription|Request a refund|Payments & subscriptions|Budget & order history|Report a problem''',
     ru='''Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
@@ -42,7 +45,11 @@ ELSEWHERE = dict(
         |IP версии 6 (TCP/IPv6)|IPv4|Номер сборки|Система|Для разработчиков|Отладка по USB|Отладку по USB|Сведения о ПО|Версия ОС
         |Расширенные настройки|Установка через USB|Настройка IP|Настройка DNS|IP-адрес|Маску подсети|Маршрутизатор|Загрузки|Вручную|Команды|Автоматизация|Открывается|Немедленный запуск
         |Новая пустая автоматизация|ON|Закрывается|Подключение по запросу|Всегда поддерживать подключение|Always-on VPN
-        |Сеть и интернет|Изменить сеть|Открывается в 53 из 55 стран''')
+        |Сеть и интернет|Изменить сеть|Открывается в 53 из 55 стран|Основные|VPN и управление устройством|Delete VPN
+        |Удалить приложение|Удалить профиль|VPN|Постоянная VPN|Google Play|Управление приложениями и устройством|Управление
+        |Удалить конфигурацию|Подключать по запросу|Управление устройством|Настройка|Использовать сценарий установки|Ethernet
+        |Изменить|Назначение IP|Автоматически (DHCP)|Подписки|Отменить подписку|Запросить возврат средств|Платежи и подписки
+        |Бюджет и история заказов|Сообщить о проблеме''')
 
 
 def stars(line):

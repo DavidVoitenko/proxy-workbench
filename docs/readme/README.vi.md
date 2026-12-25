@@ -475,6 +475,10 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Sự cố</b></summary>
 
 - [ứng dụng không hoạt động](https://proxyworkbench.com/start/it-does-not-work.vi.html)
+- [đã kết nối nhưng không mở được gì](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [tắt VPN](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [hủy gói đăng ký VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [proxy, VPN, Tor hay DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [trang web không mở](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
 - [máy chủ này có tốt không?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [chỉ mở được vài trang](https://proxyworkbench.com/start/allowed-sites-only.vi.html)
