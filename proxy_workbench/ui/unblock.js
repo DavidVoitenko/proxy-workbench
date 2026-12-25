@@ -6450,7 +6450,10 @@
     el('phone-other').open = false;
     homeDevices.leave();
     if (platform === 'android') openAndroid();
-    else if (iosWay) forgetIos();
+    else {
+      closeCable();
+      if (iosWay) forgetIos();
+    }
     renderPhoneRoad();
   }
   const homeDevices = window.homeDevices({el, label, node, button, write, quoted, fault, saveFile, refresh, takeRoad, ownApp, forgetIos, nameOf, ownKeys,
@@ -6489,10 +6492,13 @@
       iosWay === 'free' && feed?.running ? label(feed.asked ? 'phone.feedTaken' : 'phone.feed') : '');
     write(el('ios-find'), downloadSize() ? label('phone.find') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('phone.find'));
     el('ios-find').disabled = working.has('phone');
+    if (cableOpen && cableView?.state === 'installing') renderCable();
   }
   const showCodeIn = (id, svg, alt) => el(id).replaceChildren(picture(svg, alt));
   function goAndroid(step) {
     androidStep = step;
+    if (step !== 1) stopCablePoll();
+    else if (cableOpen && !cableBusy) startCablePoll();
     renderPhoneRoad();
     el('android-' + step).scrollIntoView({block: 'nearest', behavior: isReducedMotion() ? 'instant' : 'smooth'});
   }
@@ -6533,12 +6539,150 @@
   }
   /** Codes are keys, so nothing of them stays behind a closed panel. */
   function leavePhone() {
+    closeCable();
     hideCode();
     forgetIos();
     homeDevices.leave();
     for (const id of ['android-code', 'android-get']) el(id).replaceChildren();
     road = '';
     renderPhoneRoad();
+  }
+
+  // ---- Install Android app over USB cable ----------------------------------------
+
+  let cableOpen = false, cableTimer = null, cableBusy = false, cableConfirm = '', cableView = null, cableInflight = false;
+  let cableRetryTimer = null;
+  const cableErrKeys = new Set([
+    'incompatible_update', 'insufficient_storage', 'downgrade_refused', 'device_policy_refused',
+    'installation_cancelled', 'android_verification_failed', 'invalid_apk', 'android_install_refused',
+    'installation_unconfirmed', 'device_changed', 'device_offline', 'primary_user_required',
+    'unsupported_abi', 'unsupported_adb', 'adb_server_version_mismatch', 'adb_server_required',
+    'adb_command_failed', 'android_tools_changed', 'package_state_unavailable',
+    'retained_package_or_state_changed', 'signer_mismatch', 'apk_signature_failed',
+    'altered', 'unverified', 'mirrors_failed', 'tool_timeout', 'confirm_expired', 'cancelled',
+  ]);
+  function cableReason(code) {
+    return label('cable.err.' + (cableErrKeys.has(code) ? code : 'fallback'));
+  }
+  function stopCablePoll() {
+    if (cableTimer) { clearInterval(cableTimer); cableTimer = null; }
+    if (cableRetryTimer) { clearTimeout(cableRetryTimer); cableRetryTimer = null; }
+  }
+  function startCablePoll() {
+    stopCablePoll();
+    if (!cableOpen || cableBusy || document.hidden || road !== 'android' || androidStep !== 1) return;
+    cableTimer = setInterval(pollCable, 2000);
+  }
+  function openCable() {
+    if (cableOpen) return closeCable();
+    cableOpen = true;
+    cableView = null;
+    cableConfirm = '';
+    el('cable-card').hidden = false;
+    el('cable-open').setAttribute('aria-expanded', 'true');
+    renderCable();
+    pollCable();
+    startCablePoll();
+  }
+  function closeCable() {
+    cableOpen = false;
+    stopCablePoll();
+    cableConfirm = '';
+    if (!cableBusy) cableView = null;
+    const card = el('cable-card'), btn = el('cable-open');
+    if (card) card.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  async function pollCable() {
+    if (!cableOpen || cableBusy || cableInflight || document.hidden) return;
+    cableInflight = true;
+    try {
+      const reply = await api('/api/unblock', {action: 'cable.status'}, {timeoutMs: 15000});
+      if (!cableOpen || cableBusy) return;
+      if (reply?.ok === true) {
+        cableView = reply;
+        cableConfirm = reply.state === 'ready' && typeof reply.confirm === 'string' ? reply.confirm : '';
+      } else {
+        cableView = {state: 'failed', code: reply?.code || 'adb_command_failed'};
+        cableConfirm = '';
+      }
+    } catch {
+      if (!cableOpen || cableBusy) return;
+      cableView = {state: 'failed', code: 'adb_command_failed'};
+      cableConfirm = '';
+    } finally {
+      cableInflight = false;
+      if (cableOpen) renderCable();
+    }
+  }
+  function cableStepAt(state) {
+    if (state === 'no_phone') return 1;
+    if (state === 'unauthorized') return 3;
+    if (state === 'ready' || state === 'installing') return 4;
+    if (state === 'done' || state === 'already_installed') return 5;
+    return 0;
+  }
+  function renderCable() {
+    const statusBox = el('cable-status'), stateText = el('cable-state-text');
+    const adbLink = el('cable-adb-link'), fileHint = el('cable-file-hint');
+    const installBtn = el('cable-install'), checkBtn = el('cable-check'), reminder = el('cable-reminder');
+    if (!statusBox || !stateText) return;
+    const info = cableView || {state: 'no_phone'};
+    const state = info.state || 'no_phone';
+    statusBox.dataset.state = state;
+    const phone = info.model || label('cable.state.readyPhone');
+    let text = '';
+    if (state === 'no_adb') text = label('cable.state.no_adb');
+    else if (state === 'no_phone') text = label('cable.state.no_phone');
+    else if (state === 'unauthorized') text = label('cable.state.unauthorized');
+    else if (state === 'multiple_phones') text = label('cable.state.multiple_phones', {count: info.count || 2});
+    else if (state === 'android_too_old') text = label('cable.state.android_too_old', {android: info.android_version || '?'});
+    else if (state === 'already_installed') text = label(info.newer ? 'cable.state.already_newer' : 'cable.state.already_installed', {version: info.version || ''});
+    else if (state === 'ready') text = label(info.action === 'update' ? 'cable.state.ready_update' : 'cable.state.ready', {phone, version: info.version || ''});
+    else if (state === 'installing') {
+      const activeJob = jobs().findLast(item => item.action === 'cable.install' && item.state === 'running');
+      const stage = activeJob?.done;
+      text = label(stage >= 1 && stage <= 4 ? 'cable.state.stage' + stage : 'cable.state.installing');
+    } else if (state === 'done') text = label(info.launched === false ? 'cable.state.done_open_manual' : 'cable.state.done');
+    else text = label('cable.state.failed', {reason: cableReason(info.code)});
+    write(stateText, text);
+    if (info.download_url && state === 'no_adb') adbLink.href = info.download_url;
+    adbLink.hidden = state !== 'no_adb';
+    const current = cableStepAt(state);
+    for (let step = 1; step <= 4; step++) {
+      const row = el('cable-step-' + step);
+      if (!row) continue;
+      row.classList.toggle('ob-cable-current', current === step);
+      row.classList.toggle('ob-cable-done', current > step);
+    }
+    const showFile = state === 'ready' && info.apk_name;
+    fileHint.hidden = !showFile;
+    if (showFile) write(fileHint, label('cable.fileHint', {file: info.apk_name, version: info.version || ''}));
+    write(installBtn, label(info.action === 'update' && state === 'ready' ? 'cable.update' : 'cable.install'));
+    installBtn.disabled = cableBusy || state !== 'ready' || !cableConfirm;
+    checkBtn.disabled = cableBusy;
+    reminder.hidden = state !== 'done';
+  }
+  async function runCableInstall() {
+    if (cableBusy || !cableConfirm) return;
+    const token = cableConfirm;
+    cableBusy = true;
+    cableConfirm = '';
+    stopCablePoll();
+    cableView = {...(cableView || {}), state: 'installing'};
+    renderCable();
+    try {
+      const reply = await task('cable.install', {confirm: token});
+      cableView = {state: 'done', version: reply?.version, launched: reply?.launched !== false};
+    } catch (error) {
+      cableView = {state: 'failed', code: error?.code || 'fallback'};
+      if (cableOpen) {
+        cableRetryTimer = setTimeout(() => { cableRetryTimer = null; if (cableOpen && !cableBusy) { pollCable(); startCablePoll(); } }, 3500);
+      }
+    } finally {
+      cableBusy = false;
+      if (cableOpen) renderCable();
+    }
   }
   function forgetIos() {
     iosWay = '';
@@ -7840,6 +7984,14 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('ios-more', () => iosWifi());
   click('android-next', () => goAndroid(2));
   click('android-done', () => goAndroid(3));
+  click('cable-open', openCable);
+  click('cable-close', closeCable);
+  click('cable-install', runCableInstall);
+  click('cable-check', () => { if (!cableBusy) { pollCable(); startCablePoll(); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopCablePoll();
+    else if (cableOpen && !cableBusy && road === 'android' && androidStep === 1) { pollCable(); startCablePoll(); }
+  });
   for (const step of [1, 2, 3]) el('android-' + step).querySelector('h3').addEventListener('click', () => goAndroid(step));
   for (const way of ['key', 'free', 'wifi']) click('ios-' + way, () => openIos(way));
   click('country-fastest', () => chooseCountry('', false));

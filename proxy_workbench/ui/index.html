@@ -1245,7 +1245,29 @@
                 <div class="ob-qr-stage" id="ob-android-get"></div>
                 <a class="ob-link" id="ob-android-link" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.phone.page">Open the download page here</a>
                 <button type="button" class="ob-link" data-ob-open="handoff" data-i18n="workspace.github.closed">GitHub does not open?</button>
-                <div class="ob-actions"><button type="button" class="button primary" id="ob-android-next" data-i18n="workspace.unblock.phone.installed">The app is installed</button></div>
+                <div class="ob-actions"><button type="button" class="button primary" id="ob-android-next" data-i18n="workspace.unblock.phone.installed">The app is installed</button><button type="button" class="button light" id="ob-cable-open" aria-expanded="false" aria-controls="ob-cable-card" data-i18n="workspace.unblock.cable.button">Install on the phone by cable</button></div>
+                <div class="ob-review ob-cable-card" id="ob-cable-card" hidden>
+                  <div class="ob-cable-head">
+                    <b data-i18n="workspace.unblock.cable.title">Install on the phone by cable</b>
+                    <button type="button" class="ob-link" id="ob-cable-close" data-i18n="workspace.unblock.cable.close">Close</button>
+                  </div>
+                  <div class="ob-cable-status" id="ob-cable-status" role="status">
+                    <p id="ob-cable-state-text"></p>
+                    <a class="ob-link" id="ob-cable-adb-link" href="https://developer.android.com/tools/releases/platform-tools" target="_blank" rel="noopener noreferrer" hidden data-i18n="workspace.unblock.cable.adbLink">Download Android Platform Tools from Google</a>
+                  </div>
+                  <ol class="ob-plain-steps ob-cable-steps" id="ob-cable-steps">
+                    <li id="ob-cable-step-1"><b data-i18n="workspace.unblock.cable.s1Title">Connect the phone with the cable</b><small data-i18n="workspace.unblock.cable.s1Hint">Use a USB cable that carries data, not only power.</small></li>
+                    <li id="ob-cable-step-2"><b data-i18n="workspace.unblock.cable.s2Title">Turn on USB debugging</b><small data-i18n="workspace.unblock.cable.s2General">Android: Settings → About phone → tap Build number 7 times → back to Settings → System → Developer options → turn on USB debugging.</small><small data-i18n="workspace.unblock.cable.s2Samsung">Samsung: Settings → About phone → Software information → tap Build number 7 times, then Developer options → USB debugging (turn off Auto Blocker in Security and privacy if Samsung blocks the install).</small><small data-i18n="workspace.unblock.cable.s2Xiaomi">Xiaomi: Settings → About phone → tap OS version 7 times, then Additional settings → Developer options → turn on USB debugging and Install via USB.</small></li>
+                    <li id="ob-cable-step-3"><b data-i18n="workspace.unblock.cable.s3Title">Allow this computer on the phone</b><small data-i18n="workspace.unblock.cable.s3Hint">Unlock the phone screen and tap Allow when it asks about USB debugging.</small></li>
+                    <li id="ob-cable-step-4"><b data-i18n="workspace.unblock.cable.s4Title">Press Install</b><small id="ob-cable-file-hint" hidden></small></li>
+                  </ol>
+                  <div class="ob-job" data-ob-job="cable.install" hidden></div>
+                  <div class="ob-actions">
+                    <button type="button" class="button primary" id="ob-cable-install" disabled data-i18n="workspace.unblock.cable.install">Install</button>
+                    <button type="button" class="button light" id="ob-cable-check" data-i18n="workspace.unblock.cable.check">Check again</button>
+                  </div>
+                  <p class="ob-cable-reminder" id="ob-cable-reminder" hidden data-i18n="workspace.unblock.cable.turnOff">Turn USB debugging off again in Developer options when you finish.</p>
+                </div>
               </section>
               <section class="ob-step" id="ob-android-2">
                 <h3><span class="ob-step-num" aria-hidden="true">2</span> <span data-i18n="workspace.unblock.phone.a2">Pass the keys</span></h3>
