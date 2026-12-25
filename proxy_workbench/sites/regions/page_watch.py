@@ -133,7 +133,7 @@ def action(data, body):
         if op == 'list':
             if set(body) != {'action'}:
                 raise ValueError
-            pool = pages.collection(data)
+            pool = pages.available(data)
             countries = list(pool)
             result = dict(countries=countries, defaults=countries[:10], watches=[])
             if not (data / db.DB_FILENAME).is_file():
@@ -164,7 +164,7 @@ def action(data, body):
         raise ValueError
     url = pages.address(body.get('url'))
     with exclusive_lock(data / 'page-check.lock'):
-        pool = pages.collection(data)
+        pool = pages.available(data, body.get('countries'))
         countries = pages.selection(body.get('countries'), pool)
         if op == 'watch':
             with closing(db.open_db(data / db.DB_FILENAME)[0]) as conn:
@@ -193,8 +193,9 @@ def run_due(data):
         watch = saved['id']
         conn.execute('UPDATE page_watch SET due=? WHERE id=?', (now + HOUR, watch))
         history = json.loads(saved['history'])
-        pool = pages.collection(data)
-        countries = pages.selection(json.loads(saved['countries']), pool)
+        countries = json.loads(saved['countries'])
+        pool = pages.available(data, countries)
+        countries = pages.selection(countries, pool)
         try:
             rows = _measure(saved['url'], countries, pool)
         except ValueError as exc:

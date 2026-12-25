@@ -1,8 +1,10 @@
 """One static page, through up to three current public exits per country."""
 import asyncio
+from contextlib import suppress
 import csv
 from io import StringIO
 import re
+import threading
 import time
 from urllib.parse import urljoin, urlsplit
 
@@ -24,6 +26,11 @@ MAX_BYTES = 512 * 1024
 TIMEOUT = 12
 FIELDS = ('country', 'opened', 'reason', 'status', 'ms', 'title', 'language', 'price', 'price_note', 'checked_at',
           'attempts')
+#: With so many countries nobody is asked, and no more proxies than this are asked at a time.
+ENOUGH, ASKED = 10, 60
+#: Tells the country where sites see whoever asks. The connection part of the application asks it as well.
+WHERE = 'https://1.1.1.1/cdn-cgi/trace'
+_places, _placing = {}, threading.Lock()    # proxy -> (until, country, or '' when it has not answered)
 
 
 def _public(host):
@@ -52,17 +59,19 @@ def address(url):
     return str(target)
 
 
-def collection(data):
-    pool = Pool(data)
-    grouped = {}
+def _usable(data):
+    """(proxy, country or '') of the current public results."""
+    pool, now = Pool(data), time.monotonic()
+    with _placing:
+        places = {proxy: country for proxy, (until, country) in _places.items() if until > now}
     for proxy in pool.refresh():
         row = pool.row_for(proxy)
         if (not row or row.get('cert_check') == 'forged' or row.get('access_id') not in (None, 'default')
                 or row.get('collection_id') not in (None, 'public-base')):
             continue
-        country = str(row.get('exit_country') or row.get('country') or '').upper()
+        country = str(row.get('exit_country') or places.get(proxy) or row.get('country') or '').upper()
         if not re.fullmatch('[A-Z]{2}', country) or country == 'ZZ':
-            continue
+            country = ''
         try:
             parts = urlsplit(proxy)
             if (parts.username is not None or not parts.port or not parts.hostname or parts.path
@@ -71,8 +80,57 @@ def collection(data):
             _public(parts.hostname)
         except (ValueError, TypeError):
             continue
-        grouped.setdefault(country, {})[proxy] = None
+        yield proxy, country
+
+
+def collection(data):
+    grouped = {}
+    for proxy, country in _usable(data):
+        if country:
+            grouped.setdefault(country, {})[proxy] = None
     return {code: list(grouped[code])[:3] for code in sorted(grouped, key=lambda c: (-len(grouped[c]), c))}
+
+
+async def _where(proxy):
+    """The country where sites see this proxy, or ''. A forged certificate ends the question."""
+    with suppress(TimeoutError, httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, AssertionError,
+                  sources.SourceFetchError):
+        async with asyncio.timeout(6), probe_transport.proxy_client(proxy, dict(timeout=5)) as client:
+            async with client.stream('GET', WHERE) as reply:
+                text = await sources._read_bounded_body(reply, {'used': 0}, 4096) if reply.status_code == 200 else b''
+                found = re.search(rb'(?m)^loc=([A-Z]{2})\r?$', text)
+                return found[1].decode() if found and found[1] != b'XX' else ''
+    return ''
+
+
+async def _learn(proxies):
+    gate = asyncio.Semaphore(30)
+
+    async def one(proxy):
+        async with gate:
+            country = await _where(proxy)
+        with _placing:                      # A proxy that was silent may answer a minute later.
+            _places[proxy] = time.monotonic() + (1800 if country else 60), country
+        return country
+    return any(await asyncio.gather(*map(one, proxies)))
+
+
+def available(data, countries=None):
+    """`collection`, after the proxies without a country were asked where they stand, if that is needed.
+
+    Lists seldom name a country, and the database of countries comes only when the person asks for it. Then almost
+    nothing was left to compare with: 1 country for 20 working proxies.
+    """
+    pool = collection(data)
+    if len(pool) >= ENOUGH or type(countries) is list and all(type(c) is str and c.upper() in pool for c in countries):
+        return pool
+    with _placing:
+        now = time.monotonic()
+        for proxy in [proxy for proxy, (until, _) in _places.items() if until <= now]:
+            del _places[proxy]
+        asked = set(_places)
+    unknown = [proxy for proxy, country in _usable(data) if not country and proxy not in asked][:ASKED]
+    return collection(data) if unknown and asyncio.run(_learn(unknown)) else pool
 
 
 def selection(countries, pool):

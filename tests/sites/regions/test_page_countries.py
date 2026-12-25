@@ -167,6 +167,43 @@ class PageChecks(unittest.TestCase):
             result = asyncio.run(pages._country('US', ['a', 'b', 'c', 'd'], URL, PIN))
             self.assertEqual((result['reason'], attempts.await_count), ('certificate', 3))
 
+    def test_proxies_without_a_country_are_asked_where_they_stand(self):
+        exports = self.home / 'exports'
+        exports.mkdir()
+        entries = [row(f'http://8.8.8.{n}:8080', country='FR' if n == 1 else None) for n in range(1, 6)]
+        (exports / 'ranked.json').write_text(json.dumps(entries), encoding='utf-8')
+        self.enterContext(patch.dict(pages._places, clear=True))
+        places, asked = {'2': 'JP', '3': 'JP', '4': 'DE'}, []
+
+        async def where(proxy):
+            asked.append(proxy)
+            return places.get(proxy[len('http://8.8.8.')], '')
+        with patch.object(pages, '_where', where):
+            result = page_watch.action(self.home, dict(action='list'))
+            self.assertEqual(result['countries'], ['JP', 'DE', 'FR'])
+            self.assertEqual(sorted(asked), [f'http://8.8.8.{n}:8080' for n in (2, 3, 4, 5)])
+            asked.clear()
+            self.assertEqual(page_watch.action(self.home, dict(action='list'))['countries'], ['JP', 'DE', 'FR'])
+            self.assertEqual(asked, [], 'an answer counts for a while')
+            pages._places.clear()                       # The command line begins anew each time.
+            self.assertEqual(list(pages.available(self.home, ['fr'])), ['FR'])
+            self.assertEqual(asked, [], 'what is needed is known')
+            self.assertEqual(len(pages.available(self.home, ['JP'])['JP']), 2)
+
+    def test_the_answer_about_the_country(self):
+        def ask(text, status=200, error=None):
+            def reply(request):
+                if error:
+                    raise error
+                return pages.httpx.Response(status, text=text)
+            client = pages.httpx.AsyncClient(transport=pages.httpx.MockTransport(reply))
+            with patch.object(pages.probe_transport, 'proxy_client', return_value=client):
+                return asyncio.run(pages._where('http://8.8.8.8:80'))
+        self.assertEqual(ask('fl=1\nip=8.8.8.8\nloc=JP\ntls=TLSv1.3\n'), 'JP')
+        for text, status in (('loc=XX\n', 200), ('<html>loc=JP</html>', 200), ('loc=JP\n', 403), ('loc=JP\n' + 'a' * 9000, 200)):
+            self.assertEqual(ask(text, status), '', text[:20])
+        self.assertEqual(ask('', error=pages.httpx.ConnectError('forged')), '')
+
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
     def test_the_page_with_proxies_compares_watches_exports_and_removes(self):
         from playwright.sync_api import sync_playwright, expect
