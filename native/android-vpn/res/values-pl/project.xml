@@ -33,4 +33,17 @@
     <string name="crash_github">Zgłoś na GitHubie</string>
     <string name="report_form">Krótki formularz na GitHubie</string>
     <string name="report_form_hint">Kilka opcji do wyboru, nic do pisania</string>
+    <string name="write_title">Napisz do nas</string>
+    <string name="write_button">Nie udało się? Napisz do nas</string>
+    <string name="write_question">Co chciałeś otworzyć i co się stało?</string>
+    <string name="write_no_secrets">Nie wpisuj haseł, adresów ani linków do serwerów.</string>
+    <string name="write_preview_title">Tekst, który zostanie skopiowany</string>
+    <string name="write_preview_hint">Nie ma tu adresów, stron, linków do serwerów ani nazw. Aplikacja sama niczego nie wysyła.</string>
+    <string name="write_telegram">Skopiuj i otwórz Telegram</string>
+    <string name="write_github">Skopiuj i otwórz GitHub</string>
+    <string name="write_copy_only">Tylko skopiuj</string>
+    <string name="write_paste_chat">Skopiowano. Wklej tekst na czacie.</string>
+    <string name="write_paste_github">Skopiowano. Wklej tekst w nowej dyskusji na GitHubie.</string>
+    <string name="write_copied_later">Skopiowano. Możesz wkleić i wysłać tekst później.</string>
+    <string name="write_blocked_note">Jeśli Telegram i GitHub są tu zablokowane, dotknij „Tylko skopiuj” i zachowaj tekst na później.</string>
 </resources>

@@ -33,4 +33,17 @@
     <string name="crash_github">GitHub’da xabar berish</string>
     <string name="report_form">GitHub’dagi qisqa shakl</string>
     <string name="report_form_hint">Bir nechta tanlov, yozish shart emas</string>
+    <string name="write_title">Bizga yozing</string>
+    <string name="write_button">Ishlamadimi? Bizga yozing</string>
+    <string name="write_question">Nimani ochmoqchi edingiz va nima yuz berdi?</string>
+    <string name="write_no_secrets">Parol, manzil va server havolalarini yozmang.</string>
+    <string name="write_preview_title">Nusxalanadigan matn</string>
+    <string name="write_preview_hint">Bu yerda manzil, sayt, server havolasi yoki nomlar yo‘q. Ilova o‘zi hech narsa yubormaydi.</string>
+    <string name="write_telegram">Nusxalab Telegram’ni ochish</string>
+    <string name="write_github">Nusxalab GitHub’ni ochish</string>
+    <string name="write_copy_only">Faqat nusxa</string>
+    <string name="write_paste_chat">Nusxalandi. Matnni chatga qo‘ying.</string>
+    <string name="write_paste_github">Nusxalandi. Matnni GitHub’dagi yangi muhokamaga qo‘ying.</string>
+    <string name="write_copied_later">Nusxalandi. Keyinroq qo‘yib yuborishingiz mumkin.</string>
+    <string name="write_blocked_note">Bu yerda Telegram va GitHub bloklangan bo‘lsa, “Faqat nusxa” tugmasini bosing va matnni keyin uchun saqlang.</string>
 </resources>

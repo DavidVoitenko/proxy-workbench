@@ -33,4 +33,17 @@
     <string name="crash_github">GitHubで報告</string>
     <string name="report_form">GitHubの簡単なフォーム</string>
     <string name="report_form_hint">選択肢を選ぶだけで、入力は不要です</string>
+    <string name="write_title">ご連絡ください</string>
+    <string name="write_button">うまくいきませんか？ご連絡ください</string>
+    <string name="write_question">何を開こうとして、何が起きましたか？</string>
+    <string name="write_no_secrets">パスワード、アドレス、サーバーのリンクは書かないでください。</string>
+    <string name="write_preview_title">コピーされるテキスト</string>
+    <string name="write_preview_hint">アドレス、サイト、サーバーのリンク、名前は含まれません。アプリが自動で送信することはありません。</string>
+    <string name="write_telegram">コピーして Telegram を開く</string>
+    <string name="write_github">コピーして GitHub を開く</string>
+    <string name="write_copy_only">コピーのみ</string>
+    <string name="write_paste_chat">コピーしました。チャットに貼り付けてください。</string>
+    <string name="write_paste_github">コピーしました。GitHub の新しいディスカッションに貼り付けてください。</string>
+    <string name="write_copied_later">コピーしました。あとで貼り付けて送信できます。</string>
+    <string name="write_blocked_note">ここで Telegram と GitHub がブロックされている場合は、「コピーのみ」をタップしてテキストを保存してください。</string>
 </resources>

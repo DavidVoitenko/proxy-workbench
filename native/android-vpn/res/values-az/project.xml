@@ -33,4 +33,17 @@
     <string name="crash_github">GitHub-da bildirin</string>
     <string name="report_form">GitHub-da qısa forma</string>
     <string name="report_form_hint">Bir neçə seçim, yazmağa ehtiyac yoxdur</string>
+    <string name="write_title">Bizə yazın</string>
+    <string name="write_button">Alınmadı? Bizə yazın</string>
+    <string name="write_question">Nəyi açmaq istəyirdiniz və nə baş verdi?</string>
+    <string name="write_no_secrets">Parolları, ünvanları və server keçidlərini yazmayın.</string>
+    <string name="write_preview_title">Kopyalanacaq mətn</string>
+    <string name="write_preview_hint">Burada ünvanlar, saytlar, server keçidləri və adlar yoxdur. Tətbiq özü heç nə göndərmir.</string>
+    <string name="write_telegram">Kopyala və Telegram aç</string>
+    <string name="write_github">Kopyala və GitHub aç</string>
+    <string name="write_copy_only">Yalnız kopyala</string>
+    <string name="write_paste_chat">Kopyalandı. Mətni çata yapışdırın.</string>
+    <string name="write_paste_github">Kopyalandı. GitHub-da yeni müzakirəyə yapışdırın.</string>
+    <string name="write_copied_later">Kopyalandı. Sonra yapışdırıb göndərə bilərsiniz.</string>
+    <string name="write_blocked_note">Telegram və GitHub burada bloklanıbsa, “Yalnız kopyala” düyməsinə toxunun və mətni sonra üçün saxlayın.</string>
 </resources>

@@ -33,4 +33,17 @@
     <string name="crash_github">گزارش در GitHub</string>
     <string name="report_form">فرم کوتاه در GitHub</string>
     <string name="report_form_hint">چند گزینه را انتخاب کنید؛ نیازی به نوشتن نیست</string>
+    <string name="write_title">تماس با ما</string>
+    <string name="write_button">کار نکرد؟ به ما بنویسید</string>
+    <string name="write_question">چه چیزی را می‌خواستید باز کنید و چه اتفاقی افتاد؟</string>
+    <string name="write_no_secrets">رمز، آدرس یا پیوند سرور را ننویسید.</string>
+    <string name="write_preview_title">متنی که کپی می‌شود</string>
+    <string name="write_preview_hint">در اینجا هیچ آدرس، سایت، پیوند سرور یا نامی نیست. برنامه خودبه‌خود چیزی نمی‌فرستد.</string>
+    <string name="write_telegram">کپی و باز کردن Telegram</string>
+    <string name="write_github">کپی و باز کردن GitHub</string>
+    <string name="write_copy_only">فقط کپی</string>
+    <string name="write_paste_chat">کپی شد. آن را در چت بچسبانید.</string>
+    <string name="write_paste_github">کپی شد. آن را در گفت‌وگوی جدیدی در GitHub بچسبانید.</string>
+    <string name="write_copied_later">کپی شد. می‌توانید بعداً بچسبانید و بفرستید.</string>
+    <string name="write_blocked_note">اگر Telegram و GitHub اینجا مسدود است، «فقط کپی» را بزنید و متن را برای بعد نگه دارید.</string>
 </resources>
