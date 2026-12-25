@@ -6,6 +6,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 - [Открытый отчёт](https://proxyworkbench.com/report.ru.html) показывает, сколько живут бесплатные серверы, как часто прокси подменяют сайты и сколько попыток подключения прошли удачно.
 - The [public report](https://proxyworkbench.com/report.html) shows how long free servers last, how often proxies forge sites and how often a connection opens a page.
+- [Установка одной командой](docs/start/connect.ru.md#one-command) в Windows, macOS и Linux. Скрипт сам выбирает файл и сверяет его контрольную сумму.
+
+- [Install with one command](docs/start/connect.md#one-command) on Windows, macOS and Linux. The script picks the right file and checks its checksum.
 
 ## [4.2.0] — 2026-12-25
 

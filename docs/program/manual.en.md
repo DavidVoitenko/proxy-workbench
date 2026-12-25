@@ -19,6 +19,8 @@ Expand the details at the end of each section for advanced options.
 
 The easiest way to pick the right file is on the [download page for your device](https://proxyworkbench.com/download.html).
 
+Prefer the terminal? [Install with one command](../start/connect.md#one-command) on Windows, macOS or Linux. You can preview the steps or choose a version.
+
 > **These installers are unsigned.** Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download). A checksum does not verify the publisher.
 
 - **Android 10+ (phones, tablets, Android TV)** · [APK (ARM64, most phones)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-x86_64.apk) · [Step-by-step guide](../start/phone-android.md)
