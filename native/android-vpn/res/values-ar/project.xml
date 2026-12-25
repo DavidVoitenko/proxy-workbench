@@ -46,4 +46,6 @@
     <string name="write_paste_github">تم النسخ. الصقه في مناقشة جديدة على GitHub.</string>
     <string name="write_copied_later">تم النسخ. يمكنك لصقه وإرساله لاحقًا.</string>
     <string name="write_blocked_note">إذا كان Telegram وGitHub محجوبين هنا، فاضغط «نسخ فقط» واحفظ النص لوقت لاحق.</string>
+    <string name="write_mail">كتابة رسالة بريد</string>
+    <string name="write_no_mail_app">لا يوجد تطبيق بريد. تم نسخ النص، والعنوان هو %1$s.</string>
 </resources>

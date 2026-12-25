@@ -46,4 +46,6 @@
     <string name="write_paste_github">Đã sao chép. Dán vào cuộc thảo luận mới trên GitHub.</string>
     <string name="write_copied_later">Đã sao chép. Bạn có thể dán và gửi sau.</string>
     <string name="write_blocked_note">Nếu Telegram và GitHub bị chặn ở đây, hãy chạm vào “Chỉ sao chép” và lưu lại để gửi sau.</string>
+    <string name="write_mail">Viết email</string>
+    <string name="write_no_mail_app">Không có ứng dụng email. Đã sao chép nội dung, địa chỉ là %1$s.</string>
 </resources>

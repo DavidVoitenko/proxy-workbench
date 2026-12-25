@@ -39,6 +39,8 @@
     <string name="write_no_secrets">Не пишите пароли, адреса и ссылки на серверы.</string>
     <string name="write_preview_title">Текст, который скопируется</string>
     <string name="write_preview_hint">Здесь нет адресов, сайтов, ссылок на серверы и имён. Само приложение ничего не отправляет.</string>
+    <string name="write_mail">Написать на почту</string>
+    <string name="write_no_mail_app">Почтовое приложение не найдено. Текст скопирован, адрес: %1$s.</string>
     <string name="write_telegram">Скопировать и открыть Telegram</string>
     <string name="write_github">Скопировать и открыть GitHub</string>
     <string name="write_copy_only">Только скопировать</string>

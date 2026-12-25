@@ -46,4 +46,6 @@
     <string name="write_paste_github">Көшірілді. Оны GitHub-тағы жаңа талқылауға қойыңыз.</string>
     <string name="write_copied_later">Көшірілді. Кейін қойып жібере аласыз.</string>
     <string name="write_blocked_note">Мұнда Telegram мен GitHub бұғатталған болса, «Тек көшіру» түймесін басып, мәтінді кейінге сақтаңыз.</string>
+    <string name="write_mail">Поштаға жазу</string>
+    <string name="write_no_mail_app">Пошта қолданбасы табылмады. Мәтін көшірілді, мекенжайы: %1$s.</string>
 </resources>

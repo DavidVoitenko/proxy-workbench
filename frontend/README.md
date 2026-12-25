@@ -47,3 +47,21 @@ files.
 
 The assembler reads local UTF-8 text and normalizes line endings to LF.
 It never executes source code, reads application data or prepares a release.
+
+## Support e-mail
+
+`proxy_workbench/data/contacts.json` holds the optional `"mail"` field for
+"It did not work? Write to us". While it is `""`, e-mail is hidden on Desktop,
+Android and the website.
+
+To switch it on:
+
+1. Set `"mail"` in `proxy_workbench/data/contacts.json` (for example,
+   `"help@proxyworkbench.com"`).
+2. Run `python -I -B -S frontend/build.py --write`. This updates
+   `proxy_workbench/ui/app.js` and copies `contacts.json` to
+   `docs/_data/contacts.json` for the website layouts (`doc.html` and
+   `footer.html`). Android `build.sh` packs `contacts.json` directly into APK
+   assets.
+3. Run `python -m unittest tests.reports.test_write_to_us tests.web.test_project_desk`
+   and the Android `SupportReportTest`.

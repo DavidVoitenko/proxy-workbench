@@ -63,6 +63,15 @@ so the line goes when nothing but names of languages is in it.
   {%- capture who_sees_html -%}{% include who-sees.html %}{%- endcapture -%}
   {%- assign body = body | replace_first: '<!-- who-sees -->', who_sees_html -%}
 {%- endif -%}
+{%- assign contact_mail = site.data.contacts.mail | default: "" | strip -%}
+{%- if contact_mail != "" -%}
+  {%- assign contact_tg = site.data.contacts.telegram | default: site.telegram_url -%}
+  {%- capture en_old -%}write to the project on <a href="{{ contact_tg }}">Telegram</a> or <a href="{{ repo }}/discussions">GitHub</a>.{%- endcapture -%}
+  {%- capture en_new -%}write to the project by <a href="mailto:{{ contact_mail }}">e-mail ({{ contact_mail }})</a>, on <a href="{{ contact_tg }}">Telegram</a> or on <a href="{{ repo }}/discussions">GitHub</a>.{%- endcapture -%}
+  {%- capture ru_old -%}напишите проекту в <a href="{{ contact_tg }}">Telegram</a> или на <a href="{{ repo }}/discussions">GitHub</a>.{%- endcapture -%}
+  {%- capture ru_new -%}напишите проекту на <a href="mailto:{{ contact_mail }}">почту ({{ contact_mail }})</a>, в <a href="{{ contact_tg }}">Telegram</a> или на <a href="{{ repo }}/discussions">GitHub</a>.{%- endcapture -%}
+  {%- assign body = body | replace: en_old, en_new | replace: ru_old, ru_new -%}
+{%- endif -%}
 {%- assign folder = page.path | split: "/" | first -%}
 {%- assign is_guide = false -%}
 {%- if page.layout == "guide" or folder == "start" or folder == "proxies" or folder == "vpn" or folder == "gateway" or folder == "phone" or folder == "automation" -%}{%- assign is_guide = true -%}{%- endif -%}
@@ -200,6 +209,12 @@ so the line goes when nothing but names of languages is in it.
     {%- endif %}
     <p class="after">
       {%- comment -%} Most pages end with their own link to the support. A second one under it says nothing new. {%- endcomment -%}
+      {%- if contact_mail != "" -%}
+        {%- capture mail_href -%}mailto:{{ contact_mail }}{%- endcapture -%}
+        {%- unless body contains mail_href -%}
+      <a href="{{ mail_href }}">{{ contact_mail }}</a>
+        {%- endunless -%}
+      {%- endif -%}
       {%- unless body contains 'proxy-workbench/discussions"' %}
       <a href="{{ repo }}/discussions">{{ t.doc.ask }}</a>
       {%- endunless %}

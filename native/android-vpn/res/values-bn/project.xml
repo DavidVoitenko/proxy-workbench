@@ -46,4 +46,6 @@
     <string name="write_paste_github">কপি হয়েছে। GitHub-এ নতুন আলোচনায় পেস্ট করুন।</string>
     <string name="write_copied_later">কপি হয়েছে। পরে পেস্ট করে পাঠাতে পারেন।</string>
     <string name="write_blocked_note">এখানে Telegram ও GitHub আটকে থাকলে “শুধু কপি করুন” চাপুন এবং লেখাটি পরের জন্য রাখুন।</string>
+    <string name="write_mail">ইমেইল লিখুন</string>
+    <string name="write_no_mail_app">কোনো মেইল অ্যাপ পাওয়া যায়নি। লেখাটি কপি করা হয়েছে, ঠিকানা: %1$s।</string>
 </resources>

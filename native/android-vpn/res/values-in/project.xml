@@ -46,4 +46,6 @@
     <string name="write_paste_github">Tersalin. Tempel ke diskusi baru di GitHub.</string>
     <string name="write_copied_later">Tersalin. Bisa Anda tempel dan kirim nanti.</string>
     <string name="write_blocked_note">Jika Telegram dan GitHub diblokir di sini, ketuk “Salin saja” dan simpan teksnya untuk nanti.</string>
+    <string name="write_mail">Tulis email</string>
+    <string name="write_no_mail_app">Tidak ada aplikasi email. Teks sudah disalin, alamatnya %1$s.</string>
 </resources>

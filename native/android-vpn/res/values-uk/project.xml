@@ -46,4 +46,6 @@
     <string name="write_paste_github">Скопійовано. Вставте текст у нове обговорення на GitHub.</string>
     <string name="write_copied_later">Скопійовано. Можна вставити й надіслати пізніше.</string>
     <string name="write_blocked_note">Якщо Telegram і GitHub тут заблоковані, натисніть «Лише скопіювати» і збережіть текст на потім.</string>
+    <string name="write_mail">Написати на пошту</string>
+    <string name="write_no_mail_app">Поштовий застосунок не знайдено. Текст скопійовано, адреса: %1$s.</string>
 </resources>

@@ -46,4 +46,6 @@
     <string name="write_paste_github">已复制。请粘贴到 GitHub 的新讨论中。</string>
     <string name="write_copied_later">已复制。可以稍后粘贴发送。</string>
     <string name="write_blocked_note">如果 Telegram 和 GitHub 在这里被屏蔽，请点按“仅复制”，把文字留着稍后发送。</string>
+    <string name="write_mail">写电子邮件</string>
+    <string name="write_no_mail_app">未找到邮件应用。文本已复制，地址为 %1$s。</string>
 </resources>

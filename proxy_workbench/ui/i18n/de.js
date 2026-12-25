@@ -9787,6 +9787,8 @@
     'workspace.github.problemLead': "Das ist der vollständige Text, den die App in das GitHub-Formular einträgt. Er enthält keine Adressen, Schlüssel oder Websites.",
     'workspace.github.problemNext': "Das Formular öffnet sich im Browser und GitHub erhält diesen Text sofort. Ergänzen Sie, was Sie getan haben, lesen Sie den Text durch und senden Sie ihn selbst ab. Alle sehen ihn neben Ihrem Kontonamen.",
     'workspace.github.problemNone': "Kein Konto oder GitHub nicht erreichbar? Kopieren Sie den Text und geben Sie ihn der Person, die Ihnen mit der App hilft.",
+    'workspace.github.writeMail': "E-Mail schreiben",
+    'workspace.github.mailCopied': "Kopiert. Wenn sich kein Mailprogramm öffnet, senden Sie den Text an {mail}.",
     'projectSign.label': "Projektadresse auf Seiten und in Dateien für andere anzeigen",
     'projectSign.hint': "Eine kurze Zeile: was die App ist und wo sie auf GitHub zu finden ist. Sie sagt nichts über Sie aus. Deaktivieren Sie die Anzeige, wenn diese Zeile jemandem schaden könnte.",
     'projectSign.fixed': "Für diesen Start durch PROXY_WORKBENCH_SIGN festgelegt.",

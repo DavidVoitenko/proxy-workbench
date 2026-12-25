@@ -332,6 +332,9 @@ def _unblock_summary(app, area, lang='en'):
     return lines
 
 
+_SHORT_SYSTEM = {'darwin': 'macOS', 'win32': 'Windows', 'linux': 'Linux'}
+
+
 def _system():
     """The system in the words of the form."""
     arm = platform.machine().lower() in ('arm64', 'aarch64')
@@ -375,10 +378,12 @@ def problem(app, area, codes, *, pressed=None, lang='en'):
         except (sqlite3.Error, OSError, RuntimeError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
             pass
     text = '\n'.join(_sanitize_line(line) for line in lines)
+    short_os = _SHORT_SYSTEM.get(sys.platform)
+    subject = f'{PRODUCT_NAME} {PRODUCT_VERSION}, {short_os}' if short_os else f'{PRODUCT_NAME} {PRODUCT_VERSION}'
     fields = dict(template=FORM, version=PRODUCT_VERSION, system=system, logs=text)
     if codes:
         fields['title'] = f'{place}: {codes[0]}'
-    return dict(text=text, url=f'{PROJECT_URL}/issues/new?{urlencode(fields, quote_via=quote)}',
+    return dict(text=text, subject=subject, url=f'{PROJECT_URL}/issues/new?{urlencode(fields, quote_via=quote)}',
                 contacts=branding.contacts())
 
 

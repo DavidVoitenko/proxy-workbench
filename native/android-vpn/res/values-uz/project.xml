@@ -46,4 +46,6 @@
     <string name="write_paste_github">Nusxalandi. Matnni GitHub’dagi yangi muhokamaga qo‘ying.</string>
     <string name="write_copied_later">Nusxalandi. Keyinroq qo‘yib yuborishingiz mumkin.</string>
     <string name="write_blocked_note">Bu yerda Telegram va GitHub bloklangan bo‘lsa, “Faqat nusxa” tugmasini bosing va matnni keyin uchun saqlang.</string>
+    <string name="write_mail">Xat yozish</string>
+    <string name="write_no_mail_app">Pochta ilovasi topilmadi. Matn nusxalandi, manzil: %1$s.</string>
 </resources>

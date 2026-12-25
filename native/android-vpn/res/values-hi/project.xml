@@ -46,4 +46,6 @@
     <string name="write_paste_github">कॉपी हो गया। इसे GitHub की नई चर्चा में पेस्ट करें।</string>
     <string name="write_copied_later">कॉपी हो गया। बाद में पेस्ट कर भेज सकते हैं।</string>
     <string name="write_blocked_note">अगर यहाँ Telegram और GitHub ब्लॉक हैं, तो “सिर्फ़ कॉपी” पर टैप करें और टेक्स्ट बाद के लिए सहेजें।</string>
+    <string name="write_mail">ईमेल लिखें</string>
+    <string name="write_no_mail_app">कोई मेल ऐप नहीं मिला। टेक्स्ट कॉपी हो गया है, पता है: %1$s।</string>
 </resources>

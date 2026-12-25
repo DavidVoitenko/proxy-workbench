@@ -46,4 +46,6 @@
     <string name="write_paste_github">コピーしました。GitHub の新しいディスカッションに貼り付けてください。</string>
     <string name="write_copied_later">コピーしました。あとで貼り付けて送信できます。</string>
     <string name="write_blocked_note">ここで Telegram と GitHub がブロックされている場合は、「コピーのみ」をタップしてテキストを保存してください。</string>
+    <string name="write_mail">メールを書く</string>
+    <string name="write_no_mail_app">メールアプリが見つかりません。文章はコピー済みです。宛先は %1$s です。</string>
 </resources>

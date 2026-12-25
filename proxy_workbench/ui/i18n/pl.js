@@ -9787,6 +9787,8 @@
     'workspace.github.problemLead': "Oto cała treść, którą aplikacja wpisze do formularza na GitHubie. Nie ma w niej adresów, kluczy ani stron.",
     'workspace.github.problemNext': "Formularz otworzy się w przeglądarce, a GitHub od razu otrzyma ten tekst. Dopisz, co robiłeś, przeczytaj go i samodzielnie wyślij. Wszyscy zobaczą go obok nazwy Twojego konta.",
     'workspace.github.problemNone': "Nie masz konta albo GitHub się nie otwiera? Skopiuj tekst i przekaż go osobie, która pomaga Ci z aplikacją.",
+    'workspace.github.writeMail': "Napisz e-mail",
+    'workspace.github.mailCopied': "Skopiowano. Jeśli program pocztowy się nie otworzy, wyślij tekst na adres {mail}.",
     'projectSign.label': "Pokazuj adres projektu na stronach i w plikach udostępnianych innym",
     'projectSign.hint': "Jedna krótka linijka: co to za aplikacja i gdzie jest na GitHubie. Nie zawiera informacji o Tobie. Wyłącz ją, jeśli mogłaby komuś zaszkodzić.",
     'projectSign.fixed': "Ustawione na to uruchomienie przez PROXY_WORKBENCH_SIGN.",

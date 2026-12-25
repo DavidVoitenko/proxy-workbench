@@ -311,6 +311,54 @@ class ProjectPages(unittest.TestCase):
         expect(self.page.locator('#gh-problem-telegram')).to_have_attribute('href', branding.TELEGRAM_URL)
         expect(self.page.locator('#gh-problem-form')).to_have_attribute('href', branding.DISCUSSIONS_URL)
 
+    def test_problem_dialog_shows_email_first_only_when_configured(self):
+        from playwright.sync_api import expect
+        self.connected(connection=0)
+        self.page.locator('#sidebar-about').click()
+        self.page.locator('#gh-problem-open').click()
+        mail_btn = self.page.locator('#gh-problem-mail')
+        tg_btn = self.page.locator('#gh-problem-telegram')
+        if not branding.MAIL_ADDRESS:
+            expect(mail_btn).to_be_hidden()
+            expect(tg_btn).to_have_class('gh-main')
+        self.page.locator('#gh-problem-close').click()
+
+        mail_address = 'help@proxyworkbench.com'
+        def mock_project(route):
+            body = route.request.post_data_json or {}
+            if body.get('action') == 'problem':
+                return route.fulfill(json=dict(
+                    ok=True,
+                    text='Proxy Workbench 4.1.1\nPlace: General\nCode: timeout',
+                    subject='Proxy Workbench 4.1.1, Windows',
+                    url=branding.DISCUSSIONS_URL,
+                    contacts=dict(mail=mail_address, telegram=branding.TELEGRAM_URL,
+                                  telegram_handle=branding.TELEGRAM_HANDLE,
+                                  github_discussions=branding.DISCUSSIONS_URL),
+                ))
+            return route.continue_()
+
+        self.context.route('**/api/project', mock_project)
+        self.page.locator('#sidebar-about').click()
+        self.page.locator('#gh-problem-open').click()
+        expect(mail_btn).to_be_visible()
+        expect(mail_btn).to_have_class('gh-main')
+        expect(tg_btn).to_have_class('gh-quiet')
+        self.assertTrue(self.page.evaluate(
+            "document.querySelector('#gh-problem-mail').nextElementSibling === document.querySelector('#gh-problem-telegram')"
+        ))
+        self.page.locator('#gh-problem-note').fill('Привет\nНе открылся сайт')
+        href = mail_btn.get_attribute('href') or ''
+        self.assertTrue(href.startswith(f'mailto:{mail_address}?subject=Proxy%20Workbench%204.1.1%2C%20Windows&body='))
+        self.assertIn('%0D%0A', href)
+        self.assertLessEqual(len(href), 1800)
+        # Prevent Chromium from launching an external mail handler while still running the click handler.
+        mail_btn.evaluate("el => el.addEventListener('click', ev => ev.preventDefault(), {once: true})")
+        mail_btn.click()
+        self.page.wait_for_timeout(200)
+        self.assertTrue(self.page.evaluate('fixtureCopy').startswith('Привет\nНе открылся сайт\n\n'))
+        expect(self.page.locator('#gh-problem-status')).to_contain_text(mail_address)
+
 
 if __name__ == '__main__':
     unittest.main()

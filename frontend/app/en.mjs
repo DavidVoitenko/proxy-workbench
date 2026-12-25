@@ -5502,6 +5502,8 @@ export default {
     'workspace.github.writeUs': "It did not work? Write to us",
     'workspace.github.writeNoteLabel': "What did you want to open, and what happened?",
     'workspace.github.writeNoteHint': "Do not write passwords, keys or private addresses.",
+    'workspace.github.writeMail': "Write an e-mail",
+    'workspace.github.mailCopied': "Copied. If no mail app opens, send the text to {mail}.",
     'workspace.github.writeTelegram': "Copy and open Telegram",
     'workspace.github.writeGithub': "Copy and open GitHub",
     'workspace.github.writeCopyOnly': "Only copy",

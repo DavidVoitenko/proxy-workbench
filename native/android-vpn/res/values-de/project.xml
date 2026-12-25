@@ -46,4 +46,6 @@
     <string name="write_paste_github">Kopiert. Fügen Sie den Text in eine neue Diskussion auf GitHub ein.</string>
     <string name="write_copied_later">Kopiert. Sie können den Text später einfügen und senden.</string>
     <string name="write_blocked_note">Wenn Telegram und GitHub hier gesperrt sind, tippen Sie auf „Nur kopieren“ und behalten Sie den Text für später.</string>
+    <string name="write_mail">E-Mail schreiben</string>
+    <string name="write_no_mail_app">Keine Mail-App gefunden. Der Text ist kopiert, die Adresse lautet %1$s.</string>
 </resources>

@@ -46,4 +46,6 @@
     <string name="write_paste_github">کپی شد. آن را در گفت‌وگوی جدیدی در GitHub بچسبانید.</string>
     <string name="write_copied_later">کپی شد. می‌توانید بعداً بچسبانید و بفرستید.</string>
     <string name="write_blocked_note">اگر Telegram و GitHub اینجا مسدود است، «فقط کپی» را بزنید و متن را برای بعد نگه دارید.</string>
+    <string name="write_mail">نوشتن ایمیل</string>
+    <string name="write_no_mail_app">برنامه ایمیل پیدا نشد. متن کپی شد، نشانی این است: %1$s.</string>
 </resources>

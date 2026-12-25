@@ -46,4 +46,6 @@
     <string name="write_paste_github">ကူးယူပြီးပါပြီ။ GitHub ရှိ ဆွေးနွေးမှုအသစ်ထဲ ကူးထည့်ပါ။</string>
     <string name="write_copied_later">ကူးယူပြီးပါပြီ။ နောက်မှ ကူးထည့်ပြီး ပို့နိုင်သည်။</string>
     <string name="write_blocked_note">ဤနေရာတွင် Telegram နှင့် GitHub ပိတ်ထားလျှင် “ကူးယူရန်သာ” ကိုနှိပ်ပြီး စာသားကို နောက်မှပို့ရန် သိမ်းထားပါ။</string>
+    <string name="write_mail">အီးမေးလ်ရေးရန်</string>
+    <string name="write_no_mail_app">အီးမေးလ်အက်ပ် မတွေ့ပါ။ စာသားကို ကူးယူပြီးပါပြီ၊ လိပ်စာမှာ %1$s ဖြစ်ပါသည်။</string>
 </resources>

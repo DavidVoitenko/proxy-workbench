@@ -46,4 +46,6 @@
     <string name="write_paste_github">Kopyalandı. Metni GitHub’da yeni bir tartışmaya yapıştırın.</string>
     <string name="write_copied_later">Kopyalandı. Daha sonra yapıştırıp gönderebilirsiniz.</string>
     <string name="write_blocked_note">Telegram ve GitHub burada engelliyse “Yalnızca kopyala”ya dokunun ve metni sonra göndermek üzere saklayın.</string>
+    <string name="write_mail">E-posta yaz</string>
+    <string name="write_no_mail_app">E-posta uygulaması bulunamadı. Metin kopyalandı, adres: %1$s.</string>
 </resources>

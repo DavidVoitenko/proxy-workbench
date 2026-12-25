@@ -9787,6 +9787,8 @@
     'workspace.github.problemLead': "以下是应用将填入 GitHub 表单的全部内容，不含地址、密钥或网站。",
     'workspace.github.problemNext': "表单会在浏览器中打开，GitHub 会立即收到这段文字。请补充您做过什么，读一遍后自行发送。所有人都能在您的账号名旁看到它。",
     'workspace.github.problemNone': "没有账号或打不开 GitHub？复制这段文字，发给帮助您使用应用的人。",
+    'workspace.github.writeMail': "写电子邮件",
+    'workspace.github.mailCopied': "已复制。如果没有打开邮件应用，请将内容发送到 {mail}。",
     'projectSign.label': "在页面和分享给他人的文件中显示项目地址",
     'projectSign.hint': "简短的一行，说明这是什么应用及其 GitHub 地址。不会包含您的信息。如果这行字可能给任何人带来危险，请关闭此选项。",
     'projectSign.fixed': "本次启动由 PROXY_WORKBENCH_SIGN 指定。",

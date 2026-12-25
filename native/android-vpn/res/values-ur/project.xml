@@ -46,4 +46,6 @@
     <string name="write_paste_github">کاپی ہو گیا۔ اسے GitHub پر نئی بحث میں چسپاں کریں۔</string>
     <string name="write_copied_later">کاپی ہو گیا۔ آپ اسے بعد میں چسپاں کر کے بھیج سکتے ہیں۔</string>
     <string name="write_blocked_note">اگر یہاں Telegram اور GitHub بند ہیں تو “صرف کاپی” ٹیپ کریں اور متن بعد کے لیے رکھ لیں۔</string>
+    <string name="write_mail">ای میل لکھیں</string>
+    <string name="write_no_mail_app">کوئی میل ایپ نہیں ملی۔ متن کاپی ہو گیا ہے، پتہ یہ ہے: %1$s۔</string>
 </resources>

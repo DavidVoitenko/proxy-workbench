@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+import re
 
 PRODUCT_NAME = "Proxy Workbench"
 PRODUCT_ID = "ProxyWorkbench"
@@ -16,18 +17,22 @@ PRODUCT_VERSION = "4.1.1"
 DEFAULT_REQUEST_PROFILE = "workbench"
 PROJECT_URL = "https://github.com/DavidVoitenko/proxy-workbench"
 CONTACTS_PATH = Path(__file__).resolve().parents[1] / "data" / "contacts.json"
+_MAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 
 
 def contacts():
     """Public contact channels loaded from the single JSON shared with Desktop, Android and tests."""
     data = json.loads(CONTACTS_PATH.read_text(encoding="utf-8"))
     if (not isinstance(data, dict)
+            or not isinstance(data.get("mail"), str)
+            or (data["mail"] != "" and (len(data["mail"]) > 254 or not _MAIL_RE.fullmatch(data["mail"])))
             or not isinstance(data.get("telegram"), str) or not data["telegram"].startswith("https://t.me/")
             or not isinstance(data.get("telegram_handle"), str) or not data["telegram_handle"].startswith("@")
             or not isinstance(data.get("github_discussions"), str)
             or not data["github_discussions"].startswith("https://github.com/")):
         raise ValueError("Invalid contacts.json")
     return {
+        "mail": data["mail"],
         "telegram": data["telegram"],
         "telegram_handle": data["telegram_handle"],
         "github_discussions": data["github_discussions"],
@@ -35,6 +40,7 @@ def contacts():
 
 
 _CONTACTS = contacts()
+MAIL_ADDRESS = _CONTACTS["mail"]
 TELEGRAM_URL = _CONTACTS["telegram"]
 TELEGRAM_HANDLE = _CONTACTS["telegram_handle"]
 DISCUSSIONS_URL = _CONTACTS["github_discussions"]

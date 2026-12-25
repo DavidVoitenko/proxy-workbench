@@ -31,7 +31,8 @@ public final class Project {
     /** PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE of Android 13. Zero: Android does not say. */
     static final int LOCAL_FILE = 3;
     private static final Pattern KIND = Pattern.compile("(?m)^(?:[\\w.$]*\\.)?([\\w$]+)(?=:|$)"), PLACE = Pattern.compile("(?m)^  (\\S{1,80})$"),
-        VERSION = Pattern.compile("Workbench VPN ([0-9.]{1,12})\n");
+        VERSION = Pattern.compile("Workbench VPN ([0-9.]{1,12})\n"),
+        MAIL_PATTERN = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
 
     private Project() { }
 
@@ -40,11 +41,13 @@ public final class Project {
 
     /** Public contacts shared with Desktop and the website via assets/contacts.json. */
     public static final class Contacts {
+        public final String mail;
         public final String telegram;
         public final String telegramHandle;
         public final String githubDiscussions;
 
-        Contacts(String telegram, String telegramHandle, String githubDiscussions) {
+        Contacts(String mail, String telegram, String telegramHandle, String githubDiscussions) {
+            this.mail = mail;
             this.telegram = telegram;
             this.telegramHandle = telegramHandle;
             this.githubDiscussions = githubDiscussions;
@@ -53,16 +56,23 @@ public final class Project {
 
     /** Parse contacts.json safely, falling back to the built-in constants if anything is missing or invalid. */
     public static Contacts parseContacts(String json) {
-        if (json == null || json.trim().isEmpty()) return new Contacts(TELEGRAM, TELEGRAM_HANDLE, DISCUSSIONS);
+        if (json == null || json.trim().isEmpty()) return new Contacts("", TELEGRAM, TELEGRAM_HANDLE, DISCUSSIONS);
         try {
             Map<String, Object> map = Json.read(json);
+            String mail = validMail(map.get("mail"));
             String tg = validContact(map.get("telegram"), "https://t.me/", TELEGRAM);
             String handle = validContact(map.get("telegram_handle"), "@", TELEGRAM_HANDLE);
             String gh = validContact(map.get("github_discussions"), "https://github.com/", DISCUSSIONS);
-            return new Contacts(tg, handle, gh);
+            return new Contacts(mail, tg, handle, gh);
         } catch (RuntimeException bad) {
-            return new Contacts(TELEGRAM, TELEGRAM_HANDLE, DISCUSSIONS);
+            return new Contacts("", TELEGRAM, TELEGRAM_HANDLE, DISCUSSIONS);
         }
+    }
+
+    private static String validMail(Object value) {
+        if (!(value instanceof String)) return "";
+        String text = ((String) value).trim();
+        return text.length() <= 254 && MAIL_PATTERN.matcher(text).matches() ? text : "";
     }
 
     private static String validContact(Object value, String prefix, String fallback) {

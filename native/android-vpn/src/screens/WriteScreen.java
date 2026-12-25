@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.screens;
 
+import android.content.Intent;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Build;
 import android.text.InputType;
 import android.view.View;
@@ -101,11 +103,31 @@ public final class WriteScreen extends Screen {
         preview.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         preview.setText(report);
 
-        p.main(page, t("write_telegram"), () -> {
-            app.copy(SupportReport.combine(typed, report));
-            app.say(t("write_paste_chat"), Ui.GOOD);
-            Invite.open(app, contacts.telegram);
-        });
+        boolean hasMail = !contacts.mail.isEmpty();
+        if (hasMail) {
+            p.main(page, t("write_mail"), () -> {
+                String full = SupportReport.combine(typed, report);
+                app.copy(full);
+                String uri = SupportReport.mailto(contacts.mail, SupportReport.mailSubject(app.version()), typed, report);
+                Intent send = new Intent(Intent.ACTION_SENDTO, Uri.parse(uri));
+                try {
+                    app.startActivity(send);
+                } catch (RuntimeException missing) {
+                    app.say(t("write_no_mail_app", contacts.mail), Ui.WAIT);
+                }
+            });
+            p.second(page, t("write_telegram"), () -> {
+                app.copy(SupportReport.combine(typed, report));
+                app.say(t("write_paste_chat"), Ui.GOOD);
+                Invite.open(app, contacts.telegram);
+            });
+        } else {
+            p.main(page, t("write_telegram"), () -> {
+                app.copy(SupportReport.combine(typed, report));
+                app.say(t("write_paste_chat"), Ui.GOOD);
+                Invite.open(app, contacts.telegram);
+            });
+        }
         p.second(page, t("write_github"), () -> {
             app.copy(SupportReport.combine(typed, report));
             app.say(t("write_paste_github"), Ui.GOOD);

@@ -9787,6 +9787,8 @@
     'workspace.github.problemLead': "Uygulamanın GitHub formuna yazacağı her şey burada. İçinde adres, anahtar veya site yok.",
     'workspace.github.problemNext': "Form tarayıcıda açılır ve GitHub bu metni hemen alır. Ne yaptığınızı ekleyin, okuyun ve kendiniz gönderin. Herkes bunu hesap adınızın yanında görür.",
     'workspace.github.problemNone': "Hesabınız yok mu veya GitHub açılmıyor mu? Metni kopyalayıp uygulamada size yardım eden kişiye verin.",
+    'workspace.github.writeMail': "E-posta yaz",
+    'workspace.github.mailCopied': "Kopyalandı. E-posta uygulaması açılmazsa metni {mail} adresine gönderin.",
     'projectSign.label': "Projenin adresini sayfalarda ve başkalarına ait dosyalarda göster",
     'projectSign.hint': "Tek kısa satır: uygulamanın ne olduğu ve GitHub'da nerede bulunduğu. Hakkınızda bilgi vermez. Böyle bir satır birine zarar verebilirse kapatın.",
     'projectSign.fixed': "Bu çalıştırma için PROXY_WORKBENCH_SIGN ile seçildi.",
