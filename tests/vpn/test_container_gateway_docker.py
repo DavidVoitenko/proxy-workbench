@@ -1,0 +1,512 @@
+"""Offline Docker acceptance test for the home-network gateway.
+
+Runs with ZERO internet: both Docker networks are created with `--internal`.
+Packet counts are recorded directly on `outside-server` (never trusting logs).
+
+Enable on Linux with Docker and a pinned Mihomo archive:
+    PWB_GATEWAY_DOCKER=1 PWB_GATEWAY_IMAGE=proxy-workbench:ci \
+      PWB_MIHOMO_ARCHIVE=/path/to/mihomo-linux-amd64-v1.19.35.gz \
+      python3 -m unittest -v tests.vpn.test_container_gateway_docker
+"""
+from __future__ import annotations
+
+import base64
+import gzip
+import hashlib
+import ipaddress
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import struct
+import subprocess
+import tempfile
+import time
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+HOME_SUBNET = '10.88.0.0/24'
+OUTSIDE_SUBNET = '198.51.100.0/24'
+GW_HOME_IP = '10.88.0.2'
+GW_OUT_IP = '198.51.100.2'
+CONSOLE_IP = '10.88.0.50'
+BLOCKED_IP = '10.88.0.60'
+DIRECT_IP = '10.88.0.70'
+OUTSIDE_IP = '198.51.100.10'
+TARGET_IP = '203.0.113.10'
+EXIT1_IP = '198.51.100.21'
+EXIT2_IP = '198.51.100.22'
+SS_PORT = 8388
+TCP_ECHO_PORT = 7001
+UDP_ECHO_PORT = 7002
+DNS_PORT = 53
+HTTP_PORT = 80
+
+
+# -- pure-Python netlink helpers (no `ip` binary in python:3.12-slim) ---------
+
+def _rtattr(kind: int, payload: bytes) -> bytes:
+    raw = struct.pack('=HH', 4 + len(payload), kind) + payload
+    return raw + bytes(-len(raw) % 4)
+
+
+def pack_default_route(gateway_ip: str, table: int = 254) -> bytes:
+    """Pack an RTM_NEWROUTE netlink message for 0.0.0.0/0 via `gateway_ip`."""
+    gw = ipaddress.IPv4Address(gateway_ip).packed
+    rtmsg = struct.pack('=BBBBBBBBI', socket.AF_INET, 0, 0, 0, table, 3, 0, 1, 0)
+    attrs = _rtattr(5, gw)  # RTA_GATEWAY
+    body = rtmsg + attrs
+    # RTM_NEWROUTE = 24; NLM_F_REQUEST | NLM_F_ACK | NLM_F_REPLACE | NLM_F_CREATE
+    return struct.pack('=IHHII', 16 + len(body), 24, 0x01 | 0x04 | 0x100 | 0x400, 1, 0) + body
+
+
+def pack_loopback_addr(ipv4: str, prefixlen: int = 32, ifindex: int = 1) -> bytes:
+    """Pack an RTM_NEWADDR netlink message assigning `ipv4/prefixlen` to loopback."""
+    addr = ipaddress.IPv4Address(ipv4).packed
+    ifaddrmsg = struct.pack('=BBBBI', socket.AF_INET, prefixlen, 0, 0, ifindex)
+    attrs = _rtattr(2, addr) + _rtattr(1, addr)  # IFA_LOCAL, IFA_ADDRESS
+    body = ifaddrmsg + attrs
+    # RTM_NEWADDR = 20; NLM_F_REQUEST | NLM_F_ACK | NLM_F_REPLACE | NLM_F_CREATE
+    return struct.pack('=IHHII', 16 + len(body), 20, 0x01 | 0x04 | 0x100 | 0x400, 2, 0) + body
+
+
+_OUTSIDE_SERVER_SCRIPT = r'''
+import collections, http.server, json, os, socket, socketserver, struct, threading
+
+TARGET = os.environ["TARGET_IP"]
+COUNTERS_FILE = "/tmp/counters.json"
+lock = threading.Lock()
+counts = {"tcp": collections.Counter(), "udp": collections.Counter(), "dns": collections.Counter()}
+
+def save():
+    with lock:
+        data = {k: dict(v) for k, v in counts.items()}
+    tmp = COUNTERS_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.replace(tmp, COUNTERS_FILE)
+
+def bump(kind, ip):
+    with lock:
+        counts[kind][ip] += 1
+    save()
+
+def nl_send(msg):
+    with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 0) as s:
+        s.bind((0, 0))
+        s.send(msg)
+        resp = s.recv(4096)
+        code = struct.unpack_from("=i", resp, 16)[0]
+        if code not in (0, -17):  # 0 or EEXIST
+            raise OSError(-code, os.strerror(-code))
+
+def rtattr(kind, payload):
+    raw = struct.pack("=HH", 4 + len(payload), kind) + payload
+    return raw + bytes(-len(raw) % 4)
+
+addr = socket.inet_aton(TARGET)
+ifindex = socket.if_nametoindex("lo")
+ifaddrmsg = struct.pack("=BBBBI", socket.AF_INET, 32, 0, 0, ifindex)
+body = ifaddrmsg + rtattr(2, addr) + rtattr(1, addr)
+nl_send(struct.pack("=IHHII", 16 + len(body), 20, 0x01 | 0x04 | 0x100 | 0x400, 2, 0) + body)
+save()
+
+class TcpEcho(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+class TcpEchoHandler(socketserver.BaseRequestHandler):
+    def handle(self):
+        bump("tcp", self.client_address[0])
+        data = self.request.recv(1024)
+        if data:
+            self.request.sendall(data)
+
+class Http204Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+    def do_GET(self):
+        if self.path.startswith("/generate_204"):
+            self.send_response(204)
+            self.end_headers()
+            return
+        self.send_response(404)
+        self.end_headers()
+
+def udp_echo():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.bind((TARGET, 7002))
+        while True:
+            data, src = s.recvfrom(2048)
+            bump("udp", src[0])
+            s.sendto(data, src)
+
+def dns_server():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.bind((TARGET, 53))
+        target_bytes = socket.inet_aton(TARGET)
+        while True:
+            data, src = s.recvfrom(2048)
+            if len(data) < 12:
+                continue
+            bump("dns", src[0])
+            tid = data[:2]
+            idx = 12
+            while idx < len(data) and data[idx] != 0:
+                idx += 1 + data[idx]
+            qend = min(len(data), idx + 5)
+            question = data[12:qend]
+            # Standard response, recursion available, 1 answer (A TARGET, TTL 60)
+            header = tid + b"\x81\x80" + b"\x00\x01\x00\x01\x00\x00\x00\x00"
+            answer = b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x3c\x00\x04" + target_bytes
+            s.sendto(header + question + answer, src)
+
+tcp = TcpEcho((TARGET, 7001), TcpEchoHandler)
+httpd = http.server.ThreadingHTTPServer((TARGET, 80), Http204Handler)
+for fn in (tcp.serve_forever, httpd.serve_forever, udp_echo, dns_server):
+    threading.Thread(target=fn, daemon=True).start()
+
+threading.Event().wait()
+'''
+
+_ROUTE_EXEC_SCRIPT = r'''
+import os, socket, struct, sys
+
+gw_ip = sys.argv[1]
+cmd = sys.argv[2:]
+gw = socket.inet_aton(gw_ip)
+rtmsg = struct.pack("=BBBBBBBBI", socket.AF_INET, 0, 0, 0, 254, 3, 0, 1, 0)
+attr = struct.pack("=HH", 8, 5) + gw
+body = rtmsg + attr
+msg = struct.pack("=IHHII", 16 + len(body), 24, 0x01 | 0x04 | 0x100 | 0x400, 1, 0) + body
+with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 0) as s:
+    s.bind((0, 0))
+    s.send(msg)
+    resp = s.recv(4096)
+    code = struct.unpack_from("=i", resp, 16)[0]
+    if code not in (0, -17):
+        raise OSError(-code, os.strerror(-code))
+os.execvp(cmd[0], cmd)
+'''
+
+_CLIENT_PROBE_SCRIPT = r'''
+import json, socket, struct, sys, time
+
+mode, target, dns_ip = sys.argv[1], sys.argv[2], sys.argv[3]
+timeout = float(sys.argv[4]) if len(sys.argv) > 4 else 4.0
+
+def tcp_ok():
+    with socket.create_connection((target, 7001), timeout=timeout) as s:
+        s.settimeout(timeout)
+        s.sendall(b"ping-tcp")
+        return s.recv(64) == b"ping-tcp"
+
+def udp_ok():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.settimeout(timeout)
+        s.sendto(b"ping-udp", (target, 7002))
+        return s.recvfrom(64)[0] == b"ping-udp"
+
+def dns_ok():
+    tid = b"\xab\xcd"
+    q = tid + b"\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00" + b"\x04echo\x04test\x00" + b"\x00\x01\x00\x01"
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.settimeout(timeout)
+        s.sendto(q, (dns_ip, 53))
+        data = s.recvfrom(512)[0]
+        return data[:2] == tid and data[-4:] == socket.inet_aton(target)
+
+fn = {"tcp": tcp_ok, "udp": udp_ok, "dns": dns_ok}[mode]
+try:
+    ok = bool(fn())
+except OSError:
+    ok = False
+print(json.dumps({"ok": ok}))
+'''
+
+
+def _run(cmd, *, timeout=60, check=True, env=None):
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
+    if check and res.returncode != 0:
+        raise AssertionError(f'Command failed ({res.returncode}): {cmd}\nstdout:\n{res.stdout}\nstderr:\n{res.stderr}')
+    return res
+
+
+class NetlinkHelperTests(unittest.TestCase):
+    """Non-Docker unit checks for the pure-Python netlink message packers."""
+
+    def test_default_route_packet_layout(self):
+        pkt = pack_default_route(OUTSIDE_IP)
+        nlmsg_len, nlmsg_type, nlmsg_flags, seq, pid = struct.unpack_from('=IHHII', pkt, 0)
+        self.assertEqual(nlmsg_len, len(pkt))
+        self.assertEqual(nlmsg_type, 24)
+        self.assertEqual(nlmsg_flags, 0x01 | 0x04 | 0x100 | 0x400)
+        self.assertEqual((seq, pid), (1, 0))
+        family, dst_len, _, _, table, _, _, rtype, _ = struct.unpack_from('=BBBBBBBBI', pkt, 16)
+        self.assertEqual((family, dst_len, table, rtype), (socket.AF_INET, 0, 254, 1))
+        self.assertEqual(pkt[-4:], socket.inet_aton(OUTSIDE_IP))
+
+    def test_loopback_addr_packet_layout(self):
+        pkt = pack_loopback_addr(TARGET_IP)
+        nlmsg_len, nlmsg_type, nlmsg_flags, _, _ = struct.unpack_from('=IHHII', pkt, 0)
+        self.assertEqual(nlmsg_len, len(pkt))
+        self.assertEqual(nlmsg_type, 20)
+        self.assertTrue(nlmsg_flags & 0x400)
+        family, prefixlen, _, scope, ifindex = struct.unpack_from('=BBBBI', pkt, 16)
+        self.assertEqual((family, prefixlen, scope, ifindex), (socket.AF_INET, 32, 0, 1))
+        self.assertEqual(pkt[-4:], socket.inet_aton(TARGET_IP))
+
+
+@unittest.skipUnless(
+    os.environ.get('PWB_GATEWAY_DOCKER') == '1' and shutil.which('docker'),
+    'requires PWB_GATEWAY_DOCKER=1 and Docker on Linux',
+)
+class GatewayDockerAcceptance(unittest.TestCase):
+    def setUp(self):
+        self.image = os.environ.get('PWB_GATEWAY_IMAGE', 'proxy-workbench:ci')
+        self.suffix = secrets.token_hex(4)
+        self.home_net = f'pwb-gw-home-{self.suffix}'
+        self.out_net = f'pwb-gw-out-{self.suffix}'
+        self.names = {
+            key: f'pwb-gw-{key}-{self.suffix}'
+            for key in ('outside', 'exit1', 'exit2', 'gateway', 'console', 'blocked', 'direct')
+        }
+        self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory(prefix='pwb-gw-test-')))
+        self.addCleanup(self._cleanup)
+        self._prepare_mihomo()
+        self.password = secrets.token_urlsafe(16)
+        self.exit_configs = {}
+        self.gw_data = self.tmp / 'gateway-data'
+        self.gw_data.mkdir(mode=0o700)
+        core_dir = self.gw_data / 'vpn-core'
+        core_dir.mkdir(mode=0o700)
+        shutil.copy2(self.mihomo_bin, core_dir / self.mihomo_name)
+        (core_dir / self.mihomo_name).chmod(0o555)
+
+    def _cleanup(self):
+        for name in reversed(list(self.names.values())):
+            _run(['docker', 'rm', '-f', name], check=False, timeout=30)
+        for net in (self.home_net, self.out_net):
+            _run(['docker', 'network', 'rm', net], check=False, timeout=30)
+
+    def _prepare_mihomo(self):
+        archive = os.environ.get('PWB_MIHOMO_ARCHIVE')
+        if not archive:
+            raise AssertionError('Set PWB_MIHOMO_ARCHIVE to the pinned Mihomo .gz archive')
+        manifest = json.loads((ROOT / 'proxy_workbench/vpn-cores.json').read_text(encoding='utf-8'))
+        arch = _run(['docker', 'image', 'inspect', '--format', '{{.Architecture}}', self.image]).stdout.strip()
+        target = f'linux-{arch}'
+        pin = manifest['targets'][target]
+        raw = Path(archive).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != pin['archive_sha256']:
+            raise AssertionError(f'Mihomo archive SHA-256 mismatch for {target}')
+        binary = gzip.decompress(raw)
+        if hashlib.sha256(binary).hexdigest() != pin['sha256']:
+            raise AssertionError(f'Mihomo binary SHA-256 mismatch for {target}')
+        self.mihomo_name = pin['archive'].removesuffix('.gz')
+        self.mihomo_bin = self.tmp / 'mihomo'
+        self.mihomo_bin.write_bytes(binary)
+        self.mihomo_bin.chmod(0o755)
+
+    def _write_exit_config(self, label: str) -> Path:
+        path = self.tmp / f'{label}.json'
+        config = {
+            'mode': 'rule',
+            'log-level': 'silent',
+            'ipv6': False,
+            'allow-lan': False,
+            'listeners': [{
+                'name': 'ss-in',
+                'type': 'shadowsocks',
+                'listen': '0.0.0.0',
+                'port': SS_PORT,
+                'cipher': 'aes-128-gcm',
+                'password': self.password,
+                'udp': True,
+            }],
+            'rules': ['MATCH,DIRECT'],
+        }
+        path.write_text(json.dumps(config), encoding='utf-8')
+        return path
+
+    def _counters(self) -> dict[str, dict[str, int]]:
+        res = _run(['docker', 'exec', self.names['outside'], 'cat', '/tmp/counters.json'])
+        return json.loads(res.stdout)
+
+    def _probe(self, container: str, mode: str, timeout: float = 4.0) -> bool:
+        res = _run([
+            'docker', 'exec', self.names[container], 'python', '-c', _CLIENT_PROBE_SCRIPT,
+            mode, TARGET_IP, GW_HOME_IP, str(timeout),
+        ], timeout=int(timeout) + 15)
+        return bool(json.loads(res.stdout)['ok'])
+
+    def _start_topology(self):
+        # Zero internet: both networks are --internal.
+        _run(['docker', 'network', 'create', '--internal', '--subnet', HOME_SUBNET, self.home_net])
+        _run(['docker', 'network', 'create', '--internal', '--subnet', OUTSIDE_SUBNET, self.out_net])
+
+        _run([
+            'docker', 'run', '-d', '--name', self.names['outside'],
+            '--network', self.out_net, '--ip', OUTSIDE_IP,
+            '--cap-drop', 'ALL', '--cap-add', 'NET_ADMIN',
+            '-e', f'TARGET_IP={TARGET_IP}',
+            '--entrypoint', 'python', self.image, '-c', _OUTSIDE_SERVER_SCRIPT,
+        ])
+        for _ in range(30):
+            if _run(['docker', 'exec', self.names['outside'], 'test', '-f', '/tmp/counters.json'], check=False).returncode == 0:
+                break
+            time.sleep(0.2)
+        else:
+            raise AssertionError('outside-server did not initialize counters')
+
+        for key, ip in (('exit1', EXIT1_IP), ('exit2', EXIT2_IP)):
+            cfg = self._write_exit_config(key)
+            _run([
+                'docker', 'run', '-d', '--name', self.names[key],
+                '--network', self.out_net, '--ip', ip,
+                '--cap-drop', 'ALL', '--cap-add', 'NET_ADMIN',
+                '-v', f'{self.mihomo_bin}:/mihomo:ro',
+                '-v', f'{cfg}:/config.json:ro',
+                '--entrypoint', 'python', self.image, '-c', _ROUTE_EXEC_SCRIPT,
+                OUTSIDE_IP, '/mihomo', '-d', '/tmp', '-f', '/config.json',
+            ])
+
+        auth = base64.urlsafe_b64encode(f'aes-128-gcm:{self.password}'.encode()).decode().rstrip('=')
+        ss_keys = f'ss://{auth}@{EXIT1_IP}:{SS_PORT}#Exit1\nss://{auth}@{EXIT2_IP}:{SS_PORT}#Exit2'
+        _run([
+            'docker', 'create', '--name', self.names['gateway'],
+            '--network', self.home_net, '--ip', GW_HOME_IP,
+            '--user', '0:0', '--read-only',
+            '--cap-drop', 'ALL', '--cap-add', 'NET_ADMIN',
+            '--device', '/dev/net/tun:/dev/net/tun',
+            '--security-opt', 'no-new-privileges:true',
+            '--sysctl', 'net.ipv4.ip_forward=1',
+            '--sysctl', 'net.ipv4.ip_unprivileged_port_start=53',
+            '--tmpfs', '/tmp:rw,nosuid,nodev,size=128m',
+            '-v', f'{self.gw_data}:/app/gateway',
+            '-e', 'PROXY_WORKBENCH_DATA=/app/gateway',
+            '-e', 'PW_VPN_MODE=gateway',
+            '-e', f'PW_NET_ADDRESS={GW_HOME_IP}',
+            '-e', f'PW_NET_SUBNET={HOME_SUBNET}',
+            '-e', 'PW_NET_ROUTER=10.88.0.1',
+            '-e', f'PW_VPN_KEY={ss_keys}',
+            '-e', f'PW_VPN_DEVICES={CONSOLE_IP}',
+            '-e', f'PW_VPN_DIRECT_DEVICES={DIRECT_IP}',
+            '-e', f'PW_VPN_DNS=udp://{TARGET_IP}:{DNS_PORT}',
+            '-e', f'PW_VPN_TEST_URL=http://{TARGET_IP}:{HTTP_PORT}/generate_204',
+            '-e', 'PW_VPN_WHEN_DOWN=closed',
+            '-e', 'PROXY_WORKBENCH_LANG=en',
+            '--entrypoint', 'python', self.image, '-c', _ROUTE_EXEC_SCRIPT,
+            OUTSIDE_IP, 'python', '-m', 'proxy_workbench.container_vpn',
+        ])
+        _run(['docker', 'network', 'connect', '--ip', GW_OUT_IP, self.out_net, self.names['gateway']])
+        _run(['docker', 'start', self.names['gateway']])
+
+        for key, ip in (('console', CONSOLE_IP), ('blocked', BLOCKED_IP), ('direct', DIRECT_IP)):
+            _run([
+                'docker', 'run', '-d', '--name', self.names[key],
+                '--network', self.home_net, '--ip', ip,
+                '--cap-drop', 'ALL', '--cap-add', 'NET_ADMIN',
+                '--entrypoint', 'python', self.image, '-c', _ROUTE_EXEC_SCRIPT,
+                GW_HOME_IP, 'python', '-c', 'import threading; threading.Event().wait()',
+            ])
+
+    def _wait_healthy(self, timeout: float = 90.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            res = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench.container_health', 'vpn'],
+                       check=False, timeout=15)
+            if res.returncode == 0:
+                return
+            time.sleep(0.5)
+        logs = _run(['docker', 'logs', self.names['gateway']], check=False).stdout
+        raise AssertionError(f'gateway did not become healthy in {timeout}s\nlogs:\n{logs}')
+
+    def test_gateway_routes_failover_fail_closed_and_steps(self):
+        self._start_topology()
+        self._wait_healthy()
+
+        # 1. Console traffic (TCP, UDP, DNS) must arrive at outside-server FROM an exit only.
+        self.assertTrue(self._probe('console', 'tcp'), 'console TCP echo failed')
+        self.assertTrue(self._probe('console', 'udp'), 'console UDP echo failed')
+        self.assertTrue(self._probe('console', 'dns'), 'console DNS lookup failed')
+        after_console = self._counters()
+        active_exit = None
+        for exit_ip in (EXIT1_IP, EXIT2_IP):
+            if after_console['tcp'].get(exit_ip, 0) >= 1:
+                active_exit = exit_ip
+                break
+        self.assertIsNotNone(active_exit, f'no exit received console TCP: {after_console}')
+        other_exit = EXIT2_IP if active_exit == EXIT1_IP else EXIT1_IP
+        self.assertGreaterEqual(after_console['udp'].get(active_exit, 0), 1, after_console)
+        self.assertGreaterEqual(after_console['dns'].get(active_exit, 0), 1, after_console)
+        for kind in ('tcp', 'udp', 'dns'):
+            self.assertEqual(after_console[kind].get(GW_OUT_IP, 0), 0, f'leaked via gateway: {after_console}')
+            self.assertEqual(after_console[kind].get(CONSOLE_IP, 0), 0, f'leaked via console: {after_console}')
+
+        # 2. Device outside PW_VPN_DEVICES gets nothing and outside-server sees zero new packets.
+        before_blocked = self._counters()
+        for mode in ('tcp', 'udp', 'dns'):
+            self.assertFalse(self._probe('blocked', mode, timeout=2.0), f'blocked device succeeded for {mode}')
+        after_blocked = self._counters()
+        self.assertEqual(after_blocked, before_blocked, 'blocked device leaked packets to outside-server')
+
+        # 3. PW_VPN_DIRECT_DEVICES goes directly from the gateway container IP (not exits).
+        before_direct = self._counters()
+        self.assertTrue(self._probe('direct', 'tcp'), 'direct device TCP echo failed')
+        self.assertTrue(self._probe('direct', 'udp'), 'direct device UDP echo failed')
+        after_direct = self._counters()
+        self.assertGreaterEqual(after_direct['tcp'].get(GW_OUT_IP, 0) - before_direct['tcp'].get(GW_OUT_IP, 0), 1, after_direct)
+        self.assertGreaterEqual(after_direct['udp'].get(GW_OUT_IP, 0) - before_direct['udp'].get(GW_OUT_IP, 0), 1, after_direct)
+        gw_direct_tcp_before = after_direct['tcp'].get(GW_OUT_IP, 0)
+        gw_direct_udp_before = after_direct['udp'].get(GW_OUT_IP, 0)
+        gw_direct_dns_before = after_direct['dns'].get(GW_OUT_IP, 0)
+
+        # 4. Failover: stop active exit, measure seconds until other exit carries console TCP/UDP/DNS.
+        active_name = 'exit1' if active_exit == EXIT1_IP else 'exit2'
+        other_name = 'exit2' if active_name == 'exit1' else 'exit1'
+        t0 = time.monotonic()
+        _run(['docker', 'stop', '-t', '1', self.names[active_name]], timeout=30)
+        deadline = t0 + 60.0
+        switched = False
+        while time.monotonic() < deadline:
+            if self._probe('console', 'tcp', timeout=2.5) and self._probe('console', 'udp', timeout=2.5) and self._probe('console', 'dns', timeout=2.5):
+                snap = self._counters()
+                if snap['tcp'].get(other_exit, 0) >= 1 and snap['udp'].get(other_exit, 0) >= 1 and snap['dns'].get(other_exit, 0) >= 1:
+                    elapsed = time.monotonic() - t0
+                    print(f'Gateway failover from {active_name} to {other_name} completed in {elapsed:.2f}s', flush=True)
+                    switched = True
+                    break
+            time.sleep(0.5)
+        self.assertTrue(switched, f'failover to {other_exit} did not complete: {self._counters()}')
+        after_failover = self._counters()
+        self.assertEqual(after_failover['tcp'].get(GW_OUT_IP, 0), gw_direct_tcp_before, 'console TCP leaked directly during failover')
+        self.assertEqual(after_failover['udp'].get(GW_OUT_IP, 0), gw_direct_udp_before, 'console UDP leaked directly during failover')
+        self.assertEqual(after_failover['dns'].get(GW_OUT_IP, 0), gw_direct_dns_before, 'console DNS leaked directly during failover')
+
+        # 5. Fail closed: stop the second exit; nothing from console arrives at outside-server.
+        _run(['docker', 'stop', '-t', '1', self.names[other_name]], timeout=30)
+        deadline = time.monotonic() + 30.0
+        while time.monotonic() < deadline:
+            hc = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench.container_health', 'vpn'],
+                      check=False, timeout=15)
+            if hc.returncode != 0:
+                break
+            time.sleep(0.5)
+        before_down = self._counters()
+        for mode in ('tcp', 'udp', 'dns'):
+            self.assertFalse(self._probe('console', mode, timeout=2.0), f'console {mode} succeeded with no exits')
+        after_down = self._counters()
+        self.assertEqual(after_down, before_down, 'console leaked packets with all exits stopped')
+
+        # 6. Steps command prints real numbers and all supported devices.
+        steps = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench.vpn.container', 'steps']).stdout
+        for marker in (GW_HOME_IP, '255.255.255.0', 'PlayStation', 'Xbox', 'Switch', 'Apple TV', 'iPhone', 'Android', 'Windows'):
+            self.assertIn(marker, steps)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -509,6 +509,7 @@ jobs:
         run: |
           docker compose config --quiet
           PROXY_WORKBENCH_VPN_PASSWORD=synthetic-password-1 docker compose -f compose.vpn.yml config --quiet
+          PW_NET_CARD=eth0 PW_NET_SUBNET=192.168.1.0/24 PW_NET_ROUTER=192.168.1.1 PW_NET_ADDRESS=192.168.1.250 docker compose -f compose.gateway.yml config --quiet
           docker compose -f compose.workspace.yml --profile api config --quiet
 
       - name: Build native CLI image
@@ -538,6 +539,17 @@ jobs:
           "${image[@]}" --read-only --cap-drop ALL --tmpfs /tmp --entrypoint python \
             -e PROXY_WORKBENCH_API_TOKEN=fixture-api -e PROXY_WORKBENCH_GATEWAY_TOKEN=fixture-gateway \
             proxy-workbench:ci -m proxy_workbench.container_health preflight
+
+      - name: Test home-network gateway offline in Docker
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          umask 077
+          curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --max-time 120 --retry 2 --output "$RUNNER_TEMP/mihomo.gz" \
+            "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-${{ matrix.arch }}-v1.19.35.gz"
+          PWB_GATEWAY_DOCKER=1 PWB_GATEWAY_IMAGE=proxy-workbench:ci PWB_MIHOMO_ARCHIVE="$RUNNER_TEMP/mihomo.gz" \
+            python3 -m unittest -v tests.vpn.test_container_gateway_docker
 
       - name: Set up Python for the AppImage
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0

@@ -1,10 +1,11 @@
 # Docker deployment
 
-[На русском](docker.ru.md). One image, two files:
+[На русском](docker.ru.md). One image, three files:
 
 | You want | File |
 | --- | --- |
-| a VPN address for the devices of your home | [compose.vpn.yml](../../compose.vpn.yml) |
+| a VPN address for the devices of your home (HTTP/SOCKS5 proxy with password) | [compose.vpn.yml](../../compose.vpn.yml) |
+| VPN for the whole home: console, TV, iPhone (home-network gateway and DNS) | [compose.gateway.yml](../../compose.gateway.yml) |
 | checked proxies for programs: an API and a rotating port | [compose.yml](../../compose.yml) |
 
 ## A VPN for your home
@@ -40,6 +41,42 @@ A TV, a laptop or a console uses it as an HTTP or SOCKS5 proxy.
   and delete one with `unblock remove ID` in the same way.
 
 The image runs both kinds of commands: `docker run --rm IMAGE preset list` and `docker run --rm IMAGE unblock --help`.
+
+<a id="home-gateway"></a>
+
+## VPN for the whole home: console, TV, iPhone (`compose.gateway.yml`)
+
+A second mode of the container (`PW_VPN_MODE=gateway`) gives it its own address on your home LAN (`macvlan` by default, or `ipvlan` for Wi-Fi cards where `macvlan` is not possible). Any device whose **Gateway** and **DNS** point to that address sends TCP, UDP and DNS queries through Mihomo inside the container. Step-by-step setup for non-programmers: [VPN for the whole home](../start/home-gateway.md).
+
+- **Linux only:** Docker on Windows and Mac cannot attach a container directly to your home LAN via `macvlan` or `ipvlan`.
+- **Minimal rights:** `cap_drop: [ALL]`, `cap_add: [NET_ADMIN]`, `/dev/net/tun`, `read_only: true`, `no-new-privileges:true`, no `privileged` and no `host` network. `sysctls` enables `net.ipv4.ip_forward=1` and `net.ipv4.ip_unprivileged_port_start=53` (so port 53 binds without `CAP_NET_BIND_SERVICE`). No ports are published to the host or the internet.
+- **Why TUN + gVisor instead of TPROXY:** `/dev/net/tun` is present on standard arm64 and amd64 NAS kernels (Synology, QNAP, TrueNAS, Raspberry Pi), needs no `xt_TPROXY` or `nft_tproxy` kernel modules and no `iptables`/`nft`/`ip` userspace tools in `python:3.12-slim`, and handles TCP and UDP cleanly while reusing the existing TUN profile builder.
+- **Fail closed by default:** an `nf_tables` guard (`forward` policy `DROP`, port 53 `input` allowlist) and the Mihomo `Open` selector keep device traffic blocked when no VPN server responds. Set `PW_VPN_WHEN_DOWN=direct` to let devices go directly instead.
+- **Banks and state services:** when using free servers of strangers (`PW_VPN_STRANGERS=yes`), destinations from the shared `finance` and `government` lists in `proxy_workbench/vpn/sensitive.py` go directly (with direct DNS policy) unless `PW_VPN_HIDE_ADDRESS=yes` is set.
+- **UDP for consoles:** `PW_VPN_UDP=yes` checks servers with the existing game/call probe (`calls.server`). If none passes UDP, one plain sentence is logged and regular TCP traffic keeps working.
+- **Logs and steps:** logs say when the gateway starts, connects to a country, changes server, or has no working server, without site addresses or keys. Print real numbers and setup steps for PlayStation 5/4, Xbox, Switch, Apple TV, iPhone, Android and Windows anytime:
+
+  ```sh
+  docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container steps
+  ```
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PW_NET_CARD` | required | Parent Linux network interface (e.g. `eth0`) |
+| `PW_NET_SUBNET` | required | Home subnet (e.g. `192.168.1.0/24`) |
+| `PW_NET_ROUTER` | required | Home router IP (e.g. `192.168.1.1`) |
+| `PW_NET_ADDRESS` | required | Free IP for the container (e.g. `192.168.1.250`) |
+| `PW_NET_DRIVER` | `macvlan` | `macvlan` for wired Ethernet, `ipvlan` for Wi-Fi cards |
+| `PW_VPN_KEY` | empty | Your own key or subscription address |
+| `PW_VPN_STRANGERS` | empty | `yes` consents to free servers of strangers |
+| `PW_VPN_WHEN_DOWN` | `closed` | `closed` (fail closed) or `direct` |
+| `PW_VPN_DEVICES` | empty | Optional private IPs/CIDRs allowed to use the gateway (empty = private networks only, never public) |
+| `PW_VPN_DIRECT_DEVICES` | empty | Optional private IPs/CIDRs routed directly through the gateway |
+| `PW_VPN_UDP` | empty | `yes` prefers servers that pass UDP |
+| `PW_VPN_HIDE_ADDRESS` | empty | `yes` routes banks/state services through the server too when using strangers' servers |
+| `PROXY_WORKBENCH_LANG` | auto | `en` or `ru` for logs and steps |
+
+The existing `compose.vpn.yml` proxy mode is unchanged.
 
 ## Checked proxies for programs
 
