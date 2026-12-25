@@ -23,6 +23,7 @@ import ipaddress
 from itertools import zip_longest
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -428,11 +429,13 @@ def run_proxy_engine(
     budget: float = BUDGET_SECONDS,
     runner=subprocess.run,
     clock=time.monotonic,
-) -> tuple[list[MeasuredProxy], int, int]:
+) -> tuple[list[MeasuredProxy], int, int, dict[str, int]]:
     """Check proxy candidates in batches using `engine --proxies` within the wall-clock budget."""
     measured: list[MeasuredProxy] = []
     asked = 0
     opened = 0
+    tested = forged = 0
+    complete = True
     deadline = clock() + budget
     for start in range(0, len(candidates), max(1, batch_size)):
         remaining = deadline - clock()
@@ -458,10 +461,18 @@ def run_proxy_engine(
                 raise
             break  # Keep what earlier batches already verified.
         batch_measured, batch_opened = _parse_proxy_rows(answer.stdout, batch)
+        # A silent host can cost several queued ports. Count only probes the engine made.
+        totals = re.fullmatch(r'tested=([0-9]{1,8}) forged=([0-9]{1,8})', (getattr(answer, 'stderr', '') or '').strip())
+        if totals and batch_opened + int(totals[2]) <= int(totals[1]) <= len(batch):
+            tested += int(totals[1])
+            forged += int(totals[2])
+        else:
+            complete = False
         asked += len(batch)
         opened += batch_opened
         measured.extend(batch_measured)
-    return measured, asked, opened
+    stats = {'tested': tested, 'forged': forged} if complete and tested else {}
+    return measured, asked, opened, stats
 
 
 async def collect_upstream_proxies(*, sources=None, timeout: float = 120.0, collector=None) -> list[ProxyCandidate]:
@@ -638,7 +649,7 @@ def main(
         return 2
 
     try:
-        measured, asked, opened = run_proxy_engine(
+        measured, asked, opened, stats = run_proxy_engine(
             args.engine,
             candidates,
             batch_size=args.batch,
@@ -652,7 +663,13 @@ def main(
 
     chosen, counts = select_proxies(measured, per_country=args.per_country, total=args.total)
     answered = len(measured)
+    summary = build_proxy_summary(chosen, asked=asked, opened=opened, answered=answered, checked_at=now)
+    summary.update(stats)
     if len(chosen) < args.least:
+        # A rejected batch can still contribute its measurements when the server list updates.
+        if stats:
+            args.out_dir.mkdir(parents=True, exist_ok=True)
+            fresh_servers._atomic_write(args.out_dir / 'proxy-check.json', json.dumps(summary) + '\n')
         print(
             f'Only {len(chosen)} proxies answered with a country (need at least {args.least}): '
             'keeping the previous list.',
@@ -661,7 +678,6 @@ def main(
         return 2
 
     text = render_proxies(chosen)
-    summary = build_proxy_summary(chosen, asked=asked, opened=opened, answered=answered, checked_at=now)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     fresh_servers._atomic_write(args.out_dir / 'proxies.txt', text)
     fresh_servers._atomic_write(args.out_dir / 'proxies.json', json.dumps(summary, ensure_ascii=False, indent=2) + '\n')

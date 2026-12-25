@@ -35,6 +35,11 @@ layout: base
         <button class="button quiet" type="button" id="copy-main-list" data-copy-rel="fresh.txt" data-copy-url="{{ raw_base }}/fresh.txt" hidden>{{ p.btn_copy }}</button>
       </p>
       <p class="live-status" id="live-status" role="status" aria-live="polite" hidden>{{ p.loading }}</p>
+      {% if lang == "en" or lang == "ru" %}
+      {% include link.html path="report" %}
+      <p><a id="report-link" href="{{ url }}" data-dropped="{{ site.data.report[lang].dropped }}" data-file="{{ raw_base }}/report.json">{{ site.data.report[lang].link }}</a></p>
+      <script defer src="{{ '/report.js' | relative_url }}?v={{ version }}"></script>
+      {% endif %}
       <span class="site-hidden" id="copy-announce" role="status" aria-live="polite"></span>
       <div class="caution live-hero-caution" role="note">
         <p>{{ p.caution_text }}</p>

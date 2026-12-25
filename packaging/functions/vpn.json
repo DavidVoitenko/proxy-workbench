@@ -4354,5 +4354,17 @@
   "where": "Все способы и настройки → Телефон",
   "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "vpn-43-public-report",
+  "group": "Страны и серверы",
+  "level": "simple",
+  "ru": "Открытый отчёт о бесплатных серверах и прокси",
+  "en": "Public report on free servers and proxies",
+  "what_ru": "Посмотрите, сколько живут серверы, сколько прокси подменяют сайты и как часто удаётся подключиться.",
+  "what_en": "See how long servers last, how often proxies forge sites and how often a connection works.",
+  "where": "Сайт → Серверы → Отчёт",
+  "guide": "docs/vpn/server-lists.ru.md",
+  "guide_ok": true
  }
 ]

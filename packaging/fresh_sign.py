@@ -39,6 +39,7 @@ ENV_KEY = 'LIST_SIGNING_KEY'
 #: A new list appears every three hours, but Hiddify connects again after each renewal, so it is asked half as often.
 RENEW = b'#profile-update-interval: 6\n'
 
+_ROOT_FILES = ('fresh.txt', 'opens.json', 'proxies.txt', 'report.json')
 _COUNTRY_FILE_RE = re.compile(r'^[A-Z]{2}\.txt$')
 _TIME_RE = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
 _ENTRY_RE = re.compile(r'^([0-9a-f]{64}) (\d+) ([A-Za-z0-9_./-]+)$')
@@ -46,7 +47,7 @@ _HEX_RE = re.compile(r'^[0-9a-fA-F]{64}$')
 
 
 def _is_manifest_path(rel_path: str) -> bool:
-    if rel_path in ('fresh.txt', 'opens.json', 'proxies.txt'):
+    if rel_path in _ROOT_FILES:
         return True
     parts = rel_path.split('/')
     if len(parts) != 2:
@@ -62,7 +63,7 @@ def _is_manifest_path(rel_path: str) -> bool:
 def collect_manifest_files(directory: Path) -> list[str]:
     """Return sorted relative POSIX paths covered by the manifest inside `directory`."""
     found: list[str] = []
-    for name in ('fresh.txt', 'opens.json', 'proxies.txt'):
+    for name in _ROOT_FILES:
         path = directory / name
         if path.is_file() and not path.is_symlink():
             found.append(name)

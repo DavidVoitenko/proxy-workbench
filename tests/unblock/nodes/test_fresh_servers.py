@@ -474,6 +474,14 @@ class WorkflowContract(unittest.TestCase):
         self.assertLess(collect.index('Check survival of previous list'), collect.index('Collect and check public servers'))
         self.assertIn('packaging/fresh_readme.py', collect)
         self.assertIn('test -s "$OUT/history.json"', collect)
+        self.assertIn('actions: read', collect)
+        self.assertIn('--workflow live-check.yml --event schedule', collect)
+        self.assertIn('--status completed', collect)
+        self.assertIn('--name live-check', collect)
+        self.assertIn('--live "$RUNNER_TEMP/nightly/live.json"', collect)
+        self.assertIn('test -s "$OUT/report.json"', collect)
+        self.assertLess(collect.index('packaging/fresh_readme.py'), collect.index('packaging/fresh_report.py'))
+        self.assertLess(collect.index('packaging/fresh_report.py'), collect.index('packaging/fresh_sign.py sign'))
         self.assertIn('packaging/fresh_sign.py sign', collect)
         self.assertIn('Sign branch manifest', collect)
         sign_block = collect.split('- name: Sign branch manifest\n', 1)[1].split('      - uses:', 1)[0]
@@ -487,8 +495,10 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333', publish)
         self.assertIn('git init -b servers', publish)
         self.assertIn('git push --force', publish)
-        for item in ('fresh.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'history.json', 'life.json', 'manifest.txt', 'manifest.sig', 'README.md', 'servers', 'proxies'):
-            self.assertIn(item, publish)
+        files = re.search(r'for f in (.+?); do', publish)[1].split()
+        self.assertCountEqual(files, ('fresh.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'history.json',
+                                      'life.json', 'opens.json', 'report.json', 'manifest.txt', 'manifest.sig',
+                                      'README.md', 'servers', 'proxies'))
 
     @staticmethod
     def _step_script(step_name: str) -> str:
@@ -561,6 +571,7 @@ class WorkflowContract(unittest.TestCase):
                     out_dir = runner_temp / 'publish'
                     self.assertTrue((out_dir / 'fresh.json').is_file())
                     self.assertTrue((out_dir / 'history.json').is_file())
+                    self.assertTrue((out_dir / 'report.json').is_file())
                     self.assertTrue((out_dir / 'README.md').is_file())
                     self.assertTrue((out_dir / 'servers' / 'badge.svg').is_file())
                     self.assertEqual((out_dir / 'fresh.txt').is_file(), expect_prev)

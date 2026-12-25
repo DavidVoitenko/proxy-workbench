@@ -1,0 +1,138 @@
+(() => {
+  'use strict';
+
+  const link = document.querySelector('#report-link');
+  const status = document.querySelector('#report-status');
+  const lang = document.documentElement.lang;
+  const number = new Intl.NumberFormat(lang);
+  const day = 86400000;
+  const count = (n, max = 1000000) => Number.isInteger(n) && n >= 0 && n <= max;
+  const timestamp = t => {
+    if (typeof t !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(t)) return NaN;
+    const ms = Date.parse(t);
+    return Number.isFinite(ms) && new Date(ms).toISOString() === t.replace('Z', '.000Z') ? ms : NaN;
+  };
+  const time = t => {
+    const node = document.createElement('time');
+    node.dateTime = t;
+    node.textContent = new Date(t).toLocaleString(lang, {
+      dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
+    }) + ' UTC';
+    return node;
+  };
+  const put = (field, n) => {
+    const node = document.querySelector(`[data-count="${field}"]`);
+    node.textContent = number.format(n);
+    node.parentElement.hidden = false;
+  };
+  const draw = (svg, tag, attrs, text) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text !== undefined) node.textContent = text;
+    svg.append(node);
+  };
+  const label = (svg, x, y, text, anchor = 'middle') => draw(svg, 'text', { x, y, 'text-anchor': anchor }, text);
+
+  function lifeChart(life) {
+    if (!life || !count(life.sample, 12000) || !life.sample ||
+        !Number.isFinite(life.median_h) || life.median_h < 0 || life.median_h > 300000) return;
+    const hours = [3, 24, 72];
+    const sizes = hours.map(h => life[`over_${h}h`]);
+    if (!sizes.every((n, i) => count(n, i ? sizes[i - 1] : life.sample))) return;
+    const svg = document.querySelector('#life svg');
+    const words = sizes.map((n, i) => {
+      const y = 24 + i * 50;
+      const title = `${svg.dataset.prefix} ${hours[i]} ${svg.dataset.unit}`;
+      label(svg, 16, y + 17, title, 'start');
+      label(svg, 344, y + 17, number.format(n), 'end');
+      draw(svg, 'rect', { x: 113, y, width: 166, height: 24, rx: 5, class: 'track' });
+      draw(svg, 'rect', { x: 113, y, width: 166 * n / life.sample, height: 24, rx: 5 });
+      return title + ': ' + number.format(n);
+    });
+    svg.setAttribute('aria-label', words.join(', '));
+    put('sample', life.sample);
+    put('median_h', life.median_h);
+    svg.parentElement.hidden = false;
+  }
+
+  function dailyChart(rows, now) {
+    const byDate = new Map();
+    for (const row of rows) {
+      if (timestamp(row?.t) <= now && count(row.tested) && row.tested && count(row.forged, row.tested)) {
+        byDate.set(row.t.slice(0, 10), row.forged);
+      }
+    }
+    const dates = Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * day));
+    const sizes = dates.map(date => byDate.get(date.toISOString().slice(0, 10)));
+    if (sizes.every(n => n === undefined)) return;
+    const max = Math.max(1, ...sizes.filter(n => n !== undefined));
+    const svg = document.querySelector('#forgeries svg');
+    const words = sizes.map((n, i) => {
+      const x = 30 + 50 * i;
+      const date = dates[i].toLocaleDateString(lang, { month: '2-digit', day: '2-digit', timeZone: 'UTC' });
+      label(svg, x, 154, date);
+      if (n === undefined) {
+        label(svg, x, 123, '·');
+        return date + ': ' + svg.dataset.missing;
+      }
+      const height = 94 * n / max;
+      draw(svg, 'rect', { x: x - 14, y: 130 - height, width: 28, height, rx: 4 });
+      label(svg, x, 121 - height, String(n));
+      return date + ': ' + number.format(n);
+    });
+    svg.setAttribute('aria-label', words.join(', '));
+    svg.parentElement.hidden = false;
+  }
+
+  async function load() {
+    const response = await fetch(link ? link.dataset.file : document.querySelector('#report-file').href,
+      { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw Error();
+    const report = await response.json();
+    if (report?.schema !== 1 || !Array.isArray(report.rows) || report.rows.length > 400) throw Error();
+    const row = report.rows.at(-1);
+    const ts = timestamp(row?.t);
+    const now = Date.now();
+    if (!(ts <= now + 300000 && ts > now - day)) throw Error();
+    const today = row.t.slice(0, 10) === new Date(now).toISOString().slice(0, 10);
+    const batch = today && count(row.tested) && row.tested > 0 && count(row.forged, row.tested);
+    if (link) {
+      if (batch) link.textContent = link.dataset.dropped + ' · ' + number.format(row.forged);
+      return;
+    }
+
+    for (const key of ['servers', 'proxies']) {
+      if (count(row[key], 12000)) put(key, row[key]);
+    }
+    if (batch) {
+      put('tested', row.tested);
+      put('forged', row.forged);
+    }
+    document.querySelector('.report-totals').hidden = !document.querySelector('.report-totals div:not([hidden])');
+    lifeChart(row.life);
+    dailyChart(report.rows, now);
+    for (const service of ['chatgpt', 'claude', 'gemini', 'copilot']) {
+      if (count(row.opens?.[service], 250)) {
+        put(service, row.opens[service]);
+        document.querySelector('#services').hidden = false;
+      }
+    }
+    const check = row.connect;
+    if (check && count(check.total) && check.total && count(check.opened_any, check.total) &&
+        count(check.per_100, 100) && timestamp(check.checked_at) <= ts && timestamp(check.checked_at) > now - 2 * day) {
+      for (const key of ['per_100', 'opened_any', 'total']) put(key, check[key]);
+      document.querySelector('#connect time').replaceWith(time(check.checked_at));
+      document.querySelector('#connect').hidden = false;
+    }
+    if (!document.querySelector('#report-data > dl:not([hidden]), .report-grid section:not([hidden])')) throw Error();
+    const lamp = document.createElement('i');
+    lamp.className = 'lamp is-on';
+    lamp.setAttribute('aria-hidden', 'true');
+    status.replaceChildren(lamp, status.dataset.updated + ' ', time(row.t));
+    document.querySelector('#report-data').hidden = false;
+  }
+
+  load().catch(() => {
+    if (status) status.textContent = status.dataset.error;
+  });
+})();

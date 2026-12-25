@@ -1,5 +1,5 @@
 ---
-title: "All 1,241 functions"
+title: "All 1,242 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,241 functions"
 
 [Русский](functions.ru.md)
 
-1241 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
+1242 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -210,6 +210,7 @@ title: "All 1,241 functions"
 - [Switch servers within a country](../vpn/vpn-countries.md). Choose another tested server from the current country's list.
 - [Change IP by switching servers](../vpn/connection-control.md). The app selects another available server taking previous choices into account.
 - [Begin with countries where ChatGPT, Claude, Gemini and Copilot open](../start/ai-services.md). When you need such a service, the app first tries the countries where it has opened lately.
+- [Public report on free servers and proxies](../vpn/server-lists.md). See how long servers last, how often proxies forge sites and how often a connection works.
 
 **Phones**
 
