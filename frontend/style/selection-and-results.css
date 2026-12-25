@@ -67,6 +67,30 @@
   display: none;
 }
 
+#page-countries .card {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+#page-places, #page-history {
+  max-height: 22rem;
+  overflow: auto;
+}
+#page-status, #page-watches span {
+  overflow-wrap: anywhere;
+}
+#page-countries .matrix-table {
+  font-size: 14px;
+}
+#page-countries .matrix-table td {
+  padding-block: 8px;
+}
+#page-rows td:nth-child(5) {
+  max-width: 24rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 #region-details summary {
   cursor: pointer;
   font-size: 12px;

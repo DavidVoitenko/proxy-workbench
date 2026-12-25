@@ -429,6 +429,9 @@ def main(argv=None):
     if argv[:1] == ['profile-gallery']:
         from .integrations.gallery import profiles as profile_gallery
         return profile_gallery.main(argv[1:])
+    if argv[:1] == ['page-from-countries']:
+        from .cli import page_countries
+        return page_countries.main(argv[1:])
     if argv[:1] == ['region-run']:
         from .sites.regions import run as region_run
         return region_run.main(argv[1:])

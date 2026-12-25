@@ -225,6 +225,9 @@ def public_row(row, now=None, *, _timing=None):
     result['protocol'] = proxytool.PROTOCOL_ALIASES.get(scheme, _PUBLIC_PROTOCOLS.get(scheme, scheme))
     result['host'] = host.strip('[]')
     result['port'] = int(port)
+    # A legacy publication can still contain a proxy flagged by the certificate check.
+    if row.get('cert_check') == 'forged' or row.get('cert_warning') == 'TLS_CERT_FORGED':
+        result['cert_check'] = 'forged'
     result['country'] = row.get('country') or None
     if anonymity_info := row.get('anonymity'):
         result['anonymity'] = anonymity_info.get('level')

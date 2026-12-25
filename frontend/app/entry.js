@@ -55,6 +55,7 @@ const messages = {
 // @include details-and-labels.js
 
 // @include report-and-history.js
+// @include page-countries.js
 // @include settings-transfer.js
 // @include connection-tools.js
 

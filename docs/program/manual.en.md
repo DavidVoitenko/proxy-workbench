@@ -307,6 +307,8 @@ From 4.0.0 on, the desktop app opens in a simple view. At the first start it ask
 
 ![The page Proxies: each address with how fast it answers, its kind and its country](../assets/screenshots/open/proxies.webp)
 
+In **Tools → [One page from different countries](../proxies/page-from-countries.md)** paste a public link and press **Compare**. Choose **Watch this page** to get updates about prices and availability while the app runs.
+
 The tools stand in groups with a name. In **Proxies** these are **Find in the list**, **Filters**, **Save or use the list** and **Reports and comparisons**. In **Gateway**: **Connect an app**, **Change of address and ports**, **What goes through the gateway** and **For administrators and developers**. In **Sources**: **Lists of addresses**, **Your proxies and providers**, **Catalogue of public lists** and **Databases and further tools**.
 
 If the gateway is on but there are no working proxies now, its page says so and offers **Find working proxies**. The switch **All public lists** in Sources is saved at once.

@@ -498,7 +498,11 @@ class JobRunner:
             if time.monotonic() >= next_tick:
                 try:
                     from .schedule_runtime import runtime_for
-                    runtime_for(self.data, db_path=self.db_path).tick()
+                    calendar = runtime_for(self.data, db_path=self.db_path).tick()
+                    # Network work must not hold either calendar lock.
+                    if calendar.get('page_due') and not self._stop.is_set():
+                        from proxy_workbench.sites.regions.page_watch import run_due
+                        run_due(self.data)
                     schedule_error = None
                 except Exception as exc:
                     schedule_error = getattr(exc, 'code', None) or type(exc).__name__
