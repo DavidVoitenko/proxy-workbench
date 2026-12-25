@@ -1942,5 +1942,29 @@
   "where": "Ещё → Игры и звонки",
   "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "phone-42-write-us",
+  "group": "Помощь",
+  "level": "simple",
+  "ru": "Написать нам прямо из приложения",
+  "en": "Write to us from the app",
+  "what_ru": "Приложение собирает понятный отчёт без адресов и ключей. Вы читаете его целиком и отправляете сами.",
+  "what_en": "The app makes a plain report without addresses and keys. You read all of it and send it yourself.",
+  "where": "Ещё → Написать нам",
+  "guide": "docs/start/phone-android.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-42-forge-drop",
+  "group": "Бесплатные прокси",
+  "level": "simple",
+  "ru": "Не показывать прокси, которые подменяют сайты",
+  "en": "Leave out proxies that forge websites",
+  "what_ru": "Телефон сверяет сертификаты известных сайтов и убирает такие прокси из найденных.",
+  "what_en": "The phone compares the certificates of well-known sites and leaves such proxies out.",
+  "where": "Прокси → Найти",
+  "guide": "",
+  "guide_ok": false
  }
 ]

@@ -1,11 +1,11 @@
 ---
 layout: base
 lang: ru
-title: "Карта возможностей: компьютер и телефон"
-description: "Какие функции Proxy Workbench для компьютера и Android проверены, что добавлено в 4.1 и 4.2 и что осталось сделать: статус 345 тем."
+title: "Все функции и планы"
+description: "Всё, что умеет Proxy Workbench на компьютере и на Android, и что впереди: функции, большие темы, идеи и то, что решили не делать."
 elsewhere: features
 styles: ["development/roadmap.css"]
-scripts: ["development/roadmap-data.js", "development/roadmap.js"]
+scripts: ["development/roadmap-data.js", "development/functions-data.js", "development/roadmap.js"]
 ---
 <main class="site-wrap rm">
   <nav class="rm-crumb" aria-label="Раздел">
@@ -15,16 +15,16 @@ scripts: ["development/roadmap-data.js", "development/roadmap.js"]
   </nav>
   <header class="rm-intro">
     <div>
-      <p class="eyebrow">История</p>
-      <h1>345 больших тем</h1>
-      <p>Одна тема объединяет несколько функций, старых и новых. Всего в программе больше 1200 функций: <a href="{{ '/functions.ru.html' | relative_url }}">полный список с инструкциями</a>.</p>
-      <p>Выберите раздел или статус. Откройте тему, чтобы узнать, что проверили и что ещё предстоит сделать. В разделе «Идеи» собрано то, чего в программе пока нет: дат там нет, и это не обещания. Там же видно, что решили не делать и почему.</p>
+      <p class="eyebrow">Карта</p>
+      <h1>Все функции и планы</h1>
+      <p>Функций в программе: 1241. Большие темы объединяют несколько функций и показывают, что проверили и что осталось.</p>
+      <p>В разделе «Идеи» собрано то, чего в программе пока нет. Дат там нет, и это не обещания. Там же видно, что решили не делать и почему.</p>
     </div>
     <a class="station rm-plan" href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/implementation.ru.md">Отчёты о проверках <span aria-hidden="true">↗</span></a>
   </header>
   <noscript>
     <div class="rm-noscript">
-      <p><strong>Сводка без JavaScript (всего 345 тем):</strong></p>
+      <p><strong>Сводка без JavaScript (функций 1241, больших тем 345):</strong></p>
       <ul>
         <li>Проверено: 134</li>
         <li>Сделано: 134</li>
@@ -33,14 +33,14 @@ scripts: ["development/roadmap-data.js", "development/roadmap.js"]
         <li>Отложено: 1</li>
         <li>Вне планов: 5</li>
       </ul>
-      <p>Для поиска и фильтров нужен JavaScript. Полный список всех 1218 функций без скриптов открыт на странице <a href="{{ '/functions.ru.html' | relative_url }}">Все функции</a>. Исходные таблицы: <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/phone-roadmap.ru.md">телефон</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/roadmap.ru.md">основной список</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/roadmap-2.ru.md">дополнения</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/ideas.ru.md">идеи</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/site-help.ru.md">сайт и помощь</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/vpn-roadmap.ru.md">VPN</a>.</p>
+      <p>Для поиска и фильтров нужен JavaScript. Полный список всех 1241 функций без скриптов открыт на странице <a href="{{ '/functions.ru.html' | relative_url }}">Все функции</a>. Исходные таблицы: <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/phone-roadmap.ru.md">телефон</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/roadmap.ru.md">основной список</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/roadmap-2.ru.md">дополнения</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/ideas.ru.md">идеи</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/site-help.ru.md">сайт и помощь</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/vpn-roadmap.ru.md">VPN</a>.</p>
     </div>
   </noscript>
   <section class="rm-summary" aria-label="Готовность выбранного раздела">
-    <div class="rm-labels"><h2 id="scope">Все возможности</h2><strong id="fraction">Проверено 134 из 345</strong></div>
+    <div class="rm-labels"><h2 id="scope">Все возможности</h2><strong id="fraction"></strong></div>
     <div id="stripe" aria-hidden="true"></div>
     <div id="statuses" aria-label="Фильтр по статусу" role="group"></div>
-    <p class="rm-legend" id="meaning">Готово 268 из 345: сделанные темы вместе с проверенными.</p>
+    <p class="rm-legend" id="meaning"></p>
   </section>
   <div class="rm-layout">
     <aside class="rm-side">
@@ -57,7 +57,7 @@ scripts: ["development/roadmap-data.js", "development/roadmap.js"]
         <button type="button" class="rm-reset" id="clear">Сбросить</button>
       </div>
       <div class="rm-result-head">
-        <h2 id="found" aria-live="polite">345 тем</h2>
+        <h2 id="found" aria-live="polite"></h2>
         <button id="copy" type="button">Скопировать ссылку</button>
       </div>
       <div id="filters"></div>

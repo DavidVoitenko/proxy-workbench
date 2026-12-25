@@ -53,11 +53,22 @@ class FeatureMap(unittest.TestCase):
         cells = ['**Всего**', *(f'**{totals[status]}**' for status in STATES), f'**{len(items)}**']
         self.assertIn('| ' + ' | '.join(cells) + ' |', (DOCS / 'development/implementation.ru.md').read_text(encoding='utf-8'))
 
+    def topics(self):
+        raw = (DOCS / 'development/roadmap-data.js').read_text(encoding='utf-8')
+        return json.loads(raw.removeprefix('const roadmapItems = ').removesuffix(';\n'))
+
     def test_the_history_is_linked_from_both_manuals(self):
         for file in ('program/manual.ru.md', 'program/manual.en.md'):
             self.assertIn('roadmap.html?list=tunnel', (DOCS / file).read_text(encoding='utf-8'))
         self.assertIn('roadmap.html', (DOCS / 'development/next.md').read_text(encoding='utf-8'))
         html = (DOCS / 'development/roadmap.html').read_text(encoding='utf-8')
-        for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js'):
+        data = (DOCS / 'development/functions-data.js').read_text(encoding='utf-8')
+        functions = json.loads(data.split('const functionItems = ', 1)[1].split(';\n', 1)[0])
+        pages = json.loads(data.split('const guidePages = ', 1)[1].removesuffix(';\n'))
+        self.assertIn(f'Функций в программе: {len(functions)}.', html)
+        self.assertIn(f'(функций {len(functions)}, больших тем {len(self.topics())})', html)
+        named = {row[5] for row in functions if row[5]} | {item['guide'] for item in self.topics() if 'guide' in item}
+        self.assertEqual(named - pages.keys(), set())
+        for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js', 'functions-data.js'):
             self.assertIn(f'"development/{file}"', html)
             self.assertTrue((DOCS / 'development' / file).is_file())
