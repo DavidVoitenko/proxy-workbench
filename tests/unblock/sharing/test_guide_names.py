@@ -27,7 +27,7 @@ ELSEWHERE = dict(
         |DNS|Manual|Ethernet cable|4.11 or newer|IP|not|IP setting|DNS setting|All Settings|Wired Connection (Ethernet)|Set Automatically
         |Internet Protocol Version 6 (TCP/IPv6)|Build number|System|Developer options|USB debugging|Software information|OS version
         |Additional settings|Install via USB|Configure IP|Configure DNS|IP Address|Subnet Mask|Downloads|Shortcuts|On a device with a browser|For a console without a browser
-        |Through the VPN|fixed address|without internet|macOS and Linux|Windows PowerShell 5.1 or later|Choose a version|Remove the app and keep your data|Automation|App|Is Opened|Run Immediately
+        |Through the VPN|Refused|fixed address|without internet|macOS and Linux|Windows PowerShell 5.1 or later|Choose a version|Remove the app and keep your data|Automation|App|Is Opened|Run Immediately
         |New Blank Automation|ON|Is Closed|Connect On Demand|Always keep connected|Always-on VPN|Modify network|Advanced options
         |Opens in 53 of 55 countries''',
     ru='''Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
@@ -42,7 +42,7 @@ ELSEWHERE = dict(
         |DNS|кабелем Ethernet|4.11 или новее|IP|не|Параметры IP|Настройки DNS|Все настройки|Проводное подключение (Ethernet)|Установить автоматически
         |IP версии 6 (TCP/IPv6)|IPv4|Номер сборки|Система|Для разработчиков|Отладка по USB|Отладку по USB|Сведения о ПО|Версия ОС
         |Расширенные настройки|Установка через USB|Настройка IP|Настройка DNS|IP-адрес|Маску подсети|Маршрутизатор|Загрузки|Вручную|На устройстве с браузером|Для приставки без браузера
-        |Через VPN|постоянный адрес|без интернета|macOS и Linux|Windows PowerShell 5.1 и новее|Команды|Автоматизация|Открывается|Немедленный запуск
+        |Через VPN|Отказано|постоянный адрес|без интернета|macOS и Linux|Windows PowerShell 5.1 и новее|Команды|Автоматизация|Открывается|Немедленный запуск
         |Новая пустая автоматизация|ON|Закрывается|Подключение по запросу|Всегда поддерживать подключение|Always-on VPN
         |Сеть и интернет|Изменить сеть|Открывается в 53 из 55 стран''')
 
