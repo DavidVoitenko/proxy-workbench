@@ -211,6 +211,18 @@ for name in ("ip_forward", "conf/all/rp_filter", "conf/eth0/rp_filter"):
     print(name, pathlib.Path("/proc/sys/net/ipv4", name).read_text().strip())
 '''
 
+_REACH_SCRIPT = r'''
+import socket, sys
+
+for place in sys.argv[1:]:
+    host, _, port = place.partition(":")
+    try:
+        socket.create_connection((host, int(port)), 3).close()
+        print(place, "open")
+    except OSError as error:
+        print(place, type(error).__name__, error.errno)
+'''
+
 _CLIENT_PROBE_SCRIPT = r'''
 import json, socket, struct, sys, time
 
@@ -322,9 +334,20 @@ class GatewayDockerAcceptance(unittest.TestCase):
             state = _run(['docker', 'inspect', '--format', '{{.State.Status}} {{.State.ExitCode}}', name], check=False)
             logs = _run(['docker', 'logs', '--tail', '60', name], check=False)
             print(f'\n--- {key}: {state.stdout.strip() or "absent"}', logs.stdout, logs.stderr, sep='\n', flush=True)
+        status = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench', 'unblock', 'status', '--json'],
+                      check=False)
+        print('\n--- the program in the gateway', status.stdout[:6000], status.stderr[:1000], sep='\n', flush=True)
+        for key in ('exit1', 'exit2', 'gateway', 'console'):
+            print(f'\n--- {key} reaches', self._reaches(key), sep='\n', flush=True)
         for key in ('gateway', 'console'):
             res = _run(['docker', 'exec', self.names[key], 'python', '-c', _NETWORK_SCRIPT], check=False)
             print(f'\n--- network of {key}', res.stdout, res.stderr, sep='\n', flush=True)
+
+    def _reaches(self, key):
+        places = [f'{TARGET_IP}:{TCP_ECHO_PORT}', f'{TARGET_IP}:{HTTP_PORT}']
+        if key == 'gateway':
+            places += [f'{EXIT1_IP}:{SS_PORT}', f'{EXIT2_IP}:{SS_PORT}']
+        return _run(['docker', 'exec', self.names[key], 'python', '-c', _REACH_SCRIPT, *places], check=False).stdout.strip()
 
     def _prepare_mihomo(self):
         archive = os.environ.get('PWB_MIHOMO_ARCHIVE')
@@ -408,6 +431,10 @@ class GatewayDockerAcceptance(unittest.TestCase):
                 '--entrypoint', 'python', self.image, '-c', _ROUTE_EXEC_SCRIPT,
                 OUTSIDE_IP, '/mihomo', '-d', '/tmp', '-f', '/config.json',
             ])
+
+        # First the arrangement itself: else a failure of the test network looks like one of the gateway.
+        for key in ('exit1', 'exit2'):
+            self.assertEqual(self._reaches(key).count(' open'), 2, f'{key} does not reach the outside server')
 
         auth = base64.urlsafe_b64encode(f'aes-128-gcm:{self.password}'.encode()).decode().rstrip('=')
         ss_keys = f'ss://{auth}@{EXIT1_IP}:{SS_PORT}#Exit1\nss://{auth}@{EXIT2_IP}:{SS_PORT}#Exit2'

@@ -29,7 +29,7 @@ from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from ..connection import pins
-from .model import MAX_NAME, Node, UnblockError, host, port, unique
+from .model import CLOSED, MAX_NAME, Node, UnblockError, host, port, unique
 
 
 OPEN, AUTO, DESYNC, STOPPED = 'Open', 'Auto', 'Desync', 'Stopped'
@@ -934,7 +934,7 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
             any(targets(options.domains)) or options.apps):
         raise UnblockError('domains_required')
     if options.tun and not (options.local_apps or options.bypass_addresses) and (
-            any(is_local(link.node.server) for link in route.links)):
+            any(is_local(link.node.server) and link.node.key != CLOSED.key for link in route.links)):
         # The helper's own connection would enter the TUN and return to the helper forever. The bypass behind
         # `desync_port` binds its connections to the network card itself, see `elevated.outside`.
         raise UnblockError('local_helper_needs_bypass')
