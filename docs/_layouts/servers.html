@@ -3,6 +3,12 @@ layout: base
 ---
 {%- include setup.html -%}
 {%- assign p = site.data.servers[lang] | default: site.data.servers.en -%}
+{%- assign opens_en = site.data.site.en.opens -%}
+{%- assign opens_t = t.opens -%}
+{%- assign opens_heading = opens_t.heading | default: opens_en.heading -%}
+{%- assign opens_lead = opens_t.lead | default: opens_en.lead -%}
+{%- assign opens_group_label = opens_t.group_label | default: opens_en.group_label -%}
+{%- assign opens_note = opens_t.note | default: opens_en.note -%}
 {%- assign raw_base = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers" -%}
 {%- assign cdn_base = "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers" -%}
 {%- assign branch_url = repo | append: "/tree/servers" -%}
@@ -98,6 +104,18 @@ layout: base
     </div>
   </section>
 
+  <section class="site-wrap block live-opens-section" id="opens-section" aria-labelledby="opens-title" hidden>
+    <div class="live-section-head">
+      <h2 id="opens-title" dir="auto">{{ opens_heading }}</h2>
+      <p class="small live-opens-time" id="opens-time"></p>
+    </div>
+    <p class="small live-opens-lead" dir="auto">{{ opens_lead }}</p>
+    <div class="plate live-opens-plate">
+      <div class="well live-opens-grid" id="opens-grid" role="group" aria-label="{{ opens_group_label }}"></div>
+      <p class="small live-opens-note" dir="auto">{% include text.html s=opens_note %}</p>
+    </div>
+  </section>
+
   <section class="site-wrap block" id="countries-section" aria-labelledby="countries-title" hidden>
     <h2 id="countries-title">{{ p.table_heading }}</h2>
     <div class="plate live-countries-plate">
@@ -121,6 +139,7 @@ layout: base
         </div>
         <button type="button" class="station live-chip" id="clear-country-filter" hidden>{{ p.clear_filter }}</button>
       </div>
+      <p class="small live-service-filter" id="country-service-filter" role="status" aria-live="polite" dir="auto" hidden></p>
       <div class="live-table-meta">
         <p class="small live-found" id="country-found" role="status" aria-live="polite" hidden></p>
         <p class="small live-cap-note" id="country-cap-note" hidden>{{ cap_note }}</p>
@@ -320,3 +339,4 @@ curl -x socks5h://HOST:PORT https://example.com/</code></pre>
   <p class="site-wrap small live-removal-note">{{ p.yours_before }}{% include link.html path="terms" %}<a href="{{ url }}#your-server">{{ p.yours_link }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{{ p.yours_after }}</p>
 </main>
 <script id="servers-i18n" type="application/json">{{ p | jsonify }}</script>
+<script id="opens-i18n" type="application/json">{"opens_of_one":{{ opens_t.opens_of_one | default: opens_en.opens_of_one | jsonify }},"opens_of_two":{{ opens_t.opens_of_two | default: opens_en.opens_of_two | jsonify }},"opens_of_few":{{ opens_t.opens_of_few | default: opens_en.opens_of_few | jsonify }},"opens_of_many":{{ opens_t.opens_of_many | default: opens_en.opens_of_many | jsonify }},"opens_refused_prefix":{{ opens_t.refused_prefix | default: opens_en.refused_prefix | jsonify }},"opens_more_one":{{ opens_t.more_one | default: opens_en.more_one | jsonify }},"opens_more_two":{{ opens_t.more_two | default: opens_en.more_two | jsonify }},"opens_more_few":{{ opens_t.more_few | default: opens_en.more_few | jsonify }},"opens_more_many":{{ opens_t.more_many | default: opens_en.more_many | jsonify }},"opens_filter_active":{{ opens_t.filter_active | default: opens_en.filter_active | jsonify }}}</script>
