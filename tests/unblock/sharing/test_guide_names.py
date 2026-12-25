@@ -21,14 +21,16 @@ ELSEWHERE = dict(
         |Block connections without VPN|Apps|Installed apps|Proxy Workbench|Uninstall|Applications|Advanced|Connection type|Disable proxy|Connect Proxy|Cloudflare WARP|Found 7 / 20|84 ms|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo
         |Hiddify Proxy & VPN|Region|Other|Start|+|Clipboard|Tap to connect|Connected|Karing|Accept & Continue|Next
         |Country Or Region|Done|Import From Clipboard|Add Profile Link|Remark|Added successfully|Ok|My Profiles
-        |Countries|Copy link|mirror|Hiddify|Add profile?|Get started''',
+        |Countries|Copy link|mirror|Hiddify|Add profile?|Get started
+        |DNS|Manual''',
     ru='''Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
         |iPhone|Debian|Ubuntu|Блокировать соединения без VPN|Приложения|Установленные приложения|Proxy Workbench|Удалить|Программы|Продвинутые настройки|Тип соединения|Отключить прокси|Подключить прокси|Cloudflare WARP|Найдено 7 / 20|84 мс|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo|Удалите
         |Hiddify Proxy & VPN|Регион|Другой|Начать|+|Буфер обмена|Нажмите для подключения|Подключено|Karing|Дальше
         |Принять и продолжить|Страна или регион|Готово|Импорт из буфера обмена|Добавление подписки|Примечание
-        |Добавлено успешно|Ок|Профили|Страны|Копировать|зеркало|Hiddify|Добавить профиль?|OK''')
+        |Добавлено успешно|Ок|Профили|Страны|Копировать|зеркало|Hiddify|Добавить профиль?|OK
+        |DNS''')
 
 
 def stars(line):
