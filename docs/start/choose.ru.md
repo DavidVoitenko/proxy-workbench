@@ -19,7 +19,7 @@ order: 0
 
 - **На этом компьютере:** [нажать одну кнопку](connect.ru.md).
 - **На телефоне Android:** [та же кнопка на телефоне](phone-android.ru.md).
-- **На iPhone:** [три способа с компьютером](phone-iphone.ru.md) или [без компьютера](iphone-without-computer.ru.md).
+- **На iPhone:** [ответьте на три вопроса и получите один способ](iphone.ru.md) (все варианты: [с компьютером](phone-iphone.ru.md) или [без компьютера](iphone-without-computer.ru.md)).
 - **Через прокси, который я купил:** [подключиться через свой прокси](own-proxy.ru.md).
 
 <details markdown="1">

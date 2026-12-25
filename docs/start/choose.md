@@ -19,7 +19,7 @@ Pick the line that sounds like you. Every page has a few short steps.
 
 - **On this computer:** [press one button](connect.md).
 - **On an Android phone:** [the same button on the phone](phone-android.md).
-- **On an iPhone:** [three ways with a computer](phone-iphone.md) or [without a computer](iphone-without-computer.md).
+- **On an iPhone:** [answer three questions to pick one way](iphone.md) (all options: [with a computer](phone-iphone.md) or [without a computer](iphone-without-computer.md)).
 - **Through a proxy I bought:** [connect through my own proxy](own-proxy.md).
 
 <details markdown="1">

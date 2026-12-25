@@ -121,7 +121,7 @@ open:
         title: "تحتاج إليه على الهاتف"
         text: "لـ Android تطبيق مستقل بالزر نفسه. ولـ iPhone ثلاث طرق: خوادم مجانية، أو دون تطبيق عبر شبكة Wi-Fi نفسها، أو باستخدام بروكسيك."
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "بروكسيات مجانية كـ VPN"
         text: "يعثر التطبيق عليها ويتحقق من فتح مواقعك عبرها، ثم يتصل بها."
@@ -347,7 +347,7 @@ download:
     heading: "iPhone وiPad"
     text: "ليس لدينا تطبيق لـ iPhone. يمكنك إعداده باستخدام كمبيوتر (رمز QR واحد)، أو من دون كمبيوتر عبر تطبيق مجاني من App Store."
     setup: "طريقة توصيل iPhone"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "من دون كمبيوتر"
     for_computer: "تنزيل للكمبيوتر"
   docker:

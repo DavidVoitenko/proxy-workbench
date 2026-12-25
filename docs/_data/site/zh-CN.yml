@@ -122,7 +122,7 @@ open:
         title: "要在手机上用"
         text: "Android 有自己的应用，按钮也一样。iPhone 有三种连接方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。"
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "您想把免费代理当作 VPN 使用"
         text: "应用会找到代理，检测您需要的网站能否通过它们打开，确认之后才会连接。"
@@ -348,7 +348,7 @@ download:
     heading: "iPhone 和 iPad"
     text: "我们没有推出 iPhone 应用。您可以配合电脑使用（扫一个二维码即可），也可以不用电脑，改用 App Store 里的免费应用。"
     setup: "怎样连接 iPhone"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "不用电脑"
     for_computer: "下载电脑版"
   docker:

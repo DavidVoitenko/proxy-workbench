@@ -121,7 +121,7 @@ open:
         title: "휴대전화에서 사용하고 싶어요"
         text: "Android에는 같은 버튼이 있는 전용 앱이 있어요. iPhone은 무료 서버, 같은 Wi-Fi에서 앱 없이 연결, 개인 프록시의 세 가지 방법을 쓸 수 있어요."
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "무료 프록시를 VPN처럼 쓰고 싶어요"
         text: "앱이 프록시를 찾아 사이트 접속 여부를 확인한 뒤 연결해요."
@@ -347,7 +347,7 @@ download:
     heading: "iPhone 및 iPad"
     text: "iPhone용 전용 앱은 없어요. 컴퓨터와 함께 QR 코드 하나로 설정하거나, 컴퓨터 없이 App Store의 무료 앱으로 연결할 수 있어요."
     setup: "iPhone 연결 방법"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "컴퓨터 없이"
     for_computer: "컴퓨터용 다운로드"
   docker:

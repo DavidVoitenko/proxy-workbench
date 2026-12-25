@@ -122,7 +122,7 @@ open:
         title: "Потрібно на телефоні"
         text: "Застосунок для Android із тією самою кнопкою. Для iPhone є три способи: безкоштовні сервери, без жодного застосунку через ту саму мережу Wi-Fi або власний проксі."
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "Ви хочете користуватися безкоштовними проксі як VPN"
         text: "Застосунок знайде проксі, перевірить, чи відкриваються через них ваші сайти, і підключиться лише після цього."
@@ -348,7 +348,7 @@ download:
     heading: "iPhone та iPad"
     text: "Власного застосунку для iPhone у нас немає. Можна налаштувати з комп’ютером (один QR-код) або без нього — через безкоштовний застосунок з App Store."
     setup: "Як підключити iPhone"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "Без комп’ютера"
     for_computer: "Завантажити для комп’ютера"
   docker:

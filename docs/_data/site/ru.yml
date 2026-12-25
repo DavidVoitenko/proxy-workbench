@@ -122,7 +122,7 @@ open:
         title: "Нужно на телефоне"
         text: "Для Android есть своё приложение с той же кнопкой. Для iPhone есть три способа: через бесплатные серверы, совсем без приложений по тому же Wi-Fi и со своим прокси."
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "Вы хотите бесплатные прокси как VPN"
         text: "Программа найдёт их, проверит, что через них открываются ваши сайты, и только потом подключится."
@@ -348,7 +348,7 @@ download:
     heading: "iPhone и iPad"
     text: "Нашего приложения для iPhone нет. Есть способ с компьютером (один QR-код) и способ без компьютера через бесплатное приложение из App Store."
     setup: "Как подключить iPhone"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "Без компьютера"
     for_computer: "Скачать для компьютера"
   docker:

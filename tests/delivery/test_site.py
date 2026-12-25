@@ -233,7 +233,7 @@ class SiteSources(unittest.TestCase):
     def test_nothing_is_loaded_from_another_site(self):
         # demo.html and demo.css have their own check in test_offline_demo.py.
         files = [*(path for path in [*DOCS.glob('*.html'), *DOCS.glob('pages/*.html')] if path.name != 'demo.html'), *(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html'),
-                 DOCS / 'site.css', DOCS / 'development/roadmap.css']
+                 DOCS / 'site.css', DOCS / 'iphone.css', DOCS / 'development/roadmap.css']
         for path in files:
             with self.subTest(path=path.name):
                 self.assertNotRegex(path.read_text(encoding='utf-8'), OUTSIDE)
@@ -457,6 +457,39 @@ class SiteSources(unittest.TestCase):
             self.assertIn('<!-- who-sees -->', (ROOT / md).read_text(encoding='utf-8'), md)
         self.assertIn("include who-sees.html", (DOCS / '_layouts/doc.html').read_text(encoding='utf-8'))
         self.assertIn("include who-sees.html", (DOCS / '_layouts/features.html').read_text(encoding='utf-8'))
+    def test_iphone_picker_page_and_links(self):
+        en_path = DOCS / 'start' / 'iphone.md'
+        ru_path = DOCS / 'start' / 'iphone.ru.md'
+        for path in (en_path, ru_path, DOCS / 'iphone.css', DOCS / 'iphone.js'):
+            self.assertTrue(path.is_file(), path)
+        en_fm = front_matter(en_path)
+        ru_fm = front_matter(ru_path)
+        self.assertEqual((en_fm['layout'], en_fm['lang'], en_fm['entrance']), ('guide', 'en', 'open'))
+        self.assertEqual((ru_fm['layout'], ru_fm['lang'], ru_fm['entrance']), ('guide', 'ru', 'open'))
+        self.assertEqual(en_fm['order'], ru_fm['order'])
+        way_ids = ('hiddify', 'karing', 'own-key', 'wifi', 'home-gateway')
+        for code, path, warn_words in (
+            ('en', en_path, ('strangers', 'bank', 'passwords')),
+            ('ru', ru_path, ('незнакомые люди', 'банк', 'пароли')),
+        ):
+            text = path.read_text(encoding='utf-8')
+            self.assertNotIn('—', text, path.name)
+            for marker in (*way_ids, 'turn-on-by-itself', 'data-question="pc"', 'data-question="key"', 'data-question="open"'):
+                self.assertIn(marker, text, f'{code}: {marker}')
+            for word in warn_words:
+                self.assertIn(word, text.lower(), f'{code}: {word}')
+        self.assertIn('(iphone.md)', (DOCS / 'start' / 'phone-iphone.md').read_text(encoding='utf-8'))
+        self.assertIn('(iphone.ru.md)', (DOCS / 'start' / 'phone-iphone.ru.md').read_text(encoding='utf-8'))
+        self.assertIn('(iphone.md)', (DOCS / 'start' / 'iphone-without-computer.md').read_text(encoding='utf-8'))
+        self.assertIn('(iphone.ru.md)', (DOCS / 'start' / 'iphone-without-computer.ru.md').read_text(encoding='utf-8'))
+        for code, data in self.languages.items():
+            self.assertEqual(data['download']['iphone']['setup_path'], 'start/iphone', code)
+            phone_item = next(item for item in data['open']['ways']['items'] if item['id'] == 'phone')
+            self.assertEqual(phone_item['also'], 'start/iphone', code)
+        front = json.loads((DOCS / '_data/front.json').read_text(encoding='utf-8'))
+        self.assertIn('start/iphone.html', front['texts']['en']['guides.open'])
+        self.assertIn('start/iphone.ru.html', front['texts']['ru']['guides.open'])
+        self.assertNotRegex((DOCS / 'iphone.css').read_text(encoding='utf-8'), OUTSIDE)
 
 
 class Page(HTMLParser):
@@ -726,6 +759,34 @@ class BuiltSite(unittest.TestCase):
                     return route.fulfill(body=path.read_bytes(), content_type=TYPES.get(path.suffix, 'application/octet-stream'))
                 return route.abort()
             return handler
+    def test_iphone_picker_is_built_and_linked(self):
+        for page_name in ('start/iphone.html', 'start/iphone.ru.html'):
+            self.assertIn(page_name, self.pages, page_name)
+        for src, expected in (
+            ('download.html', 'start/iphone.html'),
+            ('download.ru.html', 'start/iphone.ru.html'),
+            ('index.html', 'start/iphone.html'),
+            ('index.ru.html', 'start/iphone.ru.html'),
+            ('guides.html', 'start/iphone.html'),
+            ('guides.ru.html', 'start/iphone.ru.html'),
+            ('start/phone-iphone.html', 'start/iphone.html'),
+            ('start/iphone-without-computer.html', 'start/iphone.html'),
+        ):
+            self.assertIn(expected, (self.folder / src).read_text(encoding='utf-8'), src)
+
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+    def test_iphone_picker_flow_and_no_js(self):
+        from playwright.sync_api import sync_playwright
+
+        outside = []
+
+        def serve(route):
+            found = self.local('', route.request.url)
+            path = self.folder / found[0] if found else None
+            if path is None or not path.is_file():
+                outside.append(route.request.url)
+                return route.abort()
+            route.fulfill(body=path.read_bytes(), content_type=TYPES.get(path.suffix, 'application/octet-stream'))
 
         chrome = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True)
         self.addCleanup(chrome.close)
@@ -898,6 +959,61 @@ class BuiltSite(unittest.TestCase):
                 if name == 'features.ar.html':
                     self.assertIn('lang="en"', raw)
                     self.assertIn('Free server', raw)
+        # Without JS all five ways stay visible and fit on 320px.
+        nojs = chrome.new_context(viewport={'width': 320, 'height': 800}, java_script_enabled=False)
+        nojs.route('**/*', serve)
+        page = nojs.new_page()
+        page.goto(self.root + 'start/iphone.html')
+        self.assertFalse(page.locator('.iphone-picker').is_visible())
+        for way_id in ('hiddify', 'karing', 'own-key', 'wifi', 'home-gateway'):
+            self.assertTrue(page.locator(f'#{way_id}').is_visible(), way_id)
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 320)
+        nojs.close()
+
+        # With JS the questions reveal one way at a time and keep it in the hash.
+        ctx = chrome.new_context(viewport={'width': 390, 'height': 844}, java_script_enabled=True)
+        ctx.route('**/*', serve)
+        page = ctx.new_page()
+        page.goto(self.root + 'start/iphone.html')
+        self.assertTrue(page.locator('.iphone-picker').is_visible())
+        self.assertTrue(page.locator('[data-question="pc"]').is_visible())
+        self.assertFalse(page.locator('[data-question="key"]').is_visible())
+        self.assertEqual(page.locator('.iphone-way:visible').count(), 0)
+
+        page.locator('[data-question="pc"] button[data-value="no"]').click()
+        self.assertTrue(page.locator('[data-question="key"]').is_visible())
+        page.locator('[data-question="key"] button[data-value="no"]').click()
+        self.assertEqual(page.locator('.iphone-way:visible').count(), 1)
+        self.assertTrue(page.locator('#hiddify').is_visible())
+        self.assertTrue(page.url.endswith('#hiddify'))
+
+        page.locator('#hiddify .iphone-next').click()
+        self.assertEqual(page.locator('.iphone-way:visible').count(), 1)
+        self.assertTrue(page.locator('#karing').is_visible())
+        self.assertTrue(page.url.endswith('#karing'))
+
+        page.locator('.iphone-reset').click()
+        page.locator('[data-question="pc"] button[data-value="yes"]').click()
+        page.locator('[data-question="key"] button[data-value="no"]').click()
+        self.assertTrue(page.locator('[data-question="open"]').is_visible())
+        page.locator('[data-question="open"] button[data-value="browser"]').click()
+        self.assertEqual(page.locator('.iphone-way:visible').count(), 1)
+        self.assertTrue(page.locator('#wifi').is_visible())
+        self.assertTrue(page.url.endswith('#wifi'))
+
+        page.locator('[data-question="key"] button[data-value="yes"]').click()
+        self.assertEqual(page.locator('.iphone-way:visible').count(), 1)
+        self.assertTrue(page.locator('#own-key').is_visible())
+        self.assertTrue(page.url.endswith('#own-key'))
+
+        page.goto(self.root + 'start/iphone.ru.html#home-gateway')
+        self.assertEqual(page.locator('.iphone-way:visible').count(), 1)
+        self.assertTrue(page.locator('#home-gateway').is_visible())
+        for width in (320, 390, 820, 1440):
+            page.set_viewport_size({'width': width, 'height': 844})
+            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width, width)
+        ctx.close()
+        self.assertEqual(outside, [])
 
 
 if __name__ == '__main__':

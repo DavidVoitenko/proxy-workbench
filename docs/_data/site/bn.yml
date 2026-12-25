@@ -121,7 +121,7 @@ open:
         title: "ফোনে ব্যবহার করতে চান"
         text: "Android-এর জন্য একই বোতামসহ আলাদা অ্যাপ আছে। iPhone-এ তিনটি উপায়: বিনামূল্যের সার্ভার, একই Wi-Fi-তে অ্যাপ ছাড়া, অথবা নিজের প্রক্সি।"
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "বিনামূল্যের প্রক্সি VPN"
         text: "অ্যাপ প্রক্সি খুঁজে দেখে সেগুলো দিয়ে আপনার সাইট খোলে কি না, তারপর সংযোগ করে।"
@@ -347,7 +347,7 @@ download:
     heading: "iPhone ও iPad"
     text: "iPhone-এর জন্য আমাদের আলাদা অ্যাপ নেই। কম্পিউটার দিয়ে (একটি QR কোডে) অথবা কম্পিউটার ছাড়া App Store-এর বিনামূল্যের অ্যাপ দিয়ে সেটআপ করতে পারবেন।"
     setup: "iPhone সংযোগ করার নিয়ম"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "কম্পিউটার ছাড়া"
     for_computer: "কম্পিউটারের জন্য নিন"
   docker:

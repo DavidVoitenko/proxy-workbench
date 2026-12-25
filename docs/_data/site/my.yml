@@ -121,7 +121,7 @@ open:
         title: "ဖုန်းတွင် သုံးလိုသည်"
         text: "Android အတွက်လည်း ခလုတ်တူသည့် သီးခြားအက်ပ်ရှိသည်။ iPhone တွင် နည်းလမ်းသုံးမျိုးရှိသည်- အခမဲ့ဆာဗာများဖြင့်၊ အက်ပ်မလိုဘဲ Wi-Fi တူတူမှတစ်ဆင့်၊ သို့မဟုတ် ကိုယ်ပိုင်ပရောက်စီဖြင့်။"
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "အခမဲ့ပရောက်စီများကို VPN အဖြစ် သုံးလိုသည်"
         text: "အက်ပ်က ၎င်းတို့ကို ရှာပြီး သင့်ဝဘ်ဆိုက်များ ဖွင့်နိုင်ကြောင်း စစ်ဆေးပြီးမှ ချိတ်ဆက်သည်။"
@@ -347,7 +347,7 @@ download:
     heading: "iPhone နှင့် iPad"
     text: "iPhone အတွက် ကျွန်ုပ်တို့၏အက်ပ် မရှိပါ။ ကွန်ပျူတာဖြင့် (QR ကုဒ်တစ်ခုတည်း) သို့မဟုတ် App Store မှ အခမဲ့အက်ပ်ဖြင့် ကွန်ပျူတာမပါဘဲ ချိတ်ဆက်နိုင်သည်။"
     setup: "iPhone ချိတ်ဆက်နည်း"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "ကွန်ပျူတာမပါဘဲ"
     for_computer: "ကွန်ပျူတာအတွက် ဒေါင်းလုဒ်"
   docker:

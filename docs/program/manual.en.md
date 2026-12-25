@@ -254,7 +254,7 @@ The app tries the ways in this order: your own servers, public servers if you al
 
 - **Android** has its own app, Workbench VPN, with the same button. It shares the VPN with [a TV, a console, a computer or another phone](../start/tv-console-router.md): another phone scans a QR code, the others take an address and a port. It turns the VPN on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. [Guide](../start/phone-android.md)
 - **Consoles and TVs via Docker (Linux):** [VPN for the whole home: console, TV, iPhone](../start/home-gateway.md) runs one container (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) with its own home-network address. Devices set only Gateway and DNS. [Docker reference](../automation/docker.md#home-gateway).
-- **iPhone:** on the computer press **All ways and settings → Connect a phone, a TV, a console or a router**, then **iPhone**. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. [Guide](../start/phone-iphone.md). No computer at hand? [Paste the address of our server list](../start/iphone-without-computer.md) into a free app from the App Store.
+- **iPhone:** start with [Your iPhone](../start/iphone.md): answer at most three questions to get one way with its steps (Hiddify, Karing, your own key, computer Wi-Fi QR, or home gateway). Details: [with a computer](../start/phone-iphone.md) and [without a computer](../start/iphone-without-computer.md).
 
 ### With other people
 

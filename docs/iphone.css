@@ -1,0 +1,435 @@
+/* Guided iPhone picker: uses only the materials, keys, lamps and cable language of site.css and doc.css. */
+.iphone-stage {
+  position: relative;
+  isolation: isolate;
+  margin-block: 1.75rem 2.5rem;
+}
+.iphone-stage [hidden],
+.iphone-picker[hidden],
+.iphone-q[hidden],
+.iphone-way[hidden],
+.iphone-fallback[hidden],
+.iphone-reset[hidden],
+.iphone-prev[hidden],
+.iphone-alt-link[hidden] { display: none; }
+
+/* The cable enters the bottom of the picker plate and lands on top of the active way plate. */
+.iphone-cable-out,
+.iphone-cable-in {
+  position: absolute;
+  inset-inline-start: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.iphone-cable-out { bottom: 0; }
+.iphone-cable-in { top: 0; }
+.iphone-stage:not(:has(.iphone-way:not([hidden]))) .iphone-cable-out { display: none; }
+
+/* Without JS the picker stays hidden and all five ways read as an ordinary list with headings. */
+html:not(.js) .iphone-picker,
+html:not(.js) .iphone-fallback,
+html:not(.js) .iphone-way-badge,
+html:not(.js) .iphone-cable-out,
+html:not(.js) .iphone-cable-in,
+html:not(.js) .iphone-live { display: none; }
+
+.iphone-intro-caution { margin-block: 1.25rem 1.75rem; max-width: none; }
+
+/* Picker plate */
+.iphone-picker {
+  position: relative;
+  padding: clamp(1.15rem, 2.5vw, 1.85rem);
+  border-radius: 22px;
+}
+.iphone-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: .9rem;
+  border-bottom: 1px solid var(--pw-line);
+}
+.iphone-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  color: var(--pw-muted);
+  font-size: .9375rem;
+  font-weight: 580;
+}
+.iphone-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+}
+.iphone-dots .lamp {
+  width: .68rem;
+  height: .68rem;
+  box-shadow: 0 0 0 2px var(--pw-sunken), 0 1px 0 2.5px var(--edge);
+}
+.iphone-dots .lamp.is-on {
+  background: var(--lamp-on);
+  box-shadow: 0 0 0 2px var(--pw-sunken), 0 1px 0 2.5px var(--edge), 0 0 12px 2px rgb(52 211 153 / .55);
+}
+.iphone-reset {
+  min-height: 2.75rem;
+  padding: .42rem .95rem;
+  font-size: .9375rem;
+  border-radius: 10px;
+}
+
+.iphone-q {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.iphone-q + .iphone-q {
+  margin-top: 1.35rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--pw-line);
+}
+.iphone-q legend {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  margin: 0 0 .8rem;
+  padding: 0;
+  color: var(--pw-ink);
+  font-size: clamp(1.1rem, 1rem + .45vw, 1.35rem);
+  font-weight: 730;
+  letter-spacing: -.018em;
+  line-height: 1.25;
+}
+.iphone-q legend .lamp {
+  width: .7rem;
+  height: .7rem;
+  margin-top: .08em;
+  box-shadow: 0 0 0 2px var(--pw-sunken), 0 1px 0 2.5px var(--edge);
+}
+.iphone-q.is-answered legend .lamp {
+  background: var(--lamp-on);
+  box-shadow: 0 0 0 2px var(--pw-sunken), 0 1px 0 2.5px var(--edge), 0 0 10px 1px rgb(52 211 153 / .5);
+}
+
+.iphone-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: .45rem .45rem .62rem;
+  border-radius: 16px;
+}
+.iphone-keys .station {
+  flex: 1 1 10.5rem;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: .65rem 1.15rem;
+  border-radius: 12px;
+  font-size: 1.0313rem;
+  font-weight: 650;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.iphone-prompt {
+  margin: .95rem 0 0;
+  color: var(--pw-muted);
+  font-size: .9688rem;
+}
+
+/* Ways container */
+.iphone-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+.js .iphone-ways {
+  margin-top: 0;
+}
+.js .iphone-stage:has(.iphone-way:not([hidden])) .iphone-ways {
+  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+}
+
+/* Individual way card with JS; ordinary doc section without JS */
+.iphone-way {
+  position: relative;
+  min-width: 0;
+  scroll-margin-top: 6rem;
+}
+.doc .prose .iphone-way > p:has(> .iphone-cable-in) {
+  margin: 0;
+  line-height: 0;
+}
+html:not(.js) .iphone-way + .iphone-way {
+  margin-top: 2rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--pw-line);
+}
+html:not(.js) .iphone-way > h2 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.js .iphone-way {
+  padding: clamp(1.3rem, 2.8vw, 2.2rem);
+  border-radius: 22px;
+  background: var(--pw-glass);
+  box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge), 0 1px 0 1px var(--edge);
+}
+@media (prefers-color-scheme: dark) {
+  .js .iphone-way {
+    box-shadow: 0 0 0 1px rgb(255 255 255 / .09), inset 0 1px 0 var(--edge), 0 1px 0 1px var(--joint);
+  }
+}
+
+.iphone-way-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  margin: 0 0 .55rem;
+  color: var(--pw-open);
+  font-size: .9063rem;
+  font-weight: 680;
+}
+.iphone-way-badge .lamp {
+  width: .72rem;
+  height: .72rem;
+  box-shadow: 0 0 0 2px var(--pw-sunken), 0 1px 0 2.5px var(--edge), 0 0 12px 2px rgb(52 211 153 / .55);
+}
+
+.doc .prose .iphone-way > h2 {
+  margin: 0 0 .9rem;
+  padding-top: 0;
+  border-top: 0;
+  font-size: clamp(1.4rem, 1.15rem + 1vw, 1.95rem);
+}
+.doc .prose .iphone-way > h2:focus { outline: none; }
+.doc .prose .iphone-way > h2:focus-visible {
+  outline: 3px solid var(--tone);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.iphone-way-lead {
+  color: var(--pw-text);
+  font-size: 1.0625rem;
+  margin: 0 0 1.1rem;
+}
+
+/* Numbered steps inside each way (kept inside the card, clear of the outer doc cable) */
+.doc.is-guide .prose .iphone-way > ol {
+  margin: 1.25rem 0 1.35rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: way-step;
+}
+.doc.is-guide .prose .iphone-way > ol > li {
+  position: relative;
+  min-width: 0;
+  min-height: 2.4rem;
+  margin: 0 0 1rem;
+  padding-top: .18rem;
+  padding-inline-start: 3.1rem;
+  counter-increment: way-step;
+}
+.doc.is-guide .prose .iphone-way > ol > li:last-child { margin-bottom: 0; }
+.doc.is-guide .prose .iphone-way > ol > li::before {
+  content: counter(way-step);
+  position: absolute;
+  inset-inline-start: 0;
+  top: .08rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 50%;
+  background: radial-gradient(90% 60% at 30% 18%, rgb(255 255 255 / .24), transparent 62%), var(--pw-fill);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .38), inset 0 -2px 3px rgb(0 0 0 / .24), 0 0 0 1px var(--green-side), 0 3px 6px -2px var(--shade);
+  color: #fff;
+  font-size: .9688rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.doc.is-guide .prose .iphone-way > ol > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(1.075rem - 2px);
+  top: 2.28rem;
+  bottom: -.92rem;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--pw-open-soft);
+  box-shadow: inset 0 0 0 1px var(--joint);
+}
+.doc.is-guide .prose .iphone-way > ol > li > p { margin: 0 0 .5rem; }
+.doc.is-guide .prose .iphone-way > ol > li > p:last-child { margin-bottom: 0; }
+
+/* Code snippets and links stay readable and never overflow on narrow screens */
+.iphone-way pre,
+.iphone-way code { direction: ltr; unicode-bidi: isolate; }
+.iphone-way pre { max-width: 100%; overflow-x: auto; }
+.iphone-way .doc-code { max-width: 100%; }
+.iphone-way .doc-code-bar { flex-wrap: wrap; gap: .3rem .55rem; padding: .3rem .45rem .3rem .75rem; }
+.iphone-way .doc-scroll-hint { font-size: .75rem; line-height: 1.25; }
+.iphone-way .doc-copy { min-height: 2.35rem; padding: .28rem .7rem; font-size: .8125rem; }
+.iphone-way .actions { margin: .9rem 0 1.1rem; }
+.iphone-way .caution { max-width: none; margin: 1.15rem 0; }
+
+/* "It does not work?" bar at the bottom of the active way */
+.iphone-fallback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem .9rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--pw-line);
+}
+.iphone-fallback-label {
+  color: var(--pw-ink);
+  font-weight: 680;
+  margin: 0;
+}
+.iphone-fallback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem .75rem;
+}
+.iphone-fallback .station {
+  min-height: 2.9rem;
+  padding: .5rem 1.05rem;
+  font-size: .9688rem;
+}
+.iphone-fallback .iphone-prev {
+  font-size: .9375rem;
+  padding: .45rem .9rem;
+}
+.iphone-alt-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: .9688rem;
+  font-weight: 600;
+}
+
+/* Automatic start section stays visible below the picker and ways */
+.iphone-auto {
+  margin-top: 2.5rem;
+  padding-top: .5rem;
+}
+.doc .prose .iphone-auto > h2 {
+  margin-top: 1.5rem;
+}
+.iphone-auto > ol {
+  margin: 1rem 0 1.25rem;
+  padding-inline-start: 1.45rem;
+}
+.iphone-auto > ol > li { margin-block: .45rem; }
+
+/* Responsive tuning for 320 / 390 / 820 / 1440 px */
+@media (max-width: 48rem) {
+  .iphone-keys .station {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    text-align: start;
+  }
+  .iphone-fallback {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .iphone-fallback-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .iphone-fallback .station {
+    justify-content: center;
+    text-align: center;
+  }
+}
+@media (max-width: 30rem) {
+  .iphone-cable-out,
+  .iphone-cable-in { display: none; }
+  .js .iphone-ways { margin-top: 0; }
+  .js .iphone-stage:has(.iphone-way:not([hidden])) .iphone-ways { margin-top: 1.15rem; }
+  .iphone-picker,
+  .js .iphone-way {
+    padding: 1rem .95rem;
+    border-radius: 16px;
+  }
+  .iphone-bar {
+    gap: .5rem .75rem;
+    margin-bottom: 1rem;
+    padding-bottom: .75rem;
+  }
+  .iphone-keys {
+    padding: .35rem .35rem .5rem;
+    border-radius: 13px;
+  }
+  .iphone-keys .station {
+    min-height: 2.95rem;
+    padding: .55rem .85rem;
+    font-size: .9688rem;
+  }
+  .doc.is-guide .prose .iphone-way > ol > li {
+    padding-inline-start: 2.65rem;
+  }
+  .doc.is-guide .prose .iphone-way > ol > li::before {
+    width: 1.95rem;
+    height: 1.95rem;
+    font-size: .875rem;
+  }
+  .doc.is-guide .prose .iphone-way > ol > li:not(:last-child)::after {
+    inset-inline-start: calc(.975rem - 2px);
+    top: 2.05rem;
+  }
+  .iphone-way .actions .button {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .iphone-way:not([hidden]),
+  .js .iphone-q:not([hidden]) {
+    animation: iphone-in .22s ease both;
+  }
+}
+@keyframes iphone-in {
+  from { opacity: 0; transform: translateY(.35rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iphone-stage *,
+  .iphone-stage *::before,
+  .iphone-stage *::after {
+    animation: none !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
+@media print {
+  .iphone-picker,
+  .iphone-fallback,
+  .iphone-cable-out,
+  .iphone-cable-in,
+  .iphone-way-badge { display: none !important; }
+  .iphone-way[hidden] { display: block !important; }
+  .js .iphone-way {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .iphone-way + .iphone-way {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid #ccc;
+  }
+}
