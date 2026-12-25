@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Прокси для инструментов разработчика одной командой.** `proxy-workbench tools on` настраивает git, npm, pip, Docker, VS Code и другие программы на ваш VPN или шлюз, называя каждый файл и спрашивая разрешение; `tools off` возвращает как было; `tools run -- claude` запускает одну программу без изменения файлов. [Инструкция](docs/automation/developer-tools.ru.md)
+- **A proxy for developer tools with one command.** `proxy-workbench tools on` points git, npm, pip, Docker, VS Code and others at your VPN or gateway, naming every file and asking first; `tools off` gives back what was there; `tools run -- claude` starts one program without changing files. [Guide](docs/automation/developer-tools.md)
+
 ## [4.2.0] — 2026-12-25
 
 **Больше устройств, больше ясности и починка того, что тихо не работало.**

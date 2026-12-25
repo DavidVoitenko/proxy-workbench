@@ -128,11 +128,27 @@ def main(argv=None):
             for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'XAUTHORITY'):
                 if name in os.environ:
                     env[name] = os.environ[name]
+    return launch(command, env, lambda: clients.check_gateway(port=port), browser=browser)
+
+
+# What cmd.exe would read as a command of its own in the arguments of a .cmd file.
+_BATCH = re.compile(r'[&|<>^%!"\r\n]')
+
+
+def launch(command, env, check=None, *, browser=None, own=False):
+    """Run a local executable after checking the chosen listener.
+
+    `own` is the developer's own command (`tools run`): its arguments are not judged, and npm style
+    .cmd files of Windows run when no argument could be read by cmd.exe as a command.
+    """
+    if (not command or not command[0] or command[0].startswith(('-', '//', '\\\\'))
+            or '://' in command[0]):
+        return _error(USAGE)
     secrets = [os.environ[name] for name in os.environ if name.upper().startswith('PROXY_WORKBENCH_')
                and name.upper().endswith(('_TOKEN', '_KEY', '_PASSWORD', '_SECRET')) and os.environ[name]]
-    if (any(CREDENTIAL.search(arg) for arg in command)
-            or any(arg in ('-u', '-U', '--user') and ':' in value and not os.path.isabs(value)
-                   for arg, value in zip(command, command[1:]))
+    if (not own and any(CREDENTIAL.search(arg) for arg in command)
+            or not own and any(arg in ('-u', '-U', '--user') and ':' in value and not os.path.isabs(value)
+                               for arg, value in zip(command, command[1:]))
             or any('@' in value or CREDENTIAL.search(value)
                    for value in (env.get('NO_PROXY', ''), env.get('no_proxy', '')))
             or any(secret in value for secret in secrets for value in (*command, *env.values()))):
@@ -142,9 +158,11 @@ def main(argv=None):
     try:
         executable = command[0] if browser else shutil.which(command[0])
         if not executable or executable.startswith(('//', '\\\\')) or (
-                os.name == 'nt' and executable.lower().endswith(('.bat', '.cmd'))):
+                os.name == 'nt' and executable.lower().endswith(('.bat', '.cmd'))
+                and (not own or any(map(_BATCH.search, (executable, *command[1:]))))):
             return _error(tr('Укажите локальный исполняемый файл.', 'Choose a local executable.'), 127)
-        clients.check_gateway(port=port)
+        if check is not None:
+            check()
     except clients.GatewayError as exc:
         if exc.code == 'authentication':
             return _error(tr('Шлюз требует пароль. Команда поддерживает только шлюз без пароля.',

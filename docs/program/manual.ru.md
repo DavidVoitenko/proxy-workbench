@@ -898,6 +898,8 @@ Linux AppImage очищает унаследованные настройки Wo
 
 [Проверьте соединение](../vpn/connection-review.md) через собственный HTTPS-сервис. [Системный прокси](../gateway/system-proxy.md) изначально выключен и действует на приложения, которые учитывают настройки ОС. Чтобы APT и Docker CLI подхватывали настройки в новых терминалах, [выберите файл запуска оболочки](../gateway/dev-clients.md#activate-apt-and-docker-in-new-shells). Для активированного устройства [измените подписку](../vpn/vpn-subscription.md#refresh-an-activated-device) и обновите её в клиенте.
 
+Чтобы git, npm, pip, Docker, VS Code или ИИ-программы шли через ваш VPN или шлюз, выполните `proxy-workbench tools on`; `tools off` возвращает всё как было. [Прокси для инструментов разработчика](../automation/developer-tools.ru.md).
+
 Владелец может [разрешить телефону выбрать страну](../phone/phone-control.md#choose-a-country) из разрешённых для устройства выходов. Изменение вступает в силу при обновлении подписки. Перед импортом файла можно [проверить его установленным клиентом](../phone/device-bundle.md#check-with-installed-clients).
 
 В [расширении браузера](../automation/browser-extension.md#optional-manual-ip-measurement) запросите проверку IP после выбора группы. При отключении результат очищается. Для [доступа из локальной сети](../gateway/gateway-lan.md) используйте отдельный пароль. После сна или смены адреса проверьте сеть ещё раз.
