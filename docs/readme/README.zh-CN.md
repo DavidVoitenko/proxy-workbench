@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [不用安装任何应用](https://proxyworkbench.com/start/phone-iphone.zh-CN.html)。 iPhone 和电脑连同一个 Wi-Fi，就能通过电脑上网。
 - [使用自己的代理](https://proxyworkbench.com/start/phone-iphone.zh-CN.html)。 手机扫描电脑生成的二维码后，就能脱离电脑使用。
 
+没有电脑？将[我们的服务器列表地址](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup>粘贴到 App Store 的免费应用中。
+
 </details>
 
 <details>

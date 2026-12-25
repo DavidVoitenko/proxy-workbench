@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [앱 없이 사용](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone을 같은 Wi-Fi에 연결하면 컴퓨터를 통해 인터넷을 사용할 수 있어요.
 - [내 프록시 사용](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. 컴퓨터에서 코드를 한 번 받으면 그다음부터는 컴퓨터 없이 휴대폰을 사용할 수 있어요.
 
+컴퓨터가 없나요? [저희 서버 목록 주소](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup>를 App Store의 무료 앱에 붙여넣으세요.
+
 </details>
 
 <details>

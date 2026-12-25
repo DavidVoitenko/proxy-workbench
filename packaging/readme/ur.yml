@@ -237,6 +237,7 @@ iphone.title: "iPhone کے لیے تین طریقے"
 iphone.free: "**[آپ کے اپنے سرور کے بغیر](@start_iphone).** کمپیوٹر مفت سرور ڈھونڈ کر فون کو ایک فہرست دیتا ہے۔ کمپیوٹر چلتا ہو اور دونوں ایک ہی Wi-Fi پر ہوں تو فہرست خود تازہ ہوتی رہتی ہے۔"
 iphone.wifi: "**[کسی ایپ کے بغیر](@start_iphone).** iPhone اسی Wi-Fi پر کمپیوٹر کے ذریعے انٹرنیٹ سے جڑتا ہے۔"
 iphone.own: "**[اپنی پراکسی کے ساتھ](@start_iphone).** کمپیوٹر سے ایک کوڈ لینے کے بعد فون اس کے بغیر کام کرتا ہے۔"
+iphone.note: "کمپیوٹر نہیں ہے؟ [ہماری سرور فہرست کا پتہ](@start_iphone_alone) App Store کی کسی مفت ایپ میں چسپاں کریں۔"
 
 ai.title: "AI سروسز"
 ai.check: "**[حقیقی جانچ](@start_ai).** ChatGPT، Claude، Gemini، Copilot، Grok، Perplexity، DeepSeek، Midjourney اور Mistral: کیا ہر سروس آپ کے پتے اور ملک کو قبول کرتی ہے؟"

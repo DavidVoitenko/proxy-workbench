@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [Uygulama olmadan](https://proxyworkbench.com/start/phone-iphone.tr.html). iPhone, aynı Wi-Fi üzerinden bilgisayarınızla internete çıkar.
 - [Kendi proxy’nizle](https://proxyworkbench.com/start/phone-iphone.tr.html). Bilgisayarınızdaki bir kodu taradıktan sonra telefon bilgisayar olmadan çalışır.
 
+Bilgisayarınız yok mu? [Sunucu listemizin adresini](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup> App Store’dan ücretsiz bir uygulamaya yapıştırın.
+
 </details>
 
 <details>

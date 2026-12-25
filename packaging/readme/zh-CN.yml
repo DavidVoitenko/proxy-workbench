@@ -237,6 +237,7 @@ iphone.title: "iPhone：三种连接方式"
 iphone.free: "**[不用自己的资源](@start_iphone)。** 电脑会查找免费服务器，并把列表提供给手机。电脑开着且两台设备连在同一个 Wi-Fi 网络时，列表会自动更新。"
 iphone.wifi: "**[不用安装任何应用](@start_iphone)。** iPhone 和电脑连同一个 Wi-Fi，就能通过电脑上网。"
 iphone.own: "**[使用自己的代理](@start_iphone)。** 手机扫描电脑生成的二维码后，就能脱离电脑使用。"
+iphone.note: "没有电脑？将[我们的服务器列表地址](@start_iphone_alone)粘贴到 App Store 的免费应用中。"
 
 ai.title: "AI 服务"
 ai.check: "**[实际检测](@start_ai)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney 和 Mistral：逐个检查它们是否接受您的地址和所在国家/地区。"

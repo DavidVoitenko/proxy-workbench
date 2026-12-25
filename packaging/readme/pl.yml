@@ -236,6 +236,7 @@ iphone.title: "iPhone — trzy sposoby"
 iphone.free: "**[Bez własnego serwera](@start_iphone).** Komputer znajduje darmowe serwery i przekazuje telefonowi listę. Lista odświeża się sama, gdy komputer jest włączony, a oba urządzenia są w tej samej sieci Wi-Fi."
 iphone.wifi: "**[Bez żadnej aplikacji](@start_iphone).** iPhone łączy się z internetem przez komputer w tej samej sieci Wi-Fi."
 iphone.own: "**[Z własnym proxy](@start_iphone).** Po zeskanowaniu kodu z komputera telefon działa już bez niego."
+iphone.note: "Nie masz komputera? [Wklej adres naszej listy serwerów](@start_iphone_alone) do darmowej aplikacji z App Store."
 
 ai.title: "Usługi AI"
 ai.check: "**[Rzeczywiste sprawdzenie](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney i Mistral: sprawdź, czy każda z nich akceptuje Twój adres i kraj."

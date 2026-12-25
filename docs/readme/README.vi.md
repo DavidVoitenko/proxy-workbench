@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [Không cần ứng dụng](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone kết nối Internet qua máy tính của bạn bằng cùng mạng Wi-Fi.
 - [Dùng proxy riêng](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. Sau khi nhập một mã từ máy tính, điện thoại có thể hoạt động mà không cần máy tính.
 
+Không có máy tính? [Dán địa chỉ danh sách máy chủ của chúng tôi](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup> vào một ứng dụng miễn phí từ App Store.
+
 </details>
 
 <details>

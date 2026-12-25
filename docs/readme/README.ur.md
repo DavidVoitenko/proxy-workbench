@@ -261,6 +261,8 @@ Linux · `sha256sum 'FILE'`
 - [کسی ایپ کے بغیر](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone اسی Wi-Fi پر کمپیوٹر کے ذریعے انٹرنیٹ سے جڑتا ہے۔
 - [اپنی پراکسی کے ساتھ](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. کمپیوٹر سے ایک کوڈ لینے کے بعد فون اس کے بغیر کام کرتا ہے۔
 
+کمپیوٹر نہیں ہے؟ [ہماری سرور فہرست کا پتہ](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup> App Store کی کسی مفت ایپ میں چسپاں کریں۔
+
 </details>
 
 <details>

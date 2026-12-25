@@ -261,6 +261,8 @@ Linux · `sha256sum 'FILE'`
 - [من دون أي تطبيق](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. يتصل iPhone بالإنترنت عبر الكمبيوتر من خلال شبكة Wi-Fi نفسها.
 - [باستخدام البروكسي الخاص بك](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. بعد إدخال رمز واحد من الكمبيوتر، يعمل الهاتف من دونه.
 
+ليس لديك كمبيوتر؟ [ألصق عنوان قائمة خوادمنا](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup> في تطبيق مجاني من App Store.
+
 </details>
 
 <details>

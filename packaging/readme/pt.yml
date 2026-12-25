@@ -230,6 +230,7 @@ iphone.title: "iPhone, três formas"
 iphone.free: "**[Sem nada seu](@start_iphone).** O computador encontra servidores grátis e dá ao celular uma lista. Ela se atualiza sozinha enquanto o computador está ligado e os dois estão na mesma rede Wi-Fi."
 iphone.wifi: "**[Sem aplicativo](@start_iphone).** O iPhone acessa a internet pelo computador, na mesma rede Wi-Fi."
 iphone.own: "**[Com seu próprio proxy](@start_iphone).** Depois de ler um código no computador, o celular funciona sem ele."
+iphone.note: "Sem computador? [Cole o endereço da nossa lista de servidores](@start_iphone_alone) em um aplicativo grátis da App Store."
 ai.title: "Serviços de IA"
 ai.check: "**[Teste de verdade](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral: cada um aceita o seu endereço e o seu país?"
 

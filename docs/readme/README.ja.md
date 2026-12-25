@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [アプリを使わない](https://proxyworkbench.com/start/phone-iphone.ja.html)。 iPhone を同じ Wi-Fi のパソコンにつないでインターネットを使います。
 - [自分のプロキシを使う](https://proxyworkbench.com/start/phone-iphone.ja.html)。 パソコンに表示されたコードを一度読み取れば、その後はパソコンなしで使えます。
 
+パソコンをお持ちでないですか？ [サーバー一覧のアドレス](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup>を App Store の無料アプリに貼り付けてください。
+
 </details>
 
 <details>
