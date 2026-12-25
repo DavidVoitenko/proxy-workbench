@@ -25,7 +25,7 @@ Strangers run these servers and see which sites you open. Do not type passwords 
 6. The iPhone asks about a VPN configuration: tap **Allow**, then enter your iPhone passcode. You only do this once.
 7. Wait for **Connected** and open the site that did not open before.
 
-To turn the VPN off, tap the same big button. Hiddify does not update the list on its own, and free servers do not last long: if sites stop opening, tap the button with two arrows on the profile card.
+To turn the VPN off, tap the same big button. Free servers do not last long. If sites stop opening, tap the button with two arrows on the profile card, and Hiddify takes a fresh list.
 
 ## If Hiddify is not in your App Store
 
