@@ -174,6 +174,8 @@ def _grammar(names):
     flags(dashboard_widgets._parser(), 'dashboard-widgets')
     flags(trusted_networks._parser(), 'trusted-networks')
     flags(web_bot_auth._parser(), 'web-bot-auth')
+    from . import tools
+    flags(tools._parser(), 'tools')
     flags(dev_clients._parser(), 'dev-clients')
     flags(launch_local._parser(), 'launch-local')
     flags(audit_compare._parser(), 'audit-compare')

@@ -1918,5 +1918,53 @@
   "where": "Сайт → Скачать → Одной командой",
   "guide": "docs/start/connect.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "system-next-tools-on",
+  "group": "Инструменты и поиск",
+  "level": "expert",
+  "ru": "Включить прокси для инструментов разработчика одной командой",
+  "en": "Turn a proxy on for developer tools with one command",
+  "what_ru": "Команда называет каждый файл настроек, спрашивает разрешение и пишет адрес вашего VPN или шлюза для git, npm, pip, Docker, VS Code и других.",
+  "what_en": "The command names every settings file, asks first and writes the address of your VPN or gateway for git, npm, pip, Docker, VS Code and others.",
+  "where": "proxy-workbench tools on",
+  "guide": "docs/automation/developer-tools.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-next-tools-off",
+  "group": "Инструменты и поиск",
+  "level": "expert",
+  "ru": "Вернуть прежние настройки инструментов",
+  "en": "Give the developer tools their old settings back",
+  "what_ru": "Убирает только то, что добавила программа: ваши комментарии, другие строки и свои изменения остаются.",
+  "what_en": "Removes only what the program has added: your comments, other lines and your own changes stay.",
+  "where": "proxy-workbench tools off",
+  "guide": "docs/automation/developer-tools.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-next-tools-status",
+  "group": "Инструменты и поиск",
+  "level": "expert",
+  "ru": "Проверить, работает ли порт для инструментов",
+  "en": "Check that the port of the developer tools is running",
+  "what_ru": "Показывает настроенные программы и предупреждает, если порт закрыт и они останутся без интернета.",
+  "what_en": "Shows the tools that are set and warns when the port is closed and they would be left without internet.",
+  "where": "proxy-workbench tools status",
+  "guide": "docs/automation/developer-tools.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-next-tools-run",
+  "group": "Инструменты и поиск",
+  "level": "expert",
+  "ru": "Запустить одну программу через прокси",
+  "en": "Start one program through the proxy",
+  "what_ru": "Codex, Claude Code, docker или git получают переменные прокси только на этот запуск, файлы не меняются.",
+  "what_en": "Codex, Claude Code, docker or git get the proxy variables for this start only, no file is changed.",
+  "where": "proxy-workbench tools run -- ПРОГРАММА",
+  "guide": "docs/automation/developer-tools.ru.md",
+  "guide_ok": true
  }
 ]

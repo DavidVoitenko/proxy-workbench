@@ -907,6 +907,8 @@ In the [private WireGuard panel](../gateway/wireguard-port.md#schedule-profiles-
 
 [Check a connection](../vpn/connection-review.md) through your own HTTPS observer before changing settings. [System proxy](../gateway/system-proxy.md) starts off and affects applications that honor the operating system preferences. To use APT or Docker CLI in new terminals, [review a shell profile](../gateway/dev-clients.md#activate-apt-and-docker-in-new-shells). For an activated device, [edit its subscription](../vpn/vpn-subscription.md#refresh-an-activated-device) and refresh it in the client.
 
+To use your VPN or gateway in git, npm, pip, Docker, VS Code or an AI tool, run `proxy-workbench tools on`; `tools off` gives back what was there. [Proxy for developer tools](../automation/developer-tools.md).
+
 An owner can [let one phone choose a country](../phone/phone-control.md#choose-a-country) from approved exits for that device. The client must refresh its subscription after the change. To check a file before importing it, [verify it with your installed client](../phone/device-bundle.md#check-with-installed-clients).
 
 In the [browser extension](../automation/browser-extension.md#optional-manual-ip-measurement), request an IP check only after selecting the group. Disconnecting clears the result. For [LAN access](../gateway/gateway-lan.md), use a separate password and check the selected network again after sleep or an address change.

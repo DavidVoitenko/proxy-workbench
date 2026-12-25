@@ -25,6 +25,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **A server dies, and you hardly notice.** The app changes to a spare server in about two seconds, it took about four before. While you use the connection, it checks once a minute that the spare one works. [More](docs/vpn/internet-connection.md#when-a-server-stops-answering)
 - **The sites you need are found sooner.** For the sites that must open, the app remembers the servers that have opened them lately and begins with these. The list stays on your computer.
 - **The VPN turns itself on in unfamiliar networks.** For a laptop in a café, a hotel or an airport: mark your own networks, and in all others the VPN turns itself on, with a message. Off at first. [How to turn it on](docs/vpn/internet-connection.md#turn-the-vpn-on-in-unfamiliar-networks)
+- **Прокси для инструментов разработчика одной командой.** `proxy-workbench tools on` настраивает git, npm, pip, Docker, VS Code и другие программы на ваш VPN или шлюз, называя каждый файл и спрашивая разрешение; `tools off` возвращает как было; `tools run -- claude` запускает одну программу без изменения файлов. [Инструкция](docs/automation/developer-tools.ru.md)
+- **A proxy for developer tools with one command.** `proxy-workbench tools on` points git, npm, pip, Docker, VS Code and others at your VPN or gateway, naming every file and asking first; `tools off` gives back what was there; `tools run -- claude` starts one program without changing files. [Guide](docs/automation/developer-tools.md)
 
 ## [4.2.0] — 2026-12-25
 

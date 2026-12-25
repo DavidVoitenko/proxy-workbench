@@ -270,6 +270,9 @@ def main(argv=None):
     if argv[:1] == ['web-bot-auth']:
         from .sites import web_bot_auth
         return web_bot_auth.main(argv[1:])
+    if argv[:1] == ['tools']:
+        from .cli import tools
+        return tools.main(argv[1:])
     if argv[:1] == ['dev-clients']:
         from .integrations.dev import clients as dev_clients
         return dev_clients.main(argv[1:])

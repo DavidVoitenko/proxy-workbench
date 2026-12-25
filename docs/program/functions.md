@@ -1,5 +1,5 @@
 ---
-title: "All 1,263 functions"
+title: "All 1,267 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,263 functions"
 
 [Русский](functions.ru.md)
 
-1263 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
+1267 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -1850,3 +1850,10 @@ title: "All 1,263 functions"
 - [Import views from encrypted .pwsettings file](settings-transfer.md). Decrypts a .pwsettings file with a password, previews entries, and adds chosen views without changing existing ones.
 - [Match transferred limits to local logins](../automation/workspace-plan.md). Matches transferred schedule and traffic-limit templates to local provider logins after a side-by-side review.
 - [Export and restore a workspace plan](../automation/workspace-plan.md). Exports sources, profiles, pools, schedules, and rules to a file and builds a new folder after preview.
+
+**Tools and search**
+
+- [Turn a proxy on for developer tools with one command](../automation/developer-tools.md). The command names every settings file, asks first and writes the address of your VPN or gateway for git, npm, pip, Docker, VS Code and others.
+- [Give the developer tools their old settings back](../automation/developer-tools.md). Removes only what the program has added: your comments, other lines and your own changes stay.
+- [Check that the port of the developer tools is running](../automation/developer-tools.md). Shows the tools that are set and warns when the port is closed and they would be left without internet.
+- [Start one program through the proxy](../automation/developer-tools.md). Codex, Claude Code, docker or git get the proxy variables for this start only, no file is changed.
