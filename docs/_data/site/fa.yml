@@ -121,7 +121,7 @@ open:
         title: "در گوشی لازم دارید"
         text: "Android برنامه‌ای با همان دکمه دارد. در iPhone سه راه هست: سرور رایگان، همان Wi-Fi بدون برنامه، یا پروکسی خودتان."
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "VPN با پروکسی رایگان"
         text: "برنامه پروکسی‌ها را پیدا و باز شدن سایت‌ها را بررسی می‌کند و سپس وصل می‌شود."
@@ -347,7 +347,7 @@ download:
     heading: "iPhone و iPad"
     text: "برنامه‌ای از ما برای iPhone نیست. می‌توانید با رایانه (یک کد QR) یا بدون رایانه با یک برنامهٔ رایگان از App Store راه‌اندازی‌اش کنید."
     setup: "روش اتصال iPhone"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "بدون رایانه"
     for_computer: "دانلود برای رایانه"
   docker:

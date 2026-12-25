@@ -122,7 +122,7 @@ open:
         title: "スマホで使いたい"
         text: "Android には同じボタンの専用アプリがあります。iPhone では、無料サーバーを使う方法、同じ Wi-Fi でアプリを使わない方法、自分のプロキシを使う方法の 3 つがあります。"
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "無料プロキシを VPN として使いたい"
         text: "アプリがプロキシを探し、サイトが開けるかチェックしてから接続します。"
@@ -348,7 +348,7 @@ download:
     heading: "iPhone と iPad"
     text: "iPhone 用の専用アプリはありません。パソコンを使う方法（QR コード 1 つ）と、App Store の無料アプリでパソコンなしに設定する方法があります。"
     setup: "iPhone を接続する方法"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "パソコンなしで使う"
     for_computer: "パソコン版をダウンロード"
   docker:

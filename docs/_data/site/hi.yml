@@ -121,7 +121,7 @@ open:
         title: "फ़ोन पर चाहिए"
         text: "Android के लिए इसी बटन वाला ऐप है। iPhone पर तीन तरीके हैं: मुफ़्त सर्वर, उसी Wi-Fi पर बिना ऐप, या अपना प्रॉक्सी।"
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "मुफ़्त प्रॉक्सी से VPN"
         text: "ऐप प्रॉक्सी ढूँढकर जाँचता है कि उनसे आपकी साइटें खुलती हैं, फिर कनेक्ट करता है।"
@@ -347,7 +347,7 @@ download:
     heading: "iPhone और iPad"
     text: "iPhone के लिए हमारा ऐप नहीं है। आप इसे कंप्यूटर से (एक QR कोड के ज़रिए) या बिना कंप्यूटर के App Store के एक मुफ़्त ऐप से सेट कर सकते हैं।"
     setup: "iPhone कनेक्ट करने का तरीका"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "बिना कंप्यूटर के"
     for_computer: "कंप्यूटर के लिए डाउनलोड"
   docker:

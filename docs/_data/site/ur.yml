@@ -121,7 +121,7 @@ open:
         title: "فون پر چاہیے"
         text: "Android کی اپنی ایپ میں بھی یہی بٹن ہے۔ iPhone کے تین طریقے ہیں: مفت سرور، اسی Wi-Fi پر ایپ کے بغیر، یا اپنی پراکسی۔"
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "مفت پراکسیز کو VPN کے طور پر استعمال کرنا ہے"
         text: "ایپ پراکسیز ڈھونڈتی ہے، آپ کی ویب سائٹس پر انہیں جانچتی ہے، پھر کنیکٹ کرتی ہے۔"
@@ -347,7 +347,7 @@ download:
     heading: "iPhone اور iPad"
     text: "iPhone کے لیے ہماری اپنی ایپ نہیں ہے۔ آپ اسے کمپیوٹر کے ذریعے (ایک QR کوڈ سے) یا بغیر کمپیوٹر کے App Store کی ایک مفت ایپ سے چلا سکتے ہیں۔"
     setup: "iPhone کنیکٹ کرنے کا طریقہ"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "کمپیوٹر کے بغیر"
     for_computer: "کمپیوٹر کے لیے ڈاؤن لوڈ"
   docker:

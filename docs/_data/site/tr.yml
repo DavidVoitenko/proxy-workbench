@@ -122,7 +122,7 @@ open:
         title: "Telefonda kullanmak istiyorsunuz"
         text: "Android’de aynı düğmeye sahip ayrı bir uygulama var. iPhone için üç yol bulunuyor: ücretsiz sunucularla, aynı Wi-Fi üzerinden uygulama olmadan ve kendi proxy’nizle."
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "Ücretsiz proxy’leri VPN olarak kullanmak istiyorsunuz"
         text: "Uygulama proxy’leri bulur, sitelerinizin bunlarla açıldığını kontrol eder ve ancak sonra bağlanır."
@@ -348,7 +348,7 @@ download:
     heading: "iPhone ve iPad"
     text: "iPhone için kendi uygulamamız yok. Bilgisayarla (tek QR kodla) ya da bilgisayarsız, App Store’daki ücretsiz bir uygulamayla kurabilirsiniz."
     setup: "iPhone nasıl bağlanır"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "Bilgisayarsız"
     for_computer: "Bilgisayar için indirin"
   docker:

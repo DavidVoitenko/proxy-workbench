@@ -121,7 +121,7 @@ open:
         title: "Dùng trên điện thoại"
         text: "Android có ứng dụng riêng với cùng một nút. iPhone có ba cách: dùng máy chủ miễn phí, không cần ứng dụng qua cùng Wi-Fi, hoặc dùng proxy riêng."
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "Dùng proxy miễn phí làm VPN"
         text: "Ứng dụng tìm proxy, kiểm tra xem trang web của bạn có mở được qua proxy rồi mới kết nối."
@@ -347,7 +347,7 @@ download:
     heading: "iPhone và iPad"
     text: "Chúng tôi không có ứng dụng cho iPhone. Bạn có thể cài qua máy tính (một mã QR) hoặc không cần máy tính bằng ứng dụng miễn phí trên App Store."
     setup: "Cách kết nối iPhone"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "Không cần máy tính"
     for_computer: "Tải cho máy tính"
   docker:

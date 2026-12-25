@@ -14,6 +14,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Включённый переключатель снова зелёный.** В тёмной теме на странице «Интернет» он выглядел выключенным, а в светлой внутри него стояла лишняя стрелка.
 - **Android: понятно, почему файл не ставится.** Старому телефону страница загрузки сразу говорит, что нужен Android 10. В инструкции есть ответ на каждое сообщение телефона при установке.
 - **iPhone без компьютера одним нажатием.** На [странице серверов](https://proxyworkbench.com/servers.ru.html) ссылка **Hiddify** сама добавляет список страны в это приложение. [По шагам](docs/start/iphone-without-computer.ru.md)
+- **Выбор одного способа для iPhone.** Новая страница [Ваш iPhone](docs/start/iphone.ru.md) задаёт до трёх вопросов, показывает ровно один способ с готовыми шагами (Hiddify, Karing, свой ключ, Wi-Fi от компьютера по QR или домашний шлюз), хранит выбор в адресе после `#` и объясняет автоматический запуск через Karing и «Команды».
 - **Hiddify обновляет наш список сам** каждые шесть часов.
 - **Сайт стал понятнее и полнее.** Каждая страница переработана для телефона, планшета и компьютера, инструкция для iPhone без компьютера есть на 24 языках, снимки в главных инструкциях на 12.
 - **Подсказки на странице «Для нейросетей»** переведены на все языки программы.
@@ -29,6 +30,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **A switch that is on is green again.** On the page Internet it looked switched off in the dark theme, and in the light one it had a stray arrow inside.
 - **Android: it is clear why the file does not install.** The download page tells an old phone at once that Android 10 is needed. The guide has an answer to every message of the phone during the installation.
 - **An iPhone without a computer, with one tap.** On the [servers page](https://proxyworkbench.com/servers.html) the link **Hiddify** adds the list of a country to that app by itself. [Step by step](docs/start/iphone-without-computer.md)
+- **One clear way for an iPhone.** The new page [Your iPhone](docs/start/iphone.md) asks at most three questions, shows one way with its real steps (Hiddify, Karing, your own key, computer Wi-Fi QR, or home gateway), keeps the choice after `#` in the address, and explains automatic start with Karing and Shortcuts.
 - **Hiddify renews our list by itself** every six hours.
 - **The website is clearer and more complete.** Every page was reworked for phones, tablets and computers, the guide for an iPhone without a computer is in 24 languages, the pictures of the main guides in 12.
 - **The notes on the page For AI services** speak every language of the program.

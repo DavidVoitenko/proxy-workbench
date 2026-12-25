@@ -121,7 +121,7 @@ open:
         title: "Телефонға керек"
         text: "Android-қа дәл сондай батырмасы бар бөлек қолданба бар. iPhone-да үш жолы бар: тегін серверлермен, сол Wi-Fi арқылы қолданбасыз немесе өз проксиіңізбен."
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "Тегін проксиді VPN ету"
         text: "Қолданба прокси тауып, сайттардың ашылатынын тексереді де, содан кейін ғана қосылады."
@@ -347,7 +347,7 @@ download:
     heading: "iPhone және iPad"
     text: "iPhone-ға арналған өз қолданбамыз жоқ. Оны компьютер арқылы (бір QR кодпен) немесе компьютерсіз App Store-дағы тегін қолданба арқылы баптауға болады."
     setup: "iPhone-ды қосу жолы"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "Компьютерсіз"
     for_computer: "Компьютерге жүктеу"
   docker:

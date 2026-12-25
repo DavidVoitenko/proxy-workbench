@@ -121,7 +121,7 @@ open:
         title: "Perlu di ponsel"
         text: "Android memiliki aplikasi sendiri dengan tombol yang sama. Untuk iPhone ada tiga cara: memakai server gratis, tanpa aplikasi melalui Wi-Fi yang sama, atau memakai proxy sendiri."
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "Proxy gratis sebagai VPN"
         text: "Aplikasi mencari proxy, memeriksa apakah situs Anda dapat dibuka melaluinya, lalu menghubungkannya."
@@ -347,7 +347,7 @@ download:
     heading: "iPhone dan iPad"
     text: "Kami belum punya aplikasi untuk iPhone. Anda bisa mengaturnya lewat komputer (satu kode QR), atau tanpa komputer memakai aplikasi gratis dari App Store."
     setup: "Cara menghubungkan iPhone"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "Tanpa komputer"
     for_computer: "Unduh untuk komputer"
   docker:

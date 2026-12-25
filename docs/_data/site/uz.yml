@@ -121,7 +121,7 @@ open:
         title: "Telefonda kerak"
         text: "Android uchun xuddi shu tugmali alohida ilova bor. iPhone uchun uchta yo‘l mavjud: bepul serverlar bilan, shu Wi-Fi orqali ilovasiz yoki o‘z proksingiz bilan."
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "Bepul proksilarni VPN qiling"
         text: "Ilova ularni topadi, saytlaringiz proksi orqali ochilishini tekshiradi va keyin ulanadi."
@@ -347,7 +347,7 @@ download:
     heading: "iPhone va iPad"
     text: "iPhone uchun o‘z ilovamiz yo‘q. Uni kompyuter orqali (bitta QR-kod bilan) yoki kompyutersiz, App Store’dagi bepul ilova yordamida sozlashingiz mumkin."
     setup: "iPhone’ni ulash"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "Kompyutersiz"
     for_computer: "Kompyuter uchun yuklash"
   docker:

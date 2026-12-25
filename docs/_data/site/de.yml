@@ -123,7 +123,7 @@ open:
         title: "Sie brauchen es auf dem Handy"
         text: "Für Android gibt es eine eigene App mit demselben Knopf. Für ein iPhone gibt es drei Wege: mit kostenlosen Servern, ohne App über dasselbe WLAN oder mit eigenem Proxy."
         path: start/phone-android
-        also: start/phone-iphone
+        also: start/iphone
       - id: free-proxies
         title: "Sie möchten kostenlose Proxys als VPN nutzen"
         text: "Die App findet Proxys, prüft, ob Ihre Websites darüber erreichbar sind, und verbindet Sie erst dann."
@@ -349,7 +349,7 @@ download:
     heading: "iPhone und iPad"
     text: "Eine eigene iPhone-App gibt es nicht. Sie können es mit einem Computer einrichten (ein QR-Code) oder ohne Computer mit einer kostenlosen App aus dem App Store."
     setup: "So verbinden Sie ein iPhone"
-    setup_path: start/phone-iphone
+    setup_path: start/iphone
     no_pc: "Ohne Computer"
     for_computer: "Für Computer laden"
   docker:

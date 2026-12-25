@@ -252,6 +252,8 @@ links:
     en: "docs/start/phone-android.md#what-else-the-app-can-do"
     ru: "docs/start/phone-android.ru.md#что-ещё-умеет-приложение"
   start_iphone:
+    default: docs/start/iphone.md
+  start_iphone_pc:
     default: docs/start/phone-iphone.md
   start_iphone_alone:
     default: docs/start/iphone-without-computer.md

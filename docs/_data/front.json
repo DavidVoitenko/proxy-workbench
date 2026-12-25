@@ -220,7 +220,7 @@
     [
      "[on this computer](start/connect.html)",
      "[on Android](start/phone-android.html)",
-     "[on an iPhone](start/phone-iphone.html)",
+     "[on an iPhone](start/iphone.html)",
      "[choose a country](start/choose-country.html)",
      "[through my own proxy](start/own-proxy.html)",
      "[AI services](start/ai-services.html)",
@@ -278,7 +278,7 @@
     [
      "[на этом компьютере](start/connect.ru.html)",
      "[на Android](start/phone-android.ru.html)",
-     "[на iPhone](start/phone-iphone.ru.html)",
+     "[на iPhone](start/iphone.ru.html)",
      "[выбрать страну](start/choose-country.ru.html)",
      "[через свой прокси](start/own-proxy.ru.html)",
      "[нейросети](start/ai-services.ru.html)",
@@ -336,7 +336,7 @@
     [
      "[на цьому комп’ютері](start/connect.uk.html)",
      "[на Android](start/phone-android.uk.html)",
-     "[на iPhone](start/phone-iphone.uk.html)",
+     "[на iPhone](start/iphone.html)<sup>EN</sup>",
      "[вибрати країну](start/choose-country.uk.html)",
      "[через власний проксі](start/own-proxy.uk.html)",
      "[сервіси ШІ](start/ai-services.uk.html)",
@@ -394,7 +394,7 @@
     [
      "[na tym komputerze](start/connect.pl.html)",
      "[na Androidzie](start/phone-android.pl.html)",
-     "[na iPhonie](start/phone-iphone.pl.html)",
+     "[na iPhonie](start/iphone.html)<sup>EN</sup>",
      "[wybierz kraj](start/choose-country.pl.html)",
      "[przez własne proxy](start/own-proxy.pl.html)",
      "[usługi AI](start/ai-services.pl.html)",
@@ -452,7 +452,7 @@
     [
      "[auf diesem Computer](start/connect.de.html)",
      "[auf Android](start/phone-android.de.html)",
-     "[auf einem iPhone](start/phone-iphone.de.html)",
+     "[auf einem iPhone](start/iphone.html)<sup>EN</sup>",
      "[ein Land auswählen](start/choose-country.de.html)",
      "[über meinen eigenen Proxy](start/own-proxy.de.html)",
      "[KI-Dienste](start/ai-services.de.html)",
@@ -510,7 +510,7 @@
     [
      "[sur cet ordinateur](start/connect.fr.html)",
      "[sur Android](start/phone-android.fr.html)",
-     "[sur iPhone](start/phone-iphone.fr.html)",
+     "[sur iPhone](start/iphone.html)<sup>EN</sup>",
      "[choisir un pays](start/choose-country.fr.html)",
      "[avec mon proxy](start/own-proxy.fr.html)",
      "[services d’IA](start/ai-services.fr.html)",
@@ -568,7 +568,7 @@
     [
      "[en este ordenador](start/connect.es.html)",
      "[en Android](start/phone-android.es.html)",
-     "[en un iPhone](start/phone-iphone.es.html)",
+     "[en un iPhone](start/iphone.html)<sup>EN</sup>",
      "[elegir un país](start/choose-country.es.html)",
      "[mediante su propio proxy](start/own-proxy.es.html)",
      "[servicios de IA](start/ai-services.es.html)",
@@ -626,7 +626,7 @@
     [
      "[neste computador](start/connect.pt.html)",
      "[no Android](start/phone-android.pt.html)",
-     "[no iPhone](start/phone-iphone.pt.html)",
+     "[no iPhone](start/iphone.html)<sup>EN</sup>",
      "[escolher um país](start/choose-country.pt.html)",
      "[com meu proxy](start/own-proxy.pt.html)",
      "[serviços de IA](start/ai-services.pt.html)",
@@ -684,7 +684,7 @@
     [
      "[su questo computer](start/connect.it.html)",
      "[su Android](start/phone-android.it.html)",
-     "[su iPhone](start/phone-iphone.it.html)",
+     "[su iPhone](start/iphone.html)<sup>EN</sup>",
      "[scegliere un paese](start/choose-country.it.html)",
      "[tramite il tuo proxy](start/own-proxy.it.html)",
      "[servizi di IA](start/ai-services.it.html)",
@@ -742,7 +742,7 @@
     [
      "[bu bilgisayarda](start/connect.tr.html)",
      "[Android’de](start/phone-android.tr.html)",
-     "[iPhone’da](start/phone-iphone.tr.html)",
+     "[iPhone’da](start/iphone.html)<sup>EN</sup>",
      "[ülke seçin](start/choose-country.tr.html)",
      "[kendi proxy’nizle](start/own-proxy.tr.html)",
      "[yapay zekâ hizmetleri](start/ai-services.tr.html)",
@@ -800,7 +800,7 @@
     [
      "[パソコン](start/connect.ja.html)",
      "[Android](start/phone-android.ja.html)",
-     "[iPhone](start/phone-iphone.ja.html)",
+     "[iPhone](start/iphone.html)<sup>EN</sup>",
      "[国を選ぶ](start/choose-country.ja.html)",
      "[自分のプロキシ](start/own-proxy.ja.html)",
      "[AI サービス](start/ai-services.ja.html)",
@@ -858,7 +858,7 @@
     [
      "[在这台电脑上](start/connect.zh-CN.html)",
      "[在 Android 上](start/phone-android.zh-CN.html)",
-     "[在 iPhone 上](start/phone-iphone.zh-CN.html)",
+     "[在 iPhone 上](start/iphone.html)<sup>EN</sup>",
      "[选择国家/地区](start/choose-country.zh-CN.html)",
      "[使用自己的代理](start/own-proxy.zh-CN.html)",
      "[AI 服务](start/ai-services.zh-CN.html)",
@@ -916,7 +916,7 @@
     [
      "[در این رایانه](start/connect.html)<sup>EN</sup>",
      "[در Android](start/phone-android.fa.html)",
-     "[در iPhone](start/phone-iphone.html)<sup>EN</sup>",
+     "[در iPhone](start/iphone.html)<sup>EN</sup>",
      "[انتخاب کشور](start/choose-country.fa.html)",
      "[از راه پروکسی خودم](start/own-proxy.html)<sup>EN</sup>",
      "[سرویس‌های هوش مصنوعی](start/ai-services.html)<sup>EN</sup>",
@@ -974,7 +974,7 @@
     [
      "[على هذا الكمبيوتر](start/connect.html)<sup>EN</sup>",
      "[على Android](start/phone-android.ar.html)",
-     "[على iPhone](start/phone-iphone.html)<sup>EN</sup>",
+     "[على iPhone](start/iphone.html)<sup>EN</sup>",
      "[اختر بلدًا](start/choose-country.ar.html)",
      "[عبر بروكسيك](start/own-proxy.html)<sup>EN</sup>",
      "[خدمات الذكاء الاصطناعي](start/ai-services.html)<sup>EN</sup>",
@@ -1032,7 +1032,7 @@
     [
      "[इस कंप्यूटर पर](start/connect.html)<sup>EN</sup>",
      "[Android पर](start/phone-android.hi.html)",
-     "[iPhone पर](start/phone-iphone.html)<sup>EN</sup>",
+     "[iPhone पर](start/iphone.html)<sup>EN</sup>",
      "[देश चुनें](start/choose-country.hi.html)",
      "[अपने प्रॉक्सी से](start/own-proxy.html)<sup>EN</sup>",
      "[AI सेवाएँ](start/ai-services.html)<sup>EN</sup>",
@@ -1090,7 +1090,7 @@
     [
      "[di komputer ini](start/connect.html)<sup>EN</sup>",
      "[di Android](start/phone-android.id.html)",
-     "[di iPhone](start/phone-iphone.html)<sup>EN</sup>",
+     "[di iPhone](start/iphone.html)<sup>EN</sup>",
      "[pilih negara](start/choose-country.id.html)",
      "[melalui proxy sendiri](start/own-proxy.html)<sup>EN</sup>",
      "[layanan AI](start/ai-services.html)<sup>EN</sup>",
@@ -1148,7 +1148,7 @@
     [
      "[trên máy tính này](start/connect.html)<sup>EN</sup>",
      "[trên Android](start/phone-android.vi.html)",
-     "[trên iPhone](start/phone-iphone.html)<sup>EN</sup>",
+     "[trên iPhone](start/iphone.html)<sup>EN</sup>",
      "[chọn quốc gia](start/choose-country.vi.html)",
      "[qua proxy của tôi](start/own-proxy.html)<sup>EN</sup>",
      "[dịch vụ AI](start/ai-services.html)<sup>EN</sup>",
@@ -1206,7 +1206,7 @@
     [
      "[이 컴퓨터에서](start/connect.html)<sup>EN</sup>",
      "[Android에서](start/phone-android.ko.html)",
-     "[iPhone에서](start/phone-iphone.html)<sup>EN</sup>",
+     "[iPhone에서](start/iphone.html)<sup>EN</sup>",
      "[국가 선택](start/choose-country.ko.html)",
      "[내 프록시 사용](start/own-proxy.html)<sup>EN</sup>",
      "[AI 서비스](start/ai-services.html)<sup>EN</sup>",
@@ -1264,7 +1264,7 @@
     [
      "[اس کمپیوٹر پر](start/connect.html)<sup>EN</sup>",
      "[Android پر](start/phone-android.ur.html)",
-     "[iPhone پر](start/phone-iphone.html)<sup>EN</sup>",
+     "[iPhone پر](start/iphone.html)<sup>EN</sup>",
      "[ملک منتخب کریں](start/choose-country.ur.html)",
      "[اپنی پراکسی کے ذریعے](start/own-proxy.html)<sup>EN</sup>",
      "[AI سروسز](start/ai-services.html)<sup>EN</sup>",
@@ -1322,7 +1322,7 @@
     [
      "[এই কম্পিউটারে](start/connect.html)<sup>EN</sup>",
      "[Android-এ](start/phone-android.bn.html)",
-     "[iPhone-এ](start/phone-iphone.html)<sup>EN</sup>",
+     "[iPhone-এ](start/iphone.html)<sup>EN</sup>",
      "[একটি দেশ বেছে নিন](start/choose-country.bn.html)",
      "[নিজের প্রক্সি দিয়ে](start/own-proxy.html)<sup>EN</sup>",
      "[AI পরিষেবা](start/ai-services.html)<sup>EN</sup>",
@@ -1380,7 +1380,7 @@
     [
      "[shu kompyuterda](start/connect.html)<sup>EN</sup>",
      "[Android’da](start/phone-android.uz.html)",
-     "[iPhone’da](start/phone-iphone.html)<sup>EN</sup>",
+     "[iPhone’da](start/iphone.html)<sup>EN</sup>",
      "[mamlakat tanlash](start/choose-country.uz.html)",
      "[o‘z proksim orqali](start/own-proxy.html)<sup>EN</sup>",
      "[sun’iy intellekt xizmatlari](start/ai-services.html)<sup>EN</sup>",
@@ -1438,7 +1438,7 @@
     [
      "[осы компьютерде](start/connect.html)<sup>EN</sup>",
      "[Android жүйесінде](start/phone-android.kk.html)",
-     "[iPhone-да](start/phone-iphone.html)<sup>EN</sup>",
+     "[iPhone-да](start/iphone.html)<sup>EN</sup>",
      "[ел таңдау](start/choose-country.kk.html)",
      "[өз проксиім арқылы](start/own-proxy.html)<sup>EN</sup>",
      "[ЖИ қызметтері](start/ai-services.html)<sup>EN</sup>",
@@ -1496,7 +1496,7 @@
     [
      "[bu kompüterdə](start/connect.html)<sup>EN</sup>",
      "[Android-də](start/phone-android.az.html)",
-     "[iPhone-da](start/phone-iphone.html)<sup>EN</sup>",
+     "[iPhone-da](start/iphone.html)<sup>EN</sup>",
      "[ölkə seçin](start/choose-country.az.html)",
      "[öz proxy-nizlə](start/own-proxy.html)<sup>EN</sup>",
      "[süni intellekt xidmətləri](start/ai-services.html)<sup>EN</sup>",
@@ -1554,7 +1554,7 @@
     [
      "[ဒီကွန်ပျူတာတွင်](start/connect.html)<sup>EN</sup>",
      "[Android တွင်](start/phone-android.my.html)",
-     "[iPhone တွင်](start/phone-iphone.html)<sup>EN</sup>",
+     "[iPhone တွင်](start/iphone.html)<sup>EN</sup>",
      "[နိုင်ငံရွေးရန်](start/choose-country.my.html)",
      "[ကိုယ်ပိုင်ပရောက်စီမှတစ်ဆင့်](start/own-proxy.html)<sup>EN</sup>",
      "[AI ဝန်ဆောင်မှုများ](start/ai-services.html)<sup>EN</sup>",
@@ -1891,7 +1891,7 @@
    ],
    "people.qr": [
     "Connect a phone",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "12 languages on the computer, 24 on the phone",
@@ -2349,7 +2349,7 @@
    ],
    "people.qr": [
     "Подключить телефон",
-    "start/phone-iphone.ru.html"
+    "start/iphone.ru.html"
    ],
    "comfort.languages": [
     "12 языков на компьютере, 24 на телефоне",
@@ -2807,7 +2807,7 @@
    ],
    "people.qr": [
     "Підключити телефон",
-    "start/phone-iphone.uk.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "12 мов на комп’ютері, 24 на телефоні",
@@ -3265,7 +3265,7 @@
    ],
    "people.qr": [
     "Połącz telefon",
-    "start/phone-iphone.pl.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "12 języków na komputerze i 24 na telefonie",
@@ -3723,7 +3723,7 @@
    ],
    "people.qr": [
     "Ein Telefon verbinden",
-    "start/phone-iphone.de.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "12 Sprachen am Computer, 24 auf dem Handy",
@@ -4181,7 +4181,7 @@
    ],
    "people.qr": [
     "Connecter un téléphone",
-    "start/phone-iphone.fr.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "12 langues sur l’ordinateur, 24 sur le téléphone",
@@ -4639,7 +4639,7 @@
    ],
    "people.qr": [
     "Conectar un teléfono",
-    "start/phone-iphone.es.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "12 idiomas en el ordenador y 24 en el teléfono",
@@ -5097,7 +5097,7 @@
    ],
    "people.qr": [
     "Conecte um celular",
-    "start/phone-iphone.pt.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "12 idiomas no computador e 24 no celular",
@@ -5555,7 +5555,7 @@
    ],
    "people.qr": [
     "Connettere un telefono",
-    "start/phone-iphone.it.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "12 lingue sul computer, 24 sul telefono",
@@ -6013,7 +6013,7 @@
    ],
    "people.qr": [
     "Telefonu bağlayın",
-    "start/phone-iphone.tr.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "Bilgisayarda 12, telefonda 24 dil;",
@@ -6471,7 +6471,7 @@
    ],
    "people.qr": [
     "スマホを接続",
-    "start/phone-iphone.ja.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "パソコンは 12 言語、スマホは 24 言語",
@@ -6929,7 +6929,7 @@
    ],
    "people.qr": [
     "连接手机",
-    "start/phone-iphone.zh-CN.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "电脑支持 12 种语言，手机支持 24 种",
@@ -7387,7 +7387,7 @@
    ],
    "people.qr": [
     "اتصال گوشی",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "۱۲ زبان در رایانه و ۲۴ زبان در گوشی،",
@@ -7845,7 +7845,7 @@
    ],
    "people.qr": [
     "صِل هاتفًا",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "12 لغة على الكمبيوتر و24 على الهاتف،",
@@ -8303,7 +8303,7 @@
    ],
    "people.qr": [
     "फ़ोन कनेक्ट करें",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "कंप्यूटर पर 12 भाषाएँ, फ़ोन पर 24",
@@ -8761,7 +8761,7 @@
    ],
    "people.qr": [
     "Hubungkan ponsel",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "12 bahasa di komputer, 24 di ponsel",
@@ -9219,7 +9219,7 @@
    ],
    "people.qr": [
     "Kết nối điện thoại",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "12 ngôn ngữ trên máy tính, 24 ngôn ngữ trên điện thoại",
@@ -9677,7 +9677,7 @@
    ],
    "people.qr": [
     "휴대폰 연결",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "컴퓨터에서는 12개 언어, 휴대전화에서는 24개 언어",
@@ -10135,7 +10135,7 @@
    ],
    "people.qr": [
     "فون کنیکٹ کریں",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "کمپیوٹر پر ۱۲ زبانیں، فون پر ۲۴،",
@@ -10593,7 +10593,7 @@
    ],
    "people.qr": [
     "ফোন সংযোগ করুন",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "কম্পিউটারে ১২টি ভাষা, ফোনে ২৪টি ভাষা",
@@ -11051,7 +11051,7 @@
    ],
    "people.qr": [
     "telefonni ulash",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "Kompyuterda 12 til, telefonda 24 til",
@@ -11509,7 +11509,7 @@
    ],
    "people.qr": [
     "Телефонды қосу",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "Компьютерде 12 тіл, телефонда 24 тіл",
@@ -11967,7 +11967,7 @@
    ],
    "people.qr": [
     "Telefonu qoşun",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "Kompüterdə 12, telefonda 24 dil",
@@ -12425,7 +12425,7 @@
    ],
    "people.qr": [
     "ဖုန်းချိတ်ဆက်ပါ",
-    "start/phone-iphone.html"
+    "start/iphone.html"
    ],
    "comfort.languages": [
     "ကွန်ပျူတာတွင် ဘာသာစကား 12 မျိုး၊ ဖုန်းတွင် 24 မျိုး၊",
@@ -13056,7 +13056,7 @@
    "people.title": "For other people",
    "people.offline": "**[Pass the app on without internet](start/without-internet.html).** On a USB stick, over Wi-Fi or with codes on the screen.",
    "people.files": "**[Under a password](start/without-internet.html).** Working servers can travel along in one protected file.",
-   "people.qr": "**[Connect a phone](start/phone-iphone.html)** with a QR code.",
+   "people.qr": "**[Connect a phone](start/iphone.html)** with a QR code.",
    "find.title": "Proxies",
    "find.lists": "**[Free lists](start/find-free-proxies.html).** **Find** checks 14 fast-start lists. Open **More settings** and tick **All enabled sources** to scan all 113. You can add your own.",
    "find.spelling": "**[Your own proxies in any spelling](start/own-proxy.html).** Paste a line, a table, a message from the seller or a link.",
@@ -13128,7 +13128,7 @@
    "more.limits": "What else to know",
    "guides.title": "Guides by task",
    "guides.text": "Not sure where to begin? [Four questions lead you to the right page](start/choose.html).",
-   "guides.open": "**Open sites:** [on this computer](start/connect.html) · [on Android](start/phone-android.html) · [on an iPhone](start/phone-iphone.html) · [choose a country](start/choose-country.html) · [through my own proxy](start/own-proxy.html) · [AI services](start/ai-services.html) · [Telegram](start/telegram.html) · [for the whole computer](start/whole-computer.html) · [one program](start/one-program.html) · [a TV, a console or a router](start/tv-console-router.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.html) · [on Android](start/phone-android.html) · [on an iPhone](start/iphone.html) · [choose a country](start/choose-country.html) · [through my own proxy](start/own-proxy.html) · [AI services](start/ai-services.html) · [Telegram](start/telegram.html) · [for the whole computer](start/whole-computer.html) · [one program](start/one-program.html) · [a TV, a console or a router](start/tv-console-router.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
    "guides.proxies": "**Proxies:** [find free ones](start/find-free-proxies.html) · [connect through them](start/free-proxies-vpn.html) · [check a list](start/check-my-list.html) · [one address for a program](start/one-address.html) · [scripts, AI agents, n8n](start/api-mcp-n8n.html)",
    "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.html)",
    "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.html) · [a site does not open](start/site-does-not-open.html) · [is this server any good?](start/check-connection.html) · [only a few sites open](start/allowed-sites-only.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
@@ -13338,7 +13338,7 @@
    "people.title": "Для других людей",
    "people.offline": "**[Передать программу без интернета](start/without-internet.ru.html).** На флешке, по Wi-Fi или кодами на экране.",
    "people.files": "**[Под паролем](start/without-internet.ru.html).** Рабочие серверы можно передать вместе с программой в одном защищённом файле.",
-   "people.qr": "**[Подключить телефон](start/phone-iphone.ru.html)** по QR-коду.",
+   "people.qr": "**[Подключить телефон](start/iphone.ru.html)** по QR-коду.",
    "find.title": "Прокси",
    "find.lists": "**[Бесплатные списки](start/find-free-proxies.ru.html).** Кнопка **Найти** читает 14 быстрых списков. Чтобы проверить все 113, откройте **Ещё настройки** и отметьте **Все включённые источники**. Можно добавить и свои.",
    "find.spelling": "**[Свои прокси в любом виде](start/own-proxy.ru.html).** Вставьте строку, таблицу, сообщение продавца или ссылку.",
@@ -13410,7 +13410,7 @@
    "more.limits": "Что ещё важно знать",
    "guides.title": "Инструкции по задачам",
    "guides.text": "Не знаете, с чего начать? [Четыре вопроса приведут на нужную страницу](start/choose.ru.html).",
-   "guides.open": "**Открыть сайты:** [на этом компьютере](start/connect.ru.html) · [на Android](start/phone-android.ru.html) · [на iPhone](start/phone-iphone.ru.html) · [выбрать страну](start/choose-country.ru.html) · [через свой прокси](start/own-proxy.ru.html) · [нейросети](start/ai-services.ru.html) · [Telegram](start/telegram.ru.html) · [для всего компьютера](start/whole-computer.ru.html) · [одна программа](start/one-program.ru.html) · [телевизор, приставка или роутер](start/tv-console-router.ru.html) · [PlayStation](start/playstation.ru.html) · [Nintendo Switch](start/nintendo-switch.ru.html) · [Xbox](start/xbox.ru.html) · [Android TV](start/android-tv.ru.html)",
+   "guides.open": "**Открыть сайты:** [на этом компьютере](start/connect.ru.html) · [на Android](start/phone-android.ru.html) · [на iPhone](start/iphone.ru.html) · [выбрать страну](start/choose-country.ru.html) · [через свой прокси](start/own-proxy.ru.html) · [нейросети](start/ai-services.ru.html) · [Telegram](start/telegram.ru.html) · [для всего компьютера](start/whole-computer.ru.html) · [одна программа](start/one-program.ru.html) · [телевизор, приставка или роутер](start/tv-console-router.ru.html) · [PlayStation](start/playstation.ru.html) · [Nintendo Switch](start/nintendo-switch.ru.html) · [Xbox](start/xbox.ru.html) · [Android TV](start/android-tv.ru.html)",
    "guides.proxies": "**Прокси:** [найти бесплатные](start/find-free-proxies.ru.html) · [подключиться через них](start/free-proxies-vpn.ru.html) · [проверить список](start/check-my-list.ru.html) · [один адрес для программы](start/one-address.ru.html) · [скрипты, ИИ-агенты, n8n](start/api-mcp-n8n.ru.html)",
    "guides.people": "**Передать программу другому:** [без интернета](start/without-internet.ru.html)",
    "guides.trouble": "**Не получается:** [программа не работает](start/it-does-not-work.ru.html) · [сайт не открывается](start/site-does-not-open.ru.html) · [хороший ли это сервер](start/check-connection.ru.html) · [открываются только некоторые сайты](start/allowed-sites-only.ru.html) · [переехать на новый компьютер](start/new-computer.ru.html) · [удалить программу](start/remove-the-app.ru.html)",
@@ -13620,7 +13620,7 @@
    "people.title": "Для інших людей",
    "people.offline": "**[Передати застосунок без інтернету](start/without-internet.uk.html).** На флешці, через Wi-Fi або кодами на екрані.",
    "people.files": "**[Під паролем](start/without-internet.uk.html).** Робочі сервери можна передати в одному захищеному файлі.",
-   "people.qr": "**[Підключити телефон](start/phone-iphone.uk.html)** за QR-кодом.",
+   "people.qr": "**[Підключити телефон](start/iphone.html)<sup>EN</sup>** за QR-кодом.",
    "find.title": "Проксі",
    "find.lists": "**[Безкоштовні списки](start/find-free-proxies.uk.html).** Кнопка **Знайти** читає 14 швидких списків. Щоб перевірити всі 113, відкрийте **Ще налаштування** і позначте **Усі ввімкнені джерела**. Можна додати й власні.",
    "find.spelling": "**[Ваші проксі в будь-якому вигляді](start/own-proxy.uk.html).** Вставте рядок, таблицю, повідомлення від продавця або посилання.",
@@ -13692,7 +13692,7 @@
    "more.limits": "Що ще варто знати",
    "guides.title": "Інструкції за завданнями",
    "guides.text": "Не знаєте, з чого почати? [Чотири запитання підкажуть потрібну сторінку](start/choose.uk.html).",
-   "guides.open": "**Відкрити сайти:** [на цьому комп’ютері](start/connect.uk.html) · [на Android](start/phone-android.uk.html) · [на iPhone](start/phone-iphone.uk.html) · [вибрати країну](start/choose-country.uk.html) · [через власний проксі](start/own-proxy.uk.html) · [сервіси ШІ](start/ai-services.uk.html) · [Telegram](start/telegram.uk.html) · [на всьому комп’ютері](start/whole-computer.uk.html) · [в одній програмі](start/one-program.uk.html) · [на телевізорі, приставці або роутері](start/tv-console-router.uk.html) · [PlayStation](start/playstation.uk.html) · [Nintendo Switch](start/nintendo-switch.uk.html) · [Xbox](start/xbox.uk.html) · [Android TV](start/android-tv.uk.html)",
+   "guides.open": "**Відкрити сайти:** [на цьому комп’ютері](start/connect.uk.html) · [на Android](start/phone-android.uk.html) · [на iPhone](start/iphone.html)<sup>EN</sup> · [вибрати країну](start/choose-country.uk.html) · [через власний проксі](start/own-proxy.uk.html) · [сервіси ШІ](start/ai-services.uk.html) · [Telegram](start/telegram.uk.html) · [на всьому комп’ютері](start/whole-computer.uk.html) · [в одній програмі](start/one-program.uk.html) · [на телевізорі, приставці або роутері](start/tv-console-router.uk.html) · [PlayStation](start/playstation.uk.html) · [Nintendo Switch](start/nintendo-switch.uk.html) · [Xbox](start/xbox.uk.html) · [Android TV](start/android-tv.uk.html)",
    "guides.proxies": "**Проксі:** [знайти безкоштовні](start/find-free-proxies.uk.html) · [підключитися через них](start/free-proxies-vpn.uk.html) · [перевірити список](start/check-my-list.uk.html) · [одна адреса для програми](start/one-address.uk.html) · [скрипти, ШІ-агенти, n8n](start/api-mcp-n8n.uk.html)",
    "guides.people": "**Передати застосунок:** [без інтернету](start/without-internet.uk.html)",
    "guides.trouble": "**Проблеми:** [не працює](start/it-does-not-work.uk.html) · [сайт не відкривається](start/site-does-not-open.uk.html) · [чи годиться цей сервер?](start/check-connection.uk.html) · [відкриваються лише деякі сайти](start/allowed-sites-only.uk.html) · [перехід на новий комп’ютер](start/new-computer.uk.html) · [видалення застосунку](start/remove-the-app.uk.html)",
@@ -13902,7 +13902,7 @@
    "people.title": "Dla innych osób",
    "people.offline": "**[Przekaż aplikację bez internetu](start/without-internet.pl.html).** Na pendrivie, przez Wi-Fi albo za pomocą kodów na ekranie.",
    "people.files": "**[Z hasłem](start/without-internet.pl.html).** Działające serwery możesz przenieść w jednym zabezpieczonym pliku.",
-   "people.qr": "**[Połącz telefon](start/phone-iphone.pl.html)** za pomocą kodu QR.",
+   "people.qr": "**[Połącz telefon](start/iphone.html)<sup>EN</sup>** za pomocą kodu QR.",
    "find.title": "Proxy",
    "find.lists": "**[Darmowe listy](start/find-free-proxies.pl.html).** Przycisk **Szukaj** sprawdza 14 szybkich list. Aby sprawdzić wszystkie 113, otwórz **Więcej ustawień** i zaznacz **Wszystkie aktywne źródła**. Możesz dodać własne.",
    "find.spelling": "**[Własne proxy w różnych formatach](start/own-proxy.pl.html).** Wklej wiersz, tabelę, wiadomość od sprzedawcy albo link.",
@@ -13974,7 +13974,7 @@
    "more.limits": "Co jeszcze warto wiedzieć",
    "guides.title": "Instrukcje według zadań",
    "guides.text": "Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a trafisz na właściwą stronę](start/choose.pl.html).",
-   "guides.open": "**Otwórz strony:** [na tym komputerze](start/connect.pl.html) · [na Androidzie](start/phone-android.pl.html) · [na iPhonie](start/phone-iphone.pl.html) · [wybierz kraj](start/choose-country.pl.html) · [przez własne proxy](start/own-proxy.pl.html) · [usługi AI](start/ai-services.pl.html) · [Telegram](start/telegram.pl.html) · [na całym komputerze](start/whole-computer.pl.html) · [jeden program](start/one-program.pl.html) · [telewizor, konsola lub router](start/tv-console-router.pl.html) · [PlayStation](start/playstation.pl.html) · [Nintendo Switch](start/nintendo-switch.pl.html) · [Xbox](start/xbox.pl.html) · [Android TV](start/android-tv.pl.html)",
+   "guides.open": "**Otwórz strony:** [na tym komputerze](start/connect.pl.html) · [na Androidzie](start/phone-android.pl.html) · [na iPhonie](start/iphone.html)<sup>EN</sup> · [wybierz kraj](start/choose-country.pl.html) · [przez własne proxy](start/own-proxy.pl.html) · [usługi AI](start/ai-services.pl.html) · [Telegram](start/telegram.pl.html) · [na całym komputerze](start/whole-computer.pl.html) · [jeden program](start/one-program.pl.html) · [telewizor, konsola lub router](start/tv-console-router.pl.html) · [PlayStation](start/playstation.pl.html) · [Nintendo Switch](start/nintendo-switch.pl.html) · [Xbox](start/xbox.pl.html) · [Android TV](start/android-tv.pl.html)",
    "guides.proxies": "**Proxy:** [znajdź darmowe](start/find-free-proxies.pl.html) · [połącz się przez nie](start/free-proxies-vpn.pl.html) · [sprawdź listę](start/check-my-list.pl.html) · [jeden adres dla programu](start/one-address.pl.html) · [skrypty, agenci AI, n8n](start/api-mcp-n8n.pl.html)",
    "guides.people": "**Przekaż komuś aplikację:** [bez internetu](start/without-internet.pl.html)",
    "guides.trouble": "**Problemy:** [nie działa](start/it-does-not-work.pl.html) · [strona się nie otwiera](start/site-does-not-open.pl.html) · [czy ten serwer jest dobry?](start/check-connection.pl.html) · [otwierają się tylko niektóre strony](start/allowed-sites-only.pl.html) · [przeniesienie na nowy komputer](start/new-computer.pl.html) · [usunięcie aplikacji](start/remove-the-app.pl.html)",
@@ -14184,7 +14184,7 @@
    "people.title": "Für andere Menschen",
    "people.offline": "**[Die App ohne Internet weitergeben](start/without-internet.de.html).** Auf einem USB-Stick, über WLAN oder mit Codes auf dem Bildschirm.",
    "people.files": "**[Mit Passwort schützen](start/without-internet.de.html).** Funktionierende Server können in einer geschützten Datei mitgegeben werden.",
-   "people.qr": "**[Ein Telefon verbinden](start/phone-iphone.de.html)** – mit einem QR-Code.",
+   "people.qr": "**[Ein Telefon verbinden](start/iphone.html)<sup>EN</sup>** – mit einem QR-Code.",
    "find.title": "Proxys",
    "find.lists": "**[Kostenlose Listen](start/find-free-proxies.de.html).** **Suchen** prüft 14 schnelle Startlisten. Öffnen Sie **Weitere Einstellungen** und aktivieren Sie **Alle aktiven Quellen**, um alle 113 zu prüfen. Eigene Listen können Sie hinzufügen.",
    "find.spelling": "**[Ihre Proxys in jedem Format](start/own-proxy.de.html).** Fügen Sie eine Zeile, Tabelle, Nachricht des Anbieters oder einen Link ein.",
@@ -14256,7 +14256,7 @@
    "more.limits": "Was Sie sonst noch wissen sollten",
    "guides.title": "Anleitungen nach Aufgabe",
    "guides.text": "Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden Seite](start/choose.de.html).",
-   "guides.open": "**Websites öffnen:** [auf diesem Computer](start/connect.de.html) · [auf Android](start/phone-android.de.html) · [auf einem iPhone](start/phone-iphone.de.html) · [ein Land auswählen](start/choose-country.de.html) · [über meinen eigenen Proxy](start/own-proxy.de.html) · [KI-Dienste](start/ai-services.de.html) · [Telegram](start/telegram.de.html) · [auf dem ganzen Computer](start/whole-computer.de.html) · [ein Programm](start/one-program.de.html) · [ein Fernseher, eine Konsole oder ein Router](start/tv-console-router.de.html) · [PlayStation](start/playstation.de.html) · [Nintendo Switch](start/nintendo-switch.de.html) · [Xbox](start/xbox.de.html) · [Android TV](start/android-tv.de.html)",
+   "guides.open": "**Websites öffnen:** [auf diesem Computer](start/connect.de.html) · [auf Android](start/phone-android.de.html) · [auf einem iPhone](start/iphone.html)<sup>EN</sup> · [ein Land auswählen](start/choose-country.de.html) · [über meinen eigenen Proxy](start/own-proxy.de.html) · [KI-Dienste](start/ai-services.de.html) · [Telegram](start/telegram.de.html) · [auf dem ganzen Computer](start/whole-computer.de.html) · [ein Programm](start/one-program.de.html) · [ein Fernseher, eine Konsole oder ein Router](start/tv-console-router.de.html) · [PlayStation](start/playstation.de.html) · [Nintendo Switch](start/nintendo-switch.de.html) · [Xbox](start/xbox.de.html) · [Android TV](start/android-tv.de.html)",
    "guides.proxies": "**Proxys:** [kostenlose finden](start/find-free-proxies.de.html) · [über sie verbinden](start/free-proxies-vpn.de.html) · [eine Liste prüfen](start/check-my-list.de.html) · [eine Adresse für ein Programm](start/one-address.de.html) · [Skripte, KI-Agenten und n8n](start/api-mcp-n8n.de.html)",
    "guides.people": "**Die App weitergeben:** [ohne Internet](start/without-internet.de.html)",
    "guides.trouble": "**Probleme:** [es funktioniert nicht](start/it-does-not-work.de.html) · [eine Website geht nicht auf](start/site-does-not-open.de.html) · [taugt dieser Server etwas?](start/check-connection.de.html) · [nur wenige Websites gehen auf](start/allowed-sites-only.de.html) · [auf einen neuen Computer umziehen](start/new-computer.de.html) · [die App entfernen](start/remove-the-app.de.html)",
@@ -14466,7 +14466,7 @@
    "people.title": "Pour aider d’autres personnes",
    "people.offline": "**[Transmettre l’application sans internet](start/without-internet.fr.html).** Sur une clé USB, par Wi-Fi ou avec des codes affichés à l’écran.",
    "people.files": "**[Avec un mot de passe](start/without-internet.fr.html).** Vous pouvez transmettre des serveurs fonctionnels dans un seul fichier protégé.",
-   "people.qr": "**[Connecter un téléphone](start/phone-iphone.fr.html)** avec un code QR.",
+   "people.qr": "**[Connecter un téléphone](start/iphone.html)<sup>EN</sup>** avec un code QR.",
    "find.title": "Proxys",
    "find.lists": "**[Listes gratuites](start/find-free-proxies.fr.html).** **Chercher** lit 14 listes rapides. Ouvrez **Plus de réglages** et cochez **Toutes les sources actives** pour vérifier les 113. Vous pouvez aussi ajouter les vôtres.",
    "find.spelling": "**[Vos proxys, quel que soit leur format](start/own-proxy.fr.html).** Collez une ligne, un tableau, un message du fournisseur ou un lien.",
@@ -14538,7 +14538,7 @@
    "more.limits": "Autres points à connaître",
    "guides.title": "Guides par tâche",
    "guides.text": "Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la bonne page](start/choose.fr.html).",
-   "guides.open": "**Ouvrir des sites :** [sur cet ordinateur](start/connect.fr.html) · [sur Android](start/phone-android.fr.html) · [sur iPhone](start/phone-iphone.fr.html) · [choisir un pays](start/choose-country.fr.html) · [avec mon proxy](start/own-proxy.fr.html) · [services d’IA](start/ai-services.fr.html) · [Telegram](start/telegram.fr.html) · [tout l’ordinateur](start/whole-computer.fr.html) · [un programme](start/one-program.fr.html) · [télévision, console ou routeur](start/tv-console-router.fr.html) · [PlayStation](start/playstation.fr.html) · [Nintendo Switch](start/nintendo-switch.fr.html) · [Xbox](start/xbox.fr.html) · [Android TV](start/android-tv.fr.html)",
+   "guides.open": "**Ouvrir des sites :** [sur cet ordinateur](start/connect.fr.html) · [sur Android](start/phone-android.fr.html) · [sur iPhone](start/iphone.html)<sup>EN</sup> · [choisir un pays](start/choose-country.fr.html) · [avec mon proxy](start/own-proxy.fr.html) · [services d’IA](start/ai-services.fr.html) · [Telegram](start/telegram.fr.html) · [tout l’ordinateur](start/whole-computer.fr.html) · [un programme](start/one-program.fr.html) · [télévision, console ou routeur](start/tv-console-router.fr.html) · [PlayStation](start/playstation.fr.html) · [Nintendo Switch](start/nintendo-switch.fr.html) · [Xbox](start/xbox.fr.html) · [Android TV](start/android-tv.fr.html)",
    "guides.proxies": "**Proxys :** [en trouver gratuitement](start/find-free-proxies.fr.html) · [se connecter par leur intermédiaire](start/free-proxies-vpn.fr.html) · [vérifier une liste](start/check-my-list.fr.html) · [une adresse pour un programme](start/one-address.fr.html) · [scripts, agents IA, n8n](start/api-mcp-n8n.fr.html)",
    "guides.people": "**Donner l’application à quelqu’un :** [sans internet](start/without-internet.fr.html)",
    "guides.trouble": "**Problèmes :** [ça ne fonctionne pas](start/it-does-not-work.fr.html) · [un site ne s’ouvre pas](start/site-does-not-open.fr.html) · [ce serveur est-il correct ?](start/check-connection.fr.html) · [seuls quelques sites s’ouvrent](start/allowed-sites-only.fr.html) · [passer à un nouvel ordinateur](start/new-computer.fr.html) · [supprimer l’application](start/remove-the-app.fr.html)",
@@ -14748,7 +14748,7 @@
    "people.title": "Para otras personas",
    "people.offline": "**[Pasar la aplicación sin internet](start/without-internet.es.html).** En una memoria USB, por Wi-Fi o con códigos en la pantalla.",
    "people.files": "**[Con contraseña](start/without-internet.es.html).** Puede llevarse los servidores que funcionan en un solo archivo protegido.",
-   "people.qr": "**[Conectar un teléfono](start/phone-iphone.es.html)** con un código QR.",
+   "people.qr": "**[Conectar un teléfono](start/iphone.html)<sup>EN</sup>** con un código QR.",
    "find.title": "Proxies",
    "find.lists": "**[Listas gratis](start/find-free-proxies.es.html).** **Buscar** consulta 14 listas rápidas. Abra **Más ajustes** y marque **Todas las fuentes activas** para revisar las 113. También puede añadir las suyas.",
    "find.spelling": "**[Sus proxies, escritos de cualquier forma](start/own-proxy.es.html).** Pegue una línea, una tabla, un mensaje del proveedor o un enlace.",
@@ -14820,7 +14820,7 @@
    "more.limits": "Qué más conviene saber",
    "guides.title": "Guías según la tarea",
    "guides.text": "¿No sabe por dónde empezar? [Cuatro preguntas le llevan a la página adecuada](start/choose.es.html).",
-   "guides.open": "**Sitios abiertos:** [en este ordenador](start/connect.es.html) · [en Android](start/phone-android.es.html) · [en un iPhone](start/phone-iphone.es.html) · [elegir un país](start/choose-country.es.html) · [mediante su propio proxy](start/own-proxy.es.html) · [servicios de IA](start/ai-services.es.html) · [Telegram](start/telegram.es.html) · [en todo el ordenador](start/whole-computer.es.html) · [un programa](start/one-program.es.html) · [un televisor, una consola o un router](start/tv-console-router.es.html) · [PlayStation](start/playstation.es.html) · [Nintendo Switch](start/nintendo-switch.es.html) · [Xbox](start/xbox.es.html) · [Android TV](start/android-tv.es.html)",
+   "guides.open": "**Sitios abiertos:** [en este ordenador](start/connect.es.html) · [en Android](start/phone-android.es.html) · [en un iPhone](start/iphone.html)<sup>EN</sup> · [elegir un país](start/choose-country.es.html) · [mediante su propio proxy](start/own-proxy.es.html) · [servicios de IA](start/ai-services.es.html) · [Telegram](start/telegram.es.html) · [en todo el ordenador](start/whole-computer.es.html) · [un programa](start/one-program.es.html) · [un televisor, una consola o un router](start/tv-console-router.es.html) · [PlayStation](start/playstation.es.html) · [Nintendo Switch](start/nintendo-switch.es.html) · [Xbox](start/xbox.es.html) · [Android TV](start/android-tv.es.html)",
    "guides.proxies": "**Proxies:** [encontrar gratis](start/find-free-proxies.es.html) · [conectarse a través de ellos](start/free-proxies-vpn.es.html) · [comprobar una lista](start/check-my-list.es.html) · [una dirección para un programa](start/one-address.es.html) · [scripts, agentes de IA y n8n](start/api-mcp-n8n.es.html)",
    "guides.people": "**Dar la aplicación a alguien:** [sin internet](start/without-internet.es.html)",
    "guides.trouble": "**Problemas:** [no funciona](start/it-does-not-work.es.html) · [no se abre un sitio](start/site-does-not-open.es.html) · [¿es bueno este servidor?](start/check-connection.es.html) · [solo se abren unos pocos sitios](start/allowed-sites-only.es.html) · [pasar a un ordenador nuevo](start/new-computer.es.html) · [quitar la aplicación](start/remove-the-app.es.html)",
@@ -15030,7 +15030,7 @@
    "people.title": "Para ajudar outras pessoas",
    "people.offline": "**[Passe o aplicativo sem internet](start/without-internet.pt.html).** Em um pendrive, pelo Wi-Fi ou com códigos na tela.",
    "people.files": "**[Protegidos por senha](start/without-internet.pt.html).** Servidores que funcionam podem ir junto em um arquivo protegido.",
-   "people.qr": "**[Conecte um celular](start/phone-iphone.pt.html)** com um código QR.",
+   "people.qr": "**[Conecte um celular](start/iphone.html)<sup>EN</sup>** com um código QR.",
    "find.title": "Proxies",
    "find.lists": "**[Listas grátis](start/find-free-proxies.pt.html).** **Procurar** lê 14 listas rápidas. Abra **Mais configurações** e marque **Todas as fontes ativas** para verificar todas as 113. Você também pode adicionar as suas.",
    "find.spelling": "**[Seus proxies em qualquer formato](start/own-proxy.pt.html).** Cole uma linha, tabela, mensagem do serviço ou link.",
@@ -15102,7 +15102,7 @@
    "more.limits": "O que mais você precisa saber",
    "guides.title": "Guias por tarefa",
    "guides.text": "Não sabe por onde começar? [Quatro perguntas levam à página certa](start/choose.pt.html).",
-   "guides.open": "**Abrir sites:** [neste computador](start/connect.pt.html) · [no Android](start/phone-android.pt.html) · [no iPhone](start/phone-iphone.pt.html) · [escolher um país](start/choose-country.pt.html) · [com meu proxy](start/own-proxy.pt.html) · [serviços de IA](start/ai-services.pt.html) · [Telegram](start/telegram.pt.html) · [no computador inteiro](start/whole-computer.pt.html) · [um programa](start/one-program.pt.html) · [TV, console ou roteador](start/tv-console-router.pt.html) · [PlayStation](start/playstation.pt.html) · [Nintendo Switch](start/nintendo-switch.pt.html) · [Xbox](start/xbox.pt.html) · [Android TV](start/android-tv.pt.html)",
+   "guides.open": "**Abrir sites:** [neste computador](start/connect.pt.html) · [no Android](start/phone-android.pt.html) · [no iPhone](start/iphone.html)<sup>EN</sup> · [escolher um país](start/choose-country.pt.html) · [com meu proxy](start/own-proxy.pt.html) · [serviços de IA](start/ai-services.pt.html) · [Telegram](start/telegram.pt.html) · [no computador inteiro](start/whole-computer.pt.html) · [um programa](start/one-program.pt.html) · [TV, console ou roteador](start/tv-console-router.pt.html) · [PlayStation](start/playstation.pt.html) · [Nintendo Switch](start/nintendo-switch.pt.html) · [Xbox](start/xbox.pt.html) · [Android TV](start/android-tv.pt.html)",
    "guides.proxies": "**Proxies:** [encontrar grátis](start/find-free-proxies.pt.html) · [conectar por eles](start/free-proxies-vpn.pt.html) · [testar uma lista](start/check-my-list.pt.html) · [um endereço para um programa](start/one-address.pt.html) · [scripts, agentes de IA, n8n](start/api-mcp-n8n.pt.html)",
    "guides.people": "**Passe o aplicativo para alguém:** [sem internet](start/without-internet.pt.html)",
    "guides.trouble": "**Problemas:** [não funciona](start/it-does-not-work.pt.html) · [um site não abre](start/site-does-not-open.pt.html) · [este servidor é bom?](start/check-connection.pt.html) · [só alguns sites abrem](start/allowed-sites-only.pt.html) · [mudar de computador](start/new-computer.pt.html) · [remover o aplicativo](start/remove-the-app.pt.html)",
@@ -15312,7 +15312,7 @@
    "people.title": "Per aiutare gli altri",
    "people.offline": "**[Passare l’app senza internet](start/without-internet.it.html).** Con una chiavetta USB, via Wi-Fi o mostrando codici sullo schermo.",
    "people.files": "**[Con una password](start/without-internet.it.html).** Puoi trasferire i server funzionanti in un unico file protetto.",
-   "people.qr": "**[Connettere un telefono](start/phone-iphone.it.html)** con un codice QR.",
+   "people.qr": "**[Connettere un telefono](start/iphone.html)<sup>EN</sup>** con un codice QR.",
    "find.title": "Proxy",
    "find.lists": "**[Elenchi gratuiti](start/find-free-proxies.it.html).** **Cerca** legge 14 elenchi rapidi. Apri **Altre impostazioni** e seleziona **Tutte le fonti attive** per leggerli tutti (113). Puoi aggiungere anche i tuoi.",
    "find.spelling": "**[Proxy tuoi, in qualsiasi formato](start/own-proxy.it.html).** Incolla una riga, una tabella, un messaggio del fornitore o un link.",
@@ -15384,7 +15384,7 @@
    "more.limits": "Altre cose da sapere",
    "guides.title": "Guide per ogni esigenza",
    "guides.text": "Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](start/choose.it.html).",
-   "guides.open": "**Aprire i siti:** [su questo computer](start/connect.it.html) · [su Android](start/phone-android.it.html) · [su iPhone](start/phone-iphone.it.html) · [scegliere un paese](start/choose-country.it.html) · [tramite il tuo proxy](start/own-proxy.it.html) · [servizi di IA](start/ai-services.it.html) · [Telegram](start/telegram.it.html) · [su tutto il computer](start/whole-computer.it.html) · [un programma](start/one-program.it.html) · [una TV, una console o un router](start/tv-console-router.it.html) · [PlayStation](start/playstation.it.html) · [Nintendo Switch](start/nintendo-switch.it.html) · [Xbox](start/xbox.it.html) · [Android TV](start/android-tv.it.html)",
+   "guides.open": "**Aprire i siti:** [su questo computer](start/connect.it.html) · [su Android](start/phone-android.it.html) · [su iPhone](start/iphone.html)<sup>EN</sup> · [scegliere un paese](start/choose-country.it.html) · [tramite il tuo proxy](start/own-proxy.it.html) · [servizi di IA](start/ai-services.it.html) · [Telegram](start/telegram.it.html) · [su tutto il computer](start/whole-computer.it.html) · [un programma](start/one-program.it.html) · [una TV, una console o un router](start/tv-console-router.it.html) · [PlayStation](start/playstation.it.html) · [Nintendo Switch](start/nintendo-switch.it.html) · [Xbox](start/xbox.it.html) · [Android TV](start/android-tv.it.html)",
    "guides.proxies": "**Proxy:** [trovarne gratis](start/find-free-proxies.it.html) · [connettersi tramite proxy](start/free-proxies-vpn.it.html) · [controllare un elenco](start/check-my-list.it.html) · [un indirizzo per un programma](start/one-address.it.html) · [script, agenti IA, n8n](start/api-mcp-n8n.it.html)",
    "guides.people": "**Dare l’app a qualcuno:** [senza internet](start/without-internet.it.html)",
    "guides.trouble": "**Problemi:** [non funziona](start/it-does-not-work.it.html) · [un sito non si apre](start/site-does-not-open.it.html) · [questo server è valido?](start/check-connection.it.html) · [si aprono solo pochi siti](start/allowed-sites-only.it.html) · [passare a un nuovo computer](start/new-computer.it.html) · [rimuovere l’app](start/remove-the-app.it.html)",
@@ -15594,7 +15594,7 @@
    "people.title": "Başkaları için",
    "people.offline": "**[Uygulamayı internet olmadan aktarın](start/without-internet.tr.html).** USB bellekle, Wi-Fi üzerinden veya ekrandaki kodlarla.",
    "people.files": "**[Parolayla korunan dosya](start/without-internet.tr.html).** Çalışan sunucular tek bir korumalı dosyada yanınızda gider.",
-   "people.qr": "**[Telefonu bağlayın](start/phone-iphone.tr.html)**; QR kodu kullanın.",
+   "people.qr": "**[Telefonu bağlayın](start/iphone.html)<sup>EN</sup>**; QR kodu kullanın.",
    "find.title": "Proxy’ler",
    "find.lists": "**[Ücretsiz listeler](start/find-free-proxies.tr.html).** **Bulun** düğmesi 14 hızlı listeyi kontrol eder. 113 listenin tamamını taramak için **Diğer ayarlar** bölümünü açıp **Etkin tüm kaynaklar** seçeneğini işaretleyin. Kendi listenizi de ekleyebilirsiniz.",
    "find.spelling": "**[Kendi proxy’lerinizi farklı biçimlerde ekleyin](start/own-proxy.tr.html).** Bir satır, tablo, satıcı mesajı veya bağlantı yapıştırın.",
@@ -15666,7 +15666,7 @@
    "more.limits": "Bilmeniz gereken başka şeyler",
    "guides.title": "Yapacağınız işe göre kılavuzlar",
    "guides.text": "Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya ulaşın](start/choose.tr.html).",
-   "guides.open": "**Siteleri açın:** [bu bilgisayarda](start/connect.tr.html) · [Android’de](start/phone-android.tr.html) · [iPhone’da](start/phone-iphone.tr.html) · [ülke seçin](start/choose-country.tr.html) · [kendi proxy’nizle](start/own-proxy.tr.html) · [yapay zekâ hizmetleri](start/ai-services.tr.html) · [Telegram](start/telegram.tr.html) · [tüm bilgisayarda](start/whole-computer.tr.html) · [tek programda](start/one-program.tr.html) · [televizyon, konsol veya yönlendiricide](start/tv-console-router.tr.html) · [PlayStation](start/playstation.tr.html) · [Nintendo Switch](start/nintendo-switch.tr.html) · [Xbox](start/xbox.tr.html) · [Android TV](start/android-tv.tr.html)",
+   "guides.open": "**Siteleri açın:** [bu bilgisayarda](start/connect.tr.html) · [Android’de](start/phone-android.tr.html) · [iPhone’da](start/iphone.html)<sup>EN</sup> · [ülke seçin](start/choose-country.tr.html) · [kendi proxy’nizle](start/own-proxy.tr.html) · [yapay zekâ hizmetleri](start/ai-services.tr.html) · [Telegram](start/telegram.tr.html) · [tüm bilgisayarda](start/whole-computer.tr.html) · [tek programda](start/one-program.tr.html) · [televizyon, konsol veya yönlendiricide](start/tv-console-router.tr.html) · [PlayStation](start/playstation.tr.html) · [Nintendo Switch](start/nintendo-switch.tr.html) · [Xbox](start/xbox.tr.html) · [Android TV](start/android-tv.tr.html)",
    "guides.proxies": "**Proxy’ler:** [ücretsiz olanları bulun](start/find-free-proxies.tr.html) · [üzerlerinden bağlanın](start/free-proxies-vpn.tr.html) · [listeyi kontrol edin](start/check-my-list.tr.html) · [program için tek adres](start/one-address.tr.html) · [betikler, yapay zekâ ajanları, n8n](start/api-mcp-n8n.tr.html)",
    "guides.people": "**Uygulamayı birine verin:** [internet olmadan](start/without-internet.tr.html)",
    "guides.trouble": "**Sorun:** [çalışmıyor](start/it-does-not-work.tr.html) · [site açılmıyor](start/site-does-not-open.tr.html) · [bu sunucu iyi mi?](start/check-connection.tr.html) · [yalnızca birkaç site açılıyor](start/allowed-sites-only.tr.html) · [yeni bilgisayara taşıyın](start/new-computer.tr.html) · [uygulamayı kaldırın](start/remove-the-app.tr.html)",
@@ -15876,7 +15876,7 @@
    "people.title": "ほかの人のために",
    "people.offline": "**[インターネットなしでアプリを渡す](start/without-internet.ja.html)。** USB メモリ、Wi-Fi、画面のコードを使えます。",
    "people.files": "**[パスワードで保護](start/without-internet.ja.html)。** 使えるサーバーを保護されたファイルひとつにまとめて渡せます。",
-   "people.qr": "**[スマホを接続](start/phone-iphone.ja.html)**するには QR コードを使います。",
+   "people.qr": "**[スマホを接続](start/iphone.html)<sup>EN</sup>**するには QR コードを使います。",
    "find.title": "プロキシ",
    "find.lists": "**[無料リスト](start/find-free-proxies.ja.html)。** **検索**は 14 件の高速リストを読み込みます。113 件すべてを調べるには、**その他の設定**を開いて**有効なすべての取得元**にチェックを入れてください。自分のリストも追加できます。",
    "find.spelling": "**[さまざまな形式のプロキシ](start/own-proxy.ja.html)。** 1 行のアドレス、表、販売元からのメッセージ、リンクを貼り付けられます。",
@@ -15948,7 +15948,7 @@
    "more.limits": "知っておきたいこと",
    "guides.title": "目的別ガイド",
    "guides.text": "どこから始めるか迷っていますか？[4 つの質問で必要なページが見つかります](start/choose.ja.html)。",
-   "guides.open": "**サイトを開く：** [パソコン](start/connect.ja.html) · [Android](start/phone-android.ja.html) · [iPhone](start/phone-iphone.ja.html) · [国を選ぶ](start/choose-country.ja.html) · [自分のプロキシ](start/own-proxy.ja.html) · [AI サービス](start/ai-services.ja.html) · [Telegram](start/telegram.ja.html) · [パソコン全体](start/whole-computer.ja.html) · [ひとつのプログラム](start/one-program.ja.html) · [テレビ、ゲーム機、ルーター](start/tv-console-router.ja.html) · [PlayStation](start/playstation.ja.html) · [Nintendo Switch](start/nintendo-switch.ja.html) · [Xbox](start/xbox.ja.html) · [Android TV](start/android-tv.ja.html)",
+   "guides.open": "**サイトを開く：** [パソコン](start/connect.ja.html) · [Android](start/phone-android.ja.html) · [iPhone](start/iphone.html)<sup>EN</sup> · [国を選ぶ](start/choose-country.ja.html) · [自分のプロキシ](start/own-proxy.ja.html) · [AI サービス](start/ai-services.ja.html) · [Telegram](start/telegram.ja.html) · [パソコン全体](start/whole-computer.ja.html) · [ひとつのプログラム](start/one-program.ja.html) · [テレビ、ゲーム機、ルーター](start/tv-console-router.ja.html) · [PlayStation](start/playstation.ja.html) · [Nintendo Switch](start/nintendo-switch.ja.html) · [Xbox](start/xbox.ja.html) · [Android TV](start/android-tv.ja.html)",
    "guides.proxies": "**プロキシ：** [無料のものを探す](start/find-free-proxies.ja.html) · [プロキシ経由で接続](start/free-proxies-vpn.ja.html) · [リストをチェック](start/check-my-list.ja.html) · [プログラム用のひとつのアドレス](start/one-address.ja.html) · [スクリプト、AI エージェント、n8n](start/api-mcp-n8n.ja.html)",
    "guides.people": "**アプリを人に渡す：** [インターネットなしで](start/without-internet.ja.html)",
    "guides.trouble": "**困ったとき：** [動かない](start/it-does-not-work.ja.html) · [サイトが開かない](start/site-does-not-open.ja.html) · [このサーバーは使える？](start/check-connection.ja.html) · [一部のサイトしか開かない](start/allowed-sites-only.ja.html) · [新しいパソコンへ移す](start/new-computer.ja.html) · [アプリを削除](start/remove-the-app.ja.html)",
@@ -16158,7 +16158,7 @@
    "people.title": "与他人分享",
    "people.offline": "**[不用网络也能传送应用](start/without-internet.zh-CN.html)。** 可以用 U 盘、Wi-Fi，或屏幕上的二维码。",
    "people.files": "**[用密码保护](start/without-internet.zh-CN.html)。** 可以把可用服务器一起放进一个受保护的文件里带走。",
-   "people.qr": "用二维码**[连接手机](start/phone-iphone.zh-CN.html)**。",
+   "people.qr": "用二维码**[连接手机](start/iphone.html)<sup>EN</sup>**。",
    "find.title": "代理",
    "find.lists": "**[免费列表](start/find-free-proxies.zh-CN.html)。** **查找**会检查 14 个快速列表。打开**更多设置**并勾选**所有已启用的来源**，即可扫描全部 113 个。您也可以添加自己的列表。",
    "find.spelling": "**[支持各种格式的自有代理](start/own-proxy.zh-CN.html)。** 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。",
@@ -16230,7 +16230,7 @@
    "more.limits": "还需要了解什么",
    "guides.title": "按任务查看指南",
    "guides.text": "不知道从哪里开始？[回答四个问题，就能找到合适的页面](start/choose.zh-CN.html)。",
-   "guides.open": "**打开网站：**[在这台电脑上](start/connect.zh-CN.html) · [在 Android 上](start/phone-android.zh-CN.html) · [在 iPhone 上](start/phone-iphone.zh-CN.html) · [选择国家/地区](start/choose-country.zh-CN.html) · [使用自己的代理](start/own-proxy.zh-CN.html) · [AI 服务](start/ai-services.zh-CN.html) · [Telegram](start/telegram.zh-CN.html) · [整台电脑](start/whole-computer.zh-CN.html) · [单个程序](start/one-program.zh-CN.html) · [电视、游戏机或路由器](start/tv-console-router.zh-CN.html) · [PlayStation](start/playstation.zh-CN.html) · [Nintendo Switch](start/nintendo-switch.zh-CN.html) · [Xbox](start/xbox.zh-CN.html) · [Android TV](start/android-tv.zh-CN.html)",
+   "guides.open": "**打开网站：**[在这台电脑上](start/connect.zh-CN.html) · [在 Android 上](start/phone-android.zh-CN.html) · [在 iPhone 上](start/iphone.html)<sup>EN</sup> · [选择国家/地区](start/choose-country.zh-CN.html) · [使用自己的代理](start/own-proxy.zh-CN.html) · [AI 服务](start/ai-services.zh-CN.html) · [Telegram](start/telegram.zh-CN.html) · [整台电脑](start/whole-computer.zh-CN.html) · [单个程序](start/one-program.zh-CN.html) · [电视、游戏机或路由器](start/tv-console-router.zh-CN.html) · [PlayStation](start/playstation.zh-CN.html) · [Nintendo Switch](start/nintendo-switch.zh-CN.html) · [Xbox](start/xbox.zh-CN.html) · [Android TV](start/android-tv.zh-CN.html)",
    "guides.proxies": "**代理：**[查找免费代理](start/find-free-proxies.zh-CN.html) · [通过代理连接](start/free-proxies-vpn.zh-CN.html) · [检查列表](start/check-my-list.zh-CN.html) · [给程序使用的单一地址](start/one-address.zh-CN.html) · [脚本、AI 代理和 n8n](start/api-mcp-n8n.zh-CN.html)",
    "guides.people": "**把应用交给别人：**[不通过互联网](start/without-internet.zh-CN.html)",
    "guides.trouble": "**遇到问题：**[应用无法使用](start/it-does-not-work.zh-CN.html) · [网站打不开](start/site-does-not-open.zh-CN.html) · [这台服务器好不好用？](start/check-connection.zh-CN.html) · [只能打开少数网站](start/allowed-sites-only.zh-CN.html) · [换到新电脑](start/new-computer.zh-CN.html) · [卸载应用](start/remove-the-app.zh-CN.html)",
@@ -16440,7 +16440,7 @@
    "people.title": "برای دیگران",
    "people.offline": "**[دادن برنامه به دیگران بدون اینترنت](start/without-internet.html)<sup>EN</sup>.** با فلش USB، از راه Wi-Fi یا با کدهایی روی صفحه.",
    "people.files": "**[با گذرواژه](start/without-internet.html)<sup>EN</sup>.** می‌توانید سرورهای فعال را همراه برنامه در یک فایل محافظت‌شده بفرستید.",
-   "people.qr": "**[اتصال گوشی](start/phone-iphone.html)<sup>EN</sup>** با کد QR.",
+   "people.qr": "**[اتصال گوشی](start/iphone.html)<sup>EN</sup>** با کد QR.",
    "find.title": "پروکسی‌ها",
    "find.lists": "**[فهرست‌های رایگان](start/find-free-proxies.html)<sup>EN</sup>.** دکمهٔ **Find** تعداد 14 فهرست سریع را می‌خواند. برای بررسی همهٔ 113 فهرست، **More settings** را باز کنید و **All enabled sources** را تیک بزنید. می‌توانید فهرست‌های خودتان را هم اضافه کنید.",
    "find.spelling": "**[پروکسی‌های خودتان با هر قالبی](start/own-proxy.html)<sup>EN</sup>.** یک خط، جدول، پیام فروشنده یا پیوند وارد کنید.",
@@ -16512,7 +16512,7 @@
    "more.limits": "چه چیزهای دیگری را باید بدانید",
    "guides.title": "راهنماها بر اساس کار",
    "guides.text": "نمی‌دانید از کجا شروع کنید؟ [چهار پرسش شما را به صفحهٔ مناسب می‌رساند](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**باز کردن سایت‌ها:** [در این رایانه](start/connect.html)<sup>EN</sup> · [در Android](start/phone-android.fa.html) · [در iPhone](start/phone-iphone.html)<sup>EN</sup> · [انتخاب کشور](start/choose-country.fa.html) · [از راه پروکسی خودم](start/own-proxy.html)<sup>EN</sup> · [سرویس‌های هوش مصنوعی](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [برای کل رایانه](start/whole-computer.html)<sup>EN</sup> · [یک برنامه](start/one-program.html)<sup>EN</sup> · [تلویزیون، کنسول یا روتر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "**باز کردن سایت‌ها:** [در این رایانه](start/connect.html)<sup>EN</sup> · [در Android](start/phone-android.fa.html) · [در iPhone](start/iphone.html)<sup>EN</sup> · [انتخاب کشور](start/choose-country.fa.html) · [از راه پروکسی خودم](start/own-proxy.html)<sup>EN</sup> · [سرویس‌های هوش مصنوعی](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [برای کل رایانه](start/whole-computer.html)<sup>EN</sup> · [یک برنامه](start/one-program.html)<sup>EN</sup> · [تلویزیون، کنسول یا روتر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "**پروکسی‌ها:** [پیدا کردن پروکسی رایگان](start/find-free-proxies.html)<sup>EN</sup> · [وصل‌شدن از راه آن‌ها](start/free-proxies-vpn.html)<sup>EN</sup> · [بررسی یک فهرست](start/check-my-list.html)<sup>EN</sup> · [یک آدرس برای برنامه](start/one-address.html)<sup>EN</sup> · [اسکریپت‌ها، عامل‌های هوش مصنوعی، n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**دادن برنامه به دیگری:** [بدون اینترنت](start/without-internet.html)<sup>EN</sup>",
    "guides.trouble": "**مشکل:** [کار نمی‌کند](start/it-does-not-work.fa.html) · [سایت باز نمی‌شود](start/site-does-not-open.html)<sup>EN</sup> · [این سرور خوب است؟](start/check-connection.html)<sup>EN</sup> · [فقط چند سایت باز می‌شوند](start/allowed-sites-only.fa.html) · [انتقال به رایانهٔ تازه](start/new-computer.html)<sup>EN</sup> · [برداشتن برنامه](start/remove-the-app.html)<sup>EN</sup>",
@@ -16722,7 +16722,7 @@
    "people.title": "للآخرين",
    "people.offline": "**[انقل التطبيق من دون إنترنت](start/without-internet.html)<sup>EN</sup>.** على ذاكرة USB أو عبر Wi-Fi أو باستخدام رموز على الشاشة.",
    "people.files": "**[محمي بكلمة مرور](start/without-internet.html)<sup>EN</sup>.** يمكن نقل الخوادم التي تعمل مع التطبيق في ملف واحد محمي.",
-   "people.qr": "**[صِل هاتفًا](start/phone-iphone.html)<sup>EN</sup>** باستخدام رمز QR.",
+   "people.qr": "**[صِل هاتفًا](start/iphone.html)<sup>EN</sup>** باستخدام رمز QR.",
    "find.title": "البروكسيات",
    "find.lists": "**[قوائم مجانية](start/find-free-proxies.html)<sup>EN</sup>.** يقرأ زر **Find** 14 قائمة سريعة. افتح **More settings** وحدّد **All enabled sources** لفحص كل 113. ويمكنك إضافة قوائمك أيضًا.",
    "find.spelling": "**[بروكسياتك بأي صيغة](start/own-proxy.html)<sup>EN</sup>.** ألصق سطرًا أو جدولًا أو رسالة من البائع أو رابطًا.",
@@ -16794,7 +16794,7 @@
    "more.limits": "معلومات أخرى",
    "guides.title": "أدلة حسب المهمة",
    "guides.text": "لا تعرف من أين تبدأ؟ [تقودك أربعة أسئلة إلى الصفحة المناسبة](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "افتح المواقع: **[على هذا الكمبيوتر](start/connect.html)<sup>EN</sup>** · [على Android](start/phone-android.ar.html) · [على iPhone](start/phone-iphone.html)<sup>EN</sup> · [اختر بلدًا](start/choose-country.ar.html) · [عبر بروكسيك](start/own-proxy.html)<sup>EN</sup> · [خدمات الذكاء الاصطناعي](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [للكمبيوتر كله](start/whole-computer.html)<sup>EN</sup> · [برنامج واحد](start/one-program.html)<sup>EN</sup> · [تلفاز أو جهاز ألعاب أو راوتر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "افتح المواقع: **[على هذا الكمبيوتر](start/connect.html)<sup>EN</sup>** · [على Android](start/phone-android.ar.html) · [على iPhone](start/iphone.html)<sup>EN</sup> · [اختر بلدًا](start/choose-country.ar.html) · [عبر بروكسيك](start/own-proxy.html)<sup>EN</sup> · [خدمات الذكاء الاصطناعي](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [للكمبيوتر كله](start/whole-computer.html)<sup>EN</sup> · [برنامج واحد](start/one-program.html)<sup>EN</sup> · [تلفاز أو جهاز ألعاب أو راوتر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "البروكسيات: **[اعثر على بروكسيات مجانية](start/find-free-proxies.html)<sup>EN</sup>** · [اتصل عبرها](start/free-proxies-vpn.html)<sup>EN</sup> · [افحص قائمة](start/check-my-list.html)<sup>EN</sup> · [عنوان واحد لبرنامج](start/one-address.html)<sup>EN</sup> · [نصوص برمجية ووكلاء ذكاء اصطناعي وn8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "أعطِ التطبيق لشخص ما: **[دون إنترنت](start/without-internet.html)<sup>EN</sup>**",
    "guides.trouble": "مشكلة: **[التطبيق لا يعمل](start/it-does-not-work.ar.html)** · [موقع لا يفتح](start/site-does-not-open.html)<sup>EN</sup> · [هل هذا الخادم جيد؟](start/check-connection.html)<sup>EN</sup> · [لا تفتح إلا مواقع قليلة](start/allowed-sites-only.ar.html) · [الانتقال إلى كمبيوتر جديد](start/new-computer.html)<sup>EN</sup> · [إزالة التطبيق](start/remove-the-app.html)<sup>EN</sup>",
@@ -17004,7 +17004,7 @@
    "people.title": "दूसरे लोगों के लिए",
    "people.offline": "**[इंटरनेट के बिना ऐप आगे दें](start/without-internet.html)<sup>EN</sup>।** USB ड्राइव से, Wi-Fi पर या स्क्रीन पर दिखाए कोड से।",
    "people.files": "**[पासवर्ड से सुरक्षित](start/without-internet.html)<sup>EN</sup>।** काम कर रहे सर्वर ऐप के साथ एक सुरक्षित फ़ाइल में दिए जा सकते हैं।",
-   "people.qr": "QR कोड से **[फ़ोन कनेक्ट करें](start/phone-iphone.html)<sup>EN</sup>**।",
+   "people.qr": "QR कोड से **[फ़ोन कनेक्ट करें](start/iphone.html)<sup>EN</sup>**।",
    "find.title": "प्रॉक्सी",
    "find.lists": "**[मुफ़्त सूचियाँ](start/find-free-proxies.html)<sup>EN</sup>।** **Find** बटन 14 तेज़ सूचियाँ जाँचता है। सभी 113 जाँचने के लिए **More settings** खोलें और **All enabled sources** पर टिक करें। आप अपनी सूचियाँ भी जोड़ सकते हैं।",
    "find.spelling": "**[अपने प्रॉक्सी किसी भी रूप में](start/own-proxy.html)<sup>EN</sup>।** कोई लाइन, तालिका, विक्रेता का संदेश या लिंक चिपकाएँ।",
@@ -17076,7 +17076,7 @@
    "more.limits": "और क्या जानें",
    "guides.title": "काम के हिसाब से गाइड",
    "guides.text": "समझ नहीं आ रहा कहाँ से शुरू करें? [चार सवाल आपको सही पेज तक ले जाएँगे](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**साइटें खोलें:** [इस कंप्यूटर पर](start/connect.html)<sup>EN</sup> · [Android पर](start/phone-android.hi.html) · [iPhone पर](start/phone-iphone.html)<sup>EN</sup> · [देश चुनें](start/choose-country.hi.html) · [अपने प्रॉक्सी से](start/own-proxy.html)<sup>EN</sup> · [AI सेवाएँ](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [पूरे कंप्यूटर के लिए](start/whole-computer.html)<sup>EN</sup> · [एक प्रोग्राम के लिए](start/one-program.html)<sup>EN</sup> · [TV, गेम कंसोल या राउटर पर](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "**साइटें खोलें:** [इस कंप्यूटर पर](start/connect.html)<sup>EN</sup> · [Android पर](start/phone-android.hi.html) · [iPhone पर](start/iphone.html)<sup>EN</sup> · [देश चुनें](start/choose-country.hi.html) · [अपने प्रॉक्सी से](start/own-proxy.html)<sup>EN</sup> · [AI सेवाएँ](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [पूरे कंप्यूटर के लिए](start/whole-computer.html)<sup>EN</sup> · [एक प्रोग्राम के लिए](start/one-program.html)<sup>EN</sup> · [TV, गेम कंसोल या राउटर पर](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "**प्रॉक्सी:** [मुफ़्त ढूँढें](start/find-free-proxies.html)<sup>EN</sup> · [इनके ज़रिए कनेक्ट करें](start/free-proxies-vpn.html)<sup>EN</sup> · [सूची जाँचें](start/check-my-list.html)<sup>EN</sup> · [प्रोग्राम के लिए एक पता](start/one-address.html)<sup>EN</sup> · [स्क्रिप्ट, AI एजेंट, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**ऐप किसी को दें:** [बिना इंटरनेट के](start/without-internet.html)<sup>EN</sup>",
    "guides.trouble": "**दिक्कत:** [ऐप नहीं चलता](start/it-does-not-work.hi.html) · [साइट नहीं खुलती](start/site-does-not-open.html)<sup>EN</sup> · [क्या यह सर्वर ठीक है?](start/check-connection.html)<sup>EN</sup> · [कुछ ही साइटें खुलती हैं](start/allowed-sites-only.hi.html) · [नए कंप्यूटर पर जाएँ](start/new-computer.html)<sup>EN</sup> · [ऐप हटाएँ](start/remove-the-app.html)<sup>EN</sup>",
@@ -17286,7 +17286,7 @@
    "people.title": "Untuk orang lain",
    "people.offline": "**[Bagikan aplikasi tanpa internet](start/without-internet.html)<sup>EN</sup>.** Lewat USB, Wi-Fi, atau kode di layar.",
    "people.files": "**[Dengan kata sandi](start/without-internet.html)<sup>EN</sup>.** Server yang berfungsi dapat disertakan bersama aplikasi dalam satu file yang dilindungi.",
-   "people.qr": "**[Hubungkan ponsel](start/phone-iphone.html)<sup>EN</sup>** dengan kode QR.",
+   "people.qr": "**[Hubungkan ponsel](start/iphone.html)<sup>EN</sup>** dengan kode QR.",
    "find.title": "Proxy",
    "find.lists": "**[Daftar gratis](start/find-free-proxies.html)<sup>EN</sup>.** **Find** memeriksa 14 daftar cepat. Buka **More settings** lalu centang **All enabled sources** untuk memeriksa semua 113. Anda juga bisa menambahkan daftar sendiri.",
    "find.spelling": "**[Proxy Anda sendiri dalam format apa pun](start/own-proxy.html)<sup>EN</sup>.** Tempelkan baris, tabel, pesan dari penjual, atau tautan.",
@@ -17358,7 +17358,7 @@
    "more.limits": "Hal lain yang perlu diketahui",
    "guides.title": "Panduan sesuai kebutuhan",
    "guides.text": "Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke halaman yang tepat](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**Buka situs:** [di komputer ini](start/connect.html)<sup>EN</sup> · [di Android](start/phone-android.id.html) · [di iPhone](start/phone-iphone.html)<sup>EN</sup> · [pilih negara](start/choose-country.id.html) · [melalui proxy sendiri](start/own-proxy.html)<sup>EN</sup> · [layanan AI](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [untuk seluruh komputer](start/whole-computer.html)<sup>EN</sup> · [satu program](start/one-program.html)<sup>EN</sup> · [TV, konsol, atau router](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "**Buka situs:** [di komputer ini](start/connect.html)<sup>EN</sup> · [di Android](start/phone-android.id.html) · [di iPhone](start/iphone.html)<sup>EN</sup> · [pilih negara](start/choose-country.id.html) · [melalui proxy sendiri](start/own-proxy.html)<sup>EN</sup> · [layanan AI](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [untuk seluruh komputer](start/whole-computer.html)<sup>EN</sup> · [satu program](start/one-program.html)<sup>EN</sup> · [TV, konsol, atau router](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "**Proxy:** [cari yang gratis](start/find-free-proxies.html)<sup>EN</sup> · [hubungkan melalui proxy](start/free-proxies-vpn.html)<sup>EN</sup> · [periksa daftar](start/check-my-list.html)<sup>EN</sup> · [satu alamat untuk program](start/one-address.html)<sup>EN</sup> · [skrip, agen AI, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**Berikan aplikasi kepada orang lain:** [tanpa internet](start/without-internet.html)<sup>EN</sup>",
    "guides.trouble": "**Masalah:** [aplikasi tidak berfungsi](start/it-does-not-work.id.html) · [situs tidak terbuka](start/site-does-not-open.html)<sup>EN</sup> · [apakah server ini bagus?](start/check-connection.html)<sup>EN</sup> · [hanya beberapa situs yang terbuka](start/allowed-sites-only.id.html) · [pindah ke komputer baru](start/new-computer.html)<sup>EN</sup> · [hapus aplikasi](start/remove-the-app.html)<sup>EN</sup>",
@@ -17568,7 +17568,7 @@
    "people.title": "Dành cho người khác",
    "people.offline": "**[Chia sẻ ứng dụng khi không có Internet](start/without-internet.html)<sup>EN</sup>.** Dùng USB, Wi-Fi hoặc mã hiển thị trên màn hình.",
    "people.files": "**[Bảo vệ bằng mật khẩu](start/without-internet.html)<sup>EN</sup>.** Có thể gửi kèm máy chủ đang hoạt động trong cùng một tệp được bảo vệ.",
-   "people.qr": "**[Kết nối điện thoại](start/phone-iphone.html)<sup>EN</sup>** bằng mã QR.",
+   "people.qr": "**[Kết nối điện thoại](start/iphone.html)<sup>EN</sup>** bằng mã QR.",
    "find.title": "Proxy",
    "find.lists": "**[Danh sách miễn phí](start/find-free-proxies.html)<sup>EN</sup>.** **Find** kiểm tra 14 danh sách nhanh. Mở **More settings** rồi chọn **All enabled sources** để quét cả 113 danh sách. Bạn có thể thêm danh sách riêng.",
    "find.spelling": "**[Proxy riêng ở mọi định dạng](start/own-proxy.html)<sup>EN</sup>.** Dán một dòng, bảng, tin nhắn của người bán hoặc liên kết.",
@@ -17640,7 +17640,7 @@
    "more.limits": "Những điều khác cần biết",
    "guides.title": "Hướng dẫn theo nhu cầu",
    "guides.text": "Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến đúng trang](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**Mở trang web:** [trên máy tính này](start/connect.html)<sup>EN</sup> · [trên Android](start/phone-android.vi.html) · [trên iPhone](start/phone-iphone.html)<sup>EN</sup> · [chọn quốc gia](start/choose-country.vi.html) · [qua proxy của tôi](start/own-proxy.html)<sup>EN</sup> · [dịch vụ AI](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [cho toàn bộ máy tính](start/whole-computer.html)<sup>EN</sup> · [cho một chương trình](start/one-program.html)<sup>EN</sup> · [cho TV, máy chơi game hoặc bộ định tuyến](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "**Mở trang web:** [trên máy tính này](start/connect.html)<sup>EN</sup> · [trên Android](start/phone-android.vi.html) · [trên iPhone](start/iphone.html)<sup>EN</sup> · [chọn quốc gia](start/choose-country.vi.html) · [qua proxy của tôi](start/own-proxy.html)<sup>EN</sup> · [dịch vụ AI](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [cho toàn bộ máy tính](start/whole-computer.html)<sup>EN</sup> · [cho một chương trình](start/one-program.html)<sup>EN</sup> · [cho TV, máy chơi game hoặc bộ định tuyến](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "**Proxy:** [tìm proxy miễn phí](start/find-free-proxies.html)<sup>EN</sup> · [kết nối qua proxy](start/free-proxies-vpn.html)<sup>EN</sup> · [kiểm tra danh sách](start/check-my-list.html)<sup>EN</sup> · [một địa chỉ cho chương trình](start/one-address.html)<sup>EN</sup> · [tập lệnh, tác nhân AI, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**Chia sẻ ứng dụng:** [khi không có Internet](start/without-internet.html)<sup>EN</sup>",
    "guides.trouble": "**Sự cố:** [ứng dụng không hoạt động](start/it-does-not-work.vi.html) · [trang web không mở](start/site-does-not-open.html)<sup>EN</sup> · [máy chủ này có tốt không?](start/check-connection.html)<sup>EN</sup> · [chỉ mở được vài trang](start/allowed-sites-only.vi.html) · [chuyển sang máy tính mới](start/new-computer.html)<sup>EN</sup> · [gỡ ứng dụng](start/remove-the-app.html)<sup>EN</sup>",
@@ -17850,7 +17850,7 @@
    "people.title": "다른 사람과 공유",
    "people.offline": "**[인터넷 없이 앱 전달](start/without-internet.html)<sup>EN</sup>.** USB 드라이브, Wi-Fi 또는 화면에 표시되는 코드를 사용하세요.",
    "people.files": "**[비밀번호로 보호](start/without-internet.html)<sup>EN</sup>.** 작동하는 서버를 보호된 파일 하나에 담아 앱과 함께 전달할 수 있어요.",
-   "people.qr": "QR 코드로 **[휴대폰 연결](start/phone-iphone.html)<sup>EN</sup>**하기",
+   "people.qr": "QR 코드로 **[휴대폰 연결](start/iphone.html)<sup>EN</sup>**하기",
    "find.title": "프록시",
    "find.lists": "**[무료 목록](start/find-free-proxies.html)<sup>EN</sup>.** **Find**를 누르면 빠른 목록 14개를 읽어요. 전체 113개를 모두 확인하려면 **More settings**에서 **All enabled sources**에 체크하세요. 내 목록도 추가할 수 있어요.",
    "find.spelling": "**[어떤 형식이든 내 프록시 추가](start/own-proxy.html)<sup>EN</sup>.** 한 줄, 표, 판매자가 보낸 메시지 또는 링크를 붙여넣으세요.",
@@ -17922,7 +17922,7 @@
    "more.limits": "알아 두면 좋은 점",
    "guides.title": "작업별 안내",
    "guides.text": "어디서 시작할지 모르겠나요? [질문 네 개에 답하면 알맞은 페이지로 안내해요](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**사이트 열기:** [이 컴퓨터에서](start/connect.html)<sup>EN</sup> · [Android에서](start/phone-android.ko.html) · [iPhone에서](start/phone-iphone.html)<sup>EN</sup> · [국가 선택](start/choose-country.ko.html) · [내 프록시 사용](start/own-proxy.html)<sup>EN</sup> · [AI 서비스](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [컴퓨터 전체에 적용](start/whole-computer.html)<sup>EN</sup> · [프로그램 하나에 적용](start/one-program.html)<sup>EN</sup> · [TV, 게임기 또는 공유기](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "**사이트 열기:** [이 컴퓨터에서](start/connect.html)<sup>EN</sup> · [Android에서](start/phone-android.ko.html) · [iPhone에서](start/iphone.html)<sup>EN</sup> · [국가 선택](start/choose-country.ko.html) · [내 프록시 사용](start/own-proxy.html)<sup>EN</sup> · [AI 서비스](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [컴퓨터 전체에 적용](start/whole-computer.html)<sup>EN</sup> · [프로그램 하나에 적용](start/one-program.html)<sup>EN</sup> · [TV, 게임기 또는 공유기](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "**프록시:** [무료 프록시 찾기](start/find-free-proxies.html)<sup>EN</sup> · [프록시로 연결하기](start/free-proxies-vpn.html)<sup>EN</sup> · [목록 확인하기](start/check-my-list.html)<sup>EN</sup> · [프로그램마다 하나의 주소 사용하기](start/one-address.html)<sup>EN</sup> · [스크립트, AI 에이전트, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**다른 사람에게 앱 보내기:** [인터넷 없이](start/without-internet.html)<sup>EN</sup>",
    "guides.trouble": "**문제 해결:** [작동하지 않아요](start/it-does-not-work.ko.html) · [사이트가 열리지 않아요](start/site-does-not-open.html)<sup>EN</sup> · [이 서버를 써도 될까요?](start/check-connection.html)<sup>EN</sup> · [일부 사이트만 열려요](start/allowed-sites-only.ko.html) · [새 컴퓨터로 옮기기](start/new-computer.html)<sup>EN</sup> · [앱 삭제하기](start/remove-the-app.html)<sup>EN</sup>",
@@ -18132,7 +18132,7 @@
    "people.title": "دوسروں کے لیے",
    "people.offline": "**[انٹرنیٹ کے بغیر ایپ آگے دیں](start/without-internet.html)<sup>EN</sup>.** USB اسٹک پر، Wi-Fi سے یا اسکرین پر کوڈ دکھا کر۔",
    "people.files": "**[پاس ورڈ کے ساتھ](start/without-internet.html)<sup>EN</sup>.** چلتے ہوئے سرور ایک محفوظ فائل میں ایپ کے ساتھ بھیجے جا سکتے ہیں۔",
-   "people.qr": "QR کوڈ سے **[فون کنیکٹ کریں](start/phone-iphone.html)<sup>EN</sup>**۔",
+   "people.qr": "QR کوڈ سے **[فون کنیکٹ کریں](start/iphone.html)<sup>EN</sup>**۔",
    "find.title": "پراکسیز",
    "find.lists": "**[مفت فہرستیں](start/find-free-proxies.html)<sup>EN</sup>۔** **Find** تیزی سے شروع کرنے والی 14 فہرستیں جانچتا ہے۔ تمام 113 فہرستیں جانچنے کے لیے **More settings** کھولیں اور **All enabled sources** پر نشان لگائیں۔ اپنی فہرستیں بھی شامل کر سکتے ہیں۔",
    "find.spelling": "**[اپنی پراکسی کسی بھی شکل میں](start/own-proxy.html)<sup>EN</sup>.** سطر، جدول، بیچنے والے کا پیغام یا لنک چسپاں کریں۔",
@@ -18204,7 +18204,7 @@
    "more.limits": "مزید کیا جاننا ہے",
    "guides.title": "کام کے حساب سے رہنما ہدایات",
    "guides.text": "سمجھ نہیں آ رہا کہاں سے شروع کریں؟ [چار سوالوں کے جواب آپ کو درست صفحے تک پہنچائیں گے](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**ویب سائٹس کھولیں:** [اس کمپیوٹر پر](start/connect.html)<sup>EN</sup> · [Android پر](start/phone-android.ur.html) · [iPhone پر](start/phone-iphone.html)<sup>EN</sup> · [ملک منتخب کریں](start/choose-country.ur.html) · [اپنی پراکسی کے ذریعے](start/own-proxy.html)<sup>EN</sup> · [AI سروسز](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [پورے کمپیوٹر کے لیے](start/whole-computer.html)<sup>EN</sup> · [ایک پروگرام](start/one-program.html)<sup>EN</sup> · [TV، کنسول یا روٹر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "**ویب سائٹس کھولیں:** [اس کمپیوٹر پر](start/connect.html)<sup>EN</sup> · [Android پر](start/phone-android.ur.html) · [iPhone پر](start/iphone.html)<sup>EN</sup> · [ملک منتخب کریں](start/choose-country.ur.html) · [اپنی پراکسی کے ذریعے](start/own-proxy.html)<sup>EN</sup> · [AI سروسز](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [پورے کمپیوٹر کے لیے](start/whole-computer.html)<sup>EN</sup> · [ایک پروگرام](start/one-program.html)<sup>EN</sup> · [TV، کنسول یا روٹر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "**پراکسی:** [مفت پراکسی ڈھونڈیں](start/find-free-proxies.html)<sup>EN</sup> · [ان کے ذریعے کنیکٹ کریں](start/free-proxies-vpn.html)<sup>EN</sup> · [فہرست جانچیں](start/check-my-list.html)<sup>EN</sup> · [پروگرام کے لیے ایک پتہ](start/one-address.html)<sup>EN</sup> · [اسکرپٹ، AI ایجنٹ، n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**ایپ کسی کو دیں:** [انٹرنیٹ کے بغیر](start/without-internet.html)<sup>EN</sup>",
    "guides.trouble": "**مسئلہ:** [یہ کام نہیں کرتا](start/it-does-not-work.ur.html) · [ویب سائٹ نہیں کھلتی](start/site-does-not-open.html)<sup>EN</sup> · [کیا یہ سرور ٹھیک ہے؟](start/check-connection.html)<sup>EN</sup> · [صرف چند ویب سائٹس کھلتی ہیں](start/allowed-sites-only.ur.html) · [نئے کمپیوٹر پر منتقل کریں](start/new-computer.html)<sup>EN</sup> · [ایپ ہٹائیں](start/remove-the-app.html)<sup>EN</sup>",
@@ -18414,7 +18414,7 @@
    "people.title": "অন্যদের জন্য",
    "people.offline": "**[ইন্টারনেট ছাড়া অ্যাপটি অন্যকে দিন](start/without-internet.html)<sup>EN</sup>।** USB ড্রাইভে, Wi-Fi দিয়ে বা পর্দার কোড ব্যবহার করে।",
    "people.files": "**[পাসওয়ার্ড দিয়ে](start/without-internet.html)<sup>EN</sup>।** কাজের সার্ভারগুলো একটি সুরক্ষিত ফাইলে অ্যাপের সঙ্গে পাঠানো যায়।",
-   "people.qr": "QR কোড দিয়ে **[ফোন সংযোগ করুন](start/phone-iphone.html)<sup>EN</sup>**।",
+   "people.qr": "QR কোড দিয়ে **[ফোন সংযোগ করুন](start/iphone.html)<sup>EN</sup>**।",
    "find.title": "প্রক্সি",
    "find.lists": "**[বিনামূল্যের তালিকা](start/find-free-proxies.html)<sup>EN</sup>।** **Find** দ্রুত শুরুর 14টি তালিকা যাচাই করে। সব 113টি যাচাই করতে **More settings** খুলে **All enabled sources**-এ টিক দিন। নিজের তালিকাও যোগ করতে পারেন।",
    "find.spelling": "**[নিজের প্রক্সি যেকোনো রূপে](start/own-proxy.html)<sup>EN</sup>।** একটি লাইন, সারণি, বিক্রেতার বার্তা বা লিংক বসান।",
@@ -18486,7 +18486,7 @@
    "more.limits": "আর কী জানা দরকার",
    "guides.title": "কাজ অনুযায়ী নির্দেশিকা",
    "guides.text": "কোথা থেকে শুরু করবেন বুঝতে পারছেন না? [চারটি প্রশ্নের উত্তর দিলে ঠিক পাতায় পৌঁছবেন](start/choose.html)<sup>EN</sup>।",
-   "guides.open": "**সাইট খুলুন:** [এই কম্পিউটারে](start/connect.html)<sup>EN</sup> · [Android-এ](start/phone-android.bn.html) · [iPhone-এ](start/phone-iphone.html)<sup>EN</sup> · [একটি দেশ বেছে নিন](start/choose-country.bn.html) · [নিজের প্রক্সি দিয়ে](start/own-proxy.html)<sup>EN</sup> · [AI পরিষেবা](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [পুরো কম্পিউটারের জন্য](start/whole-computer.html)<sup>EN</sup> · [একটি প্রোগ্রামের জন্য](start/one-program.html)<sup>EN</sup> · [টিভি, কনসোল বা রাউটারের জন্য](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "**সাইট খুলুন:** [এই কম্পিউটারে](start/connect.html)<sup>EN</sup> · [Android-এ](start/phone-android.bn.html) · [iPhone-এ](start/iphone.html)<sup>EN</sup> · [একটি দেশ বেছে নিন](start/choose-country.bn.html) · [নিজের প্রক্সি দিয়ে](start/own-proxy.html)<sup>EN</sup> · [AI পরিষেবা](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [পুরো কম্পিউটারের জন্য](start/whole-computer.html)<sup>EN</sup> · [একটি প্রোগ্রামের জন্য](start/one-program.html)<sup>EN</sup> · [টিভি, কনসোল বা রাউটারের জন্য](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "**প্রক্সি:** [বিনামূল্যের প্রক্সি খুঁজুন](start/find-free-proxies.html)<sup>EN</sup> · [সেগুলো দিয়ে সংযোগ করুন](start/free-proxies-vpn.html)<sup>EN</sup> · [একটি তালিকা যাচাই করুন](start/check-my-list.html)<sup>EN</sup> · [একটি প্রোগ্রামের জন্য একটি ঠিকানা](start/one-address.html)<sup>EN</sup> · [স্ক্রিপ্ট, AI এজেন্ট, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**কাউকে অ্যাপটি দিন:** [ইন্টারনেট ছাড়াই](start/without-internet.html)<sup>EN</sup>",
    "guides.trouble": "**সমস্যা:** [কাজ করছে না](start/it-does-not-work.bn.html) · [একটি সাইট খুলছে না](start/site-does-not-open.html)<sup>EN</sup> · [এই সার্ভারটি ভালো কি না](start/check-connection.html)<sup>EN</sup> · [শুধু কয়েকটি সাইট খুলছে](start/allowed-sites-only.bn.html) · [নতুন কম্পিউটারে নিয়ে যান](start/new-computer.html)<sup>EN</sup> · [অ্যাপ সরান](start/remove-the-app.html)<sup>EN</sup>",
@@ -18696,7 +18696,7 @@
    "people.title": "Boshqalar uchun",
    "people.offline": "**[Ilovani internetsiz ulashish](start/without-internet.html)<sup>EN</sup>.** USB xotira qurilmasi, Wi-Fi yoki ekrandagi kodlar orqali.",
    "people.files": "**[Parol bilan himoyalash](start/without-internet.html)<sup>EN</sup>.** Ishlaydigan serverlarni ilova bilan birga bitta himoyalangan faylda yuborish mumkin.",
-   "people.qr": "QR-kod orqali **[telefonni ulash](start/phone-iphone.html)<sup>EN</sup>**.",
+   "people.qr": "QR-kod orqali **[telefonni ulash](start/iphone.html)<sup>EN</sup>**.",
    "find.title": "Proksilar",
    "find.lists": "**[Bepul ro‘yxatlar](start/find-free-proxies.html)<sup>EN</sup>.** **Find** tugmasi 14 ta tezkor ro‘yxatni o‘qiydi. Barcha 113 tasini tekshirish uchun **More settings** bo‘limini oching va **All enabled sources** bandini belgilang. O‘zingiznikini ham qo‘shishingiz mumkin.",
    "find.spelling": "**[Istalgan shakldagi o‘z proksilaringiz](start/own-proxy.html)<sup>EN</sup>.** Qator, jadval, sotuvchidan kelgan xabar yoki havolani kiriting.",
@@ -18768,7 +18768,7 @@
    "more.limits": "Yana nimalarni bilish kerak",
    "guides.title": "Vazifalar bo‘yicha qo‘llanmalar",
    "guides.text": "Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yordam beradi](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**Saytlarni ochish:** [shu kompyuterda](start/connect.html)<sup>EN</sup> · [Android’da](start/phone-android.uz.html) · [iPhone’da](start/phone-iphone.html)<sup>EN</sup> · [mamlakat tanlash](start/choose-country.uz.html) · [o‘z proksim orqali](start/own-proxy.html)<sup>EN</sup> · [sun’iy intellekt xizmatlari](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [butun kompyuter uchun](start/whole-computer.html)<sup>EN</sup> · [bitta dastur](start/one-program.html)<sup>EN</sup> · [televizor, o‘yin pristavkasi yoki marshrutizator](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "**Saytlarni ochish:** [shu kompyuterda](start/connect.html)<sup>EN</sup> · [Android’da](start/phone-android.uz.html) · [iPhone’da](start/iphone.html)<sup>EN</sup> · [mamlakat tanlash](start/choose-country.uz.html) · [o‘z proksim orqali](start/own-proxy.html)<sup>EN</sup> · [sun’iy intellekt xizmatlari](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [butun kompyuter uchun](start/whole-computer.html)<sup>EN</sup> · [bitta dastur](start/one-program.html)<sup>EN</sup> · [televizor, o‘yin pristavkasi yoki marshrutizator](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "**Proksilar:** [bepullarini topish](start/find-free-proxies.html)<sup>EN</sup> · [ular orqali ulanish](start/free-proxies-vpn.html)<sup>EN</sup> · [ro‘yxatni tekshirish](start/check-my-list.html)<sup>EN</sup> · [dastur uchun bitta manzil](start/one-address.html)<sup>EN</sup> · [skriptlar, sun’iy intellekt agentlari, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**Ilovani birovga berish:** [internetsiz](start/without-internet.html)<sup>EN</sup>",
    "guides.trouble": "**Muammolar:** [ishlamayapti](start/it-does-not-work.uz.html) · [sayt ochilmayapti](start/site-does-not-open.html)<sup>EN</sup> · [bu server yaxshimi?](start/check-connection.html)<sup>EN</sup> · [faqat ayrim saytlar ochilyapti](start/allowed-sites-only.uz.html) · [yangi kompyuterga ko‘chirish](start/new-computer.html)<sup>EN</sup> · [ilovani olib tashlash](start/remove-the-app.html)<sup>EN</sup>",
@@ -18978,7 +18978,7 @@
    "people.title": "Басқа адамдарға",
    "people.offline": "**[Интернетсіз қолданбаны беру](start/without-internet.html)<sup>EN</sup>.** USB флешкамен, Wi-Fi арқылы немесе экрандағы кодтармен.",
    "people.files": "**[Құпиясөзбен қорғау](start/without-internet.html)<sup>EN</sup>.** Жұмыс істейтін серверлерді бір қорғалған файлмен бірге беруге болады.",
-   "people.qr": "**[Телефонды қосу](start/phone-iphone.html)<sup>EN</sup>** үшін QR кодын қолданыңыз.",
+   "people.qr": "**[Телефонды қосу](start/iphone.html)<sup>EN</sup>** үшін QR кодын қолданыңыз.",
    "find.title": "Проксилер",
    "find.lists": "**[Тегін тізімдер](start/find-free-proxies.html)<sup>EN</sup>.** **Find** түймесі 14 жылдам тізімді оқиды. 113 тізімнің бәрін тексеру үшін **More settings** бөлімін ашып, **All enabled sources** құсбелгісін қойыңыз. Өз тізімдеріңізді де қоса аласыз.",
    "find.spelling": "**[Өз проксилеріңізді кез келген түрде қосу](start/own-proxy.html)<sup>EN</sup>.** Жолды, кестені, сатушының хабарламасын немесе сілтемені қойыңыз.",
@@ -19050,7 +19050,7 @@
    "more.limits": "Тағы нені білу керек",
    "guides.title": "Мақсатқа сай нұсқаулықтар",
    "guides.text": "Неден бастарыңызды білмей тұрсыз ба? [Төрт сұрақ сізді керекті бетке бағыттайды](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**Сайттарды ашу:** [осы компьютерде](start/connect.html)<sup>EN</sup> · [Android жүйесінде](start/phone-android.kk.html) · [iPhone-да](start/phone-iphone.html)<sup>EN</sup> · [ел таңдау](start/choose-country.kk.html) · [өз проксиім арқылы](start/own-proxy.html)<sup>EN</sup> · [ЖИ қызметтері](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [бүкіл компьютерге](start/whole-computer.html)<sup>EN</sup> · [бір бағдарламаға](start/one-program.html)<sup>EN</sup> · [теледидарға, консольге не маршрутизаторға](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "**Сайттарды ашу:** [осы компьютерде](start/connect.html)<sup>EN</sup> · [Android жүйесінде](start/phone-android.kk.html) · [iPhone-да](start/iphone.html)<sup>EN</sup> · [ел таңдау](start/choose-country.kk.html) · [өз проксиім арқылы](start/own-proxy.html)<sup>EN</sup> · [ЖИ қызметтері](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [бүкіл компьютерге](start/whole-computer.html)<sup>EN</sup> · [бір бағдарламаға](start/one-program.html)<sup>EN</sup> · [теледидарға, консольге не маршрутизаторға](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "**Проксилер:** [тегінін табу](start/find-free-proxies.html)<sup>EN</sup> · [солар арқылы қосылу](start/free-proxies-vpn.html)<sup>EN</sup> · [тізімді тексеру](start/check-my-list.html)<sup>EN</sup> · [бағдарламаға бір мекенжай](start/one-address.html)<sup>EN</sup> · [скрипттер, ЖИ агенттері, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**Қолданбаны біреуге беру:** [интернетсіз](start/without-internet.html)<sup>EN</sup>",
    "guides.trouble": "**Мәселе:** [жұмыс істемейді](start/it-does-not-work.kk.html) · [сайт ашылмайды](start/site-does-not-open.html)<sup>EN</sup> · [бұл сервер жарай ма?](start/check-connection.html)<sup>EN</sup> · [тек бірнеше сайт ашылады](start/allowed-sites-only.kk.html) · [жаңа компьютерге көшіру](start/new-computer.html)<sup>EN</sup> · [қолданбаны өшіру](start/remove-the-app.html)<sup>EN</sup>",
@@ -19260,7 +19260,7 @@
    "people.title": "Başqaları üçün",
    "people.offline": "**[Tətbiqi internet olmadan başqasına verin](start/without-internet.html)<sup>EN</sup>.** USB yaddaşla, Wi-Fi üzərindən və ya ekrandakı kodlarla.",
    "people.files": "**[Parolla qorunan](start/without-internet.html)<sup>EN</sup>.** İşlək serverlər qorunan bir faylda da ötürülə bilər.",
-   "people.qr": "**[Telefonu qoşun](start/phone-iphone.html)<sup>EN</sup>** QR kodla.",
+   "people.qr": "**[Telefonu qoşun](start/iphone.html)<sup>EN</sup>** QR kodla.",
    "find.title": "Proxy-lər",
    "find.lists": "**[Pulsuz siyahılar](start/find-free-proxies.html)<sup>EN</sup>.** **Find** düyməsi 14 sürətli siyahını oxuyur. Hamısını (113) yoxlamaq üçün **More settings** bölməsini açıb **All enabled sources** seçimini işarələyin. Öz siyahılarınızı da əlavə edə bilərsiniz.",
    "find.spelling": "**[Öz proxy-ləriniz, istənilən yazılışda](start/own-proxy.html)<sup>EN</sup>.** Sətir, cədvəl, satıcıdan gələn mesaj və ya link yapışdırın.",
@@ -19332,7 +19332,7 @@
    "more.limits": "Bilməli olduğunuz başqa məqamlar",
    "guides.title": "Tapşırığa uyğun təlimatlar",
    "guides.text": "Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə yönəldəcək](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**Saytları açın:** [bu kompüterdə](start/connect.html)<sup>EN</sup> · [Android-də](start/phone-android.az.html) · [iPhone-da](start/phone-iphone.html)<sup>EN</sup> · [ölkə seçin](start/choose-country.az.html) · [öz proxy-nizlə](start/own-proxy.html)<sup>EN</sup> · [süni intellekt xidmətləri](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [bütün kompüterdə](start/whole-computer.html)<sup>EN</sup> · [bir proqramda](start/one-program.html)<sup>EN</sup> · [televizor, pristavka və ya routerdə](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "**Saytları açın:** [bu kompüterdə](start/connect.html)<sup>EN</sup> · [Android-də](start/phone-android.az.html) · [iPhone-da](start/iphone.html)<sup>EN</sup> · [ölkə seçin](start/choose-country.az.html) · [öz proxy-nizlə](start/own-proxy.html)<sup>EN</sup> · [süni intellekt xidmətləri](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [bütün kompüterdə](start/whole-computer.html)<sup>EN</sup> · [bir proqramda](start/one-program.html)<sup>EN</sup> · [televizor, pristavka və ya routerdə](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "**Proxy-lər:** [pulsuz olanları tapın](start/find-free-proxies.html)<sup>EN</sup> · [onlarla qoşulun](start/free-proxies-vpn.html)<sup>EN</sup> · [siyahını yoxlayın](start/check-my-list.html)<sup>EN</sup> · [proqram üçün bir ünvan](start/one-address.html)<sup>EN</sup> · [skriptlər, süni intellekt agentləri, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**Tətbiqi kiməsə verin:** [internetsiz](start/without-internet.html)<sup>EN</sup>",
    "guides.trouble": "**Problem:** [işləmir](start/it-does-not-work.az.html) · [sayt açılmır](start/site-does-not-open.html)<sup>EN</sup> · [bu server yaxşıdır?](start/check-connection.html)<sup>EN</sup> · [yalnız bir neçə sayt açılır](start/allowed-sites-only.az.html) · [yeni kompüterə köçürün](start/new-computer.html)<sup>EN</sup> · [tətbiqi silin](start/remove-the-app.html)<sup>EN</sup>",
@@ -19542,7 +19542,7 @@
    "people.title": "အခြားသူများအတွက်",
    "people.offline": "**[အင်တာနက်မရှိဘဲ အက်ပ်ကို အခြားသူထံ ပေးပါ](start/without-internet.html)<sup>EN</sup>.** USB မှတ်ဉာဏ်ချောင်း၊ Wi-Fi သို့မဟုတ် မျက်နှာပြင်ပေါ်ရှိ ကုဒ်များကို အသုံးပြုနိုင်သည်။",
    "people.files": "**[စကားဝှက်ဖြင့် ကာကွယ်ထားသည်](start/without-internet.html)<sup>EN</sup>.** အလုပ်လုပ်သော ဆာဗာများကို ကာကွယ်ထားသည့် ဖိုင်တစ်ခုတည်းဖြင့် အတူပေးနိုင်သည်။",
-   "people.qr": "**[ဖုန်းချိတ်ဆက်ပါ](start/phone-iphone.html)<sup>EN</sup>** QR ကုဒ်ဖြင့်။",
+   "people.qr": "**[ဖုန်းချိတ်ဆက်ပါ](start/iphone.html)<sup>EN</sup>** QR ကုဒ်ဖြင့်။",
    "find.title": "ပရောက်စီများ",
    "find.lists": "**[အခမဲ့စာရင်းများ](start/find-free-proxies.html)<sup>EN</sup>.** **Find** က အမြန်စတင်စာရင်း 14 ခုကို ဖတ်သည်။ 113 ခုလုံးကို စစ်ရန် **More settings** ကိုဖွင့်ပြီး **All enabled sources** ကို အမှတ်ခြစ်ပါ။ ကိုယ်ပိုင်စာရင်းများလည်း ထည့်နိုင်သည်။",
    "find.spelling": "**[မည်သည့်ပုံစံဖြင့်မဆို ကိုယ်ပိုင် ပရောက်စီများ](start/own-proxy.html)<sup>EN</sup>.** စာကြောင်း၊ ဇယား၊ ရောင်းသူထံမှ စာ သို့မဟုတ် လင့်ခ်ကို ကူးထည့်ပါ။",
@@ -19614,7 +19614,7 @@
    "more.limits": "သိထားသင့်သည့် အခြားအချက်များ",
    "guides.title": "လုပ်ဆောင်စရာအလိုက် လမ်းညွှန်များ",
    "guides.text": "ဘယ်ကစရမလဲ မသိဘူးလား။ [မေးခွန်းလေးခုဖြေပြီး သင့်အတွက် သင့်တော်သောစာမျက်နှာကို ရှာပါ](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**ဝဘ်ဆိုက်များဖွင့်ရန်:** [ဒီကွန်ပျူတာတွင်](start/connect.html)<sup>EN</sup> · [Android တွင်](start/phone-android.my.html) · [iPhone တွင်](start/phone-iphone.html)<sup>EN</sup> · [နိုင်ငံရွေးရန်](start/choose-country.my.html) · [ကိုယ်ပိုင်ပရောက်စီမှတစ်ဆင့်](start/own-proxy.html)<sup>EN</sup> · [AI ဝန်ဆောင်မှုများ](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [ကွန်ပျူတာတစ်ခုလုံးအတွက်](start/whole-computer.html)<sup>EN</sup> · [ပရိုဂရမ်တစ်ခုအတွက်](start/one-program.html)<sup>EN</sup> · [TV၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
+   "guides.open": "**ဝဘ်ဆိုက်များဖွင့်ရန်:** [ဒီကွန်ပျူတာတွင်](start/connect.html)<sup>EN</sup> · [Android တွင်](start/phone-android.my.html) · [iPhone တွင်](start/iphone.html)<sup>EN</sup> · [နိုင်ငံရွေးရန်](start/choose-country.my.html) · [ကိုယ်ပိုင်ပရောက်စီမှတစ်ဆင့်](start/own-proxy.html)<sup>EN</sup> · [AI ဝန်ဆောင်မှုများ](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [ကွန်ပျူတာတစ်ခုလုံးအတွက်](start/whole-computer.html)<sup>EN</sup> · [ပရိုဂရမ်တစ်ခုအတွက်](start/one-program.html)<sup>EN</sup> · [TV၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup>",
    "guides.proxies": "**ပရောက်စီများ:** [အခမဲ့ရှာရန်](start/find-free-proxies.html)<sup>EN</sup> · [၎င်းတို့မှတစ်ဆင့် ချိတ်ဆက်ရန်](start/free-proxies-vpn.html)<sup>EN</sup> · [စာရင်းတစ်ခု စစ်ရန်](start/check-my-list.html)<sup>EN</sup> · [ပရိုဂရမ်တစ်ခုအတွက် လိပ်စာတစ်ခု](start/one-address.html)<sup>EN</sup> · [စခရစ်များ၊ AI အေးဂျင့်များ၊ n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**တစ်စုံတစ်ဦးကို အက်ပ်ပေးရန်:** [အင်တာနက်မပါဘဲ](start/without-internet.html)<sup>EN</sup>",
    "guides.trouble": "**ပြဿနာ:** [အလုပ်မလုပ်ပါ](start/it-does-not-work.my.html) · [ဝဘ်ဆိုက်မဖွင့်ပါ](start/site-does-not-open.html)<sup>EN</sup> · [ဒီဆာဗာကောင်းသလား](start/check-connection.html)<sup>EN</sup> · [ဝဘ်ဆိုက်အနည်းငယ်သာ ဖွင့်ရသည်](start/allowed-sites-only.my.html) · [ကွန်ပျူတာအသစ်သို့ ပြောင်းရွှေ့ရန်](start/new-computer.html)<sup>EN</sup> · [အက်ပ်ဖယ်ရှားရန်](start/remove-the-app.html)<sup>EN</sup>",
