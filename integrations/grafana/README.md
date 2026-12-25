@@ -8,6 +8,8 @@
 2. Upload `proxy-workbench.json` (or paste its contents).
 3. Pick your Prometheus data source and save the dashboard.
 
+The dashboard opens on the last 24 hours and does not refresh by itself. Turn on auto-refresh in the top right corner of Grafana to keep it current.
+
 A row stays empty if you do not collect that metric source, and panels display `unknown` where a value is missing.
 
 ## Full guide
