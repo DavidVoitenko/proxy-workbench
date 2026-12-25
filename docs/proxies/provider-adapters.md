@@ -503,4 +503,4 @@ list and check the added, changed and removed counts before confirming.
 
 Run `python -m unittest tests.proxies.own.test_provider_sync tests.proxies.providers.test_provider_sync_recovery tests.proxies.providers.test_provider_lists tests.proxies.providers.test_sync240 tests.proxies.own.test_sync245 tests.proxies.own.test_sync321 tests.base.test_file_vault tests.proxies.providers.test_webshare_dedicated160` for the shared behavior. These tests use synthetic credentials and temporary indexes.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

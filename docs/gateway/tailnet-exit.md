@@ -44,4 +44,4 @@ The private login record shares the Workbench VPN command lock. It stores a dige
 
 Tailscale exposes the current selection without a unique activation handle or an atomic compare-and-set operation. Avoid changing the exit from another program during these commands. Clearing and reselecting the same node between observations can look identical to an uninterrupted selection. If you changed it elsewhere, use that program to clear it.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

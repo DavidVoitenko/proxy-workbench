@@ -104,4 +104,4 @@ proxy-workbench scan --config my-checks.json ...
 
 Пример безопасного пакета находится в [`examples/check-bundle.json`](../../examples/check-bundle.json) и использует только синтетические домены `.invalid`. Офлайн-проверка гарантирует синтаксическую и политическую корректность пакета и совместимость с движком `--config`, но не проверяет доступность внешнего сервиса, DNS-записи или реальное содержимое ответов сервера.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

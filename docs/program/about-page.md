@@ -43,9 +43,9 @@ The shorter way is a link in the same place: four answers to choose on GitHub, n
 
 ## Report a problem
 
-When something fails, a quiet link **Report a problem** stands under the message. It shows the exact text that would go into the form on GitHub: the version, the system, the version of Python, the place in the app and the codes of the error. After a failed search the counts of that search are added. There are no addresses, keys or sites in it.
+When something fails, on the connection check and in the help menu, **It did not work? Write to us** shows an empty field for your own words and the exact text that would be copied: the version, the system, the place and button pressed, the closed error code with its plain sentence, the kind of network and which ways were tried. After a failed search the counts of that search are added. There are no addresses, sites, keys or names in it.
 
-**Open the form on GitHub** opens a form with these fields filled in. Add what you did, read it and send it yourself. **Copy the text** is for everybody without an account and for the time when GitHub does not open. [More about reports](issue-report.md).
+**Copy and open Telegram** copies everything and opens the author’s Telegram chat (`@david1799`) so you can paste it without a GitHub account. **Copy and open GitHub** copies everything and opens the project discussions. **Only copy** keeps the text for later if Telegram and GitHub are blocked in your network. Nothing is sent by the app itself, and no text is placed in the link. [More about reports](issue-report.md).
 
 The link is missing where a report would help nobody: a wrong key, a wrong password, no internet or a site that does not answer.
 
@@ -53,4 +53,4 @@ The link is missing where a report would help nobody: a wrong key, a wrong passw
 
 One line says "Updated to 4.0.1: what is new", with a link to the release and thanks to those who took part. It shows once.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

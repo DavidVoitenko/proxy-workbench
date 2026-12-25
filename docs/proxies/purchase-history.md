@@ -502,4 +502,4 @@ fixed status codes and counters. Review it before sending.
 - The function cannot map item numbers back to proxies. Keep the
   **My proxies** list if you need that mapping.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

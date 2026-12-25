@@ -85,4 +85,4 @@ The archives are made from the folder [extensions/browser](https://github.com/Da
 python3 packaging/build_extension.py --target all --out dist/extension --unpack
 ```
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

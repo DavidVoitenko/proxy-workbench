@@ -141,4 +141,4 @@ python -m proxy_workbench.pool_alerts --data ./data --min 5 --notify --dry-run -
 | 2 | Invalid arguments, an invalid webhook setting, no notification program for `--notify`, a missing data directory, a lock held by another process or an invalid state file. |
 | 130 | Interrupted. |
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

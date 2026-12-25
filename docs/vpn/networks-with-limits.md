@@ -98,4 +98,4 @@ The app checks twice, 15 seconds apart. It tries your own server first, then pub
 - **The network has stopped letting the address through. Get another one.** Choose **Take another address** or **Another provider**.
 - **The server inside the country answers, but no site opened through both. Check the server abroad and the clock on both servers and on this computer. Only then replace the key.** Repeat the check after correcting the time.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

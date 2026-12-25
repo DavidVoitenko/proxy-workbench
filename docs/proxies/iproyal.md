@@ -170,4 +170,4 @@ Run `python -m unittest tests.proxies.own.test_iproyal tests.proxies.own.test_ip
 synthetic tests. Set `PROXY_WORKBENCH_TEST_CHROME=1` with Chrome and
 Playwright installed to include the loopback Desktop test.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

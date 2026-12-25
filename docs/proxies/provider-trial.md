@@ -757,4 +757,4 @@ the report. No request can override the selection.
 4. Poll `status` while `running: true`, bind the **Stop** button to the displayed `trial_id`, and render `results.rows` and `results.reliability` when available.
 5. For a finished trial (`results` present), allow optional per-provider `USD/GB` inputs bound to `trial_id` via `cost` and allowlisted anonymized download (`provider-trial-anonymized.json`) via `export` without mixing with history. Entered rates are included in the exported file, not retained as settings. Use `provider-report` for multi-profile historical analysis.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

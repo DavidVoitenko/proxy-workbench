@@ -103,4 +103,4 @@ delays and the installed release before reviewing again. The client never
 falls back to an unsigned run. Exit status 0 means a report or receipt was
 returned, 2 indicates an error and 130 indicates interruption.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

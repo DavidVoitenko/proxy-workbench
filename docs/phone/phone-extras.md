@@ -79,4 +79,4 @@ Messages can arrive while calls do not connect. Calls and games need UDP, and no
 - The app sends a few small questions to two public STUN servers, of Cloudflare and Google. They go through the server in use and never past it.
 - This proves that UDP works and how long an answer takes. It is no promise for one particular messenger: some block servers themselves.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

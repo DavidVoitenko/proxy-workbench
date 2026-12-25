@@ -46,4 +46,4 @@ The container must keep running the whole time devices use it. If no VPN server 
 
 Technical options (`PW_VPN_DEVICES`, `PW_VPN_DIRECT_DEVICES`, `PW_VPN_WHEN_DOWN=direct`, `PW_VPN_UDP=yes`, and how it works inside): [Docker deployment](../automation/docker.md#home-gateway).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

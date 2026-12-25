@@ -468,4 +468,4 @@ private_bytes = fixture.to_bytes()
 
 Once bytes leave Python, the file cannot enforce expiry or detect changed authority. The isolated test owner must discard it on expiry, revocation, credential rotation or policy and profile changes. The module does not run the core. The offline tests compare the serialized rules with policy decisions and the core renderer. They do not establish network isolation, DNS leakage protection, process identity or operating-system enforcement.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

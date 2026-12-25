@@ -43,4 +43,4 @@ order: 2
 - **Вас не пускает нейросеть.** Смотрите [ChatGPT и другие нейросети](ai-services.ru.md).
 - **Что-то другое.** Прочитайте [Не работает: что теперь](it-does-not-work.ru.md).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -65,4 +65,4 @@ python -m proxy_workbench ipv6-prefix files --prefix PREFIX --interface INTERFAC
 - **Длина префикса должна быть от /16 до /112.** Сверьте число после косой черты с длиной префикса, который выделил провайдер.
 - **Не удалось прочитать plan.json в этой папке.** Укажите в `--folder` ту же папку, что и в `--output`.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

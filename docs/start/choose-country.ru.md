@@ -60,4 +60,4 @@ order: 5
 - **Сервер медленный.** Нажмите **Другой сервер**: программа возьмёт следующий в той же стране.
 - **Одна страна нужна каждый день.** Бесплатные серверы появляются и исчезают. [Свой прокси](own-proxy.ru.md) в этой стране надёжнее.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

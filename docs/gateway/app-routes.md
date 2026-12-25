@@ -814,4 +814,4 @@ python3 packaging/verify_app_routes.py --archive "$mac_archive" \
 При успехе в JSON появляется раздел `guest`. Результат относится к TCP
 внутри этой ВМ и не подтверждает работу UDP или клиентских приложений на Mac.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

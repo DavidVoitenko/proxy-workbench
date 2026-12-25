@@ -246,13 +246,18 @@ class ProjectPages(unittest.TestCase):
         text = self.page.locator('#gh-problem-text')
         expect(text).to_contain_text('Code: nothing_worked, no_working_nodes')
         self.assertEqual(self.outside, [])
+        self.page.locator('#gh-problem-note').fill('Could not open my news site')
+        self.page.locator('#gh-problem-copy').click()
+        copied = self.page.evaluate('fixtureCopy')
+        self.assertTrue(copied.startswith('Could not open my news site\n\n'))
+        self.assertIn('Code: nothing_worked, no_working_nodes', copied)
+        expect(self.page.locator('#gh-problem-telegram')).to_have_attribute('href', branding.TELEGRAM_URL)
         form = self.page.locator('#gh-problem-form')
-        address = urlsplit(form.get_attribute('href'))
-        self.assertEqual(parse_qs(address.query)['logs'], [text.inner_text()])
+        expect(form).to_have_attribute('href', branding.DISCUSSIONS_URL)
         with self.page.expect_popup():
             form.click()
         self.page.wait_for_timeout(300)
-        self.assertEqual({url.split('?')[0] for url in self.outside}, {branding.PROJECT_URL + '/issues/new'})
+        self.assertEqual(set(self.outside), {branding.DISCUSSIONS_URL})
 
     def test_a_reason_that_names_a_server_never_reaches_the_report(self):
         from playwright.sync_api import expect
@@ -303,7 +308,8 @@ class ProjectPages(unittest.TestCase):
         expect(self.page.locator('#gh-star')).to_have_attribute('href', branding.PROJECT_URL)
         self.page.locator('#gh-problem-open').click()
         expect(self.page.locator('#gh-problem-text')).to_contain_text(branding.PRODUCT_VERSION)
-        expect(self.page.locator('#gh-problem-form')).to_have_attribute('href', re.compile('^' + re.escape(branding.PROJECT_URL) + '/issues/new'))
+        expect(self.page.locator('#gh-problem-telegram')).to_have_attribute('href', branding.TELEGRAM_URL)
+        expect(self.page.locator('#gh-problem-form')).to_have_attribute('href', branding.DISCUSSIONS_URL)
 
 
 if __name__ == '__main__':

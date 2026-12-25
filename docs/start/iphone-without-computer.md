@@ -49,4 +49,4 @@ To turn the VPN off, tap the same shield. Karing updates the list on its own eve
 - **Neither Hiddify nor Karing is in your App Store.** Availability depends on the country of your Apple account. If you have access to a computer, try the [three ways with a computer](phone-iphone.md), including a way with no app at all.
 - **The app asks for money.** Both Hiddify Proxy & VPN and Karing are free. Check the developer name in the App Store (Holistic Resilience for Hiddify, Supernova Nebula LLC for Karing): there are look-alikes.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

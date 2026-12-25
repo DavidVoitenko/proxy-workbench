@@ -51,4 +51,4 @@ So that sites do not see your real address when the VPN breaks off, open **All w
 - **Linux does not show the switch.** The desktop needs `pkexec`. Install the package `polkit` (on some systems `pkexec`) and start the app again.
 - **A site refuses to open.** Add it to **Everything except**.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

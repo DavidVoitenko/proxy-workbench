@@ -174,4 +174,4 @@ To reproduce, you need a separate lab with the specified versions and an interna
 
 [Ingress](https://contributors.home-assistant.io/apps/guides/ingress/) uses port 8099 only inside the container. The panel is accessible only through Supervisor and is declared for administrators. From `127.0.0.1`, only `GET /healthz` is additionally accessible. [The app configuration](https://contributors.home-assistant.io/apps/reference/configuration/) publishes no host ports and does not request Supervisor control.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

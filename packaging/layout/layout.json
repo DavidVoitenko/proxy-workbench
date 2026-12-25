@@ -1847,7 +1847,8 @@
     "ru": "Страницы: по классу на каждую",
     "classes": [
      "ProxyPlaces",
-     "Screen"
+     "Screen",
+     "WriteScreen"
     ]
    },
    "screens.keys": {
@@ -1929,6 +1930,7 @@
      "Project",
      "ResultCard",
      "Spellings",
+     "SupportReport",
      "TileFace",
      "Trace",
      "Trouble"

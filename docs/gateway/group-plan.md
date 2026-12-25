@@ -166,6 +166,6 @@ It prints one JSON report to stdout and exits with `0` when the file is clean or
 
 Перед `plan` файл можно проверить без данных приложения, например в CI: `group-plan check FILE`. Команда не читает папку данных и базу, ничего не пишет и сразу перечисляет все ошибки в JSON с номером группы (`index`) и полем (`field`). Значения из файла, адреса и секреты в отчёт не попадают. Код выхода `0` означает, что ошибок нет, а `1` — что они найдены. С `--strict` к ошибкам приравниваются и предупреждения. В `unverified` перечислено то, что можно подтвердить только по текущей конфигурации: существование групп, свободу порта среди остальных групп и учёт израсходованного трафика.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

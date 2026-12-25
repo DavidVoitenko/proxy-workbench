@@ -154,4 +154,4 @@ Workbench stores one activation record in the private login directory `$XDG_RUNT
 
 A missing, invalid or stale record never grants control of another activation, even for the same UUID. Restarting NetworkManager, losing the runtime directory or signing out can break the association. In these cases use the system network controls to stop a remaining connection. If saving the record fails after activation, Workbench attempts to cancel that specific activation and reports whether it confirmed the stop.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

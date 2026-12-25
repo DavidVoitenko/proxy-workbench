@@ -236,4 +236,4 @@ runuser -u proxy-workbench -- /usr/bin/python3 -I -B integrations/proxmox/guest.
 
 Ожидается `available: 1` и `depth: 0`. Этот вызов проверяет ответ гостевого помощника. Для импорта в Home Assistant используйте команду `deploy.py snapshot` из предыдущего раздела.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

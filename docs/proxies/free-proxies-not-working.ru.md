@@ -56,4 +56,4 @@ curl --noproxy '*' --max-time 3 -i http://127.0.0.1:8760/health.txt
 
 См. также [Конфиденциальность и ответственное использование](../privacy.ru.md).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

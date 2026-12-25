@@ -104,4 +104,4 @@ Possible error codes include `E_CHECK_BUNDLE_IO`, `E_CHECK_BUNDLE_JSON`, `E_CHEC
 
 A safe example bundle is in [`examples/check-bundle.json`](../../examples/check-bundle.json) and uses only synthetic `.invalid` domains. Offline validation guarantees syntactic and policy compliance as well as compatibility with the `--config` engine, but does not verify external service reachability, DNS records, or actual server response bodies.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

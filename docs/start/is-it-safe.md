@@ -78,4 +78,4 @@ On Android, open **More → An app that does not stand out**:
 
 Would you rather have no strangers at all? Take [a proxy or a VPN from somebody you trust](i-have-a-key.md), or set up [your own server](own-server.md). Which addresses the app itself asks is written in [Privacy](../privacy.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

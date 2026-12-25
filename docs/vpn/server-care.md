@@ -68,4 +68,4 @@ The app removes its VPN service, files and firewall rules. The rental continues 
 - **Something changed since the review. Look through it again and confirm.** Press **See what will change** and check the new list before you agree.
 - **The server is set up, but it does not answer from here.** Allow the ports listed in the message in your hosting panel’s firewall. Then press **Connect**.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

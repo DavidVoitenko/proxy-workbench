@@ -69,4 +69,4 @@ If you no longer need the schedule, send `DELETE /v1/schedules/{id}`. This remov
 - **the Idempotency-Key was already used with a different body**. Give the changed request a new `Idempotency-Key`.
 - **cursor of another stream**. Reconnect with the last event ID from that same stream or omit `cursor` to start over.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

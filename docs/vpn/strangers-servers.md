@@ -69,4 +69,4 @@ The page shows whether somebody on the way could pretend to be the present serve
 
 Do not enter passwords or open your bank through a stranger’s server.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

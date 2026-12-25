@@ -84,4 +84,4 @@ digest. It recomputes the projection and returns only a decision. Inputs
 cannot supply an existing report, a note, a destination or a file path.
 The endpoint writes nothing. Rejections use fixed error codes.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

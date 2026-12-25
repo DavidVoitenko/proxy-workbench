@@ -107,4 +107,4 @@ The app checks the signed catalog and installer. The last step stops jobs and li
 - **SHA-256 mismatch**. Do not run the file. Check the release version and download the original file again from a trusted source.
 - **Could not check or download the release. Check the trusted files, mirror list and cache.** Check the two files in the data folder and the catalog SHA-256 before trying again.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

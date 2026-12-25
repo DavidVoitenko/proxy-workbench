@@ -55,4 +55,4 @@ Your computer draws the picture and sends it nowhere. It has only measured numbe
 
 [Who is asked and what they see](../privacy.md#open-internet)
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

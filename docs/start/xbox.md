@@ -52,4 +52,4 @@ Run Test network connection in Xbox Network settings, then open the store or a v
 - **Online play or voice chat fails.** This is often UDP or NAT on a free server. Try another server or your own server on a router.
 - **No internet after unplugging the cable.** Reconnect Xbox to your home Wi-Fi and check that IP settings and DNS settings are set to Automatic.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

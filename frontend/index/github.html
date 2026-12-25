@@ -27,7 +27,7 @@
         <h3 data-i18n="workspace.github.people">Thanks to everybody who helps</h3>
         <ul id="gh-names"></ul>
       </section>
-      <button type="button" class="gh-problem-link" id="gh-problem-open" data-i18n="workspace.issue.title">Report a problem</button>
+      <button type="button" class="gh-problem-link" id="gh-problem-open" data-i18n="workspace.github.writeUs">It did not work? Write to us</button>
     </div>
     <div data-gh-view="share" hidden>
       <p class="gh-lead" data-i18n="workspace.github.shareLead">This is the page of the app on GitHub. Downloads for computers and Android are there.</p>
@@ -58,17 +58,21 @@
 
   <dialog id="gh-problem" class="gh-dialog gh-small" aria-labelledby="gh-problem-title">
     <div class="gh-bar">
-      <h2 id="gh-problem-title" data-i18n="workspace.issue.title">Report a problem</h2>
+      <h2 id="gh-problem-title" data-i18n="workspace.github.writeUs">It did not work? Write to us</h2>
       <button type="button" class="gh-close" id="gh-problem-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
     </div>
-    <p data-i18n="workspace.github.problemLead">This is everything the app writes into the form on GitHub. There are no addresses, keys or sites in it.</p>
+    <label for="gh-problem-note" class="gh-field-label" data-i18n="workspace.github.writeNoteLabel">What did you want to open, and what happened?</label>
+    <textarea id="gh-problem-note" rows="3" maxlength="2000" autocomplete="off"></textarea>
+    <p class="gh-note" id="gh-problem-note-hint" data-i18n="workspace.github.writeNoteHint">Do not write passwords, keys or private addresses.</p>
+    <p data-i18n="workspace.github.problemLead">This is everything the app copies with your message. There are no addresses, sites, keys or names in it. Nothing is sent by the app itself.</p>
     <pre id="gh-problem-text" tabindex="0" dir="ltr" role="status"></pre>
-    <p data-i18n="workspace.github.problemNext">The form opens in the browser, and GitHub receives this text at once. Add what you did, read it and send it yourself. Everybody will see it next to your account name.</p>
+    <p class="gh-note" id="gh-problem-status" role="status" hidden></p>
     <div class="gh-row">
-      <a class="gh-main" id="gh-problem-form" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.report.open">Open the form on GitHub</a>
-      <button type="button" class="gh-quiet" id="gh-problem-copy" data-i18n="workspace.github.copyText">Copy the text</button>
+      <a class="gh-main" id="gh-problem-telegram" target="_blank" rel="noopener noreferrer" data-i18n="workspace.github.writeTelegram">Copy and open Telegram</a>
+      <a class="gh-quiet" id="gh-problem-form" target="_blank" rel="noopener noreferrer" data-i18n="workspace.github.writeGithub">Copy and open GitHub</a>
+      <button type="button" class="gh-quiet" id="gh-problem-copy" data-i18n="workspace.github.writeCopyOnly">Only copy</button>
     </div>
-    <p class="gh-note" data-i18n="workspace.github.problemNone">No account, or GitHub does not open? Copy the text and give it to the person who helps you with the app.</p>
+    <p class="gh-note" data-i18n="workspace.github.problemBlocked">If Telegram and GitHub are blocked in this network, press Only copy and keep the text to send later.</p>
   </dialog>
 
   <!-- github.js puts it under the state that shows a success, once. -->

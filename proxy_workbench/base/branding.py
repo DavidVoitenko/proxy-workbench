@@ -8,12 +8,36 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 
 PRODUCT_NAME = "Proxy Workbench"
 PRODUCT_ID = "ProxyWorkbench"
 PRODUCT_VERSION = "4.1.1"
 DEFAULT_REQUEST_PROFILE = "workbench"
 PROJECT_URL = "https://github.com/DavidVoitenko/proxy-workbench"
+CONTACTS_PATH = Path(__file__).resolve().parents[1] / "data" / "contacts.json"
+
+
+def contacts():
+    """Public contact channels loaded from the single JSON shared with Desktop, Android and tests."""
+    data = json.loads(CONTACTS_PATH.read_text(encoding="utf-8"))
+    if (not isinstance(data, dict)
+            or not isinstance(data.get("telegram"), str) or not data["telegram"].startswith("https://t.me/")
+            or not isinstance(data.get("telegram_handle"), str) or not data["telegram_handle"].startswith("@")
+            or not isinstance(data.get("github_discussions"), str)
+            or not data["github_discussions"].startswith("https://github.com/")):
+        raise ValueError("Invalid contacts.json")
+    return {
+        "telegram": data["telegram"],
+        "telegram_handle": data["telegram_handle"],
+        "github_discussions": data["github_discussions"],
+    }
+
+
+_CONTACTS = contacts()
+TELEGRAM_URL = _CONTACTS["telegram"]
+TELEGRAM_HANDLE = _CONTACTS["telegram_handle"]
+DISCUSSIONS_URL = _CONTACTS["github_discussions"]
 # Newest built-in source list, fetched only when the user asks for it.  This is
 # the flat list of URLs the app has always read; the catalog below is a
 # different document and has its own name, so neither can be mistaken for the

@@ -289,4 +289,4 @@ python -m unittest tests.network.test_system_proxy_windows136 tests.network.test
 python -m unittest tests.network.test_system_proxy_windows_detect tests.network.test_system_proxy_release tests.network.test_system_proxy_unblock
 ```
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

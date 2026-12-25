@@ -113,4 +113,4 @@ One 180.37-second run completed 232 jobs and 1,624 synthetic checks. All 116 ful
 
 Median RSS rose by 1.90 MiB. Neither p95 latency rose in the last window. These are observations from one run. The acceptance criteria use the configured memory limits and correctness checks.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

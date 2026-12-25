@@ -154,4 +154,4 @@ main database. Keep the original until the restored vault opens successfully.
   source database. The portable subset supports up to 1,000 collections,
   100,000 distinct endpoints, 200,000 memberships and 1,000 views.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

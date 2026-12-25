@@ -52,4 +52,4 @@ You cannot install a VPN app on Nintendo Switch or Switch 2, but the network set
 - **eShop opens, online play does not.** Game traffic over UDP goes past a proxy. Online play needs a router with your own server.
 - **No internet after turning sharing off.** Set Proxy Settings back to Off on the Switch or Switch 2 and save.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

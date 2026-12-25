@@ -1140,4 +1140,4 @@ proxy-workbench quick-find --data ./data --resume ./short.plan \
 Для другой цели, увеличения квоты или включения новых записей создайте
 новый план.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

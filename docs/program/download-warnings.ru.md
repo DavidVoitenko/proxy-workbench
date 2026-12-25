@@ -214,4 +214,4 @@ python packaging/review_release_reports.py --reports ./reports --follow-up-repor
 
 Код **2** означает ошибку, например неполный состав выпуска, несовпадение сумм, противоречивый отчёт, повторный анализ не позднее первого или попытку перезаписи. Команда работает локально, без запросов, сканирования и отправки. Подлинность отчётов, происхождение сборки и подписи проверяйте отдельно.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -63,4 +63,4 @@ Always supply a nonempty `endpoint_ids` string for a selection. With no addresse
 - **E_STATE_NOT_FOUND**. Check the result or export ID and the collection your key can read. For a download, copy the filename from `item.manifest_json`.
 - **E_VALIDATION_FIELD**. If the error lists `format` and `files`, choose an available format. For example, use `csv` for `ranked.csv`.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

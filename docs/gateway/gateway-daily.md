@@ -80,4 +80,4 @@ This starts a separate gateway using the latest export. It skips a proxy with th
 - **No entries yet.** Open a page through the gateway, close the connection and press **Refresh** again.
 - **Could not load gateway statistics.** Check that Proxy Workbench is running and press **Refresh**.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

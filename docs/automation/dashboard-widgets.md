@@ -62,6 +62,6 @@ Exit code 0 means the command produced a result. Check the reported status befor
 
 Команда `dashboard-widgets` создаёт локальную сводку и примеры конфигурации. Для обновления укажите `--expected-revision` из предыдущего манифеста. Проверяйте время формирования, контрольные суммы и статус. При `unavailable` актуальных показаний нет. После сбоя или параллельной правки сохраните обе версии файлов, включая содержимое `.dashboard-widgets-writing`, до ручного восстановления.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

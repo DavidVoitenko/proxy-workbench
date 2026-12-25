@@ -48,4 +48,4 @@ repository with the pinned Python tzdata package and a Node installation
 with full ICU. The generator uses the local tzdb zone table and ICU
 likely-subtag data. It requires no location, address or provider data.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -5,6 +5,7 @@ import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -15,8 +16,11 @@ import org.proxyworkbench.vpn.update.Updates;
  * anything. Whoever wants to take part reads the page in the browser, signs in and presses the button there.
  */
 public final class Project {
+    public static final String CONTACTS_FILE = "contacts.json";
     public static final String PAGE = Updates.PROJECT, VERSIONS = PAGE + "/releases/latest",
+        DISCUSSIONS = PAGE + "/discussions",
         IDEAS = PAGE + "/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop";
+    public static final String TELEGRAM = "https://t.me/david1799", TELEGRAM_HANDLE = "@david1799";
     /** The forms of .github/ISSUE_TEMPLATE. An unknown name leads to the page on which a person chooses one. */
     private static final String FORM = PAGE + "/issues/new?template=";
     public static final String WORKS = FORM + "where-it-works.yml", WORDS = FORM + "translation.yml", LIST = FORM + "list.yml";
@@ -33,6 +37,39 @@ public final class Project {
 
     /** Ready to send in any app. It says what this is, and leads to the project itself. */
     public static String message() { return Lang.t("project_message", PAGE); }
+
+    /** Public contacts shared with Desktop and the website via assets/contacts.json. */
+    public static final class Contacts {
+        public final String telegram;
+        public final String telegramHandle;
+        public final String githubDiscussions;
+
+        Contacts(String telegram, String telegramHandle, String githubDiscussions) {
+            this.telegram = telegram;
+            this.telegramHandle = telegramHandle;
+            this.githubDiscussions = githubDiscussions;
+        }
+    }
+
+    /** Parse contacts.json safely, falling back to the built-in constants if anything is missing or invalid. */
+    public static Contacts parseContacts(String json) {
+        if (json == null || json.trim().isEmpty()) return new Contacts(TELEGRAM, TELEGRAM_HANDLE, DISCUSSIONS);
+        try {
+            Map<String, Object> map = Json.read(json);
+            String tg = validContact(map.get("telegram"), "https://t.me/", TELEGRAM);
+            String handle = validContact(map.get("telegram_handle"), "@", TELEGRAM_HANDLE);
+            String gh = validContact(map.get("github_discussions"), "https://github.com/", DISCUSSIONS);
+            return new Contacts(tg, handle, gh);
+        } catch (RuntimeException bad) {
+            return new Contacts(TELEGRAM, TELEGRAM_HANDLE, DISCUSSIONS);
+        }
+    }
+
+    private static String validContact(Object value, String prefix, String fallback) {
+        if (!(value instanceof String)) return fallback;
+        String text = ((String) value).trim();
+        return text.startsWith(prefix) && text.length() > prefix.length() && !text.contains(" ") ? text : fallback;
+    }
 
     /** How long a connection holds before it has helped, as on the computer. */
     static final long HELD_MS = 60_000;

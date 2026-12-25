@@ -100,4 +100,4 @@ Turning on a judge or DNSBL sends requests or checked addresses to a third-party
 - **Nothing has been measured yet, so there is no funnel to show. Start a check first.** Run a check on **Scan** first, then press **Refresh** under **Why there is nothing to show**.
 - **The background layer resolves another folder than this window uses.** This window was started with a different data folder than the background layer. Close extra windows and open Proxy Workbench normally, or run `proxy-workbench --print-paths` to see which folder the background layer uses.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

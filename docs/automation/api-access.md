@@ -70,4 +70,4 @@ The binding does not open a port. The API saves its settings separately from the
 - **the revision is stale: read the object again and retry** (`E_CONFLICT_REVISION`). Read the settings or binding again. Review the changes before sending the new revision in `If-Match`.
 - **only a revoked key can be deleted** (`E_STATE_KEY_NOT_REVOKED`). If you want to keep the option to resume access, leave the key disabled. Otherwise revoke it first.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

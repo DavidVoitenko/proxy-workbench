@@ -91,4 +91,4 @@ record identifier for navigation. Use a fresh page after a date, revision,
 disposition or UTC day changes. The owner endpoint never changes the
 subscription or modifies the underlying access.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

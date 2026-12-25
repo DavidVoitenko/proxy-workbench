@@ -956,4 +956,4 @@ The interactive recheck accepts a selection, page or all matches, up to 50 disti
 
 **Gateway** starts on this computer. The LAN switch asks you to confirm a specific private address and closes current connections. The gateway issues a separate password and returns to local mode on a detected network change. Two networks with the same local addressing can look identical without a system event. Disable sharing before leaving a trusted network.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

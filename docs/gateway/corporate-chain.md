@@ -172,4 +172,4 @@ python -m proxy_workbench corporate-chain \
 | `system_roots_required`, `system_roots_unavailable`, `system_roots_empty`, `too_many_system_roots` | Ошибка использования `--confirm-sha256`/`--bundle-dir` в офлайн-режиме `--ca`, недоступность или превышение лимита корней TLS-контекста. |
 | `pem_pin_required`, `pem_pin_mismatch`, `local_bundle_required`, `bundle_exists`, `bundle_unsupported`, `bundle_write_failed`, `ca_load_failed` | Отсутствует или не совпал `--confirm-sha256`, небезопасный/существующий `--bundle-dir`, отказ загрузки OpenSSL или записи пакета. |
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

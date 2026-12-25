@@ -81,4 +81,4 @@ Never enter passwords or use online banking through a stranger’s proxy.
 - **SOURCE_NEVER_FETCHED**. [Run a search](../start/find-free-proxies.md) with the source enabled, then repeat the preview.
 - **E_STATE_NO_SNAPSHOT**. Run a check for the chosen sources before comparing them without dates.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

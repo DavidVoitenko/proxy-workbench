@@ -31371,7 +31371,11 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 .gh-dialog #gh-message { margin: 22px 0 12px; padding: 14px 18px; border: 1px solid var(--shell-edge); border-radius: 16px; background: var(--bg-input); user-select: all; }
 #gh-closed { border-top: 1px solid var(--shell-edge); }
 #gh-closed > summary { width: fit-content; padding: 16px 0; font-size: 17px; font-weight: 620; cursor: pointer; }
-#gh-problem-text { margin: 0 0 16px; padding: 14px 18px; border: 1px solid var(--shell-edge); border-radius: 16px; background: var(--bg-input); color: var(--ink); font: 500 14px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.gh-field-label { display: block; margin: 0 0 8px; font-weight: 600; color: var(--ink); }
+#gh-problem-note { display: block; box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 12px 14px; border: 1px solid var(--shell-edge-strong); border-radius: 16px; background: var(--bg-input); color: var(--ink); font: 400 15px/1.5 var(--font); resize: vertical; }
+#gh-problem-note:focus { outline: 2px solid var(--shell-accent, var(--pw-accent)); outline-offset: 1px; }
+#gh-problem-text { margin: 0 0 12px; padding: 14px 18px; border: 1px solid var(--shell-edge); border-radius: 16px; background: var(--bg-input); color: var(--ink); font: 500 14px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+#gh-problem-status { color: var(--shell-accent, var(--pw-accent)); font-weight: 560; }
 .gh-small .gh-row { margin-bottom: 18px; }
 
 /* The invitation: a small card of the same glass under the state that shows the success */

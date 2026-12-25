@@ -35,4 +35,4 @@
 
 Эти правила относятся к приложению. Для явного запуска интерфейса с `--lan` при нескольких адресах укажите выбранный адрес через `--gateway-interface`. Самостоятельные серверы командной строки настраиваются отдельно.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

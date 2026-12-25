@@ -96,4 +96,4 @@ The command doesn't host or upload the file. To show a badge in a README, publis
 | 2 | Invalid arguments, an invalid output folder or a missing data directory. |
 | 130 | Interrupted. |
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

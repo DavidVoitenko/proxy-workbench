@@ -78,4 +78,4 @@ The router needs [a server of your own](i-have-a-key.md). Free servers stop ofte
 - **It worked and stopped.** The router may have given the computer or phone another address, or phone sharing stopped. The page shows the current one: type it on the console again.
 - **No internet after stopping.** Turn the proxy off in the network settings of the console or TV.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

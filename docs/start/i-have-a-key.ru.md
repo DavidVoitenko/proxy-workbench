@@ -44,4 +44,4 @@ order: 30
 - **Сервер вас не пустил.** Ссылка устарела. Возьмите на сервере новую.
 - **У вас прокси с логином и паролем.** Смотрите [Свой прокси](own-proxy.ru.md).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

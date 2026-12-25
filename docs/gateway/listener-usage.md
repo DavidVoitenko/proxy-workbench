@@ -120,4 +120,4 @@ memory and blocks a new connection there. A crash can leave an open session
 without final counters. Inspect it before recovery. The desk refuses another
 metered start for that grant while the session remains open.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

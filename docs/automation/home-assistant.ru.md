@@ -159,4 +159,4 @@ python -m unittest tests.proxies.export.test_home_assistant135 tests.proxies.exp
 
 [Ingress](https://contributors.home-assistant.io/apps/guides/ingress/) использует порт 8099 только внутри контейнера. Панель доступна только через Supervisor и объявлена для администраторов. С `127.0.0.1` дополнительно доступен только `GET /healthz`. [Конфигурация приложения](https://contributors.home-assistant.io/apps/reference/configuration/) не публикует порты хоста и не запрашивает управление Supervisor.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -45,4 +45,4 @@ the executable.
   change is preserved. After a restore error or an interrupted process,
   check the status and the gateway choice again before signing out.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -209,4 +209,4 @@ The Windows GUI build (`proxy-workbench-gui.exe`), `pythonw` and the macOS app s
 
 The exit code stays 1. If the alert cannot be shown, for example on Linux without a console, the launch fails with the original error, as before this change. Unknown errors never produce an alert; they keep the normal crash path and its traceback. Command-line verbs and the worker process never show an alert.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

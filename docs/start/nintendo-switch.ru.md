@@ -52,4 +52,4 @@ order: 18
 - **eShop открывается, а онлайн-игра нет.** Игровой трафик по UDP идёт мимо прокси. Для онлайн-игры нужен роутер со своим сервером.
 - **Нет интернета после остановки раздачи.** Переведите «Настройки прокси» в положение «Выкл.» на Switch или Switch 2 и сохраните.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
