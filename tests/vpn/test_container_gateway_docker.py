@@ -422,6 +422,9 @@ class GatewayDockerAcceptance(unittest.TestCase):
                 'udp': True,
             }],
             'rules': ['MATCH,DIRECT'],
+            # After a lookup the gateway sends the name and not the address, and a real exit finds it out. No question to the
+            # name server here: those are counted outside.
+            'hosts': {'+.echo.test': TARGET_IP},
         }
         path.write_text(json.dumps(config), encoding='utf-8')
         path.chmod(0o644)               # Root without its capabilities reads only what everybody may read.
