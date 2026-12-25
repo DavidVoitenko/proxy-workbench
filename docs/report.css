@@ -35,3 +35,5 @@
   .report-grid .card, .report-totals.plate { padding: 1.1rem; }
   .report .opening h1 { overflow-wrap: anywhere; }
 }
+/* The nightly check may have no result yet. Then the card before it takes the whole row. */
+@media (min-width: 57.01rem) { .report-grid > .card:not([hidden]):nth-child(odd):has(+ .card[hidden]) { grid-column: 1 / -1; } }
