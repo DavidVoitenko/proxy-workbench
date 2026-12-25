@@ -2264,6 +2264,7 @@
     'workspace.personal.forChromePlaywrightOrPacSelect': "Chrome, Playwright veya PAC için parolası olan, çalışan tek bir proxy seçin.",
     'workspace.personal.siteToCheck': "Kontrol edilecek site",
     'workspace.personal.useThisHttpsTargetAsAn': "Bu HTTPS hedefini yerel çıkış ülkesi sorgusu için IP echo olarak kullan",
+    'workspace.personal.checkForgery': "Proxy'nin web sitelerini taklit edip etmediğini de denetle (üzerinden 2-4 kısa bağlantı daha)",
     'workspace.personal.acceptsASinglePublicAddressOr': "Tek bir genel adresi veya JSON içindeki ip ya da origin alanını kabul eder. Ek istek yoktur. Trafik toplamları yalnızca bu ağ geçidini kapsar ve sınırı zorunlu kılmaz.",
     'workspace.personal.unchecked': "Kontrol edilmedi",
     'workspace.personal.working3': "Çalışıyor",

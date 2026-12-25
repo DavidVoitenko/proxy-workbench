@@ -2470,6 +2470,7 @@ export default {
     'workspace.personal.forChromePlaywrightOrPacSelect': "Для Chrome, Playwright или PAC выберите один проверенный рабочий прокси с паролем.",
     'workspace.personal.siteToCheck': "Сайт для проверки",
     'workspace.personal.useThisHttpsTargetAsAn': "Определять страну выхода локально по IP из ответа этого HTTPS-сервиса",
+    'workspace.personal.checkForgery': "Заодно узнать, не подменяет ли прокси сайты (ещё 2–4 коротких соединения через него)",
     'workspace.personal.acceptsASinglePublicAddressOr': "Нужен один публичный IP или поле ip либо origin в JSON. Дополнительных запросов нет. Счётчик учитывает только личный шлюз и не останавливает трафик.",
     'workspace.personal.unchecked': "Не проверен",
     'workspace.personal.working3': "Работает",

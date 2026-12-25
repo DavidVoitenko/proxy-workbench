@@ -168,6 +168,7 @@
       }
       if (reference) request.reference = reference.data;
       if (echo.checked) request.exit_lookup = true;
+      if (forgery.checked) request.check_certificates = true;
       if (expected.value) request.expected_status = Number(expected.value);
       if (contains.value.trim()) request.contains = contains.value.trim();
       if (interval.value) request.interval_min = Number(interval.value);
@@ -255,6 +256,7 @@
         pinIPv6.checked = !!spec.ipv6_pin;
         pinAddress.value = spec.ipv6_pin?.address || '';
         echo.checked = !!spec.exit_lookup;
+        forgery.checked = !!spec.check_certificates;
         interval.value = spec.interval_min || '';
         expected.value = spec.expected_status || '';
         contains.value = spec.contains || '';

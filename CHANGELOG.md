@@ -11,7 +11,7 @@ The format follows Keep a Changelog and semantic versioning.
 **Главное**
 
 - **Телефон правильно проверяет Gemini.** Приложение для Android всегда отвечало, что Gemini не открывается, даже когда он открывался.
-- **Прокси, которые подменяют сайты, больше не попадают в список.** Некоторые бесплатные прокси показывали поддельную Википедию или Steam. Теперь их отбрасывают и наш список, и телефон, и программа на компьютере. У своего прокси вы увидите предупреждение.
+- **Прокси, которые подменяют сайты, больше не попадают в список.** Некоторые бесплатные прокси показывали поддельную Википедию или Steam. Теперь их отбрасывают и наш список, и телефон, и программа на компьютере. Свой прокси можно проверить отдельной галочкой.
 - **«Только эти программы через VPN» (Windows и Linux).** Отметьте браузер, и через VPN пойдёт только он. Если связь оборвётся, остановятся только отмеченные программы. [Подробнее](docs/start/whole-computer.ru.md)
 - **Видно, где открываются ChatGPT, Claude, Gemini и Copilot.** Робот проверяет это каждые три часа. На [странице серверов](https://proxyworkbench.com/servers.ru.html) видны страны, а программа сразу начинает с подходящих.
 - **Приложение на Android ставится по кабелю.** Кнопка в программе для компьютера ведёт по четырём шагам и сама выбирает нужный файл. [По шагам](docs/start/phone-android.ru.md#by-cable)
@@ -38,7 +38,7 @@ The format follows Keep a Changelog and semantic versioning.
 **The main things**
 
 - **The phone checks Gemini correctly.** The Android app always said that Gemini does not open, even when it did.
-- **Proxies that forge websites no longer get into the list.** Some free proxies showed a forged Wikipedia or Steam. Our list, the phone and the desktop app drop them now. Your own proxy gets a warning instead.
+- **Proxies that forge websites no longer get into the list.** Some free proxies showed a forged Wikipedia or Steam. Our list, the phone and the desktop app drop them now. A tick of its own checks your own proxy.
 - **“Only these programs through the VPN” (Windows and Linux).** Mark the browser, and only the browser goes through the VPN. When the connection drops, only the marked programs stop. [More](docs/start/whole-computer.md)
 - **You see where ChatGPT, Claude, Gemini and Copilot open.** A robot checks it every three hours. The [servers page](https://proxyworkbench.com/servers.html) names the countries, and the app begins with the right ones.
 - **The Android app installs by cable.** A button in the desktop app leads through four steps and picks the right file by itself. [Step by step](docs/start/phone-android.md#by-cable)

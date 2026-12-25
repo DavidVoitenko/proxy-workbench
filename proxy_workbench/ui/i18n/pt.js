@@ -2264,6 +2264,7 @@
     'workspace.personal.forChromePlaywrightOrPacSelect': "Para Chrome, Playwright ou PAC, selecione um proxy funcional com senha.",
     'workspace.personal.siteToCheck': "Site a verificar",
     'workspace.personal.useThisHttpsTargetAsAn': "Usar este destino HTTPS como eco de IP para consultar localmente o país de saída",
+    'workspace.personal.checkForgery': "Verificar também se o proxy falsifica sites (mais 2 a 4 conexões curtas por ele)",
     'workspace.personal.acceptsASinglePublicAddressOr': "Aceita um único endereço público ou um campo JSON ip ou origin. Sem solicitações extras. Os totais de tráfego cobrem apenas este gateway e não impõem um limite.",
     'workspace.personal.unchecked': "Não verificado",
     'workspace.personal.working3': "Funcionando",

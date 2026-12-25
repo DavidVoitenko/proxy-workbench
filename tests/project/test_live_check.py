@@ -477,8 +477,8 @@ class OrchestratorTests(unittest.TestCase):
                 return subprocess.CompletedProcess(cmd, 0, 'running|healthy\n', '')
             return subprocess.CompletedProcess(cmd, 0, '', '')
 
-        def fake_prober(port, url, *, username=None, password=None, **kwargs):
-            if password is None:
+        def fake_prober(port, url, *, username=None, secret=None, **kwargs):
+            if secret is None:
                 return live.ProxyReply(False, 407, None)
             self.assertEqual(username, 'workbench')
             if 'cdn-cgi/trace' in url:

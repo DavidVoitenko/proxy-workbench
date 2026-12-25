@@ -2264,6 +2264,7 @@
     'workspace.personal.forChromePlaywrightOrPacSelect': "Chrome、Playwright、PAC 用には、パスワードが設定された動作中のプロキシを 1 つ選択してください。",
     'workspace.personal.siteToCheck': "チェックするサイト",
     'workspace.personal.useThisHttpsTargetAsAn': "この HTTPS ターゲットを IP エコーとして使用し、出口の国をローカルで照会する",
+    'workspace.personal.checkForgery': "このプロキシがウェブサイトを偽装しないかも確認する（プロキシ経由の短い接続が 2～4 回増えます）",
     'workspace.personal.acceptsASinglePublicAddressOr': "単一のパブリックアドレス、または JSON の ip か origin フィールドを受け付けます。追加リクエストは行いません。通信量の合計はこのゲートウェイのみを対象とし、上限は強制しません。",
     'workspace.personal.unchecked': "未チェック",
     'workspace.personal.working3': "動作中",

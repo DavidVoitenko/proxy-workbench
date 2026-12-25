@@ -232,8 +232,9 @@ with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED, compresslevel=9
     z.write("LICENSE", "assets/LICENSE")
     # The same catalog of open lists and the same approved subnets as on the desktop, one source for both.
     # The files of the computer, unchanged: the phone and it cannot differ.
-    for name in ("unblock/public_sources.json", "unblock/whitelist_data.json", "data/service_sets.json", "data/contacts.json"):
+    for name in ("unblock/public_sources.json", "unblock/whitelist_data.json", "data/service_sets.json"):
         z.write("../../proxy_workbench/" + name, "assets/" + name.partition("/")[2])
+    z.write("../../frontend/contacts.json", "assets/contacts.json")
     for name in ("seed_servers.json", "proxy_lists.json", "THIRD_PARTY_NOTICES.txt"):
         z.write(apk.parent / name, "assets/" + name)
 with zipfile.ZipFile(apk) as z:

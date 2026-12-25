@@ -2470,6 +2470,7 @@ export default {
     'workspace.personal.forChromePlaywrightOrPacSelect': "For Chrome, Playwright or PAC select one working proxy with a password.",
     'workspace.personal.siteToCheck': "Site to check",
     'workspace.personal.useThisHttpsTargetAsAn': "Use this HTTPS target as an IP echo for local exit-country lookup",
+    'workspace.personal.checkForgery': "Also see whether the proxy forges websites (2 to 4 more short connections through it)",
     'workspace.personal.acceptsASinglePublicAddressOr': "Accepts a single public address or an ip or origin JSON field. No extra request. Traffic totals cover this gateway only and do not enforce a cap.",
     'workspace.personal.unchecked': "Unchecked",
     'workspace.personal.working3': "Working",

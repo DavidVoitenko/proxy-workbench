@@ -17,7 +17,7 @@ public final class SupportReportTest {
     }
 
     private static void contacts() throws Exception {
-        String raw = new String(Files.readAllBytes(Paths.get("../../proxy_workbench/data/contacts.json")), StandardCharsets.UTF_8);
+        String raw = new String(Files.readAllBytes(Paths.get("../../frontend/contacts.json")), StandardCharsets.UTF_8);
         Project.Contacts parsed = Project.parseContacts(raw);
         expect(parsed.telegram.equals(Project.TELEGRAM), "telegram mismatch: " + parsed.telegram);
         expect(parsed.telegramHandle.equals(Project.TELEGRAM_HANDLE), "handle mismatch: " + parsed.telegramHandle);

@@ -651,7 +651,7 @@ def probe_via_proxy(
     url: str,
     *,
     username: str | None = None,
-    password: str | None = None,
+    secret: str | None = None,
     timeout: float = 12.0,
 ) -> ProxyReply:
     """Perform one HTTPS GET through an HTTP CONNECT proxy on 127.0.0.1:`port`."""
@@ -664,8 +664,8 @@ def probe_via_proxy(
     if parts.query:
         path = f'{path}?{parts.query}'
     auth_line = ''
-    if username is not None and password is not None:
-        token = base64.b64encode(f'{username}:{password}'.encode('utf-8')).decode('ascii')
+    if username is not None and secret is not None:
+        token = base64.b64encode(f'{username}:{secret}'.encode('utf-8')).decode('ascii')
         auth_line = f'Proxy-Authorization: Basic {token}\r\n'
     connect_req = (
         f'CONNECT {host}:{target_port} HTTP/1.1\r\n'
@@ -825,9 +825,9 @@ def _stop_process(proc) -> None:
             pass
 
 
-def _probe_trace(port: int, prober, *, username: str | None = None, password: str | None = None) -> str | None:
+def _probe_trace(port: int, prober, *, username: str | None = None, secret: str | None = None) -> str | None:
     for url in TRACE_URLS:
-        reply = prober(port, url, username=username, password=password)
+        reply = prober(port, url, username=username, secret=secret)
         if reply.ok:
             found = parse_trace_ip(reply.body)
             if found:
@@ -1166,9 +1166,9 @@ def run_docker(
                     if poll_interval > 0:
                         sleep(poll_interval)
             if healthy:
-                auth_reply = prober(host_port, ORDINARY_SITES[0], username='workbench', password=password)
+                auth_reply = prober(host_port, ORDINARY_SITES[0], username='workbench', secret=password)
                 with_password_opened = auth_reply.ok
-                exit_ip = _probe_trace(host_port, prober, username='workbench', password=password)
+                exit_ip = _probe_trace(host_port, prober, username='workbench', secret=password)
                 exit_differs = exit_address_differs(runner_ip, exit_ip)
                 no_auth = prober(host_port, ORDINARY_SITES[0])
                 without_password_status = no_auth.proxy_status

@@ -2264,6 +2264,7 @@
     'workspace.personal.forChromePlaywrightOrPacSelect': "Для Chrome, Playwright або PAC виберіть один робочий проксі з паролем.",
     'workspace.personal.siteToCheck': "Сайт для перевірки",
     'workspace.personal.useThisHttpsTargetAsAn': "Використати цю HTTPS-адресу як IP echo для локального визначення країни виходу",
+    'workspace.personal.checkForgery': "Також дізнатися, чи не підміняє проксі сайти (ще 2–4 короткі з’єднання через нього)",
     'workspace.personal.acceptsASinglePublicAddressOr': "Приймає одну публічну адресу або поле ip чи origin у JSON. Додаткового запиту немає. Підсумки трафіку охоплюють лише цей шлюз і не встановлюють ліміт.",
     'workspace.personal.unchecked': "Не перевірено",
     'workspace.personal.working3': "Працює",

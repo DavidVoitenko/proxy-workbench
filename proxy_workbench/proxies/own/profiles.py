@@ -45,8 +45,8 @@ def validate(body):
     if 'check_certificates' in body:
         if type(body['check_certificates']) is not bool:
             raise ValueError('invalid_target')
-        if body['check_certificates'] is False:
-            config['check_certificates'] = False
+        if body['check_certificates']:      # Never by itself: somebody pays for every connection of an own proxy.
+            config['check_certificates'] = True
     config['exit_lookup'] = lookup
     return task, config, minutes
 
@@ -102,8 +102,8 @@ def change(desk, action, body):
     if 'check_certificates' in body:
         if type(body['check_certificates']) is not bool:
             raise PersonalError('invalid_target')
-        if body['check_certificates'] is False:
-            fields['check_certificates'] = False
+        if body['check_certificates']:
+            fields['check_certificates'] = True
     try:
         if 'ipv6_pin' in body:
             from . import check_ipv6 as personal_check_ipv6

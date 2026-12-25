@@ -2264,6 +2264,7 @@
     'workspace.personal.forChromePlaywrightOrPacSelect': "用于 Chrome、Playwright 或 PAC 时，请选择一个带密码且可用的代理。",
     'workspace.personal.siteToCheck': "要检查的网站",
     'workspace.personal.useThisHttpsTargetAsAn': "将此 HTTPS 目标用作 IP 回显服务，以在本地查询出口国家",
+    'workspace.personal.checkForgery': "同时检查该代理是否伪造网站（会通过它多建立 2 到 4 次短连接）",
     'workspace.personal.acceptsASinglePublicAddressOr': "接受单个公共地址或 JSON 中的 ip 或 origin 字段。不会发送额外请求。流量总计仅涵盖此网关，且不会强制执行上限。",
     'workspace.personal.unchecked': "未检查",
     'workspace.personal.working3': "可用",

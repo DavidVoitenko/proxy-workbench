@@ -889,7 +889,7 @@ class CertForgeryTests(unittest.TestCase):
         self.assertEqual(sum(bad_srv.extra_hits.values()), 2)
 
     @unittest.skipUnless(file_vault.supported(), 'encrypted file support required')
-    def test_personal_profile_save_and_scan_setting_disable_witnesses(self):
+    def test_an_own_proxy_is_asked_for_certificates_only_on_a_wish(self):
         server, _ = self.start_proxy('http', 'self_signed', require_auth=True)
         data = self.home / 'personal-off'
         data.mkdir()
@@ -900,30 +900,29 @@ class CertForgeryTests(unittest.TestCase):
         ticket = desk.handle('preview', {'text': uri})['ticket']
         item, = desk.handle('import', {'ticket': ticket, 'storage': 'file', 'provider': 'Own'})['items']
 
-        # profile-save persists check_certificates=False
+        # An old profile may say no.
         saved = desk.handle('profile-save', {
             'storage': 'file', 'name': 'NoCert', 'target': f'https://{TARGET_HOST}/', 'check_certificates': False,
         })
         prof = next(p for p in saved['profiles'] if p['name'] == 'NoCert')
-        self.assertIs(prof['spec'].get('check_certificates'), False)
+        self.assertNotIn('check_certificates', prof['spec'])
         with patch.object(personal_check, 'resolve_address', return_value='127.0.0.1'):
             desk.handle('check', dict(prof['spec'], ids=[item['id']]))
             desk.worker.join(10)
         self.assertEqual(server.extra_hits, {})
 
-        # Scan setting in gui-settings.json disables witnesses in My proxies when omitted.
-        (data / 'gui-settings.json').write_text(json.dumps({'check_certificates': False}), encoding='utf-8')
+        # Without a word about it nothing is asked either: somebody pays for every connection of an own proxy.
         with patch.object(personal_check, 'resolve_address', return_value='127.0.0.1'):
             desk.handle('check', {'ids': [item['id']], 'target': f'https://{TARGET_HOST}/'})
             desk.worker.join(10)
         self.assertEqual(server.extra_hits, {})
 
-        # profile-save with True or omitted leaves key absent.
+        # The wish is saved with the profile.
         saved2 = desk.handle('profile-save', {
             'storage': 'file', 'name': 'Default', 'target': f'https://{TARGET_HOST}/', 'check_certificates': True,
         })
         prof2 = next(p for p in saved2['profiles'] if p['name'] == 'Default')
-        self.assertNotIn('check_certificates', prof2['spec'])
+        self.assertIs(prof2['spec']['check_certificates'], True)
 
     @unittest.skipUnless(file_vault.supported(), 'encrypted file support required')
     def test_personal_desk_warns_and_keeps_own_proxy(self):
@@ -937,7 +936,7 @@ class CertForgeryTests(unittest.TestCase):
         ticket = desk.handle('preview', {'text': uri})['ticket']
         item, = desk.handle('import', {'ticket': ticket, 'storage': 'file', 'provider': 'Own'})['items']
         with patch.object(personal_check, 'resolve_address', return_value='127.0.0.1'):
-            desk.handle('check', {'ids': [item['id']], 'target': f'https://{TARGET_HOST}/'})
+            desk.handle('check', {'ids': [item['id']], 'target': f'https://{TARGET_HOST}/', 'check_certificates': True})
             desk.worker.join(10)
         self.assertFalse(desk.running)
         updated, = desk._items(access_ids=(item['id'],))

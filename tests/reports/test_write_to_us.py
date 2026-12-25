@@ -1,6 +1,7 @@
 """Tests for the 'It did not work? Write to us' report, shared contacts and error sentences."""
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -40,7 +41,7 @@ def _unblock_group_codes():
 
 class ContactsParityTests(unittest.TestCase):
     def test_contacts_match_everywhere(self):
-        path = ROOT / 'proxy_workbench' / 'data' / 'contacts.json'
+        path = ROOT / 'frontend' / 'contacts.json'
         data = json.loads(path.read_text(encoding='utf-8'))
         self.assertEqual(set(data), {'mail', 'telegram', 'telegram_handle', 'github_discussions'})
         self.assertEqual(branding.contacts(), data)
@@ -49,9 +50,9 @@ class ContactsParityTests(unittest.TestCase):
         self.assertEqual(branding.TELEGRAM_HANDLE, data['telegram_handle'])
         self.assertEqual(branding.DISCUSSIONS_URL, data['github_discussions'])
 
-        # Packaged in Python wheel, Android APK assets and synced to Jekyll data.
-        self.assertIn('"data/contacts.json"', (ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
-        self.assertIn('"data/contacts.json"', (ROOT / 'native' / 'android-vpn' / 'build.sh').read_text(encoding='utf-8'))
+        # No package of the program can lose them: they are lines of its code. The phone and the website get the file.
+        self.assertFalse((ROOT / 'proxy_workbench' / 'data' / 'contacts.json').exists())
+        self.assertIn('"../../frontend/contacts.json", "assets/contacts.json"', (ROOT / 'native' / 'android-vpn' / 'build.sh').read_text(encoding='utf-8'))
         site_contacts = ROOT / 'docs' / '_data' / 'contacts.json'
         self.assertEqual(site_contacts.read_text(encoding='utf-8'), path.read_text(encoding='utf-8'))
 
@@ -91,16 +92,18 @@ class ContactsParityTests(unittest.TestCase):
         self.assertGreater(en_hits, 200)
         self.assertGreater(ru_hits, 100)
 
-    def test_branding_contacts_validates_mail(self):
-        base = {'telegram': 'https://t.me/david1799', 'telegram_handle': '@david1799',
-                'github_discussions': 'https://github.com/DavidVoitenko/proxy-workbench/discussions'}
+    def test_only_a_sound_address_gets_into_the_program(self):
+        spec = importlib.util.spec_from_file_location('frontend_build_contacts', ROOT / 'frontend' / 'build.py')
+        build = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(build)
+        base = json.loads((ROOT / 'frontend' / 'contacts.json').read_text(encoding='utf-8'))
+        program = (ROOT / 'proxy_workbench' / 'base' / 'branding.py').read_text(encoding='utf-8')
         for valid in ('', 'help@proxyworkbench.com', 'a.b+c@sub.example.org'):
-            with mock.patch.object(Path, 'read_text', return_value=json.dumps({**base, 'mail': valid})):
-                self.assertEqual(branding.contacts()['mail'], valid)
-        for invalid in ('bad', 'a@b', 'help@proxyworkbench.com?subject=x', 'a b@c.com', 'help@proxyworkbench.c', 123, None):
-            with self.subTest(mail=invalid), mock.patch.object(Path, 'read_text', return_value=json.dumps({**base, 'mail': invalid})):
-                with self.assertRaises(ValueError):
-                    branding.contacts()
+            data = build.contacts(json.dumps({**base, 'mail': valid}))
+            self.assertIn(f'MAIL_ADDRESS = "{valid}"\n', build.with_contacts(program, data))
+        for invalid in ('bad', 'a@b', 'help@proxyworkbench.com?subject=x', 'a b@c.com', 'help@proxyworkbench.c', 'x"@y.com', 123, None):
+            with self.subTest(mail=invalid), self.assertRaises(ValueError):
+                build.contacts(json.dumps({**base, 'mail': invalid}))
 
 
 class ReportSanitizationTests(unittest.TestCase):
