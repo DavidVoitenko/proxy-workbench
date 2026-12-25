@@ -159,6 +159,7 @@ class Session(Guests, Ruled):
         self._pool, self._live, self._named, self._health, self._refused = (), (), {}, {}, {}
         self._options = self._current = self._started = None
         self._groups, self._chosen, self._epoch, self._dns = {}, None, 0, None
+        self._turning = False           # The core may know the new servers already, and this object still the old ones.
         self._documents = 0                 # How many the cores of this session were given, see `runtime_guests`.
         self._traffic, self._base, self._closer = Traffic(), Traffic(), None
         self._failed = self._restarts = self._crashes = self._scans = self._mute = 0
@@ -766,6 +767,17 @@ class Session(Guests, Ruled):
 
     def _apply(self, pool, live, options, finish=False):
         """The same for a running core. The port stays open and unrelated connections survive."""
+        self._turning = True
+        try:
+            self._turn(pool, live, options, finish)
+        except UnblockError:
+            with self._lock:
+                self._epoch += 1            # What was asked during the attempt may have met the refused servers.
+            raise
+        finally:
+            self._turning = False
+
+    def _turn(self, pool, live, options, finish):
         core, some = self._core, getattr(self._loaded, 'mode', None) in ('blocked', 'except')
         with self._lock:
             self._epoch += 1                # From here on an answer may belong to either configuration.
@@ -928,7 +940,8 @@ class Session(Guests, Ruled):
                 self._step(bool(network))
             except Exception as exc:        # Never leave a session without supervision.
                 code = getattr(exc, 'code', type(exc).__name__)
-                if code != 'unknown_node' or epoch == self._epoch:     # Else the servers were replaced during the question.
+                # Else the servers were replaced during the question, or are being replaced right now.
+                if code != 'unknown_node' or epoch == self._epoch and not self._turning:
                     self._trouble(code)
             before = time.time()
             self._kick.wait(self.timing.tick)

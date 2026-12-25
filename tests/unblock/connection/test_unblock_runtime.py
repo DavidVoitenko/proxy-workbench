@@ -1041,6 +1041,30 @@ class SessionTests(SessionCase):
         self.assertIn('node_rejected', self.names(session))
         self.assertEqual(session._core._child.pid, int(self.calls()[0].split()[1]))        # Still the first process.
 
+    def test_a_look_at_the_servers_in_the_middle_of_a_reload_is_no_trouble(self):
+        self.health(a=1, b=1)
+        session = self.session()
+        session.start([node('a')], Options())
+        confirm, step, seen = session._confirm, session._step, threading.Event()
+
+        def slow(core, options):            # The core has the new servers now, and the session still the old ones.
+            groups = confirm(core, options)
+            with mock.patch.object(session, '_step', side_effect=asks):
+                session._kick.set()
+                self.assertTrue(seen.wait(5))
+                time.sleep(.05)
+            return groups
+
+        def asks(connected):
+            seen.set()
+            raise UnblockError('unknown_node')
+
+        with mock.patch.object(session, '_confirm', side_effect=slow):
+            state = session.reload([node('b')], Options())
+        self.assertIs(session._step.__func__, step.__func__)
+        self.assertEqual((state['state'], state['current']['name']), ('on', 'b'))
+        self.assertNotIn('supervisor_error', self.names(session))
+
     def rejected(self, session):
         return {row['name'] for row in session.state()['nodes'] if row['code'] == 'invalid'}
 
