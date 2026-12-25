@@ -19,6 +19,8 @@ description: Установка, первая проверка личного с
 
 Проще всего выбрать файл на [странице загрузки для вашего устройства](https://proxyworkbench.com/download.ru.html).
 
+Предпочитаете терминал? В Windows, macOS и Linux можно [установить программу одной командой](../start/connect.ru.md#one-command), заранее посмотреть план или выбрать версию.
+
 > **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.ru.md). Сверка суммы не подтверждает издателя.
 
 - **Android 10+ (телефоны, планшеты, Android TV)** · [APK (ARM64, большинство телефонов)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-x86_64.apk) · [Инструкция по шагам](../start/phone-android.ru.md)

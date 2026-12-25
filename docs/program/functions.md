@@ -1,5 +1,5 @@
 ---
-title: "All 1,241 functions"
+title: "All 1,242 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,241 functions"
 
 [Русский](functions.ru.md)
 
-1241 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
+1242 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -818,6 +818,7 @@ title: "All 1,241 functions"
 - [Move servers and settings to another computer](uninstall.md). Saves servers, subscriptions, personal proxies, and settings into a password-protected .pwopen file for another computer or Android.
 - [Revert system settings and erase all data](uninstall.md). Reverts network and startup settings step by step, erases app folders and saved passwords, and quits.
 - [Move Internet tab setup with one file](uninstall.md). Saves servers, subscriptions, your proxies, names, and Internet settings into a password-protected .pwopen file.
+- [Install with one command](../start/connect.md). The script picks the file for your computer, checks its SHA-256 and installs the app without administrator rights.
 
 **Safety of the page**
 

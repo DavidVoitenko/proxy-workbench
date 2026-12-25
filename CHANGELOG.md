@@ -4,6 +4,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- [Установка одной командой](docs/start/connect.ru.md#one-command) в Windows, macOS и Linux. Скрипт сам выбирает файл и сверяет его контрольную сумму.
+
+- [Install with one command](docs/start/connect.md#one-command) on Windows, macOS and Linux. The script picks the right file and checks its checksum.
+
 ## [4.2.0] — 2026-12-25
 
 **Больше устройств, больше ясности и починка того, что тихо не работало.**

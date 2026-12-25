@@ -47,6 +47,32 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 - **Name the sites that must open.** Press **All ways and settings**, then **Set which sites must open** and **Which sites must open?** Type up to eight and press **Save**. The app connects only through a way that opens all of them.
 - **Hide your address every time.** <a id="always-hide"></a>Some ways open a site without a server, and then the site sees your own address. Press **All ways and settings**, then **Choose which sites go through the connection**, tick **Always hide my address** and press **Save**. The app then skips these ways. Calls in the browser and some programs can still go past the VPN: turn on [**Entire computer**](whole-computer.md) too.
 
+<a id="one-command"></a>
+
+## Install with one command
+
+Quit Proxy Workbench first. To read the script before running it, run only the part before `|`.
+
+**macOS and Linux**
+
+```sh
+curl -fsSL https://proxyworkbench.com/install.sh | sh
+```
+
+**Windows PowerShell 5.1 or later**
+
+```powershell
+irm https://proxyworkbench.com/install.ps1 | iex
+```
+
+The script picks the latest release for your computer and checks its SHA-256 against GitHub. This does not verify the publisher. On a Mac, look in `~/Applications` and [read the first launch warning](../program/download-warnings.md). Linux gets a menu entry and `~/.local/bin/proxy-workbench`. Windows runs the installer for your account.
+
+- **Preview** by replacing `| sh` with `| PW_DRY_RUN=1 sh`. In PowerShell, run `$env:PW_DRY_RUN='1'` first.
+- **Choose a version** the same way with `PW_VERSION` instead of `PW_DRY_RUN` and a number like `4.2.0` instead of `1`.
+- **Remove the app and keep your data** by replacing `| sh` with `| sh -s -- --uninstall`. In a new PowerShell window, run `$env:PW_UNINSTALL='1'` and then the Windows command above. Close that window to clear the setting.
+
+On Linux and macOS the script leaves files it cannot recognise in place, including copies changed by another updater.
+
 ## For experienced people
 
 - **Tor.** Press **All ways and settings**, then **For experienced people** and **Tor**. Press **Download Tor** if the app offers it, then **Turn on**, go back to the first page and press **Connect**. Tor is slow, and your provider may see that you use it, but not which sites you open.

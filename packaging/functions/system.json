@@ -1906,5 +1906,17 @@
   "where": "packaging/live_check.py",
   "guide": "docs/development/ci-checks.md",
   "guide_ok": true
+ },
+ {
+  "id": "system-43-one-command",
+  "group": "Установка, перенос и удаление",
+  "level": "simple",
+  "ru": "Установить программу одной командой",
+  "en": "Install with one command",
+  "what_ru": "Скрипт выбирает файл для вашего компьютера, сверяет сумму SHA-256 и ставит программу без прав администратора.",
+  "what_en": "The script picks the file for your computer, checks its SHA-256 and installs the app without administrator rights.",
+  "where": "Сайт → Скачать → Одной командой",
+  "guide": "docs/start/connect.ru.md",
+  "guide_ok": true
  }
 ]

@@ -110,6 +110,24 @@ layout: base
     </div>
   </section>
 
+  {%- capture copy_icon -%}<svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg>{%- endcapture -%}
+  {%- assign commands = page -%}
+  {%- unless commands.command_title -%}
+    {%- assign commands = site.pages | where: "path", "pages/download.html" | first -%}
+  {%- endunless -%}
+  <section class="site-wrap block" id="one-command" aria-labelledby="command-title">
+    <div class="card" lang="{{ commands.lang }}" dir="ltr">
+      <h2 id="command-title">{{ commands.command_title }}</h2>
+      <dl class="commands">
+        <dt>macOS · Linux</dt>
+        <dd class="cmd-row"><pre tabindex="0"><code id="install-sh">curl -fsSL https://proxyworkbench.com/install.sh | sh</code></pre><button type="button" class="copy" data-copy="#install-sh" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (macOS, Linux)" hidden>{{ copy_icon }}</button></dd>
+        <dt>Windows PowerShell</dt>
+        <dd class="cmd-row"><pre tabindex="0"><code id="install-ps">irm https://proxyworkbench.com/install.ps1 | iex</code></pre><button type="button" class="copy" data-copy="#install-ps" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (Windows)" hidden>{{ copy_icon }}</button></dd>
+      </dl>
+      <p class="small">{{ commands.command_read }} <code>|</code>. <a href="{{ commands.command_guide | relative_url }}#one-command">{{ commands.command_more }}</a></p>
+    </div>
+  </section>
+
   <section class="site-wrap block" id="check" aria-labelledby="check-title">
     <details class="paper check-sheet" id="check-fold" open>
       <summary class="check-summary"><h2 id="check-title">{{ p.check.heading }}</h2></summary>
@@ -143,11 +161,11 @@ layout: base
                   {%- elsif forloop.index == 2 %}
                   <dl class="commands">
                     <dt>Windows PowerShell</dt>
-                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-win">(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash</code></pre><button type="button" class="copy" data-copy="#cmd-win" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg></button></dd>
+                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-win">(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash</code></pre><button type="button" class="copy" data-copy="#cmd-win" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden>{{ copy_icon }}</button></dd>
                     <dt>macOS</dt>
-                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-mac">shasum -a 256 'FILE'</code></pre><button type="button" class="copy" data-copy="#cmd-mac" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg></button></dd>
+                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-mac">shasum -a 256 'FILE'</code></pre><button type="button" class="copy" data-copy="#cmd-mac" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden>{{ copy_icon }}</button></dd>
                     <dt>Linux</dt>
-                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-lin">sha256sum 'FILE'</code></pre><button type="button" class="copy" data-copy="#cmd-lin" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg></button></dd>
+                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-lin">sha256sum 'FILE'</code></pre><button type="button" class="copy" data-copy="#cmd-lin" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden>{{ copy_icon }}</button></dd>
                   </dl>
                   {%- endif -%}
                 </li>
@@ -300,7 +318,7 @@ layout: base
     }
   })();
 
-  // Copy buttons for manual SHA-256 commands.
+  // Copy the install and SHA-256 commands.
   (() => {
     if (!navigator.clipboard) return;
     for (const btn of document.querySelectorAll('.get-page [data-copy]')) {
