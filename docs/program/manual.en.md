@@ -235,6 +235,8 @@ The app tries the ways in this order: your own servers, public servers if you al
 
 > Free servers belong to strangers. The owner sees which sites you open. Do not type passwords or open your bank through them. With a free proxy or without a server, your internet provider still sees which sites you open.
 
+See the [public report](https://proxyworkbench.com/report.html) for the number of working servers and proxies dropped for site forgery. [How the checks work](../vpn/server-lists.md#report).
+
 | You want | Where |
 | --- | --- |
 | Another country | **Country**. At the start it is **The fastest one** |

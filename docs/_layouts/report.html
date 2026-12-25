@@ -1,0 +1,58 @@
+---
+layout: base
+---
+{%- include setup.html -%}
+{%- assign p = site.data.report[lang] -%}
+<main class="report site-wrap">
+  <header class="opening">
+    <h1>{{ p.heading }}</h1>
+    <p class="lead">{{ p.lead }}</p>
+    <p role="status" data-updated="{{ p.updated }}" data-error="{{ p.error }}" id="report-status"></p>
+  </header>
+  <div id="report-data" hidden>
+    <dl class="report-totals plate">
+      {% assign counts = "servers proxies tested forged" | split: " " %}
+      {% for field in counts %}
+      <div hidden><dt>{{ p[field] }}</dt><dd data-count="{{ field }}"></dd></div>
+      {% endfor %}
+    </dl>
+    <div class="report-grid">
+      <section class="card" hidden id="life">
+        <h2>{{ p.life }}</h2>
+        <p>{{ p.sample }} <b data-count="sample"></b> · {{ p.median }} <b data-count="median_h"></b> {{ p.hours }}</p>
+        <svg class="well" role="img" viewBox="0 0 360 172" data-prefix="{{ p.older }}" data-unit="{{ p.hours }}"></svg>
+      </section>
+      <section class="card" hidden id="forgeries">
+        <h2>{{ p.history }}</h2>
+        <p>{{ p.week }}</p>
+        <svg class="well" role="img" viewBox="0 0 360 172" data-missing="{{ p.missing }}"></svg>
+      </section>
+      <section class="card" hidden id="services">
+        <h2>{{ p.services }}</h2>
+        <p>{{ p.countries }}</p>
+        <dl class="report-totals">
+          {% assign names = "ChatGPT Claude Gemini Copilot" | split: " " %}
+          {% for name in names %}
+          <div hidden><dt>{{ name }}</dt><dd data-count="{{ name | downcase }}"></dd></div>
+          {% endfor %}
+        </dl>
+      </section>
+      <section class="card" hidden id="connect">
+        <h2>{{ p.connect }}</h2>
+        <p>{{ p.presses }}</p>
+        <p><strong data-count="per_100"></strong> {{ p.out_of }} (<span data-count="opened_any"></span>/<span data-count="total"></span>)</p>
+        <time></time>
+      </section>
+    </div>
+  </div>
+  <section class="block">
+    <h2>{{ p.method }}</h2>
+    <p>{{ p.sizes }}</p>
+    <p>{{ p.safety }}</p>
+    <p>{{ p.limits }}</p>
+    <p class="actions">
+      <a class="button" id="report-file" href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/report.json">{{ p.raw }}</a>
+      {% include link.html path="servers" %}<a href="{{ url }}">{{ p.lists }}</a>
+    </p>
+  </section>
+</main>

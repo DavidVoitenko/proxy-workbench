@@ -35,6 +35,7 @@ def _populate_branch(directory: Path) -> None:
     (directory / 'servers' / 'DE.txt').write_text('vless://u@198.51.100.1:443#DE\n', encoding='utf-8')
     (directory / 'servers' / 'NL.txt').write_text('trojan://p@198.51.100.3:443#NL\n', encoding='utf-8')
     (directory / 'proxies' / 'http.txt').write_text('http://198.51.100.2:8080\n', encoding='utf-8')
+    (directory / 'report.json').write_text('{"schema":1,"rows":[]}\n', encoding='utf-8')
     # Non-manifest files must not affect verification.
     (directory / 'README.md').write_text('readme\n', encoding='utf-8')
     (directory / 'servers' / 'badge.svg').write_text('<svg/>', encoding='utf-8')
@@ -95,7 +96,7 @@ class ManifestSigningTests(unittest.TestCase):
             paths = [line.split(' ')[2] for line in lines[2:]]
             self.assertEqual(
                 paths,
-                ['fresh.txt', 'proxies.txt', 'proxies/http.txt', 'servers/DE.txt', 'servers/NL.txt'],
+                ['fresh.txt', 'proxies.txt', 'proxies/http.txt', 'report.json', 'servers/DE.txt', 'servers/NL.txt'],
             )
             self.assertTrue(all(re.fullmatch(r'[0-9a-f]{64} \d+ \S+', line) for line in lines[2:]))
 
@@ -130,6 +131,12 @@ class ManifestSigningTests(unittest.TestCase):
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(fresh_sign.main(['verify', '--dir', str(branch), '--public-key', pub1]), 1)
             (branch / 'fresh.txt').write_bytes(orig_fresh)
+
+            orig_report = (branch / 'report.json').read_bytes()
+            (branch / 'report.json').write_bytes(orig_report + b' ')
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(fresh_sign.main(['verify', '--dir', str(branch), '--public-key', pub1]), 1)
+            (branch / 'report.json').write_bytes(orig_report)
 
             # Changed byte in manifest fails.
             orig_manifest = (branch / 'manifest.txt').read_bytes()

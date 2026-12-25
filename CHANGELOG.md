@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- [Открытый отчёт](https://proxyworkbench.com/report.ru.html) показывает, сколько живут бесплатные серверы, как часто прокси подменяют сайты и сколько попыток подключения прошли удачно.
+- The [public report](https://proxyworkbench.com/report.html) shows how long free servers last, how often proxies forge sites and how often a connection opens a page.
+
 ## [4.2.0] — 2026-12-25
 
 **Больше устройств, больше ясности и починка того, что тихо не работало.**

@@ -62,6 +62,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
     outputs:
       publish: ${{ steps.check.outputs.publish }}
       hard_fail: ${{ steps.check.outputs.hard_fail }}
@@ -172,6 +173,18 @@ jobs:
               exit 1
             fi
           fi
+      - name: Read the last nightly check, including failed checks
+        if: steps.check.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          run=$(timeout 15s gh run list --repo "$GITHUB_REPOSITORY" --workflow live-check.yml --event schedule \
+            --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)
+          if [ -n "$run" ]; then
+            timeout 20s gh run download "$run" --repo "$GITHUB_REPOSITORY" --name live-check \
+              --dir "$RUNNER_TEMP/nightly" || echo "::notice::No nightly result available."
+          fi
       - name: Prepare branch snapshot
         if: steps.check.outputs.publish == 'true'
         env:
@@ -205,6 +218,8 @@ jobs:
           # A part that is kept from the last time also loses the servers whose owners asked for it.
           env -u GH_TOKEN python packaging/left_out.py clean "$PREV"
           env -u GH_TOKEN python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
+          env -u GH_TOKEN python packaging/fresh_report.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT" --live "$RUNNER_TEMP/nightly/live.json"
+          test -s "$OUT/report.json"
           test -s "$OUT/fresh.json"
           test -s "$OUT/history.json"
           test -s "$OUT/README.md"
@@ -251,7 +266,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-          for f in fresh.txt proxies.txt fresh.json proxies.json history.json life.json opens.json manifest.txt manifest.sig README.md servers proxies; do
+          for f in fresh.txt proxies.txt fresh.json proxies.json history.json life.json opens.json report.json manifest.txt manifest.sig README.md servers proxies; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           git commit -m "Update fresh public servers"

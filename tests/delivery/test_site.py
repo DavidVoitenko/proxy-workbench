@@ -378,6 +378,29 @@ class SiteSources(unittest.TestCase):
         self.assertIn('history.json', privacy_ru)
         self.assertIn('никого не считает', privacy_ru)
 
+    def test_free_lists_report_page(self):
+        data = load(DOCS / '_data/report.yml')
+        self.assertEqual(shape(data['en']), shape(data['ru']))
+        for file, lang in [('report.html', 'en'), ('report.ru.html', 'ru')]:
+            fields = front_matter(DOCS / 'pages' / file)
+            self.assertEqual((fields['layout'], fields['lang'], fields['key']), ('report', lang, 'report'))
+            self.assertEqual(fields['scripts'], ['report.js'])
+            for _, value in texts(data[lang]):
+                self.assertTrue(value.strip())
+                self.assertNotIn('—', value)
+        layout = (DOCS / '_layouts/report.html').read_text(encoding='utf-8')
+        self.assertIn('servers/report.json', layout)
+        self.assertIn('{{ p.method }}', layout)
+        self.assertEqual(layout.count('<svg class="well" role="img"'), 2)
+        self.assertNotRegex((DOCS / 'report.css').read_text(encoding='utf-8'), OUTSIDE)
+        script = (DOCS / 'report.js').read_text(encoding='utf-8')
+        self.assertIn('createElementNS', script)
+        self.assertIn('aria-label', script)
+        self.assertNotIn('innerHTML', script)
+        servers = (DOCS / '_layouts/servers.html').read_text(encoding='utf-8')
+        for marker in ('path="report"', 'report.json', 'report.js', 'data-dropped'):
+            self.assertIn(marker, servers)
+
     def test_live_servers_opens_section_and_texts(self):
         layout = (DOCS / '_layouts' / 'servers.html').read_text(encoding='utf-8')
         map_pos = layout.index('id="map-section"')
@@ -761,6 +784,74 @@ class BuiltSite(unittest.TestCase):
             self.assertEqual(name in page.locator('#verdict').inner_text(), expected == 'match')
             self.assertEqual(page.locator('#ask').is_visible(), expected == 'differs')
         self.assertEqual(sent[before:], [])
+
+    def test_report_has_text_and_download_without_javascript(self):
+        data = load(DOCS / '_data/report.yml')
+        for suffix, lang in [('', 'en'), ('.ru', 'ru')]:
+            name = f'report{suffix}.html'
+            self.assertEqual(self.pages[name].headings, 1)
+            html = (self.folder / name).read_text(encoding='utf-8')
+            self.assertIn(data[lang]['safety'], html)
+            self.assertIn('href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/report.json"', html)
+            self.assertIn(f'/servers{suffix}.html', html)
+            self.assertIn(f'id="report-link" href="/{name}"', (self.folder / f'servers{suffix}.html').read_text(encoding='utf-8'))
+
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+    def test_free_lists_report_and_forgery_link(self):
+        from playwright.sync_api import sync_playwright
+
+        stamp = '2026-12-25T10:00:00Z'
+        row = {'t': stamp, 'servers': 321, 'proxies': 17, 'tested': 3200, 'forged': 0,
+               'life': {'sample': 400, 'over_3h': 305, 'over_24h': 150, 'over_72h': 62, 'median_h': 18},
+               'connect': {'total': 15, 'opened_any': 12, 'per_100': 80, 'checked_at': stamp},
+               'opens': {'gemini': 46, 'claude': 0, 'copilot': '<img>'}}
+        rows = [{'t': '2026-12-24T11:00:00Z', 'tested': 100, 'forged': 7}, row]
+
+        def serve(route):
+            if route.request.url.endswith('/report.json'):
+                return route.fulfill(json={'schema': 1, 'rows': rows}, headers={'Access-Control-Allow-Origin': '*'})
+            found = self.local('', route.request.url)
+            path = self.folder / found[0] if found else None
+            if path and path.is_file():
+                return route.fulfill(body=path.read_bytes(), content_type=TYPES.get(path.suffix, 'application/octet-stream'))
+            route.abort()
+
+        chrome = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True)
+        self.addCleanup(chrome.close)
+        context = chrome.new_context()
+        self.addCleanup(context.close)
+        context.route('**/*', serve)
+        page = context.new_page()
+        page.add_init_script("Date.now = () => Date.parse('2026-12-25T11:00:00Z')")
+        errors = []
+        page.on('pageerror', lambda exc: errors.append(str(exc)))
+        for suffix in ('', '.ru'):
+            page.goto(self.root + f'servers{suffix}.html')
+            page.locator('#report-link').filter(has_text='· 0').click()
+            page.locator('#report-data').wait_for()
+            self.assertTrue(page.url.endswith(f'/report{suffix}.html'))
+            self.assertEqual(page.locator('#report-data svg[role="img"]').count(), 2)
+            self.assertIn('305', page.locator('#life svg').get_attribute('aria-label'))
+            self.assertIn('7', page.locator('#forgeries svg').get_attribute('aria-label'))
+            self.assertEqual(page.locator('#services dd:visible').all_text_contents(), ['0', '46'])
+            self.assertEqual(page.locator('#connect strong').inner_text(), '80')
+            for width in (390, 820, 1440):
+                page.set_viewport_size({'width': width, 'height': 850})
+                for theme in ('light', 'dark'):
+                    page.emulate_media(color_scheme=theme)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+
+        rows[:] = [{'t': stamp, 'servers': 7, 'tested': 3, 'forged': 5, 'life': [], 'opens': {'chatgpt': '<img>'}}]
+        page.reload()
+        page.locator('#report-data').wait_for()
+        self.assertEqual(page.locator('#report-data dd:visible').all_text_contents(), ['7'])
+        self.assertFalse(page.locator('#connect').is_visible())
+        rows[:] = [{'t': '2026-12-23T12:00:00Z', 'servers': 3}]
+        page.reload()
+        page.locator('#report-status').filter(has_text='недоступны').wait_for()
+        self.assertFalse(page.locator('#report-data').is_visible())
+        self.assertTrue(page.locator('#report-file').is_visible())
+        self.assertEqual(errors, [])
 
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
     def test_servers_page_opens_section_and_filters(self):
