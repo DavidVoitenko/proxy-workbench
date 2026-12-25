@@ -33,4 +33,6 @@
     <string name="crash_github">GitHub-এ জানান</string>
     <string name="report_form">GitHub-এর ছোট ফর্ম</string>
     <string name="report_form_hint">কয়েকটি বেছে নেওয়ার উত্তর, কিছু লিখতে হবে না</string>
+    <string name="write_mail">ইমেইল লিখুন</string>
+    <string name="write_no_mail_app">কোনো মেইল অ্যাপ পাওয়া যায়নি। লেখাটি কপি করা হয়েছে, ঠিকানা: %1$s।</string>
 </resources>

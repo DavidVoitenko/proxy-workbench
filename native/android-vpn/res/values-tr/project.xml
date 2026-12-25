@@ -33,4 +33,6 @@
     <string name="crash_github">GitHub’da bildirin</string>
     <string name="report_form">GitHub’da kısa form</string>
     <string name="report_form_hint">Birkaç seçenek, yazı yazmanız gerekmez</string>
+    <string name="write_mail">E-posta yaz</string>
+    <string name="write_no_mail_app">E-posta uygulaması bulunamadı. Metin kopyalandı, adres: %1$s.</string>
 </resources>

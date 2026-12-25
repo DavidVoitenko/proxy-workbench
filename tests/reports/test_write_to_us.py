@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import re
+import runpy
+import shutil
 from types import SimpleNamespace
 import unittest
 from unittest import mock
@@ -12,6 +14,7 @@ from proxy_workbench.base import branding, diagnostics
 from proxy_workbench.reports import issue_report
 from proxy_workbench.unblock.diagnosis import diagnose, field_report
 from proxy_workbench.unblock.service import check as service_check
+from tests.support import web_support as ws
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,15 +42,18 @@ class ContactsParityTests(unittest.TestCase):
     def test_contacts_match_everywhere(self):
         path = ROOT / 'proxy_workbench' / 'data' / 'contacts.json'
         data = json.loads(path.read_text(encoding='utf-8'))
-        self.assertEqual(set(data), {'telegram', 'telegram_handle', 'github_discussions'})
+        self.assertEqual(set(data), {'mail', 'telegram', 'telegram_handle', 'github_discussions'})
         self.assertEqual(branding.contacts(), data)
+        self.assertEqual(branding.MAIL_ADDRESS, data['mail'])
         self.assertEqual(branding.TELEGRAM_URL, data['telegram'])
         self.assertEqual(branding.TELEGRAM_HANDLE, data['telegram_handle'])
         self.assertEqual(branding.DISCUSSIONS_URL, data['github_discussions'])
 
-        # Packaged in Python wheel and Android APK assets.
+        # Packaged in Python wheel, Android APK assets and synced to Jekyll data.
         self.assertIn('"data/contacts.json"', (ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
         self.assertIn('"data/contacts.json"', (ROOT / 'native' / 'android-vpn' / 'build.sh').read_text(encoding='utf-8'))
+        site_contacts = ROOT / 'docs' / '_data' / 'contacts.json'
+        self.assertEqual(site_contacts.read_text(encoding='utf-8'), path.read_text(encoding='utf-8'))
 
         # Injected into Desktop bundle app.js.
         app_js = (ROOT / 'proxy_workbench' / 'ui' / 'app.js').read_text(encoding='utf-8')
@@ -62,9 +68,11 @@ class ContactsParityTests(unittest.TestCase):
         self.assertIn('DISCUSSIONS = PAGE + "/discussions"', project_java)
         self.assertEqual(data['github_discussions'], branding.PROJECT_URL + '/discussions')
 
-        # Website config and terms pages match.
+        # Website config, layouts and terms pages match.
         config = (ROOT / 'docs' / '_config.yml').read_text(encoding='utf-8')
         self.assertIn(f'telegram_url: "{data["telegram"]}"', config)
+        for layout_name in ('_layouts/doc.html', '_includes/footer.html'):
+            self.assertIn('site.data.contacts.mail', (ROOT / 'docs' / layout_name).read_text(encoding='utf-8'), layout_name)
         for terms in ('terms.md', 'terms.ru.md'):
             text = (ROOT / 'docs' / terms).read_text(encoding='utf-8')
             self.assertIn(data['telegram'], text, terms)
@@ -82,6 +90,17 @@ class ContactsParityTests(unittest.TestCase):
             self.assertNotIn(f'Не получилось? Спросите ИИ или [напишите в поддержку проекта]({data["github_discussions"]}).', body, md)
         self.assertGreater(en_hits, 200)
         self.assertGreater(ru_hits, 100)
+
+    def test_branding_contacts_validates_mail(self):
+        base = {'telegram': 'https://t.me/david1799', 'telegram_handle': '@david1799',
+                'github_discussions': 'https://github.com/DavidVoitenko/proxy-workbench/discussions'}
+        for valid in ('', 'help@proxyworkbench.com', 'a.b+c@sub.example.org'):
+            with mock.patch.object(Path, 'read_text', return_value=json.dumps({**base, 'mail': valid})):
+                self.assertEqual(branding.contacts()['mail'], valid)
+        for invalid in ('bad', 'a@b', 'help@proxyworkbench.com?subject=x', 'a b@c.com', 'help@proxyworkbench.c', 123, None):
+            with self.subTest(mail=invalid), mock.patch.object(Path, 'read_text', return_value=json.dumps({**base, 'mail': invalid})):
+                with self.assertRaises(ValueError):
+                    branding.contacts()
 
 
 class ReportSanitizationTests(unittest.TestCase):
@@ -146,6 +165,18 @@ class ReportSanitizationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             issue_report.problem(fake_app, 'main', ['timeout'], pressed='evil')
 
+    def test_subject_names_short_os(self):
+        fake_app = SimpleNamespace()
+        for plat, expected in (
+            ('win32', f'Proxy Workbench {branding.PRODUCT_VERSION}, Windows'),
+            ('darwin', f'Proxy Workbench {branding.PRODUCT_VERSION}, macOS'),
+            ('linux', f'Proxy Workbench {branding.PRODUCT_VERSION}, Linux'),
+            ('sunos5', f'Proxy Workbench {branding.PRODUCT_VERSION}'),
+        ):
+            with self.subTest(platform=plat), mock.patch.object(issue_report.sys, 'platform', plat):
+                reply = issue_report.problem(fake_app, 'main', ['timeout'])
+                self.assertEqual(reply['subject'], expected)
+
 
 class ErrorSentenceCoverageTests(unittest.TestCase):
     def test_every_error_code_has_plain_en_and_ru_sentences(self):
@@ -168,10 +199,69 @@ class DesktopMarkupTests(unittest.TestCase):
         html = (ROOT / 'proxy_workbench' / 'ui' / 'index.html').read_text(encoding='utf-8')
         app_js = (ROOT / 'proxy_workbench' / 'ui' / 'app.js').read_text(encoding='utf-8')
         for ident in ('ob-problem', 'ob-check-write', 'help-write-us', 'gh-problem-note',
-                      'gh-problem-telegram', 'gh-problem-form', 'gh-problem-copy', 'gh-problem-status'):
+                      'gh-problem-mail', 'gh-problem-telegram', 'gh-problem-form', 'gh-problem-copy', 'gh-problem-status'):
             self.assertIn(f'id="{ident}"', html, ident)
+        mail_pos = html.index('id="gh-problem-mail"')
+        tg_pos = html.index('id="gh-problem-telegram"')
+        self.assertLess(mail_pos, tg_pos)
+        mail_tag = html[html.rfind('<a', 0, mail_pos):html.index('</a>', mail_pos) + 4]
+        self.assertIn(' hidden', mail_tag)
+        self.assertNotIn('target="_blank"', mail_tag)
         self.assertIn('shell-row-write', app_js)
         self.assertNotIn('?text=', app_js)
+
+    def test_mail_translations_in_all_twelve_desktop_languages(self):
+        catalogs = runpy.run_path(str(ROOT / 'packaging' / 'locale_coverage.py'))['catalogs'](ROOT / 'proxy_workbench' / 'ui')
+        expected = {'en', 'ru', 'de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'tr', 'uk', 'zh'}
+        self.assertTrue(expected.issubset(catalogs))
+        for code in sorted(expected):
+            words = catalogs[code][0]
+            with self.subTest(lang=code):
+                self.assertTrue(words.get('workspace.github.writeMail', '').strip())
+                copied = words.get('workspace.github.mailCopied', '').strip()
+                self.assertTrue(copied)
+                self.assertIn('{mail}', copied)
+
+    @unittest.skipUnless(shutil.which('node'), 'node is required')
+    def test_mailto_builder_and_valid_contacts(self):
+        source = (ROOT / 'frontend' / 'app' / 'github.js').read_text(encoding='utf-8')
+        start = source.index('const MAIL_RE = ')
+        end = source.index('function fallbackMailSubject()')
+        snippet = source[start:end]
+        ws.node_ok(
+            "const assert = require('node:assert/strict');\n"
+            "const PROJECT_CONTACTS = {mail: 'fallback@proxyworkbench.com', telegram: 'https://t.me/david1799', "
+            "github_discussions: 'https://github.com/DavidVoitenko/proxy-workbench/discussions'};\n"
+            + snippet + r"""
+assert.equal(validContacts(null).mail, 'fallback@proxyworkbench.com');
+assert.equal(validContacts({mail: ''}).mail, '');
+assert.equal(validContacts({mail: 'help@proxyworkbench.com'}).mail, 'help@proxyworkbench.com');
+assert.equal(validContacts({mail: 'bad?subject=1'}).mail, '');
+assert.equal(validContacts({mail: 42}).mail, '');
+
+const shortLink = buildMailto('help@proxyworkbench.com', 'Proxy Workbench 4.1.1, Windows', 'Привет\nмир 😀', 'Line 1\r\nLine 2\nLine 3');
+assert.ok(shortLink.startsWith('mailto:help@proxyworkbench.com?subject=Proxy%20Workbench%204.1.1%2C%20Windows&body='));
+assert.ok(!shortLink.includes('+'));
+assert.ok(shortLink.includes('%0D%0A'));
+const bodyPart = shortLink.split('&body=')[1];
+assert.ok(!/%0A(?!)|(?<!%0D)%0A|%0D(?!%0A)/.test(bodyPart));
+assert.equal(decodeURIComponent(bodyPart), 'Привет\r\nмир 😀\r\n\r\nLine 1\r\nLine 2\r\nLine 3');
+
+const longTech = Array.from({length: 120}, (_, i) => `Line ${i}: timeout in module`).join('\n');
+const truncated = buildMailto('help@proxyworkbench.com', 'Proxy Workbench 4.1.1, Windows', 'Сайт не открылся', longTech);
+assert.ok(truncated.length <= MAILTO_MAX, `length=${truncated.length}`);
+const decodedTrunc = decodeURIComponent(truncated.split('&body=')[1]);
+assert.ok(decodedTrunc.startsWith('Сайт не открылся\r\n\r\nLine 0:'));
+assert.ok(decodedTrunc.includes(MAILTO_SHORTENED));
+
+const hugeNote = 'Привет日本語😀 '.repeat(200);
+const hugeLink = buildMailto('help@proxyworkbench.com', 'Proxy Workbench 4.1.1, Windows', hugeNote, 'Report');
+assert.ok(hugeLink.length <= MAILTO_MAX, `huge length=${hugeLink.length}`);
+const decodedHuge = decodeURIComponent(hugeLink.split('&body=')[1]);
+assert.ok(decodedHuge.includes(MAILTO_SHORTENED));
+assert.ok(!/[\uD800-\uDFFF]/.test(decodedHuge.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '')));
+"""
+        )
 
 
 if __name__ == '__main__':

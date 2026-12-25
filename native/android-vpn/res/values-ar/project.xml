@@ -33,4 +33,6 @@
     <string name="crash_github">أبلغ على GitHub</string>
     <string name="report_form">نموذج قصير على GitHub</string>
     <string name="report_form_hint">بضعة خيارات، ولا شيء تكتبه</string>
+    <string name="write_mail">كتابة رسالة بريد</string>
+    <string name="write_no_mail_app">لا يوجد تطبيق بريد. تم نسخ النص، والعنوان هو %1$s.</string>
 </resources>

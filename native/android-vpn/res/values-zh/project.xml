@@ -33,4 +33,6 @@
     <string name="crash_github">在 GitHub 上报告</string>
     <string name="report_form">GitHub 简短表单</string>
     <string name="report_form_hint">选几项就好，不用写内容</string>
+    <string name="write_mail">写电子邮件</string>
+    <string name="write_no_mail_app">未找到邮件应用。文本已复制，地址为 %1$s。</string>
 </resources>

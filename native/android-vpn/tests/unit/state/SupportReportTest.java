@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.state;
 
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -21,8 +22,60 @@ public final class SupportReportTest {
         expect(parsed.telegram.equals(Project.TELEGRAM), "telegram mismatch: " + parsed.telegram);
         expect(parsed.telegramHandle.equals(Project.TELEGRAM_HANDLE), "handle mismatch: " + parsed.telegramHandle);
         expect(parsed.githubDiscussions.equals(Project.DISCUSSIONS), "discussions mismatch: " + parsed.githubDiscussions);
-        Project.Contacts broken = Project.parseContacts("{\"telegram\":\"http://evil.test\",\"github_discussions\":\"bad\"}");
-        expect(broken.telegram.equals(Project.TELEGRAM) && broken.githubDiscussions.equals(Project.DISCUSSIONS), "fallback failed");
+        String expectedMail = String.valueOf(Json.read(raw).get("mail"));
+        expect(parsed.mail.equals(expectedMail), "mail mismatch: " + parsed.mail + " vs " + expectedMail);
+
+        Project.Contacts withMail = Project.parseContacts("{\"mail\":\"help@proxyworkbench.com\",\"telegram\":\"" + Project.TELEGRAM + "\"}");
+        expect("help@proxyworkbench.com".equals(withMail.mail), "valid mail rejected: " + withMail.mail);
+        Project.Contacts broken = Project.parseContacts("{\"mail\":\"bad?subject=x\",\"telegram\":\"http://evil.test\",\"github_discussions\":\"bad\"}");
+        expect(broken.mail.isEmpty() && broken.telegram.equals(Project.TELEGRAM) && broken.githubDiscussions.equals(Project.DISCUSSIONS), "fallback failed");
+    }
+
+    private static void mailto() throws Exception {
+        expect("Workbench VPN 4.1.1, Android".equals(SupportReport.mailSubject("4.1.1")), "subject");
+        expect("Workbench VPN, Android".equals(SupportReport.mailSubject("")), "empty subject");
+
+        String shortLink = SupportReport.mailto("help@proxyworkbench.com", "Workbench VPN 4.1.1, Android", "Привет\nмир \uD83D\uDE00", "Line 1\r\nLine 2\nLine 3");
+        expect(shortLink.startsWith("mailto:help@proxyworkbench.com?subject=Workbench%20VPN%204.1.1%2C%20Android&body="), shortLink);
+        expect(!shortLink.contains("+"), "plus sign in mailto");
+        expect(shortLink.contains("%0D%0A"), "missing CRLF");
+        String bodyEnc = shortLink.split("&body=", 2)[1];
+        expect(!bodyEnc.matches(".*(?:(?<!%0D)%0A|%0D(?!%0A)).*"), "bare CR/LF in " + bodyEnc);
+        expect("Привет\r\nмир \uD83D\uDE00\r\n\r\nLine 1\r\nLine 2\r\nLine 3".equals(URLDecoder.decode(bodyEnc, "UTF-8")), "roundtrip");
+
+        StringBuilder longTech = new StringBuilder();
+        for (int i = 0; i < 120; i++) longTech.append("Line ").append(i).append(": timeout in module\n");
+        String trunc = SupportReport.mailto("help@proxyworkbench.com", "Workbench VPN 4.1.1, Android", "Сайт не открылся", longTech.toString());
+        expect(trunc.length() <= SupportReport.MAX_MAILTO, "too long: " + trunc.length());
+        String truncBody = URLDecoder.decode(trunc.split("&body=", 2)[1], "UTF-8");
+        expect(truncBody.startsWith("Сайт не открылся\r\n\r\nLine 0:"), truncBody);
+        expect(truncBody.contains(SupportReport.SHORTENED), "missing shortened marker");
+
+        StringBuilder hugeNote = new StringBuilder();
+        for (int i = 0; i < 200; i++) hugeNote.append("Привет日本語\uD83D\uDE00 ");
+        String huge = SupportReport.mailto("help@proxyworkbench.com", "Workbench VPN 4.1.1, Android", hugeNote.toString(), "Report");
+        expect(huge.length() <= SupportReport.MAX_MAILTO, "huge too long: " + huge.length());
+        String hugeBody = URLDecoder.decode(huge.split("&body=", 2)[1], "UTF-8");
+        expect(hugeBody.contains(SupportReport.SHORTENED), "huge missing marker");
+        for (int i = 0; i < hugeBody.length(); i++) {
+            char c = hugeBody.charAt(i);
+            if (Character.isHighSurrogate(c)) {
+                expect(i + 1 < hugeBody.length() && Character.isLowSurrogate(hugeBody.charAt(i + 1)), "broken high surrogate");
+                i++;
+            } else {
+                expect(!Character.isLowSurrogate(c), "orphan low surrogate");
+            }
+        }
+    }
+
+    private static void mailTexts() throws Exception {
+        for (String language : Texts.LANGUAGES) {
+            Map<String, String> texts = Texts.load(language);
+            String btn = texts.get("write_mail");
+            String msg = texts.get("write_no_mail_app");
+            expect(btn != null && !btn.trim().isEmpty(), "missing write_mail in " + language);
+            expect(msg != null && msg.contains("%1$s"), "missing write_no_mail_app placeholder in " + language);
+        }
     }
 
     private static void sanitizing() {
@@ -86,6 +139,8 @@ public final class SupportReportTest {
 
     public static void main(String[] args) throws Exception {
         contacts();
+        mailto();
+        mailTexts();
         sanitizing();
         sentences();
         System.out.println("SupportReport OK");

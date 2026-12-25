@@ -9787,6 +9787,8 @@
     'workspace.github.problemLead': "Questo è tutto ciò che l’app inserisce nel modulo su GitHub. Non contiene indirizzi, chiavi o siti.",
     'workspace.github.problemNext': "Il modulo si apre nel browser e GitHub riceve subito questo testo. Aggiungi quello che hai fatto, rileggilo e invialo tu. Tutti lo vedranno accanto al nome del tuo account.",
     'workspace.github.problemNone': "Non hai un account o GitHub non si apre? Copia il testo e passalo a chi ti aiuta con l’app.",
+    'workspace.github.writeMail': "Scrivi un’e-mail",
+    'workspace.github.mailCopied': "Copiato. Se non si apre nessuna app di posta, invia il testo a {mail}.",
     'projectSign.label': "Mostra l’indirizzo del progetto nelle pagine e nei file che condividi",
     'projectSign.hint': "Una riga breve: che cos’è l’app e dove si trova su GitHub. Non dice nulla su di te. Disattivala se potrebbe mettere qualcuno in pericolo.",
     'projectSign.fixed': "Scelta per questa sessione da PROXY_WORKBENCH_SIGN.",

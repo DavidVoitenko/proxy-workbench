@@ -39,6 +39,8 @@
     <string name="write_no_secrets">Do not write passwords, addresses or server links.</string>
     <string name="write_preview_title">Text that will be copied</string>
     <string name="write_preview_hint">There are no addresses, sites, server links or names here. The app sends nothing by itself.</string>
+    <string name="write_mail">Write an e-mail</string>
+    <string name="write_no_mail_app">No mail app found. The text is copied, the address is %1$s.</string>
     <string name="write_telegram">Copy and open Telegram</string>
     <string name="write_github">Copy and open GitHub</string>
     <string name="write_copy_only">Only copy</string>

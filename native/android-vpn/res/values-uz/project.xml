@@ -33,4 +33,6 @@
     <string name="crash_github">GitHub’da xabar berish</string>
     <string name="report_form">GitHub’dagi qisqa shakl</string>
     <string name="report_form_hint">Bir nechta tanlov, yozish shart emas</string>
+    <string name="write_mail">Xat yozish</string>
+    <string name="write_no_mail_app">Pochta ilovasi topilmadi. Matn nusxalandi, manzil: %1$s.</string>
 </resources>

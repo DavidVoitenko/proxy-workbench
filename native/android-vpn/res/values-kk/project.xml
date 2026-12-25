@@ -33,4 +33,6 @@
     <string name="crash_github">GitHub-та хабарлау</string>
     <string name="report_form">GitHub-тағы қысқа сауалнама</string>
     <string name="report_form_hint">Бірнеше таңдау, жазудың қажеті жоқ</string>
+    <string name="write_mail">Поштаға жазу</string>
+    <string name="write_no_mail_app">Пошта қолданбасы табылмады. Мәтін көшірілді, мекенжайы: %1$s.</string>
 </resources>

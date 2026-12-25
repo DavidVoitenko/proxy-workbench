@@ -33,4 +33,6 @@
     <string name="crash_github">گزارش در GitHub</string>
     <string name="report_form">فرم کوتاه در GitHub</string>
     <string name="report_form_hint">چند گزینه را انتخاب کنید؛ نیازی به نوشتن نیست</string>
+    <string name="write_mail">نوشتن ایمیل</string>
+    <string name="write_no_mail_app">برنامه ایمیل پیدا نشد. متن کپی شد، نشانی این است: %1$s.</string>
 </resources>

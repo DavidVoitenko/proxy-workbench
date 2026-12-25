@@ -33,4 +33,6 @@
     <string name="crash_github">Laporkan di GitHub</string>
     <string name="report_form">Formulir singkat di GitHub</string>
     <string name="report_form_hint">Pilih beberapa jawaban, tidak perlu menulis</string>
+    <string name="write_mail">Tulis email</string>
+    <string name="write_no_mail_app">Tidak ada aplikasi email. Teks sudah disalin, alamatnya %1$s.</string>
 </resources>

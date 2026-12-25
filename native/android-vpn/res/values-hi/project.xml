@@ -33,4 +33,6 @@
     <string name="crash_github">GitHub पर समस्या बताएँ</string>
     <string name="report_form">GitHub पर छोटा फ़ॉर्म</string>
     <string name="report_form_hint">कुछ विकल्प चुनें, कुछ लिखना नहीं है</string>
+    <string name="write_mail">ईमेल लिखें</string>
+    <string name="write_no_mail_app">कोई मेल ऐप नहीं मिला। टेक्स्ट कॉपी हो गया है, पता है: %1$s।</string>
 </resources>

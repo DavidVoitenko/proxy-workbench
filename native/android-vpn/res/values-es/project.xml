@@ -33,4 +33,6 @@
     <string name="crash_github">Informar en GitHub</string>
     <string name="report_form">Formulario breve en GitHub</string>
     <string name="report_form_hint">Elige entre unas opciones, no tienes que escribir nada</string>
+    <string name="write_mail">Escribir un correo</string>
+    <string name="write_no_mail_app">No hay aplicación de correo. El texto se ha copiado, la dirección es %1$s.</string>
 </resources>

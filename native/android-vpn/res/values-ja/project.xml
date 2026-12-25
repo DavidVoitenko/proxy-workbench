@@ -33,4 +33,6 @@
     <string name="crash_github">GitHubで報告</string>
     <string name="report_form">GitHubの簡単なフォーム</string>
     <string name="report_form_hint">選択肢を選ぶだけで、入力は不要です</string>
+    <string name="write_mail">メールを書く</string>
+    <string name="write_no_mail_app">メールアプリが見つかりません。文章はコピー済みです。宛先は %1$s です。</string>
 </resources>

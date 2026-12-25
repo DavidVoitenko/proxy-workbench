@@ -9787,6 +9787,8 @@
     'workspace.github.problemLead': "GitHubのフォームにアプリが入力する内容はこれだけです。住所、鍵、サイト名は含まれません。",
     'workspace.github.problemNext': "フォームがブラウザーで開き、GitHubにはこの文章がすぐ送られます。状況を書き足して内容を読み、ご自身で送信してください。アカウント名と一緒に誰でも見られます。",
     'workspace.github.problemNone': "アカウントがない、またはGitHubが開きませんか？文章をコピーして、アプリを手伝ってくれる人に渡してください。",
+    'workspace.github.writeMail': "メールを書く",
+    'workspace.github.mailCopied': "コピーしました。メールアプリが開かない場合は、{mail} に送ってください。",
     'projectSign.label': "ほかの人向けのページやファイルにプロジェクトのアドレスを表示",
     'projectSign.hint': "アプリの概要とGitHubの場所を短く1行で示します。あなたの情報は含まれません。表示すると誰かに危険が及ぶ場合はオフにしてください。",
     'projectSign.fixed': "この起動ではPROXY_WORKBENCH_SIGNで指定されています。",

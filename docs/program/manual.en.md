@@ -1370,7 +1370,7 @@ Leave the repository field empty for the project’s GitHub page, or [choose a G
 
 Open **About the project** at the lower end of the side bar, or in Settings of a narrow window. Star the project, tell a friend, say what works for you, suggest an idea, improve a translation or send a list. Everything you post on GitHub is public. Nothing in the app depends on it. [What each button does](about-page.md)
 
-When something fails, on the connection check and in the help menu, **It did not work? Write to us** shows an empty field for your own words and a short text without addresses, sites, keys or names. Copy it and open Telegram (no GitHub account needed), copy it and open GitHub discussions, or only copy it for later. Nothing is sent by the app itself.
+When something fails, on the connection check and in the help menu, **It did not work? Write to us** shows an empty field for your own words and a short text without addresses, sites, keys or names. When a project mailbox is configured, **Write an e-mail** comes first: it copies the text and opens a `mailto:` draft in your mail app. You can also copy it and open Telegram (no GitHub account needed), copy it and open GitHub discussions, or only copy it for later. Nothing is sent by the app itself.
 
 ### Which changes are available in my version?
 

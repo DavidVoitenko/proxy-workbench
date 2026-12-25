@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.state;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -13,6 +15,8 @@ import org.proxyworkbench.vpn.search.NetState;
  * Nothing here opens a connection or writes to disk. No Android imports.
  */
 public final class SupportReport {
+    public static final int MAX_MAILTO = 1800;
+    static final String SHORTENED = "[shortened; full report is copied]";
     private static final int MAX_CRASH_LINES = 10;
     private static final Pattern VERSION = Pattern.compile("[0-9A-Za-z._-]{1,24}");
     private static final Pattern RELEASE = Pattern.compile("[0-9.]{1,12}");
@@ -170,5 +174,72 @@ public final class SupportReport {
         if (note.isEmpty()) return body;
         if (body.isEmpty()) return note;
         return note + "\n\n" + body;
+    }
+
+    /** Short subject line matching the Desktop format. */
+    public static String mailSubject(String appVersion) {
+        String version = sanitize(appVersion, VERSION, "");
+        return version.isEmpty() ? "Workbench VPN, Android" : "Workbench VPN " + version + ", Android";
+    }
+
+    static String encodeMailto(String text) {
+        String normalized = (text == null ? "" : text).replace("\r\n", "\n").replace('\r', '\n').replace("\n", "\r\n");
+        try {
+            return URLEncoder.encode(normalized, "UTF-8").replace("+", "%20");
+        } catch (UnsupportedEncodingException impossible) {
+            throw new AssertionError(impossible);
+        }
+    }
+
+    private static String fitMailtoChars(String text, int budget) {
+        if (budget <= 0 || text == null || text.isEmpty()) return "";
+        StringBuilder out = new StringBuilder();
+        int used = 0;
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            String piece = new String(Character.toChars(cp));
+            int encodedLen = encodeMailto(piece).length();
+            if (used + encodedLen > budget) break;
+            out.append(piece);
+            used += encodedLen;
+            i += Character.charCount(cp);
+        }
+        return out.toString();
+    }
+
+    /** Build a bounded mailto: link (UTF-8, %0D%0A line breaks, at most MAX_MAILTO characters). */
+    public static String mailto(String address, String subject, String userNote, String report) {
+        String prefix = "mailto:" + address + "?subject=" + encodeMailto(subject) + "&body=";
+        int budget = MAX_MAILTO - prefix.length();
+        String note = userNote == null ? "" : userNote.trim();
+        String tech = report == null ? "" : report.trim();
+        String full = combine(note, tech);
+        String encodedFull = encodeMailto(full);
+        if (encodedFull.length() <= budget) return prefix + encodedFull;
+
+        String notePrefix = note.isEmpty() ? "" : note + "\n\n";
+        String lineMarker = "\n... " + SHORTENED;
+        String body;
+        if (encodeMailto(notePrefix + SHORTENED).length() <= budget) {
+            int markerBudget = budget - encodeMailto(notePrefix + lineMarker).length();
+            if (!tech.isEmpty() && markerBudget > 0) {
+                StringBuilder kept = new StringBuilder();
+                for (String line : tech.replace("\r\n", "\n").replace('\r', '\n').split("\n")) {
+                    String next = kept.length() == 0 ? line : kept + "\n" + line;
+                    if (encodeMailto(next).length() > markerBudget) break;
+                    kept.setLength(0);
+                    kept.append(next);
+                }
+                String chosen = kept.length() > 0 ? kept.toString() : fitMailtoChars(tech, markerBudget);
+                body = chosen.isEmpty() ? notePrefix + SHORTENED : notePrefix + chosen + lineMarker;
+            } else {
+                body = notePrefix + SHORTENED;
+            }
+        } else {
+            String tail = "\n\n" + SHORTENED;
+            String keptNote = fitMailtoChars(note, Math.max(0, budget - encodeMailto(tail).length()));
+            body = keptNote.isEmpty() ? SHORTENED : keptNote + tail;
+        }
+        return prefix + encodeMailto(body);
     }
 }

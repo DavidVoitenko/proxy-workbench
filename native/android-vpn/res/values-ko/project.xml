@@ -33,4 +33,6 @@
     <string name="crash_github">GitHub에 오류 알리기</string>
     <string name="report_form">GitHub 간단 양식</string>
     <string name="report_form_hint">몇 가지 항목을 고르면 돼요. 직접 쓸 내용은 없어요</string>
+    <string name="write_mail">이메일 쓰기</string>
+    <string name="write_no_mail_app">메일 앱이 없습니다. 텍스트를 복사했습니다. 주소는 %1$s입니다.</string>
 </resources>

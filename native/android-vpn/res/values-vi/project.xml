@@ -33,4 +33,6 @@
     <string name="crash_github">Báo lỗi trên GitHub</string>
     <string name="report_form">Biểu mẫu ngắn trên GitHub</string>
     <string name="report_form_hint">Chỉ cần chọn vài mục, không phải viết gì</string>
+    <string name="write_mail">Viết email</string>
+    <string name="write_no_mail_app">Không có ứng dụng email. Đã sao chép nội dung, địa chỉ là %1$s.</string>
 </resources>

@@ -33,4 +33,6 @@
     <string name="crash_github">Повідомити на GitHub</string>
     <string name="report_form">Коротка форма на GitHub</string>
     <string name="report_form_hint">Кілька варіантів відповіді, нічого писати не треба</string>
+    <string name="write_mail">Написати на пошту</string>
+    <string name="write_no_mail_app">Поштовий застосунок не знайдено. Текст скопійовано, адреса: %1$s.</string>
 </resources>

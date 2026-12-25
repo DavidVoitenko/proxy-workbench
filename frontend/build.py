@@ -12,6 +12,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 DESTINATION = ROOT.parent / 'proxy_workbench' / 'ui'
+CONTACTS_SOURCE = ROOT.parent / 'proxy_workbench' / 'data' / 'contacts.json'
+CONTACTS_SITE = ROOT.parent / 'docs' / '_data' / 'contacts.json'
 BUNDLES = {'app': 'js', 'personal': 'js', 'providers': 'js', 'vpn-preview': 'js',
            'index': 'html', 'style': 'css'}
 INCLUDE = {
@@ -100,6 +102,11 @@ def main():
         assembled = assemble(ROOT / bundle)
         if not target.exists() or read(target) != assembled:
             outputs[target] = assembled
+    if not args.only and CONTACTS_SITE.parent.is_dir():
+        raw_contacts = read(CONTACTS_SOURCE)
+        json.loads(raw_contacts)
+        if not CONTACTS_SITE.exists() or read(CONTACTS_SITE) != raw_contacts:
+            outputs[CONTACTS_SITE] = raw_contacts
     for target, content in outputs.items():
         if args.write:
             publish(target, content)

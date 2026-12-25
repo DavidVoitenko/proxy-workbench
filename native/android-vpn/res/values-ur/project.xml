@@ -33,4 +33,6 @@
     <string name="crash_github">GitHub پر اطلاع دیں</string>
     <string name="report_form">GitHub پر مختصر فارم</string>
     <string name="report_form_hint">چند جواب منتخب کریں، کچھ لکھنا نہیں</string>
+    <string name="write_mail">ای میل لکھیں</string>
+    <string name="write_no_mail_app">کوئی میل ایپ نہیں ملی۔ متن کاپی ہو گیا ہے، پتہ یہ ہے: %1$s۔</string>
 </resources>
