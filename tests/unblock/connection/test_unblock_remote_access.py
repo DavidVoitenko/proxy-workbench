@@ -297,6 +297,23 @@ class Commands(unittest.TestCase):
 
 
 class Container(unittest.TestCase):
+    def test_the_core_starts_where_docker_lets_programs_start(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        left = home / 'run' / 'pwb-wg-old'
+        left.mkdir(parents=True)
+        self.addCleanup(setattr, tempfile, 'tempdir', tempfile.tempdir)
+        with mock.patch.dict(os.environ), mock.patch.object(os, 'ST_NOEXEC', 8, create=True):
+            for flag, folder in ((0, tempfile.gettempdir()), (8, str(home / 'run'))):
+                with self.subTest(noexec=bool(flag)), \
+                        mock.patch.object(os, 'statvfs', return_value=mock.Mock(f_flag=flag), create=True):
+                    container_vpn.working_folder(home)
+                    self.assertEqual(tempfile.gettempdir(), folder)
+                    self.assertFalse(left.exists())
+            self.assertEqual(os.environ['TMPDIR'], str(home / 'run'))
+        for name in ('compose.vpn.yml', 'compose.gateway.yml'):
+            text = (Path(__file__).parents[3] / name).read_text(encoding='utf-8')
+            self.assertRegex(text, r'- /tmp:rw,exec,nosuid,nodev,size=\d+m\n')
+
     def test_what_the_environment_asks_for(self):
         base = {cli.PASSWORD: PASSWORD}
         up = ['up', '--install', '--no-system-proxy', '--kill-switch', '--listen', '7890']

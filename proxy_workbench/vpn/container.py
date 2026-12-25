@@ -26,10 +26,12 @@ import ipaddress
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import socket
 import struct
 import sys
+import tempfile
 import threading
 import time
 
@@ -528,6 +530,18 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
                     pass
 
 
+def working_folder(data):
+    """Docker lets no program start in /tmp unless the compose file says `exec`, and the core starts from a copy there."""
+    folder = Path(data) / 'run'
+    try:
+        shutil.rmtree(folder, ignore_errors=True)       # What a container that was killed has left.
+        if os.statvfs(tempfile.gettempdir()).f_flag & getattr(os, 'ST_NOEXEC', 8):
+            folder.mkdir(mode=0o700, parents=True)
+            tempfile.tempdir = os.environ['TMPDIR'] = str(folder)
+    except OSError:                                     # Then the start says what is wrong.
+        pass
+
+
 def main(env=None, argv=None):
     utf8_output()
     env = os.environ if env is None else env
@@ -536,6 +550,8 @@ def main(env=None, argv=None):
         print(steps_text(env), flush=True)
         return 0
     data = paths.default_data()
+    if sys.platform == 'linux':
+        working_folder(data)
     try:
         if mode_of(env) == 'gateway':
             return _run_gateway(data, env)

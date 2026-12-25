@@ -202,9 +202,9 @@ os.chmod(path, 0o555)
 '''
 
 _NETWORK_SCRIPT = r'''
-import pathlib, socket
+import os, pathlib, socket
 
-print("interfaces", socket.if_nameindex())
+print("interfaces", socket.if_nameindex(), "no programs in /tmp:", bool(os.statvfs("/tmp").f_flag & os.ST_NOEXEC))
 for name in ("route", "fib_trie"):
     print(name, pathlib.Path("/proc/net", name).read_text()[:2500], sep="\n")
 for name in ("ip_forward", "conf/all/rp_filter", "conf/eth0/rp_filter"):
@@ -461,6 +461,10 @@ class GatewayDockerAcceptance(unittest.TestCase):
     def test_gateway_routes_failover_fail_closed_and_steps(self):
         self._start_topology()
         self._wait_healthy()
+        # The compose files say `exec`. An older one does not, and Docker then lets no program start in /tmp.
+        flag = _run(['docker', 'exec', self.names['gateway'], 'python', '-c',
+                     'import os; print(bool(os.statvfs("/tmp").f_flag & os.ST_NOEXEC))']).stdout.strip()
+        self.assertEqual(flag, 'True')
 
         # 1. Console traffic (TCP, UDP, DNS) must arrive at outside-server FROM an exit only.
         self.assertTrue(self._probe('console', 'tcp'), 'console TCP echo failed')
