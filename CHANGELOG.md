@@ -4,6 +4,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- [Одна страница из разных стран](docs/proxies/page-from-countries.ru.md). Сравните цены и узнайте, где открывается страница. Программа может проверять её каждый час и сообщать об изменениях.
+
+- [One page from different countries](docs/proxies/page-from-countries.md). Compare prices and see where a page opens. The app can check every hour and tell you what changed.
+
 ## [4.2.0] — 2026-12-25
 
 **Больше устройств, больше ясности и починка того, что тихо не работало.**

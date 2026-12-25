@@ -4582,5 +4582,29 @@
   "where": "examples/converters/markdown.py",
   "guide": "",
   "guide_ok": false
+ },
+ {
+  "id": "proxies-43-page-countries",
+  "group": "Результаты",
+  "level": "simple",
+  "ru": "Одна страница из разных стран",
+  "en": "One page from different countries",
+  "what_ru": "Сравните цены и узнайте, где открывается страница. Таблицу можно сохранить в CSV и JSON.",
+  "what_en": "Compare prices and see where a page opens. Save the table as CSV or JSON.",
+  "where": "Инструменты → Одна страница из разных стран",
+  "guide": "docs/proxies/page-from-countries.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-43-page-watch",
+  "group": "Результаты",
+  "level": "simple",
+  "ru": "Следить за ценой и доступностью",
+  "en": "Watch prices and availability",
+  "what_ru": "Программа проверяет страницу каждый час, хранит историю и сообщает об изменениях.",
+  "what_en": "The app checks the page hourly, keeps the history and tells you about changes.",
+  "where": "Инструменты → Одна страница из разных стран",
+  "guide": "docs/proxies/page-from-countries.ru.md",
+  "guide_ok": true
  }
 ]

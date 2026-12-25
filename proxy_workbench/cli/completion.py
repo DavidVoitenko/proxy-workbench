@@ -315,6 +315,8 @@ def _grammar(names):
     flags(browser_check._parser(), 'browser-check')
     flags(region_report._parser(), 'region-report')
     flags(region_run._parser(), 'region-run')
+    from . import page_countries
+    flags(page_countries.parser(), 'page-from-countries')
     flags(exit_sample._parser(), 'exit-sample')
     from proxy_workbench.network.corporate import setup as corporate_setup
     flags(corporate_setup._parser(), 'corporate-setup')

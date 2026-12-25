@@ -1,5 +1,5 @@
 ---
-title: "All 1,241 functions"
+title: "All 1,243 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,241 functions"
 
 [Русский](functions.ru.md)
 
-1241 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
+1243 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -433,6 +433,8 @@ title: "All 1,241 functions"
 - [Browse results by freshness and status](guide.md). See fresh and expired results, errors, rule rejections and undated records.
 - [View measurements for each proxy](manual.en.md). Each row shows latency, variation, success rate, speed and age.
 - [Forecast when saved checks expire](guide.md). See how many results remain current in 5, 15 and 60 minutes.
+- [One page from different countries](../proxies/page-from-countries.md). Compare prices and see where a page opens. Save the table as CSV or JSON.
+- [Watch prices and availability](../proxies/page-from-countries.md). The app checks the page hourly, keeps the history and tells you about changes.
 
 **Your own proxies**
 

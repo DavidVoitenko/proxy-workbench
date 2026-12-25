@@ -145,6 +145,9 @@ class ScheduleRuntime:
             # tick(). Never delay a requested scan or act on a custom DB.
             idle = (not requested and not report.run_requests and self.db_path == self.data / db.DB_FILENAME
                     and not (eco and signal.battery_supported and signal.on_battery is True))
+            if (idle and db._table_exists(connection, 'page_watch')
+                    and connection.execute('SELECT 1 FROM page_watch WHERE due<=? LIMIT 1', (report.at,)).fetchone()):
+                result['page_due'] = True
             if (idle and report.at >= self._archive_retry_at
                     and connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
                                            "AND name='orphan_weekly_journal'").fetchone()):

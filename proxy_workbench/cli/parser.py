@@ -57,6 +57,7 @@ Additional commands (use COMMAND --help)
   history-snapshots                              verify recovery points and estimate retained storage
   workspace-plan, workspace-transfer            set up or securely move a local workspace
   browser-check, region-run, region-report     test your site and compare regional results
+  page-from-countries                         compare page prices and watch for changes
   explain-local, evidence-self-check            local model and diagnostic evidence
   browser-groups, group-network-lab             export group ports or reproduce TCP faults
   route-policy, pac-review                      preview PAC decisions and import destination rules
@@ -132,6 +133,7 @@ EPILOG_RU = """примеры:
   history-snapshots                              сверка точек восстановления и оценка объёма копий
   workspace-plan, workspace-transfer            создание и перенос рабочей папки
   browser-check, region-run, region-report     проверка сайта и сравнение по странам
+  page-from-countries                         цены и доступность страницы по странам
   explain-local, evidence-self-check            локальная модель и данные для диагностики
   browser-groups, group-network-lab             экспорт портов и имитация сбоев TCP
   route-policy, pac-review                      проверка PAC и импорт правил назначения

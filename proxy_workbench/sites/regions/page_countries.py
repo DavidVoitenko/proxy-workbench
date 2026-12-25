@@ -1,0 +1,177 @@
+"""One static page, through up to three current public exits per country."""
+import asyncio
+import csv
+from io import StringIO
+import re
+import time
+from urllib.parse import urljoin, urlsplit
+
+import httpx
+
+from proxy_workbench.base.browser_origin import public_ipv4
+from proxy_workbench.gateway.pool import Pool
+from proxy_workbench.proxies.checks import probe_transport
+from proxy_workbench.proxies.export.service import _csv_safe
+from proxy_workbench.proxies.own import check_ipv6
+from proxy_workbench.proxies.sources import http as sources
+from proxy_workbench.proxies.sources.catalog_settings import _parse_source_url
+from ..browser_check import normalize_domain
+from .page_data import extract
+
+
+MAX_BYTES = 512 * 1024
+TIMEOUT = 12
+FIELDS = ('country', 'opened', 'reason', 'status', 'ms', 'title', 'language', 'price', 'checked_at', 'attempts')
+
+
+def _public(host):
+    if sources._is_blocked_source_hostname(host):
+        raise ValueError('address')
+    if ':' in host:
+        return check_ipv6.public_address(host, 6)
+    return public_ipv4(host)
+
+
+def address(url):
+    if not isinstance(url, str) or not 1 <= len(url) <= 2048:
+        raise ValueError('address')
+    url = url.strip().split('#', 1)[0]
+    _, host, _ = _parse_source_url(url)
+    if sources._source_ip_literal(host) is not None:
+        _public(host)
+    else:
+        normalize_domain(host)
+    try:
+        target = httpx.URL(url)
+    except httpx.InvalidURL:
+        raise ValueError('address') from None
+    if target.raw_host.decode('ascii') != host:
+        raise ValueError('address')
+    return str(target)
+
+
+def collection(data):
+    pool = Pool(data)
+    grouped = {}
+    for proxy in pool.refresh():
+        row = pool.row_for(proxy)
+        if (not row or row.get('cert_check') == 'forged' or row.get('access_id') not in (None, 'default')
+                or row.get('collection_id') not in (None, 'public-base')):
+            continue
+        country = str(row.get('exit_country') or row.get('country') or '').upper()
+        if not re.fullmatch('[A-Z]{2}', country) or country == 'ZZ':
+            continue
+        try:
+            parts = urlsplit(proxy)
+            if (parts.username is not None or not parts.port or not parts.hostname or parts.path
+                    or parts.query or parts.fragment or parts.scheme == 'socks4a'):
+                continue
+            _public(parts.hostname)
+        except (ValueError, TypeError):
+            continue
+        grouped.setdefault(country, {})[proxy] = None
+    return {code: list(grouped[code])[:3] for code in sorted(grouped, key=lambda c: (-len(grouped[c]), c))}
+
+
+def selection(countries, pool):
+    if countries is None:
+        countries = list(pool)[:10]
+    if (type(countries) is not list or not 1 <= len(countries) <= 20
+            or any(type(c) is not str or not re.fullmatch('[A-Za-z]{2}', c) for c in countries)):
+        raise ValueError('countries')
+    return list(dict.fromkeys(c.upper() for c in countries))
+
+
+async def _fetch(proxy, url, pin):
+    for hop in range(4):
+        target = httpx.URL(url)
+        hostname = target.raw_host.decode('ascii')
+        # HTTP CONNECT normally uses the tunnel address as the TLS name.
+        # Keep the verified numeric destination but authenticate the original host.
+        async with probe_transport.proxy_client(proxy, dict(timeout=TIMEOUT)) as client:
+            transport = client._transport_for_url(target)
+            pool = transport._pool
+            outer = urlsplit(proxy).hostname if proxy.startswith('https://') else None
+            if target.scheme == 'https':
+                pool._network_backend = check_ipv6._Backend(pool._network_backend, pin, hostname, outer, False)
+            headers = {'Host': target.netloc.decode('ascii'), 'Accept-Encoding': 'identity',
+                       'Accept': 'text/html, application/xhtml+xml, text/plain'}
+            async with client.stream('GET', target.copy_with(host=pin), headers=headers) as reply:
+                code = reply.status_code
+                if code in sources.SOURCE_REDIRECT_STATUSES:
+                    if hop == 3 or not reply.headers.get('location'):
+                        return dict(reason='redirect', status=code)
+                    try:
+                        url = address(urljoin(url, reply.headers['location']))
+                        if target.scheme == 'https' and urlsplit(url).scheme != 'https':
+                            raise ValueError
+                        pin = _public((await sources._validate_source_destination(url))[3])
+                    except ValueError:
+                        return dict(reason='redirect', status=code)
+                    continue
+                media = reply.headers.get('content-type', '').split(';')[0].strip().lower()
+                if code == 401:
+                    return dict(reason='login', status=code)
+                if code == 407 or 'x-squid-error' in reply.headers or 'proxy-authenticate' in reply.headers:
+                    return dict(reason='proxy', status=code)
+                if reply.headers.get('cf-mitigated') == 'challenge':
+                    return dict(reason='captcha', status=code)
+                if media not in ('', 'text/html', 'application/xhtml+xml', 'text/plain'):
+                    return dict(reason='http' if code >= 400 else 'empty', status=code)
+                raw = await sources._read_bounded_body(reply, {'used': 0}, MAX_BYTES)
+                encoding = reply.charset_encoding or 'utf-8'
+                if encoding.lower() not in ('utf-8', 'iso-8859-1', 'windows-1252', 'windows-1251', 'shift_jis'):
+                    encoding = 'utf-8'
+                return dict(extract(raw.decode(encoding, 'replace'), code,
+                                    reply.headers.get('content-language', ''), target.path), status=code)
+
+
+async def _country(country, proxies, url, pin):
+    started = time.monotonic()
+    best = dict(reason='missing')
+    attempts = 0
+    for proxy in proxies[:3]:
+        attempts += 1
+        try:
+            async with asyncio.timeout(TIMEOUT):
+                witness = await probe_transport.check_cert_forgery_status(proxy, {'timeout': 2})
+                if witness == 'forged':
+                    result = dict(reason='certificate')
+                elif witness != 'checked':
+                    result = dict(reason='failed')
+                else:
+                    result = await _fetch(proxy, url, pin)
+        except (TimeoutError, httpx.TimeoutException):
+            result = dict(reason='timeout')
+        except sources.SourceFetchError as exc:
+            result = dict(reason='large' if exc.code == 'SOURCE_TOO_LARGE' else 'failed')
+        except httpx.ProxyError as exc:
+            result = dict(reason='proxy' if str(exc).startswith('407') else 'failed')
+        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, AssertionError) as exc:
+            result = dict(reason='certificate' if probe_transport._is_forged_cert_error(exc) else 'failed')
+        if best['reason'] in ('missing', 'failed', 'timeout') or result['reason'] == 'open':
+            best = result
+        if result['reason'] in ('open', 'captcha', 'login', 'large', 'redirect') or result.get('status') == 429:
+            best = result
+            break
+    row = dict(country=country, opened=best['reason'] == 'open', status=None, attempts=attempts,
+               title='', language='', price='', checked_at=int(time.time()), ms=round((time.monotonic() - started) * 1000))
+    return row | best
+
+
+async def compare(url, countries, pool):
+    url = address(url)
+    if not any(pool.get(c) for c in countries):
+        return [await _country(c, [], url, None) for c in countries]
+    async with asyncio.timeout(10):
+        pin = _public((await sources._validate_source_destination(url))[3])
+    return await asyncio.gather(*(_country(c, pool.get(c, []), url, pin) for c in countries))
+
+
+def table(rows):
+    stream = StringIO(newline='')
+    writer = csv.writer(stream)
+    writer.writerow(FIELDS)
+    for row in rows:
+        writer.writerow([_csv_safe(row[key]) for key in FIELDS])
+    return stream.getvalue()

@@ -184,6 +184,18 @@ class StrictPostMixin:
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
         if path in _OWNER_PANELS:
             return self._owner_panel(path, payload)
+        if path == '/api/page-from-countries':
+            from proxy_workbench.base.maintenance import DataBusy
+            from proxy_workbench.sites.regions import page_watch
+            try:
+                result = page_watch.action(self.app.data, payload)
+            except DataBusy:
+                return self.respond(409, dict(code='busy'))
+            except (ValueError, TimeoutError) as exc:
+                return self.respond(400, dict(code='watch_limit' if str(exc) == 'watch_limit' else 'invalid_page'))
+            except (OSError, sqlite3.Error, schema.DbError, RuntimeError):
+                return self.respond(503, dict(code='unavailable'))
+            return self.respond(200, result)
         if path == '/api/owner-archive':
             from proxy_workbench.sites import owner_fetch_har_series
             try:
