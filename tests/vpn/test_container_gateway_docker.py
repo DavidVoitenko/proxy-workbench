@@ -135,6 +135,7 @@ class Http204Handler(http.server.BaseHTTPRequestHandler):
             return
         self.send_response(404)
         self.end_headers()
+    do_HEAD = do_GET        # The core measures a server with HEAD.
 
 def udp_echo():
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
