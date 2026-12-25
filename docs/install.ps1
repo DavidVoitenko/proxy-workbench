@@ -1,14 +1,18 @@
-﻿# Windows PowerShell 5.1 and later. Keep the call on the last line.
+# Windows PowerShell 5.1 and later. Keep the call on the last line.
+# Only ASCII in this file. The website names no charset, and 5.1 then misreads Russian letters and a byte order mark.
+# So the Russian text of a message, always the second one, has its letters as \uXXXX.
 function Install-ProxyWorkbench {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
-    $russian = (Get-UICulture).TwoLetterISOLanguageName -eq 'ru'
-    function Message($English, $Russian) {
-        if ($russian) { return $Russian }
-        return $English
+    $speaksRussian = (Get-UICulture).TwoLetterISOLanguageName -eq 'ru'
+    # A name is the same in any case here, so no parameter may be called like a variable outside.
+    function Message($InEnglish, $InRussian, $First, $Second) {
+        $text = $InEnglish
+        if ($speaksRussian) { $text = [regex]::Unescape($InRussian) }
+        return $text -f $First, $Second
     }
 
-    $unsupported = Message 'There is no matching installer for this system.' 'Для этой системы нет подходящего установщика.'
+    $unsupported = Message 'There is no matching installer for this system.' '\u0414\u043b\u044f \u044d\u0442\u043e\u0439 \u0441\u0438\u0441\u0442\u0435\u043c\u044b \u043d\u0435\u0442 \u043f\u043e\u0434\u0445\u043e\u0434\u044f\u0449\u0435\u0433\u043e \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a\u0430.'
     $arch = $env:PROCESSOR_ARCHITEW6432
     if (!$arch) { $arch = $env:PROCESSOR_ARCHITECTURE }
     if ($env:OS -ne 'Windows_NT') { throw $unsupported }
@@ -27,28 +31,28 @@ function Install-ProxyWorkbench {
     $number = '[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}(?:(?:a|b|rc)[0-9]{1,9})?'
     $suffix = 'windows-x64-setup.exe'
     if ($remove) {
-        Message "Remove $folder. Data stays in $data." "Удаление $folder. Данные останутся в $data."
+        Message 'Give the settings of Windows back, then remove {0}. Data stays in {1}.' '\u0412\u043e\u0437\u0432\u0440\u0430\u0442 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a Windows, \u0437\u0430\u0442\u0435\u043c \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u0435 {0}. \u0414\u0430\u043d\u043d\u044b\u0435 \u043e\u0441\u0442\u0430\u043d\u0443\u0442\u0441\u044f \u0432 {1}.' $folder $data
     } else {
         $label = '*'
         if ($env:PW_VERSION) {
             if ($version -cnotmatch "\A$number\z") {
-                throw (Message 'Use a version like 4.2.0.' 'Укажите версию, например 4.2.0.')
+                throw (Message 'Use a version like 4.2.0.' '\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e, \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 4.2.0.')
             }
             $source = "$releases/download/v$version"
             $label = $version
         }
         $plan = "$source/proxy-workbench-$label-$suffix"
-        Message "Check SHA256SUMS for $plan and run setup for $folder." "Сверка с SHA256SUMS для $plan и установка в $folder."
+        Message 'Check SHA256SUMS for {0} and run setup for {1}.' '\u0421\u0432\u0435\u0440\u043a\u0430 \u0441 SHA256SUMS \u0434\u043b\u044f {0} \u0438 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u0432 {1}.' $plan $folder
     }
     if ($env:PW_DRY_RUN -eq '1') { return }
 
     function Check-Installation {
         if (Get-Process -Name 'proxy-workbench-gui','proxy-workbench-cli','proxy-workbench' -ErrorAction SilentlyContinue) {
-            throw (Message 'Quit Proxy Workbench first.' 'Сначала закройте Proxy Workbench.')
+            throw (Message 'Quit Proxy Workbench first.' '\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0437\u0430\u043a\u0440\u043e\u0439\u0442\u0435 Proxy Workbench.')
         }
         # Trust only the per-user Inno registration and fixed paths, never a command from the registry.
         $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C0B2F1E-6C3B-4E3E-9E2B-7C7B1D0E5A21}_is1'
-        $conflict = Message "Check the existing files in $folder first." "Сначала проверьте файлы в папке $folder."
+        $conflict = Message 'Check the existing files in {0} first.' '\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u043f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u0444\u0430\u0439\u043b\u044b \u0432 \u043f\u0430\u043f\u043a\u0435 {0}.' $folder
         if (!(Test-Path -LiteralPath $key)) {
             if ($remove -or (Test-Path -LiteralPath $folder)) { throw $conflict }
             return
@@ -66,7 +70,7 @@ function Install-ProxyWorkbench {
         }
         foreach ($name in 'proxy-workbench-gui.exe','proxy-workbench-cli.exe') {
             $program = Get-Item -LiteralPath (Join-Path $folder $name)
-            if ($program.VersionInfo.ProductName -ne 'Proxy Workbench') { throw $conflict }
+            if (([string]$program.VersionInfo.ProductName).Trim() -ne 'Proxy Workbench') { throw $conflict }
         }
         if (!(Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw $conflict }
     }
@@ -76,6 +80,11 @@ function Install-ProxyWorkbench {
     $work = $null
     try {
         if ($remove) {
+            # The silent uninstaller does this too, but it goes on without a word when it fails.
+            $back = Start-Process -FilePath (Join-Path $folder 'proxy-workbench-cli.exe') -ArgumentList 'unblock undo --yes' -WindowStyle Hidden -Wait -PassThru
+            if ($back.ExitCode -ne 0) {
+                throw (Message 'The app stays, because it could not give all settings of Windows back. Open it, choose Internet, All ways and settings, Remove everything from this computer, and press Put everything back. Then run this command again. More: https://proxyworkbench.com/remove-the-app.html' '\u041f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0430 \u043e\u0441\u0442\u0430\u043b\u0430\u0441\u044c \u043d\u0430 \u043c\u0435\u0441\u0442\u0435: \u043e\u043d\u0430 \u043d\u0435 \u0441\u043c\u043e\u0433\u043b\u0430 \u0432\u0435\u0440\u043d\u0443\u0442\u044c \u0432\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Windows. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u0435\u0451, \u0432\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u00ab\u0418\u043d\u0442\u0435\u0440\u043d\u0435\u0442\u00bb, \u00ab\u0412\u0441\u0435 \u0441\u043f\u043e\u0441\u043e\u0431\u044b \u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438\u00bb, \u00ab\u0423\u0431\u0440\u0430\u0442\u044c \u0432\u0441\u0451 \u0441 \u044d\u0442\u043e\u0433\u043e \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440\u0430\u00bb \u0438 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u0412\u0435\u0440\u043d\u0443\u0442\u044c \u0432\u0441\u0451 \u043a\u0430\u043a \u0431\u044b\u043b\u043e\u00bb. \u0417\u0430\u0442\u0435\u043c \u043f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u0435 \u043a\u043e\u043c\u0430\u043d\u0434\u0443. \u041f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435: https://proxyworkbench.com/remove-the-app.ru.html')
+            }
             # Silent removal keeps saved data without offering to erase it.
             $program = $uninstaller
             $options = '/SILENT /NORESTART'
@@ -83,7 +92,7 @@ function Install-ProxyWorkbench {
             $path = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
             $work = (New-Item -ItemType Directory -Path $path).FullName
             $index = Join-Path $work 'SHA256SUMS'
-            $failure = Message 'Cannot download this release from GitHub.' 'Не удалось скачать выпуск с GitHub.'
+            $failure = Message 'Cannot download this release from GitHub.' '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043a\u0430\u0447\u0430\u0442\u044c \u0432\u044b\u043f\u0443\u0441\u043a \u0441 GitHub.'
             try {
                 Invoke-WebRequest -UseBasicParsing -Uri "$source/SHA256SUMS" -OutFile $index
             } catch { throw $failure }
@@ -100,16 +109,18 @@ function Install-ProxyWorkbench {
             } catch { throw $failure }
             $actual = (Get-FileHash -LiteralPath $program -Algorithm SHA256).Hash
             if ($actual -ne $expected) {
-                throw (Message 'The checksum does not match. Nothing was installed.' 'Контрольная сумма не совпала. Программа не установлена.')
+                throw (Message 'The checksum does not match. Nothing was installed.' '\u041a\u043e\u043d\u0442\u0440\u043e\u043b\u044c\u043d\u0430\u044f \u0441\u0443\u043c\u043c\u0430 \u043d\u0435 \u0441\u043e\u0432\u043f\u0430\u043b\u0430. \u041f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0430 \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u0430.')
             }
+            # Inno Setup fills both fields up with spaces.
             $info = (Get-Item -LiteralPath $program).VersionInfo
-            if ($info.ProductName -ne 'Proxy Workbench' -or $info.ProductVersion -cne $selected) { throw $unsupported }
+            if (([string]$info.ProductName).Trim() -ne 'Proxy Workbench' -or
+                ([string]$info.ProductVersion).Trim() -cne $selected) { throw $unsupported }
             Check-Installation
             $options = '/SILENT /NORESTART /NOCLOSEAPPLICATIONS /MERGETASKS=!addtopath,!desktopicon /DIR="' + $folder + '"'
         }
         $process = Start-Process -FilePath $program -ArgumentList $options -Wait -PassThru
         if ($process.ExitCode -ne 0) {
-            throw (Message 'The installer did not finish.' 'Установщик не завершил работу.')
+            throw (Message 'The installer did not finish.' '\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a \u043d\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043b \u0440\u0430\u0431\u043e\u0442\u0443.')
         }
     } finally {
         if ($work) { Remove-Item -LiteralPath $work -Recurse -Force }

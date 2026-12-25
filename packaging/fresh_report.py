@@ -114,9 +114,8 @@ def previous(row: dict, now: datetime) -> dict:
 def build_report(out: Path, prev: Path, new: Path, live: Path, now: datetime) -> list[dict]:
     today = fresh_history.format_utc(now)
     cutoff = (now - timedelta(days=DAYS - 1)).date().isoformat()
-    days = {}
-    # Before the first report, history has just the sizes of the two published lists.
-    for path in (out / 'history.json', prev / 'report.json'):
+    days, sizes = {}, {}
+    for path, found in ((prev / 'report.json', days), (out / 'history.json', sizes)):
         rows = read(path).get('rows')
         if not isinstance(rows, list):
             continue
@@ -124,13 +123,16 @@ def build_report(out: Path, prev: Path, new: Path, live: Path, now: datetime) ->
             t = stamp(row.get('t'), now, DAYS) if isinstance(row, dict) else ''
             if not t or t[:10] < cutoff:
                 continue
-            if path.name == 'history.json':
-                if t[:10] == today[:10]:
-                    continue
+            if found is sizes:
                 row = {k: row.get(k) for k in ('t', 'servers', 'proxies')}
             clean = previous(row, now)
-            if clean and t >= days.get(t[:10], {}).get('t', ''):
-                days[t[:10]] = {'t': t, **clean}
+            if clean and t >= found.get(t[:10], {}).get('t', ''):
+                found[t[:10]] = {'t': t, **clean}
+    # History has just the sizes of the two published lists. They fill gaps, for example before the first report, and
+    # never replace a day: a run that began before midnight leaves a newer row there for the day that is over.
+    for day, row in sizes.items():
+        if day != today[:10]:
+            days[day] = {**row, **days.get(day, {})}
 
     servers = read(out / 'fresh.json')
     proxies = read(out / 'proxies.json') or servers.get('proxies')

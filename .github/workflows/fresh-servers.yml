@@ -218,8 +218,14 @@ jobs:
           # A part that is kept from the last time also loses the servers whose owners asked for it.
           env -u GH_TOKEN python packaging/left_out.py clean "$PREV"
           env -u GH_TOKEN python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
-          env -u GH_TOKEN python packaging/fresh_report.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT" --live "$RUNNER_TEMP/nightly/live.json"
-          test -s "$OUT/report.json"
+          # The report is an extra. Whatever happens to it, the lists of this run are published.
+          rc=0
+          env -u GH_TOKEN timeout 60s python packaging/fresh_report.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT" --live "$RUNNER_TEMP/nightly/live.json" || rc=$?
+          if [ "$rc" -ne 0 ] || [ ! -s "$OUT/report.json" ]; then
+            echo "::warning::The report failed (exit $rc); keeping the previous report.json."
+            rm -f "$OUT/report.json"
+            if [ -s "$PREV/report.json" ]; then cp "$PREV/report.json" "$OUT/report.json" || true; fi
+          fi
           test -s "$OUT/fresh.json"
           test -s "$OUT/history.json"
           test -s "$OUT/README.md"

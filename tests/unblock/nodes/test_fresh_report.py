@@ -128,6 +128,22 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(yesterday['forged'], 0)
         self.assertNotIn('forged', today)
 
+    def test_a_run_across_midnight_adds_to_the_day_that_is_over(self):
+        life = {'sample': 9, 'median_h': 1.5, 'over_3h': 4, 'over_24h': 1, 'over_72h': 0}
+        day = {'t': '2026-12-24T21:05:00Z', 'servers': 2900, 'tested': 30000, 'forged': 700,
+               'proxy_checked_at': '2026-12-24T21:00:00Z', 'life': life, 'opens': {'gemini': 5}}
+        self.write('prev/report.json', {'rows': [day]})
+        self.write('history.json', {'rows': [{'t': '2026-12-24T23:59:30Z', 'servers': 3000, 'proxies': 120}]})
+        self.write('new/proxy-check.json', {'checked_at': '2026-12-24T23:59:30Z', 'tested': 5000, 'forged': 90})
+        for now in (datetime(2026, 12, 25, 0, 2, tzinfo=timezone.utc), datetime(2026, 12, 25, 3, tzinfo=timezone.utc)):
+            rows = report.build_report(self.root, self.prev, self.new, self.live, now)
+            self.assertEqual(rows, [
+                {**day, 't': '2026-12-24T23:59:30Z', 'proxies': 120, 'tested': 35000, 'forged': 790,
+                 'proxy_checked_at': '2026-12-24T23:59:30Z'},
+                {'t': now.strftime('%Y-%m-%dT%H:%M:%SZ')},
+            ])
+            self.write('prev/report.json', {'rows': rows})      # The next run starts from this one.
+
     def test_old_future_or_inconsistent_measurements_do_not_claim_success_today(self):
         for when in (stamp(49), stamp(-1), 'bad', [], '0001-01-01T00:00:00Z'):
             self.write('fresh.json', {'checked_at': when, 'published': 10})
