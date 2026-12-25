@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+**Исправления**
+
+- **Прокси, которые подменяют сайты, больше не попадают в список.** Некоторые бесплатные прокси честно открывали страницы для проверки, а для Википедии, Steam и других сайтов показывали поддельный сертификат. Теперь список на сайте и поиск на телефоне сверяют сертификаты ещё четырёх известных сайтов и такие прокси отбрасывают.
+
+**Repairs**
+
+- **Proxies that forge websites no longer get into the list.** Some free proxies opened the test pages truly and showed a false certificate for Wikipedia, Steam and other sites. The list on the website and the search on the phone now compare the certificates of four more well-known sites and drop such proxies.
+
 ## [4.1.1] — 2026-12-25
 
 **Исправления и новый сайт.**

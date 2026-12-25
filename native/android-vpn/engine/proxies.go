@@ -43,6 +43,8 @@ var (
 	proxyGlobal  = public
 	// The same page under a name, for the networks that close the address of traceURL.
 	proxyTrace = "https://www.cloudflare.com/cdn-cgi/trace"
+	// Some proxies leave the usual test pages alone and forge the certificates of other sites. These are asked as well.
+	proxySites = []string{"www.wikipedia.org", "www.mozilla.org", "github.com", "store.steampowered.com"}
 )
 
 func proxyConcurrency(light bool) (lanes, hands int) {
@@ -461,7 +463,23 @@ func connectThrough(conn net.Conn, target string) error {
 	return nil
 }
 
-// tryProxy opens two pages with a pause between them. `answered`: somebody was there at all.
+// forges tells whether a proxy shows a false certificate for one of the well-known sites, twice in a row. Silence is no proof.
+func forges(dial dialing) bool {
+	var group sync.WaitGroup
+	var lies atomic.Bool
+	for _, site := range proxySites {
+		group.Go(func() {
+			if foreign(witness(dial, site, proxyTime)) && foreign(witness(dial, site, proxyTime)) {
+				lies.Store(true)
+			}
+		})
+	}
+	group.Wait()
+	return lies.Load()
+}
+
+// tryProxy opens two pages with a pause between them, and in the pause it looks at certificates of other sites.
+// `answered`: somebody was there at all.
 func tryProxy(ctx context.Context, dial dialing, at netip.AddrPort, kinds []string, only string) (found *proxyFound, answered bool) {
 	var there, agreed atomic.Bool
 	order := slices.Clone(kinds)
@@ -482,6 +500,8 @@ func tryProxy(ctx context.Context, dial dialing, at netip.AddrPort, kinds []stri
 			}
 			continue
 		}
+		lies := make(chan bool, 1)
+		go func() { lies <- forges(dialed) }()
 		select {
 		case <-time.After(proxyPause):
 		case <-ctx.Done():
@@ -495,6 +515,14 @@ func tryProxy(ctx context.Context, dial dialing, at netip.AddrPort, kinds []stri
 		if place != nil {
 			found.Country, found.Exit = place.Country, place.Address
 		} else if trip(dialed, testURL, proxyTime, false) <= 0 {
+			return nil, true
+		}
+		select {
+		case bad := <-lies:
+			if bad {
+				return nil, true
+			}
+		case <-ctx.Done():
 			return nil, true
 		}
 		return found, ctx.Err() == nil
