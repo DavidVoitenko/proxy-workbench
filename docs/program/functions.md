@@ -447,8 +447,8 @@ title: "All 1,267 functions"
 - [Browse results by freshness and status](guide.md). See fresh and expired results, errors, rule rejections and undated records.
 - [View measurements for each proxy](manual.en.md). Each row shows latency, variation, success rate, speed and age.
 - [Forecast when saved checks expire](guide.md). See how many results remain current in 5, 15 and 60 minutes.
-- [One page from different countries](../proxies/page-from-countries.md). Compare prices and see where a page opens. Save the table as CSV or JSON.
-- [Watch prices and availability](../proxies/page-from-countries.md). The app checks the page hourly, keeps the history and tells you about changes.
+- [One page from many countries](../proxies/page-from-countries.md). Compare prices and see where a page opens. Save the table as CSV or JSON.
+- [Watch prices and availability](../proxies/page-from-countries.md). The app checks the page hourly, keeps the history and tells you when the page itself changes.
 
 **Your own proxies**
 

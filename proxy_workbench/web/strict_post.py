@@ -192,7 +192,7 @@ class StrictPostMixin:
             except DataBusy:
                 return self.respond(409, dict(code='busy'))
             except (ValueError, TimeoutError) as exc:
-                return self.respond(400, dict(code='watch_limit' if str(exc) == 'watch_limit' else 'invalid_page'))
+                return self.respond(400, dict(code=str(exc) if str(exc) in ('watch_limit', 'lookup') else 'invalid_page'))
             except (OSError, sqlite3.Error, schema.DbError, RuntimeError):
                 return self.respond(503, dict(code='unavailable'))
             return self.respond(200, result)

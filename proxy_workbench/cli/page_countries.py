@@ -48,7 +48,7 @@ def main(argv=None):
     try:
         report = page_watch.action((args.data or paths.default_data()).resolve(), body)
     except (ValueError, OSError, RuntimeError, sqlite3.Error, db.DbError):
-        print('Check the public page address, countries, saved pages and data folder.', file=sys.stderr)
+        print('Check the public page address, internet connection, countries, saved pages and data folder.', file=sys.stderr)
         return 2
     table = report.pop('csv', None)
     if args.format == 'csv':

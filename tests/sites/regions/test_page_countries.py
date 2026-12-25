@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from proxy_workbench import __main__ as program
 from proxy_workbench.base.storage import db
 from proxy_workbench.proxies.jobs.schedule_runtime import ScheduleRuntime
-from proxy_workbench.sites.regions import page_countries as pages, page_data, page_watch
+from proxy_workbench.sites.regions import page_countries as pages, page_watch
 from tests.gateway.test_gateway import row
 from tests.proxies.checks import test_cert_forgery as certificates
 from tests.support.offline_guard import offline_network
@@ -24,6 +24,8 @@ from tests.support.web_support import ServerFixture
 
 URL = 'http://shop.example/'
 PIN = '8.8.8.8'
+SIX = '2606:4700::6810:84e5'
+ADDRESSES = pages.sources._source_addresses
 SHOP = b"""<html lang="fr"><title>Shop &amp; Co</title>
 <script type="application/ld+json">{"@graph":[{"@type":"Product",
 "offers":[{"@type":"Offer","price":23.50,"priceCurrency":"EUR"}]}]}</script>
@@ -34,6 +36,10 @@ SHOP = b"""<html lang="fr"><title>Shop &amp; Co</title>
 class Shop(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+    def do_CONNECT(self):
+        self.server.requests.append((self.headers['Host'], self.path))
+        self.send_error(502)
 
     def do_GET(self):
         path = urlsplit(self.path).path
@@ -77,7 +83,7 @@ class PageChecks(unittest.TestCase):
         self.addCleanup(server.shutdown)
         self.addCleanup(server.release.set)
         self.enterContext(patch.object(pages.probe_transport, 'check_cert_forgery_status', return_value='checked'))
-        self.enterContext(patch.object(pages.sources, '_validate_source_destination', return_value=(None, None, 80, PIN)))
+        self.enterContext(patch.object(pages.sources, '_source_addresses', return_value=(None, None, 80, [PIN])))
         return server, 'http://127.0.0.1:%s' % server.server_port
 
     def test_static_shop_and_interstitials(self):
@@ -122,14 +128,29 @@ class PageChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             asyncio.run(mixed())
 
-    def test_dimensions_and_prices(self):
-        for html, price in [
-                ('<span itemprop="price">45.00</span><meta itemprop="priceCurrency" content="JPY">', '45.00 JPY'),
-                ('<meta property="og:price:amount" content="21"><meta property="og:price:currency" content="PLN">Book', '21 PLN'),
-                ('<script>document.write("$8")</script>Book 10', ''),
-                ('Delivery $5.00, product $9.00', ''), ('Цена 1 540,70 ₽', '1 540,70 ₽')]:
-            self.assertEqual(page_data.extract(html)['price'], price)
+    def test_a_table_never_starts_a_formula(self):
         self.assertIn("'=2+2", pages.table([dict.fromkeys(pages.FIELDS, '=2+2')]))
+
+    def resolved(self, *addresses):
+        async def compare(url, proxies):
+            answer = [(10 if ':' in address else 2, 1, 6, '', (address, 80)) for address in addresses]
+            with patch.object(asyncio.get_running_loop(), 'getaddrinfo', AsyncMock(return_value=answer)):
+                return (await pages.compare(url, ['DE'], {'DE': proxies}))[0]
+        return lambda url, *proxies: asyncio.run(compare(url, list(proxies)))
+
+    def test_a_site_with_ipv6_is_asked_over_ipv4_and_an_address_alone_gets_its_brackets(self):
+        server, proxy = self.shop()
+        socks = 'socks4://' + proxy.partition('//')[2]
+        with patch.object(pages.sources, '_source_addresses', ADDRESSES):
+            both, six = self.resolved(SIX, PIN), self.resolved(SIX)
+            self.assertEqual(both(URL, proxy)['reason'], 'open')
+            both('https://shop.example/', proxy)
+            self.assertEqual(six(URL, proxy)['reason'], 'open')
+            six('https://shop.example/', proxy)
+            self.assertEqual(six(URL, socks)['reason'], 'missing')
+        self.assertEqual([path for _, path in server.requests],
+                         [f'http://{PIN}/', f'{PIN}:443', f'http://[{SIX}]/', f'[{SIX}]:443'])
+        self.assertEqual([server.requests[0][0], server.requests[2][0]], ['shop.example'] * 2)
 
     def test_available_countries_and_three_attempts(self):
         exports = self.home / 'exports'
@@ -147,7 +168,7 @@ class PageChecks(unittest.TestCase):
             self.assertEqual((result['reason'], attempts.await_count), ('certificate', 3))
 
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
-    def test_tools_compare_watch_export_and_remove(self):
+    def test_the_page_with_proxies_compares_watches_exports_and_removes(self):
         from playwright.sync_api import sync_playwright, expect
         _, proxy = self.shop()
         fixture = ServerFixture(self.home)
@@ -159,13 +180,18 @@ class PageChecks(unittest.TestCase):
             '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
         self.addCleanup(chrome.close)
         base = f'http://127.0.0.1:{fixture.server.server_port}/'
-        for width, language in [(1280, 'en'), (390, 'ru')]:
+        for width, language, advanced in [(1280, 'en', 'no'), (390, 'ru', 'no'), (1280, 'ru', 'yes')]:
             page = chrome.new_page(viewport=dict(width=width, height=850), service_workers='block')
-            page.add_init_script(f"localStorage.setItem('proxy-workbench-lang','{language}')")
+            page.add_init_script(f"localStorage.setItem('proxy-workbench-lang','{language}');"
+                                 f"localStorage.setItem('proxy-workbench-advanced-v1','{advanced}')")
             page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
             page.set_default_timeout(12000)
-            page.goto(base + '#tools')
-            page.locator('#tools-groups [data-tool=pageCountries]').click()
+            page.goto(base + '#results')
+            # In every view it stands on the page itself, above the list and outside of all folds and sheets.
+            page.wait_for_function("""() => { const panel = document.getElementById('page-countries');
+                return document.documentElement.dataset.shellLayout && panel.checkVisibility() && !panel.parentElement.closest('details, dialog')
+                    && panel.getBoundingClientRect().bottom < innerHeight; }""")
+            page.locator('#page-countries > summary').click()
             page.locator('#page-address').fill(URL)
             page.locator('#page-watch').check()
             page.locator('#page-run').click()
@@ -202,35 +228,116 @@ class PageChecks(unittest.TestCase):
             client.headers.clear()
             self.assertIn(client.post(route, json=dict(action='list')).status_code, (401, 403))
 
-    def test_watch_uses_calendar_keeps_history_and_notifies_only_on_change(self):
+    def test_a_name_that_is_not_found_is_said_as_such(self):
+        fixture = ServerFixture(self.home)
+        self.addCleanup(fixture.close)
+        with (patch.object(pages, 'collection', return_value={'FR': ['http://8.8.8.8:80']}),
+              patch.object(pages.sources, '_source_addresses', side_effect=pages.sources.SourceFetchError('SOURCE_DNS_ERROR'))):
+            reply = fixture.client.post('/api/page-from-countries', json=dict(action='check', url=URL))
+        self.assertEqual((reply.status_code, reply.json()['code']), (400, 'lookup'))
+
+    def test_watch_uses_calendar_keeps_history_and_tells_a_new_price_once(self):
         _, proxy = self.shop()
         self.enterContext(patch.object(pages, 'collection', return_value={'FR': [proxy]}))
         send = self.enterContext(patch.object(page_watch, '_send', return_value=True))
         channels = list(page_watch.CHANNELS)
         answer = page_watch.action(self.home, dict(action='watch', url=URL, channels=channels))
         ident = answer['id']
+        self.assertNotIn('state', answer)
         clock = ScheduleRuntime(self.home)
         self.assertNotIn('page_due', clock.tick())
         page_watch.run_due(self.home)
         send.assert_not_called()
-        def due():
+
+        def due(page=None):
             with closing(db.connect(self.home)) as conn:
                 conn.execute('UPDATE page_watch SET due=0')
             self.assertTrue(clock.tick()['page_due'])
-            page_watch.run_due(self.home)
+            with patch(__name__ + '.SHOP', page or SHOP):
+                page_watch.run_due(self.home)
         due()
-        send.assert_not_called()
-        with patch(__name__ + '.SHOP', SHOP.replace(b'23.50', b'20.80')):
-            due()
+        cheaper = SHOP.replace(b'23.50', b'20.80')
+        due(cheaper)
+        send.assert_not_called()                    # One answer can come from a proxy that stands elsewhere.
+        due(cheaper)
         self.assertCountEqual([c.args[0] for c in send.call_args_list], channels)
+        self.assertEqual(send.call_args.args[1]['countries'], ['FR'])
         self.assertNotIn(URL, str(send.call_args_list))
-        with patch(__name__ + '.SHOP', b'<title>Login</title>'):
-            due()
+        due(cheaper)
+        self.assertEqual(send.call_count, 3)
+        due(b'<title>Login</title>')
+        due(b'<title>Login</title>')
         self.assertEqual(send.call_count, 6)
         result = page_watch.action(self.home, dict(action='history', id=ident))
-        self.assertEqual([x['rows'][0]['price'] for x in result['history']], ['', '20.80 EUR', '23.50 EUR', '23.50 EUR'])
-        self.assertEqual(result['changes'], ['FR'])
+        self.assertEqual([x['rows'][0]['price'] for x in result['history']],
+                         ['', '', *['20.80 EUR'] * 3, '23.50 EUR', '23.50 EUR'])
+        self.assertEqual([x['changes'] for x in result['history']], [['FR'], [], [], ['FR'], [], [], []])
+        self.assertNotIn('state', str(result))
         self.assertEqual(page_watch.action(self.home, dict(action='stop', id=ident))['watches'], [])
+
+    def watching(self, *countries, url=URL):
+        """A saved watch whose next checks give the rows that a test names."""
+        def rows(answers):
+            return [dict(dict.fromkeys(pages.FIELDS, ''), country=country, status=answer[2] if len(answer) > 2 else 200,
+                         reason=answer[0], opened=answer[0] == 'open', price=answer[1])
+                    for country, answer in zip(countries, answers)]
+        pool = self.enterContext(patch.object(pages, 'collection', return_value={c: ['http://8.8.8.8:80'] for c in countries}))
+        send = self.enterContext(patch.object(page_watch, '_send', return_value=True))
+        measure = self.enterContext(patch.object(page_watch, '_measure'))
+        measure.return_value = rows([('open', '20 EUR')] * len(countries))
+        page_watch.action(self.home, dict(action='watch', url=url, countries=list(countries)))
+
+        def due(*answers, error=None):
+            measure.side_effect, measure.return_value = error, rows(answers)
+            send.reset_mock()
+            with closing(db.connect(self.home)) as conn:
+                conn.execute('UPDATE page_watch SET due=0')
+            page_watch.run_due(self.home)
+            return [call.args[1]['countries'] for call in send.call_args_list]
+        return due, pool
+
+    def test_a_watch_is_silent_about_our_own_proxies_and_connection(self):
+        due, _ = self.watching('FR')
+        good = ('open', '20 EUR')
+        for _ in range(2):                          # Asleep, no proxies, dead ones, and back again.
+            self.assertEqual(due(error=ValueError('lookup')), [])
+            for reason in ('missing', 'failed', 'timeout', 'certificate', 'proxy'):
+                self.assertEqual(due((reason, '')), [])
+                self.assertEqual(due((reason, '')), [])
+            for status in (429, 502, 503):          # Over HTTP the proxy itself can say so.
+                self.assertEqual([due(('http', '', status)), due(('http', '', status))], [[], []])
+            self.assertEqual(due(good), [])
+        # Two proxies of one country that see two different pages.
+        for _ in range(3):
+            self.assertEqual([due(('open', '22 USD')), due(good), due(('captcha', '')), due(good)], [[], [], [], []])
+        self.assertEqual([due(('open', '20,00 €')), due(('open', '20,00 €'))], [[], []])      # Written in another way.
+        # A failure between two equal answers does not hide a real change.
+        self.assertEqual([due(('open', '19 EUR')), due(('failed', '')), due(('open', '19 EUR'))], [[], [], [['FR']]])
+
+    def test_the_site_itself_answers_inside_of_https(self):
+        due, _ = self.watching('FR', url='https://shop.example/')
+        self.assertEqual([due(('http', '', 503)), due(('captcha', '', 403)), due(('http', '', 503))], [[], [['FR']], []])
+
+    def test_one_new_price_is_told_once_although_the_countries_notice_it_at_different_hours(self):
+        due, _ = self.watching('DE', 'FR')
+        old, new, dead, shut = ('open', '20 EUR'), ('open', '18 EUR'), ('failed', ''), ('http', '', 404)
+        self.assertEqual([due(new, dead), due(new, dead)], [[], [['DE']]])
+        self.assertEqual([due(new, new), due(new, new), due(new, new)], [[], [], []])
+        history = page_watch.action(self.home, dict(action='history', id=1))['history']
+        self.assertEqual([sample['changes'] for sample in history[:5]], [[], ['FR'], [], ['DE'], []])
+        # Back to the old price and down again is news again. Where a page opens is told for each country.
+        self.assertEqual([due(old, old), due(old, old), due(new, new), due(new, new)], [[], [['DE', 'FR']], [], [['DE', 'FR']]])
+        self.assertEqual([due(shut, new), due(shut, new), due(shut, shut), due(shut, shut)], [[], [['DE']], [], [['FR']]])
+
+    def test_hours_without_an_answer_leave_the_history_of_prices_alone(self):
+        due, pool = self.watching('FR')
+        for _ in range(100):
+            due(('missing', ''))
+        history = page_watch.action(self.home, dict(action='history', id=1))['history']
+        self.assertEqual([sample['rows'][0]['reason'] for sample in history], ['missing', 'open'])
+        self.assertFalse(page_watch.action(self.home, dict(action='list'))['watches'][0]['waiting'])
+        pool.return_value = {'DE': ['http://8.8.8.8:80']}
+        self.assertTrue(page_watch.action(self.home, dict(action='list'))['watches'][0]['waiting'])
 
 
 class CertificateCheck(unittest.TestCase):
@@ -246,3 +353,7 @@ class CertificateCheck(unittest.TestCase):
         self.assertEqual(result['price'], '23.50 EUR', result)
         self.assertEqual(list(forged.extra_hits.values()), [2])
         self.assertEqual(forged.extra_bytes, [])
+        # The brackets of an IPv6 address do not reach the check of the name in the certificate.
+        with patch.object(certificates, 'TARGET_HOST', f'[{SIX}]'):
+            result = asyncio.run(pages._country('FR', [good], 'https://target.test/', SIX))
+        self.assertEqual(result['price'], '23.50 EUR', result)
