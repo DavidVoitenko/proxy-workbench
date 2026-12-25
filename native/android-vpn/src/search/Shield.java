@@ -4,6 +4,7 @@ package org.proxyworkbench.vpn.search;
 import android.content.Context;
 import android.content.SharedPreferences;
 import org.proxyworkbench.vpn.MainActivity;
+import org.proxyworkbench.vpn.PassingStore;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.screens.FirstScreen;
 import org.proxyworkbench.vpn.servers.OpenNodes;
@@ -68,9 +69,10 @@ public final class Shield {
     public static void again() { once = false; }
 
     /** Drops saved level back to ONE (for example when Cloudflare terms consent is withdrawn). */
-    public static void resetToOne(Context context) {
+    public static void resetToOne(Context context, OpenNodes state) {
         memory(context).edit().putString("level", Level.ONE.name()).apply();
         once = false;
+        PassingStore.expire(context, state);
     }
 
     /** A connection that works goes on until the new way has opened a page. */
@@ -81,6 +83,7 @@ public final class Shield {
         if ((level == Level.TWO || level == Level.SEALED) && !app.state().everything && !Model.everything(app, true)) return;
         memory(app).edit().putString("level", level.name()).apply();
         once = false;
+        PassingStore.expire(app, app.state());
         TunnelService.settle(); // what has gone past the VPN by itself comes back before the new way is found
         renew(app);
     }

@@ -23,7 +23,6 @@ import org.proxyworkbench.vpn.check.Services;
 import org.proxyworkbench.vpn.screens.keys.KeysScreen;
 import org.proxyworkbench.vpn.screens.keys.PoolScreen;
 import org.proxyworkbench.vpn.screens.settings.AppsScreen;
-import org.proxyworkbench.vpn.screens.settings.PassingLine;
 import org.proxyworkbench.vpn.screens.settings.RotateScreen;
 import org.proxyworkbench.vpn.screens.settings.SafetyScreen;
 import org.proxyworkbench.vpn.screens.settings.ServicesScreen;
@@ -414,7 +413,7 @@ public final class HomeScreen extends Screen {
         LinearLayout card = p.card(foot);
         p.words(card, t("past_offer"), ui.large() || compact ? 17 : 18, 650, ui.text()).setAccessibilityHeading(true);
         StringBuilder names = new StringBuilder();
-        for (Passing.Who who : parts) names.append("• ").append(PassingLine.title(who)).append('\n');
+        for (Passing.Who who : parts) names.append("• ").append(Passing.title(who)).append('\n');
         p.note(card, names.toString().trim());
         p.note(card, t("past_offer_more"));
         p.second(card, t("past_allow"), () -> answer(parts, Passing.Answer.YES));
@@ -423,7 +422,7 @@ public final class HomeScreen extends Screen {
 
     private void answer(java.util.List<Passing.Who> parts, Passing.Answer answer) {
         if (app.starting()) return; // the page is drawn anew in a moment, and the card is still there
-        for (Passing.Who who : parts) PassingStore.answer(app, who, answer);
+        for (Passing.Who who : parts) PassingStore.answer(app, app.state(), who, answer);
         PassingStore.changed(app);
     }
 

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">不经过 VPN。通过 VPN 时它无法启动。</string>
+    <string name="past_car_off">正在通过 VPN。在车上可能无法启动。</string>
+    <string name="past_phone">短信、RCS 聊天和 Wi-Fi 通话</string>
+    <string name="past_phone_on">手机自身的消息和通话不经过 VPN，否则有些会收不到。</string>
+    <string name="past_phone_off">手机自身的消息和通话正通过 VPN，有些可能收不到。</string>
+    <string name="past_sites">银行、支付和卖家账户</string>
+    <string name="past_sites_on">它们不经过他人的服务器，看到的是您平时的地址，账户就不会因为换了国家而被锁定。通过您自己的服务器时照常使用。</string>
+    <string name="past_sites_off">它们现在也经过他人的服务器。如果账户每次都从新的国家打开，PayPal、eBay 等可能会将其锁定。开启后，它们会看到您平时的地址。</string>
+    <string name="past_sites_hide">已开启“始终隐藏我的地址”，所以这些网站也会经过服务器。</string>
+    <string name="past_strict">您已选择不让任何内容绕过 VPN。</string>
+    <string name="past_ask">您已选择不让任何内容绕过 VPN。要设为例外吗？这些服务会看到您平时的地址。</string>
+    <string name="past_allow">允许绕过 VPN</string>
+    <string name="past_keep">不，保留在 VPN 中</string>
+    <string name="past_row">此应用属于页面顶部的“%1$s”。请在那里更改。</string>
+    <string name="past_offer">开启 VPN 后，这些功能常会失灵</string>
+    <string name="past_offer_more">要让它们绕过 VPN 吗？这些服务会看到您平时的地址。之后可以在“更多”中更改。</string>
+    <string name="apps_system">显示系统应用</string>
+    <string name="apps_system_hint">手机中没有自己图标的部分</string>
+    <string name="apps_none_more">工作资料或第二空间中的应用有各自的 VPN 设置，因此不在此列表中。</string>
+    <string name="home_share">把 VPN 共享给电视</string>
+    <string name="home_share_on">正在共享 VPN</string>
+</resources>

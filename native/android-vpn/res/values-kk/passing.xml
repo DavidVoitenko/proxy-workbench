@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">VPN-нен тыс жұмыс істейді. VPN арқылы іске қосылмайды.</string>
+    <string name="past_car_off">VPN арқылы жұмыс істейді. Көлікте іске қосылмауы мүмкін.</string>
+    <string name="past_phone">SMS, RCS чаттары және Wi-Fi қоңыраулары</string>
+    <string name="past_phone_on">Телефонның өз хабарлары мен қоңыраулары VPN-нен тыс өтеді. Әйтпесе кейбірі жетпейді.</string>
+    <string name="past_phone_off">Телефонның өз хабарлары мен қоңыраулары VPN арқылы өтеді. Кейбірі жетпеуі мүмкін.</string>
+    <string name="past_sites">Банктер, төлемдер және сатушы аккаунттары</string>
+    <string name="past_sites_on">Олар бөтен серверлер арқылы өтпейді және әдеттегі мекенжайыңызды көреді, сондықтан аккаунт жаңа елге бола бұғатталмайды. Өз серверіңіз арқылы бұрынғыдай өтеді.</string>
+    <string name="past_sites_off">Қазір олар бөтен серверлер арқылы да өтеді. PayPal, eBay және басқалар әр жолы жаңа елден ашылатын аккаунтты бұғаттауы мүмкін. Мұны қоссаңыз, олар әдеттегі мекенжайыңызды көреді.</string>
+    <string name="past_sites_hide">«Мекенжайымды әрдайым жасыру» қосулы, сондықтан бұл сайттар да сервер арқылы өтеді.</string>
+    <string name="past_strict">VPN-нен тыс ештеңе шықпауын таңдадыңыз.</string>
+    <string name="past_ask">VPN-нен тыс ештеңе шықпауын таңдадыңыз. Ерекшелік жасау керек пе? Бұл қызметтер әдеттегі мекенжайыңызды көреді.</string>
+    <string name="past_allow">VPN-нен тыс жіберу</string>
+    <string name="past_keep">Жоқ, VPN ішінде қалдыру</string>
+    <string name="past_row">Бұл қолданба беттің жоғарғы жағындағы «%1$s» жолына жатады. Сол жерде өзгертіңіз.</string>
+    <string name="past_offer">VPN қосулы кезде бұлар жиі істемейді</string>
+    <string name="past_offer_more">Бұларды VPN-нен тыс жіберу керек пе? Бұл қызметтер әдеттегі мекенжайыңызды көреді. Кейін «Тағы» бөлімінде өзгертуге болады.</string>
+    <string name="apps_system">Жүйелік қолданбаларды көрсету</string>
+    <string name="apps_system_hint">Телефонның өз белгішесі жоқ бөліктері</string>
+    <string name="apps_none_more">Жұмыс профилі мен екінші кеңістіктегі қолданбалардың өз VPN баптауы бар, сондықтан олар бұл тізімде жоқ.</string>
+    <string name="home_share">VPN-ді теледидармен бөлісу</string>
+    <string name="home_share_on">VPN бөлісіліп жатыр</string>
+</resources>

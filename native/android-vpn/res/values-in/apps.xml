@@ -7,5 +7,5 @@
     <string name="apps_only_none">Pilih setidaknya satu aplikasi.</string>
     <string name="apps_reconnect_now">Hubungkan ulang sekarang</string>
     <string name="apps_locked">Android kini memutus koneksi internet aplikasi tanpa VPN.</string>
-    <string name="apps_gap">Selama beberapa detik, situs akan melihat alamat Anda.</string>
+    <string name="apps_gap">Koneksi dimulai ulang, jadi halaman tidak terbuka selama beberapa detik.</string>
 </resources>

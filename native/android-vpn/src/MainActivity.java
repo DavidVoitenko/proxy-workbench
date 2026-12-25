@@ -234,6 +234,7 @@ public final class MainActivity extends Activity {
         TunnelService.changed = onChanged;
         TunnelService.syncRotate();
         AutoNetWatch.sync(this);
+        TunnelService.settle(); // the person may come back from the settings of Android with another "Block connections without VPN"
         TunnelService.look();
         ReserveKeeper.consider(this);
         Known.preload(this);
@@ -621,6 +622,7 @@ public final class MainActivity extends Activity {
         }
         try {
             store = OpenStore.save(this, store, next);
+            PassingStore.expire(this, next); // "always hide my address" may have changed
         } catch (Exception failed) {
             load();
             say(Problem.text(failed instanceof OpenNodes.Failure ? ((OpenNodes.Failure) failed).code : "not_saved"), Ui.BAD);

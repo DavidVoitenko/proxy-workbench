@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">VPN を通しません。VPN 経由では起動しません。</string>
+    <string name="past_car_off">VPN を通しています。車で起動しないことがあります。</string>
+    <string name="past_phone">SMS、RCS チャット、Wi-Fi 通話</string>
+    <string name="past_phone_on">スマートフォン自体のメッセージと通話は VPN を通しません。通すと届かないことがあります。</string>
+    <string name="past_phone_off">スマートフォン自体のメッセージと通話は VPN を通しています。届かないことがあります。</string>
+    <string name="past_sites">銀行、決済、出品者アカウント</string>
+    <string name="past_sites_on">他人のサーバーを通らず、いつものアドレスが見えるため、国が変わったことを理由にアカウントが止められません。自分のサーバーはこれまでどおり通ります。</string>
+    <string name="past_sites_off">今は他人のサーバーも通ります。毎回違う国から開かれるアカウントは、PayPal や eBay などに止められることがあります。オンにすると、いつものアドレスが見えます。</string>
+    <string name="past_sites_hide">「常に自分のアドレスを隠す」がオンのため、これらのサイトもサーバーを通ります。</string>
+    <string name="past_strict">VPN の外には何も出さない設定です。</string>
+    <string name="past_ask">VPN の外には何も出さない設定です。例外にしますか？これらのサービスにはいつものアドレスが見えます。</string>
+    <string name="past_allow">VPN を通さない</string>
+    <string name="past_keep">いいえ、VPN を通す</string>
+    <string name="past_row">このアプリはページ上部の「%1$s」に含まれます。そこで変更してください。</string>
+    <string name="past_offer">VPN をオンにすると、よく使えなくなるもの</string>
+    <string name="past_offer_more">VPN を通さないようにしますか？これらのサービスにはいつものアドレスが見えます。あとで「その他」から変更できます。</string>
+    <string name="apps_system">システムアプリを表示</string>
+    <string name="apps_system_hint">自分のアイコンを持たない、端末の一部</string>
+    <string name="apps_none_more">仕事用プロファイルやセカンドスペースのアプリには別の VPN 設定があるため、この一覧にはありません。</string>
+    <string name="home_share">VPN をテレビで使う</string>
+    <string name="home_share_on">VPN を共有中</string>
+</resources>

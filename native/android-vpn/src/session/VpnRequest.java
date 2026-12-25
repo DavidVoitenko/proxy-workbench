@@ -26,7 +26,7 @@ public final class VpnRequest {
     private final long created;
     private final Map<String, Installed> apps = new LinkedHashMap<>();
     private final Set<String> passing = new LinkedHashSet<>(); // see passing(names)
-    private boolean confirmed, consumed;
+    private boolean confirmed, consumed, blocked;
 
     public interface Lookup { Installed find(String name) throws Exception; }
     public interface Rule { void add(String name) throws Exception; }
@@ -95,13 +95,34 @@ public final class VpnRequest {
      */
     public VpnRequest passing(Set<String> names) {
         if (!open || confirmed) throw new IllegalStateException();
-        if (!split) for (String name : names)
-            if (!owner.equals(name) && !apps.containsKey(name) && NAME.matcher(name).matches()) passing.add(name);
+        passing.addAll(added(names));
         return this;
     }
 
+    /** What these names add to the choice of the person, whose own exceptions are outside already. */
+    private Set<String> added(Set<String> names) {
+        Set<String> found = new LinkedHashSet<>();
+        if (!split) for (String name : names)
+            if (!owner.equals(name) && !apps.containsKey(name) && NAME.matcher(name).matches()) found.add(name);
+        return found;
+    }
+
     /** Android closes everything outside the VPN now, so there these apps would have no way at all. */
-    public void keepInside() { passing.clear(); }
+    public void keepInside() {
+        blocked = true;
+        passing.clear();
+    }
+
+    /** Whether Android blocked connections without a VPN when the interface was opened with this request. */
+    public boolean blocked() { return blocked; }
+
+    /**
+     * Whether the interface has to be opened again. Android fixes the apps outside when it opens, and "Block connections without
+     * VPN" decides about them and about the way to the devices of the home. `names`: what has to go past the VPN now.
+     */
+    public boolean outdated(Set<String> names, boolean blockedNow) {
+        return open && !split && (blocked != blockedNow || !passing.equals(blockedNow ? Collections.emptySet() : added(names)));
+    }
 
     /** What goes past the VPN by itself. */
     public Set<String> passing() { return Collections.unmodifiableSet(passing); }

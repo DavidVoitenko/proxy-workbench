@@ -7,5 +7,5 @@
     <string name="apps_only_none">অন্তত একটি অ্যাপ বাছুন।</string>
     <string name="apps_reconnect_now">এখনই আবার সংযোগ করুন</string>
     <string name="apps_locked">VPN ছাড়া অ্যাপগুলোর ইন্টারনেট Android এখন বন্ধ করে দেয়।</string>
-    <string name="apps_gap">কয়েক সেকেন্ডের জন্য সাইটগুলো আপনার ঠিকানা দেখতে পাবে।</string>
+    <string name="apps_gap">সংযোগ আবার শুরু হবে, কয়েক সেকেন্ড পাতা খুলবে না।</string>
 </resources>

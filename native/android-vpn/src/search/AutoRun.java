@@ -191,7 +191,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         OpenNodes state = app.state();
         if (Shield.level(app) == Shield.Level.SEALED && !Warp.accepted(app)) {
             if (TunnelService.openSession()) app.disconnect();
-            Shield.resetToOne(app);
+            Shield.resetToOne(app, state);
         }
         if (state.service != null && !(state.tor() ? Tor.on(app) : Warp.accepted(app))) {
             // The service closes the session, and must not go on with the next choice meanwhile.

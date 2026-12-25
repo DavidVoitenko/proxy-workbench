@@ -7,5 +7,5 @@
     <string name="apps_only_none">Choisissez au moins une appli.</string>
     <string name="apps_reconnect_now">Reconnecter</string>
     <string name="apps_locked">Android coupe maintenant internet pour les applis sans VPN.</string>
-    <string name="apps_gap">Pendant quelques secondes, les sites verront votre adresse.</string>
+    <string name="apps_gap">La connexion redémarre et les pages ne s’ouvriront pas pendant quelques secondes.</string>
 </resources>

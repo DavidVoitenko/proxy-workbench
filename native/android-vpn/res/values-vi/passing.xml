@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">Không đi qua VPN. Nếu qua VPN, ứng dụng không khởi động.</string>
+    <string name="past_car_off">Đang đi qua VPN. Trên xe có thể không khởi động được.</string>
+    <string name="past_phone">SMS, trò chuyện RCS và cuộc gọi Wi-Fi</string>
+    <string name="past_phone_on">Tin nhắn và cuộc gọi của chính điện thoại không đi qua VPN. Nếu đi qua, một số sẽ không đến.</string>
+    <string name="past_phone_off">Tin nhắn và cuộc gọi của chính điện thoại đang đi qua VPN. Một số có thể không đến.</string>
+    <string name="past_sites">Ngân hàng, thanh toán và tài khoản người bán</string>
+    <string name="past_sites_on">Các trang này không đi qua máy chủ của người khác và thấy địa chỉ thường ngày của bạn, nên tài khoản không bị chặn vì một quốc gia mới. Qua máy chủ của chính bạn, chúng vẫn đi như trước.</string>
+    <string name="past_sites_off">Hiện chúng cũng đi qua máy chủ của người khác. PayPal, eBay và các dịch vụ khác có thể chặn tài khoản lần nào cũng mở từ một quốc gia mới. Hãy bật mục này để họ thấy địa chỉ thường ngày của bạn.</string>
+    <string name="past_sites_hide">Đã bật “Luôn ẩn địa chỉ của tôi”, nên các trang này cũng đi qua máy chủ.</string>
+    <string name="past_strict">Bạn đã chọn không để gì đi ngoài VPN.</string>
+    <string name="past_ask">Bạn đã chọn không để gì đi ngoài VPN. Cho phép ngoại lệ? Các dịch vụ này sẽ thấy địa chỉ thường ngày của bạn.</string>
+    <string name="past_allow">Cho đi ngoài VPN</string>
+    <string name="past_keep">Không, giữ trong VPN</string>
+    <string name="past_row">Ứng dụng này thuộc mục “%1$s” ở đầu trang. Hãy thay đổi tại đó.</string>
+    <string name="past_offer">Những thứ này thường lỗi khi bật VPN</string>
+    <string name="past_offer_more">Cho chúng đi ngoài VPN? Các dịch vụ này sẽ thấy địa chỉ thường ngày của bạn. Bạn có thể đổi lại sau trong mục “Thêm”.</string>
+    <string name="apps_system">Hiện ứng dụng hệ thống</string>
+    <string name="apps_system_hint">Các phần của điện thoại không có biểu tượng riêng</string>
+    <string name="apps_none_more">Ứng dụng trong hồ sơ công việc hoặc không gian thứ hai có cài đặt VPN riêng nên không có trong danh sách này.</string>
+    <string name="home_share">Chia sẻ VPN cho TV</string>
+    <string name="home_share_on">Đang chia sẻ VPN</string>
+</resources>

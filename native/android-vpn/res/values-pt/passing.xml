@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">Fica fora da VPN. Por uma VPN ele não inicia.</string>
+    <string name="past_car_off">Passa pela VPN. No carro, talvez não inicie.</string>
+    <string name="past_phone">SMS, chats RCS e chamadas por Wi-Fi</string>
+    <string name="past_phone_on">As mensagens e chamadas do próprio telefone ficam fora da VPN. Caso contrário, algumas não chegam.</string>
+    <string name="past_phone_off">As mensagens e chamadas do próprio telefone passam pela VPN. Algumas podem não chegar.</string>
+    <string name="past_sites">Bancos, pagamentos e contas de vendedor</string>
+    <string name="past_sites_on">Eles não passam por servidores de outras pessoas e veem seu endereço de sempre, então a conta não é bloqueada por causa de um novo país. Pelo seu próprio servidor eles passam como antes.</string>
+    <string name="past_sites_off">Agora eles também passam por servidores de outras pessoas. PayPal, eBay e outros podem bloquear uma conta aberta cada vez de um novo país. Ative esta opção e eles verão seu endereço de sempre.</string>
+    <string name="past_sites_hide">“Sempre ocultar meu endereço” está ativado, então estes sites também passam pelo servidor.</string>
+    <string name="past_strict">Você escolheu que nada saia da VPN.</string>
+    <string name="past_ask">Você escolheu que nada saia da VPN. Abrir uma exceção? Estes serviços verão seu endereço de sempre.</string>
+    <string name="past_allow">Deixar fora da VPN</string>
+    <string name="past_keep">Não, manter na VPN</string>
+    <string name="past_row">Este aplicativo faz parte de “%1$s”, no topo da página. Altere lá.</string>
+    <string name="past_offer">Isto costuma falhar com a VPN ligada</string>
+    <string name="past_offer_more">Deixar fora da VPN? Estes serviços verão seu endereço de sempre. Você pode mudar isso depois em “Mais”.</string>
+    <string name="apps_system">Mostrar apps do sistema</string>
+    <string name="apps_system_hint">Partes do telefone sem ícone próprio</string>
+    <string name="apps_none_more">Os apps de um perfil de trabalho ou de um segundo espaço têm sua própria configuração de VPN, por isso não estão nesta lista.</string>
+    <string name="home_share">Compartilhar VPN com uma TV</string>
+    <string name="home_share_on">A VPN está sendo compartilhada</string>
+</resources>

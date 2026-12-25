@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">يعمل خارج VPN. لا يبدأ عبر VPN.</string>
+    <string name="past_car_off">يعمل عبر VPN. قد لا يبدأ في السيارة.</string>
+    <string name="past_phone">رسائل SMS ودردشات RCS ومكالمات Wi-Fi</string>
+    <string name="past_phone_on">رسائل الهاتف نفسه ومكالماته تمر خارج VPN، وإلا فلن يصل بعضها.</string>
+    <string name="past_phone_off">رسائل الهاتف نفسه ومكالماته تمر عبر VPN. قد لا يصل بعضها.</string>
+    <string name="past_sites">البنوك والمدفوعات وحسابات البائعين</string>
+    <string name="past_sites_on">لا تمر عبر خوادم أشخاص آخرين وترى عنوانك المعتاد، فلا يُحظر الحساب بسبب بلد جديد. وتمر عبر خادمك الخاص كما كانت.</string>
+    <string name="past_sites_off">تمر الآن أيضًا عبر خوادم أشخاص آخرين. قد يحظر PayPal وeBay وغيرهما حسابًا يُفتح كل مرة من بلد جديد. فعّل هذا الخيار لترى هذه المواقع عنوانك المعتاد.</string>
+    <string name="past_sites_hide">خيار «إخفاء عنواني دائمًا» مفعّل، لذلك تمر هذه المواقع أيضًا عبر الخادم.</string>
+    <string name="past_strict">اخترت ألا يخرج شيء من VPN.</string>
+    <string name="past_ask">اخترت ألا يخرج شيء من VPN. هل تريد استثناءً؟ سترى هذه الخدمات عنوانك المعتاد.</string>
+    <string name="past_allow">السماح خارج VPN</string>
+    <string name="past_keep">لا، إبقاؤه داخل VPN</string>
+    <string name="past_row">هذا التطبيق جزء من «%1$s» في أعلى الصفحة. غيّره من هناك.</string>
+    <string name="past_offer">غالبًا ما يتعطل هذا عند تشغيل VPN</string>
+    <string name="past_offer_more">هل تسمح به خارج VPN؟ سترى هذه الخدمات عنوانك المعتاد. يمكنك تغيير ذلك لاحقًا من «المزيد».</string>
+    <string name="apps_system">إظهار تطبيقات النظام</string>
+    <string name="apps_system_hint">أجزاء من الهاتف ليس لها أيقونة خاصة</string>
+    <string name="apps_none_more">لتطبيقات ملف العمل أو المساحة الثانية إعداد VPN خاص بها، لذلك لا تظهر في هذه القائمة.</string>
+    <string name="home_share">مشاركة VPN مع التلفاز</string>
+    <string name="home_share_on">تتم مشاركة VPN</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">VPN’dan tashqarida ishlaydi. VPN orqali ishga tushmaydi.</string>
+    <string name="past_car_off">VPN orqali ishlaydi. Mashinada ishga tushmasligi mumkin.</string>
+    <string name="past_phone">SMS, RCS chatlar va Wi-Fi qo‘ng‘iroqlar</string>
+    <string name="past_phone_on">Telefonning o‘z xabarlari va qo‘ng‘iroqlari VPN’dan tashqarida o‘tadi. Aks holda ba’zilari yetib bormaydi.</string>
+    <string name="past_phone_off">Telefonning o‘z xabarlari va qo‘ng‘iroqlari VPN orqali o‘tadi. Ba’zilari yetib bormasligi mumkin.</string>
+    <string name="past_sites">Banklar, to‘lovlar va sotuvchi hisoblari</string>
+    <string name="past_sites_on">Ular begona serverlardan o‘tmaydi va odatdagi manzilingizni ko‘radi, shuning uchun hisob yangi mamlakat sababli bloklanmaydi. O‘z serveringiz orqali avvalgidek o‘tadi.</string>
+    <string name="past_sites_off">Hozir ular begona serverlardan ham o‘tadi. PayPal, eBay va boshqalar har safar yangi mamlakatdan ochiladigan hisobni bloklashi mumkin. Buni yoqing, shunda ular odatdagi manzilingizni ko‘radi.</string>
+    <string name="past_sites_hide">“Manzilimni doim yashirish” yoqilgan, shuning uchun bu saytlar ham server orqali o‘tadi.</string>
+    <string name="past_strict">Siz VPN’dan tashqariga hech narsa chiqmasligini tanlagansiz.</string>
+    <string name="past_ask">Siz VPN’dan tashqariga hech narsa chiqmasligini tanlagansiz. Istisno qilinsinmi? Bu xizmatlar odatdagi manzilingizni ko‘radi.</string>
+    <string name="past_allow">VPN’dan tashqariga chiqarish</string>
+    <string name="past_keep">Yo‘q, VPN ichida qolsin</string>
+    <string name="past_row">Bu ilova sahifa tepasidagi “%1$s” qatoriga kiradi. O‘sha yerda o‘zgartiring.</string>
+    <string name="past_offer">VPN yoqilganda bular ko‘pincha ishlamaydi</string>
+    <string name="past_offer_more">Bular VPN’dan tashqariga chiqarilsinmi? Bu xizmatlar odatdagi manzilingizni ko‘radi. Keyinroq “Yana” bo‘limida o‘zgartirishingiz mumkin.</string>
+    <string name="apps_system">Tizim ilovalarini ko‘rsatish</string>
+    <string name="apps_system_hint">Telefonning o‘z belgisi yo‘q qismlari</string>
+    <string name="apps_none_more">Ish profili yoki ikkinchi makondagi ilovalarning o‘z VPN sozlamasi bor, shuning uchun ular bu ro‘yxatda yo‘q.</string>
+    <string name="home_share">VPNni televizorga ulashish</string>
+    <string name="home_share_on">VPN ulashilmoqda</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">No pasa por la VPN. Con una VPN no arranca.</string>
+    <string name="past_car_off">Pasa por la VPN. Es posible que no arranque en el coche.</string>
+    <string name="past_phone">SMS, chats RCS y llamadas por Wi-Fi</string>
+    <string name="past_phone_on">Los mensajes y las llamadas del propio teléfono no pasan por la VPN. Si no, algunos no llegan.</string>
+    <string name="past_phone_off">Los mensajes y las llamadas del propio teléfono pasan por la VPN. Algunos podrían no llegar.</string>
+    <string name="past_sites">Bancos, pagos y cuentas de vendedor</string>
+    <string name="past_sites_on">No pasan por servidores ajenos y ven su dirección habitual, así la cuenta no se bloquea por un país nuevo. Por su propio servidor pasan como antes.</string>
+    <string name="past_sites_off">Ahora también pasan por servidores ajenos. PayPal, eBay y otros pueden bloquear una cuenta que cada vez se abre desde un país nuevo. Active esta opción y verán su dirección habitual.</string>
+    <string name="past_sites_hide">«Ocultar siempre mi dirección» está activado, así que estos sitios también pasan por el servidor.</string>
+    <string name="past_strict">Ha elegido que nada salga de la VPN.</string>
+    <string name="past_ask">Ha elegido que nada salga de la VPN. ¿Hacer una excepción? Estos servicios verán su dirección habitual.</string>
+    <string name="past_allow">Dejar fuera de la VPN</string>
+    <string name="past_keep">No, mantener en la VPN</string>
+    <string name="past_row">Esta aplicación pertenece a «%1$s», en la parte superior de la página. Cámbielo allí.</string>
+    <string name="past_offer">Esto suele fallar con la VPN activada</string>
+    <string name="past_offer_more">¿Dejarlo fuera de la VPN? Estos servicios verán su dirección habitual. Puede cambiarlo más tarde en «Más».</string>
+    <string name="apps_system">Mostrar aplicaciones del sistema</string>
+    <string name="apps_system_hint">Partes del teléfono sin icono propio</string>
+    <string name="apps_none_more">Las aplicaciones de un perfil de trabajo o de un segundo espacio tienen su propio ajuste de VPN, por eso no están en esta lista.</string>
+    <string name="home_share">Compartir la VPN con un televisor</string>
+    <string name="home_share_on">La VPN se está compartiendo</string>
+</resources>

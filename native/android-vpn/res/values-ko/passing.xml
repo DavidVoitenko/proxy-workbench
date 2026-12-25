@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">VPN을 거치지 않아요. VPN을 통하면 시작되지 않아요.</string>
+    <string name="past_car_off">VPN을 거쳐요. 차에서 시작되지 않을 수 있어요.</string>
+    <string name="past_phone">SMS, RCS 채팅, Wi-Fi 통화</string>
+    <string name="past_phone_on">휴대전화 자체의 메시지와 통화는 VPN을 거치지 않아요. 거치면 일부가 도착하지 않아요.</string>
+    <string name="past_phone_off">휴대전화 자체의 메시지와 통화가 VPN을 거쳐요. 일부가 도착하지 않을 수 있어요.</string>
+    <string name="past_sites">은행, 결제, 판매자 계정</string>
+    <string name="past_sites_on">다른 사람의 서버를 거치지 않고 평소 주소를 보므로, 나라가 바뀌었다는 이유로 계정이 잠기지 않아요. 내 서버로는 전처럼 연결돼요.</string>
+    <string name="past_sites_off">지금은 다른 사람의 서버도 거쳐요. PayPal, eBay 등은 매번 다른 나라에서 여는 계정을 잠글 수 있어요. 이 기능을 켜면 평소 주소를 보게 돼요.</string>
+    <string name="past_sites_hide">‘항상 내 주소 숨기기’ 기능이 켜져 있어 이 사이트들도 서버를 거쳐요.</string>
+    <string name="past_strict">아무것도 VPN 밖으로 나가지 않도록 선택했어요.</string>
+    <string name="past_ask">아무것도 VPN 밖으로 나가지 않도록 선택했어요. 예외로 둘까요? 이 서비스들은 평소 주소를 보게 돼요.</string>
+    <string name="past_allow">VPN 밖으로 보내기</string>
+    <string name="past_keep">아니요, VPN 안에 두기</string>
+    <string name="past_row">이 앱은 페이지 위쪽의 ‘%1$s’에 속해요. 거기에서 바꾸세요.</string>
+    <string name="past_offer">VPN을 켜면 자주 안 되는 것들</string>
+    <string name="past_offer_more">VPN 밖으로 보낼까요? 이 서비스들은 평소 주소를 보게 돼요. 나중에 ‘더보기’에서 바꿀 수 있어요.</string>
+    <string name="apps_system">시스템 앱 표시</string>
+    <string name="apps_system_hint">아이콘이 따로 없는 휴대전화의 일부</string>
+    <string name="apps_none_more">직장 프로필이나 보조 공간의 앱은 VPN 설정이 따로 있어 이 목록에 없어요.</string>
+    <string name="home_share">TV에 VPN 공유</string>
+    <string name="home_share_on">VPN을 공유하는 중</string>
+</resources>

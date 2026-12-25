@@ -404,6 +404,7 @@ public final class TunnelService extends VpnService {
                 screenOn = true;
                 if (connection != null && connection.session != null) connection.session.screen(true);
                 // The server or the way to it may have gone meanwhile, and a retry that was due has slept as well.
+                if (connection != null) connection.recheck();
                 if (darkSince > 0 && SystemClock.elapsedRealtime() - darkSince >= SLEPT_MS) look();
                 darkSince = 0;
                 if (beside.snapshot().phase != Beside.Phase.OFF) checkBesideNow();
@@ -910,7 +911,7 @@ public final class TunnelService extends VpnService {
     }
 
     private void closeTunnel() {
-        resetBeside();
+        if (connection == null || !connection.switching) resetBeside(); // another connection takes the sharing over at once
         if (live == connection) live = null;
         if (connection != null) connection.close();
         connection = null;
@@ -1006,6 +1007,7 @@ public final class TunnelService extends VpnService {
         private boolean watchingApps;
         private boolean switching;
         private boolean sparing; // the core of now leaves banks and accounts of sellers out
+        private boolean blocked; // the last look at "Block connections without VPN", see recheck()
         private final Set<Network> wifiLinks = new HashSet<>();
         private final BroadcastReceiver changedApp = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
@@ -1022,6 +1024,7 @@ public final class TunnelService extends VpnService {
         // outside the callback after Android's ordered events have run.
         private final Runnable reconcile = () -> {
             if (live != Connection.this || revoked) return;
+            recheck();
             Beside.Snapshot shared = beside.snapshot();
             if (shared.phase != Beside.Phase.OFF && !Beside.stillAvailable(shared.host, Beside.localAddresses())) {
                 stopBeside();
@@ -1077,6 +1080,7 @@ public final class TunnelService extends VpnService {
             this.account = account;
             this.nodes = nodes;
             this.request = request;
+            blocked = request.blocked();
         }
 
         // One turn of the main looper: AutoRun keeps its search or watch through the change of tunnel. The old interface stays
@@ -1085,12 +1089,16 @@ public final class TunnelService extends VpnService {
         void restart(VpnRequest next) {
             ParcelFileDescriptor before = tun;
             tun = null;
+            // As with another server: the television keeps its permission, and the sharing goes on when the new connection works.
+            switching = nodes != null && nodes.mode != OpenNodes.Mode.ALONE && !nodes.nodes.isEmpty();
+            if (switching) beside.suspendForSwitch();
             closeTunnel();
             active = -1;
             exit = null;
             health = Health.OFF;
-            try { establish(next, false); }
+            try { establish(next, false); } // a start that fails ends the sharing in end()
             finally { TunnelService.close(before); }
+            notifyBesideChanged();
         }
 
         /**
@@ -1111,8 +1119,19 @@ public final class TunnelService extends VpnService {
             } catch (Exception unreadable) { return false; }
         }
 
-        /** Other apps have to go past the VPN than those that Android knows. */
-        private boolean moved() { return !request.split && !nodes.only && !PassingStore.apps(TunnelService.this, nodes).equals(request.passing()); }
+        /** The interface was opened for other apps outside or for another "Block connections without VPN". */
+        private boolean moved() { return !nodes.only && request.outdated(PassingStore.apps(TunnelService.this, nodes), isLockdownEnabled()); }
+
+        /**
+         * Android tells nobody when the person turns "Block connections without VPN" on or off during a connection. So this looks at
+         * it whenever something else happens, and once for every change: a second try would not go better than the first.
+         */
+        void recheck() {
+            boolean now = isLockdownEnabled();
+            if (live != this || now == blocked) return;
+            blocked = now;
+            main.post(TunnelService::settle);
+        }
 
         boolean unsettled() { return moved() || sparing != !PassingStore.sites(TunnelService.this, nodes).isEmpty(); }
 
@@ -1204,6 +1223,7 @@ public final class TunnelService extends VpnService {
                 }
             }
             Safety.state(TunnelService.this, health, isLockdownEnabled());
+            recheck();
             updateRotate();
             publish(index, words);
             if (nodes != null) {

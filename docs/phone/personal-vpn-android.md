@@ -121,7 +121,9 @@ free server. Each of the three has a line with a switch, and what happens withou
 The reasons: in the first mode most traffic shows the address of the phone anyway, so nothing is lost. In the second one the app has
 said that sites see the server, so it may offer an exception and not make it in silence. The others were chosen in order to hide the
 address, so the app only explains there. A yes from a weaker mode waits in a stronger one, and a stronger choice takes back at once
-what went past.
+what went past. An exception from a strong choice ends with that choice. When you turn **Block connections without VPN** on or off
+during a connection, the app notices it when you open it, when the screen goes on or when the network changes, and opens its
+connection to Android again. Sharing with a TV goes on afterwards by itself. The answers move to another phone with the other rules.
 
 The apps are found by their role (the default app for SMS and for calls, when it came with the phone) and by the names of known
 services: Android Auto, the telephony, Google Messages, Carrier Services, services for Wi-Fi calls and voicemail. A browser, a messenger

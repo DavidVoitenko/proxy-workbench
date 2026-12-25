@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">بیرون از VPN کار می‌کند. با VPN اجرا نمی‌شود.</string>
+    <string name="past_car_off">از VPN می‌گذرد. شاید در خودرو اجرا نشود.</string>
+    <string name="past_phone">پیامک، گفت‌وگوی RCS و تماس Wi-Fi</string>
+    <string name="past_phone_on">پیام‌ها و تماس‌های خود گوشی از VPN نمی‌گذرند، وگرنه برخی نمی‌رسند.</string>
+    <string name="past_phone_off">پیام‌ها و تماس‌های خود گوشی از VPN می‌گذرند. شاید برخی نرسند.</string>
+    <string name="past_sites">بانک‌ها، پرداخت‌ها و حساب‌های فروشندگان</string>
+    <string name="past_sites_on">از سرورهای دیگران نمی‌گذرند و آدرس همیشگی شما را می‌بینند، پس حساب به‌خاطر کشور تازه مسدود نمی‌شود. از سرور خودتان مثل قبل می‌گذرند.</string>
+    <string name="past_sites_off">اکنون از سرورهای دیگران هم می‌گذرند. PayPal، eBay و دیگران ممکن است حسابی را که هر بار از کشور تازه‌ای باز می‌شود مسدود کنند. این گزینه را روشن کنید تا آدرس همیشگی شما را ببینند.</string>
+    <string name="past_sites_hide">«همیشه آدرسم را پنهان کنید» روشن است، پس این سایت‌ها هم از سرور می‌گذرند.</string>
+    <string name="past_strict">انتخاب کرده‌اید که هیچ چیز بیرون از VPN نرود.</string>
+    <string name="past_ask">انتخاب کرده‌اید که هیچ چیز بیرون از VPN نرود. استثنا قائل شوید؟ این سرویس‌ها آدرس همیشگی شما را خواهند دید.</string>
+    <string name="past_allow">اجازهٔ عبور بیرون از VPN</string>
+    <string name="past_keep">نه، در VPN بماند</string>
+    <string name="past_row">این برنامه جزو «%1$s» در بالای صفحه است. آنجا تغییرش دهید.</string>
+    <string name="past_offer">این‌ها با VPN روشن اغلب کار نمی‌کنند</string>
+    <string name="past_offer_more">بیرون از VPN بروند؟ این سرویس‌ها آدرس همیشگی شما را خواهند دید. بعداً می‌توانید از «بیشتر» تغییرش دهید.</string>
+    <string name="apps_system">نمایش برنامه‌های سیستمی</string>
+    <string name="apps_system_hint">بخش‌هایی از گوشی که نماد جداگانه ندارند</string>
+    <string name="apps_none_more">برنامه‌های نمایهٔ کاری یا فضای دوم تنظیم VPN جداگانه دارند، برای همین در این فهرست نیستند.</string>
+    <string name="home_share">اشتراک‌گذاری VPN با تلویزیون</string>
+    <string name="home_share_on">VPN در حال اشتراک‌گذاری است</string>
+</resources>

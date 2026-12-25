@@ -7,5 +7,5 @@
     <string name="apps_only_none">アプリを 1 つ以上選んでください。</string>
     <string name="apps_reconnect_now">今すぐ再接続</string>
     <string name="apps_locked">VPN を通さないアプリの通信は Android によってブロックされています。</string>
-    <string name="apps_gap">数秒間、サイトにあなたのアドレスが表示されます。</string>
+    <string name="apps_gap">接続をやり直すため、数秒間ページが開きません。</string>
 </resources>

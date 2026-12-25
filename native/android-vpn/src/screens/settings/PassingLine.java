@@ -15,10 +15,6 @@ import org.proxyworkbench.vpn.ui.Ui;
 public final class PassingLine {
     private PassingLine() { }
 
-    public static String title(Passing.Who who) {
-        return Lang.t(who == Passing.Who.CAR ? "past_car" : who == Passing.Who.PHONE ? "past_phone" : "past_sites");
-    }
-
     /**
      * On the page of the apps a switch that is on sends the line through the VPN, like every other switch there. The line about
      * the sites stands among choices, and there "on" means that they go past.
@@ -30,7 +26,7 @@ public final class PassingLine {
         boolean past = place == Passing.Place.PAST;
         LinearLayout row = p.tall(p.bare(parent, null));
         p.tile(row, sites ? "direct" : who == Passing.Who.CAR ? "car" : "call", sites ? Parts.GREEN : Parts.AZURE, p.large() ? 36 : Parts.TILE);
-        p.text(row, title(who), hint(app, who, place));
+        p.text(row, Passing.title(who), hint(app, who, place));
         p.toggle(row, sites == past, on -> {
             if (app.starting()) {
                 app.say(Lang.t("error_busy"), Ui.WAIT);
@@ -66,7 +62,7 @@ public final class PassingLine {
 
     private static void answer(Screen screen, Passing.Who who, Passing.Answer answer) {
         MainActivity app = screen.app;
-        PassingStore.answer(app, who, answer);
+        PassingStore.answer(app, app.state(), who, answer);
         PassingStore.changed(app);
         if (app.top() == screen) screen.page.post(screen::redrawHere);
     }
