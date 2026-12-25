@@ -55,10 +55,12 @@ class DownloadGuidance(unittest.TestCase):
                 self.assertLess(len(between), 300)
                 self.assertNotIn('\n## ', buttons)
                 self.check_guidance(rest, [lang])
-        guide = (ROOT / 'docs' / 'program/download-warnings.md').read_text(encoding='utf-8')
-        for command in (WINDOWS, MAC):
-            self.assertEqual(guide.count(command), 2)
-        self.assertIn('# If your system warns about a download', guide)
+        for name, heading in (('download-warnings.md', '# If your system warns about a download'),
+                              ('download-warnings.ru.md', '# Если система предупредила о загрузке')):
+            guide = (ROOT / 'docs/program' / name).read_text(encoding='utf-8')
+            for command in (WINDOWS, MAC):
+                self.assertEqual(guide.count(command), 1, name)
+            self.assertIn(heading, guide)
 
     def test_examples_hash_an_inert_file_with_spaces_where_commands_are_available(self):
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))
