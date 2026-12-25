@@ -18,10 +18,10 @@ A console or a TV cannot always install a VPN. A proxy is an address of your pho
 | [PlayStation (PS5, PS4)](playstation.md), [Nintendo Switch and Switch 2](nintendo-switch.md), a TV with a proxy setting | An address and port from an Android phone or computer | Yes (or a phone) |
 | [An Android phone older than 10](#old-phone) | An address and port from a computer | Yes |
 | [Android TV, Google TV, boxes, Fire TV](android-tv.md) | Our app right on the TV | No |
-| [Xbox (Series X, Series S, One)](xbox.md) | A Windows hotspot, an Ethernet cable from Windows, or a router | Yes, or a router |
-| [Apple TV (tvOS)](android-tv.md#tvs-without-android-samsung-lg-and-others) | A router, AirPlay whole-screen mirroring, or an HDMI cable | Yes, or a router |
-| [TVs without Android (Samsung, LG)](android-tv.md#tvs-without-android-samsung-lg-and-others) | An HDMI cable, whole-screen mirroring, or a router (a proxy only on rare models) | Yes, or a router |
-| Everything at home | A router and your own server | No |
+| [Xbox (Series X, Series S, One)](xbox.md) | A Windows hotspot, an Ethernet cable from Windows, a router, or a [wired Linux gateway](home-gateway.md) | Yes, or a router / Linux |
+| [Apple TV (tvOS)](android-tv.md#tvs-without-android-samsung-lg-and-others) | A router, AirPlay whole-screen mirroring, an HDMI cable, or a [wired Linux gateway](home-gateway.md) | Yes, or a router / Linux |
+| [TVs without Android (Samsung, LG)](android-tv.md#tvs-without-android-samsung-lg-and-others) | An HDMI cable, whole-screen mirroring, a router, or a [wired Linux gateway](home-gateway.md) (a proxy only on rare models) | Yes, or a router / Linux |
+| Everything at home | A router and your own server, or a [wired Linux gateway](home-gateway.md) | No (router) / Linux |
 
 Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](nintendo-switch.md) · [Xbox](xbox.md) · [Android TV, Fire TV, Apple TV, Samsung and LG](android-tv.md) · [VPN for the whole home](home-gateway.md).
 

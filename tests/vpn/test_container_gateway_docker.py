@@ -159,9 +159,9 @@ def dns_server():
                 idx += 1 + data[idx]
             qend = min(len(data), idx + 5)
             question = data[12:qend]
-            # Standard response, recursion available, 1 answer (A TARGET, TTL 60)
+            # Standard response, recursion available, 1 answer (A TARGET, TTL 0 so the core does not cache it)
             header = tid + b"\x81\x80" + b"\x00\x01\x00\x01\x00\x00\x00\x00"
-            answer = b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x3c\x00\x04" + target_bytes
+            answer = b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x00\x00\x04" + target_bytes
             s.sendto(header + question + answer, src)
 
 tcp = TcpEcho((TARGET, 7001), TcpEchoHandler)
@@ -224,7 +224,7 @@ for place in sys.argv[1:]:
 '''
 
 _CLIENT_PROBE_SCRIPT = r'''
-import json, socket, struct, sys, time
+import json, os, socket, struct, sys, time
 
 mode, target, dns_ip = sys.argv[1], sys.argv[2], sys.argv[3]
 timeout = float(sys.argv[4]) if len(sys.argv) > 4 else 4.0
@@ -242,8 +242,9 @@ def udp_ok():
         return s.recvfrom(64)[0] == b"ping-udp"
 
 def dns_ok():
-    tid = b"\xab\xcd"
-    q = tid + b"\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00" + b"\x04echo\x04test\x00" + b"\x00\x01\x00\x01"
+    tid = os.urandom(2)
+    label = os.urandom(4).hex().encode("ascii")
+    q = tid + b"\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00" + bytes([len(label)]) + label + b"\x04echo\x04test\x00" + b"\x00\x01\x00\x01"
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.settimeout(timeout)
         s.sendto(q, (dns_ip, 53))
@@ -289,6 +290,14 @@ class NetlinkHelperTests(unittest.TestCase):
         family, prefixlen, _, scope, ifindex = struct.unpack_from('=BBBBI', pkt, 16)
         self.assertEqual((family, prefixlen, scope, ifindex), (socket.AF_INET, 32, 0, 1))
         self.assertEqual(pkt[-4:], socket.inet_aton(TARGET_IP))
+
+    def test_dns_probe_no_cache_and_send_redirects_disabled(self):
+        self.assertIn(r'b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x00\x00\x04"', _OUTSIDE_SERVER_SCRIPT)
+        self.assertNotIn(r'\x00\x00\x00\x3c', _OUTSIDE_SERVER_SCRIPT)
+        self.assertIn('os.urandom(4).hex()', _CLIENT_PROBE_SCRIPT)
+        source = Path(__file__).read_text(encoding='utf-8')
+        self.assertIn('net.ipv4.conf.all.send_redirects=0', source)
+        self.assertIn('net.ipv4.conf.default.send_redirects=0', source)
 
 
 @unittest.skipUnless(
@@ -447,6 +456,8 @@ class GatewayDockerAcceptance(unittest.TestCase):
             '--security-opt', 'no-new-privileges:true',
             '--sysctl', 'net.ipv4.ip_forward=1',
             '--sysctl', 'net.ipv4.ip_unprivileged_port_start=53',
+            '--sysctl', 'net.ipv4.conf.all.send_redirects=0',
+            '--sysctl', 'net.ipv4.conf.default.send_redirects=0',
             '--tmpfs', '/tmp:rw,nosuid,nodev,size=128m',
             '-v', f'{self.volume}:/app/gateway',
             '-e', 'PROXY_WORKBENCH_DATA=/app/gateway',
@@ -569,7 +580,8 @@ class GatewayDockerAcceptance(unittest.TestCase):
 
         # 6. Steps command prints real numbers and all supported devices.
         steps = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench.vpn.container', 'steps']).stdout
-        for marker in (GW_HOME_IP, '255.255.255.0', 'PlayStation', 'Xbox', 'Switch', 'Apple TV', 'iPhone', 'Android', 'Windows'):
+        for marker in (GW_HOME_IP, '255.255.255.0', 'PlayStation 5', 'PlayStation 4', 'Options',
+                       'Xbox', 'Switch', 'Apple TV', 'iPhone', 'Android', 'Windows', 'IPv6'):
             self.assertIn(marker, steps)
         self._passed = True
 

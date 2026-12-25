@@ -77,6 +77,11 @@ def stranger_direct_domains():
 def gateway_settings(env):
     """Validate and normalize all gateway-mode environment variables."""
     mode_of(env)
+    driver = env.get('PW_NET_DRIVER', '').strip().lower()
+    if driver not in ('', 'macvlan'):
+        raise ValueError(tr(
+            'Шлюз для дома работает только по кабелю (macvlan). Другой драйвер, включая ipvlan для Wi-Fi, не подходит.',
+            'The home gateway works only over a cable (macvlan). Other drivers, including ipvlan for Wi-Fi, cannot work.'))
     when_down = env.get('PW_VPN_WHEN_DOWN', '').strip().lower()
     if when_down in ('', 'closed'):
         when_down = 'closed'
@@ -251,25 +256,28 @@ def steps_text(env=None):
             'VPN на весь дом: приставка, телевизор, iPhone',
             '',
             'Впишите эти значения в настройки сети устройства (вручную / Static / Manual):',
-            f'  IP-адрес устройства: тот же, что сейчас, он есть в сведениях о сети. Другой свободный: {dev}',
+            f'  IP-адрес устройства: тот же, что сейчас, он есть в сведениях о сети, или другой, которого нет у устройств в списке роутера, например {dev}',
             f'  Маска подсети:       {mask} (или длина префикса: {prefix})',
             f'  Шлюз (роутер):       {gw}',
             f'  DNS:                 {gw}',
             '',
-            '1. PlayStation 5 / 4: Настройки → Сеть → Настройки → Установить соединение →',
-            '   выберите сеть → Доп. настройки (PS4: Специальный) → IP вручную, DNS вручную.',
-            '2. Xbox (Series X|S, One): Настройки → Общие → Параметры сети → Доп. параметры →',
+            '1. PlayStation 5: Настройки → Сеть → Настройки → Установить соединение с Интернетом →',
+            '   выделите вашу сеть → кнопка Options → Расширенные настройки → IP вручную, DNS вручную.',
+            '2. PlayStation 4: Настройки → Сеть → Установить соединение с Интернетом →',
+            '   Использовать Wi-Fi или Использовать кабель LAN → Специальный → IP вручную, DNS вручную.',
+            '3. Xbox (Series X|S, One): Настройки → Общие → Параметры сети → Доп. параметры →',
             '   Параметры IP (Вручную) и Параметры DNS (Вручную).',
-            '3. Nintendo Switch: Настройки → Интернет → Параметры интернета → ваша сеть →',
+            '4. Nintendo Switch: Системные настройки → Интернет → Интернет-настройки → ваша сеть →',
             '   Изменить настройки → IP-адрес (Вручную) и DNS (Вручную).',
-            '4. Apple TV: Настройки → Сеть → ваша сеть → Настроить IP (Вручную) и DNS (Вручную).',
-            '5. iPhone: Настройки → Wi-Fi → (i) у вашей сети → Настройка IP (Вручную) →',
+            '5. Apple TV: Настройки → Сеть → ваша сеть → Настроить IP (Вручную) и DNS (Вручную).',
+            '6. iPhone: Настройки → Wi-Fi → (i) у вашей сети → Настройка IP (Вручную) →',
             '   Сохранить → Настройка DNS (Вручную) → удалите старые, добавьте ' + gw + '.',
-            '6. Android: Настройки → Wi-Fi → ваша сеть → Изменить → Дополнительно →',
+            '7. Android: Настройки → Wi-Fi → ваша сеть → Изменить → Дополнительно →',
             '   IP: Статический (длина префикса ' + str(prefix) + '), шлюз ' + gw + ', DNS ' + gw + '.',
-            '7. Windows: Параметры → Сеть и Интернет → Wi-Fi/Ethernet → ваша сеть →',
+            '8. Windows: Параметры → Сеть и Интернет → Wi-Fi/Ethernet → ваша сеть →',
             '   Назначение IP (Вручную, IPv4) и Назначение DNS-сервера (Вручную).',
             '',
+            'Если роутер раздаёт IPv6, отключите IPv6 в роутере или на устройстве (в Windows в свойствах адаптера), иначе часть трафика пойдёт мимо VPN.',
             'Чтобы вернуть обычный интернет: переключите IP и DNS обратно на «Автоматически».',
             'Контейнер должен работать всё время, пока устройство подключено через него.',
             'Если используете бесплатные серверы незнакомых людей, им видно, какие сайты открывает дом.',
@@ -278,25 +286,28 @@ def steps_text(env=None):
             'VPN for the whole home: console, TV, iPhone',
             '',
             'Enter these numbers in the network settings of the device (Manual / Static):',
-            f'  Device IP address: the same as now, the network details show it. Another free one: {dev}',
+            f'  Device IP address: the same as now, the network details show it, or another one not taken in your router device list, for example {dev}',
             f'  Subnet mask:       {mask} (or prefix length: {prefix})',
             f'  Gateway (router):  {gw}',
             f'  DNS:               {gw}',
             '',
-            '1. PlayStation 5 / 4: Settings → Network → Settings → Set Up Internet Connection →',
-            '   pick your network → Advanced Settings (PS4: Custom) → Manual IP and Manual DNS.',
-            '2. Xbox (Series X|S, One): Settings → General → Network settings → Advanced settings →',
+            '1. PlayStation 5: Settings → Network → Settings → Set Up Internet Connection →',
+            '   highlight your network → Options button → Advanced Settings → Manual IP and Manual DNS.',
+            '2. PlayStation 4: Settings → Network → Set Up Internet Connection →',
+            '   Use Wi-Fi or Use a LAN Cable → Custom → Manual IP and Manual DNS.',
+            '3. Xbox (Series X|S, One): Settings → General → Network settings → Advanced settings →',
             '   IP settings (Manual) and DNS settings (Manual).',
-            '3. Nintendo Switch: System Settings → Internet → Internet Settings → your network →',
+            '4. Nintendo Switch: System Settings → Internet → Internet Settings → your network →',
             '   Change Settings → IP Address (Manual) and DNS (Manual).',
-            '4. Apple TV: Settings → Network → your network → Configure IP (Manual) and DNS (Manual).',
-            '5. iPhone: Settings → Wi-Fi → (i) beside your network → Configure IP (Manual) →',
+            '5. Apple TV: Settings → Network → your network → Configure IP (Manual) and DNS (Manual).',
+            '6. iPhone: Settings → Wi-Fi → (i) beside your network → Configure IP (Manual) →',
             '   Save → Configure DNS (Manual) → remove old ones, add ' + gw + '.',
-            '6. Android: Settings → Wi-Fi → your network → Modify → Advanced →',
+            '7. Android: Settings → Wi-Fi → your network → Modify → Advanced →',
             '   IP settings: Static (prefix length ' + str(prefix) + '), gateway ' + gw + ', DNS ' + gw + '.',
-            '7. Windows: Settings → Network & internet → Wi-Fi/Ethernet → your network →',
+            '8. Windows: Settings → Network & internet → Wi-Fi/Ethernet → your network →',
             '   IP assignment (Manual, IPv4) and DNS server assignment (Manual).',
             '',
+            'If your router gives out IPv6, turn IPv6 off in the router or on the device (Windows: adapter properties), or some traffic will go past the VPN.',
             'To go back to normal internet: switch IP and DNS back to Automatic.',
             'The container must stay running while devices use it.',
             'If you use free servers of strangers, they see which sites your home opens.',
@@ -357,13 +368,34 @@ def _gateway_wall(when_down, allowed_sources):
         return None
 
 
-def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_event=None, poll_interval=0.5):
+_DOWN_PHASES = ('blocked', 'reconnecting', 'stopped')
+
+
+def _wall_args(env):
+    """Best-effort (when_down, allowed_sources) for loading the wall before settings or network steps."""
+    when_down = 'direct' if env.get('PW_VPN_WHEN_DOWN', '').strip().lower() == 'direct' else 'closed'
+    try:
+        devices = profile._private_cidrs(_split_list(env.get('PW_VPN_DEVICES', '')))
+        direct_devices = profile._private_cidrs(_split_list(env.get('PW_VPN_DIRECT_DEVICES', '')))
+    except UnblockError:
+        return when_down, ()
+    sources = profile.gateway_allowed_sources(profile.Options(
+        tun=True, gateway=True, gateway_devices=devices, direct_devices=direct_devices))
+    return when_down, sources
+
+
+def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_event=None, poll_interval=0.5,
+                 retry_pauses=(5, 10, 20, 40, 60)):
     """Run the container in home-gateway mode with fail-closed nf_tables guard and human logs."""
+    # Load the wall before anything else so the container never forwards traffic before or during startup.
+    wall_when_down, allowed_sources = _wall_args(env)
+    wall = (wall_factory(wall_when_down, allowed_sources) if wall_factory is not None
+            else _gateway_wall(wall_when_down, allowed_sources))
     settings = gateway_settings(env)
     _log(steps_text(env))
     _log(tr(
-        'Запуск VPN для устройств дома.',
-        'Starting the VPN for the devices of the home.'))
+        'Запуск VPN для устройств дома. Компьютер с контейнером должен быть подключён к роутеру по кабелю (macvlan).',
+        'Starting the VPN for the devices of the home. The computer running this container needs a cable to the router (macvlan).'))
     own_nodes = _prepare(data, env)
     if not own_nodes:
         if env.get('PW_VPN_KEY', '').strip():
@@ -378,12 +410,6 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
                 'that is a consent to servers of strangers, and their owners see which sites you open.'))
 
     when_down = settings['when_down']
-    allowed_sources = tuple(dict.fromkeys((*settings['devices'], *settings['direct_devices']))) or profile.PRIVATE_UNICAST
-    wall = None
-    if wall_factory is not None:
-        wall = wall_factory(when_down, allowed_sources)
-    else:
-        wall = _gateway_wall(when_down, allowed_sources)
 
     extra = dict(
         tun=True,
@@ -434,19 +460,20 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
             mode, direct_domains = 'except', list(stranger_direct_domains())
 
         service.act(dict(action='save_options', mode=mode, direct_domains=direct_domains))
-        if own_nodes:
-            started = service.act(dict(
-                action='start',
-                remember=False,
-                device=True,
-                kill_switch=(when_down == 'closed'),
-                system_proxy=False,
-                mode=mode,
-                direct_domains=direct_domains,
-                hide_address=hide,
-            ))
-        else:
-            started = service.act(dict(
+
+        def _start_connection():
+            if own_nodes:
+                return service.act(dict(
+                    action='start',
+                    remember=False,
+                    device=True,
+                    kill_switch=(when_down == 'closed'),
+                    system_proxy=False,
+                    mode=mode,
+                    direct_domains=direct_domains,
+                    hide_address=hide,
+                ))
+            return service.act(dict(
                 action='auto.start',
                 remember=False,
                 allow_public=True,
@@ -455,6 +482,8 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
                 system_proxy=False,
                 hide_address=hide,
             ))
+
+        started = _start_connection()
         if not started['ok']:
             raise ValueError(started.get('code', 'start_failed'))
 
@@ -464,6 +493,8 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
         udp_checked = set()
         udp_warned = set()
         udp_job = None
+        retry_step = 0
+        retry_at = None
 
         while not stopped.is_set():
             state = service.act(dict(action='state'))
@@ -474,6 +505,8 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
                 current_id = current.get('id')
                 country = _country_label(state)
                 if phase == 'connected' and current_id:
+                    retry_step = 0
+                    retry_at = None
                     if not connected_once:
                         connected_once = True
                         _log(tr(f'Подключено: {country}', f'Connected to {country}') if country
@@ -504,7 +537,7 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
                                     _log(tr(
                                         'Сервер для UDP не нашёлся, но обычные соединения по TCP работают.',
                                         'No server with UDP was found, but regular TCP connections still work.'))
-                elif phase != last_phase and phase in ('reconnecting', 'stopped'):
+                elif phase in _DOWN_PHASES and last_phase not in _DOWN_PHASES:
                     if when_down == 'closed':
                         _log(tr(
                             'Нет рабочего сервера. Трафик устройств закрыт.',
@@ -513,6 +546,18 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
                         _log(tr(
                             'Нет рабочего сервера. Устройства выходят напрямую.',
                             'No working server. Devices are going directly.'))
+                if phase == 'stopped' and not (state.get('auto') or {}).get('running'):
+                    now = time.monotonic()
+                    if retry_at is None:
+                        pause = retry_pauses[min(retry_step, len(retry_pauses) - 1)]
+                        retry_at = now + pause
+                    elif now >= retry_at:
+                        retry_step += 1
+                        pause = retry_pauses[min(retry_step, len(retry_pauses) - 1)]
+                        retry_at = now + pause
+                        _start_connection()
+                elif phase != 'stopped':
+                    retry_at = None
                 last_phase = phase
             stopped.wait(poll_interval)
         return 0
@@ -521,8 +566,8 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
             service.act(dict(action='stop'))
         finally:
             service.close()
-            if wall is not None:
-                wall.clear()
+            # Keep the wall loaded until the process ends and the network namespace disappears.
+            _ = wall
             for sig, handler in previous_handlers.items():
                 try:
                     signal.signal(sig, handler)

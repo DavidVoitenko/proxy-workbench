@@ -406,7 +406,10 @@ class Container(unittest.TestCase):
         self.assertEqual(gs['direct_devices'], ('192.168.1.70/32',))
         self.assertTrue(gs['udp'] and gs['hide_address'])
         self.assertEqual(container_vpn.gateway_settings({'PW_VPN_MODE': 'gateway', 'PW_VPN_WHEN_DOWN': 'direct'})['when_down'], 'direct')
+        self.assertEqual(container_vpn.gateway_settings({'PW_VPN_MODE': 'gateway', 'PW_NET_DRIVER': 'macvlan'})['when_down'], 'closed')
         for bad in (
+            {'PW_VPN_MODE': 'gateway', 'PW_NET_DRIVER': 'ipvlan'},
+            {'PW_VPN_MODE': 'gateway', 'PW_NET_DRIVER': 'bridge'},
             {'PW_VPN_MODE': 'gateway', 'PW_VPN_WHEN_DOWN': 'maybe'},
             {'PW_VPN_MODE': 'gateway', 'PW_VPN_DEVICES': '8.8.8.8'},
             {'PW_VPN_MODE': 'gateway', 'PW_VPN_DIRECT_DEVICES': '203.0.113.5'},
@@ -420,8 +423,17 @@ class Container(unittest.TestCase):
 
     def test_steps_page_prints_real_numbers_and_all_devices(self):
         env = {'PW_NET_ADDRESS': '192.168.50.250', 'PW_NET_SUBNET': '192.168.50.0/24', 'PW_NET_ROUTER': '192.168.50.1'}
-        for lang, title in (('en', 'VPN for the whole home: console, TV, iPhone'),
-                            ('ru', 'VPN на весь дом: приставка, телевизор, iPhone')):
+        for lang, title, expected in (
+            ('en', 'VPN for the whole home: console, TV, iPhone', (
+                'PlayStation 5', 'PlayStation 4', 'Options button', 'Advanced Settings',
+                'Use Wi-Fi or Use a LAN Cable', 'Custom', 'IPv6', 'adapter properties',
+            )),
+            ('ru', 'VPN на весь дом: приставка, телевизор, iPhone', (
+                'PlayStation 5', 'PlayStation 4', 'кнопка Options', 'Расширенные настройки',
+                'Использовать Wi-Fi или Использовать кабель LAN', 'Специальный',
+                'Системные настройки → Интернет → Интернет-настройки', 'IPv6', 'свойствах адаптера',
+            )),
+        ):
             with mock.patch('proxy_workbench.base.i18n.LANG', lang):
                 out = io.StringIO()
                 with redirect_stdout(out):
@@ -430,17 +442,20 @@ class Container(unittest.TestCase):
                 self.assertEqual(rc, 0)
                 self.assertIn(title, text)
                 for marker in ('192.168.50.250', '255.255.255.0', '24', '192.168.50.100',
-                               'PlayStation', 'Xbox', 'Switch', 'Apple TV', 'iPhone', 'Android', 'Windows'):
+                               'Xbox', 'Switch', 'Apple TV', 'iPhone', 'Android', 'Windows', *expected):
                     self.assertIn(marker, text)
+                self.assertNotIn('Another free one', text)
+                self.assertNotIn('Другой свободный', text)
                 self.assertNotIn(KEY, text)
 
     def test_gateway_runtime_banks_udp_and_human_logs(self):
         from types import SimpleNamespace
+        from proxy_workbench.unblock.nodes import profile
         data = Path(self.enterContext(tempfile.TemporaryDirectory()))
         calls_recorded = []
         cleared = []
 
-        def run_case(env, own_nodes, states, calls_job_outcome=None):
+        def run_case(env, own_nodes, states, calls_job_outcome=None, retry_pauses=(5, 10, 20, 40, 60)):
             calls_recorded.clear()
             cleared.clear()
             stop = container_vpn.threading.Event()
@@ -481,13 +496,18 @@ class Container(unittest.TestCase):
                     cleared.append(1)
 
             buf = io.StringIO()
-            with mock.patch.object(container_vpn, '_prepare', return_value=own_nodes), \
+
+            def fake_prepare(_data, _env):
+                calls_recorded.append(('prepare',))
+                return own_nodes
+
+            with mock.patch.object(container_vpn, '_prepare', side_effect=fake_prepare), \
                     mock.patch('proxy_workbench.base.i18n.LANG', 'en'), \
                     redirect_stdout(buf):
                 rc = container_vpn._run_gateway(
                     data, env, service_factory=FakeService,
                     wall_factory=lambda when_down, sources: (calls_recorded.append(('wall', when_down, sources)) or FakeWall()),
-                    stop_event=stop, poll_interval=0,
+                    stop_event=stop, poll_interval=0, retry_pauses=retry_pauses,
                 )
             return rc, buf.getvalue()
 
@@ -504,24 +524,63 @@ class Container(unittest.TestCase):
             truth=dict(calls='pass'),
         )
         down = dict(ok=True, core=dict(installed=True), session=dict(phase='reconnecting', current=None), nodes=[], truth={})
+        blocked = dict(ok=True, core=dict(installed=True), session=dict(phase='blocked', current=None), nodes=[], truth={})
+        stopped_state = dict(ok=True, core=dict(installed=True), session=dict(phase='stopped', current=None),
+                             auto=dict(running=False), nodes=[], truth={})
 
-        # Strangers without hide_address: banks/state services go direct; UDP warning logged once.
+        # Strangers without hide_address: banks/state services go direct; UDP warning logged once; wall never cleared.
         rc, log = run_case(
             {'PW_VPN_MODE': 'gateway', 'PW_VPN_STRANGERS': 'yes', 'PW_VPN_UDP': 'yes'},
-            0, [connected, connected, changed, down], calls_job_outcome='no_calls_server',
+            0, [connected, connected, changed, down, blocked], calls_job_outcome='no_calls_server',
         )
         self.assertEqual(rc, 0)
-        self.assertEqual(len(cleared), 1)
+        self.assertEqual(len(cleared), 0)
+        self.assertIn('cable', log)
+        self.assertIn('macvlan', log)
+        order = [item[0] for item in calls_recorded if item[0] in ('wall', 'prepare')]
+        self.assertEqual(order, ['wall', 'prepare'])
         saved = [p for kind, *rest in calls_recorded if kind == 'act' for p in rest if p['action'] == 'save_options'][0]
         self.assertEqual(saved['mode'], 'except')
         self.assertIn('sberbank.ru', saved['direct_domains'])
         self.assertIn('gosuslugi.ru', saved['direct_domains'])
         self.assertIn('Connected to DE', log)
         self.assertIn('Server changed: NL', log)
-        self.assertIn('No working server. Device traffic is blocked.', log)
+        self.assertEqual(log.count('No working server. Device traffic is blocked.'), 1)
         self.assertEqual(log.count('No server with UDP was found, but regular TCP connections still work.'), 1)
         self.assertNotIn('secret.example', log)
         self.assertNotIn('other.example', log)
+
+        # Wall is loaded BEFORE _prepare even when _prepare finds no server.
+        calls_recorded.clear()
+        with mock.patch.object(container_vpn, '_prepare', side_effect=lambda *_: (calls_recorded.append(('prepare',)) or 0)), \
+                mock.patch('proxy_workbench.base.i18n.LANG', 'en'), \
+                redirect_stdout(io.StringIO()):
+            with self.assertRaises(ValueError):
+                container_vpn._run_gateway(
+                    data, {'PW_VPN_MODE': 'gateway', 'PW_VPN_KEY': KEY},
+                    wall_factory=lambda wd, src: calls_recorded.append(('wall', wd, src)),
+                )
+        self.assertEqual([item[0] for item in calls_recorded], ['wall', 'prepare'])
+
+        # Wall is loaded even when settings are wrong (e.g. public IP in PW_VPN_DEVICES).
+        calls_recorded.clear()
+        with mock.patch('proxy_workbench.base.i18n.LANG', 'en'), redirect_stdout(io.StringIO()):
+            with self.assertRaises(ValueError):
+                container_vpn._run_gateway(
+                    data, {'PW_VPN_MODE': 'gateway', 'PW_VPN_DEVICES': '8.8.8.8'},
+                    wall_factory=lambda wd, src: calls_recorded.append(('wall', wd, src)),
+                )
+        self.assertEqual([item[0] for item in calls_recorded], ['wall'])
+        self.assertEqual(calls_recorded[0], ('wall', 'closed', ()))
+
+        # PW_VPN_DIRECT_DEVICES alone must NOT lock out the rest of the home network.
+        rc, _ = run_case(
+            {'PW_VPN_MODE': 'gateway', 'PW_VPN_KEY': KEY, 'PW_VPN_DIRECT_DEVICES': '192.168.1.70'},
+            1, [connected],
+        )
+        self.assertEqual(rc, 0)
+        wall_call = next(item for item in calls_recorded if item[0] == 'wall')
+        self.assertEqual(wall_call[2], profile.PRIVATE_UNICAST)
 
         # Strangers WITH hide_address: mode stays 'all', no direct domains.
         rc, _ = run_case(
@@ -545,6 +604,24 @@ class Container(unittest.TestCase):
         self.assertIn('No working server. Devices are going directly.', log)
         self.assertNotIn(KEY, log)
 
+        # If phase stays 'stopped', the main loop retries starting the connection.
+        rc, _ = run_case(
+            {'PW_VPN_MODE': 'gateway', 'PW_VPN_KEY': KEY, 'PW_VPN_WHEN_DOWN': 'direct'},
+            1, [stopped_state, stopped_state, connected], retry_pauses=(0,),
+        )
+        self.assertEqual(rc, 0)
+        starts = [p for kind, *rest in calls_recorded if kind == 'act' for p in rest if p['action'] == 'start']
+        self.assertGreaterEqual(len(starts), 2)
+
+    def test_compose_gateway_uses_macvlan_disables_redirects_and_notes_cable(self):
+        text = (ROOT / 'compose.gateway.yml').read_text(encoding='utf-8')
+        self.assertIn('driver: macvlan', text)
+        self.assertIn('net.ipv4.conf.all.send_redirects: "0"', text)
+        self.assertIn('net.ipv4.conf.default.send_redirects: "0"', text)
+        self.assertIn('cable', text)
+        self.assertNotIn('ipvlan', text)
+        self.assertNotIn('PW_NET_DRIVER', text)
+
     @unittest.skipUnless(shutil.which('docker-compose') or shutil.which('docker'), 'requires Compose')
     def test_compose_reads_the_file_of_the_gateway(self):
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -562,20 +639,240 @@ class Container(unittest.TestCase):
         base = dict(PW_NET_CARD='eth0', PW_NET_SUBNET='192.168.1.0/24', PW_NET_ROUTER='192.168.1.1', PW_NET_ADDRESS='192.168.1.250')
         if 'PW_NET_CARD' not in render().stderr:
             self.skipTest('Compose does not start here')
-        for driver in (None, 'ipvlan'):
-            found = render(**base, **({'PW_NET_DRIVER': driver} if driver else {}))
-            self.assertEqual(found.returncode, 0, found.stderr)
-            doc = json.loads(found.stdout)
-            service, = doc['services'].values()
-            network, = doc['networks'].values()
-            self.assertEqual(service['read_only'], True)
-            self.assertEqual(service['cap_drop'], ['ALL'])
-            self.assertEqual(service['cap_add'], ['NET_ADMIN'])
-            self.assertFalse(service.get('privileged', False))
-            self.assertFalse(service.get('ports'))
-            self.assertEqual(service['sysctls']['net.ipv4.ip_forward'], '1')
-            self.assertEqual(service['sysctls']['net.ipv4.ip_unprivileged_port_start'], '53')
-            self.assertEqual(network['driver'], driver or 'macvlan')
+        found = render(**base)
+        self.assertEqual(found.returncode, 0, found.stderr)
+        doc = json.loads(found.stdout)
+        service, = doc['services'].values()
+        network, = doc['networks'].values()
+        self.assertEqual(service['read_only'], True)
+        self.assertEqual(service['cap_drop'], ['ALL'])
+        self.assertEqual(service['cap_add'], ['NET_ADMIN'])
+        self.assertFalse(service.get('privileged', False))
+        self.assertFalse(service.get('ports'))
+        self.assertEqual(service['sysctls']['net.ipv4.ip_forward'], '1')
+        self.assertEqual(service['sysctls']['net.ipv4.ip_unprivileged_port_start'], '53')
+        self.assertEqual(service['sysctls']['net.ipv4.conf.all.send_redirects'], '0')
+        self.assertEqual(service['sysctls']['net.ipv4.conf.default.send_redirects'], '0')
+        self.assertEqual(network['driver'], 'macvlan')
+
+
+class GatewayRealServiceTests(unittest.TestCase):
+    """Run the real `_run_gateway` with the real Service, Session, profile and FAKE_CORE on loopback."""
+
+    def setUp(self):
+        import base64
+        from tests.unblock.connection import test_unblock_runtime as rt_tests
+        from proxy_workbench.unblock.connection import controller, runtime
+        from proxy_workbench.unblock.diagnosis import diagnose
+        from proxy_workbench.unblock.nodes import public_nodes, seed
+        from proxy_workbench.unblock.service import guard as service_guard, proxies as service_proxies, sites as service_sites, truth as service_truth
+        from proxy_workbench.base import local_network
+
+        self.rt = rt_tests
+        self.data = Path(self.enterContext(tempfile.TemporaryDirectory(prefix='pwb-gw-real-')))
+        self.core_dir = self.data / 'fake-core'
+        self.core_dir.mkdir()
+        (self.core_dir / 'core.py').write_text(rt_tests.FAKE_CORE, encoding='utf-8')
+        self.health(tun='up')
+        self.alive_strangers = set()
+        self.captured_payloads = []
+        self.b64 = base64
+        self.timing = runtime.Timing(tick=.02, probe=.08, retry=.02, timeout=1, failures=2, rescan=(.15,), restart=(.15,))
+
+        def make_ss(name, host, port=443):
+            auth = base64.urlsafe_b64encode(b'aes-128-gcm:very-secret-password').decode().rstrip('=')
+            return f'ss://{auth}@{host}:{port}#{name}'
+
+        self.make_ss = make_ss
+        self.own_keys = make_ss('Own1', '192.0.2.1', 443) + '\n' + make_ss('Own2', '192.0.2.2', 444)
+        self.stranger_nodes = [
+            Node.build(dict(type='ss', server='198.51.100.7', port=443, cipher='aes-128-gcm',
+                            password='very-secret-password'), 'Stranger1', 'public'),
+            Node.build(dict(type='ss', server='198.51.100.8', port=444, cipher='aes-128-gcm',
+                            password='very-secret-password'), 'Stranger2', 'public'),
+        ]
+
+        orig_load = controller.Controller.load
+        captured_payloads = self.captured_payloads
+
+        def spy_load(ctrl, payload, **kw):
+            captured_payloads.append(json.loads(payload))
+            return orig_load(ctrl, payload, **kw)
+
+        async def _false(*_a, **_kw):
+            return False
+
+        async def _whitelist(_network=None):
+            return diagnose.WhitelistReport(False, 'high', names=())
+
+        async def _collect(_fetch, *, consent, limit=0, exclude=(), sources=None, early=None):
+            return public_nodes.Collected(tuple(self.stranger_nodes), ())
+
+        async def _search(*_a, **_kw):
+            return None
+
+        async def _exit_address(proxy=None):
+            return service_auto.Address('203.0.113.200' if proxy else '203.0.113.5')
+
+        def _look(found, nodes, sites, options, stopped, want, in_order=False):
+            alive = [n for n in nodes if n.server in self.alive_strangers]
+            for n in nodes:
+                found.keep(n, dict.fromkeys(sites, None if n.server in self.alive_strangers else 'throttled'))
+            return alive
+
+        async def _clock(*_a, **_kw):
+            return False
+
+        self.enterContext(mock.patch.object(controller.Controller, 'load', spy_load))
+        self.enterContext(mock.patch.object(controller, 'Cores', lambda _data: rt_tests.FakeCores(self.core_dir)))
+        self.enterContext(mock.patch.object(runtime, 'Cores', lambda _data: rt_tests.FakeCores(self.core_dir)))
+        self.enterContext(mock.patch.object(runtime, '_privileged', return_value=True))
+        self.enterContext(mock.patch.object(runtime, '_near_dns', return_value=()))
+        self.enterContext(mock.patch.object(runtime, '_past_the_adapter', lambda _on: None))
+        self.enterContext(mock.patch.object(local_network, 'route_addresses', return_value=('10.0.0.2',)))
+        self.enterContext(mock.patch.object(Service, 'core', lambda _s: dict(installed=True, version='v1', download_bytes=0)))
+        self.enterContext(mock.patch.object(service_guard, 'FIRST', 1000.0))
+        self.enterContext(mock.patch.object(service_auto, 'PATIENCE', .1))
+        self.enterContext(mock.patch.object(service_auto, 'PAUSE', (.15,)))
+        self.enterContext(mock.patch.object(service_auto, 'exit_address', _exit_address))
+        self.enterContext(mock.patch.object(service_sites.Sites, '_look', _look))
+        self.enterContext(mock.patch.object(diagnose, 'whitelist', _whitelist))
+        self.enterContext(mock.patch.object(diagnose, 'portal', _false))
+        self.enterContext(mock.patch.object(diagnose, 'names_answer', _false))
+        self.enterContext(mock.patch.object(public_nodes, 'collect', _collect))
+        self.enterContext(mock.patch.object(public_nodes, 'public_host', lambda name: not name.startswith(('192.168.', '127.'))))
+        self.enterContext(mock.patch.object(service_proxies, 'search', _search))
+        self.enterContext(mock.patch.object(service_proxies.Found, 'rows', lambda _f: ([], [], 'one')))
+        self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: []))
+        self.enterContext(mock.patch.object(service_truth, 'clock_wrong', _clock))
+        self.enterContext(mock.patch.object(service_truth, 'datagrams', lambda *_a, **_kw: True))
+        self.enterContext(mock.patch.object(service_truth, '_other_vpn', lambda: False))
+        self.enterContext(mock.patch.object(service_truth, '_notice', lambda *_a, **_kw: None))
+        self.enterContext(mock.patch('proxy_workbench.base.i18n.LANG', 'en'))
+
+    def health(self, **entries):
+        data = {'tun.test': 'up', **entries}
+        path = self.core_dir / 'health.json'
+        tmp = path.with_suffix('.tmp')
+        tmp.write_text(json.dumps(data), encoding='utf-8')
+        os.replace(tmp, path)
+
+    def calls(self):
+        lines = []
+        for path in sorted(self.core_dir.glob('calls-*.log')):
+            lines.extend(path.read_text(encoding='utf-8').splitlines())
+        return lines
+
+    def run_gateway(self, env):
+        import threading
+        stop = threading.Event()
+        buf = io.StringIO()
+        services = []
+
+        def factory(data, extra=None, control=False):
+            svc = Service(data, extra=extra, timing=self.timing, control=False)
+            svc.tick = .05
+            svc.guard.known = ()
+            services.append(svc)
+            return svc
+
+        def runner():
+            try:
+                with redirect_stdout(buf):
+                    container_vpn._run_gateway(
+                        self.data, env, service_factory=factory,
+                        wall_factory=lambda _wd, _src: None, stop_event=stop, poll_interval=.05,
+                        retry_pauses=(.15,),
+                    )
+            except BaseException as exc:
+                services.append(exc)
+
+        thread = threading.Thread(target=runner, daemon=True)
+        thread.start()
+
+        def finish():
+            stop.set()
+            thread.join(15)
+            for item in services:
+                if isinstance(item, Service):
+                    item.close()
+
+        self.addCleanup(finish)
+        return stop, buf, services, thread
+
+    @staticmethod
+    def wait_for(pred, timeout=15.0):
+        import time
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if pred():
+                return
+            time.sleep(.03)
+        raise AssertionError('timed out waiting for gateway condition')
+
+    def test_closed_own_keys_connect_block_and_recover(self):
+        self.health(**{'192.0.2.1': 1, '192.0.2.2': 1})
+        env = {'PW_VPN_MODE': 'gateway', 'PW_VPN_WHEN_DOWN': 'closed',
+               'PW_VPN_KEY': self.own_keys, 'PW_VPN_TEST_URL': 'http://127.0.0.1:9/generate_204'}
+        stop, buf, _svcs, thread = self.run_gateway(env)
+        self.wait_for(lambda: 'Connected.' in buf.getvalue() or 'Connected to' in buf.getvalue())
+        self.assertEqual(sum(line.startswith('START ') for line in self.calls()), 1)
+        self.assertNotIn('local_helper_needs_bypass', buf.getvalue())
+        self.health()
+        self.wait_for(lambda: 'No working server. Device traffic is blocked.' in buf.getvalue())
+        self.assertIn('PUT proxies/Open REJECT', self.calls())
+        stop.set()
+        thread.join(15)
+
+    def test_direct_own_keys_start_dead_stay_direct_then_connect(self):
+        self.health()
+        env = {'PW_VPN_MODE': 'gateway', 'PW_VPN_WHEN_DOWN': 'direct',
+               'PW_VPN_KEY': self.own_keys, 'PW_VPN_TEST_URL': 'http://127.0.0.1:9/generate_204'}
+        stop, buf, svcs, thread = self.run_gateway(env)
+        self.wait_for(lambda: 'No working server. Devices are going directly.' in buf.getvalue()
+                      and 'PUT proxies/Open DIRECT' in self.calls())
+        svc = next(item for item in svcs if isinstance(item, Service))
+        self.assertNotEqual(svc.act(dict(action='state'))['session']['phase'], 'stopped')
+        self.health(**{'192.0.2.1': 1})
+        self.wait_for(lambda: 'Connected.' in buf.getvalue() or 'Connected to' in buf.getvalue())
+        stop.set()
+        thread.join(15)
+
+    def test_closed_strangers_connect_with_valid_nameserver_policy(self):
+        self.health(**{'198.51.100.7': 1, '198.51.100.8': 1})
+        self.alive_strangers = {'198.51.100.7', '198.51.100.8'}
+        env = {'PW_VPN_MODE': 'gateway', 'PW_VPN_WHEN_DOWN': 'closed',
+               'PW_VPN_STRANGERS': 'yes', 'PW_VPN_TEST_URL': 'http://127.0.0.1:9/generate_204'}
+        stop, buf, _svcs, thread = self.run_gateway(env)
+        self.wait_for(lambda: 'Connected.' in buf.getvalue() or 'Connected to' in buf.getvalue())
+        self.assertTrue(self.captured_payloads)
+        gw_policies = [p['dns'].get('nameserver-policy') for p in self.captured_payloads
+                       if p.get('dns', {}).get('enhanced-mode') == 'redir-host']
+        self.assertTrue(gw_policies)
+        for policy in gw_policies:
+            self.assertIn('+.sberbank.ru', policy)
+            self.assertEqual(len(policy), len(container_vpn.stranger_direct_domains()))
+        for payload in self.captured_payloads:
+            for key in (payload.get('dns', {}).get('nameserver-policy') or {}):
+                self.assertLessEqual(len(key), 1024)
+        stop.set()
+        thread.join(15)
+
+    def test_direct_strangers_start_dead_stay_direct_then_connect(self):
+        self.health()
+        self.alive_strangers = set()
+        env = {'PW_VPN_MODE': 'gateway', 'PW_VPN_WHEN_DOWN': 'direct',
+               'PW_VPN_STRANGERS': 'yes', 'PW_VPN_TEST_URL': 'http://127.0.0.1:9/generate_204'}
+        stop, buf, svcs, thread = self.run_gateway(env)
+        self.wait_for(lambda: 'No working server. Devices are going directly.' in buf.getvalue()
+                      and 'PUT proxies/Open DIRECT' in self.calls())
+        svc = next(item for item in svcs if isinstance(item, Service))
+        self.assertNotEqual(svc.act(dict(action='state'))['session']['phase'], 'stopped')
+        self.health(**{'198.51.100.7': 1})
+        self.alive_strangers = {'198.51.100.7'}
+        self.wait_for(lambda: 'Connected.' in buf.getvalue() or 'Connected to' in buf.getvalue())
+        stop.set()
+        thread.join(15)
 
 
 if __name__ == '__main__':

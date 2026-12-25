@@ -2,14 +2,14 @@
 # See docs/start/home-gateway.md and docs/automation/docker.md#home-gateway.
 #
 # Linux only (NAS, Raspberry Pi, mini computer). Docker on Windows and Mac cannot give
-# a container its own address in the home network.
+# a container its own address in the home network. The Linux computer must be connected
+# to the router with an Ethernet cable: macvlan does not work on Wi-Fi cards.
 #
 # Put the values into a file .env beside this one, between single quotes:
-#   PW_NET_CARD      network card of this Linux computer (e.g. eth0, enp3s0)
+#   PW_NET_CARD      wired Ethernet card of this Linux computer (e.g. eth0, enp3s0)
 #   PW_NET_SUBNET    subnet of your home network (e.g. 192.168.1.0/24)
 #   PW_NET_ROUTER    address of your home router (e.g. 192.168.1.1)
 #   PW_NET_ADDRESS   a free address for this container in your home network (e.g. 192.168.1.250)
-#   PW_NET_DRIVER    macvlan (default, wired Ethernet) or ipvlan (for Wi-Fi cards where macvlan fails)
 #   PW_VPN_KEY       your key or subscription address (optional if PW_VPN_STRANGERS=yes)
 #   PW_VPN_STRANGERS yes = consent to free servers of strangers (their owners see which sites the home opens)
 #   PW_VPN_WHEN_DOWN closed (default: block traffic if no server works) or direct (let devices go directly)
@@ -35,6 +35,8 @@ services:
     sysctls:
       net.ipv4.ip_forward: "1"
       net.ipv4.ip_unprivileged_port_start: "53"
+      net.ipv4.conf.all.send_redirects: "0"
+      net.ipv4.conf.default.send_redirects: "0"
     init: true
     restart: unless-stopped
     stop_grace_period: 40s
@@ -71,7 +73,7 @@ services:
 
 networks:
   home:
-    driver: ${PW_NET_DRIVER:-macvlan}
+    driver: macvlan
     driver_opts:
       parent: ${PW_NET_CARD:?set PW_NET_CARD}
     ipam:

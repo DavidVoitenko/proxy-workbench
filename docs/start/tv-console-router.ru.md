@@ -18,10 +18,10 @@ order: 16
 | [PlayStation (PS5, PS4)](playstation.ru.md), [Nintendo Switch и Switch 2](nintendo-switch.ru.md), телевизор, где можно указать прокси | Адрес и порт от телефона Android или компьютера | Да (или телефон) |
 | [Телефон с Android ниже 10](#old-phone) | Адрес и порт от компьютера | Да |
 | [Android TV, Google TV, приставки, Fire TV](android-tv.ru.md) | Наше приложение прямо на телевизоре | Нет |
-| [Xbox (Series X, Series S, One)](xbox.ru.md) | Точка доступа Windows, кабель Ethernet от Windows или роутер | Да, или роутер |
-| [Apple TV (tvOS)](android-tv.ru.md#телевизоры-без-android-samsung-lg-и-другие) | Роутер, повтор всего экрана по AirPlay или кабель HDMI | Да, или роутер |
-| [Телевизоры без Android (Samsung, LG)](android-tv.ru.md#телевизоры-без-android-samsung-lg-и-другие) | Кабель HDMI, повтор всего экрана или роутер (прокси есть лишь на редких моделях) | Да, или роутер |
-| Всё дома | Роутер и ваш собственный сервер | Нет |
+| [Xbox (Series X, Series S, One)](xbox.ru.md) | Точка доступа Windows, кабель Ethernet от Windows, роутер или [шлюз на Linux по кабелю](home-gateway.ru.md) | Да, или роутер / Linux |
+| [Apple TV (tvOS)](android-tv.ru.md#телевизоры-без-android-samsung-lg-и-другие) | Роутер, повтор всего экрана по AirPlay, кабель HDMI или [шлюз на Linux по кабелю](home-gateway.ru.md) | Да, или роутер / Linux |
+| [Телевизоры без Android (Samsung, LG)](android-tv.ru.md#телевизоры-без-android-samsung-lg-и-другие) | Кабель HDMI, повтор всего экрана, роутер или [шлюз на Linux по кабелю](home-gateway.ru.md) (прокси есть лишь на редких моделях) | Да, или роутер / Linux |
+| Всё дома | Роутер и ваш собственный сервер либо [шлюз на Linux по кабелю](home-gateway.ru.md) | Нет (роутер) / Linux |
 
 Короткие инструкции по устройствам: [PlayStation](playstation.ru.md) · [Nintendo Switch](nintendo-switch.ru.md) · [Xbox](xbox.ru.md) · [Android TV, Fire TV, Apple TV, Samsung и LG](android-tv.ru.md) · [VPN на весь дом](home-gateway.ru.md).
 

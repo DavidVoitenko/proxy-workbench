@@ -851,7 +851,7 @@ def _dns(options):
         if options.mode == 'except' and options.direct_domains:
             direct_names = targets(options.direct_domains)[0]
             if direct_names:
-                policy[','.join('+.' + name for name in direct_names)] = direct
+                policy.update({'+.' + name: direct for name in direct_names})
         if policy:
             dns['nameserver-policy'] = policy
             dns['direct-nameserver-follow-policy'] = True
