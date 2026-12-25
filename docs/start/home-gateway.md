@@ -71,6 +71,7 @@ Menu labels vary slightly by model and year. Enter the four numbers printed by t
 - **Android TV / Google TV:** if the TV allows installing APK files, installing [Workbench VPN right on the TV](android-tv.md) is simpler and needs no Linux computer. To use the home gateway instead, open **Settings → Network & Internet → your Wi-Fi or Ethernet network → IP settings → Static**. Enter the device IP, gateway, prefix length (for example `24`), and DNS 1.
 - **Samsung (Tizen):** open **Settings → General (or Connection) → Network → Network Status → IP Settings**. Switch **IP setting** to **Enter manually** (and **DNS setting** to **Enter manually** if it is shown separately), then fill in IP Address, Subnet Mask, Gateway and DNS Server.
 - **LG (webOS):** open **Settings (gear icon) → All Settings → General → Network** (on older webOS: **All Settings → Network**). Choose **Wired Connection (Ethernet)** or **Wi-Fi Connection → Other Wi-Fi Settings → Advanced Wi-Fi Settings → Edit**. Turn off **Set Automatically**, fill in IP Address, Subnet Mask, Gateway and DNS Server, then choose **Connect**.
+- **Roku:** the gateway cannot be used here. The [network setup of Roku](https://support.roku.com/en-us/article/connect-to-wifi) asks only for wired or Wi-Fi, the network and the password, with no fields for a gateway or DNS. Use a router with your own server or a [Windows hotspot](tv-samsung-lg.md#through-a-windows-computer).
 
 ## Is my console really going through the VPN?
 

@@ -13,6 +13,8 @@ order: 20
 
 On Android TV, Google TV, TV boxes and Fire TV (where APK files can be installed), the app installs directly on the TV. For TVs without Android and Apple TV, use a router, whole-screen mirroring, an HDMI cable, or a proxy setting where available.
 
+Not sure which system your TV has? [Which way fits my TV](tv-brands.md). For a Fire TV Stick see [Fire TV](fire-tv.md) (it needs Fire OS 8 or newer). For Tizen and webOS see [Samsung and LG](tv-samsung-lg.md).
+
 **The button you need: Connect**
 
 ## On Android TV, Google TV, a box or Fire TV

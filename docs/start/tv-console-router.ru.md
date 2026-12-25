@@ -20,10 +20,10 @@ order: 16
 | [Android TV, Google TV, приставки, Fire TV](android-tv.ru.md) | Наше приложение прямо на телевизоре | Нет |
 | [Xbox (Series X, Series S, One)](xbox.ru.md) | Точка доступа Windows, кабель Ethernet от Windows, роутер или [шлюз на Linux по кабелю](home-gateway.ru.md) | Да, или роутер / Linux |
 | [Apple TV (tvOS)](android-tv.ru.md#телевизоры-без-android-samsung-lg-и-другие) | Роутер, повтор всего экрана по AirPlay, кабель HDMI или [шлюз на Linux по кабелю](home-gateway.ru.md) | Да, или роутер / Linux |
-| [Телевизоры без Android (Samsung, LG)](android-tv.ru.md#телевизоры-без-android-samsung-lg-и-другие) | Кабель HDMI, повтор всего экрана, роутер или [шлюз на Linux по кабелю](home-gateway.ru.md) (прокси есть лишь на редких моделях) | Да, или роутер / Linux |
+| [Телевизоры без Android (Samsung, LG)](tv-samsung-lg.ru.md) | Кабель HDMI, повтор всего экрана, роутер или [шлюз на Linux по кабелю](home-gateway.ru.md) (прокси есть лишь на редких моделях) | Да, или роутер / Linux |
 | Всё дома | Роутер и ваш собственный сервер либо [шлюз на Linux по кабелю](home-gateway.ru.md) | Нет (роутер) / Linux |
 
-Короткие инструкции по устройствам: [PlayStation](playstation.ru.md) · [Nintendo Switch](nintendo-switch.ru.md) · [Xbox](xbox.ru.md) · [Android TV, Fire TV, Apple TV, Samsung и LG](android-tv.ru.md) · [VPN на весь дом](home-gateway.ru.md).
+Короткие инструкции по устройствам: [PlayStation](playstation.ru.md) · [Nintendo Switch](nintendo-switch.ru.md) · [Xbox](xbox.ru.md) · [Android TV, Fire TV, Apple TV, Samsung и LG](android-tv.ru.md) · [VPN на весь дом](home-gateway.ru.md) · [Какой способ подойдёт моему телевизору](tv-brands.ru.md) · [Fire TV Stick](fire-tv.ru.md) · [Samsung и LG](tv-samsung-lg.ru.md).
 
 ## PlayStation, Nintendo Switch, телевизор, где можно указать прокси (с компьютера)
 
