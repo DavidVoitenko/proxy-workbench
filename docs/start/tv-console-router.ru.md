@@ -22,7 +22,7 @@ order: 16
 | [Телевизоры без Android (Samsung, LG)](android-tv.ru.md#телевизоры-без-android-samsung-lg-и-другие) | Кабель HDMI, повтор всего экрана или роутер (прокси есть лишь на редких моделях) | Да, или роутер |
 | Всё дома | Роутер и ваш собственный сервер | Нет |
 
-Короткие инструкции по устройствам: [PlayStation](playstation.ru.md) · [Nintendo Switch](nintendo-switch.ru.md) · [Xbox](xbox.ru.md) · [Android TV, Fire TV, Apple TV, Samsung и LG](android-tv.ru.md).
+Короткие инструкции по устройствам: [PlayStation](playstation.ru.md) · [Nintendo Switch](nintendo-switch.ru.md) · [Xbox](xbox.ru.md) · [Android TV, Fire TV, Apple TV, Samsung и LG](android-tv.ru.md) · [VPN на весь дом](home-gateway.ru.md).
 
 ## PlayStation, Nintendo Switch, телевизор, где можно указать прокси (с компьютера)
 

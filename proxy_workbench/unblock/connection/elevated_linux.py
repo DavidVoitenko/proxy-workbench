@@ -29,6 +29,7 @@ from ..nodes.model import UnblockError
 
 ACCEPT, DROP = 1, 0
 _TABLE = 'proxy-workbench-device'
+_GATEWAY_TABLE = 'proxy-workbench-gateway'
 _UDP, _TCP, _ICMP6 = 17, 6, 58
 _ACK = 0x10                         # Of the flags of TCP. Only the very first packet of a connection has it not.
 
@@ -86,6 +87,8 @@ def _condition(name, value):
     """Load a part of the packet into the first register and compare it. The numbers are those of nf_tables.h."""
     if name == 'card':
         return [_meta(7), _equals(value.encode().ljust(16, b'\0'))]
+    if name == 'in card':
+        return [_meta(6), _equals(value.encode().ljust(16, b'\0'))]
     if name == 'mark':
         return [_meta(3), _equals(struct.pack('=I', value))]
     if name == 'protocol':
@@ -98,16 +101,37 @@ def _condition(name, value):
         return [_payload(2, 0, 1), _equals(bytes([value]))]
     if name == 'answer':
         return [_payload(2, 13, 1), _masked(bytes([value])), _equals(bytes([value]))]
+    if name == 'from':
+        network = ipaddress.ip_network(value)
+        four, size = network.version == 4, network.max_prefixlen // 8
+        return [_meta(15), _equals(bytes([2 if four else 10])), _payload(1, 12 if four else 8, size),
+                _masked(network.netmask.packed), _equals(network.network_address.packed)]
     network = ipaddress.ip_network(value)
     four, size = network.version == 4, network.max_prefixlen // 8
     return [_meta(15), _equals(bytes([2 if four else 10])), _payload(1, 16 if four else 24, size),
             _masked(network.netmask.packed), _equals(network.network_address.packed)]
 
 
-def _rule(conditions, verdict):
+def _rule_in(table, chain, conditions, verdict):
     found = [part for condition in conditions for part in _condition(*condition)]
     found.append(_expression('immediate', _pack(1, 0), _pack(2, [_pack(2, [_pack(1, verdict)])])))
-    return [_pack(1, _TABLE), _pack(2, 'out'), _pack(4, found)]
+    return [_pack(1, table), _pack(2, chain), _pack(4, found)]
+
+
+def _rule(conditions, verdict):
+    return _rule_in(_TABLE, 'out', conditions, verdict)
+
+
+def gateway_filters(allowed_sources):
+    """Rules for the home-gateway container: (forward_rows, input_rows)."""
+    sources = tuple(allowed_sources)
+    forward = [([('in card', profile.DEVICE)], ACCEPT)]
+    forward += [([('card', profile.DEVICE), ('from', net)], ACCEPT) for net in sources]
+    incoming = [([('in card', 'lo')], ACCEPT), ([('in card', profile.DEVICE)], ACCEPT)]
+    for proto in (_UDP, _TCP):
+        incoming += [([('protocol', proto), ('port', 53), ('from', net)], ACCEPT) for net in sources]
+        incoming.append(([('protocol', proto), ('port', 53)], DROP))
+    return forward, incoming
 
 
 class Filter:
@@ -164,6 +188,36 @@ class Filter:
         sock, self._socket = self._socket, None
         with suppress(OSError), closing(sock or self._open()) as sock:
             self._send(sock, (2, 0, [_pack(1, _TABLE)]))
+
+
+class GatewayFilter(Filter):
+    """nf_tables guard for the home-gateway container: forward policy DROP, input port 53 allowlist."""
+
+    def load(self, allowed_sources):
+        """Atomically replace the gateway nf_tables table."""
+        forward_rows, input_rows = gateway_filters(allowed_sources)
+        self._socket = self._socket or self._open()
+        for flags in (2, 0):                    # NFT_TABLE_F_OWNER, which an old kernel does not know.
+            table = (0, 0x400, [_pack(1, _GATEWAY_TABLE), _pack(2, flags)])
+            fwd_hook = [_pack(1, 2), _pack(2, struct.pack('!i', 0))]    # NF_INET_FORWARD
+            in_hook = [_pack(1, 1), _pack(2, struct.pack('!i', 0))]     # NF_INET_LOCAL_IN
+            fwd_chain = (3, 0x400, [_pack(1, _GATEWAY_TABLE), _pack(3, 'forward'), _pack(4, fwd_hook),
+                                    _pack(5, DROP), _pack(7, 'filter')])
+            in_chain = (3, 0x400, [_pack(1, _GATEWAY_TABLE), _pack(3, 'input'), _pack(4, in_hook),
+                                   _pack(5, ACCEPT), _pack(7, 'filter')])
+            rules = [*((6, 0xC00, _rule_in(_GATEWAY_TABLE, 'forward', *row)) for row in forward_rows),
+                     *((6, 0xC00, _rule_in(_GATEWAY_TABLE, 'input', *row)) for row in input_rows)]
+            try:
+                return self._send(self._socket, table, (2, 0, [_pack(1, _GATEWAY_TABLE)]),
+                                  table, fwd_chain, in_chain, *rules)
+            except OSError as exc:
+                if not flags or exc.errno not in (errno.EINVAL, errno.EOPNOTSUPP):
+                    raise
+
+    def clear(self):
+        sock, self._socket = self._socket, None
+        with suppress(OSError), closing(sock or self._open()) as sock:
+            self._send(sock, (2, 0, [_pack(1, _GATEWAY_TABLE)]))
 
 
 # -- the rules ---------------------------------------------------------------

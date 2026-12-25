@@ -1,0 +1,83 @@
+# VPN for the whole home: console, TV, iPhone (a home-network gateway in Docker).
+# See docs/start/home-gateway.md and docs/automation/docker.md#home-gateway.
+#
+# Linux only (NAS, Raspberry Pi, mini computer). Docker on Windows and Mac cannot give
+# a container its own address in the home network.
+#
+# Put the values into a file .env beside this one, between single quotes:
+#   PW_NET_CARD      network card of this Linux computer (e.g. eth0, enp3s0)
+#   PW_NET_SUBNET    subnet of your home network (e.g. 192.168.1.0/24)
+#   PW_NET_ROUTER    address of your home router (e.g. 192.168.1.1)
+#   PW_NET_ADDRESS   a free address for this container in your home network (e.g. 192.168.1.250)
+#   PW_NET_DRIVER    macvlan (default, wired Ethernet) or ipvlan (for Wi-Fi cards where macvlan fails)
+#   PW_VPN_KEY       your key or subscription address (optional if PW_VPN_STRANGERS=yes)
+#   PW_VPN_STRANGERS yes = consent to free servers of strangers (their owners see which sites the home opens)
+#   PW_VPN_WHEN_DOWN closed (default: block traffic if no server works) or direct (let devices go directly)
+#   PW_VPN_DEVICES   optional comma-separated list of home IPs/CIDRs allowed to use the gateway
+#   PW_VPN_DIRECT_DEVICES optional list of home IPs/CIDRs routed directly through the gateway
+#   PW_VPN_UDP       yes = prefer servers that carry UDP (games and voice)
+#   PW_VPN_HIDE_ADDRESS yes = route banks/state services through the server too when using strangers' servers
+#   PROXY_WORKBENCH_LANG ru or en
+#
+# Print setup steps for PlayStation, Xbox, Switch, Apple TV, iPhone, Android and Windows:
+#   docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container steps
+
+services:
+  vpn:
+    image: ${PW_IMAGE:-ghcr.io/davidvoitenko/proxy-workbench:latest}
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    security_opt: ["no-new-privileges:true"]
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv4.ip_unprivileged_port_start: "53"
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 40s
+    tmpfs:
+      # The core of the VPN starts from here, which Docker forbids without the word exec.
+      - /tmp:rw,exec,nosuid,nodev,size=128m
+    volumes:
+      - gateway-data:/app/gateway
+    entrypoint: ["python", "-m", "proxy_workbench.container_vpn"]
+    environment:
+      PROXY_WORKBENCH_DATA: /app/gateway
+      PW_VPN_MODE: gateway
+      PW_NET_ADDRESS: ${PW_NET_ADDRESS:?set PW_NET_ADDRESS}
+      PW_NET_SUBNET: ${PW_NET_SUBNET:?set PW_NET_SUBNET}
+      PW_NET_ROUTER: ${PW_NET_ROUTER:?set PW_NET_ROUTER}
+      PW_VPN_KEY: ${PW_VPN_KEY:-}
+      # "yes" is a consent to free servers of strangers when you have no key. Their owners see which sites you open.
+      PW_VPN_STRANGERS: ${PW_VPN_STRANGERS:-}
+      PW_VPN_WHEN_DOWN: ${PW_VPN_WHEN_DOWN:-closed}
+      PW_VPN_DEVICES: ${PW_VPN_DEVICES:-}
+      PW_VPN_DIRECT_DEVICES: ${PW_VPN_DIRECT_DEVICES:-}
+      PW_VPN_UDP: ${PW_VPN_UDP:-}
+      PW_VPN_HIDE_ADDRESS: ${PW_VPN_HIDE_ADDRESS:-}
+      PROXY_WORKBENCH_LANG: ${PROXY_WORKBENCH_LANG:-}
+    networks:
+      home:
+        ipv4_address: ${PW_NET_ADDRESS:?set PW_NET_ADDRESS}
+    healthcheck:
+      test: ["CMD", "python", "-m", "proxy_workbench.container_health", "vpn"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+
+networks:
+  home:
+    driver: ${PW_NET_DRIVER:-macvlan}
+    driver_opts:
+      parent: ${PW_NET_CARD:?set PW_NET_CARD}
+    ipam:
+      config:
+        - subnet: ${PW_NET_SUBNET:?set PW_NET_SUBNET}
+          gateway: ${PW_NET_ROUTER:?set PW_NET_ROUTER}
+
+volumes:
+  gateway-data:

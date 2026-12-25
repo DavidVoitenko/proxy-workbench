@@ -222,6 +222,8 @@ def configuration(message):
         raise UnblockError('invalid_request') from None
     if not options.tun or options.platform != PLATFORM:
         raise UnblockError('invalid_option')
+    if options.gateway:
+        raise UnblockError('invalid_option', 'gateway')
     if options.geoip:
         raise UnblockError('device_without_geoip')      # The database would be a file from the user.
     if password is not None and (type(password) is not str or not 0 < len(password) <= 256):

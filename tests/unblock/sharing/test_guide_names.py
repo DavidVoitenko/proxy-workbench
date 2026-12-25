@@ -23,7 +23,8 @@ ELSEWHERE = dict(
         |Country Or Region|Done|Import From Clipboard|Add Profile Link|Remark|Added successfully|Ok|My Profiles
         |Countries|Copy link|mirror|Hiddify|Add profile?|Get started|Security and privacy|Auto Blocker|There was a problem parsing the package
         |App not installed as app isn’t compatible with your phone
-        |App not installed as package conflicts with an existing package''',
+        |App not installed as package conflicts with an existing package
+        |DNS|Manual''',
     ru='''Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
@@ -32,7 +33,8 @@ ELSEWHERE = dict(
         |Принять и продолжить|Страна или регион|Готово|Импорт из буфера обмена|Добавление подписки|Примечание
         |Добавлено успешно|Ок|Профили|Страны|Копировать|зеркало|Hiddify|Добавить профиль?|OK|Безопасность и конфиденциальность|Auto Blocker
         |Не удалось обработать пакет|Приложение не установлено, так как оно несовместимо с вашим телефоном
-        |Приложение не установлено, так как оно конфликтует с другим пакетом''')
+        |Приложение не установлено, так как оно конфликтует с другим пакетом
+        |DNS''')
 
 
 def stars(line):

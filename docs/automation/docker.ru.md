@@ -1,10 +1,11 @@
 # Docker
 
-[In English](docker.md). Один образ, два файла:
+[In English](docker.md). Один образ, три файла:
 
 | Что нужно | Файл |
 | --- | --- |
-| адрес VPN для устройств дома | [compose.vpn.yml](../../compose.vpn.yml) |
+| адрес VPN для устройств дома (прокси HTTP/SOCKS5 с паролем) | [compose.vpn.yml](../../compose.vpn.yml) |
+| VPN на весь дом: приставка, телевизор, iPhone (шлюз и DNS в домашней сети) | [compose.gateway.yml](../../compose.gateway.yml) |
 | проверенные прокси для программ: API и ротирующий порт | [compose.yml](../../compose.yml) |
 
 ## VPN для дома
@@ -39,6 +40,42 @@
   удалить так же: `unblock remove ID`.
 
 Образ выполняет команды обоих видов: `docker run --rm ОБРАЗ preset list` и `docker run --rm ОБРАЗ unblock --help`.
+
+<a id="home-gateway"></a>
+
+## VPN на весь дом: приставка, телевизор, iPhone (`compose.gateway.yml`)
+
+Второй режим контейнера (`PW_VPN_MODE=gateway`) даёт ему свой адрес в домашней сети (`macvlan` по умолчанию или `ipvlan` для карт Wi-Fi, где `macvlan` не работает). Любое устройство, у которого в **Шлюз** и **DNS** вписан этот адрес, отправляет TCP, UDP и DNS через Mihomo внутри контейнера. Простая пошаговая инструкция: [VPN на весь дом](../start/home-gateway.ru.md).
+
+- **Только Linux:** Docker на Windows и Mac не может подключить контейнер напрямую к домашней сети через `macvlan` или `ipvlan`.
+- **Только нужные права:** `cap_drop: [ALL]`, `cap_add: [NET_ADMIN]`, `/dev/net/tun`, `read_only: true`, `no-new-privileges:true`, без `privileged` и без `network_mode: host`. Через `sysctls` включаются `net.ipv4.ip_forward=1` и `net.ipv4.ip_unprivileged_port_start=53` (порт 53 открывается без `CAP_NET_BIND_SERVICE`). В интернет порты не открываются.
+- **Почему TUN + gVisor вместо TPROXY:** `/dev/net/tun` есть в обычных ядрах arm64 и amd64 на NAS (Synology, QNAP, TrueNAS, Raspberry Pi), не требует модулей `xt_TPROXY`/`nft_tproxy` и утилит `iptables`/`nft`/`ip` в образе `python:3.12-slim`, стабильно ведёт TCP и UDP и переиспользует существующий сборщик профиля TUN.
+- **Закрыто по умолчанию:** фильтр `nf_tables` (политика `DROP` в `forward`, список разрешённых для порта 53 в `input`) и группа `Open` блокируют трафик устройств, пока ни один сервер не работает. Чтобы пускать устройства напрямую при сбое, задайте `PW_VPN_WHEN_DOWN=direct`.
+- **Банки и госсервисы:** при работе через бесплатные серверы незнакомых людей (`PW_VPN_STRANGERS=yes`) адреса из общих списков `finance` и `government` в `proxy_workbench/vpn/sensitive.py` идут напрямую (включая DNS), если не задано `PW_VPN_HIDE_ADDRESS=yes`.
+- **UDP для приставок:** `PW_VPN_UDP=yes` ищет сервер с UDP через существующую проверку игр и звонков (`calls.server`). Если такого сервера нет, в журнал пишется одна простая фраза, а обычный TCP продолжает работать.
+- **Журнал и шаги:** журнал сообщает о запуске, подключении к стране, смене сервера и отсутствии рабочих серверов — без адресов сайтов и без ключей. Посмотреть реальные числа и шаги для PlayStation 5/4, Xbox, Switch, Apple TV, iPhone, Android и Windows:
+
+  ```sh
+  docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container steps
+  ```
+
+| Переменная | По умолчанию | Что задаёт |
+| --- | --- | --- |
+| `PW_NET_CARD` | обязательно | Сетевая карта Linux (например, `eth0`) |
+| `PW_NET_SUBNET` | обязательно | Домашняя подсеть (например, `192.168.1.0/24`) |
+| `PW_NET_ROUTER` | обязательно | Адрес домашнего роутера (например, `192.168.1.1`) |
+| `PW_NET_ADDRESS` | обязательно | Свободный адрес для контейнера (например, `192.168.1.250`) |
+| `PW_NET_DRIVER` | `macvlan` | `macvlan` для кабеля Ethernet, `ipvlan` для Wi-Fi |
+| `PW_VPN_KEY` | пусто | Ваш ключ или адрес подписки |
+| `PW_VPN_STRANGERS` | пусто | `yes` — согласие на бесплатные серверы незнакомых людей |
+| `PW_VPN_WHEN_DOWN` | `closed` | `closed` (блокировать при сбое) или `direct` (идти напрямую) |
+| `PW_VPN_DEVICES` | пусто | Список домашних IP/подсетей, которым разрешён шлюз (пусто — вся частная сеть, никогда публичные адреса) |
+| `PW_VPN_DIRECT_DEVICES` | пусто | Список домашних IP/подсетей, которые идут через шлюз напрямую |
+| `PW_VPN_UDP` | пусто | `yes` — выбирать серверы, пропускающие UDP |
+| `PW_VPN_HIDE_ADDRESS` | пусто | `yes` — вести банки и госсервисы тоже через сервер при чужих серверах |
+| `PROXY_WORKBENCH_LANG` | авто | `ru` или `en` для журнала и шагов |
+
+Обычный режим `compose.vpn.yml` не меняется.
 
 ## Проверенные прокси для программ
 

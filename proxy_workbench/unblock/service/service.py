@@ -734,7 +734,8 @@ class Service:
         listen = settings.get('listen') or {}       # Other devices use the port, with a password.
         session = Session(self.data, port=listen.get('port') or self.private.get('port', 0),
                           password=listen.get('password'), kill_switch=False,      # The rule decides, see `Ruled`.
-                          on_event=self._session_event, timing=self._timing)
+                          on_event=self._session_event, timing=self._timing,
+                          device=False if self.extra.get('gateway') else None)
         session.waits = lambda: self.auto.waits
         return session
 

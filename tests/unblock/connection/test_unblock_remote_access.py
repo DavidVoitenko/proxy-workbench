@@ -297,6 +297,23 @@ class Commands(unittest.TestCase):
 
 
 class Container(unittest.TestCase):
+    def test_the_core_starts_where_docker_lets_programs_start(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        left = home / 'run' / 'pwb-wg-old'
+        left.mkdir(parents=True)
+        self.addCleanup(setattr, tempfile, 'tempdir', tempfile.tempdir)
+        with mock.patch.dict(os.environ), mock.patch.object(os, 'ST_NOEXEC', 8, create=True):
+            for flag, folder in ((0, tempfile.gettempdir()), (8, str(home / 'run'))):
+                with self.subTest(noexec=bool(flag)), \
+                        mock.patch.object(os, 'statvfs', return_value=mock.Mock(f_flag=flag), create=True):
+                    container_vpn.working_folder(home)
+                    self.assertEqual(tempfile.gettempdir(), folder)
+                    self.assertFalse(left.exists())
+            self.assertEqual(os.environ['TMPDIR'], str(home / 'run'))
+        for name in ('compose.vpn.yml', 'compose.gateway.yml'):
+            text = (Path(__file__).parents[3] / name).read_text(encoding='utf-8')
+            self.assertRegex(text, r'- /tmp:rw,exec,nosuid,nodev,size=\d+m\n')
+
     def test_what_the_environment_asks_for(self):
         base = {cli.PASSWORD: PASSWORD}
         up = ['up', '--install', '--no-system-proxy', '--kill-switch', '--listen', '7890']
@@ -367,6 +384,198 @@ class Container(unittest.TestCase):
             self.assertEqual((port['host_ip'], port['target'], port['published']), (bind or '127.0.0.1', 7890, '7890'))
             self.assertEqual((service['read_only'], service['cap_drop'], service['user']), (True, ['ALL'], '10001:10001'))
             self.assertEqual(service['environment']['PW_VPN_STRANGERS'], '')
+
+    def test_gateway_settings_validation_and_sensitive_reuse(self):
+        from proxy_workbench.vpn import sensitive
+        self.assertEqual(container_vpn.mode_of({}), 'proxy')
+        self.assertEqual(container_vpn.mode_of({'PW_VPN_MODE': 'proxy'}), 'proxy')
+        self.assertEqual(container_vpn.mode_of({'PW_VPN_MODE': 'gateway'}), 'gateway')
+        with self.assertRaises(ValueError):
+            container_vpn.mode_of({'PW_VPN_MODE': 'router'})
+        gs = container_vpn.gateway_settings({
+            'PW_VPN_MODE': 'gateway',
+            'PW_VPN_DEVICES': '192.168.1.50, 10.0.0.0/24',
+            'PW_VPN_DIRECT_DEVICES': '192.168.1.70',
+            'PW_VPN_UDP': 'yes',
+            'PW_VPN_HIDE_ADDRESS': 'yes',
+            'PW_VPN_DNS': 'udp://192.168.1.1:53',
+            'PW_VPN_TEST_URL': 'http://192.168.1.1/generate_24',
+        })
+        self.assertEqual(gs['when_down'], 'closed')
+        self.assertEqual(gs['devices'], ('192.168.1.50/32', '10.0.0.0/24'))
+        self.assertEqual(gs['direct_devices'], ('192.168.1.70/32',))
+        self.assertTrue(gs['udp'] and gs['hide_address'])
+        self.assertEqual(container_vpn.gateway_settings({'PW_VPN_MODE': 'gateway', 'PW_VPN_WHEN_DOWN': 'direct'})['when_down'], 'direct')
+        for bad in (
+            {'PW_VPN_MODE': 'gateway', 'PW_VPN_WHEN_DOWN': 'maybe'},
+            {'PW_VPN_MODE': 'gateway', 'PW_VPN_DEVICES': '8.8.8.8'},
+            {'PW_VPN_MODE': 'gateway', 'PW_VPN_DIRECT_DEVICES': '203.0.113.5'},
+            {'PW_VPN_MODE': 'gateway', 'PW_VPN_DNS': 'not-dns'},
+            {'PW_VPN_MODE': 'gateway', 'PW_VPN_TEST_URL': 'ftp://example.com'},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                container_vpn.gateway_settings(bad)
+        self.assertEqual(container_vpn.stranger_direct_domains(),
+                         (*sensitive._GROUPS['finance'], *sensitive._GROUPS['government']))
+
+    def test_steps_page_prints_real_numbers_and_all_devices(self):
+        env = {'PW_NET_ADDRESS': '192.168.50.250', 'PW_NET_SUBNET': '192.168.50.0/24', 'PW_NET_ROUTER': '192.168.50.1'}
+        for lang, title in (('en', 'VPN for the whole home: console, TV, iPhone'),
+                            ('ru', 'VPN на весь дом: приставка, телевизор, iPhone')):
+            with mock.patch('proxy_workbench.base.i18n.LANG', lang):
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    rc = container_vpn.main(env, ['steps'])
+                text = out.getvalue()
+                self.assertEqual(rc, 0)
+                self.assertIn(title, text)
+                for marker in ('192.168.50.250', '255.255.255.0', '24', '192.168.50.100',
+                               'PlayStation', 'Xbox', 'Switch', 'Apple TV', 'iPhone', 'Android', 'Windows'):
+                    self.assertIn(marker, text)
+                self.assertNotIn(KEY, text)
+
+    def test_gateway_runtime_banks_udp_and_human_logs(self):
+        from types import SimpleNamespace
+        data = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        calls_recorded = []
+        cleared = []
+
+        def run_case(env, own_nodes, states, calls_job_outcome=None):
+            calls_recorded.clear()
+            cleared.clear()
+            stop = container_vpn.threading.Event()
+            idx = [0]
+            udp_job = SimpleNamespace(state='done', code=None)
+            if calls_job_outcome == 'no_calls_server':
+                udp_job.state, udp_job.code = 'failed', 'no_calls_server'
+
+            class FakeService:
+                def __init__(self, _data, extra=None, control=False):
+                    calls_recorded.append(('init', extra, control))
+                    self.jobs = SimpleNamespace(get=lambda _id: udp_job, wait=lambda *_: True)
+                    self.started = False
+
+                def act(self, payload):
+                    calls_recorded.append(('act', payload))
+                    action = payload['action']
+                    if action in ('start', 'auto.start'):
+                        self.started = True
+                        return {'ok': True}
+                    if action == 'state':
+                        if not self.started:
+                            return dict(ok=True, core=dict(installed=True))
+                        st = states[min(idx[0], len(states) - 1)]
+                        idx[0] += 1
+                        if idx[0] >= len(states):
+                            stop.set()
+                        return st
+                    if action == 'calls.server':
+                        return {'ok': True, 'job': 'j1'}
+                    return {'ok': True}
+
+                def close(self):
+                    calls_recorded.append(('close',))
+
+            class FakeWall:
+                def clear(self):
+                    cleared.append(1)
+
+            buf = io.StringIO()
+            with mock.patch.object(container_vpn, '_prepare', return_value=own_nodes), \
+                    mock.patch('proxy_workbench.base.i18n.LANG', 'en'), \
+                    redirect_stdout(buf):
+                rc = container_vpn._run_gateway(
+                    data, env, service_factory=FakeService,
+                    wall_factory=lambda when_down, sources: (calls_recorded.append(('wall', when_down, sources)) or FakeWall()),
+                    stop_event=stop, poll_interval=0,
+                )
+            return rc, buf.getvalue()
+
+        connected = dict(
+            ok=True, core=dict(installed=True),
+            session=dict(phase='connected', current=dict(id='n1', name='secret.example:443')),
+            nodes=[dict(id='n1', country='DE')],
+            truth=dict(calls='blocked'),
+        )
+        changed = dict(
+            ok=True, core=dict(installed=True),
+            session=dict(phase='connected', current=dict(id='n2', name='other.example:443')),
+            nodes=[dict(id='n2', country='NL')],
+            truth=dict(calls='pass'),
+        )
+        down = dict(ok=True, core=dict(installed=True), session=dict(phase='reconnecting', current=None), nodes=[], truth={})
+
+        # Strangers without hide_address: banks/state services go direct; UDP warning logged once.
+        rc, log = run_case(
+            {'PW_VPN_MODE': 'gateway', 'PW_VPN_STRANGERS': 'yes', 'PW_VPN_UDP': 'yes'},
+            0, [connected, connected, changed, down], calls_job_outcome='no_calls_server',
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(cleared), 1)
+        saved = [p for kind, *rest in calls_recorded if kind == 'act' for p in rest if p['action'] == 'save_options'][0]
+        self.assertEqual(saved['mode'], 'except')
+        self.assertIn('sberbank.ru', saved['direct_domains'])
+        self.assertIn('gosuslugi.ru', saved['direct_domains'])
+        self.assertIn('Connected to DE', log)
+        self.assertIn('Server changed: NL', log)
+        self.assertIn('No working server. Device traffic is blocked.', log)
+        self.assertEqual(log.count('No server with UDP was found, but regular TCP connections still work.'), 1)
+        self.assertNotIn('secret.example', log)
+        self.assertNotIn('other.example', log)
+
+        # Strangers WITH hide_address: mode stays 'all', no direct domains.
+        rc, _ = run_case(
+            {'PW_VPN_MODE': 'gateway', 'PW_VPN_STRANGERS': 'yes', 'PW_VPN_HIDE_ADDRESS': 'yes'},
+            0, [connected],
+        )
+        self.assertEqual(rc, 0)
+        saved = [p for kind, *rest in calls_recorded if kind == 'act' for p in rest if p['action'] == 'save_options'][0]
+        self.assertEqual((saved['mode'], saved['direct_domains']), ('all', []))
+
+        # Own key with WHEN_DOWN=direct: fail_open=True, kill_switch=False, mode='all'.
+        rc, log = run_case(
+            {'PW_VPN_MODE': 'gateway', 'PW_VPN_KEY': KEY, 'PW_VPN_WHEN_DOWN': 'direct'},
+            1, [down],
+        )
+        self.assertEqual(rc, 0)
+        init_extra = [item[1] for item in calls_recorded if item[0] == 'init'][0]
+        self.assertTrue(init_extra['fail_open'])
+        started = [p for kind, *rest in calls_recorded if kind == 'act' for p in rest if p['action'] == 'start'][0]
+        self.assertFalse(started['kill_switch'])
+        self.assertIn('No working server. Devices are going directly.', log)
+        self.assertNotIn(KEY, log)
+
+    @unittest.skipUnless(shutil.which('docker-compose') or shutil.which('docker'), 'requires Compose')
+    def test_compose_reads_the_file_of_the_gateway(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        compose = shutil.which('docker-compose')
+        command = [compose] if compose else ['docker', 'compose']
+        (home / 'empty').touch()
+
+        def render(**env):
+            return subprocess.run(
+                [*command, '--env-file', str(home / 'empty'), '-f', 'compose.gateway.yml', 'config', '--format', 'json'],
+                cwd=ROOT, capture_output=True, text=True, timeout=60,
+                env=dict(PATH=os.environ['PATH'], HOME=str(home), DOCKER_CONFIG=str(home), **env),
+            )
+
+        base = dict(PW_NET_CARD='eth0', PW_NET_SUBNET='192.168.1.0/24', PW_NET_ROUTER='192.168.1.1', PW_NET_ADDRESS='192.168.1.250')
+        if 'PW_NET_CARD' not in render().stderr:
+            self.skipTest('Compose does not start here')
+        for driver in (None, 'ipvlan'):
+            found = render(**base, **({'PW_NET_DRIVER': driver} if driver else {}))
+            self.assertEqual(found.returncode, 0, found.stderr)
+            doc = json.loads(found.stdout)
+            service, = doc['services'].values()
+            network, = doc['networks'].values()
+            self.assertEqual(service['read_only'], True)
+            self.assertEqual(service['cap_drop'], ['ALL'])
+            self.assertEqual(service['cap_add'], ['NET_ADMIN'])
+            self.assertFalse(service.get('privileged', False))
+            self.assertFalse(service.get('ports'))
+            self.assertEqual(service['sysctls']['net.ipv4.ip_forward'], '1')
+            self.assertEqual(service['sysctls']['net.ipv4.ip_unprivileged_port_start'], '53')
+            self.assertEqual(network['driver'], driver or 'macvlan')
 
 
 if __name__ == '__main__':

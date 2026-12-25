@@ -1387,5 +1387,68 @@ class SingBoxLiveTest(Live):
         self.assertEqual(names.asked, {'node.example', 'other.example'})
 
 
+class GatewayProfileTests(unittest.TestCase):
+    def test_gateway_options_validation(self):
+        self.assertEqual(refusal(Options, gateway=True), ('invalid_option', 'gateway'))
+        self.assertEqual(refusal(Options, fail_open=True), ('invalid_option', 'fail_open'))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, gateway_devices=('8.8.8.8',)),
+                         ('invalid_address', None))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, direct_devices=('203.0.113.0/24',)),
+                         ('invalid_address', None))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, gateway_devices=('192.168.1.5%eth0',)),
+                         ('invalid_address', None))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, gateway_devices=('224.0.0.1',)),
+                         ('invalid_address', None))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, gateway_dns=('not-a-dns',)),
+                         ('invalid_dns', None))
+        opts = Options(tun=True, gateway=True, gateway_devices=('192.168.1.50',),
+                       direct_devices=('192.168.1.70',), gateway_dns=('udp://192.168.1.1:53',))
+        self.assertEqual(profile.gateway_allowed_sources(opts), ('192.168.1.50/32', '192.168.1.70/32'))
+        self.assertEqual(profile.gateway_allowed_sources(Options(tun=True, gateway=True)), profile.PRIVATE_UNICAST)
+
+    def test_gateway_dns_rules_direct_devices_and_sealed(self):
+        from proxy_workbench.vpn import sensitive
+        direct_list = (*sensitive._GROUPS['finance'], *sensitive._GROUPS['government'])
+        opts = Options(tun=True, gateway=True, platform='linux', mode='except',
+                       direct_domains=direct_list, gateway_devices=('192.168.1.50',),
+                       direct_devices=('192.168.1.70',), near_dns=('192.168.1.1',))
+        config = make([node('trojan', 'a')], opts)
+        self.assertEqual(config['dns']['listen'], '0.0.0.0:53')
+        self.assertEqual(config['dns']['enhanced-mode'], 'redir-host')
+        self.assertNotIn('fake-ip-range', config['dns'])
+        self.assertTrue(all(item.endswith('#Open') for item in config['dns']['nameserver']))
+        policy = config['dns']['nameserver-policy']
+        self.assertTrue(any('+.sberbank.ru' in key for key in policy))
+        self.assertTrue(any('+.gosuslugi.ru' in key for key in policy))
+
+        # Allowed console goes through Open, unauthorized device and public IP rejected.
+        self.assertEqual(send(config, 'site.example', source='192.168.1.50'), 'Open')
+        self.assertEqual(send(config, 'site.example', source='192.168.1.99'), 'REJECT')
+        self.assertEqual(send(config, 'site.example', source='203.0.113.5'), 'REJECT')
+        # Container loopback is unreachable from LAN devices.
+        self.assertEqual(send(config, '127.0.0.1', source='192.168.1.50'), 'REJECT')
+        self.assertEqual(send(config, 'printer.local', source='192.168.1.50'), 'REJECT')
+        # Direct device routes DIRECT.
+        self.assertEqual(send(config, 'site.example', source='192.168.1.70'), 'DIRECT')
+        # Banks and state services route DIRECT in except mode.
+        self.assertEqual(send(config, 'sberbank.ru', source='192.168.1.50'), 'DIRECT')
+        self.assertEqual(send(config, 'gosuslugi.ru', source='192.168.1.50'), 'DIRECT')
+
+        # mode='all' (e.g. hide_address) keeps banks/state services inside Open.
+        hidden = make([node('trojan', 'a')], Options(tun=True, gateway=True, platform='linux', mode='all',
+                                                     gateway_devices=('192.168.1.50',)))
+        self.assertEqual(send(hidden, 'sberbank.ru', source='192.168.1.50'), 'Open')
+
+        # sealed default strips DIRECT; allow_direct=True keeps DIRECT on Open.
+        closed = profile.sealed(make([node('trojan', 'a')], opts))
+        open_group = by_name(closed)[profile.OPEN]['proxies']
+        self.assertNotIn('DIRECT', open_group)
+        self.assertIn('REJECT', open_group)
+        opened = profile.sealed(make([node('trojan', 'a')], opts), allow_direct=True)
+        open_group2 = by_name(opened)[profile.OPEN]['proxies']
+        self.assertIn('DIRECT', open_group2)
+        self.assertIn('REJECT', open_group2)
+
+
 if __name__ == '__main__':
     unittest.main()

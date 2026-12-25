@@ -140,7 +140,7 @@ class Session(Guests, Ruled):
         self._password, self._on_event, self._route = password, on_event, route
         self._make_cores, self._profile = cores or (lambda: Cores(data)), profile
         # Tests bring cores of their own. Those need no administrator's process unless the test brings that too.
-        self._make_device = device or (None if cores else _device)
+        self._make_device = None if device is False else (device or (None if cores else _device))
         self.rule = None                    # See `Ruled`. Asked at every opening and once a second.
         self._op = threading.RLock()        # Starts, reloads, choices and the end. Never held during a test.
         self._lock = threading.RLock()      # Short state updates.
@@ -614,6 +614,10 @@ class Session(Guests, Ruled):
                        'profile': dict(config.get('profile') or {}, **{'store-selected': False})})
         if not getattr(options, 'lan', False):
             config.update({'allow-lan': False, 'bind-address': LOOPBACK})
+        if getattr(options, 'gateway', False):
+            from . import elevated_host
+            return _sealed(captured(config, ipv6=elevated_host.has_ipv6()),
+                           allow_direct=bool(getattr(options, 'fail_open', False)))
         return _sealed(captured(config))
 
     @staticmethod
@@ -1268,6 +1272,8 @@ class Session(Guests, Ruled):
         """No node answers, or none of those may be used. With the kill switch the core refuses instead of trying."""
         if self.closes:
             self._core.controller.select(OPEN, REJECT)
+        elif getattr(self._options, 'gateway', False) and getattr(self._options, 'fail_open', False):
+            self._core.controller.select(OPEN, 'DIRECT')
         self._core.controller.close_connections(OPEN)
         pauses = self.timing.rescan
         self._next = time.monotonic() + pauses[min(self._scans, len(pauses) - 1)]

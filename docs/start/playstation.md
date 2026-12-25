@@ -43,7 +43,7 @@ You cannot install a VPN app on PlayStation, but its network settings accept a p
 ## What goes through and how to switch back
 
 - PlayStation Store, video apps and game downloads go through the VPN (TCP only).
-- Online play mostly uses UDP and goes past a proxy. For online play you need a router with [your own server](i-have-a-key.md). See [a TV, a console or a router](tv-console-router.md).
+- Online play mostly uses UDP and goes past a proxy. For online play you need a router with [your own server](i-have-a-key.md) or [VPN for the whole home](home-gateway.md) on Linux. See [a TV, a console or a router](tv-console-router.md).
 - On the Android phone, approval lasts only for this session. If the VPN or Wi-Fi drops, sharing stops automatically. Tap **Disconnect** beside the device or **Turn off sharing** to end it.
 - On the computer, access stays saved on the same home network after a restart (up to 8 devices at once). Use **Remove** beside the device or **Turn off for all** to end it.
 - When sharing stops or the computer is off, the PlayStation has no internet. Open the same Proxy Server menu and set it back to Do Not Use.

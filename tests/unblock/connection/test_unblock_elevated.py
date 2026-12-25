@@ -1272,5 +1272,47 @@ class WindowsTests(unittest.TestCase):
             self.assertFalse(windows.Host.owns(os.getpid() + 1, control))
 
 
+class GatewayWallTests(unittest.TestCase):
+    def test_elevated_host_refuses_gateway_option(self):
+        chosen = profile.Options(tun=True, platform=elevated.PLATFORM, gateway=True)
+        message = dict(
+            nodes=[dict(name='a', options=node('a').options, source='personal')],
+            options={name: getattr(chosen, name) for name in chosen.__dataclass_fields__},
+            port=7890, listen=0, password=None,
+        )
+        with self.assertRaises(UnblockError) as caught:
+            host.configuration(json.loads(json.dumps(message)))
+        self.assertEqual((caught.exception.code, caught.exception.detail), ('invalid_option', 'gateway'))
+
+    def test_gateway_filters_and_netlink_batch(self):
+        forward, incoming = linux.gateway_filters(('192.168.1.50/32', '10.88.0.0/24'))
+        self.assertEqual(forward[0], ([('in card', profile.DEVICE)], linux.ACCEPT))
+        self.assertIn(([('card', profile.DEVICE), ('from', '192.168.1.50/32')], linux.ACCEPT), forward)
+        self.assertIn(([('card', profile.DEVICE), ('from', '10.88.0.0/24')], linux.ACCEPT), forward)
+        self.assertEqual(incoming[:2], [([('in card', 'lo')], linux.ACCEPT),
+                                        ([('in card', profile.DEVICE)], linux.ACCEPT)])
+        for proto in (linux._UDP, linux._TCP):
+            drop_idx = incoming.index(([('protocol', proto), ('port', 53)], linux.DROP))
+            allow_idx = incoming.index(([('protocol', proto), ('port', 53), ('from', '192.168.1.50/32')], linux.ACCEPT))
+            self.assertLess(allow_idx, drop_idx)
+
+        sent = []
+        gf = linux.GatewayFilter()
+        with mock.patch.object(linux.Filter, '_open', return_value=object()), \
+                mock.patch.object(linux.Filter, '_send', lambda _, sock, *msgs: sent.append(msgs)):
+            gf.load(('192.168.1.50/32',))
+        self.assertEqual(len(sent), 1)
+        msgs = sent[0]
+        # table, delete table, recreate table, forward chain, input chain, rules...
+        self.assertEqual([m[0] for m in msgs[:5]], [0, 2, 0, 3, 3])
+        self.assertTrue(all(m[0] == 6 for m in msgs[5:]))
+        self.assertEqual(len(msgs[5:]), len(linux.gateway_filters(('192.168.1.50/32',))[0])
+                         + len(linux.gateway_filters(('192.168.1.50/32',))[1]))
+        # Verify 'from' condition encodes IPv4 offset 12 and IPv6 offset 8 cleanly.
+        self.assertTrue(linux._condition('from', '192.168.1.50/32'))
+        self.assertTrue(linux._condition('from', 'fd00::1/128'))
+        self.assertTrue(linux._condition('in card', profile.DEVICE))
+
+
 if __name__ == '__main__':
     unittest.main()

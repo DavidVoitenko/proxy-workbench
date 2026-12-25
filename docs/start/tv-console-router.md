@@ -22,7 +22,7 @@ A console or a TV cannot always install a VPN. A proxy is an address of your pho
 | [TVs without Android (Samsung, LG)](android-tv.md#tvs-without-android-samsung-lg-and-others) | An HDMI cable, whole-screen mirroring, or a router (a proxy only on rare models) | Yes, or a router |
 | Everything at home | A router and your own server | No |
 
-Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](nintendo-switch.md) · [Xbox](xbox.md) · [Android TV, Fire TV, Apple TV, Samsung and LG](android-tv.md).
+Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](nintendo-switch.md) · [Xbox](xbox.md) · [Android TV, Fire TV, Apple TV, Samsung and LG](android-tv.md) · [VPN for the whole home](home-gateway.md).
 
 ## PlayStation, Nintendo Switch, a TV with a proxy setting (from a computer)
 
