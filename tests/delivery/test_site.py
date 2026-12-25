@@ -16,6 +16,7 @@ from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.cli.parser import parser as cli_parser
 from proxy_workbench.delivery.release_provenance import asset_names
 from proxy_workbench.workspace.yaml import loads_own_texts, loads_yaml
+from tests.support import web_support as web
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -497,6 +498,73 @@ class SiteSources(unittest.TestCase):
         self.assertIn('start/iphone.html', front['texts']['en']['guides.open'])
         self.assertIn('start/iphone.ru.html', front['texts']['ru']['guides.open'])
         self.assertNotRegex((DOCS / 'iphone.css').read_text(encoding='utf-8'), OUTSIDE)
+        for code, path, gw_link, card_hint, country_hint, step6_parts in (
+            ('en', en_path, 'home-gateway.md#will-it-fit-me',
+             'server card below the big button', 'another country',
+             ('IP Address', 'Subnet Mask', 'Router', 'Configure IP', 'Save', 'Configure DNS', 'remove the old')),
+            ('ru', ru_path, 'home-gateway.ru.md#подойдёт-ли-мне-этот-способ',
+             'карточку сервера под большой кнопкой', 'в другой стране',
+             ('IP-адрес', 'Маску подсети', 'Маршрутизатор', 'Настройка IP', 'Сохранить', 'Настройка DNS', 'удалите старые')),
+        ):
+            text = path.read_text(encoding='utf-8')
+            self.assertNotIn('PW_NET_DRIVER', text, code)
+            self.assertNotIn('ipvlan', text.lower(), code)
+            self.assertIn('Ethernet', text, code)
+            self.assertIn(gw_link, text, code)
+            hiddify = text.split('<section class="iphone-way" id="hiddify"', 1)[1].split('</section>', 1)[0]
+            after_h7 = hiddify.split('\n7.', 1)[1]
+            self.assertIn(card_hint, after_h7, code)
+            self.assertIn(country_hint, after_h7, code)
+            gateway = text.split('<section class="iphone-way" id="home-gateway"', 1)[1].split('</section>', 1)[0]
+            before_6, after_6 = gateway.split('\n6.', 1)
+            self.assertIn('IPv6', before_6, code)
+            self.assertIn('IPv4', after_6, code)
+            step6 = after_6.split('\n\n', 1)[0]
+            for part in step6_parts:
+                self.assertIn(part, step6, f'{code}: {part}')
+            if code == 'ru':
+                self.assertIn("PROXY_WORKBENCH_LANG='ru'", gateway)
+        web.node_ok(web.js_slice('const CHAINS = {', 'const syncHash =', (DOCS / 'iphone.js').read_text(encoding='utf-8')) + """
+const assert = require('node:assert/strict');
+state.pc = 'no'; state.key = 'no'; state.open = null;
+assert.equal(resolve().chainKey, 'hiddify-nopc');
+assert.deepEqual(CHAINS['hiddify-nopc'], ['hiddify', 'karing']);
+state.key = 'idk';
+assert.equal(resolve().chainKey, 'hiddify-nopc');
+state.key = 'yes';
+assert.equal(resolve().chainKey, 'own-key-nopc');
+assert.deepEqual(CHAINS['own-key-nopc'], ['own-key', 'karing', 'hiddify']);
+state.pc = 'yes'; state.key = 'no'; state.open = 'apps';
+assert.equal(resolve().chainKey, 'hiddify');
+assert.deepEqual(CHAINS.hiddify, ['hiddify', 'karing', 'wifi', 'home-gateway', 'own-key']);
+assert.equal(HASH_PRESETS.hiddify.chain, 'hiddify-nopc');
+assert.equal(HASH_PRESETS.karing.chain, 'karing-nopc');
+assert.deepEqual(CHAINS['karing-nopc'], ['karing', 'hiddify']);
+assert.equal(HASH_PRESETS['own-key'].chain, 'own-key-nopc');
+""")
+
+    def test_home_gateway_and_whole_computer_steps(self):
+        for code, rel, parts in (
+            ('en', 'start/home-gateway.md',
+             ('device IP address', 'subnet mask', 'gateway', 'DNS', 'Save', 'Configure IP', 'Configure DNS', 'remove the old')),
+            ('ru', 'start/home-gateway.ru.md',
+             ('IP-адрес устройства', 'маску подсети', 'шлюз', 'DNS', 'Сохранить', 'Настройка IP', 'Настройка DNS', 'удалите старые')),
+        ):
+            text = (DOCS / rel).read_text(encoding='utf-8')
+            self.assertNotIn('—', text, rel)
+            step6 = text.split('\n6.', 1)[1].split('\n\n', 1)[0]
+            for part in parts:
+                self.assertIn(part, step6, f'{code}: {part}')
+        for code, rel, heading, reach, save in (
+            ('en', 'start/whole-computer.md', '## Only some programs', 'Whole computer, every program (VPN)', '**Save**'),
+            ('ru', 'start/whole-computer.ru.md', '## Только некоторые программы', 'Весь компьютер, все программы (VPN)', '**Сохранить**'),
+        ):
+            text = (DOCS / rel).read_text(encoding='utf-8')
+            self.assertNotIn('—', text, rel)
+            section = text.split(heading, 1)[1].split('\n## ', 1)[0]
+            step4 = section.split('\n4.', 1)[1].split('\n\n', 1)[0]
+            self.assertIn(reach, step4, code)
+            self.assertIn(save, step4, code)
 
 
 class Page(HTMLParser):
@@ -766,34 +834,6 @@ class BuiltSite(unittest.TestCase):
                     return route.fulfill(body=path.read_bytes(), content_type=TYPES.get(path.suffix, 'application/octet-stream'))
                 return route.abort()
             return handler
-    def test_iphone_picker_is_built_and_linked(self):
-        for page_name in ('start/iphone.html', 'start/iphone.ru.html'):
-            self.assertIn(page_name, self.pages, page_name)
-        for src, expected in (
-            ('download.html', 'start/iphone.html'),
-            ('download.ru.html', 'start/iphone.ru.html'),
-            ('index.html', 'start/iphone.html'),
-            ('index.ru.html', 'start/iphone.ru.html'),
-            ('guides.html', 'start/iphone.html'),
-            ('guides.ru.html', 'start/iphone.ru.html'),
-            ('start/phone-iphone.html', 'start/iphone.html'),
-            ('start/iphone-without-computer.html', 'start/iphone.html'),
-        ):
-            self.assertIn(expected, (self.folder / src).read_text(encoding='utf-8'), src)
-
-    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
-    def test_iphone_picker_flow_and_no_js(self):
-        from playwright.sync_api import sync_playwright
-
-        outside = []
-
-        def serve(route):
-            found = self.local('', route.request.url)
-            path = self.folder / found[0] if found else None
-            if path is None or not path.is_file():
-                outside.append(route.request.url)
-                return route.abort()
-            route.fulfill(body=path.read_bytes(), content_type=TYPES.get(path.suffix, 'application/octet-stream'))
 
         chrome = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True)
         self.addCleanup(chrome.close)
@@ -966,6 +1006,39 @@ class BuiltSite(unittest.TestCase):
                 if name == 'features.ar.html':
                     self.assertIn('lang="en"', raw)
                     self.assertIn('Free server', raw)
+
+    def test_iphone_picker_is_built_and_linked(self):
+        for page_name in ('start/iphone.html', 'start/iphone.ru.html'):
+            self.assertIn(page_name, self.pages, page_name)
+        for src, expected in (
+            ('download.html', 'start/iphone.html'),
+            ('download.ru.html', 'start/iphone.ru.html'),
+            ('index.html', 'start/iphone.html'),
+            ('index.ru.html', 'start/iphone.ru.html'),
+            ('guides.html', 'start/iphone.html'),
+            ('guides.ru.html', 'start/iphone.ru.html'),
+            ('start/phone-iphone.html', 'start/iphone.html'),
+            ('start/iphone-without-computer.html', 'start/iphone.html'),
+        ):
+            self.assertIn(expected, (self.folder / src).read_text(encoding='utf-8'), src)
+
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+    def test_iphone_picker_flow_and_no_js(self):
+        from playwright.sync_api import sync_playwright
+
+        outside = []
+
+        def serve(route):
+            found = self.local('', route.request.url)
+            path = self.folder / found[0] if found else None
+            if path is None or not path.is_file():
+                outside.append(route.request.url)
+                return route.abort()
+            route.fulfill(body=path.read_bytes(), content_type=TYPES.get(path.suffix, 'application/octet-stream'))
+
+        chrome = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True)
+        self.addCleanup(chrome.close)
+
         # Without JS all five ways stay visible and fit on 320px.
         nojs = chrome.new_context(viewport={'width': 320, 'height': 800}, java_script_enabled=False)
         nojs.route('**/*', serve)
@@ -998,6 +1071,26 @@ class BuiltSite(unittest.TestCase):
         self.assertEqual(page.locator('.iphone-way:visible').count(), 1)
         self.assertTrue(page.locator('#karing').is_visible())
         self.assertTrue(page.url.endswith('#karing'))
+        self.assertTrue(page.locator('#karing .iphone-next').is_hidden())
+        self.assertTrue(page.locator('#karing .iphone-alt-link').is_visible())
+
+        page.locator('[data-question="key"] button[data-value="yes"]').click()
+        self.assertEqual(page.locator('.iphone-way:visible').count(), 1)
+        self.assertTrue(page.locator('#own-key').is_visible())
+        self.assertTrue(page.url.endswith('#own-key'))
+        page.locator('#own-key .iphone-next').click()
+        self.assertTrue(page.locator('#karing').is_visible())
+        page.locator('#karing .iphone-next').click()
+        self.assertTrue(page.locator('#hiddify').is_visible())
+        self.assertTrue(page.locator('#hiddify .iphone-next').is_hidden())
+        self.assertTrue(page.locator('#hiddify .iphone-alt-link').is_visible())
+
+        page.goto(self.root + 'start/iphone.html#karing')
+        self.assertTrue(page.locator('#karing').is_visible())
+        page.locator('#karing .iphone-next').click()
+        self.assertTrue(page.locator('#hiddify').is_visible())
+        self.assertTrue(page.locator('#hiddify .iphone-next').is_hidden())
+        self.assertTrue(page.locator('#hiddify .iphone-alt-link').is_visible())
 
         page.locator('.iphone-reset').click()
         page.locator('[data-question="pc"] button[data-value="yes"]').click()

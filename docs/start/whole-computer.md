@@ -48,7 +48,7 @@ On Windows and Linux you can choose how the program list works:
    - **These programs without the VPN.** They go directly while everything else uses the VPN.
    - **Only these programs through the VPN.** Everything else goes directly, including its DNS.
 3. Add the programs with **Choose a program**. If a program starts another one, such as a game launcher or a helper, add that file too.
-4. For **Only these programs through the VPN**, turn on **Whole computer, every program (VPN)** as well. A system proxy cannot tell programs apart.
+4. For **Only these programs through the VPN**, turn on **Whole computer, every program (VPN)** as well and press **Save**. A system proxy cannot tell programs apart.
 
 When **Only these programs through the VPN** is on and no server answers, only the listed programs lose connection. They never fall back to a direct connection. With an empty list, the **Connect** button stays off until you add a program.
 

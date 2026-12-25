@@ -65,7 +65,7 @@ order: 34
    docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container steps
    ```
 
-6. На PlayStation, Xbox, Switch, Apple TV, телевизоре (Android TV, Google TV, Samsung или LG), iPhone, Android или Windows откройте настройки сети, выберите **Вручную** (или **Статический**) для IP и DNS и впишите адрес шлюза и DNS из вывода команды выше.
+6. На PlayStation, Xbox, Switch, Apple TV, телевизоре (Android TV, Google TV, Samsung или LG), iPhone, Android или Windows откройте настройки сети, выберите **Вручную** (или **Статический**) для IP и DNS и впишите все четыре значения из вывода команды выше: IP-адрес устройства, маску подсети (или длину префикса), шлюз (маршрутизатор) и DNS. На iPhone сначала нажмите **Сохранить** в **Настройка IP**, затем откройте **Настройка DNS**, удалите старые записи, добавьте адрес DNS и нажмите **Сохранить**.
 
 ## Настройка на телевизоре
 

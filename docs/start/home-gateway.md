@@ -62,7 +62,7 @@ You run one container on that Linux computer and change only **IP**, **Gateway**
    docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container steps
    ```
 
-6. On your PlayStation, Xbox, Switch, Apple TV, TV (Android TV, Google TV, Samsung or LG), iPhone, Android or Windows device, open the network settings, choose **Manual** (or **Static**) IP and DNS, and enter the gateway and DNS address shown by the command above.
+6. On your PlayStation, Xbox, Switch, Apple TV, TV (Android TV, Google TV, Samsung or LG), iPhone, Android or Windows device, open the network settings, choose **Manual** (or **Static**) IP and DNS, and enter all four values shown by the command above: device IP address, subnet mask (or prefix length), gateway (router) and DNS. On an iPhone, tap **Save** in **Configure IP** first, then open **Configure DNS**, remove the old entries, add the DNS address and tap **Save**.
 
 ## Steps for a TV
 
