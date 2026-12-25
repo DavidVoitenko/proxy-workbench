@@ -102,8 +102,8 @@ class Ruled:
         """The options without anything that goes past the servers, while the address is to stay hidden."""
         if self.rule is None or self.rule.past():
             return options
-        return replace(options, mode='all', direct_apps=()) if getattr(options, 'mode', None) in (
-            'blocked', 'except') or getattr(options, 'direct_apps', ()) else options
+        return replace(options, mode='all', apps=(), direct_apps=()) if getattr(options, 'mode', None) in (
+            'blocked', 'except') or getattr(options, 'apps', ()) or getattr(options, 'direct_apps', ()) else options
 
 
 def _pool(nodes):
@@ -782,7 +782,8 @@ class Session(Guests, Ruled):
             self._turning = False
 
     def _turn(self, pool, live, options, finish):
-        core, some = self._core, getattr(self._loaded, 'mode', None) in ('blocked', 'except')
+        core, before_mode = self._core, getattr(self._loaded, 'mode', None)
+        some = before_mode in ('blocked', 'except')
         with self._lock:
             self._epoch += 1                # From here on an answer may belong to either configuration.
         try:
@@ -804,6 +805,7 @@ class Session(Guests, Ruled):
             raise
         with self._lock:
             before, past = self._node(self._current), {*getattr(self._options, 'direct_apps', ())}
+            tunnelled = {*getattr(self._options, 'apps', ())}
             keep = self._current if before is not None and named.get(self._current) == before and self.permitted(before, options) else None
             keep = keep if keep in groups[OPEN].members else None       # Now it may be only a link of a chain.
             self._pool, self._live, self._options = pool, live, options
@@ -817,8 +819,12 @@ class Session(Guests, Ruled):
             core.controller.select(OPEN, keep or REJECT)
         if past - {*getattr(options, 'direct_apps', ())}:
             core.controller.close_rule('direct-apps')   # Or a program would go on past the connection for hours.
-        if some and getattr(self._loaded, 'mode', None) == 'all':
+        if tunnelled - {*getattr(options, 'apps', ())}:
+            core.controller.close_rule('tunnel-apps')   # Removed programs leave the VPN at once.
+        if ({*getattr(options, 'apps', ())} - tunnelled) or (some and getattr(self._loaded, 'mode', None) == 'all'):
             core.controller.close_past(OPEN)            # The same for every page that went directly until now.
+        if before_mode == 'all' and getattr(self._loaded, 'mode', None) == 'blocked' and getattr(options, 'apps', ()):
+            core.controller.close_connections(OPEN)     # Unlisted programs leave the VPN when switching to apps-only.
         # Who has left the list may have left it because nobody may use him any more.
         welcome = before is not None and (finish or before.key in {node.key for node in pool})
         self._leave(core, keep, welcome and self._state == 'on' and not self._failed)

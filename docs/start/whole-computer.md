@@ -39,6 +39,27 @@ While the switch is on, the app uses only ways through a server. Turn it off, an
 
 Sites that open directly always see your own address.
 
+## Only some programs
+
+On Windows and Linux you can choose how the program list works:
+
+1. Press **All ways and settings**, then **Choose which sites go through the connection**.
+2. Under **Programs**, pick one of two:
+   - **These programs without the VPN.** They go directly while everything else uses the VPN.
+   - **Only these programs through the VPN.** Everything else goes directly, including its DNS.
+3. Add the programs with **Choose a program**. If a program starts another one, such as a game launcher or a helper, add that file too.
+4. For **Only these programs through the VPN**, turn on **Whole computer, every program (VPN)** as well. A system proxy cannot tell programs apart.
+
+When **Only these programs through the VPN** is on and no server answers, only the listed programs lose connection. They never fall back to a direct connection. With an empty list, the **Connect** button stays off until you add a program.
+
+On macOS, the system does not reliably tell the app which program opened a connection, so this choice is hidden there. Use the site lists above instead.
+
+In the command line, pass `--device` and one or more `--only-app` paths:
+
+```sh
+proxy-workbench unblock up --device --only-app /usr/lib/firefox/firefox
+```
+
 ## If the VPN breaks
 
 So that sites do not see your real address when the VPN breaks off, open **All ways and settings → Choose which sites go through the connection**, tick **Stay offline if the connection drops** and press **Save**. Sites in the browser then wait until the VPN is back. Programs that ignore the VPN still go past it: for them turn on **Entire computer** as well. Quitting the app or pressing **Disconnect** ends this protection.

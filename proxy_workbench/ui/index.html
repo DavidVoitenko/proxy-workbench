@@ -1040,8 +1040,16 @@
               <p class="ob-programs-wait" id="ob-sites-wait" hidden data-i18n="workspace.unblock.routes.exceptWait">While your address is hidden, the exceptions do not count.</p>
             </div>
             <fieldset class="ob-choices" id="ob-programs" hidden>
-              <legend data-i18n="workspace.unblock.programs.title">Programs without the VPN</legend>
+              <legend data-i18n="workspace.unblock.programs.heading">Programs</legend>
+              <div id="ob-programs-mode" class="ob-programs-mode">
+                <label><input type="radio" name="ob-apps-mode" value="direct" checked><span><b data-i18n="workspace.unblock.programs.modeDirect">These programs without the VPN</b></span></label>
+                <label><input type="radio" name="ob-apps-mode" value="only"><span><b data-i18n="workspace.unblock.programs.modeOnly">Only these programs through the VPN</b></span></label>
+              </div>
               <p class="hint" id="ob-programs-hint" data-i18n="workspace.unblock.programs.hint">They go online directly, and sites see your address.</p>
+              <div id="ob-programs-device" class="ob-programs-device" hidden>
+                <p class="ob-programs-wait" id="ob-programs-device-text"></p>
+                <div class="ob-actions"><button type="button" class="button light compact" id="ob-programs-turn-device" data-i18n="workspace.unblock.programs.turnDevice">Turn on “Whole computer (VPN)”</button></div>
+              </div>
               <ul id="ob-programs-list" class="ob-programs" hidden></ul>
               <p class="hint" id="ob-programs-more" hidden data-i18n="workspace.unblock.programs.more">If a program starts another one, such as a game, add that one too.</p>
               <p class="hint" id="ob-programs-linux" hidden data-i18n="workspace.unblock.programs.linux">Works for the program whose file you have chosen.</p>

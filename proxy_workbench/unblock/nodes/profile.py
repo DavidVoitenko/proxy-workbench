@@ -744,9 +744,19 @@ class _Rules:
         self.lines += [f'{rule},{OPEN}{tail}', f'{rule},REJECT{tail}']
 
 
+def _only_apps(options):
+    """True when the profile routes only listed programs through the VPN and everything else directly."""
+    return options.mode == 'blocked' and bool(options.apps) and not any(targets(options.domains)) and (
+        options.desync_port is None)
+
+
 def _rules(route, options):
     rules = _Rules(_guarded(route, options), options.plain_port is not None, options.plain_sites)
     add = rules.lines.append
+    only_apps = _only_apps(options)
+    if only_apps:
+        # Register tunnel-apps before the scoped guards below reference it.
+        tuple(rules._conditions('tunnel', apps=options.apps))
     rules.direct('helpers', networks=targets(options.bypass_addresses)[1], apps=options.local_apps)
     if options.gateway:
         allowed_src = (*LOOPBACK_NETWORKS, *TUN_NETWORKS, *gateway_allowed_sources(options))
@@ -770,15 +780,18 @@ def _rules(route, options):
     near = options.mode == 'blocked'
     rules.direct('loopback', udp=near, names=('localhost',), networks=LOOPBACK_NETWORKS)
     if options.tun:
-        add('DST-PORT,53,REJECT')       # everything the DNS interception did not take
+        # In apps-only mode only listed programs are blocked from raw port 53; unlisted ones go directly.
+        add('AND,((DST-PORT,53),(RULE-SET,tunnel-apps)),REJECT' if only_apps else 'DST-PORT,53,REJECT')
     if options.direct_private:
         rules.direct('private', udp=near, names=LOCAL_NAMES, networks=PRIVATE_NETWORKS)
     if not options.ipv6:
-        add('IP-CIDR6,::/0,REJECT,no-resolve')
+        add('AND,((IP-CIDR6,::/0,no-resolve),(RULE-SET,tunnel-apps)),REJECT' if only_apps
+            else 'IP-CIDR6,::/0,REJECT,no-resolve')
     if not options.udp:
-        add('NETWORK,UDP,REJECT')
+        add('AND,((NETWORK,UDP),(RULE-SET,tunnel-apps)),REJECT' if only_apps else 'NETWORK,UDP,REJECT')
     elif options.block_quic:
-        add('AND,((NETWORK,UDP),(DST-PORT,443)),REJECT')
+        add('AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,tunnel-apps)),REJECT' if only_apps
+            else 'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT')
     if options.gateway and options.direct_devices:
         for item in _private_cidrs(options.direct_devices):
             add(f'SRC-IP-CIDR,{item},DIRECT')
@@ -863,10 +876,16 @@ def _dns(options):
     }
     if options.ipv6:
         dns['fake-ip-range6'] = 'fdfe:dcba:9877::1/64'
+    policy = {}
     if options.direct_private:
         local = ['+.' + name for name in LOCAL_NAMES]
         dns['fake-ip-filter'] += ['*', *local]
-        dns['nameserver-policy'] = {','.join(['*', *local]): near or ['system']}
+        policy[','.join(['*', *local])] = near or ['system']
+    if _only_apps(options):
+        # Keep OS connectivity probes resolving directly even when no VPN server answers.
+        policy['dns.msftncsi.com,www.msftncsi.com,www.msftconnecttest.com'] = direct
+    if policy:
+        dns['nameserver-policy'] = policy
         dns['direct-nameserver-follow-policy'] = True
     return dns
 

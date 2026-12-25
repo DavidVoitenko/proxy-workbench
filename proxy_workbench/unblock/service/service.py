@@ -916,6 +916,8 @@ class Service:
         changes = checked(self.options(), changes)
         if 'direct_apps' in changes:
             changes = dict(changes, direct_apps=service_rules.clean_programs(changes['direct_apps'], self.options()['direct_apps']))
+        if 'apps_mode' in changes:
+            changes = dict(changes, apps_mode=service_rules.clean_apps_mode(changes['apps_mode']))
         if 'avoid_countries' in changes:
             changes = dict(changes, avoid_countries=service_rules.clean_countries(changes['avoid_countries']))
         changes = service_rules.one_wish(self.options(), changes)

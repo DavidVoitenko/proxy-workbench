@@ -58,6 +58,47 @@ class ExtraTests(Browser):
                 expect(self.page.locator('#ob-programs-list')).to_contain_text('not found')
                 expect(self.page.locator('#ob-programs-hint')).to_be_hidden()     # They do not go directly now.
 
+    def test_only_apps_mode_switch_hint_tun_notice_empty_button_and_macos(self):
+        from playwright.sync_api import expect
+        self.rules(apps_mode='direct', waits=None)
+        self.stub.replies['save_options'] = lambda body: (
+            self.stub.state['options'].update(body)
+            or self.rules(*self.stub.state['options'].get('direct_apps', []),
+                          apps_mode=self.stub.state['options'].get('apps_mode', 'direct'))
+            or dict(ok=True)
+        )
+        self.open_routes(apps_mode='direct', direct_apps=[], device=False)
+        box = self.page.locator('#ob-programs')
+        # Two choices are visible on Windows/Linux.
+        only_radio = box.get_by_role('radio', name='Only these programs through the VPN')
+        direct_radio = box.get_by_role('radio', name='These programs without the VPN')
+        expect(direct_radio).to_be_checked()
+        only_radio.check()
+        expect(self.page.locator('#ob-programs-message')).to_have_text('Saved.')
+        self.assertEqual(self.last('save_options'), dict(action='save_options', apps_mode='only'))
+        # One-line explanation and empty-list notice + TUN requirement notice.
+        expect(self.page.locator('#ob-programs-hint')).to_contain_text('including its DNS')
+        expect(self.page.locator('#ob-programs-wait')).to_contain_text('Add at least one program')
+        expect(self.page.locator('#ob-programs-device')).to_contain_text('Whole computer, every program (VPN)')
+        expect(self.page.locator('#ob-programs-turn-device')).to_be_visible()
+        # Home screen keeps Connect disabled and says what is missing.
+        self.page.goto(self.url + '#unblock')
+        self.until("!document.querySelector('#ob-panel').open")
+        expect(self.page.locator('#ob-connect')).to_be_disabled()
+        expect(self.page.locator('#ob-note')).to_contain_text('Only these programs through the VPN')
+        # Turning on whole computer mode from the programs section saves device=True and hides the warning.
+        self.page.goto(self.url + '?ob=routes#unblock')
+        self.until("document.querySelector('#ob-panel').open")
+        self.page.locator('#ob-programs-turn-device').click()
+        expect(self.page.locator('#ob-programs-device')).to_be_hidden()
+        self.assertEqual(self.last('save_options'), dict(action='save_options', device=True))
+        # macOS hides the choice completely.
+        self.rules(apps_mode='only', waits='system')
+        self.open_routes(apps_mode='only', direct_apps=[], device=False)
+        expect(self.page.locator('#ob-programs-mode')).to_be_hidden()
+        expect(self.page.locator('#ob-programs-device')).to_be_hidden()
+        expect(self.page.locator('#ob-programs-wait')).to_contain_text('This Mac does not tell programs apart')
+
     def test_ads_are_blocked_only_with_a_list(self):
         from playwright.sync_api import expect
         self.rules()

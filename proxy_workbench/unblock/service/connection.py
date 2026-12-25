@@ -24,9 +24,9 @@ from .promise import CLOSED, hidden
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
-               auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], block_ads=False,
-               avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='', own_place='',
-               checked_only=False)
+               auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], apps_mode='direct',
+               block_ads=False, avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='',
+               own_place='', checked_only=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -73,11 +73,11 @@ def broken_promise(settings):
 
 
 #: The options that come from `service_rules`.
-_EXTRAS = ('direct_apps', 'refused_domains', 'needed_domains')
+_EXTRAS = ('mode', 'domains', 'direct_domains', 'apps', 'direct_apps', 'refused_domains', 'needed_domains')
 
 
 def _extras(options):
-    return {name: value for name in _EXTRAS if (value := getattr(options, name))}
+    return {name: getattr(options, name) for name in _EXTRAS}
 
 
 class Connection:
@@ -121,12 +121,40 @@ class Connection:
         if self._whole(settings):
             for found in filter(None, map(self._apart, nodes)):
                 device.update({name: [*device.get(name, ()), *values] for name, values in found.items()})
-        return Options(strategy=settings['strategy'], mode=settings['mode'], domains=settings['domains'],
-                       direct_domains=settings['direct_domains'], chain=settings['chain'],
+        rules = service_rules.given(self._service, settings, live=False)
+        mode = rules.pop('mode', settings['mode'])
+        domains = rules.pop('domains', settings['domains'])
+        direct_domains = rules.pop('direct_domains', settings['direct_domains'])
+        return Options(strategy=settings['strategy'], mode=mode, domains=domains,
+                       direct_domains=direct_domains, chain=settings['chain'],
                        pairs=settings.get('pairs') or (), proving=settings.get('proving') or '',
                        allow_public=settings['allow_public'], desync_port=port,
-                       **{**self._service.guard.options(), **service_rules.given(self._service, settings), **device,
+                       **{**self._service.guard.options(), **rules, **device,
                           **self._service.extra})
+
+    def _rule_changes(self, wanted):
+        return {
+            'mode': wanted.get('mode', self.settings['mode']),
+            'domains': tuple(wanted.get('domains', self.settings['domains'])),
+            'direct_domains': tuple(wanted.get('direct_domains', self.settings['direct_domains'])),
+            'apps': tuple(wanted.get('apps', ())),
+            'direct_apps': tuple(wanted.get('direct_apps', ())),
+            'refused_domains': tuple(wanted.get('refused_domains', ())),
+            'needed_domains': tuple(wanted.get('needed_domains', ())),
+        }
+
+    def check_apps(self, settings):
+        """Refuse to start apps-only mode without programs, without TUN, or when unsupported on this system."""
+        if settings.get('without_server') or settings.get('apps_mode') != 'only':
+            return
+        from . import rules as service_rules
+        why = service_rules.waits(service_rules._wishes(self._service, settings, live=False))
+        if why == 'system' and settings.get('once'):
+            raise UnblockError('apps_unsupported')
+        if why == 'empty':
+            raise UnblockError('apps_required')
+        if why == 'device':
+            raise UnblockError('apps_need_device')
 
     def _whole(self, settings):
         """Whether a virtual network card takes the traffic of the whole computer."""
@@ -171,6 +199,7 @@ class Connection:
         from ..nodes import profile
         if settings['use_desync'] and port is None:
             port = 3
+        self.check_apps(settings)
         options = self.options(settings, port)
         if settings.get('without_server'):
             if not settings['domains']:
@@ -570,14 +599,15 @@ class Connection:
         """
         if self.session is None or self.starting or self.stopping or self._turn.locked() or time.monotonic() < self._ask_again:
             return
-        if await blocking(given, self._service, self.settings) == self.extras:
+        wanted = self._rule_changes(await blocking(given, self._service, self.settings, live=True))
+        if wanted == self.extras:
             return
         async with self._turn:                  # A start can have come first, with settings of its own.
-            wanted = await blocking(given, self._service, self.settings)
+            wanted = self._rule_changes(await blocking(given, self._service, self.settings, live=True))
             if self.session is None or self.stopping or wanted == self.extras or self.session.state()['state'] in ('off', 'starting'):
                 return
             try:
-                await blocking(self.session.change, **{name: wanted.get(name, ()) for name in _EXTRAS})
+                await blocking(self.session.change, **wanted)
                 self.extras = wanted
             except UnblockError as exc:
                 self._ask_again = time.monotonic() + 30     # The old ones go on until then.
@@ -1248,7 +1278,9 @@ class Connection:
 
     def _hidden(self, settings, way, current):
         """Whether sites see another address behind this connection: True, False, or None when it is not known."""
-        if settings.get('without_server') or settings['mode'] == 'blocked':
+        if settings.get('without_server') or settings['mode'] == 'blocked' or (
+                settings.get('apps_mode') == 'only' and not settings.get('hide_address')
+                and settings.get('shield', 'one') == 'one'):
             return False                            # All sites, or all that are not listed, are opened directly.
         if way is None or current is None:
             return None

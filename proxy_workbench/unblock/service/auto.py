@@ -34,7 +34,7 @@ from .connection import REACHED, broken_promise
 from .countries import clean, of, only as in_country
 from .exit import hides, refusal
 from .jobs import Reported, blocking, code_of, job, report
-from .rules import allowed, avoided, left_out
+from .rules import allowed, avoided, clean_apps_mode, clean_programs, left_out
 from .shield import LATER, SEALED, Double, checked
 from .steps import BUDGET, Steps, _Limited, _Skip, _surely
 from .tools import agreed, given
@@ -219,7 +219,9 @@ class Auto(Double, Steps, FarWays):
         saved, undo = settings.pop('saved', False), settings.pop('undo', None)
         base = self._based(settings)
         self._release(base['country'])
-        connection.options(_tuned(base))        # Refuses what the core would refuse later.
+        tuned = _tuned(base)
+        connection.check_apps(tuned)
+        connection.options(tuned)               # Refuses what the core would refuse later.
         self._waiting = base                    # A setting changed while we wait for the gate gets into it.
         async with self._gate:
             if self._waiting is base:
@@ -1496,7 +1498,8 @@ def _pressed(service, remember, **fields):
 @job('auto.start', key='auto', begun=_pressed, allow_public=(bool, None), remember=(bool, True), must_open=(list, None),
      system_proxy=(bool, None), device=(bool, None), kill_switch=(bool, None), hide_address=(bool, None),
      country=(str, None), use_tor=(bool, None), use_warp=(bool, None), loyal=(bool, False), shield=(str, None),
-     entry_country=(str, None), own_place=(str, None), checked_only=(bool, None), answer_ports=(list, None), listen=(dict, None))
+     entry_country=(str, None), own_place=(str, None), checked_only=(bool, None), direct_apps=(list, None),
+     apps_mode=(str, None), answer_ports=(list, None), listen=(dict, None))
 async def auto_start(service, job, remember, loyal, answer_ports, listen, **changes):
     """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
     `use_tor` lets the search download and use Tor when everything faster has failed, and `use_warp` is the acceptance
@@ -1509,6 +1512,10 @@ async def auto_start(service, job, remember, loyal, answer_ports, listen, **chan
     others = await blocking(reached, service, {**service.options(), **changes}, answer_ports, listen)
     if 'must_open' in changes:
         changes['must_open'] = service.sites.clean(changes['must_open'])
+    if 'direct_apps' in changes:
+        changes['direct_apps'] = clean_programs(changes['direct_apps'], service.options()['direct_apps'])
+    if 'apps_mode' in changes:
+        changes['apps_mode'] = clean_apps_mode(changes['apps_mode'])
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     if 'country' in changes:

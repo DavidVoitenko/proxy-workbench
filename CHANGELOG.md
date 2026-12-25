@@ -6,6 +6,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 **Исправления**
 
+- **Режим «Только эти программы через VPN» (Windows и Linux).** В списке программ можно выбрать, пускать ли их мимо VPN или вести через VPN только их. Остальные программы и их DNS идут напрямую, а при обрыве связи останавливаются только программы из списка. Нужен режим «Весь компьютер, все программы (VPN)»; в командной строке добавлены `--only-app` и `--apps-mode`.
+
 - **Прокси, которые подменяют сайты, больше не попадают в список.** Некоторые бесплатные прокси честно открывали страницы для проверки, а для Википедии, Steam и других сайтов показывали поддельный сертификат. Теперь список на сайте и поиск на телефоне сверяют сертификаты ещё четырёх известных сайтов и такие прокси отбрасывают.
 - **Проверка на компьютере тоже отбрасывает прокси с поддельными сертификатами.** У прошедших прокси она сверяет сертификаты двух случайных известных сайтов без открытия страниц, отбрасывает публичные прокси с поддельным сертификатом и показывает предупреждение для своих прокси (`--no-check-certificates` отключает).
 - **Связь не теряется при смене серверов.** Если проверка попадала ровно в тот миг, когда программа меняла список серверов, она могла на секунду забыть текущий сервер.
@@ -20,6 +22,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **VPN на весь дом: приставка, телевизор, iPhone (`compose.gateway.yml`, `PW_VPN_MODE=gateway`).** Один контейнер Docker на Linux получает свой адрес в домашней сети (`macvlan` или `ipvlan`), ведёт TCP, UDP и DNS, закрывает трафик при обрыве, пускает банки и госсервисы напрямую на чужих серверах и печатает шаги для PlayStation, Xbox, Switch, Apple TV, iPhone, Android и Windows. [По шагам](docs/start/home-gateway.ru.md)
 
 **Repairs**
+
+- **"Only these programs through the VPN" mode (Windows and Linux).** In the program list you can now pick whether the listed programs bypass the VPN or are the only ones routed through it. Everything else and its DNS go directly, and when no server answers only the listed programs lose connection. Needs "Whole computer, every program (VPN)"; the command line adds `--only-app` and `--apps-mode`.
 
 - **Proxies that forge websites no longer get into the list.** Some free proxies opened the test pages truly and showed a false certificate for Wikipedia, Steam and other sites. The list on the website and the search on the phone now compare the certificates of four more well-known sites and drop such proxies.
 - **The desktop check now also drops proxies with false certificates.** For passing proxies it checks the certificates of two randomly chosen well-known sites without opening pages, drops forging public proxies, and warns on own proxies (`--no-check-certificates` switches it off).

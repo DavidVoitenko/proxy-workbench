@@ -316,6 +316,41 @@ class ForegroundTests(Case):
             self.assertIn(text, err)
             self.assertNotIn('Connected', out)
 
+    def test_up_only_app_options(self):
+        from proxy_workbench.unblock.service import rules as service_rules
+        program = self.data / 'browser'
+        program.write_bytes(b'\x7fELF' + bytes(12))
+        self.run_cli('add', stdin=ONE)
+        # Conflicting --only-app and --apps-mode direct is refused.
+        self.assertEqual(self.json('up', '--device', '--only-app', str(program), '--apps-mode', 'direct', code=1)['code'],
+                         'invalid_option')
+        with mock.patch.object(service_rules, 'told_apart', lambda: True):
+            # Missing --device is refused.
+            self.assertEqual(self.json('up', '--only-app', str(program), code=1)['code'], 'apps_need_device')
+            # Empty list with --apps-mode only is refused.
+            self.assertEqual(self.json('up', '--device', '--apps-mode', 'only', code=1)['code'], 'apps_required')
+            # With --auto and missing --device, also refused cleanly.
+            self.assertEqual(self.json('up', '--auto', '--only-app', str(program), code=1)['code'], 'apps_need_device')
+            # With --device and --only-app, start receives apps_mode='only' and direct_apps=[path].
+            seen = {}
+            from proxy_workbench.unblock.service import service as svc
+            orig_act = svc.Service.act
+
+            def capture(found, payload):
+                if payload.get('action') == 'start':
+                    seen.update(payload)
+                    return dict(ok=False, code='cancelled')
+                return orig_act(found, payload)
+
+            with mock.patch.object(svc.Service, 'act', capture):
+                self.json('up', '--device', '--only-app', str(program), code=1)
+            self.assertEqual(seen.get('apps_mode'), 'only')
+            self.assertEqual(seen.get('direct_apps'), [str(program)])
+            self.assertIs(seen.get('device'), True)
+        # On macOS (told_apart False), refused with apps_unsupported.
+        with mock.patch.object(service_rules, 'told_apart', lambda: False):
+            self.assertEqual(self.json('up', '--device', '--only-app', str(program), code=1)['code'], 'apps_unsupported')
+
 
 @unittest.skipUnless(base.LIVE and sys.platform != 'win32', 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')
 class LiveTests(base.LiveTests):
