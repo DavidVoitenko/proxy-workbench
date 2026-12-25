@@ -50,6 +50,7 @@ class FeatureMap(unittest.TestCase):
         script = (DOCS / 'development/roadmap.js').read_text(encoding='utf-8')
         sources_block = script.split('const sources = {', 1)[1].split('};', 1)[0]
         self.assertLess(sources_block.index('mob:'), sources_block.index('core:'))
+        self.assertIn("made: ['Сделанные идеи'", sources_block)       # A finished idea never disappears from the map.
         cells = ['**Всего**', *(f'**{totals[status]}**' for status in STATES), f'**{len(items)}**']
         self.assertIn('| ' + ' | '.join(cells) + ' |', (DOCS / 'development/implementation.ru.md').read_text(encoding='utf-8'))
 

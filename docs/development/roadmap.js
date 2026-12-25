@@ -9,9 +9,10 @@ const sources = {
   tunnel: ['Только VPN', 'development/vpn-roadmap.ru.md'],
   site: ['Сайт и помощь', 'development/site-help.ru.md'],
   idea: ['Планы по версиям', 'development/ideas.ru.md'],
+  made: ['Сделанные идеи', 'development/ideas.ru.md'],
 };
 // The big topics describe the same functions a second time, so they are never added to the count.
-const mainLists = ['fn', 'idea'];
+const mainLists = ['fn', 'idea', 'made'];
 const topics = {
   proxy: 'Личные прокси', check: 'Проверка и отчёты', gateway: 'Шлюз и маршруты',
   vpn: 'VPN и сети', devices: 'Телефоны и устройства', providers: 'Провайдеры и тарифы',
@@ -44,8 +45,10 @@ const unfinished = new Set(allItems.filter(item => !finished(item)).map(item => 
 const currentStep = nextVersions.find(step => step.ideas.some(id => unfinished.has(id)));
 const stateOf = item => finished(item) ? 'done' : versionOf.get(item.id)?.[0] === currentStep ? 'now' : 'next';
 const planned = item => versionOf.has(item.id) && !finished(item);
+// A finished idea is a function or a page by now. It is not counted twice, but it has its own list, and the search finds it.
+const made = item => source(item) === 'idea' && finished(item);
 const counted = item => source(item) === 'fn' || planned(item);
-const matchesList = (item, key) => !key ? counted(item) : key === 'idea' ? planned(item) :
+const matchesList = (item, key) => !key ? counted(item) : key === 'idea' ? planned(item) : key === 'made' ? made(item) :
   key === 'tunnel' ? item.id.startsWith('vpn-v') : source(item) === key;
 const versionNamed = name => nextVersions.find(step => step.version === name);
 const searchIndex = new Map(allItems.map(item => [
@@ -78,7 +81,7 @@ function getSelection() {
   const state = params.get('state');
   // A link to one big topic opens its own list: the topics are not in the main one.
   const linked = params.size ? null : roadmapItems.find(item => '#' + item.id === location.hash);
-  return {list: known('list', sources) || (linked && !counted(linked) ? source(linked) : ''), topic: known('topic', topics),
+  return {list: known('list', sources) || (linked && !counted(linked) ? made(linked) ? 'made' : source(linked) : ''), topic: known('topic', topics),
           state: Object.hasOwn(formerStates, state) ? formerStates[state] : known('state', states), version: versionNamed(params.get('version')) ? params.get('version') : '', q: (params.get('q') || '').slice(0, 160)};
 }
 let current = getSelection();
@@ -196,7 +199,8 @@ function draw() {
       byId('stripe').append(strip);
     }
   }
-  byId('meaning').textContent = states[current.state]?.[1] ||
+  byId('meaning').textContent = states[current.state]?.[1] || (current.list === 'made' &&
+      'Это уже в программе или на сайте. В общий счёт не входит: функции посчитаны отдельно.') ||
       (mainLists.includes(current.list) || !current.list ? 'Нажмите на число, чтобы увидеть только эти строки.' :
         'Это подробный отчёт по большим темам. Те же функции уже посчитаны в общем списке.');
   const lists = byId('lists');
@@ -212,11 +216,12 @@ function draw() {
     const total = list.filter(x => x.topic === key).length;
     if (total) menu.append(choice('topic',key,title,total));
   }
-  const exactId = group.find(x => terms(x.number) === terms(current.q));
+  const pool = !current.list && !step && current.q ? group.concat(allItems.filter(x => made(x) && (!current.topic || x.topic === current.topic))) : group;
+  const exactId = pool.find(x => terms(x.number) === terms(current.q));
   const words = terms(current.q).split(/\s+/);
-  const visible = group.filter(x => (!current.state || stateOf(x) === current.state) &&
+  const visible = pool.filter(x => (!current.state || stateOf(x) === current.state) &&
       (exactId ? x === exactId : words.every(word => searchIndex.get(x.id).includes(word))));
-  byId('found').textContent = 'Найдено ' + visible.length + ' из ' + group.length;
+  byId('found').textContent = 'Найдено ' + visible.length + ' из ' + pool.length;
   byId('clear').disabled = !Object.values(current).some(Boolean);
   byId('filters').replaceChildren();
   for (const [field,title] of [['list',sources[current.list]?.[0]],['topic',topics[current.topic]],['state',states[current.state]?.[0]],['version',step && 'Версия ' + step.version]]) {
