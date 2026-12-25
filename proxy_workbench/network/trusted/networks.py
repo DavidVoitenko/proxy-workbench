@@ -261,6 +261,10 @@ class TrustPolicy:
         name = None if snapshot.name is None else self._digest(b'name', snapshot.name)
         return name, {self._digest(b'anchor', item) for item in snapshot.anchors}
 
+    def sign(self, snapshot, instead=''):
+        """A salted name of this network for a note beside the policy. `instead` stands for one without any sign."""
+        return self._digest(b'network', ' '.join(sorted(snapshot.anchors)) if snapshot is not None else instead)[:32]
+
     def match(self, snapshot):
         """Return (rule or None, reason). Name and an anchor must both match."""
         if snapshot.medium not in TRUSTABLE:

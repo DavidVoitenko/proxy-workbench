@@ -243,9 +243,10 @@ The app tries the ways in this order: your own servers, public servers if you al
 | Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |
 | Only some programs through the VPN (Windows and Linux) | **All ways and settings → Choose which sites go through the connection → Programs → Only these programs through the VPN**. Needs **Whole computer, every program (VPN)** (`unblock up --device --only-app PATH`). [Guide](../start/whole-computer.md#only-some-programs) |
 | Sites in the browser wait when the VPN breaks | **All ways and settings → Choose which sites go through the connection**, then **Stay offline if the connection drops** and **Save**. Programs that ignore the VPN need **Entire computer** too |
-| Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight |
+| Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight. The app begins with the servers that have opened them lately |
 | Your address always hidden | **All ways and settings → Choose which sites go through the connection**, then **Always hide my address** and **Save** |
 | The connection back after a restart | **All ways and settings → Choose which sites go through the connection**, then **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself |
+| The VPN by itself in a café or a hotel | **All ways and settings → Choose which sites go through the connection → Unfamiliar networks**. Mark your own networks there. [Guide](../vpn/internet-connection.md#turn-the-vpn-on-in-unfamiliar-networks) |
 | Your own proxy | **I have my own proxy**: paste the line from the seller and press **Check and connect**. [Guide](../start/own-proxy.md) |
 | ChatGPT and other AI services | **All ways and settings → For AI services: ChatGPT, Claude, Gemini**. [Guide](../start/ai-services.md) |
 | The reason why a site does not open | **All ways and settings → Find out why a site does not open**. [Guide](../start/site-does-not-open.md) |

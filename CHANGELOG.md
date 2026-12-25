@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Сервер умер, а вы почти не заметили.** Программа переходит на запасной сервер примерно за две секунды, раньше уходило около четырёх. Пока вы пользуетесь подключением, она раз в минуту проверяет, что запасной работает. [Подробнее](docs/vpn/internet-connection.ru.md#когда-сервер-перестаёт-отвечать)
+- **Нужные сайты находятся быстрее.** Для сайтов, которые должны открываться, программа помнит серверы, через которые они недавно открывались, и начинает с них. Список хранится только на вашем компьютере.
+- **VPN сам включается в чужих сетях.** Для ноутбука в кафе, гостинице или аэропорту: отметьте свои сети, а в остальных VPN включится сам, и компьютер об этом скажет. Сначала выключено. [Как включить](docs/vpn/internet-connection.ru.md#включать-vpn-в-чужих-сетях)
+
+- **A server dies, and you hardly notice.** The app changes to a spare server in about two seconds, it took about four before. While you use the connection, it checks once a minute that the spare one works. [More](docs/vpn/internet-connection.md#when-a-server-stops-answering)
+- **The sites you need are found sooner.** For the sites that must open, the app remembers the servers that have opened them lately and begins with these. The list stays on your computer.
+- **The VPN turns itself on in unfamiliar networks.** For a laptop in a café, a hotel or an airport: mark your own networks, and in all others the VPN turns itself on, with a message. Off at first. [How to turn it on](docs/vpn/internet-connection.md#turn-the-vpn-on-in-unfamiliar-networks)
+
 ## [4.2.0] — 2026-12-25
 
 **Больше устройств, больше ясности и починка того, что тихо не работало.**

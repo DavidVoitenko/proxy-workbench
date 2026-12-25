@@ -4,7 +4,7 @@
 
 What you can set after the first connection on a computer. The defaults are fine for most people.
 
-It is on the page **Internet** under **All ways and settings**. The first two settings below are in **Choose which sites go through the connection**, the switch against ads is in the list itself.
+It is on the page **Internet** under **All ways and settings**. Messages, unfamiliar networks and programs are in **Choose which sites go through the connection**, the switch against ads is in the list itself.
 
 ## Learn that the connection is lost
 
@@ -25,6 +25,42 @@ A message never names a country, an address, a server or a site. Nothing about i
 - **macOS** shows the message under the name **Script Editor**, because the system program `osascript` sends it. If nothing appears, look at **System Settings → Notifications**.
 - **Windows** shows it under the name **Windows PowerShell**.
 - **Linux** needs `notify-send` from the package `libnotify`. Without it no message appears, and everything else works.
+
+## Turn the VPN on in unfamiliar networks
+
+In a café, a hotel or an airport your laptop joins a network that you do not know. The app can turn the VPN on there by itself. This is off until you want it.
+
+1. Open the page **Internet** and press **All ways and settings**.
+2. Press **Choose which sites go through the connection**.
+3. Under **Unfamiliar networks**, tick **Turn the VPN on in networks I have not marked as mine**.
+4. At home, press **This network is mine**. Do the same in other networks that you trust.
+
+What happens then:
+
+- In a network that is not on your list the VPN turns itself on, as if you had pressed **Connect**, and the computer shows a message. In your own networks nothing happens.
+- In the network where you tick the box you decide yourself. The app begins with the next unfamiliar one.
+- After you press **Disconnect**, the app does nothing until the computer comes to another network.
+- Back at home the VPN stays on. If it should end there, tick **Turn it off again in my networks**. Only a VPN that has turned itself on ends, never one that you turned on.
+- While another VPN is on, the app does nothing.
+- Many hotels want you to sign in on a page first. The app waits for that.
+
+Good to know:
+
+- The app has to be running. [Let it start with the computer](connection-control.md#reconnect-when-i-start-the-computer).
+- The first seconds in a new network go without the VPN, because the app has to notice the network first. If that is too much, stay connected all the time with **Stay offline if the connection drops**.
+- **Stay offline if the connection drops** and **Always hide my address** count here as well. If no server answers, no site opens until one does or until you press **Disconnect**.
+- **Entire computer** needs the password of the computer, so at first only the browser is protected, and the message says so. With **Only these programs through the VPN** the app only reminds you, for the same reason.
+- The app needs a server that it may use: one of your own, or your earlier yes to free servers. Without one it only reminds you.
+- The app knows a network by its router and keeps a protected print of it on this computer, without a name or an address. There is room for 64 networks. A network without a router cannot be marked and counts as unfamiliar. Somebody who copies your router on purpose can pass for your home. Then the VPN does not turn itself on, as without this setting.
+
+## When a server stops answering
+
+The app usually notices it and changes to another server in about two seconds. While you use the connection, it asks the best spare server one small question a minute, so it knows who can take over. Your traffic does not go there before the change.
+
+- What was loading at that moment may break off or hang for about five seconds. Load the page again.
+- Sites see another address after the change, so a call can drop and a site can ask you to sign in again.
+- A server that you chose yourself gets a second more, in case it is only starting again.
+- With **Always hide my address** only a server that has shown another address can take over. If there is none, sites wait. **Double protection** needs longer, because the next pair of servers has to prove itself first.
 
 ## Let some programs go online without the VPN
 

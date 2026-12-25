@@ -34,6 +34,7 @@
             <label><span data-i18n="workspace.unblock.must.hint">Up to 8, one per line. The app connects only through a way that opens them.</span><textarea id="ob-must-list" rows="3" maxlength="4000" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea></label>
             <button type="submit" class="button light" data-i18n="workspace.unblock.save">Save</button>
           </form>
+          <p class="hint" id="ob-must-known" hidden></p>
           <div id="ob-must-message" role="status"></div>
         </details>
         <div class="ob-hero" id="ob-hero" data-phase="loading" hidden>
@@ -821,6 +822,17 @@
             </details>
             <label class="check-label ob-autostart" id="ob-autostart-box" hidden><input type="checkbox" id="ob-autostart" autocomplete="off"><span data-i18n="workspace.unblock.autostart">Connect when the computer starts</span></label>
             <p class="hint" id="ob-autostart-hint" hidden></p>
+            <fieldset class="ob-choices" id="ob-networks" hidden>
+              <legend data-i18n="workspace.unblock.networks.title">Unfamiliar networks</legend>
+              <label><input type="checkbox" id="ob-networks-on" autocomplete="off"><span><b data-i18n="workspace.unblock.networks.on">Turn the VPN on in networks I have not marked as mine</b><small data-i18n="workspace.unblock.networks.onHint">For cafés, hotels and airports. The app has to be running. In a new network the first seconds still go without the VPN.</small></span></label>
+              <div id="ob-networks-more" hidden>
+                <p class="hint" id="ob-networks-here" role="status"></p>
+                <div class="ob-actions"><button type="button" class="button light" id="ob-networks-mine" hidden data-i18n="workspace.unblock.networks.mine">This network is mine</button></div>
+                <ul id="ob-networks-list" class="ob-programs" hidden></ul>
+                <label><input type="checkbox" id="ob-networks-home" autocomplete="off"><span><b data-i18n="workspace.unblock.networks.home">Turn it off again in my networks</b><small data-i18n="workspace.unblock.networks.homeHint">Only the VPN that has turned itself on. What you turn on yourself stays on.</small></span></label>
+              </div>
+              <div id="ob-networks-message" role="status"></div>
+            </fieldset>
             <div class="ob-actions"><button type="submit" class="button primary" id="ob-routes-save" data-i18n="workspace.unblock.save">Save</button></div>
             <div id="ob-routes-message" role="status"></div>
           </form>

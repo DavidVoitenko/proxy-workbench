@@ -26798,6 +26798,11 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 #ob-panel-body > #ob-avoid > .ob-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px !important; padding: 18px 8px 14px; background: linear-gradient(to top, var(--bg-card) 72%, transparent); }
 #page-unblock #ob-avoid-done { width: 100%; }
 
+/* Networks that the person has not marked as his own. */
+#ob-networks .hint { margin: 12px 0 10px; }
+#ob-networks .ob-actions { margin: 0 0 12px; }
+#ob-networks-more > label { margin-top: 14px; }
+
 /* How safe is it: the same page as a panel of the Internet page and as a dialog over any other page */
 .pw-safe { display: flex; flex-direction: column; gap: 34px; color: var(--ink); }
 .pw-safe :is(h3, h4, p, dl, dd, ul, ol) { margin: 0; }

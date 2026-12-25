@@ -321,6 +321,7 @@ class Sites:
         self._hidden = None                     # Asks where it comes out, when the address has to stay hidden.
         self._behind = {}                       # node key -> whether `BEHIND` opened
         self._delays = {}                       # node key -> measured ms from the latest narrow scan
+        self._before = {}                       # id -> place of those that opened these sites on other days, see `opened`
         self._refused, self._deaf = {}, set()   # site -> nodes that it refused, and sites that refuse everybody
         self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
         self._held = None                       # The same while another way is being tried, see `aside`.
@@ -501,6 +502,8 @@ class Sites:
         self._hidden = self._service.exits.beside_the_sites(settings)
         chosen, stars = self._service.private.get('selected'), self._service.private.get('stars', {})
         nodes = self._nearest(self._service.ranked(nodes, settings), wanted_country=settings.get('country', ''))
+        self._before = before = self._service.opened.order(sites) if settings.get('must_open') else {}
+        nodes.sort(key=lambda node: before.get(node.key[:16], len(before)))
         nodes.sort(key=lambda node: node.key[:16] not in stars)
         nodes.sort(key=lambda node: node.key[:16] != chosen)
         place = self._service.network()
@@ -546,6 +549,8 @@ class Sites:
             finally:
                 with self._lock:
                     self._looks -= 1
+                # For another day. Who comes out in the wrong place has a code of his own here, and is not learned.
+                self._service.opened.learn([(node, seen) for node in rest if (seen := self._recent(node, place))])
         if stopped():
             raise UnblockError('cancelled')
         if settings['strategy'] == 'manual' and chosen:
@@ -685,7 +690,10 @@ class Sites:
         def tested(row):
             self.done += 1
             self._answers = self._answers or row.ok
-        chosen = [node for node in nodes[:1] if node.key[:16] == self._service.private.get('selected')]
+        # Those that have opened the sites on another day are among the first, whatever their kind is.
+        selected = self._service.private.get('selected')
+        chosen = [node for place, node in enumerate(nodes) if node.key[:16] == selected and not place
+                  or node.key[:16] in self._before and not nearer(node)[1]]
         left, part = list(nodes), nodes[:passing.FIRST] if in_order else memory.first(nodes, chosen)
         while part and not scan.stopped():
             # Those that answer first are the quick ones. With enough of them nobody waits for the silent rest.
@@ -700,6 +708,7 @@ class Sites:
                 self._service.lists.note([row.node for row in rows if not row.ok and row.code != 'not_checked'])
             # `check` keeps the order it got. For the reserve that says more than a delay.
             alive = self._nearest([row.node for row in (rows if in_order else controller.rank(rows, seed=self._service.spread_seed())) if row.ok])
+            alive.sort(key=lambda node: node.key[:16] not in self._before)
             alive.sort(key=nearer)
             self._open(alive, scan)
             seen = [scan.results[node.key] for node in alive if node.key in scan.results]
@@ -766,6 +775,8 @@ class Sites:
             return self.rows()                  # Another node has taken over during the look.
         with suppress(UnblockError):
             node = self._service.find(current['id'])
+            if not (settings['chain'] or settings.get('pairs')):    # There it is the work of two servers.
+                await blocking(self._service.opened.learn, [(node, found)])
             if not any(found.values()):
                 self.keep(node, found)
                 self._service.guard.opens()

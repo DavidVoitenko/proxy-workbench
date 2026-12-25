@@ -50,6 +50,10 @@ listener, reported, held = None, 0, {}
 log = os.path.join(folder, 'calls-%020d-%d.log' % (time.time_ns(), os.getpid()))
 writing = threading.Lock()
 
+def asks(name):
+    with writing, open(os.path.join(folder, 'asked.log'), 'a') as stream:
+        stream.write(name + '\n')
+
 def health(server):
     while True:
         try:
@@ -168,19 +172,32 @@ class Handler(BaseHTTPRequestHandler):
         if path == ['traffic']:
             self.send_response(200)
             self.end_headers()
-            while True:
-                self.wfile.write(b'{"up":0,"down":0,"upTotal":30,"downTotal":40}\n' if health('traffic.test') == 'silent' else
-                                 b'{"up":1,"down":2,"upTotal":30,"downTotal":40}\n')
+            up, down = 30, 40
+            while True:                 # 'silent': nobody asks or answers. 'asked': bytes leave, and none come back.
+                kind = health('traffic.test')
+                sent, came = kind != 'silent', 0 if kind in ('silent', 'asked') else 2
+                up, down = up + sent, down + came
+                self.wfile.write(b'{"up":%d,"down":%d,"upTotal":%d,"downTotal":%d}\n' % (sent, came, up, down))
                 self.wfile.flush()
                 time.sleep(.05)
         if path == ['logs']:
-            time.sleep(60)
+            self.send_response(200)
+            self.end_headers()
+            told = None
+            while True:                     # A new text in the table is a new line of the log.
+                text = health('logs.test')
+                if text not in (told, 'timeout'):
+                    self.wfile.write(json.dumps({'type': 'warning', 'payload': text}).encode() + b'\n')
+                    self.wfile.flush()
+                told = text
+                time.sleep(.01)
         name, found = path[1], group(path[1])
         proxy = next((p for p in config['proxies'] if p['name'] == name), None)
         if not found and not proxy:
             return self.reply(404, {'message': 'Resource not found'})
         if path[2:] == ['delay']:
             target = leaf(name)[0]
+            asks(name)
             proxy = next((p for p in config['proxies'] if p['name'] == target), None)
             value = health(proxy['server']) if proxy else 'error'
             if value == 'crash':
@@ -380,6 +397,11 @@ class FakeCase(unittest.TestCase):
         # Every core has its own file, the first core first. On Windows an append looks for the end of the file and
         # writes in two steps, so two cores with one file can lose a line.
         return [line for path in sorted(self.folder.glob('calls-*.log')) for line in path.read_text().splitlines()]
+
+    def asked(self):
+        """What the core was asked to test, in order: names of nodes and groups."""
+        path = self.folder / 'asked.log'
+        return path.read_text().splitlines() if path.exists() else []
 
     def wait(self, ready, seconds=8.0):
         end = time.monotonic() + seconds
@@ -797,7 +819,7 @@ class SessionTests(SessionCase):
         self.wait(lambda: self.current(session) == 'near'
                   and all(row['code'] != 'not_checked' for row in session.state()['nodes']))
         self.assertEqual(request(state['port']), 'near')
-        self.wait(lambda: session.state()['traffic']['down_total'] == 40)
+        self.wait(lambda: session.state()['traffic']['down_total'] >= 40)
         rows = {row['name']: (row['delay'], row['code']) for row in session.state()['nodes']}
         self.assertEqual(rows, {'near': (5, None), 'far': (60, None), 'dead': (None, 'timeout')})
         text = json.dumps(session.state())
@@ -853,7 +875,7 @@ class SessionTests(SessionCase):
         session = self.session(timing=replace(FAST, probe=3600, hesitate=.2))
         port = session.start([node('a'), node('b')], Options())['port']
         self.wait(lambda: self.current(session) == 'a')
-        self.wait(lambda: session.state()['traffic']['down_total'] == 40)
+        self.wait(lambda: session.state()['traffic']['down_total'] >= 40)
         # Everybody has what they wanted: the server answers the question, and nothing changes.
         self.health(**{'a': 1, 'b': 30, 'traffic': 'silent'})
         self.wait(lambda: session._vains == 1)
@@ -874,10 +896,159 @@ class SessionTests(SessionCase):
         self.health(a=1, b=30)
         session = self.session(timing=replace(FAST, probe=3600, hesitate=.2, failures=1000))
         session.start([node('a'), node('b')], Options())
-        self.wait(lambda: self.current(session) == 'a' and session.state()['traffic']['down_total'] == 40)
+        self.wait(lambda: self.current(session) == 'a' and session.state()['traffic']['down_total'] >= 40)
         self.health(**{'a': 'error', 'b': 'error', 'traffic': 'silent'})
         self.wait(lambda: session._vains >= 1)
         self.assertEqual((session.state()['state'], self.current(session)), ('on', 'a'))
+
+    REFUSED = ('[TCP] dial Open (match Match/) 127.0.0.1:5000 --> visited.example:443 error: '
+               'a.test:443 connect error: dial tcp 192.0.2.1:443: connect: connection refused')
+
+    def begun(self, table, *names, timing=None, options=None, rule=None):
+        """A session on the first of these servers. The usual request comes every hour, so a change has another reason."""
+        self.health(**table)
+        session = self.session(timing=replace(FAST, probe=3600, hesitate=.2, **(timing or {})))
+        session.rule = rule
+        session.start([node(name) for name in names], options or Options())
+        self.wait(lambda: self.current(session) == names[0]
+                  and all(row['code'] != 'not_checked' for row in session.state()['nodes']))
+        self.wait(lambda: session._heard)
+        return session
+
+    def test_the_first_refused_connection_brings_the_spare_server(self):
+        """It has answered lately and the machine has said no, so nobody waits for one more answer of the spare one."""
+        session = self.begun(dict(a=1, b=30, c=60), 'a', 'b', 'c')
+        before, sock = len(self.asked()), self.hold(session.port)
+        self.health(a='error', b=30, c=60, logs=self.REFUSED)
+        self.wait(lambda: self.current(session) == 'b')
+        self.assertTrue(self.closed(sock))
+        self.assertEqual(request(session.port), 'b')
+        self.wait(lambda: 'switched' in self.names(session)[-2:] and len(self.asked()) > before + 1)
+        self.assertEqual(self.asked()[before], 'Open')          # The one in use was asked, the spare one only as the new way.
+        self.assertNotIn('b', self.asked()[before:])
+        self.assertEqual([row['name'] for row in session.state()['events'][-2:]], ['a', 'b'])
+
+    def test_a_spare_server_that_has_died_as_well_is_left_at_once(self):
+        session = self.begun(dict(a=1, b=30, c=60), 'a', 'b', 'c')
+        self.health(a='error', c=60, logs=self.REFUSED)
+        self.wait(lambda: self.current(session) == 'c')
+        self.assertEqual(request(session.port), 'c')
+
+    def test_a_failure_that_is_no_refusal_costs_nothing_when_the_network_is_gone(self):
+        """An unreachable network fails at once too. The connections and the address stay for the time after it."""
+        session = self.begun(dict(a=1, b=30), 'a', 'b', timing=dict(failures=10 ** 6))
+        sock = self.hold(session.port)
+        self.health(a='error', b='error', logs=self.REFUSED.replace('connection refused', 'network is unreachable'))
+        self.wait(lambda: session._failed >= 2)
+        self.assertEqual(self.current(session), 'a')
+        self.health(a=1, b=30)
+        self.wait(lambda: session._failed == 0)
+        self.assertNotIn('switched', self.names(session))
+        self.assertFalse(self.closed(sock, .2))
+
+    def test_a_question_without_an_answer_is_a_first_sign(self):
+        """Bytes leave and none come back. The server hesitates, the other one answers, and nobody waits for a second sign."""
+        session = self.begun(dict(a=1, b=30), 'a', 'b', timing=dict(hush=10 ** 6, timeout=20))
+        self.health(a='slow', b=30, traffic='asked')
+        self.wait(lambda: self.current(session) == 'b')
+
+    def test_first_signs_that_mean_nothing_become_rare_and_hold_nothing_up(self):
+        session = self.begun(dict(a=1, b=30), 'a', 'b', timing=dict(hush=10 ** 6))
+        self.health(a=1, b=30, traffic='asked')
+        self.wait(lambda: session._hinted > 0)
+        self.assertEqual((session._vains, self.current(session)), (0, 'a'))
+        before = self.asked().count('Open')
+        self.health(a=1, b=30)
+        self.wait(lambda: time.monotonic() - session._heard < .05)
+        self.health(a=1, b=30, traffic='asked')
+        self.wait(lambda: time.monotonic() - session._heard > .5)
+        self.assertEqual(self.asked().count('Open'), before)
+        session._doubt(session._core)       # A good reason does not wait for ten seconds because of them.
+        self.wait(lambda: session._vains == 1)
+        self.assertEqual(self.asked().count('Open'), before + 1)
+
+    def test_a_sign_does_not_wait_for_the_end_of_the_usual_request(self):
+        self.health(a=1, b=30)
+        session = self.session(timing=replace(FAST, timeout=20, hesitate=.2))
+        session.start([node('a'), node('b')], Options())
+        self.wait(lambda: self.current(session) == 'a' and session._heard)
+        self.health(a='slow', b=30)         # The next usual request hangs for twenty seconds.
+        before = self.asked().count('Open')
+        self.wait(lambda: self.asked().count('Open') > before)
+        time.sleep(.1)
+        self.assertEqual(self.current(session), 'a')
+        self.health(a='slow', b=30, traffic='asked')
+        self.wait(lambda: self.current(session) == 'b')
+
+    def test_the_spare_server_is_kept_warm_while_somebody_uses_the_connection(self):
+        session = self.begun(dict(a=1, b=30, c=60), 'a', 'b', 'c', timing=dict(spare=.1))
+        before = len(self.asked())
+        self.wait(lambda: len(self.asked()) >= before + 3)
+        self.assertEqual({*self.asked()[before:]}, {'b'})       # Only the best one, and nothing else is disturbed.
+        self.health(a=1, c=60)
+        self.wait(lambda: session._health[node('b').key].code == 'timeout' and self.asked()[-1] == 'c')
+        self.assertEqual(self.current(session), 'a')
+        self.assertNotIn('switched', self.names(session))
+        # Nobody has used the connection for a long time.
+        self.health(a=1, c=60, traffic='silent')
+        self.wait(lambda: time.monotonic() - session._heard > .3)
+        with mock.patch('proxy_workbench.unblock.connection.runtime_spare.UNUSED', .1):
+            time.sleep(.3)
+            self.wait(lambda: not session._warming)
+            before = len(self.asked())
+            for _ in range(20):
+                session._warm_at = 0.0
+                session._keep_warm(session._core)
+            self.assertFalse(session._warming)
+            self.assertEqual(len(self.asked()), before)
+
+    def test_only_a_server_that_is_allowed_takes_over(self):
+        """The spare one answers, but nobody has proved that it hides the address. The traffic stops instead."""
+        good = {'a'}
+        rule = SimpleNamespace(back=lambda: False, past=lambda: False,
+                               server=lambda row, route=(), pairs=False: row.name in good)
+        session = self.begun(dict(a=1, b=30, c=60), 'a', 'b', 'c', rule=rule, timing=dict(spare=.1, failures=10 ** 6))
+        before = len(self.asked())
+        time.sleep(.3)
+        self.assertEqual(self.asked()[before:], [])         # Nobody is even asked as a spare one.
+        self.health(a='error', b=30, c=60, logs=self.REFUSED)
+        self.wait(lambda: session.state()['state'] == 'no_node')
+        self.assertEqual((session.state()['code'], self.current(session)), ('exit_unproven', None))
+        self.assertEqual(request(session.port), '')
+        self.assertNotIn('PUT proxies/Open b', self.calls())
+        self.assertNotIn('PUT proxies/Open DIRECT', self.calls())
+        good.add('c')
+        session.look()
+        self.wait(lambda: self.current(session) == 'c')
+        self.assertNotIn('PUT proxies/Open b', self.calls())
+
+    def test_the_first_server_of_a_chain_never_takes_over(self):
+        """It answers, and that says only that the network is fine. The way stays for the exit to come back."""
+        self.health(entry=1, exit=5)
+        session, nodes = self.session(timing=replace(FAST, probe=3600, hesitate=.1, failures=10 ** 6)), [node('entry'), node('exit')]
+        session.start(nodes, Options(chain=tuple(item.key for item in nodes)))
+        self.wait(lambda: self.current(session) == 'exit' and session._heard)
+        before = len(self.calls())
+        self.health(entry=1, exit='error', logs=self.REFUSED)
+        self.wait(lambda: session._failed >= 2)
+        self.assertEqual((session.state()['state'], self.current(session)), ('on', 'exit'))
+        self.assertFalse([line for line in self.calls()[before:] if line.endswith((' REJECT', ' entry', ' DIRECT'))])
+        self.health(entry=1, exit=5)
+        self.wait(lambda: session._failed == 0)
+
+    def test_a_chosen_server_gets_a_second_chance(self):
+        """It may be starting again. The choice of the person is worth a second."""
+        session = self.begun(dict(a=1, b=30), 'a', 'b', timing=dict(retry=1))
+        session.select('a')
+        self.wait(lambda: session.state()['selected'] != 'auto' and session._next > time.monotonic() + 60)
+        before = self.asked().count('Open')
+        self.health(a='error', b=30, logs=self.REFUSED)
+        self.wait(lambda: self.asked().count('Open') > before)
+        self.health(a=1, b=30)
+        self.wait(lambda: self.asked().count('Open') > before + 1)
+        self.wait(lambda: session._hinted > 0)
+        self.assertEqual((self.current(session), session.state()['selected']), ('a', node('a').key[:16]))
+        self.assertNotIn('switched', self.names(session))
 
     def test_failover_does_not_wait_for_silent_nodes(self):
         self.health(a=1, b=20, c=30)
@@ -1008,7 +1179,7 @@ class SessionTests(SessionCase):
         self.assertNotEqual(self.pid(), first)
         self.assertEqual((session.state()['port'], request(port)), (port, 'a'))
         self.assertEqual(session.state()['restarts'], 1)
-        self.wait(lambda: session.state()['traffic']['down_total'] == 80)   # Both cores together.
+        self.wait(lambda: session.state()['traffic']['down_total'] >= 80)   # Both cores together.
         names = self.names(session)
         self.assertLess(names.index('core_stopped'), names.index('core_restarted'))
 

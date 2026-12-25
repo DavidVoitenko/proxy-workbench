@@ -23,6 +23,57 @@ class ExtraTests(Browser):
         expect(self.page.locator('#ob-routes-message')).to_have_text('Saved.')
         self.assertIs(self.last('save_options')['tell_lost'], False)
 
+    def networks(self, here, *marked, waits=False):
+        self.stub.state['networks'] = dict(here=here, waits=waits, marked=[
+            dict(id=f'{number} 2026-12-25', number=number, day='2026-12-25', here=now) for number, now in marked])
+
+    def test_the_vpn_in_unfamiliar_networks_is_a_choice_and_saved_at_once(self):
+        from playwright.sync_api import expect
+        self.networks(None)
+
+        def save(body):
+            self.stub.state['options'].update({name: value for name, value in body.items() if name != 'action'})
+            return dict(ok=True)
+
+        def answer(action, *now, **more):
+            self.stub.replies[action] = lambda body: self.stub.job(action, lambda: self.networks(*now, **more))
+        self.stub.replies['save_options'] = save
+        answer('networks.look', 'strange', waits=True)
+        answer('networks.mine', 'mine', (1, True))
+        answer('networks.forget', 'strange')
+        self.open_routes(strange_on=False, home_off=False)
+        box = self.page.locator('#ob-networks')
+        expect(box.locator('#ob-networks-on')).not_to_be_checked()
+        expect(box.locator('#ob-networks-more')).to_be_hidden()
+        box.locator('#ob-networks-on').check()
+        self.assertEqual(self.last('save_options'), dict(action='save_options', strange_on=True))
+        expect(box.locator('#ob-networks-here')).to_contain_text('Here you turn the VPN on yourself')
+        box.get_by_role('button', name='This network is mine').click()
+        expect(box.locator('li')).to_contain_text('you are here')
+        expect(box.locator('#ob-networks-here')).to_contain_text('your own network')
+        expect(box.locator('#ob-networks-mine')).to_be_hidden()
+        box.locator('#ob-networks-home').check()
+        self.assertEqual(self.last('save_options'), dict(action='save_options', home_off=True))
+        expect(box.locator('#ob-networks-home')).to_be_checked()
+        box.locator('li').get_by_role('button').click()
+        expect(box.locator('li')).to_have_count(0)
+        self.assertEqual(self.last('networks.forget')['id'], '1 2026-12-25')
+
+    def test_a_network_that_cannot_be_marked_says_why(self):
+        from playwright.sync_api import expect
+        self.networks('strange')
+        self.stub.replies['networks.mine'] = lambda body: self.stub.job('networks.mine', lambda: None, code='sign_in_first')
+        self.open_routes(strange_on=True, home_off=False)
+        self.page.locator('#ob-networks-mine').click()
+        expect(self.page.locator('#ob-networks-message')).to_have_text('First sign in to this Wi-Fi in the browser.')
+        self.networks('unclear')
+        expect(self.page.locator('#ob-networks-mine')).to_be_hidden()
+
+    def test_an_older_service_shows_no_such_choice(self):
+        from playwright.sync_api import expect
+        self.open_routes()
+        expect(self.page.locator('#ob-networks')).to_be_hidden()
+
     def rules(self, *paths, **changes):
         self.stub.state['saved'] = dict(address_link=False, cloud=[], programs={}, rules=dict(
             dict(names=0, waits=None, programs=[dict(path=path, name=path.rsplit('/')[-1], found=path != '/gone') for path in paths]), **changes))

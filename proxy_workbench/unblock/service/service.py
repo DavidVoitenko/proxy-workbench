@@ -40,6 +40,7 @@ from .exit import Exits
 from .jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .many import Many
 from .notices import Notices
+from .strange import Strange
 from . import rules as service_rules
 from .truth import Truth
 
@@ -138,7 +139,8 @@ class Service:
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = None
-        self._guard = self._shield = self._opens = None
+        self._guard = self._shield = self._opens = self._opened = None
+        self.strange = Strange(self)    # the VPN turns itself on in a network that is not the person's
         self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
         self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
@@ -193,6 +195,8 @@ class Service:
             from . import ways as service_ways
             self.loop.submit(service_ways.keep(self))
         self.many.opened()
+        if self._want_control:
+            self.strange.begin()
         return self
 
     async def _look_at_dns(self):
@@ -219,7 +223,7 @@ class Service:
     def waiting(self):
         """Whether the start of the application has something to finish or a consent to follow."""
         return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.reserve_wanted()
-                or self._left_connected() or self.many.wanted())
+                or self._left_connected() or self.many.wanted() or self.strange.wanted())
 
     def _listen(self):
         from proxy_workbench.desktop import host as desktop
@@ -391,6 +395,7 @@ class Service:
         try:
             action, fields = actions.read(payload)
             self.notices.asked(name)
+            self.strange.asked(name)
             if not action.local:
                 try:
                     self.open()
@@ -573,6 +578,14 @@ class Service:
                 from ..nodes.opens import Opens
                 self._opens = Opens(self)
             return self._opens
+
+    @property
+    def opened(self):
+        with self._life:
+            if self._opened is None:
+                from .opened import Opened
+                self._opened = Opened(self)
+            return self._opened
 
     def reserve_wanted(self):
         """Whether the reserve is renewed by itself: only while the consent to public servers stands."""
@@ -930,7 +943,12 @@ class Service:
             changes = dict(changes, avoid_countries=service_rules.clean_countries(changes['avoid_countries']))
         changes = service_rules.one_wish(self.options(), changes)
         self.connection.options(self.options(changes))      # Refuses what the core would refuse later.
+        strange = self.options()['strange_on']
         self.private.set(options={**self.private.get('options', {}), **changes})
+        if 'strange_on' in changes:
+            self.strange.changed(strange)
+        if 'must_open' in changes:
+            self.opened.clean()
         if changes.get('use_warp') is False:
             from ..ways import warp
             warp.delete_accounts(self.folder)
@@ -1041,9 +1059,11 @@ class Service:
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
                     auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(),
+                    networks=self.strange.view(),
                     truth=self.truth.view(), shield=self.shield.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
-                               programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self)),
+                               programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self),
+                               opened=len(self.opened.order())),
                     # The start does it alone in a few seconds. Until then there is nothing to report or to press.
                     recovery=not self.restoring and bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
                     # A page that sees neither this nor a connection stops asking, and would miss the one that comes back.

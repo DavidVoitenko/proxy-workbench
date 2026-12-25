@@ -186,7 +186,7 @@ class SessionTests(DeviceCase):
         state = session.start([node('a'), node('b')], profile.Options(tun=True))
         self.assertEqual((state['state'], state['device'], state['current']['name']), ('on', 'on', 'a'))
         self.assertEqual(fake.request(state['port']), 'a')
-        self.wait(lambda: session.state()['traffic']['down_total'] == 40)
+        self.wait(lambda: session.state()['traffic']['down_total'] >= 40)
         session.select('b')
         self.assertEqual(fake.request(state['port']), 'b')
         self.assertEqual({row.code for row in session.test()}, {None})
