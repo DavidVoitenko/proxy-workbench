@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[3]
 DOCS = ROOT / 'docs'
 STRING = r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\''
 #: Names on the screens of Windows, macOS, iOS, Android, Linux and Telegram, of Hiddify 5.9 and Karing 1.2, of the page with
-#: the servers, names of products, and numbers of an example.
+#: the servers, names of products, and numbers of an example. The messages about an installation are those of Android 16.
 ELSEWHERE = dict(
     en='''Settings|Network & internet|Proxy|Manual proxy setup|Use a proxy server|Quit Proxy Workbench|Yes|System Settings|Network
         |Details|Proxies|Web proxy (HTTP)|Secure web proxy (HTTPS)|OK|Personal Hotspot|Wi-Fi|Configure Proxy|Automatic|URL|Save
@@ -21,14 +21,18 @@ ELSEWHERE = dict(
         |Block connections without VPN|Apps|Installed apps|Proxy Workbench|Uninstall|Applications|Advanced|Connection type|Disable proxy|Connect Proxy|Cloudflare WARP|Found 7 / 20|84 ms|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo
         |Hiddify Proxy & VPN|Region|Other|Start|+|Clipboard|Tap to connect|Connected|Karing|Accept & Continue|Next
         |Country Or Region|Done|Import From Clipboard|Add Profile Link|Remark|Added successfully|Ok|My Profiles
-        |Countries|Copy link|mirror|Hiddify|Add profile?|Get started''',
+        |Countries|Copy link|mirror|Hiddify|Add profile?|Get started|Security and privacy|Auto Blocker|There was a problem parsing the package
+        |App not installed as app isn’t compatible with your phone
+        |App not installed as package conflicts with an existing package''',
     ru='''Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
         |iPhone|Debian|Ubuntu|Блокировать соединения без VPN|Приложения|Установленные приложения|Proxy Workbench|Удалить|Программы|Продвинутые настройки|Тип соединения|Отключить прокси|Подключить прокси|Cloudflare WARP|Найдено 7 / 20|84 мс|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo|Удалите
         |Hiddify Proxy & VPN|Регион|Другой|Начать|+|Буфер обмена|Нажмите для подключения|Подключено|Karing|Дальше
         |Принять и продолжить|Страна или регион|Готово|Импорт из буфера обмена|Добавление подписки|Примечание
-        |Добавлено успешно|Ок|Профили|Страны|Копировать|зеркало|Hiddify|Добавить профиль?|OK''')
+        |Добавлено успешно|Ок|Профили|Страны|Копировать|зеркало|Hiddify|Добавить профиль?|OK|Безопасность и конфиденциальность|Auto Blocker
+        |Не удалось обработать пакет|Приложение не установлено, так как оно несовместимо с вашим телефоном
+        |Приложение не установлено, так как оно конфликтует с другим пакетом''')
 
 
 def stars(line):
@@ -133,7 +137,7 @@ class GuideNames(unittest.TestCase):
                         part = line if line.startswith('## ') else part
                         page = meant(guide, part, line, pages)
                         unknown += [name for name in named(line) if name not in page and name not in elsewhere]
-                        unknown += [words for words in quoted(line) if not any(words in whole for whole in page)]
+                        unknown += [words for words in quoted(line) if words not in elsewhere and not any(words in whole for whole in page)]
                     self.assertEqual(unknown, [])
 
 

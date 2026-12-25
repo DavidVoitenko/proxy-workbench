@@ -17,7 +17,7 @@ order: 2
 
 ## Cách sử dụng
 
-1. Trên điện thoại, mở [trang tải xuống](https://proxyworkbench.com/download.vi.html) rồi chạm vào tệp Android `.apk`. Chỉ tải tệp ở đó, đừng tải từ tin nhắn.
+1. Trên điện thoại, mở [trang tải xuống](https://proxyworkbench.com/download.vi.html) rồi chạm vào tệp Android `.apk`. Chỉ tải tệp ở đó, đừng tải từ tin nhắn. Tệp chính (`ARM64`) dùng được cho hầu hết điện thoại. Không cài được? Xem [cách xử lý](#does-not-install).
 2. Mở tệp. Android sẽ hỏi trình duyệt có được phép cài ứng dụng không. Hãy cho phép rồi chạm **Cài đặt**.
 3. Mở **Workbench VPN**, chạm **Bắt đầu**, rồi chạm **Kết nối**. Ứng dụng sẽ thông báo về máy chủ của người lạ: chạm **Đã hiểu, kết nối**. Nếu không muốn các trang web của bạn đi qua những máy chủ đó, hãy chạm **Không dùng máy chủ của người khác**.
 4. Android cảnh báo rằng ứng dụng có thể theo dõi lưu lượng mạng. Android cảnh báo như vậy với mọi ứng dụng VPN vì toàn bộ lưu lượng đều đi qua ứng dụng đó. Chủ sở hữu máy chủ miễn phí có thể thấy bạn mở những trang web nào. Nếu bạn đồng ý, hãy chấp nhận cảnh báo.
@@ -71,10 +71,24 @@ Chỉ với một bước, bạn có thể chuyển máy chủ riêng cùng tên
 
 Không bao giờ gửi tệp cùng với cụm từ. Ứng dụng cũ trên điện thoại sẽ từ chối mã chuyển mới hơn một cách lịch sự. Bạn cũng có thể mở cùng tệp `.pwopen` trong chương trình máy tính: chương trình nhập các máy chủ riêng và bỏ qua cài đặt điện thoại mà không báo lỗi.
 
+<a id="does-not-install"></a>
+
+## Không cài được tệp
+
+Hãy xem điện thoại báo gì.
+
+- **“Đã xảy ra sự cố khi phân tích cú pháp gói”.** Thường là do điện thoại quá cũ. Mở **Cài đặt**, rồi mở **Giới thiệu về điện thoại**: cần Android 10 trở lên. Ứng dụng không chạy trên bản cũ hơn, nhưng điện thoại có thể [đi qua máy tính](tv-console-router.md). Nếu phiên bản Android phù hợp thì tệp chưa tải xong: hãy xóa tệp và tải lại.
+- **“Chưa cài đặt được ứng dụng do ứng dụng không tương thích với điện thoại của bạn”.** Đây không phải tệp đúng. Trên [trang tải xuống](https://proxyworkbench.com/download.vi.html#android), chạm nút lớn: tệp đó dùng được cho hầu hết điện thoại. Nếu tệp đó vẫn không cài được, và điện thoại đã cũ hoặc là TV box, hãy mở các tệp khác bên dưới nút rồi chọn `ARMv7`. Chromebook hoặc trình giả lập cần `x86-64`.
+- **“Chưa cài đặt được ứng dụng do gói xung đột với một gói hiện có”.** Trên điện thoại đã có Workbench VPN từ nơi khác. Hãy gỡ bỏ nó rồi cài tệp từ trang của chúng tôi.
+- **Điện thoại Samsung không cho cài đặt hoặc cập nhật.** Tính năng bảo vệ Auto Blocker đang chặn. Mở **Cài đặt**, rồi **Bảo mật và riêng tư**, rồi **Auto Blocker**. Tắt nó đi, cài ứng dụng, rồi bật lại.
+- **Điện thoại báo nguồn này không được phép cài ứng dụng.** Chạm **Cài đặt** trong thông báo đó rồi cho phép trình duyệt cài ứng dụng. Xong việc hãy thu hồi quyền này.
+- **Không đủ dung lượng.** Giải phóng ít nhất 200 MB.
+
+Không cách nào hiệu quả? [Hãy viết cho chúng tôi](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): kiểu điện thoại, phiên bản Android và dòng chữ trên màn hình.
+
 ## Nếu không hoạt động
 
 - **Điện thoại cảnh báo về tệp.** Cảnh báo “Nhà phát triển không xác định” thường xuất hiện với ứng dụng bên ngoài cửa hàng. Nếu điện thoại báo có vi-rút hoặc ứng dụng độc hại, hãy dừng lại và đừng tắt tính năng bảo vệ.
-- **Không cài được tệp.** Trong phần cài đặt, mở **Giới thiệu về điện thoại** và kiểm tra xem điện thoại có Android 10 trở lên không.
 - **“Chưa kết nối được”.** Chạm **Thử lại**. Nếu có nút **Chọn mạng khác**, hãy thử nút đó.
 - **Một trang web không mở được.** Chạm **Thêm**, sau đó chạm **Trang web không mở được?** rồi nhập địa chỉ trang web.
 - **Một VPN khác đang bật.** Android chỉ cho phép dùng một VPN. Hãy tắt VPN kia.

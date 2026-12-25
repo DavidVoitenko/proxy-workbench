@@ -17,7 +17,7 @@ Telefonlar üçün Workbench VPN adlı pulsuz tətbiq var. Kompüter və hesab l
 
 ## Nə etməli
 
-1. Telefonda [yükləmə səhifəsini](https://proxyworkbench.com/download.az.html) açın və Android faylına, `.apk` faylına toxunun. Yalnız həmin səhifədən götürün, çatdan gələn faylı heç vaxt istifadə etməyin.
+1. Telefonda [yükləmə səhifəsini](https://proxyworkbench.com/download.az.html) açın və Android faylına, `.apk` faylına toxunun. Yalnız həmin səhifədən götürün, çatdan gələn faylı heç vaxt istifadə etməyin. Əsas fayl (`ARM64`) demək olar ki, bütün telefonlara uyğundur. Quraşdırılmır? [Nə etməli olduğuna baxın](#does-not-install).
 2. Faylı açın. Android brauzerinizin tətbiq quraşdırmasına icazə verib-vermədiyini soruşur. İcazə verin və **Quraşdır** düyməsinə toxunun.
 3. **Workbench VPN** tətbiqini açın, **Başla**, sonra **Qoşulun** düyməsinə toxunun. Tətbiq tanımadığınız şəxslərin serverləri barədə məlumat verir: **Aydındır, qoşul** düyməsinə toxunun. Saytlarınızın onlardan keçməsini istəmirsinizsə, **Başqalarının serverləri olmadan** düyməsinə toxunun.
 4. Android tətbiqin trafikinizə nəzarət edə biləcəyi barədə xəbərdarlıq edir. Hər VPN tətbiqi üçün bu xəbərdarlıq göstərilir, çünki bütün trafik tətbiqdən keçir. Pulsuz serverin sahibi hansı saytları açdığınızı görə bilər. Bu sizin üçün uyğundursa, razılaşın.
@@ -71,10 +71,24 @@ Bir addımla öz serverlərinizi və adlarını, seçdiyiniz ölkə və qorunma 
 
 Faylı heç vaxt onun ifadəsi ilə birlikdə göndərməyin. Tətbiqin köhnə versiyası yeni köçürmə kodlarını nəzakətlə rədd edir. Eyni `.pwopen` faylını kompüter proqramında da açmaq olar: proqram öz serverlərinizi əlavə edir, telefon ayarlarını isə xəta vermədən kənarda saxlayır.
 
+<a id="does-not-install"></a>
+
+## Fayl quraşdırılmır
+
+Telefonun nə yazdığına baxın.
+
+- **“Paketin təhlilində problem var idi”.** Çox vaxt telefon köhnə olur. **Ayarlar**, sonra **Telefon haqqında** bölməsini açın: Android 10 və ya daha yenisi lazımdır. Daha köhnə telefonda tətbiq işləməyəcək, amma telefonu [kompüterdən keçirmək olar](tv-console-router.md). Android versiyası uyğundursa, fayl tam yüklənməyib: onu silin və yenidən yükləyin.
+- **“Bu tətbiq telefonunuza uyğun gəlmədiyi üçün quraşdırılmadı”.** Bu, yanlış fayldır. [Yükləmə səhifəsində](https://proxyworkbench.com/download.az.html#android) böyük düyməyə toxunun: həmin fayl demək olar ki, bütün telefonlara uyğundur. O da quraşdırılmırsa və telefon köhnədirsə ya da TV pristavkasıdırsa, düymənin altındakı digər faylları açın və `ARMv7` götürün. Chromebook və ya emulyator üçün `x86-64` lazımdır.
+- **“Bu paketin mövcud paket ilə ziddiyətinə görə tətbiq quraşdırılmadı”.** Telefonda başqa yerdən quraşdırılmış Workbench VPN artıq var. Onu silin və bizim səhifədəki faylı quraşdırın.
+- **Samsung telefonu quraşdırmağa və ya yeniləməyə icazə vermir.** Buna Auto Blocker qoruması mane olur. **Ayarlar**, sonra **Təhlükəsizlik və məxfilik**, sonra **Auto Blocker** bölməsini açın. Onu söndürün, tətbiqi quraşdırın və yenidən yandırın.
+- **Telefon bu mənbəyə tətbiq quraşdırmağın qadağan olduğunu yazır.** Həmin mesajda **Ayarlar** düyməsinə toxunun və brauzerə icazə verin. Sonra icazəni geri götürün.
+- **Yer çatışmır.** Ən azı 200 MB yer boşaldın.
+
+Heç nə kömək etmədi? [Bizə yazın](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): telefonun modeli, Android versiyası və ekrandakı sözlər.
+
 ## İşləmədi
 
 - **Telefon faylla bağlı xəbərdarlıq edir.** Mağazadan kənar tətbiq üçün “Naməlum tərtibatçı” xəbərdarlığı adi haldır. Telefon virus adı çəkirsə və ya tətbiqi zərərli sayırsa, dayanın və qorumanı söndürməyin.
-- **Fayl quraşdırılmır.** Ayarlarda **Telefon haqqında** bölməsinə baxın və Android 10 və ya daha yenisinin quraşdırıldığını yoxlayın.
 - **“Hələ qoşulmaq olmadı”.** **Yenidən yoxlayın** düyməsinə toxunun. **Başqa şəbəkə seçin** düyməsi varsa, onu sınayın.
 - **Bir sayt açılmır.** **Daha çox**, sonra **Sayt açılmır?** bölməsinə toxunun. Ünvanını yazın.
 - **Başqa VPN aktivdir.** Android eyni vaxtda yalnız bir VPN-ə icazə verir. Digərini söndürün.

@@ -17,7 +17,7 @@ Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hiso
 
 ## Nima qilish kerak
 
-1. Telefonda [yuklab olish sahifasini](https://proxyworkbench.com/download.uz.html) oching va Android fayliga, `.apk` ga teging. Faylni faqat shu yerdan oling, hech qachon suhbatdan olmang.
+1. Telefonda [yuklab olish sahifasini](https://proxyworkbench.com/download.uz.html#android) oching va Android fayliga, `.apk` ga teging. Faylni faqat shu yerdan oling, hech qachon suhbatdan olmang. Asosiy fayl (`ARM64`) deyarli barcha telefonlarga tushadi. O‘rnatilmayaptimi? [Nima qilish kerakligini](#does-not-install) ko‘ring.
 2. Faylni oching. Android brauzeringiz ilovalarni o‘rnatishiga ruxsat berishni so‘raydi. Ruxsat bering va **O‘rnatish** tugmasini bosing.
 3. **Workbench VPN** ilovasini oching, **Boshlash**, keyin **Ulanish**ni bosing. Ilova begonalarning serverlari haqida ogohlantiradi: **Tushundim, ulanish**ni bosing. Saytlaringiz ular orqali o‘tishini istamasangiz, uning o‘rniga **Begonalar serverlarisiz**ni bosing.
 4. Android ilova trafigingizni kuzatishi mumkinligi haqida ogohlantiradi. Barcha VPN ilovalari haqida shunday deydi, chunki barcha trafik ilova orqali o‘tadi. Bepul server egasi qaysi saytlarni ochganingizni ko‘rishi mumkin. Bu sizga ma’qul bo‘lsa, rozilik bering.
@@ -71,10 +71,24 @@ Bir qadamda o‘z serverlaringiz nomlari bilan, tanlagan mamlakat va himoya dara
 
 Faylni hech qachon iborasi bilan birga yubormang. Eski ilova yangi ko‘chirish kodlarini xushmuomalalik bilan rad etadi. Xuddi shu `.pwopen` faylni kompyuter dasturida ham ochish mumkin: o‘z serverlaringizni import qiladi, telefon sozlamalarini esa xatosiz tashlab ketadi.
 
+<a id="does-not-install"></a>
+
+## Fayl o‘rnatilmayapti
+
+Telefonda nima yozilganiga qarang.
+
+- **“Paketni tahlil qilishda muammo yuz berdi”.** Ko‘pincha telefon juda eski bo‘ladi. **Sozlamalar**, keyin **Telefon haqida** bo‘limini oching: Android 10 yoki undan yangi versiya kerak. Eski versiyada ilova ishlamaydi, lekin telefonni [kompyuter orqali ulash](tv-console-router.md) mumkin. Agar Android versiyasi mos kelsa, fayl to‘liq yuklanmagan: uni o‘chirib, qayta yuklab oling.
+- **“Ilova telefoningizga mos kelmaganligi uchun uni o‘rnatib bo‘lmadi”.** Bu noto‘g‘ri fayl. [Yuklab olish sahifasidagi](https://proxyworkbench.com/download.uz.html#android) katta tugmani bosing: u fayl deyarli barcha telefonlarga tushadi. U ham o‘rnatilmasa, telefon eski yoki TV pristavka bo‘lsa, tugma ostidagi boshqa fayllarni ochib `ARMv7` ni tanlang. Chromebook yoki emulyator uchun `x86-64` kerak.
+- **“Paket mavjud paket bilan zid kelganligi uchun ilovani o‘rnatib bo‘lmadi”.** Telefonda boshqa joydan olingan Workbench VPN allaqachon bor. Uni o‘chirib, bizning sahifamizdagi faylni o‘rnating.
+- **Samsung telefoni o‘rnatishga yoki yangilashga ruxsat bermayapti.** Auto Blocker himoyasi xalaqit beryapti. **Sozlamalar**, keyin **Xavfsizlik va maxfiylik**, keyin **Auto Blocker** bo‘limini oching. Uni o‘chiring, ilovani o‘rnating va yana yoqib qo‘ying.
+- **Telefon bu manbadan ilova o‘rnatish mumkin emasligini aytmoqda.** Shu xabarda **Sozlamalar** tugmasini bosing va brauzerga o‘rnatishga ruxsat bering. Keyin ruxsatni qaytarib oling.
+- **Joy yetmayapti.** Kamida 200 MB joy bo‘shating.
+
+Hech narsa yordam bermadimi? [Bizga yozing](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): telefon modeli, Android versiyasi va ekrandagi yozuvlar.
+
 ## Ishlamasa
 
 - **Telefon fayldan ogohlantiradi.** “Noma’lum dasturchi” ilova do‘kondan tashqaridan olinganida odatiy ogohlantirish. Telefon virus bor desa yoki ilovani zararli deb ko‘rsatsa, to‘xtang va himoyani o‘chirmang.
-- **Fayl o‘rnatilmaydi.** Sozlamalardagi **Telefon haqida** bo‘limidan Android 10 yoki undan yangiligini tekshiring.
 - **“Hozircha ulana olmadik”.** **Qayta urinib ko‘ring**ni bosing. **Boshqa tarmoqni tanlang** tugmasi bo‘lsa, uni ham sinab ko‘ring.
 - **Bitta sayt ochilmaydi.** **Yana**, keyin <b>Sayt ochilmayaptimi?</b>ni bosing. Manzilini yozing.
 - **Boshqa VPN yoqilgan.** Android bir vaqtda faqat bittasiga ruxsat beradi. Boshqasini o‘chiring.

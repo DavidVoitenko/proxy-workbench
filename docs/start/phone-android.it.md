@@ -17,7 +17,7 @@ Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer 
 
 ## Cosa fare
 
-1. Sul telefono apri la [pagina di download](https://proxyworkbench.com/download.it.html) e tocca il file Android, `.apk`. Scaricalo solo da lì, mai da una chat.
+1. Sul telefono apri la [pagina di download](https://proxyworkbench.com/download.it.html) e tocca il file Android, `.apk`. Scaricalo solo da lì, mai da una chat. Il file principale (`ARM64`) va bene su quasi tutti i telefoni. Non si installa? Guarda [cosa fare](#does-not-install).
 2. Apri il file. Android ti chiede se il browser può installare app. Dai il permesso e tocca **Installa**.
 3. Apri **Workbench VPN**, tocca **Inizia**, poi **Connetti**. L’app ti avvisa dei server di altre persone: tocca **Ho capito, connetti**. Se non vuoi che i tuoi siti passino da loro, tocca invece **Senza server di altre persone**.
 4. Android avvisa che l’app può controllare il tuo traffico. Lo dice per ogni app VPN, perché tutto il traffico passa da lì. Chi gestisce un server gratuito può vedere quali siti apri. Se per te va bene, acconsenti.
@@ -71,10 +71,24 @@ Con un solo passaggio trasferisci i tuoi server con i relativi nomi, il paese sc
 
 Non inviare mai il file insieme alla frase. Una versione precedente dell’app sul telefono rifiuta senza problemi i codici di trasferimento più recenti. Lo stesso file `.pwopen` si può aprire anche nel programma per computer: importa i tuoi server e ignora le impostazioni del telefono senza segnalare errori.
 
+<a id="does-not-install"></a>
+
+## Il file non si installa
+
+Guarda cosa scrive il telefono.
+
+- **«Errore durante l'analisi del pacchetto».** Il più delle volte il telefono è troppo vecchio. Apri **Impostazioni**, poi **Informazioni sul telefono**: serve Android 10 o successivo. Su una versione più vecchia l’app non funziona, ma il telefono può [passare da un computer](tv-console-router.it.md). Se la versione di Android va bene, il file non si è scaricato del tutto: eliminalo e scaricalo di nuovo.
+- **«App non installata poiché non compatibile con il tuo telefono».** È il file sbagliato. Nella [pagina di download](https://proxyworkbench.com/download.it.html#android) tocca il pulsante grande: quel file va bene su quasi tutti i telefoni. Se non si installa neanche quello, e il telefono è vecchio o è un TV box, apri gli altri file sotto il pulsante e prendi `ARMv7`. Per un Chromebook o un emulatore serve `x86-64`.
+- **«App non installata poiché il pacchetto è in conflitto con un pacchetto esistente».** Sul telefono c’è già un’app Workbench VPN presa altrove. Disinstallala e installa il file dalla nostra pagina.
+- **Un telefono Samsung non ti lascia installare o aggiornare.** C’è di mezzo la protezione Auto Blocker. Apri **Impostazioni**, poi **Sicurezza e privacy**, poi **Auto Blocker**. Disattivala, installa l’app e riattivala.
+- **Il telefono dice che questa origine non può installare app.** Tocca **Impostazioni** in quel messaggio e permetti al browser di installare. Poi togli di nuovo il permesso.
+- **Spazio esaurito.** Libera almeno 200 MB.
+
+Non ha aiutato niente? [Scrivici](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): modello del telefono, versione di Android e parole sullo schermo.
+
 ## Se non ha funzionato
 
 - **Il telefono mostra un avviso sul file.** «Sviluppatore sconosciuto» è normale per un’app fuori dallo store. Se il telefono segnala un virus o dice che l’app è dannosa, fermati e non disattivare la protezione.
-- **Il file non si installa.** Nelle impostazioni, in **Informazioni sul telefono**, controlla che ci sia Android 10 o successivo.
 - **«Connessione non riuscita».** Tocca **Riprova**. Se c’è il pulsante **Scegli un’altra rete**, prova quello.
 - **Un sito non si apre.** Tocca **Altro**, poi **Un sito non si apre?**. Scrivi il suo indirizzo.
 - **È attiva un’altra VPN.** Android ne permette una sola. Disattiva l’altra.
