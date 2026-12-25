@@ -91,17 +91,16 @@ lock = threading.Lock()
 counts = {"tcp": collections.Counter(), "udp": collections.Counter(), "dns": collections.Counter()}
 
 def save():
-    with lock:
-        data = {k: dict(v) for k, v in counts.items()}
+    # One writer at a time: two of them took the file from each other, and the second question stayed without an answer.
     tmp = COUNTERS_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f)
+        json.dump({k: dict(v) for k, v in counts.items()}, f)
     os.replace(tmp, COUNTERS_FILE)
 
 def bump(kind, ip):
     with lock:
         counts[kind][ip] += 1
-    save()
+        save()
 
 def nl_send(msg):
     with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 0) as s:

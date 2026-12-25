@@ -780,7 +780,7 @@ def _start_stdout_reader(proc) -> queue.Queue[str | None]:
 
 
 def _wait_connected(proc, events: queue.Queue[str | None], *, timeout: float, clock) -> int | None:
-    deadline = clock() + timeout
+    deadline, begun = clock() + timeout, False
     while True:
         remaining = deadline - clock()
         if remaining <= 0:
@@ -801,8 +801,10 @@ def _wait_connected(proc, events: queue.Queue[str | None], *, timeout: float, cl
             port = event.get('port')
             if type(port) is int and 0 < port < 65536:
                 return port
-        elif phase in ('failed', 'stopped'):
+        elif phase == 'failed' or phase == 'stopped' and begun:
             return None
+        # The first line can still tell the state before the start: `stopped`, and nothing runs yet.
+        begun = begun or phase not in (None, 'stopped')
 
 
 def _stop_process(proc) -> None:

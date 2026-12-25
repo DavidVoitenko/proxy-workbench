@@ -2,7 +2,7 @@
 layout: base
 lang: ru
 title: "Все функции и планы"
-description: "Всё, что умеет Proxy Workbench на компьютере и на Android, и что впереди: функции, большие темы и идеи."
+description: "Всё, что умеет Proxy Workbench на компьютере и на Android, и что впереди: готовые функции и планы по версиям."
 elsewhere: features
 styles: ["development/roadmap.css"]
 scripts: ["development/roadmap-data.js", "development/functions-data.js", "development/versions-data.js", "development/roadmap.js"]
@@ -17,20 +17,18 @@ scripts: ["development/roadmap-data.js", "development/functions-data.js", "devel
     <div>
       <p class="eyebrow">Карта</p>
       <h1>Все функции и планы</h1>
-      <p>Функций в программе: 1267. Большие темы объединяют несколько функций и показывают, что проверили и что осталось.</p>
-      <p>В разделе «Идеи» собрано то, чего в программе пока нет. Большую их часть мы нашли там, где люди сами пишут, что у них не работает. Дат там нет: сначала делаем то, что мешает многим. <a href="?list=idea">Смотреть по порядку, версия за версией</a>.</p>
+      <p>Функций в программе: 1267. Ими уже можно пользоваться.</p>
+      <p>Впереди планы по версиям: сначала то, что делаем сейчас, потом остальное по порядку. Дат нет. Большую часть планов мы нашли там, где люди сами пишут, что у них не работает.</p>
     </div>
     <a class="station rm-plan" href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/implementation.ru.md">Отчёты о проверках <span aria-hidden="true">↗</span></a>
   </header>
   <noscript>
     <div class="rm-noscript">
-      <p><strong>Сводка без JavaScript (функций 1267, больших тем 544):</strong></p>
+      <p><strong>Сводка без JavaScript:</strong></p>
       <ul>
-        <li>Проверено: 134</li>
-        <li>Сделано: 164</li>
-        <li>Начато: 9</li>
-        <li>Не начато: 236</li>
-        <li>Отложено: 1</li>
+        <li>Готово: 1267</li>
+        <li>Делаем сейчас, версия 4.4: 10</li>
+        <li>Дальше по версиям: 227</li>
       </ul>
       <p>Для поиска и фильтров нужен JavaScript. Полный список всех 1267 функций без скриптов открыт на странице <a href="{{ '/functions.ru.html' | relative_url }}">Все функции</a>. Исходные таблицы: <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/phone-roadmap.ru.md">телефон</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/roadmap.ru.md">основной список</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/roadmap-2.ru.md">дополнения</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/ideas.ru.md">идеи</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/site-help.ru.md">сайт и помощь</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/vpn-roadmap.ru.md">VPN</a>.</p>
     </div>
@@ -41,11 +39,21 @@ scripts: ["development/roadmap-data.js", "development/functions-data.js", "devel
     <div id="statuses" aria-label="Фильтр по статусу" role="group"></div>
     <p class="rm-legend" id="meaning"></p>
   </section>
+  <details class="rm-rules">
+    <summary>Как мы добавляем новое, чтобы не сломать старое</summary>
+    <ul>
+      <li><strong>Новое включаете вы.</strong> Если функция меняет сеть, сервер или путь сайта, она выключена, пока вы сами её не включили.</li>
+      <li><strong>Старое остаётся.</strong> Настройки, серверы и правила после обновления те же. Привычная кнопка на прежнем месте.</li>
+      <li><strong>Защита главнее.</strong> Если новая функция спорит с защитой, побеждает защита, и программа об этом говорит.</li>
+      <li><strong>Можно вернуть.</strong> Любую новую функцию можно выключить, и всё станет как было.</li>
+      <li><strong>Выпуск только после проверки старого.</strong> Прежние функции, обновление со старой версии и само подключение проверяются заново перед каждой версией.</li>
+    </ul>
+  </details>
   <div class="rm-layout">
     <aside class="rm-side">
       <h2>Разделы</h2>
       <div id="lists" role="group" aria-label="Исходный список"></div>
-      <h2>Следующие версии</h2>
+      <h2>Версии</h2>
       <div id="versions" role="group" aria-label="Следующая версия"></div>
       <h2>По темам</h2>
       <div id="topics" role="group" aria-label="Тема"></div>
@@ -74,4 +82,4 @@ scripts: ["development/roadmap-data.js", "development/functions-data.js", "devel
     <div class="caution"><p>Бесплатные серверы принадлежат незнакомым людям, и владелец видит, какие сайты вы открываете. Сайты и видео смотреть можно. Пароли и банк лучше без них.</p></div>
   </aside>
 </main>
-<p class="site-wrap rm-closing">Каждое предложение учтено один раз в своём списке. Проверка относится к указанной среде. <a href="#top">Наверх <span aria-hidden="true">↑</span></a></p>
+<p class="site-wrap rm-closing">Каждая функция и каждый план посчитаны один раз. <a href="#top">Наверх <span aria-hidden="true">↑</span></a></p>

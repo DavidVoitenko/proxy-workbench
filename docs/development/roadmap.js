@@ -8,22 +8,22 @@ const sources = {
   vpn: ['VPN и дополнения', 'development/vpn-roadmap.ru.md'],
   tunnel: ['Только VPN', 'development/vpn-roadmap.ru.md'],
   site: ['Сайт и помощь', 'development/site-help.ru.md'],
-  idea: ['Идеи', 'development/ideas.ru.md'],
+  idea: ['Планы по версиям', 'development/ideas.ru.md'],
 };
+// The big topics describe the same functions a second time, so they are never added to the count.
+const mainLists = ['fn', 'idea'];
 const topics = {
   proxy: 'Личные прокси', check: 'Проверка и отчёты', gateway: 'Шлюз и маршруты',
   vpn: 'VPN и сети', devices: 'Телефоны и устройства', providers: 'Провайдеры и тарифы',
   tools: 'Интеграции и API', safety: 'Защита данных', app: 'Приложение и установка',
 };
 const states = {
-  have: ['Есть в программе', 'Функция входит в программу. Рядом есть инструкция, если она нужна.'],
-  verified: ['Проверено', 'Действие выполнено от начала до конца в указанной среде. Ограничения стенда указаны в описании.'],
-  review: ['Сделано', 'Функция готова и входит в программу. Отметка «Проверено» появится после проверки на подходящем устройстве, системе или сервисе.'],
-  partial: ['Начато', 'Часть функции работает. В каждом пункте указано, что ещё нужно доработать.'],
-  open: ['Не начато', 'Реализация пока не началась. Дата выпуска не назначена.'],
-  deferred: ['Отложено', 'Для этих предложений нужен отдельный этап или внешние ресурсы. Сроков пока нет.'],
-  limited: ['Вне планов', 'Исходный запрос выходит за рамки продукта. В описании указано, что поддерживается сейчас.'],
+  done: ['Готово', 'Уже есть в программе, можно пользоваться.'],
+  now: ['Делаем сейчас', 'Войдёт в ближайшую версию.'],
+  next: ['Дальше по версиям', 'Стоит в очереди. Версии идут по порядку, дат нет.'],
 };
+// Addresses that were shared while the page still had six marks.
+const formerStates = {have: 'done', verified: 'done', review: 'done', partial: 'next', open: 'next'};
 // Guides excluded from the built HTML site live on GitHub.
 
 // The areas of the complete list, in the order of packaging/functions/build.py.
@@ -35,10 +35,18 @@ let limit = PORTION;
 const root = 'https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/';
 const byId = id => document.getElementById(id);
 const source = item => item.id.split('-')[0];
-const matchesList = (item,key) => key === 'tunnel' ? item.id.startsWith('vpn-v') : source(item) === key;
+
 const terms = value => value.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 // The order of the next versions: {id of an idea: [its version, its place]}.
 const versionOf = new Map(nextVersions.flatMap((step, place) => step.ideas.map((id, n) => [id, [step, place * 1000 + n]])));
+const finished = item => ['have', 'verified', 'review'].includes(item.status);
+const unfinished = new Set(allItems.filter(item => !finished(item)).map(item => item.id));
+const currentStep = nextVersions.find(step => step.ideas.some(id => unfinished.has(id)));
+const stateOf = item => finished(item) ? 'done' : versionOf.get(item.id)?.[0] === currentStep ? 'now' : 'next';
+const planned = item => versionOf.has(item.id) && !finished(item);
+const counted = item => source(item) === 'fn' || planned(item);
+const matchesList = (item, key) => !key ? counted(item) : key === 'idea' ? planned(item) :
+  key === 'tunnel' ? item.id.startsWith('vpn-v') : source(item) === key;
 const versionNamed = name => nextVersions.find(step => step.version === name);
 const searchIndex = new Map(allItems.map(item => [
   item.id, terms([item.number, item.title, item.now, item.todo, topics[item.topic], item.group, item.guide, item.next ? 'новое в версии ' + item.next : '', versionOf.has(item.id) ? 'версия ' + versionOf.get(item.id)[0].version : ''].join(' ')),
@@ -62,13 +70,16 @@ function button(text, fn, active) {
   return b;
 }
 function tag(key) {
-  return node('span', states[key][0], 'tag ' + key);
+  return node('span', states[key][0], 'tag is-' + key);
 }
 function getSelection() {
   const params = new URLSearchParams(location.search);
   const known = (name, choices) => Object.hasOwn(choices, params.get(name)) ? params.get(name) : '';
-  return {list: known('list', sources), topic: known('topic', topics),
-          state: known('state', states), version: versionNamed(params.get('version')) ? params.get('version') : '', q: (params.get('q') || '').slice(0, 160)};
+  const state = params.get('state');
+  // A link to one big topic opens its own list: the topics are not in the main one.
+  const linked = params.size ? null : roadmapItems.find(item => '#' + item.id === location.hash);
+  return {list: known('list', sources) || (linked && !counted(linked) ? source(linked) : ''), topic: known('topic', topics),
+          state: Object.hasOwn(formerStates, state) ? formerStates[state] : known('state', states), version: versionNamed(params.get('version')) ? params.get('version') : '', q: (params.get('q') || '').slice(0, 160)};
 }
 let current = getSelection();
 function urlFor(id = '') {
@@ -127,19 +138,20 @@ function choice(field, key, title, size) {
 }
 function row(item) {
   const code = source(item);
-  const el = node('details', '', item.status);
+  const state = stateOf(item);
+  const el = node('details', '', 'is-' + state);
   el.id = item.id;
   const summary = node('summary');
   const label = node('span');
   const meta = node('span', topics[item.topic] + '  ·  ' + (item.group || item.number), 'meta');
   if (item.next) meta.append(node('span', 'новое в версии ' + item.next, 'next'));
-  if (versionOf.has(item.id)) meta.append(node('span', 'версия ' + versionOf.get(item.id)[0].version, 'next'));
+  if (planned(item)) meta.append(node('span', 'версия ' + versionOf.get(item.id)[0].version, 'next'));
   label.append(meta, node('span', item.title, 'title'));
-  summary.append(label, tag(item.status));
+  summary.append(label, tag(state));
   const body = node('div', '', 'detail');
   body.append(node('p', item.now));
   if (item.todo) {
-    const subhead = item.status === 'review' ? item.id.startsWith('mob-') ? 'Как помочь' : 'Что осталось проверить' : 'Что осталось сделать';
+    const subhead = state !== 'done' ? 'Что сделаем' : item.id.startsWith('mob-') ? 'Как помочь' : 'Что ещё проверим';
     body.append(node('h3', subhead), node('p', item.todo));
   }
   const refs = node('div', '', 'references');
@@ -161,36 +173,36 @@ function draw() {
   byId('copied').textContent = '';
   if (byId('search').value !== current.q) byId('search').value = current.q;
   const step = versionNamed(current.version);
-  const list = allItems.filter(x => (!current.list || matchesList(x, current.list)) && (!step || versionOf.get(x.id)?.[0] === step));
-  const byVersion = current.list === 'idea' || step;
+  const list = allItems.filter(x => matchesList(x, current.list) && (!step || versionOf.get(x.id)?.[0] === step));
+  const byVersion = !current.list || current.list === 'idea' || step;
   if (byVersion) list.sort((a, b) => (versionOf.get(a.id)?.[1] ?? 1e6) - (versionOf.get(b.id)?.[1] ?? 1e6));
   const group = list.filter(x => !current.topic || x.topic === current.topic);
-  const count = key => group.filter(x => x.status === key).length;
-  byId('scope').textContent = (step && 'Версия ' + step.version) || topics[current.topic] || sources[current.list]?.[0] || 'Все возможности';
-  const built = count('have') + count('verified') + count('review');
-  byId('fraction').textContent = 'Уже есть ' + built + ' из ' + group.length;
+  const count = key => group.filter(x => stateOf(x) === key).length;
+  byId('scope').textContent = (step && 'Версия ' + step.version) || topics[current.topic] || sources[current.list]?.[0] || 'Всё вместе';
+  byId('fraction').textContent = 'Готово ' + count('done') + ', впереди ' + (count('now') + count('next'));
   byId('stripe').replaceChildren();
   byId('statuses').replaceChildren();
   for (const key of Object.keys(states)) {
     const total = count(key);
-    if (key === 'limited' && !total && !current.state) continue;
     const b = button('', () => select('state',key), current.state === key);
-    b.className = key;
+    b.className = 'is-' + key;
     b.dataset.filter = 'state-' + key;
     b.append(node('b', String(total)), tag(key));
     b.disabled = total === 0 && current.state !== key;
     byId('statuses').append(b);
     if (total) {
-      const strip = node('i', '', key);
+      const strip = node('i', '', 'is-' + key);
       strip.style.flex = String(total);
       byId('stripe').append(strip);
     }
   }
   byId('meaning').textContent = states[current.state]?.[1] ||
-      'Нажмите на число, чтобы увидеть только эти строки. Большая тема объединяет несколько функций.';
+      (mainLists.includes(current.list) || !current.list ? 'Нажмите на число, чтобы увидеть только эти строки.' :
+        'Это подробный отчёт по большим темам. Те же функции уже посчитаны в общем списке.');
   const lists = byId('lists');
-  lists.replaceChildren(choice('list','','Всё вместе',allItems.length));
+  lists.replaceChildren(choice('list','','Всё вместе',allItems.filter(counted).length));
   for (const [key,[title]] of Object.entries(sources)) {
+    if (!mainLists.includes(key) && key !== current.list) continue;
     lists.append(choice('list',key,title,allItems.filter(x => matchesList(x, key)).length));
   }
   byId('versions').replaceChildren(...nextVersions.map(({version, name, ideas}) => choice('version', version, version + ' · ' + name, ideas.length)));
@@ -202,7 +214,7 @@ function draw() {
   }
   const exactId = group.find(x => terms(x.number) === terms(current.q));
   const words = terms(current.q).split(/\s+/);
-  const visible = group.filter(x => (!current.state || x.status === current.state) &&
+  const visible = group.filter(x => (!current.state || stateOf(x) === current.state) &&
       (exactId ? x === exactId : words.every(word => searchIndex.get(x.id).includes(word))));
   byId('found').textContent = 'Найдено ' + visible.length + ' из ' + group.length;
   byId('clear').disabled = !Object.values(current).some(Boolean);
@@ -218,8 +230,9 @@ function draw() {
   const wanted = visible.findIndex(item => '#' + item.id === location.hash);
   if (wanted >= limit) limit = wanted + 1;
   let last = null;
+  const ready = {version: 'Готово', name: 'все функции программы', person: 'Это уже есть, можно пользоваться.'};
   rows.replaceChildren(...visible.slice(0, limit).flatMap(item => {
-    const now = byVersion && versionOf.get(item.id)?.[0];
+    const now = byVersion && (planned(item) ? versionOf.get(item.id)[0] : !current.list && !step && ready);
     if (!now || now === last) return [row(item)];
     last = now;
     const head = node('header', '', 'rm-version');

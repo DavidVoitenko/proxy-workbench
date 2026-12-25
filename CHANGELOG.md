@@ -26,6 +26,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Свой сервер снова становится главным.** Если на время помог чужой сервер, программа вернётся на ваш, как только он ответит.
 - **Обновление на Windows.** Программа узнаёт свой подписанный установщик, даже если система дополнила его название пробелами.
 - **Замена ключа WARP** снова работает, когда старый ключ удаляется через прокси.
+- **Нельзя ставить программы?** На странице загрузки рядом с обычным файлом стоят версия, которую просто открывают, и [расширение для браузера](docs/start/extension.ru.md).
+- **Ответы на частые вопросы.** Как [выключить или удалить любой VPN](docs/start/turn-off-vpn.ru.md), как [отменить подписку](docs/start/cancel-vpn-subscription.ru.md), что делать, если [подключено, а ничего не открывается](docs/start/connected-but-nothing-opens.ru.md).
 - **Карта всех функций и планов.** На [одной странице](https://proxyworkbench.com/roadmap.html) видно, что уже есть и что будет дальше, версия за версией.
 
 **The home, the car and the bank without trouble. A connection that does not break.**
@@ -48,6 +50,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Your own server comes first again.** When a stranger’s server has helped out, the app returns to yours as soon as it answers.
 - **Updates on Windows.** The app recognises its own signed installer also when its name is padded with spaces.
 - **A new WARP key** can be made again when the old one is removed through a proxy.
+- **You may not install programs?** The download page offers a version that you just open and the [browser extension](docs/start/extension.md) beside the usual file.
+- **Answers to frequent questions.** How to [turn off or remove any VPN](docs/start/turn-off-vpn.md), how to [cancel a subscription](docs/start/cancel-vpn-subscription.md), what to do when [it is connected but nothing opens](docs/start/connected-but-nothing-opens.md).
 - **A map of all functions and plans.** [One page](https://proxyworkbench.com/roadmap.html) shows what is there and what comes next, version by version.
 
 ## [4.2.0] — 2026-12-25

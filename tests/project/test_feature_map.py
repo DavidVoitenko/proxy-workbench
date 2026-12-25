@@ -45,7 +45,7 @@ class FeatureMap(unittest.TestCase):
         self.assertEqual(sum(item['id'].startswith('mob-') for item in items), 56)
         self.assertEqual(sum(item['id'].startswith('vpn-v') for item in items), 31)
         next_items = [item for item in items if item.get('next')]
-        self.assertEqual(Counter(item['next'] for item in next_items), {'4.1': 20, '4.2': 9, '4.3': 30})
+        self.assertEqual(Counter(item['next'] for item in next_items), {'4.1': 20, '4.2': 9, '4.3': 38})
         self.assertTrue(all(item['status'] != 'verified' for item in next_items))
         script = (DOCS / 'development/roadmap.js').read_text(encoding='utf-8')
         sources_block = script.split('const sources = {', 1)[1].split('};', 1)[0]
@@ -59,7 +59,7 @@ class FeatureMap(unittest.TestCase):
         placed = Counter(idea for step in steps for idea in step['ideas'])
         self.assertEqual(set(placed.values()), {1})
         states = {item['id']: item['status'] for item in self.topics()}
-        self.assertEqual({i for i, state in states.items() if state == 'open'} - placed.keys(), set())
+        self.assertEqual({i for i, state in states.items() if state in {'open', 'partial'}} - placed.keys(), set())
         self.assertEqual(placed.keys() - states.keys(), set())
         numbers = [[int(part) for part in step['version'].split('.')] for step in steps]
         self.assertEqual(numbers, sorted(numbers))
@@ -77,7 +77,14 @@ class FeatureMap(unittest.TestCase):
         functions = json.loads(data.split('const functionItems = ', 1)[1].split(';\n', 1)[0])
         pages = json.loads(data.split('const guidePages = ', 1)[1].removesuffix(';\n'))
         self.assertIn(f'Функций в программе: {len(functions)}.', html)
-        self.assertIn(f'(функций {len(functions)}, больших тем {len(self.topics())})', html)
+        plans = (DOCS / 'development/versions-data.js').read_text(encoding='utf-8')
+        steps = json.loads(plans.split('const nextVersions = ', 1)[1].removesuffix(';\n'))
+        states = {item['id']: item['status'] for item in self.topics()}
+        left = [sum(states[idea] not in {'review', 'verified'} for idea in step['ideas']) for step in steps]
+        current = next(place for place, size in enumerate(left) if size)
+        self.assertIn(f'<li>Готово: {len(functions)}</li>', html)
+        self.assertIn(f'<li>Делаем сейчас, версия {steps[current]["version"]}: {left[current]}</li>', html)
+        self.assertIn(f'<li>Дальше по версиям: {sum(left) - left[current]}</li>', html)
         named = {row[5] for row in functions if row[5]} | {item['guide'] for item in self.topics() if 'guide' in item}
         self.assertEqual(named - pages.keys(), set())
         for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js', 'functions-data.js', 'versions-data.js'):

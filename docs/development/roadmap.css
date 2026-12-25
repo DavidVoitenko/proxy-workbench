@@ -3,21 +3,12 @@
 .rm {
   padding-block: clamp(1.75rem, 3.6vw, 3rem) 0;
 }
-.rm .have { --tone: #14202b; }
-.rm .verified { --tone: var(--pw-open); }
-.rm .review { --tone: #0b588c; }
-.rm .partial { --tone: var(--pw-warn); }
-.rm .open { --tone: #632da3; }
-.rm .deferred { --tone: #46525b; }
-.rm .limited { --tone: #9a2632; }
+.rm .is-done { --tone: var(--pw-open); }
+.rm .is-now { --tone: #0b588c; }
+.rm .is-next { --tone: #632da3; }
 @media (prefers-color-scheme: dark) {
-  .rm .have { --tone: #dfe8ec; }
-  .rm .verified { --tone: var(--pw-open); }
-  .rm .review { --tone: #82c4ff; }
-  .rm .partial { --tone: var(--pw-warn); }
-  .rm .open { --tone: #d2abff; }
-  .rm .deferred { --tone: #bcc8d4; }
-  .rm .limited { --tone: #ffaaa0; }
+  .rm .is-now { --tone: #82c4ff; }
+  .rm .is-next { --tone: #d2abff; }
 }
 
 .rm button, .rm input { color: inherit; background: none; font: inherit; border: 0; min-width: 0; }
@@ -145,7 +136,7 @@ html:not(.js) .rm-side h2 { display: none; }
 .rm #stripe i { background: var(--tone); min-width: 4px; }
 .rm #statuses {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: .6rem;
 }
 .rm #statuses button {
@@ -509,7 +500,10 @@ html:not(.js) .rm-side h2 { display: none; }
   .rm-intro { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 42rem) {
-  .rm #statuses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .rm #statuses { gap: .5rem; }
+  .rm #statuses button { padding: .6rem .55rem; }
+  .rm #statuses .tag { align-items: flex-start; font-size: .8125rem; }
+  .rm #statuses .tag::before { margin-top: .3rem; }
   .rm #statuses b { font-size: 1.45rem; }
   .rm :is(#lists, #versions) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; padding-bottom: 0; }
   .rm :is(#lists, #versions) button { width: 100%; font-size: .875rem; padding-inline: .6rem; }
@@ -538,3 +532,8 @@ html:not(.js) .rm-side h2 { display: none; }
 #rows > .rm-version:first-child { margin-top: .5rem; }
 .rm-version h3 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.6rem); letter-spacing: -.02em; }
 .rm-version p { margin: .35rem 0 0; max-width: 46rem; color: var(--pw-muted); }
+
+.rm-rules { margin-top: 1rem; border-radius: 16px; background: var(--pw-glass); box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge); }
+.rm-rules summary { min-height: 2.75rem; padding: .9rem 1.25rem; color: var(--pw-ink); font-weight: 640; line-height: 1.35; }
+.rm-rules ul { display: grid; gap: .6rem; margin: 0; padding: 0 1.25rem 1.15rem 2.35rem; color: var(--pw-text); }
+.rm-rules strong { color: var(--pw-ink); }

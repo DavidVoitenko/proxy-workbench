@@ -4,6 +4,8 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import time
+import queue
 import os
 from pathlib import Path
 import re
@@ -11,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = (ROOT / '.github' / 'workflows' / 'live-check.yml').read_text(encoding='utf-8')
@@ -84,6 +87,17 @@ class HelpersTests(unittest.TestCase):
         self.assertFalse(live.exit_address_differs('198.51.100.1', '198.51.100.1'))
         self.assertIsNone(live.exit_address_differs(None, '203.0.113.5'))
         self.assertIsNone(live.exit_address_differs('198.51.100.1', None))
+
+    def test_the_state_before_the_start_is_no_failure(self):
+        def wait(*phases):
+            events, proc = queue.Queue(), mock.Mock(**{'poll.return_value': None})
+            for phase in phases:
+                events.put(json.dumps({'session': {'phase': phase, 'port': 10808}}))
+            events.put(None)
+            return live._wait_connected(proc, events, timeout=5, clock=time.monotonic)
+        self.assertEqual(wait('stopped', 'checking', 'starting', 'connected'), 10808)
+        self.assertIsNone(wait('checking', 'stopped', 'connected'))
+        self.assertIsNone(wait('stopped', 'failed', 'connected'))
 
     def test_parse_session_event(self):
         line = json.dumps({'ok': True, 'session': {'phase': 'connected', 'port': 10808}})

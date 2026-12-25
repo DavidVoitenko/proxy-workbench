@@ -37,7 +37,9 @@ layout: base
               <p>{% include text.html s=p.windows.text %}</p>
               <p class="actions"><a class="button" href="{{ files }}proxy-workbench-{{ version }}-windows-x64-setup.exe">{{ p.windows.installer }} <small dir="ltr">.exe</small></a>
                 {%- assign portable_label = p.windows.portable | remove: " ZIP" | remove: " zip" -%}
-                <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-windows-x64-portable.zip">{{ portable_label }} <small dir="ltr">.zip</small></a></p>
+                <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-windows-x64-portable.zip">{{ portable_label }} <small dir="ltr">.zip</small></a>
+                {%- comment -%}For a computer where nothing may be installed. The name stands in every language on the front page already.{%- endcomment %}
+                {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
               <p class="small">{{ p.windows.portable_text }}</p>
             </div>
           </section>
@@ -46,7 +48,8 @@ layout: base
             <div>
               <p>{% include text.html s=p.mac.text %}</p>
               <p class="actions"><a class="button" id="mac-arm" href="{{ files }}proxy-workbench-{{ version }}-macos-arm64.dmg">{{ p.mac.arm }} <small dir="ltr">.dmg</small></a>
-                <a class="button quiet" id="mac-intel" href="{{ files }}proxy-workbench-{{ version }}-macos-x86_64.dmg">{{ p.mac.intel }} <small dir="ltr">.dmg</small></a></p>
+                <a class="button quiet" id="mac-intel" href="{{ files }}proxy-workbench-{{ version }}-macos-x86_64.dmg">{{ p.mac.intel }} <small dir="ltr">.dmg</small></a>
+                {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
             </div>
           </section>
           <section id="linux">
@@ -54,7 +57,8 @@ layout: base
             <div>
               <p>{{ p.linux.appimage_text }}</p>
               <p class="actions"><a class="button" href="{{ files }}proxy-workbench-{{ version }}-linux-x86_64.AppImage">{{ p.linux.appimage }}</a>
-                <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-linux-arm64.AppImage">{{ p.linux.appimage_arm }}</a></p>
+                <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-linux-arm64.AppImage">{{ p.linux.appimage_arm }}</a>
+                {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
               <p>{% include text.html s=p.linux.wheel_text %}</p>
               <p class="actions"><a class="button quiet" href="{{ files }}proxy_workbench-{{ version }}-py3-none-any.whl">{{ p.linux.wheel }} <small dir="ltr">.whl</small></a>
                 {% include link.html path=p.linux.setup_path %}<a href="{{ url }}#{{ p.linux.setup_anchor }}">{{ p.linux.setup }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
