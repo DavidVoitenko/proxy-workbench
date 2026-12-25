@@ -145,7 +145,7 @@ html:not(.js) .rm-side h2 { display: none; }
 .rm #stripe i { background: var(--tone); min-width: 4px; }
 .rm #statuses {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: .6rem;
 }
 .rm #statuses button {
@@ -483,7 +483,6 @@ html:not(.js) .rm-side h2 { display: none; }
 
 @media (max-width: 64rem) {
   .rm #statuses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .rm #statuses .have { grid-column: 1 / -1; }
   .rm-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-top: 1.5rem; }
   .rm-side h2 { margin: .75rem 0 .45rem; }
   .rm #lists, .rm #topics {

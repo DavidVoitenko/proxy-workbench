@@ -164,6 +164,7 @@ function draw() {
   byId('statuses').replaceChildren();
   for (const key of Object.keys(states)) {
     const total = count(key);
+    if (key === 'limited' && !total && !current.state) continue;
     const b = button('', () => select('state',key), current.state === key);
     b.className = key;
     b.dataset.filter = 'state-' + key;
