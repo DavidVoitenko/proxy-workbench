@@ -27,6 +27,10 @@ Masz listę proxy i chcesz sprawdzić, które z nich otwierają potrzebną Ci st
 
 ![Strona Źródła: publiczne listy w grupach, każda z przełącznikiem](../assets/screenshots/open/sources.webp)
 
+## Proxy, które podszywają się pod strony
+
+Niektóre darmowe proxy zamiast prawdziwej strony pokazują podrobioną kopię, aby odczytać to, co wpisujesz. Aplikacja szuka ich sama: każde proxy, które otworzyło Twoją stronę, prosi o certyfikaty dwóch znanych stron. Proxy z fałszywymi certyfikatami trafia do **Nieudane** z powodem „Podszywa się pod strony: pokazuje fałszywy certyfikat”. Nie używaj go nawet do stron bez hasła.
+
 ## Jeśli się nie udało
 
 - **Twoje proxy wymagają loginu i hasła.** Ta lista ich nie przyjmuje. Użyj [własnego proxy](own-proxy.pl.md), aby się przez nie połączyć, albo sekcji [Moje proxy](../proxies/personal.md) (po angielsku), aby sprawdzić wiele proxy.
