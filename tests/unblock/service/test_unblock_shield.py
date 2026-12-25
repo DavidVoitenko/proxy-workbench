@@ -1259,7 +1259,7 @@ class LiveTests(unittest.TestCase):
             lab.loop.call_soon_threadsafe(writer.transport.abort)
         server = next(found for found in lab.servers.values() if found.sockets and found.sockets[0].getsockname()[1] == out)
         lab.loop.call_soon_threadsafe(server.close)
-        os.kill(first, signal.SIGKILL)
+        os.kill(first, getattr(signal, 'SIGKILL', signal.SIGTERM))      # Windows has one way to end a process, and it is hard.
         until(lambda: self.ok('state')['auto']['code'] == 'tor_failed', 60)
         # While the port passes from the dead way to the closed door, the view has no session for a moment.
         until(lambda: self.ok('state')['session']['phase'] == 'blocked', 10)
