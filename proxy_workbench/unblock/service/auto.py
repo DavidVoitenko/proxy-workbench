@@ -34,7 +34,7 @@ from .connection import REACHED, broken_promise
 from .countries import clean, of, only as in_country
 from .exit import hides, refusal
 from .jobs import Reported, blocking, code_of, job, report
-from .rules import allowed, avoided, clean_apps_mode, clean_programs, left_out
+from .rules import APPS, allowed, avoided, clean_apps_mode, clean_programs, left_out
 from .shield import LATER, SEALED, Double, checked
 from .steps import BUDGET, Steps, _Limited, _Skip, _surely
 from .tools import agreed, given
@@ -1530,7 +1530,8 @@ async def auto_start(service, job, remember, loyal, answer_ports, listen, **chan
         service.private.set(auto_asked=True, more_asked=service.private.get('more_asked') or (
             True if changes.keys() & {'use_tor', 'use_warp'} else None))
     return await service.auto.work(job, {**service.options(changes), **others, 'saved': remember, 'undo': undo,
-                                         'once': not remember, 'loyal': loyal})
+                                         'once': not remember, 'loyal': loyal,
+                                         'apps_once': [name for name in APPS if name in changes]})
 
 
 @job('reserve.refresh', key='reserve')

@@ -51,6 +51,8 @@ NEXT_MIRROR = 4.0
 SILENCE = 5.0
 #: Seconds until the servers of the lists that have arrived are handed over, while others are still on their way.
 EARLY = 3.0
+#: Seconds that the note about the services, `opens.json`, gets after the last list is there.
+OPENS_GRACE = 1.0
 BACKOFF_BASE = 30.0
 MAX_BACKOFF = 600.0
 _MAX_HTTP_CACHE = 64
@@ -841,9 +843,10 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
         if sink is not None and any(source.id == FRESH.id for source in chosen) and sink.due()
         else None
     )
-    waiting = [*tasks, opens_task] if opens_task is not None else tasks
     try:
-        await asyncio.wait(waiting, timeout=timeout)
+        await asyncio.wait(tasks, timeout=timeout)
+        if opens_task is not None:              # Only a hint about the order. No server waits for it longer than this.
+            await asyncio.wait([opens_task], timeout=OPENS_GRACE)
     finally:
         if meanwhile is not None:
             meanwhile.cancel()

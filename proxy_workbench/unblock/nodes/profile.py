@@ -723,10 +723,11 @@ class _Rules:
         keep = ''.join(f'(NOT,(({rule}))),' for rule, _ in self._conditions('needed', names=needed))
         self.lines.append(f'AND,({keep}(RULE-SET,refused)),REJECT' if keep else 'RULE-SET,refused,REJECT')
 
-    def direct(self, name, udp=True, **match):
+    def direct(self, name, udp=True, whose='', **match):
+        """With `udp` off nobody's datagrams go there, or only not those of `whose`, a further condition."""
         for rule, tail in self._conditions(name, **match):
             if not udp:
-                self.lines.append(f'AND,((NETWORK,UDP),({rule}{tail})),REJECT')
+                self.lines.append(f'AND,((NETWORK,UDP),({rule}{tail}){whose}),REJECT')
             self.lines.append(f'{rule},DIRECT{tail}')
 
     def tunnel(self, name=None, **match):
@@ -744,6 +745,10 @@ class _Rules:
         self.lines += [f'{rule},{OPEN}{tail}', f'{rule},REJECT{tail}']
 
 
+#: What enters by our own port, not by the card.
+PORT_TYPES = 'IN-TYPE,HTTP/HTTPS/SOCKS'
+
+
 def _only_apps(options):
     """True when the profile routes only listed programs through the VPN and everything else directly."""
     return options.mode == 'blocked' and bool(options.apps) and not any(targets(options.domains)) and (
@@ -753,10 +758,12 @@ def _only_apps(options):
 def _rules(route, options):
     rules = _Rules(_guarded(route, options), options.plain_port is not None, options.plain_sites)
     add = rules.lines.append
-    only_apps = _only_apps(options)
+    only_apps, mine = _only_apps(options), ''
     if only_apps:
         # Register tunnel-apps before the scoped guards below reference it.
         tuple(rules._conditions('tunnel', apps=options.apps))
+        # Who asks our port means the VPN, first of all our own questions: whether the server answers and what sites see.
+        mine = f',(OR,((RULE-SET,tunnel-apps),({PORT_TYPES})))'
     rules.direct('helpers', networks=targets(options.bypass_addresses)[1], apps=options.local_apps)
     if options.gateway:
         allowed_src = (*LOOPBACK_NETWORKS, *TUN_NETWORKS, *gateway_allowed_sources(options))
@@ -777,20 +784,20 @@ def _rules(route, options):
     # The core sends every datagram of one local socket the way of the first. A direct way for a near address would
     # take the later ones past the VPN, to anybody, and a web page can arrange that order (WebRTC). The devices of
     # this very network are not affected: the system itself reaches them past a TUN.
-    near = options.mode == 'blocked'
-    rules.direct('loopback', udp=near, names=('localhost',), networks=LOOPBACK_NETWORKS)
+    near = options.mode == 'blocked' and not only_apps
+    rules.direct('loopback', udp=near, whose=mine, names=('localhost',), networks=LOOPBACK_NETWORKS)
     if options.tun:
         # In apps-only mode only listed programs are blocked from raw port 53; unlisted ones go directly.
-        add('AND,((DST-PORT,53),(RULE-SET,tunnel-apps)),REJECT' if only_apps else 'DST-PORT,53,REJECT')
+        add(f'AND,((DST-PORT,53){mine}),REJECT' if only_apps else 'DST-PORT,53,REJECT')
     if options.direct_private:
-        rules.direct('private', udp=near, names=LOCAL_NAMES, networks=PRIVATE_NETWORKS)
+        rules.direct('private', udp=near, whose=mine, names=LOCAL_NAMES, networks=PRIVATE_NETWORKS)
     if not options.ipv6:
-        add('AND,((IP-CIDR6,::/0,no-resolve),(RULE-SET,tunnel-apps)),REJECT' if only_apps
+        add(f'AND,((IP-CIDR6,::/0,no-resolve){mine}),REJECT' if only_apps
             else 'IP-CIDR6,::/0,REJECT,no-resolve')
     if not options.udp:
-        add('AND,((NETWORK,UDP),(RULE-SET,tunnel-apps)),REJECT' if only_apps else 'NETWORK,UDP,REJECT')
+        add(f'AND,((NETWORK,UDP){mine}),REJECT' if only_apps else 'NETWORK,UDP,REJECT')
     elif options.block_quic:
-        add('AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,tunnel-apps)),REJECT' if only_apps
+        add(f'AND,((NETWORK,UDP),(DST-PORT,443){mine}),REJECT' if only_apps
             else 'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT')
     if options.gateway and options.direct_devices:
         for item in _private_cidrs(options.direct_devices):
@@ -804,8 +811,10 @@ def _rules(route, options):
     direct_names, direct_networks = targets(options.direct_domains)
     direct_names += country_names(options.direct_countries)
     if options.mode == 'blocked':
-        rules.direct('direct', names=direct_names, networks=direct_networks, apps=options.direct_apps)
+        rules.direct('direct', udp=not only_apps, whose=mine, names=direct_names, networks=direct_networks, apps=options.direct_apps)
         rules.tunnel('tunnel', names=tunnel_names, networks=tunnel_networks, apps=options.apps)
+        if only_apps:
+            rules.through(PORT_TYPES)
         if options.desync_port is not None:
             # The local bypass handles TCP only, and a blocked site usually has blocked QUIC as well.
             rules.lines += ['AND,((NETWORK,UDP),(DST-PORT,443)),REJECT', f'NETWORK,TCP,{DESYNC}']

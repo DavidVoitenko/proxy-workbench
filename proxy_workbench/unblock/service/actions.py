@@ -26,7 +26,7 @@ from . import (
 from ..nodes.model import MAX_NAME, UnblockError
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
-from .rules import clean_apps_mode, clean_programs
+from .rules import APPS, clean_apps_mode, clean_programs
 from .tools import Tool, agreed, given, stopper
 
 
@@ -249,7 +249,8 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     changes = service_shield.checked(service.options(), changes)
-    asked = {**service.options(changes), **reached, 'once': not remember, 'loyal': loyal}
+    asked = {**service.options(changes), **reached, 'once': not remember, 'loyal': loyal,
+             'apps_once': [name for name in APPS if name in changes]}
     if not without_server:
         service.connection.check_apps(asked)
     # Two servers or Tor are found by the search alone. A command for one server or none would undo that in silence.
@@ -278,7 +279,7 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
     if settings['shield'] != 'one':             # An own chain at that level keeps what the level promises.
         settings = service_auto._tuned(settings)
     service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember,
-                              'loyal': loyal},
+                              'loyal': loyal, 'apps_once': asked['apps_once']},
                              changes if remember else None, pressed=changes)
 
 

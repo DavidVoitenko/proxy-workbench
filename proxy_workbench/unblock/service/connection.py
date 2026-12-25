@@ -130,7 +130,7 @@ class Connection:
         if self._whole(settings):
             for found in filter(None, map(self._apart, nodes)):
                 device.update({name: [*device.get(name, ()), *values] for name, values in found.items()})
-        rules = service_rules.given(self._service, settings, live=False)
+        rules = service_rules.given(self._service, settings)
         mode = rules.pop('mode', settings['mode'])
         domains = rules.pop('domains', settings['domains'])
         direct_domains = rules.pop('direct_domains', settings['direct_domains'])
@@ -156,7 +156,7 @@ class Connection:
         if settings.get('without_server') or settings.get('apps_mode') != 'only':
             return
         from . import rules as service_rules
-        why = service_rules.waits(service_rules._wishes(self._service, settings, live=False))
+        why = service_rules.waits(service_rules._wishes(self._service, settings, unsaved=True))
         if why == 'system' and settings.get('once'):
             raise UnblockError('apps_unsupported')
         if why == 'empty':
@@ -641,11 +641,11 @@ class Connection:
         """
         if self.session is None or self.starting or self.stopping or self._turn.locked() or time.monotonic() < self._ask_again:
             return
-        wanted = self._rule_changes(await blocking(given, self._service, self.settings, live=True))
+        wanted = self._rule_changes(await blocking(given, self._service, self.settings))
         if wanted == self.extras:
             return
         async with self._turn:                  # A start can have come first, with settings of its own.
-            wanted = self._rule_changes(await blocking(given, self._service, self.settings, live=True))
+            wanted = self._rule_changes(await blocking(given, self._service, self.settings))
             if self.session is None or self.stopping or wanted == self.extras or self.session.state()['state'] in ('off', 'starting'):
                 return
             try:
@@ -1321,9 +1321,7 @@ class Connection:
 
     def _hidden(self, settings, way, current):
         """Whether sites see another address behind this connection: True, False, or None when it is not known."""
-        if settings.get('without_server') or settings['mode'] == 'blocked' or (
-                settings.get('apps_mode') == 'only' and not settings.get('hide_address')
-                and settings.get('shield', 'one') == 'one'):
+        if settings.get('without_server') or settings['mode'] == 'blocked' or self.extras and self.extras['mode'] == 'blocked':
             return False                            # All sites, or all that are not listed, are opened directly.
         if way is None or current is None:
             return None

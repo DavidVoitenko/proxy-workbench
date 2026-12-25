@@ -341,6 +341,24 @@ class ServiceIntegration(base.Case):
         self.assertEqual(len(opens_calls), 1)
         self.assertEqual(self.service.opens.current(), doc)
 
+    def test_no_server_waits_for_a_silent_opens_file(self):
+        asked = []
+
+        async def fetch(url):
+            if url.endswith('/opens.json'):
+                asked.append(url)
+                await asyncio.sleep(30)
+            return b'trojan://word@srv.example:443#x\n'
+
+        with opens_mod.with_opens(self.service.opens), mock.patch.object(public_nodes, 'parse') as parse_mock, \
+                mock.patch.object(public_nodes, 'OPENS_GRACE', .05):
+            parse_mock.return_value = mock.Mock(nodes=[], skipped=[])
+            begun = time.monotonic()
+            with contextlib.suppress(UnblockError):
+                asyncio.run(public_nodes.collect(fetch, consent=True, sources=[public_nodes.FRESH]))
+        self.assertTrue(asked)
+        self.assertLess(time.monotonic() - begun, 5)
+
     def test_ordering_uses_opens_and_chosen_country_always_wins(self):
         doc = _make_doc()
         self.service.opens.save(doc)

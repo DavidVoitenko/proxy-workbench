@@ -86,6 +86,72 @@ class ProgramTests(Case):
             until(lambda: self.given() == ())
         self.assertEqual((len(self.sessions), self.sessions[-1].log.count('reload')), (1, 0))
 
+    def reloaded(self):
+        """The options of every reload from now on, not what a later correction makes of them."""
+        seen, reload = [], Session.reload
+
+        def spy(session, nodes, options, finish=False):
+            seen.append(options)
+            return reload(session, nodes, options, finish)
+        self.enterContext(patch.object(Session, 'reload', spy))
+        return seen
+
+    def test_a_reload_takes_the_programs_of_now_and_not_those_of_the_start(self):
+        self.ok('add', text=link('One'))
+        self.ok('save_options', direct_apps=[self.path], device=True, kill_switch=True)
+        self.ok('start')
+        self.phase('connected')
+        seen = self.reloaded()
+        self.ok('save_options', apps_mode='only')
+        until(lambda: self.sessions[-1].options.apps == (self.path,))
+        self.ok('add', text=link('Two', 444))
+        until(lambda: seen)
+        self.assertEqual({(item.mode, item.apps, item.direct_apps) for item in seen}, {('blocked', (self.path,), ())})
+        self.ok('save_options', apps_mode='direct', direct_apps=[])
+        until(lambda: self.sessions[-1].options.mode == 'all')
+        seen.clear()
+        self.ok('add', text=link('Three', 445))
+        until(lambda: seen)
+        self.assertEqual({(item.mode, item.apps, item.direct_apps) for item in seen}, {('all', (), ())})
+
+    def test_two_servers_that_are_closed_let_no_program_past(self):
+        for mode in ('direct', 'only'):
+            self.ok('add', text='\n'.join([link('One'), link('Two', 444)]))
+            self.ok('save_options', direct_apps=[self.path], apps_mode=mode, device=True, kill_switch=True,
+                    chain=[self.ident('One'), self.ident('Two')])
+            self.ok('start')
+            self.phase('connected')
+            seen, connection = self.reloaded(), self.service.connection
+            self.service.loop.run(connection.without(self.ident('Two')))
+            self.assertEqual([(item.mode, item.apps, item.direct_apps) for item in seen], [('all', (), ())], mode)
+            self.ok('stop')
+            self.phase('stopped')
+
+    def test_the_page_says_what_runs_now_about_the_address(self):
+        self.ok('add', text=link('One'))
+        self.ok('save_options', direct_apps=[self.path], device=True, kill_switch=True)
+        self.ok('start')
+        self.phase('connected')
+        with patch.object(self.service.auto, 'hidden', lambda ident: True):
+            self.assertIs(self.view()['address_hidden'], True)
+            self.ok('save_options', apps_mode='only')
+            until(lambda: self.view()['address_hidden'] is False)
+            self.ok('save_options', chain=[self.ident('One')] * 2)       # The list waits, so everything goes through again.
+            until(lambda: self.view()['address_hidden'] is True)
+
+    def test_programs_for_one_connection_do_not_hold_back_a_later_choice(self):
+        self.ok('add', text=link('One'))
+        self.ok('save_options', direct_apps=[self.path], device=True)
+        self.ok('start', remember=False, system_proxy=False)
+        self.phase('connected')
+        self.assertEqual(self.given(), (self.path,))
+        self.ok('save_options', direct_apps=[])                         # It must not go past any longer, also here.
+        until(lambda: self.given() == ())
+        self.ok('start', remember=False, system_proxy=False, apps_mode='only', direct_apps=[self.path])
+        until(lambda: self.sessions[-1].options.apps == (self.path,) and self.view()['phase'] == 'connected')
+        time.sleep(.1)
+        self.assertEqual((self.sessions[-1].options.apps, self.service.options()['apps_mode']), ((self.path,), 'direct'))
+
     def test_a_choice_that_the_core_refuses_is_offered_again_later(self):
         self.connect('One')
         with patch.object(Session, 'change', side_effect=UnblockError('invalid_core_config')) as change:

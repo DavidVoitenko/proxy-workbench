@@ -85,9 +85,9 @@ def split(text):
 
 def matches(config, rule, packet):
     kind, _, rest = rule.partition(',')
-    if kind in ('AND', 'NOT'):
+    if kind in ('AND', 'OR', 'NOT'):
         found = [matches(config, item, packet) for item in split(rest[1:-1])]
-        return all(found) if kind == 'AND' else not found[0]
+        return all(found) if kind == 'AND' else any(found) if kind == 'OR' else not found[0]
     value, address = rest.split(',')[0], None
     with suppress(ValueError):
         address = ipaddress.ip_address(packet['host'])
@@ -106,13 +106,13 @@ def matches(config, rule, packet):
         assert 'no-resolve' in rest
         return address is not None and address in ipaddress.ip_network(value)
     return {'MATCH': lambda: True, 'DST-PORT': lambda: str(packet['port']) in value.split('/'),
-            'NETWORK': lambda: packet['network'] == value.lower(),
+            'NETWORK': lambda: packet['network'] == value.lower(), 'IN-TYPE': lambda: packet['way_in'] in value.split('/'),
             'SRC-IP-CIDR': lambda: ipaddress.ip_address(packet['source']) in ipaddress.ip_network(value)}[kind]()
 
 
-def send(config, host, port=443, network='tcp', *, app='browser', source='127.0.0.1', tunnel_udp=True):
+def send(config, host, port=443, network='tcp', *, app='browser', source='127.0.0.1', tunnel_udp=True, way_in='TUN'):
     """Where the core sends one packet. UDP skips an outbound that cannot carry it."""
-    packet = dict(host=host, port=port, network=network, app=app, source=source)
+    packet = dict(host=host, port=port, network=network, app=app, source=source, way_in=way_in)
     for rule in config['rules']:
         tail = ',no-resolve' if rule.endswith(',no-resolve') else ''
         condition, _, target = rule.removesuffix(tail).rpartition(',')
@@ -342,6 +342,18 @@ class MihomoTest(unittest.TestCase):
             self.assertEqual(send(sealed, '1.1.1.1', 53, 'udp', app=app), 'DIRECT', app)
             self.assertEqual(send(sealed, '2001:4860:4860::8888', 443, 'tcp', app=app), 'DIRECT', app)
             self.assertEqual(send(sealed, 'game.example', 443, 'udp', app=app), 'DIRECT', app)
+        # A web page can make the browser send to a near address first, and the core keeps that way for the whole socket.
+        with_exceptions = make([reality()], Options(mode='blocked', apps=(browser,), direct_domains=('own.example',), tun=True))
+        for config in (sealed, with_exceptions):
+            for near in ('10.1.2.3', 'nas.lan', '127.0.0.1'):
+                self.assertEqual(send(config, near, 5000, 'udp', app=browser), 'REJECT', near)
+                self.assertEqual(send(config, near, 5000, 'udp', app='game.exe'), 'DIRECT', near)
+                self.assertEqual(send(config, near, 80, 'tcp', app=browser), 'DIRECT', near)
+        self.assertEqual([send(with_exceptions, 'own.example', 5000, kind, app=browser) for kind in ('tcp', 'udp')], ['DIRECT', 'REJECT'])
+        # What enters by our port wants the VPN: our own look at what sites see would else find the address of the person.
+        for way in ('HTTP', 'HTTPS', 'SOCKS'):
+            self.assertEqual(send(sealed, 'site.example', app='python', way_in=way), 'Open', way)
+            self.assertEqual(send(sealed, '10.1.2.3', 5000, 'udp', app='python', way_in=way), 'REJECT', way)
         # Own helper and bypass addresses always stay direct.
         self.assertEqual(send(sealed, 'site.example', 443, 'tcp', app=core_helper), 'DIRECT')
         self.assertEqual(send(sealed, '198.51.100.5', 443, 'tcp', app=browser), 'DIRECT')
@@ -1250,8 +1262,8 @@ class LiveTest(Live):
         # The core sends every datagram of one local socket the way of the first. A web page can make a browser start
         # with a private address (WebRTC), and a torrent program gets such peers from strangers.
         tunnel, (_, port) = self.add(Socks('tunnel')), self.sink()
-        for mode in ('all', 'except'):
-            self.start([tunnel.node(udp=True)], Options(mode=mode, strategy='manual'))
+        for mode, more in (('all', {}), ('except', {}), ('blocked', dict(apps=('/nowhere/browser',)))):
+            self.start([tunnel.node(udp=True)], Options(mode=mode, strategy='manual', **more))
             for first in ('10.255.255.1', '127.0.0.1', 'nas.lan'):
                 *_, relay = self.connect('0.0.0.0', 0, command=3)
                 with self.subTest(mode=mode, first=first), socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
