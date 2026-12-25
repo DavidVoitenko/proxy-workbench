@@ -229,7 +229,8 @@ class ManifestSigningTests(unittest.TestCase):
             for name in ('fresh.txt', 'servers/DE.txt'):
                 raw = (branch / name).read_bytes()
                 self.assertEqual(raw.count(b'# signed '), 1)
-                self.assertEqual(fresh_sign.signed_list.proved(name, raw, (public,)), before[name])
+                self.assertEqual(raw.count(fresh_sign.RENEW), 1)
+                self.assertEqual(fresh_sign.signed_list.proved(name, raw, (public,)), fresh_sign.RENEW + before[name])
             for name in ('proxies.txt', 'proxies/http.txt'):    # other programs read them, and know no comments
                 self.assertEqual((branch / name).read_bytes(), before[name])
 
