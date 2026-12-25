@@ -6,37 +6,37 @@
 
 **[Все функции](program/functions.ru.md) · [All functions](program/functions.md)** · [VPN и устройства](development/vpn-preview.ru.md)
 
-[Proxy Workbench 4.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.2.0) · [Roadmap](development/next.md#en) · [Будущие обновления](development/next.md#ru) · [Состояние всех требований](development/implementation.ru.md)
+[Proxy Workbench 4.3.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.3.0) · [Roadmap](development/next.md#en) · [Будущие обновления](development/next.md#ru) · [Состояние всех требований](development/implementation.ru.md)
 
 Native clients, optional dependencies and system services have separate installation guides.
 
-**The 4.2.0 installers have no publisher signature.** [Check SHA-256](program/download-warnings.md#if-your-system-warns-about-a-download) ([RU](program/download-warnings.ru.md)) before opening a file. Back up your workspace before installing.
+**The 4.3.0 installers have no publisher signature.** [Check SHA-256](program/download-warnings.md#if-your-system-warns-about-a-download) ([RU](program/download-warnings.ru.md)) before opening a file. Back up your workspace before installing.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-linux-arm64.AppImage)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy_workbench-4.2.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-v4.2.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/SHA256SUMS)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-linux-arm64.AppImage)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy_workbench-4.3.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-v4.3.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/SHA256SUMS)
 
 ## Начните с задачи · Start here
 
 | Задача · Task | Руководства · Guides |
 | --- | --- |
-| Открыть сайты · Open blocked sites | [Четыре вопроса](start/choose.ru.md) · [Одна кнопка](start/connect.ru.md) · [Four questions](start/choose.md) · [One button](start/connect.md) |
-| Расширение для браузера · Browser extension | [Одна кнопка в браузере](start/extension.ru.md) · [One button in the browser](start/extension.md) |
-| Живой список серверов и прокси · Live checked list | [Страница с картой](https://proxyworkbench.com/servers.ru.html) · [Live page with map](https://proxyworkbench.com/servers.html) · [Файлы по странам · Files on GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) |
-| Телефон · Phone | [Android](start/phone-android.ru.md) · [Ваш iPhone](start/iphone.ru.md) · [iPhone с компьютером](start/phone-iphone.ru.md) · [iPhone без компьютера](start/iphone-without-computer.ru.md) · [Android, English](start/phone-android.md) · [Your iPhone](start/iphone.md) · [iPhone with a computer](start/phone-iphone.md) · [iPhone without a computer](start/iphone-without-computer.md) |
-| Свой прокси · Own proxy | [Подключиться](start/own-proxy.ru.md) · [Connect](start/own-proxy.md) |
-| Для опытных · For experienced people | [Свой сервер](start/i-have-a-key.ru.md) · [Настроить новый](start/own-server.ru.md) · [Your own server](start/i-have-a-key.md) · [Set up a new one](start/own-server.md) |
+| Открыть сайты · Open blocked sites | [Four questions (in Russian)](start/choose.ru.md) · [One button (in Russian)](start/connect.ru.md) · [Four questions](start/choose.md) · [One button](start/connect.md) |
+| Расширение для браузера · Browser extension | [One button in the browser (in Russian)](start/extension.ru.md) · [One button in the browser](start/extension.md) |
+| Живой список серверов и прокси · Live checked list | [Live page with map (in Russian)](https://proxyworkbench.com/servers.ru.html) · [Live page with map](https://proxyworkbench.com/servers.html) · [Files by country on GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) |
+| Телефон · Phone | [Android (in Russian)](start/phone-android.ru.md) · [Your iPhone (in Russian)](start/iphone.ru.md) · [iPhone with a computer (in Russian)](start/phone-iphone.ru.md) · [iPhone without a computer (in Russian)](start/iphone-without-computer.ru.md) · [Android](start/phone-android.md) · [Your iPhone](start/iphone.md) · [iPhone with a computer](start/phone-iphone.md) · [iPhone without a computer](start/iphone-without-computer.md) |
+| Свой прокси · Own proxy | [Connect (in Russian)](start/own-proxy.ru.md) · [Connect](start/own-proxy.md) |
+| Для опытных · For experienced people | [Your own server (in Russian)](start/i-have-a-key.ru.md) · [Set up a new one (in Russian)](start/own-server.ru.md) · [Your own server](start/i-have-a-key.md) · [Set up a new one](start/own-server.md) |
 | Free proxy how-tos | [Python](automation/python-requests-rotating-proxy.md) · [Scrapy](automation/scrapy-rotating-proxies.md) · [Playwright](automation/playwright-rotating-proxy.md) · [n8n](automation/n8n-rotating-proxy.md) · [Android](phone/free-proxies-android-clash.md) · [Why they fail](proxies/free-proxies-not-working.md) ([RU](proxies/free-proxies-not-working.ru.md)) · [All](pages/free-proxy-guides.md) |
-| Два сервера вместо одного · Two servers instead of one | [Двойная защита](vpn/double-protection.ru.md) · [Double protection](vpn/double-protection.md) |
-| Все инструменты · All tools | [Страница «Инструменты»](program/all-tools.ru.md) · [The Tools page](program/all-tools.md) |
-| Обновления · Updates | [Как это работает](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md) |
-| О проекте · About the project | [Звезда, ссылка другу, сообщения](program/about-page.ru.md) · [Star, share, report](program/about-page.md) |
-| Для прессы · Press | [Факты, цифры и картинки](press.ru.md) · [Facts, numbers and pictures](press.md) |
-| Другой компьютер, удаление · Another computer, removal | [Перенести или удалить](program/uninstall.ru.md) · [Move or remove](program/uninstall.md) |
-| Насколько это безопасно? · How safe is it? | [Кто что видит и чего не делать](start/is-it-safe.ru.md) · [Who sees what and what to avoid](start/is-it-safe.md) |
-| Лицензии · Licenses | [Что можно делать с программой и её кодом](program/licences.ru.md) · [What you may do with the program and its code](program/licences.md) |
+| Два сервера вместо одного · Two servers instead of one | [Double protection (in Russian)](vpn/double-protection.ru.md) · [Double protection](vpn/double-protection.md) |
+| Все инструменты · All tools | [The Tools page (in Russian)](program/all-tools.ru.md) · [The Tools page](program/all-tools.md) |
+| Обновления · Updates | [How it works (in Russian)](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md) |
+| О проекте · About the project | [Star, share with a friend, messages (in Russian)](program/about-page.ru.md) · [Star, share, report](program/about-page.md) |
+| Для прессы · Press | [Facts, numbers and pictures (in Russian)](press.ru.md) · [Facts, numbers and pictures](press.md) |
+| Другой компьютер, удаление · Another computer, removal | [Move or remove (in Russian)](program/uninstall.ru.md) · [Move or remove](program/uninstall.md) |
+| Насколько это безопасно? · How safe is it? | [Who sees what and what to avoid (in Russian)](start/is-it-safe.ru.md) · [Who sees what and what to avoid](start/is-it-safe.md) |
+| Лицензии · Licenses | [What you may do with the program and its code (in Russian)](program/licences.ru.md) · [What you may do with the program and its code](program/licences.md) |
 | Условия использования · Terms of use | [Кто за что отвечает, если ваш сервер в списке](terms.ru.md) · [Who answers for what, your server in our list](terms.md) |
 | Конфиденциальность · Privacy | [Коротко](privacy.ru.md) · [In short](privacy.md) · [Технический справочник](privacy-technical.ru.md) · [Technical reference](privacy-technical.md) |
 | Интернет на компьютере · Internet on a computer | [Настройки подключения](vpn/internet-connection.ru.md) · [Connection settings](vpn/internet-connection.md) |
@@ -268,7 +268,7 @@ Native clients, optional dependencies and system services have separate installa
 | Connect IPRoyal | [Residential API](proxies/iproyal.md#connect-iproyal-residential-by-api) · [Datacenter export](proxies/iproyal.md#connect-a-local-export) |
 | Resume and diagnose | [Next service on a node](proxies/personal-nodes.md#resume-at-the-next-service) · [DNS and HTTPS evidence](vpn/target-health.md#compare-a-job-with-saved-dns-replies) · [Two IPv6 runs](proxies/personal-history.md#download-rows-confirmed-in-the-last-two-runs) · [HTTP judge results](automation/proxybroker.md#filter-by-saved-http-level) |
 | Choose local settings | [Android apps](phone/personal-vpn-android.md#choose-apps-for-one-session) · [Country mirror order](proxies/region-presets.md#compare-and-replace-mirrors-in-desktop) · [Prepare downloads](development/asset-catalog.md#prepare-updates-in-desktop) |
-| Upgrade to 4.2.0 | [Install 4.2.0](program/manual.en.md#install) · [Resume a provider list](proxies/provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](proxies/owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](gateway/telegram-profile.md#add-mtproto-to-the-desktop-page) |
+| Upgrade to 4.3.0 | [Install 4.3.0](program/manual.en.md#install) · [Resume a provider list](proxies/provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](proxies/owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](gateway/telegram-profile.md#add-mtproto-to-the-desktop-page) |
 | Update personal VPN clients | [Import sing-box](proxies/personal-nodes.md#import-a-sing-box-json-list) · [Reissue selected profiles](phone/device-bundle.md#reissue-different-selections-after-an-update) · [Switch Android servers](phone/personal-vpn-android.md#switch-servers-without-disconnecting) |
 | Check a private Desktop build | [Verify both publisher fingerprints](development/asset-catalog.md#verify-the-publishers-in-a-desktop-build) |
 | Require a running VPN for updates | [Bind to the existing personal tunnel](development/asset-catalog.md#require-an-existing-personal-tunnel-for-the-last-mirror) |

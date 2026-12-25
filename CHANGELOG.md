@@ -4,29 +4,51 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- [Открытый отчёт](https://proxyworkbench.com/report.ru.html) показывает, сколько живут бесплатные серверы, как часто прокси подменяют сайты и сколько попыток подключения прошли удачно.
-- The [public report](https://proxyworkbench.com/report.html) shows how long free servers last, how often proxies forge sites and how often a connection opens a page.
-- [Установка одной командой](docs/start/connect.ru.md#one-command) в Windows, macOS и Linux. Скрипт сам выбирает файл и сверяет его контрольную сумму.
+## [4.3.0] — 2026-12-26
 
-- [Install with one command](docs/start/connect.md#one-command) on Windows, macOS and Linux. The script picks the right file and checks its checksum.
-- **VPN на весь дом: свои правила для каждого устройства.** При обрыве VPN телевизор может идти напрямую, пока остальные закрыты. Детским устройствам закрыты сайты для взрослых, а на телевизоре меньше рекламы. Для игр выбирается сервер с самой маленькой задержкой. Идёт ли приставка через VPN, показывают команда `devices` и страница на адресе контейнера. [По шагам](docs/start/home-gateway.ru.md)
+**Дом, машина и банк без сбоев. Связь, которая не рвётся.**
 
-- **VPN for the whole home: rules for each device.** When the VPN drops, the TV can go directly while all others stay closed. Sites for adults are closed on the devices of the children, and there are fewer ads on the TV. For games the server with the lowest delay is chosen. The command `devices` and a page on the address of the container show whether the console goes through the VPN. [Step by step](docs/start/home-gateway.md)
-- **Android: что ломалось из-за VPN, чинится одним ответом.** Android Auto, чаты RCS, звонки по Wi-Fi, а на чужом сервере и банки, платежи и кабинеты продавцов (PayPal, Wise, eBay, Etsy, Amazon Seller, Upwork, Fiverr) теперь могут идти мимо VPN. В режиме «Только заблокированные» это происходит само, в режиме «Все сайты» приложение один раз спросит, а с более строгой защитой только объяснит. На главной появилась кнопка «Раздать VPN на телевизор», в списке приложений есть все программы телефона, а при смене списка подключение больше не пропускает трафик напрямую. Домашний шлюз тоже ведёт кабинеты продавцов мимо чужих серверов. [Подробнее](docs/phone/phone-extras.ru.md#android-auto-сообщения-и-звонки-по-wi-fi)
+**Главное**
 
-- **Android: what a VPN used to break is repaired with one answer.** Android Auto, RCS chats, Wi-Fi calls, and on a stranger’s server also banks, payments and seller accounts (PayPal, Wise, eBay, Etsy, Amazon Seller, Upwork, Fiverr) can now go past the VPN. With “Only blocked ones” that happens by itself, with “All sites” the app asks once, and with stronger protection it only explains. The main page has the button “Give the VPN to a TV”, the list of apps has every app of the phone, and a change of that list no longer lets traffic out directly. The gateway for the home sends seller accounts past strangers’ servers too. [More](docs/phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
-- [Одна страница из разных стран](docs/proxies/page-from-countries.ru.md). Сравните цены и узнайте, где открывается страница. Программа может проверять её каждый час и сообщать об изменениях.
+- **Сервер умер, а вы почти не заметили.** Запасной сервер уже проверен и ждёт. Программа переходит на него примерно за три секунды. [Подробнее](docs/vpn/internet-connection.ru.md)
+- **Android: машина, сообщения и звонки работают вместе с VPN.** Android Auto, чаты RCS и звонки по Wi-Fi можно пустить мимо VPN одним ответом. Банки, платежи и кабинеты продавцов не идут через чужой сервер. В списке исключений теперь видны все приложения. [Подробнее](docs/start/phone-android.ru.md)
+- **Кнопка «Раздать VPN телевизору» на главном экране телефона.** Раньше её приходилось искать.
+- **VPN на весь дом: своё правило для каждого устройства.** При обрыве телевизор может идти напрямую, а остальные остаются закрытыми. Есть детский режим и меньше рекламы на телевизоре. Видно, какое устройство правда идёт через VPN. [По шагам](docs/start/home-gateway.ru.md)
+- **VPN сам включается в чужих сетях.** Для ноутбука в кафе, гостинице или аэропорту. Сначала выключено. [Как включить](docs/vpn/internet-connection.ru.md)
+- **Установка одной командой** в Windows, macOS и Linux. Скрипт сам выбирает файл и сверяет его контрольную сумму. [По шагам](docs/start/connect.ru.md#one-command)
+- **Одна страница из разных стран.** Узнайте, где открывается страница и какая там цена. Программа может проверять её каждый час и сообщить об изменении. [Как это работает](docs/proxies/page-from-countries.ru.md)
 
-- [One page from different countries](docs/proxies/page-from-countries.md). Compare prices and see where a page opens. The app can check every hour and tell you what changed.
-- **Сервер умер, а вы почти не заметили.** Программа переходит на запасной сервер примерно за три секунды, раньше уходило около четырёх. Пока вы пользуетесь подключением, она раз в минуту проверяет, что запасной работает. [Подробнее](docs/vpn/internet-connection.ru.md#когда-сервер-перестаёт-отвечать)
-- **Нужные сайты находятся быстрее.** Для сайтов, которые должны открываться, программа помнит серверы, через которые они недавно открывались, и начинает с них. Список хранится только на вашем компьютере.
-- **VPN сам включается в чужих сетях.** Для ноутбука в кафе, гостинице или аэропорту: отметьте свои сети, а в остальных VPN включится сам, и компьютер об этом скажет. Сначала выключено. [Как включить](docs/vpn/internet-connection.ru.md#включать-vpn-в-чужих-сетях)
+**Остальное**
 
-- **A server dies, and you hardly notice.** The app changes to a spare server in about three seconds, it took about four before. While you use the connection, it checks once a minute that the spare one works. [More](docs/vpn/internet-connection.md#when-a-server-stops-answering)
-- **The sites you need are found sooner.** For the sites that must open, the app remembers the servers that have opened them lately and begins with these. The list stays on your computer.
-- **The VPN turns itself on in unfamiliar networks.** For a laptop in a café, a hotel or an airport: mark your own networks, and in all others the VPN turns itself on, with a message. Off at first. [How to turn it on](docs/vpn/internet-connection.md#turn-the-vpn-on-in-unfamiliar-networks)
-- **Прокси для инструментов разработчика одной командой.** `proxy-workbench tools on` настраивает git, npm, pip, Docker, VS Code и другие программы на ваш VPN или шлюз, называя каждый файл и спрашивая разрешение; `tools off` возвращает как было; `tools run -- claude` запускает одну программу без изменения файлов. [Инструкция](docs/automation/developer-tools.ru.md)
-- **A proxy for developer tools with one command.** `proxy-workbench tools on` points git, npm, pip, Docker, VS Code and others at your VPN or gateway, naming every file and asking first; `tools off` gives back what was there; `tools run -- claude` starts one program without changing files. [Guide](docs/automation/developer-tools.md)
+- **Нужные сайты находятся быстрее.** Программа помнит серверы, через которые они недавно открывались, и начинает с них. Список хранится только на вашем компьютере.
+- **Прокси для инструментов разработчика одной командой.** `proxy-workbench tools on` настраивает git, npm, pip, Docker, VS Code и другие программы, `tools off` возвращает как было. [Инструкция](docs/automation/developer-tools.ru.md)
+- **Открытый отчёт.** Сколько живут бесплатные серверы и как часто прокси подменяют сайты, видно [на сайте](https://proxyworkbench.com/report.ru.html).
+- **Свой сервер снова становится главным.** Если на время помог чужой сервер, программа вернётся на ваш, как только он ответит.
+- **Обновление на Windows.** Программа узнаёт свой подписанный установщик, даже если система дополнила его название пробелами.
+- **Замена ключа WARP** снова работает, когда старый ключ удаляется через прокси.
+- **Карта всех функций и планов.** На [одной странице](https://proxyworkbench.com/roadmap.html) видно, что уже есть и что будет дальше, версия за версией.
+
+**The home, the car and the bank without trouble. A connection that does not break.**
+
+**The main things**
+
+- **A server dies, and you hardly notice.** A spare server has been checked already and waits. The app changes to it in about three seconds. [More](docs/vpn/internet-connection.md)
+- **Android: the car, messages and calls work together with the VPN.** One answer lets Android Auto, RCS chats and Wi-Fi calls go past the VPN. Banks, payments and seller accounts do not go through a stranger’s server. The list of exceptions now shows all apps. [More](docs/start/phone-android.md)
+- **The button “Give the VPN to a TV” on the main screen of the phone.** Before, one had to look for it.
+- **VPN for the whole home: a rule for each device.** When the VPN drops, the TV may go directly while the others stay closed. There is a kids mode, and there are fewer ads on the TV. You see which device really goes through the VPN. [Step by step](docs/start/home-gateway.md)
+- **The VPN turns itself on in unfamiliar networks.** For a laptop in a café, a hotel or an airport. Off at first. [How to turn it on](docs/vpn/internet-connection.md)
+- **Install with one command** on Windows, macOS and Linux. The script picks the file and checks its checksum. [Step by step](docs/start/connect.md#one-command)
+- **One page from different countries.** See where a page opens and what it costs there. The app can check it every hour and tell you about a change. [How it works](docs/proxies/page-from-countries.md)
+
+**The rest**
+
+- **The sites you need are found sooner.** The app remembers the servers that have opened them lately and begins with these. The list stays on your computer.
+- **A proxy for developer tools with one command.** `proxy-workbench tools on` sets up git, npm, pip, Docker, VS Code and others, `tools off` gives back what was there. [Guide](docs/automation/developer-tools.md)
+- **An open report.** How long free servers live and how often proxies forge websites stands [on the website](https://proxyworkbench.com/report.html).
+- **Your own server comes first again.** When a stranger’s server has helped out, the app returns to yours as soon as it answers.
+- **Updates on Windows.** The app recognises its own signed installer also when its name is padded with spaces.
+- **A new WARP key** can be made again when the old one is removed through a proxy.
+- **A map of all functions and plans.** [One page](https://proxyworkbench.com/roadmap.html) shows what is there and what comes next, version by version.
 
 ## [4.2.0] — 2026-12-25
 

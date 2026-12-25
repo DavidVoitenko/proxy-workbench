@@ -3549,7 +3549,7 @@ async function openScopeDialog() {
 'use strict';
 
 const $ = id => document.getElementById(id);
-const PRODUCT_VERSION = '4.2.0';
+const PRODUCT_VERSION = '4.3.0';
 const LANG_KEY = 'proxy-workbench-lang';
 let settings;
 let state = {};
@@ -3597,6 +3597,9 @@ const messages = {
     'alltools.one.title': "Check one proxy",
     'alltools.one.line': "Paste it: the app checks it and connects",
     'alltools.one.words': "address port login password key vless own",
+    'alltools.pageCountries.title': "One page from different countries",
+    'alltools.pageCountries.line': "Compare prices and see where a page opens",
+    'alltools.pageCountries.words': "shop site price watch availability country",
     'alltools.site.title': "A site does not open",
     'alltools.site.line': "Find out why and how to open it",
     'alltools.site.words': "check website blocked unavailable error not working youtube instagram",
@@ -5950,6 +5953,50 @@ const messages = {
     'details.regionUnknown': 'Exit country unknown. Time zone and language are unavailable.',
     'workspace.live.showApps': "Show local client apps",
     'workspace.live.application': "Application",
+    'pageCountries.address': "Public page address",
+    'pageCountries.hint': "Use a public link without private details. Choose up to 20 countries.",
+    'pageCountries.watch': "Watch this page every hour while the app runs",
+    'pageCountries.desktop': "Desktop notification",
+    'pageCountries.setup': "Telegram and webhook need setup. The link and history are saved on this computer.",
+    'pageCountries.check': "Compare",
+    'pageCountries.refresh': "Refresh list",
+    'pageCountries.note': "A price does not guarantee you can buy there. The check skips page scripts. The country may be approximate.",
+    'pageCountries.noPrice': "No price found",
+    'pageCountries.country': "Country",
+    'pageCountries.result': "Result",
+    'pageCountries.price': "Price",
+    'pageCountries.ms': "Time, ms",
+    'pageCountries.title': "Page title",
+    'pageCountries.language': "Language",
+    'pageCountries.time': "Checked at",
+    'pageCountries.change': "Change",
+    'pageCountries.changed': "Changed",
+    'pageCountries.delivery': "Not sent to",
+    'pageCountries.saved': "Watching page #{id}",
+    'pageCountries.next': "Next check from {time}",
+    'pageCountries.history': "History",
+    'pageCountries.stop': "Stop watching",
+    'pageCountries.remove': "Stop watching this page and delete its history?",
+    'pageCountries.none': "No working proxies with a known country. Find proxies first, then refresh the list.",
+    'pageCountries.working': "Please wait…",
+    'pageCountries.choose': "Choose 1 to 20 countries.",
+    'pageCountries.busy': "Another page check is running. Try again shortly.",
+    'pageCountries.watch_limit': "This page is already saved or you have 10 watches.",
+    'pageCountries.invalid_page': "Check the public address and the list of countries.",
+    'pageCountries.unavailable': "Could not complete the check. Refresh the list.",
+    'pageCountries.open': "Opened",
+    'pageCountries.proxy': "The proxy showed its own page",
+    'pageCountries.captcha': "Human check required",
+    'pageCountries.login': "Sign-in required",
+    'pageCountries.http': "The site returned an error",
+    'pageCountries.empty': "No readable page",
+    'pageCountries.missing': "No working proxy",
+    'pageCountries.redirect': "Could not follow the link safely",
+    'pageCountries.certificate': "Certificate check failed",
+    'pageCountries.failed': "Connection failed",
+    'pageCountries.timeout': "No reply in time",
+    'pageCountries.large': "Page too large",
+    'pageCountries.badAddress': "Address unavailable or unsafe",
     'workspace.regionFile.title': "Site availability by country",
     'workspace.regionFile.help': "Open a JSON report from region-run or region-report. This tab displays saved results without contacting the site.",
     'workspace.regionFile.file': "Country report",
@@ -7392,6 +7439,7 @@ const messages = {
     'workspace.unblock.must.title': "Which sites must open?",
     'workspace.unblock.must.any': "not chosen",
     'workspace.unblock.must.hint': "Up to 8, one per line. The app connects only through a way that opens them.",
+    'workspace.unblock.must.known': "The app remembers the servers that have opened these sites lately ({count}) and tries them first.",
     'workspace.unblock.must.tooMany': "Leave at most {count} sites.",
     'workspace.unblock.must.used': "It will also check your sites: {sites}.",
     'workspace.unblock.must.ok': "opens",
@@ -8021,9 +8069,26 @@ const messages = {
     'workspace.unblock.torrents.title': "For torrents",
     'workspace.unblock.autostartDevice': "After the start the browser is protected first. For all programs the system asks for a password. Until then sites see your address.",
     'workspace.unblock.autostartGap': "Until the connection is ready, for the first seconds after the start, sites see your address.",
+    'workspace.unblock.networks.title': "Unfamiliar networks",
+    'workspace.unblock.networks.on': "Turn the VPN on in networks I have not marked as mine",
+    'workspace.unblock.networks.onHint': "For cafés, hotels and airports. The app has to be running. In a new network the first seconds still go without the VPN.",
+    'workspace.unblock.networks.hereMine': "You are in your own network. The VPN does not turn itself on here.",
+    'workspace.unblock.networks.hereStrange': "This network is not marked as yours.",
+    'workspace.unblock.networks.hereWaits': "This network is not marked as yours. Here you turn the VPN on yourself. In the next unfamiliar network it turns itself on.",
+    'workspace.unblock.networks.hereUnclear': "This network cannot be told from others, so it cannot be marked.",
+    'workspace.unblock.networks.mine': "This network is mine",
+    'workspace.unblock.networks.row': "Network {number}, marked on {date}",
+    'workspace.unblock.networks.now': "you are here",
+    'workspace.unblock.networks.forget': "Forget",
+    'workspace.unblock.networks.home': "Turn it off again in my networks",
+    'workspace.unblock.networks.homeHint': "Only the VPN that has turned itself on. What you turn on yourself stays on.",
+    'workspace.unblock.networks.signIn': "First sign in to this Wi-Fi in the browser.",
     'workspace.unblock.auto.hideAlwaysClosed': "Without a working server no site opens. Calls in the browser and some programs are hidden only by “Entire computer”.",
     'workspace.unblock.routes.killHintNow': "Sites do not open without protection while the app is running. Right after the computer starts this does not work yet.",
     'workspace.unblock.ev.onlyBrowser': "After the restart only the browser is protected",
+    'workspace.unblock.ev.networkOn': "This network is not marked as yours. The VPN turned itself on",
+    'workspace.unblock.ev.networkOff': "You are in your own network. The VPN turned itself off",
+    'workspace.unblock.ev.networkStrange': "Unfamiliar network. The VPN did not turn itself on",
     'workspace.unblock.err.noCalls': "None of the working servers lets games and calls through. The server stays the same.",
     'workspace.unblock.err.otherVpnOn': "Another VPN is already on. If it is from your work, leave it on and connect only the browser. Otherwise turn it off and try again.",
     'workspace.unblock.home.workVpnFree': "Another VPN is on. If it is from your work, name the work sites: now they go through a stranger’s server.",
@@ -8609,6 +8674,9 @@ const messages = {
     'alltools.one.title': "Проверить один прокси",
     'alltools.one.line': "Вставьте его: приложение проверит и подключит",
     'alltools.one.words': "адрес порт логин пароль ключ vless свой",
+    'alltools.pageCountries.title': "Одна страница из разных стран",
+    'alltools.pageCountries.line': "Сравнить цены и узнать, где открывается страница",
+    'alltools.pageCountries.words': "магазин проверка сайта цена сравнение наблюдение доступность страна",
     'alltools.site.title': "Сайт не открывается",
     'alltools.site.line': "Узнайте причину и способ его открыть",
     'alltools.site.words': "проверить сайт заблокирован недоступен ошибка не работает youtube ютуб instagram инстаграм",
@@ -10962,6 +11030,50 @@ const messages = {
     'details.regionUnknown': 'Страна выхода неизвестна. Часовой пояс и язык не определены.',
     'workspace.live.showApps': "Показать локальные приложения",
     'workspace.live.application': "Приложение",
+    'pageCountries.address': "Адрес общедоступной страницы",
+    'pageCountries.hint': "Укажите ссылку без личных данных. Выберите до 20 стран.",
+    'pageCountries.watch': "Следить за страницей каждый час, пока программа работает",
+    'pageCountries.desktop': "Уведомление на компьютере",
+    'pageCountries.setup': "Telegram и вебхук нужно настроить заранее. Ссылка и история сохраняются на этом компьютере.",
+    'pageCountries.check': "Сравнить",
+    'pageCountries.refresh': "Обновить список",
+    'pageCountries.note': "Цена не гарантирует, что там можно купить товар. Программа не запускает скрипты страницы. Страна может определяться неточно.",
+    'pageCountries.noPrice': "Цена не найдена",
+    'pageCountries.country': "Страна",
+    'pageCountries.result': "Результат",
+    'pageCountries.price': "Цена",
+    'pageCountries.ms': "Время, мс",
+    'pageCountries.title': "Заголовок страницы",
+    'pageCountries.language': "Язык",
+    'pageCountries.time': "Когда проверено",
+    'pageCountries.change': "Изменение",
+    'pageCountries.changed': "Изменилось",
+    'pageCountries.delivery': "Куда не отправлено",
+    'pageCountries.saved': "Следим за страницей №{id}",
+    'pageCountries.next': "Следующая проверка с {time}",
+    'pageCountries.history': "История",
+    'pageCountries.stop': "Перестать следить",
+    'pageCountries.remove': "Перестать следить за страницей и удалить её историю?",
+    'pageCountries.none': "Нет рабочих прокси с известной страной. Сначала найдите прокси, затем обновите список.",
+    'pageCountries.working': "Подождите…",
+    'pageCountries.choose': "Выберите от 1 до 20 стран.",
+    'pageCountries.busy': "Сейчас проверяется другая страница. Попробуйте чуть позже.",
+    'pageCountries.watch_limit': "Страница уже сохранена или вы следите за 10 страницами.",
+    'pageCountries.invalid_page': "Проверьте адрес общедоступной страницы и список стран.",
+    'pageCountries.unavailable': "Не удалось завершить проверку. Обновите список.",
+    'pageCountries.open': "Открылась",
+    'pageCountries.proxy': "Прокси показал свою страницу",
+    'pageCountries.captcha': "Нужно подтвердить, что вы человек",
+    'pageCountries.login': "Нужно войти",
+    'pageCountries.http': "Сайт ответил ошибкой",
+    'pageCountries.empty': "Нет доступного текста страницы",
+    'pageCountries.missing': "Нет рабочего прокси",
+    'pageCountries.redirect': "Не удалось безопасно перейти по ссылке",
+    'pageCountries.certificate': "Сертификат не прошёл проверку",
+    'pageCountries.failed': "Не удалось подключиться",
+    'pageCountries.timeout': "Ответ не пришёл вовремя",
+    'pageCountries.large': "Страница слишком большая",
+    'pageCountries.badAddress': "Адрес недоступен или небезопасен",
     'workspace.regionFile.title': "Доступность сайта по странам",
     'workspace.regionFile.help': "Откройте JSON из region-run или region-report. Вкладка покажет сохранённые результаты без обращения к сайту.",
     'workspace.regionFile.file': "Отчёт по странам",
@@ -12404,6 +12516,7 @@ const messages = {
     'workspace.unblock.must.title': "Какие сайты должны открываться?",
     'workspace.unblock.must.any': "не выбраны",
     'workspace.unblock.must.hint': "До 8, по одному в строке. Приложение подключится только через тот способ, при котором они открываются.",
+    'workspace.unblock.must.known': "Приложение помнит серверы, через которые эти сайты недавно открывались ({count}), и начинает с них.",
     'workspace.unblock.must.tooMany': "Оставьте не больше {count} сайтов.",
     'workspace.unblock.must.used': "Проверит и ваши сайты: {sites}.",
     'workspace.unblock.must.ok': "открывается",
@@ -13033,9 +13146,26 @@ const messages = {
     'workspace.unblock.torrents.title': "Для торрентов",
     'workspace.unblock.autostartDevice': "После включения сначала защитится браузер, для всех программ система спросит пароль. До этого сайты видят ваш адрес.",
     'workspace.unblock.autostartGap': "Первые секунды после включения, пока подключение не готово, сайты видят ваш адрес.",
+    'workspace.unblock.networks.title': "Чужие сети",
+    'workspace.unblock.networks.on': "Включать VPN в сетях, которые я не отметил своими",
+    'workspace.unblock.networks.onHint': "Для кафе, гостиниц и аэропортов. Приложение должно быть запущено. Первые секунды в новой сети ещё идут без VPN.",
+    'workspace.unblock.networks.hereMine': "Вы в своей сети. Здесь VPN сам не включится.",
+    'workspace.unblock.networks.hereStrange': "Эта сеть не отмечена как ваша.",
+    'workspace.unblock.networks.hereWaits': "Эта сеть не отмечена как ваша. Здесь VPN включаете вы сами, а в следующей чужой сети он включится сам.",
+    'workspace.unblock.networks.hereUnclear': "Эту сеть не отличить от других, поэтому отметить её нельзя.",
+    'workspace.unblock.networks.mine': "Это моя сеть",
+    'workspace.unblock.networks.row': "Сеть {number}, отмечена {date}",
+    'workspace.unblock.networks.now': "вы сейчас здесь",
+    'workspace.unblock.networks.forget': "Забыть",
+    'workspace.unblock.networks.home': "В моих сетях снова выключать",
+    'workspace.unblock.networks.homeHint': "Только тот VPN, который включился сам. Включённый вами останется.",
+    'workspace.unblock.networks.signIn': "Сначала войдите в эту сеть Wi-Fi в браузере.",
     'workspace.unblock.auto.hideAlwaysClosed': "Без рабочего сервера сайты не откроются. Звонки в браузере и часть программ скрывает только «Весь компьютер».",
     'workspace.unblock.routes.killHintNow': "Пока приложение запущено, сайты не откроются без защиты. Сразу после включения компьютера это ещё не действует.",
     'workspace.unblock.ev.onlyBrowser': "После включения компьютера защищён только браузер",
+    'workspace.unblock.ev.networkOn': "Сеть не отмечена как ваша. VPN включился сам",
+    'workspace.unblock.ev.networkOff': "Вы в своей сети. VPN выключился сам",
+    'workspace.unblock.ev.networkStrange': "Незнакомая сеть. VPN сам не включился",
     'workspace.unblock.err.noCalls': "Ни один из рабочих серверов не пропускает игры и звонки. Сервер остался прежним.",
     'workspace.unblock.err.otherVpnOn': "На компьютере уже включён другой VPN. Если он рабочий, оставьте его и подключите только браузер. Если нет, выключите его и повторите.",
     'workspace.unblock.home.workVpnFree': "Включён ещё один VPN. Если он рабочий, укажите рабочие сайты: сейчас они идут через чужой сервер.",
@@ -18360,6 +18490,7 @@ const TOOL_TILES = {
     one: ['checkCircle', 'green', '#ob-text'],
     list: ['table', 'green', '#proxies'],
     site: ['search', 'amber', '#ob-host'],
+    pageCountries: ['globe', 'blue', '#page-address'],
     check: ['bolt', 'green', '#ob-check > summary | #speedtest-url'],
     bought: ['scale', 'rose', '#provider-comparison [data-tool="purchase"]'],
     nothing: ['help', 'blue', '#diag-losses-box > summary'],
@@ -22889,6 +23020,132 @@ if ($('copy-page')) {
     }
   };
 }
+// Keep page content as plain text, including titles and the saved address.
+(() => {
+  const panel = $('page-countries');
+  if (!panel) return;
+  const label = (key, values) => t('pageCountries.' + key, values);
+  const run = $('page-run'), places = $('page-places'), watch = $('page-watch');
+  const status = $('page-status'), address = $('page-address');
+  const selected = node => [...node.querySelectorAll('input:checked')].map(input => input.value);
+  const stamp = at => new Date(at * 1000).toLocaleString(lang);
+  const country = code => getCountryName(code) || code;
+  const cost = row => row.opened ? row.price || label('noPrice') : '';
+  const reason = row => label(row.reason) + (row.status && !row.opened ? ' (' + row.status + ')' : '');
+  let busy = false;
+
+  function table(id, columns, rows) {
+    const grid = document.createElement('table');
+    grid.className = 'matrix-table';
+    const head = grid.createTHead().insertRow();
+    for (const column of columns) {
+      const cell = document.createElement('th');
+      cell.textContent = label(column);
+      head.append(cell);
+    }
+    const body = grid.createTBody();
+    for (const line of rows) {
+      const tr = body.insertRow();
+      for (const value of line) tr.insertCell().textContent = value;
+    }
+    $(id).replaceChildren(grid);
+  }
+
+  function show(report, url) {
+    const {rows, history = []} = report;
+    status.textContent = url + (report.id ? ' · ' + label('saved', {id:report.id}) : '');
+    table('page-rows', ['country','result','price','ms','title','language','time'],
+      rows.map(row => [country(row.country), reason(row), cost(row), row.ms, row.title, row.language, stamp(row.checked_at)]));
+    $('page-csv').hidden = $('page-json').hidden = false;
+    $('page-csv').onclick = () => saveAsFallback(new Blob(['\uFEFF', report.csv], {type:'text/csv;charset=utf-8'}), 'countries.csv');
+    $('page-json').onclick = () => saveAsFallback(new Blob([JSON.stringify(rows, null, 2)], {type:'application/json'}), 'countries.json');
+    if (history.length) {
+      table('page-history', ['time','country','result','price','change','delivery'], history.flatMap(sample =>
+        sample.rows.map(row => [stamp(row.checked_at), country(row.country), reason(row), cost(row),
+          sample.changes.includes(row.country) ? label('changed') : '', sample.failed.join(', ')])));
+    }
+  }
+
+  function watches(items) {
+    const box = $('page-watches');
+    box.replaceChildren();
+    for (const item of items) {
+      const line = document.createElement('div');
+      line.className = 'button-row';
+      const name = document.createElement('span');
+      name.textContent = '#' + item.id + ' ' + item.url + ' · ' + label('next', {time:stamp(item.due)});
+      line.append(name);
+      for (const action of ['history','stop']) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'button light';
+        button.textContent = label(action);
+        button.onclick = () => {
+          if (action === 'stop' && !confirm(label('remove'))) return;
+          request({action, id:item.id}, item.url);
+        };
+        line.append(button);
+      }
+      box.append(line);
+    }
+  }
+
+  function available(data) {
+    places.replaceChildren();
+    for (const code of data.countries) {
+      const choice = document.createElement('label'), input = document.createElement('input');
+      choice.className = 'check-label';
+      input.type = 'checkbox';
+      input.value = code;
+      input.checked = data.defaults.includes(code);
+      choice.append(input, country(code));
+      places.append(choice);
+    }
+    if (!data.countries.length) status.textContent = label('none');
+  }
+
+  async function request(body, url) {
+    if (busy) return;
+    busy = true;
+    run.disabled = $('page-refresh').disabled = true;
+    $('page-csv').hidden = $('page-json').hidden = true;
+    $('page-rows').replaceChildren();
+    $('page-history').replaceChildren();
+    status.textContent = label('working');
+    try {
+      const result = await api('/api/page-from-countries', body, {timeoutMs:75000});
+      status.textContent = '';
+      if (result.countries) available(result);
+      if (result.watches) watches(result.watches);
+      if (result.rows) show(result, url);
+      if (result.id) watch.checked = false;
+      $('page-channels').hidden = !watch.checked;
+    } catch (error) {
+      status.textContent = label(['busy','watch_limit','invalid_page'].includes(error.code) ? error.code : 'unavailable');
+    } finally {
+      busy = false;
+      $('page-refresh').disabled = false;
+      run.disabled = !places.childElementCount;
+    }
+  }
+
+  watch.onchange = () => { $('page-channels').hidden = !watch.checked; };
+  run.onclick = () => {
+    if (!address.reportValidity()) return;
+    const countries = selected(places);
+    if (!countries.length || countries.length > 20) {
+      status.textContent = label('choose');
+      return;
+    }
+    const url = address.value.trim();
+    const body = {action:watch.checked ? 'watch' : 'check', url, countries};
+    if (watch.checked) body.channels = selected($('page-channels'));
+    request(body, url);
+  };
+  address.onkeydown = event => { if (event.key === 'Enter') run.click(); };
+  $('page-refresh').onclick = () => request({action:'list'});
+  panel.addEventListener('toggle', () => { if (panel.open) request({action:'list'}); });
+})();
 function setupMarkTransfer() {
   const panel = $('marks-preview');
   if (!panel) return;
@@ -29075,7 +29332,7 @@ setupStartChoice();
 const TOOL_GROUPS = {
   results: [
     ['', ['result-notes', 'results-card', 'selection-action-bar', 'matrix-panel', 'country-distribution-card']],
-    ['tools.reports', ['country-rules', 'personal-filters', 'publication-expiry', 'quality-dashboard', 'share-report', 'region-report-panel',
+    ['tools.reports', ['country-rules', 'personal-filters', 'publication-expiry', 'quality-dashboard', 'share-report', 'page-countries', 'region-report-panel',
       'report-comparison', 'owner-archive-panel', 'owner-fields-panel', 'owner-exchange-panel', 'owner-recheck-panel', 'redirect-review-panel', 'history-card']],
   ],
   gateway: [
@@ -34562,7 +34819,8 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
     recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open',
-    serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open', onlyBrowser: 'only_browser', pastStopped: 'past_stopped'
+    serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open', onlyBrowser: 'only_browser', pastStopped: 'past_stopped',
+    networkOn: 'network_turned_on', networkOff: 'network_turned_off', networkStrange: 'network_strange'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -38753,6 +39011,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     // Sent only when the person sets it: until then the service turns it on together with the whole computer.
     delete result.kill_switch;
     if (typeof saved.tell_lost === 'boolean') result.tell_lost = saved.tell_lost;
+    for (const name of ['strange_on', 'home_off']) if (typeof saved[name] === 'boolean') result[name] = saved[name];
     return result;
   }
   // While connected, `start` replaces the settings of the running session.
@@ -38808,6 +39067,9 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     el('must').hidden = !known;
     write(el('must-now'), sites.length ? siteNames(sites) : label('must.any'));
     if (known && !mustDirty && document.activeElement !== el('must-list')) el('must-list').value = sites.join('\n');
+    const before = Number(view?.saved?.opened) || 0;
+    el('must-known').hidden = !sites.length || !before;
+    write(el('must-known'), before ? label('must.known', {count: before}) : '');
     // Each site with its own answer while the connection is being made, and what is left of it after a failure.
     const checks = list(session().checks), show = checks.length && (['starting', 'checking'].includes(session().phase) || checks.some(item => item.ok === false));
     el('must-checks').hidden = !show;
@@ -40179,6 +40441,52 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     adsAsked = view?.options?.block_ads !== true;
     return work('ads', () => task('ads.block', {enabled: adsAsked}));
   }
+
+  // ---- Networks that are not the person's -------------------------------------------
+
+  let networksAsked = {};                 // What was ticked a moment ago, until the state knows it.
+  function renderNetworks() {
+    const saved = options(), now = view?.networks, known = Boolean(now) && 'strange_on' in saved;
+    el('networks').hidden = !known;
+    if (!known) return;
+    const on = networksAsked.strange_on ?? saved.strange_on, rows = list(now.marked);
+    el('networks-on').checked = on;
+    el('networks-home').checked = networksAsked.home_off ?? saved.home_off;
+    el('networks-more').hidden = !on;
+    const here = {mine: 'networks.hereMine', strange: now.waits ? 'networks.hereWaits' : 'networks.hereStrange', unclear: 'networks.hereUnclear'}[now.here];
+    write(el('networks-here'), here ? label(here) : '');
+    el('networks-mine').hidden = now.here !== 'strange';
+    el('networks-mine').disabled = working.has('networks');
+    const signature = JSON.stringify([lang, rows]), box = el('networks-list');
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    box.hidden = !rows.length;
+    box.replaceChildren(...rows.map(item => {
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(item.day || '') ? new Date(item.day + 'T12:00').toLocaleDateString(lang, {dateStyle: 'medium'}) : '';
+      const row = node('li'), name = node('b', '', label('networks.row', {number: item.number ?? '', date: day}));
+      const remove = button('networks.forget', () => work('networks', () => task('networks.forget', {id: item.id})), 'button light compact');
+      remove.setAttribute('aria-label', label('networks.forget') + ': ' + name.textContent);
+      if (item.here) name.append(' ', badge('subtle', label('networks.now')));
+      row.append(name, remove);
+      return row;
+    }));
+  }
+  function saveNetworks(field, value) {
+    networksAsked[field] = value;
+    return work('networks', async () => {
+      try {
+        await act('save_options', {[field]: value});
+        if (field === 'strange_on' && value) await task('networks.look');
+      } finally { networksAsked = {}; }
+    });
+  }
+  const markNetwork = () => work('networks', async () => {
+    try { await task('networks.mine'); } catch (error) {
+      const key = {network_unclear: 'networks.hereUnclear', sign_in_first: 'networks.signIn'}[error.code];
+      if (!key) throw error;
+      notice('networks', {key, tone: 'bad'});
+    }
+  });
 
   // ---- Countries that the automatic choice leaves out ------------------------------
 
@@ -42297,6 +42605,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderJobs();
     renderRoutes();
     renderRules();
+    renderNetworks();
     renderAvoid();
     renderKeys();
     renderTools();
@@ -42412,6 +42721,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     render();
   });
   el('autostart').addEventListener('change', toggleAutostart);
+  el('networks-on').addEventListener('change', () => saveNetworks('strange_on', el('networks-on').checked));
+  el('networks-home').addEventListener('change', () => saveNetworks('home_off', el('networks-home').checked));
+  click('networks-mine', markNetwork);
   click('tip-autostart', async () => {
     el('autostart').checked = true;
     await toggleAutostart();
@@ -42508,7 +42820,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
   el('avoid-find').addEventListener('input', renderAvoid);
   el('routes-form').addEventListener('input', event => {
-    if (event.target?.name === 'ob-apps-mode') return;
+    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks')) return;     // Saved at once.
     routesDirty = true;
     notice('routes');
     showDomainFields();

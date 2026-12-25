@@ -7769,6 +7769,30 @@ border-radius: var(--radius-sm);
 #result-filter-help[hidden] {
 display: none;
 }
+#page-countries .card {
+display: grid;
+min-width: 0;
+grid-template-columns: minmax(0, 1fr);
+gap: 12px;
+}
+#page-places, #page-history {
+max-height: 22rem;
+overflow: auto;
+}
+#page-status, #page-watches span {
+overflow-wrap: anywhere;
+}
+#page-countries .matrix-table {
+font-size: 14px;
+}
+#page-countries .matrix-table td {
+padding-block: 8px;
+}
+#page-rows td:nth-child(5) {
+max-width: 24rem;
+white-space: normal;
+overflow-wrap: anywhere;
+}
 #region-details summary {
 cursor: pointer;
 font-size: 12px;
@@ -21878,6 +21902,9 @@ color: #34d399; background: rgb(52 211 153 / 16%); border: 1px solid rgb(52 211 
 #ob-avoid .hint { margin: 14px 0; }
 #ob-panel-body > #ob-avoid > .ob-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px !important; padding: 18px 8px 14px; background: linear-gradient(to top, var(--bg-card) 72%, transparent); }
 #page-unblock #ob-avoid-done { width: 100%; }
+#ob-networks .hint { margin: 12px 0 10px; }
+#ob-networks .ob-actions { margin: 0 0 12px; }
+#ob-networks-more > label { margin-top: 14px; }
 .pw-safe { display: flex; flex-direction: column; gap: 34px; color: var(--ink); }
 .pw-safe :is(h3, h4, p, dl, dd, ul, ol) { margin: 0; }
 .pw-safe :is(p, dd, dt, li) { font-size: 16px !important; line-height: 1.5 !important; letter-spacing: normal !important; text-transform: none !important; }

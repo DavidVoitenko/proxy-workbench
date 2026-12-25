@@ -234,6 +234,7 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <label><span data-i18n="workspace.unblock.must.hint">Up to 8, one per line. The app connects only through a way that opens them.</span><textarea id="ob-must-list" rows="3" maxlength="4000" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea></label>
 <button type="submit" class="button light" data-i18n="workspace.unblock.save">Save</button>
 </form>
+<p class="hint" id="ob-must-known" hidden></p>
 <div id="ob-must-message" role="status"></div>
 </details>
 <div class="ob-hero" id="ob-hero" data-phase="loading" hidden>
@@ -1003,6 +1004,17 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 </details>
 <label class="check-label ob-autostart" id="ob-autostart-box" hidden><input type="checkbox" id="ob-autostart" autocomplete="off"><span data-i18n="workspace.unblock.autostart">Connect when the computer starts</span></label>
 <p class="hint" id="ob-autostart-hint" hidden></p>
+<fieldset class="ob-choices" id="ob-networks" hidden>
+<legend data-i18n="workspace.unblock.networks.title">Unfamiliar networks</legend>
+<label><input type="checkbox" id="ob-networks-on" autocomplete="off"><span><b data-i18n="workspace.unblock.networks.on">Turn the VPN on in networks I have not marked as mine</b><small data-i18n="workspace.unblock.networks.onHint">For cafés, hotels and airports. The app has to be running. In a new network the first seconds still go without the VPN.</small></span></label>
+<div id="ob-networks-more" hidden>
+<p class="hint" id="ob-networks-here" role="status"></p>
+<div class="ob-actions"><button type="button" class="button light" id="ob-networks-mine" hidden data-i18n="workspace.unblock.networks.mine">This network is mine</button></div>
+<ul id="ob-networks-list" class="ob-programs" hidden></ul>
+<label><input type="checkbox" id="ob-networks-home" autocomplete="off"><span><b data-i18n="workspace.unblock.networks.home">Turn it off again in my networks</b><small data-i18n="workspace.unblock.networks.homeHint">Only the VPN that has turned itself on. What you turn on yourself stays on.</small></span></label>
+</div>
+<div id="ob-networks-message" role="status"></div>
+</fieldset>
 <div class="ob-actions"><button type="submit" class="button primary" id="ob-routes-save" data-i18n="workspace.unblock.save">Save</button></div>
 <div id="ob-routes-message" role="status"></div>
 </form>
@@ -2508,6 +2520,38 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <div id="publication-expiry" hidden></div>
 <div id="quality-dashboard"></div>
 <div id="share-report"></div>
+<details class="advanced-accordion" id="page-countries">
+<summary data-i18n="alltools.pageCountries.title">One page from different countries</summary>
+<section class="card">
+<label><span data-i18n="pageCountries.address">Public page address</span>
+<input id="page-address" type="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="https://example.org/" required>
+</label>
+<p class="hint" data-i18n="pageCountries.hint">Use a public link without private details. Choose up to 20 countries.</p>
+<div class="button-row" id="page-places"></div>
+<label class="check-label"><input type="checkbox" id="page-watch">
+<span data-i18n="pageCountries.watch">Watch this page every hour while the app runs</span>
+</label>
+<div id="page-channels" hidden>
+<div class="button-row">
+<label class="check-label"><input type="checkbox" value="desktop" checked><span data-i18n="pageCountries.desktop">Desktop</span></label>
+<label class="check-label"><input type="checkbox" value="telegram">Telegram</label>
+<label class="check-label"><input type="checkbox" value="webhook">Webhook</label>
+</div>
+<p class="hint" data-i18n="pageCountries.setup">Telegram and webhook need setup. The link and history are saved on this computer.</p>
+</div>
+<div class="button-row">
+<button type="button" class="button primary" id="page-run" data-i18n="pageCountries.check" disabled>Compare</button>
+<button type="button" class="button light" id="page-refresh" data-i18n="pageCountries.refresh">Refresh list</button>
+<button type="button" class="button light" id="page-csv" hidden>CSV</button>
+<button type="button" class="button light" id="page-json" hidden>JSON</button>
+</div>
+<p class="hint" id="page-status" role="status"></p>
+<div class="table-wrap" id="page-rows"></div>
+<p class="hint" data-i18n="pageCountries.note">Prices do not guarantee you can buy there. The check does not run page scripts.</p>
+<div id="page-watches"></div>
+<div class="table-wrap" id="page-history"></div>
+</section>
+</details>
 <details class="advanced-accordion" id="region-report-panel">
 <summary data-i18n="workspace.regionFile.title">Site availability by country</summary>
 <section class="card">
@@ -4300,7 +4344,7 @@ aria-label="Funnel: how many addresses entered each stage and what was lost">
 </section>
 </section>
 <footer>
-<span>PROXY WORKBENCH <b id="product-version">4.2.0</b></span>
+<span>PROXY WORKBENCH <b id="product-version">4.3.0</b></span>
 <span data-i18n="footer.tagline">Full sweep · Repeated measurements · Your services</span>
 <label id="start-tab-field"><span data-i18n="workspace.unblock.first.setting">Open at start</span>
 <select id="start-tab">

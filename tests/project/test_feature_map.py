@@ -41,17 +41,28 @@ class FeatureMap(unittest.TestCase):
                         self.assertEqual(len(list(DOCS.rglob(item['guide']))), 1, item['guide'])
                     totals[status] += 1
         self.assertFalse(indexed)
-        self.assertEqual(len(items), 525)
+        self.assertEqual(len(items), 544)
         self.assertEqual(sum(item['id'].startswith('mob-') for item in items), 56)
         self.assertEqual(sum(item['id'].startswith('vpn-v') for item in items), 31)
         next_items = [item for item in items if item.get('next')]
-        self.assertEqual(Counter(item['next'] for item in next_items), {'4.1': 20, '4.2': 9})
+        self.assertEqual(Counter(item['next'] for item in next_items), {'4.1': 20, '4.2': 9, '4.3': 30})
         self.assertTrue(all(item['status'] != 'verified' for item in next_items))
         script = (DOCS / 'development/roadmap.js').read_text(encoding='utf-8')
         sources_block = script.split('const sources = {', 1)[1].split('};', 1)[0]
         self.assertLess(sources_block.index('mob:'), sources_block.index('core:'))
         cells = ['**Всего**', *(f'**{totals[status]}**' for status in STATES), f'**{len(items)}**']
         self.assertIn('| ' + ' | '.join(cells) + ' |', (DOCS / 'development/implementation.ru.md').read_text(encoding='utf-8'))
+
+    def test_each_open_idea_stands_in_one_of_the_next_versions(self):
+        data = (DOCS / 'development/versions-data.js').read_text(encoding='utf-8')
+        steps = json.loads(data.split('const nextVersions = ', 1)[1].removesuffix(';\n'))
+        placed = Counter(idea for step in steps for idea in step['ideas'])
+        self.assertEqual(set(placed.values()), {1})
+        states = {item['id']: item['status'] for item in self.topics()}
+        self.assertEqual({i for i, state in states.items() if state == 'open'} - placed.keys(), set())
+        self.assertEqual(placed.keys() - states.keys(), set())
+        numbers = [[int(part) for part in step['version'].split('.')] for step in steps]
+        self.assertEqual(numbers, sorted(numbers))
 
     def topics(self):
         raw = (DOCS / 'development/roadmap-data.js').read_text(encoding='utf-8')
@@ -69,6 +80,6 @@ class FeatureMap(unittest.TestCase):
         self.assertIn(f'(функций {len(functions)}, больших тем {len(self.topics())})', html)
         named = {row[5] for row in functions if row[5]} | {item['guide'] for item in self.topics() if 'guide' in item}
         self.assertEqual(named - pages.keys(), set())
-        for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js', 'functions-data.js'):
+        for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js', 'functions-data.js', 'versions-data.js'):
             self.assertIn(f'"development/{file}"', html)
             self.assertTrue((DOCS / 'development' / file).is_file())

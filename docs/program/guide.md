@@ -1,16 +1,16 @@
 # Proxy Workbench user guide
 
-[Release 4.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.2.0) · [Quick start](#quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/SHA256SUMS)
+[Release 4.3.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.3.0) · [Quick start](#quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/SHA256SUMS)
 
-**The 4.2.0 installers have no publisher signature.** Check SHA-256 before opening a file. Back up your workspace before installing.
+**The 4.3.0 installers have no publisher signature.** Check SHA-256 before opening a file. Back up your workspace before installing.
 
-**Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-arm64.zip)
+**Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-arm64.zip)
 
-**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-x86_64.zip)
+**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-x86_64.zip)
 
-**Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-windows-x64-portable.zip)
+**Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-windows-x64-portable.zip)
 
-**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-linux-arm64.AppImage)
+**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-linux-arm64.AppImage)
 
 ## What it does
 
@@ -216,15 +216,15 @@ The interface has dark and light themes and 12 languages. HTTP(S), SOCKS4, SOCKS
 
 ## Quick start
 
-**The 4.2.0 installers have no publisher signature.** Check SHA-256 before opening a file. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy_workbench-4.2.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-v4.2.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/SHA256SUMS)
+**The 4.3.0 installers have no publisher signature.** Check SHA-256 before opening a file. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy_workbench-4.3.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-v4.3.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/SHA256SUMS)
 
 | System | Install or run | Requirements |
 | --- | --- | --- |
-| **Mac with an M-series chip (Apple Silicon)** | Open the [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-arm64.dmg) or extract the [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-arm64.zip) to a separate directory. | No Python needed |
-| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-x86_64.zip) | No Python needed |
-| **Windows x64** | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-windows-x64-setup.exe) or [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-windows-x64-portable.zip) | No Python needed |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-linux-x86_64.AppImage) or [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it. | No Python needed |
-| **Any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.2.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pipx.pypa.io/) |
+| **Mac with an M-series chip (Apple Silicon)** | Open the [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-arm64.dmg) or extract the [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-arm64.zip) to a separate directory. | No Python needed |
+| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-x86_64.zip) | No Python needed |
+| **Windows x64** | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-windows-x64-setup.exe) or [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-windows-x64-portable.zip) | No Python needed |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-linux-x86_64.AppImage) or [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it. | No Python needed |
+| **Any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.3.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pipx.pypa.io/) |
 | **Source checkout** | `Start.bat` on Windows, `Start.command` on macOS, or `./run.sh` on Linux. | Python 3.11+ |
 | **Docker server/NAS** | Set distinct `PROXY_WORKBENCH_API_TOKEN` and `PROXY_WORKBENCH_GATEWAY_TOKEN` and run `docker compose up -d --build` with [`compose.yml`](../../compose.yml). | Docker; headless CLI/API/gateway, no GUI |
 
@@ -813,7 +813,7 @@ Test only authorized endpoints. Respect site rules and local laws. Do not bypass
 
 ## Version history
 
-### New in 4.2.0
+### New in 4.3.0
 
 - **A new website and front page on GitHub.** The website is new and stands on [proxyworkbench.com](https://proxyworkbench.com/) (old links lead there by themselves). The front page on GitHub is new as well.
 - **Repairs.** “Always hide my address” no longer mixes servers up when the connection changes mid-check, Windows retries briefly held files when saving or updating, and allowing public servers as a search ends retries immediately.
