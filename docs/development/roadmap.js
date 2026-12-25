@@ -37,8 +37,11 @@ const byId = id => document.getElementById(id);
 const source = item => item.id.split('-')[0];
 const matchesList = (item,key) => key === 'tunnel' ? item.id.startsWith('vpn-v') : source(item) === key;
 const terms = value => value.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
+// The order of the next versions: {id of an idea: [its version, its place]}.
+const versionOf = new Map(nextVersions.flatMap((step, place) => step.ideas.map((id, n) => [id, [step, place * 1000 + n]])));
+const versionNamed = name => nextVersions.find(step => step.version === name);
 const searchIndex = new Map(allItems.map(item => [
-  item.id, terms([item.number, item.title, item.now, item.todo, topics[item.topic], item.group, item.guide, item.next ? 'новое в версии ' + item.next : ''].join(' ')),
+  item.id, terms([item.number, item.title, item.now, item.todo, topics[item.topic], item.group, item.guide, item.next ? 'новое в версии ' + item.next : '', versionOf.has(item.id) ? 'версия ' + versionOf.get(item.id)[0].version : ''].join(' ')),
 ]));
 function node(tag, text, cls) {
   const element = document.createElement(tag);
@@ -65,7 +68,7 @@ function getSelection() {
   const params = new URLSearchParams(location.search);
   const known = (name, choices) => Object.hasOwn(choices, params.get(name)) ? params.get(name) : '';
   return {list: known('list', sources), topic: known('topic', topics),
-          state: known('state', states), q: (params.get('q') || '').slice(0, 160)};
+          state: known('state', states), version: versionNamed(params.get('version')) ? params.get('version') : '', q: (params.get('q') || '').slice(0, 160)};
 }
 let current = getSelection();
 function urlFor(id = '') {
@@ -91,14 +94,16 @@ async function copyLink(id, trigger) {
 function select(field, key) {
   const next = current[field] === key ? '' : key;
   if (field === 'list') {
-    current = {list: next, topic: '', state: current.state, q: current.q};
+    current = {list: next, topic: '', state: current.state, version: '', q: current.q};
+  } else if (field === 'version') {
+    current = {list: '', topic: '', state: '', version: next, q: ''};
   } else {
     current[field] = next;
   }
   refresh(field === 'q');
 }
 function reset() {
-  current = {list: '', topic: '', state: '', q: ''};
+  current = {list: '', topic: '', state: '', version: '', q: ''};
   refresh();
 }
 function refresh(typing = false) {
@@ -128,6 +133,7 @@ function row(item) {
   const label = node('span');
   const meta = node('span', topics[item.topic] + '  ·  ' + (item.group || item.number), 'meta');
   if (item.next) meta.append(node('span', 'новое в версии ' + item.next, 'next'));
+  if (versionOf.has(item.id)) meta.append(node('span', 'версия ' + versionOf.get(item.id)[0].version, 'next'));
   label.append(meta, node('span', item.title, 'title'));
   summary.append(label, tag(item.status));
   const body = node('div', '', 'detail');
@@ -154,10 +160,13 @@ function row(item) {
 function draw() {
   byId('copied').textContent = '';
   if (byId('search').value !== current.q) byId('search').value = current.q;
-  const list = allItems.filter(x => !current.list || matchesList(x, current.list));
+  const step = versionNamed(current.version);
+  const list = allItems.filter(x => (!current.list || matchesList(x, current.list)) && (!step || versionOf.get(x.id)?.[0] === step));
+  const byVersion = current.list === 'idea' || step;
+  if (byVersion) list.sort((a, b) => (versionOf.get(a.id)?.[1] ?? 1e6) - (versionOf.get(b.id)?.[1] ?? 1e6));
   const group = list.filter(x => !current.topic || x.topic === current.topic);
   const count = key => group.filter(x => x.status === key).length;
-  byId('scope').textContent = topics[current.topic] || sources[current.list]?.[0] || 'Все возможности';
+  byId('scope').textContent = (step && 'Версия ' + step.version) || topics[current.topic] || sources[current.list]?.[0] || 'Все возможности';
   const built = count('have') + count('verified') + count('review');
   byId('fraction').textContent = 'Уже есть ' + built + ' из ' + group.length;
   byId('stripe').replaceChildren();
@@ -184,6 +193,7 @@ function draw() {
   for (const [key,[title]] of Object.entries(sources)) {
     lists.append(choice('list',key,title,allItems.filter(x => matchesList(x, key)).length));
   }
+  byId('versions').replaceChildren(...nextVersions.map(({version, name, ideas}) => choice('version', version, version + ' · ' + name, ideas.length)));
   const menu = byId('topics');
   menu.replaceChildren(choice('topic','','Все темы',list.length));
   for (const [key,title] of Object.entries(topics)) {
@@ -197,7 +207,7 @@ function draw() {
   byId('found').textContent = 'Найдено ' + visible.length + ' из ' + group.length;
   byId('clear').disabled = !Object.values(current).some(Boolean);
   byId('filters').replaceChildren();
-  for (const [field,title] of [['list',sources[current.list]?.[0]],['topic',topics[current.topic]],['state',states[current.state]?.[0]]]) {
+  for (const [field,title] of [['list',sources[current.list]?.[0]],['topic',topics[current.topic]],['state',states[current.state]?.[0]],['version',step && 'Версия ' + step.version]]) {
     if (title) {
       const remove = button(title + ' ×', () => select(field,''));
       remove.setAttribute('aria-label','Убрать фильтр «' + title + '»');
@@ -207,13 +217,21 @@ function draw() {
   const rows = byId('rows');
   const wanted = visible.findIndex(item => '#' + item.id === location.hash);
   if (wanted >= limit) limit = wanted + 1;
-  rows.replaceChildren(...visible.slice(0, limit).map(row));
+  let last = null;
+  rows.replaceChildren(...visible.slice(0, limit).flatMap(item => {
+    const now = byVersion && versionOf.get(item.id)?.[0];
+    if (!now || now === last) return [row(item)];
+    last = now;
+    const head = node('header', '', 'rm-version');
+    head.append(node('h3', now.version + ' · ' + now.name), node('p', now.person));
+    return [head, row(item)];
+  }));
   if (visible.length > limit) {
     const more = button('Показать ещё ' + Math.min(PORTION, visible.length - limit), () => {
       const next = limit;
       limit += PORTION;
       draw();
-      rows.children[next]?.querySelector('summary').focus({preventScroll: true});
+      rows.querySelectorAll('details')[next]?.querySelector('summary').focus({preventScroll: true});
     });
     more.className = 'rm-reset rm-more';
     rows.append(more);

@@ -217,7 +217,7 @@ html:not(.js) .rm-side h2 { display: none; }
   letter-spacing: .06em;
   text-transform: uppercase;
 }
-.rm #lists {
+.rm :is(#lists, #versions) {
   margin-bottom: 1.4rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--pw-line);
@@ -485,7 +485,7 @@ html:not(.js) .rm-side h2 { display: none; }
   .rm #statuses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rm-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-top: 1.5rem; }
   .rm-side h2 { margin: .75rem 0 .45rem; }
-  .rm #lists, .rm #topics {
+  .rm :is(#lists, #versions), .rm #topics {
     display: flex;
     gap: .45rem;
     overflow-x: auto;
@@ -511,8 +511,8 @@ html:not(.js) .rm-side h2 { display: none; }
 @media (max-width: 42rem) {
   .rm #statuses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .rm #statuses b { font-size: 1.45rem; }
-  .rm #lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; padding-bottom: 0; }
-  .rm #lists button { width: 100%; font-size: .875rem; padding-inline: .6rem; }
+  .rm :is(#lists, #versions) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; padding-bottom: 0; }
+  .rm :is(#lists, #versions) button { width: 100%; font-size: .875rem; padding-inline: .6rem; }
   .rm-tools { flex-wrap: wrap; }
   .rm-search { flex: 1 1 100%; }
   .rm-reset { width: auto; }
@@ -533,3 +533,8 @@ html:not(.js) .rm-side h2 { display: none; }
 }
 
 .rm-more { display: block; margin: 1rem auto 0; }
+
+.rm-version { margin: 2.25rem 0 .9rem; }
+#rows > .rm-version:first-child { margin-top: .5rem; }
+.rm-version h3 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.6rem); letter-spacing: -.02em; }
+.rm-version p { margin: .35rem 0 0; max-width: 46rem; color: var(--pw-muted); }
