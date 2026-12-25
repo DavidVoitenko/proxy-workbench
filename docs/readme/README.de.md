@@ -375,7 +375,7 @@ Zum Einstieg brauchen Sie das nicht.
 - [API](../automation/api.md)<sup>EN</sup>. Prüfungen starten und Ergebnisse über lokales HTTP abrufen.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Ein lokaler Server für KI-Agenten. Er liest nur, bis Sie mehr erlauben.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Community-Nodes `n8n-nodes-proxy-workbench`.
-- [Docker](../automation/docker.md)<sup>EN</sup>. Prüfungen, API und Gateway auf einem Server oder NAS.
+- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Prüfungen, API und Gateway auf einem Server oder NAS.
 - [Ein Linux-Server ohne Bildschirm](../vpn/linux-server.md)<sup>EN</sup>. VPN für den ganzen Server über SSH und Start zusammen mit dem System.
 - [Integrationen](../automation/home-assistant.md)<sup>EN</sup>. Fertige Dateien für Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> und [die Browser-Erweiterung](../automation/browser-extension.md)<sup>EN</sup>.
 - [Kommandozeile](../program/guide.md)<sup>EN</sup>. Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`.

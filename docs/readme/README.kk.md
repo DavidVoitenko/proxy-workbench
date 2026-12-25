@@ -375,7 +375,7 @@ Linux · `sha256sum 'FILE'`
 - [API](../automation/api.md)<sup>EN</sup>. Тексеруді бастап, нәтижелерін жергілікті HTTP арқылы оқыңыз.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. ЖИ агенттеріне арналған жергілікті сервер. Қосымша рұқсат бермейінше, ол тек деректерді оқиды.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Қауымдастық түйіндері `n8n-nodes-proxy-workbench`.
-- [Docker](../automation/docker.md)<sup>EN</sup>. Серверде не NAS құрылғысында тексеру, API және шлюз.
+- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Серверде не NAS құрылғысында тексеру, API және шлюз.
 - [Экрансыз Linux сервері](../vpn/linux-server.md)<sup>EN</sup>. SSH арқылы бүкіл серверге VPN қосып, жүйемен бірге іске қосыңыз.
 - [Интеграциялар](../automation/home-assistant.md)<sup>EN</sup>. Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> және [браузер кеңейтіміне](../automation/browser-extension.md)<sup>EN</sup> арналған дайын файлдар.
 - [Пәрмен жолы](../program/guide.md)<sup>EN</sup>. Мұның бәрін дерлік терминалда да қолдануға болады: Python пакетімен `proxy-workbench --help`, Windows орнатқышымен `proxy-workbench-cli --help`.

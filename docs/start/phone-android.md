@@ -91,7 +91,7 @@ Nothing helped? [Write to us](https://github.com/DavidVoitenko/proxy-workbench/i
 
 ## Install on the phone by cable
 
-From 2027 Android makes people wait a day before installing an app from outside the store. When a computer installs the app over USB, that wait does not apply.
+Google has announced that in 2027 Android will ask people to wait a day before the first installation of an app from outside the store. When a computer installs the app over USB, that wait does not apply.
 
 In Proxy Workbench on your computer, open **All ways and settings → Phone and other devices → Android phone**, then press **Install on the phone by cable**. The card watches the phone and shows which step you are on.
 

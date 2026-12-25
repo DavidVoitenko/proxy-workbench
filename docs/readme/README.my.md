@@ -375,7 +375,7 @@ Linux · `sha256sum 'FILE'`
 - [API](../automation/api.md)<sup>EN</sup>. စစ်ဆေးမှုများ စတင်ပြီး ရလဒ်များကို ဒေသတွင်း HTTP မှ ဖတ်ပါ။
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. AI အေးဂျင့်များအတွက် ဒေသတွင်းဆာဗာ။ သင်ထပ်ခွင့်မပြုမချင်း အချက်အလက်ကို ဖတ်ရုံသာလုပ်သည်။
 - [n8n](../automation/n8n.md)<sup>EN</sup>. အသိုင်းအဝိုင်းဖန်တီးထားသော node များ `n8n-nodes-proxy-workbench`။
-- [Docker](../automation/docker.md)<sup>EN</sup>. ဆာဗာ သို့မဟုတ် NAS တွင် စစ်ဆေးမှုများ၊ API နှင့် ဂိတ်ဝေး။
+- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. ဆာဗာ သို့မဟုတ် NAS တွင် စစ်ဆေးမှုများ၊ API နှင့် ဂိတ်ဝေး။
 - [မျက်နှာပြင်မပါသော Linux ဆာဗာ](../vpn/linux-server.md)<sup>EN</sup>. SSH မှတစ်ဆင့် ဆာဗာတစ်ခုလုံးအတွက် VPN သုံးပြီး စနစ်စတင်ချိန်တွင် အလိုအလျောက်စတင်ပါ။
 - [ချိတ်ဆက်မှုများ](../automation/home-assistant.md)<sup>EN</sup>. Home Assistant၊ [Grafana](../gateway/group-metrics.md)<sup>EN</sup>၊ [Crawlee](../automation/crawlee.md)<sup>EN</sup> နှင့် [ဘရောက်ဇာတိုးချဲ့ပရိုဂရမ်](../automation/browser-extension.md)<sup>EN</sup> အတွက် အသင့်သုံးဖိုင်များ။
 - [အမိန့်ပေးလိုင်း](../program/guide.md)<sup>EN</sup>. Terminal တွင်လည်း အများစုကို သုံးနိုင်သည်။ Python ပက်ကေ့ချ်အတွက် `proxy-workbench --help`၊ Windows ထည့်သွင်းပရိုဂရမ်အတွက် `proxy-workbench-cli --help`။

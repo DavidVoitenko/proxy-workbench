@@ -381,7 +381,7 @@ Linux · `sha256sum 'FILE'`
 - ‏[API](../automation/api.md)<sup>EN</sup>. جانچ شروع کریں اور مقامی HTTP کے ذریعے نتائج پڑھیں۔
 - ‏[MCP](../automation/mcp-status.md)<sup>EN</sup>. AI ایجنٹس کے لیے مقامی سرور۔ آپ مزید اجازت نہ دیں تو یہ صرف پڑھتا ہے۔
 - ‏[n8n](../automation/n8n.md)<sup>EN</sup>. کمیونٹی کے نوڈ `n8n-nodes-proxy-workbench`۔
-- ‏[Docker](../automation/docker.md)<sup>EN</sup>. سرور یا NAS پر جانچ، API اور گیٹ وے۔
+- ‏[Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. سرور یا NAS پر جانچ، API اور گیٹ وے۔
 - ‏[Linux سرور، بغیر اسکرین کے](../vpn/linux-server.md)<sup>EN</sup>. SSH کے ذریعے پورے سرور کے لیے VPN، اور سسٹم کے ساتھ خودکار آغاز۔
 - [دوسرے ٹولز سے جوڑنا](../automation/home-assistant.md)<sup>EN</sup>۔ Home Assistant، [Grafana](../gateway/group-metrics.md)<sup>EN</sup>، [Crawlee](../automation/crawlee.md)<sup>EN</sup> اور [براؤزر ایکسٹینشن](../automation/browser-extension.md)<sup>EN</sup> کے لیے تیار فائلیں۔
 - [کمانڈ لائن](../program/guide.md)<sup>EN</sup>. تقریباً سب کچھ ٹرمینل میں بھی چلتا ہے: Python پیکیج کے ساتھ `proxy-workbench --help`، Windows انسٹالر کے ساتھ `proxy-workbench-cli --help`۔

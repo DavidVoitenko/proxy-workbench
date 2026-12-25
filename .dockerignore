@@ -195,6 +195,7 @@ proxy_workbench/workspace/**
 !proxy_workbench/data/
 proxy_workbench/data/**
 !proxy_workbench/data/service_sets.json
+!proxy_workbench/data/contacts.json
 !proxy_workbench/data/dns-regions.json
 !proxy_workbench/data/exit-regions.json
 !proxy_workbench/unblock/public_sources.json

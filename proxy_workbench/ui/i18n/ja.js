@@ -11059,6 +11059,8 @@
     'workspace.unblock.ai.notInCountryTry': "選択した国では使えません。次の国を試してください：{countries}",
     'workspace.unblock.ai.notInCountry': "選択した国では使えません。",
     'workspace.unblock.ai.tryCountry': "{country} を選ぶ",
+    'results.certNotCompared': "証明書は未照合",
+    'results.certNotComparedHint': "この SOCKS4 プロキシはサイト名を受け付けないため、アプリは証明書を確認できませんでした。",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).ja = dict;
 })();

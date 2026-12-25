@@ -24,7 +24,11 @@ ELSEWHERE = dict(
         |Countries|Copy link|mirror|Hiddify|Add profile?|Get started|Security and privacy|Auto Blocker|There was a problem parsing the package
         |App not installed as app isn’t compatible with your phone
         |App not installed as package conflicts with an existing package
-        |DNS|Manual''',
+        |DNS|Manual|Ethernet cable|4.11 or newer|IP|not|IP setting|DNS setting|All Settings|Wired Connection (Ethernet)|Set Automatically
+        |Internet Protocol Version 6 (TCP/IPv6)|Build number|System|Developer options|USB debugging|Software information|OS version
+        |Additional settings|Install via USB|Configure IP|Configure DNS|Shortcuts|Automation|App|Is Opened|Run Immediately
+        |New Blank Automation|ON|Is Closed|Connect On Demand|Always keep connected|Always-on VPN|Modify network|Advanced options
+        |Opens in 53 of 55 countries''',
     ru='''Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
@@ -34,7 +38,11 @@ ELSEWHERE = dict(
         |Добавлено успешно|Ок|Профили|Страны|Копировать|зеркало|Hiddify|Добавить профиль?|OK|Безопасность и конфиденциальность|Auto Blocker
         |Не удалось обработать пакет|Приложение не установлено, так как оно несовместимо с вашим телефоном
         |Приложение не установлено, так как оно конфликтует с другим пакетом
-        |DNS''')
+        |DNS|кабелем Ethernet|4.11 или новее|IP|не|Параметры IP|Настройки DNS|Все настройки|Проводное подключение (Ethernet)|Установить автоматически
+        |IP версии 6 (TCP/IPv6)|IPv4|Номер сборки|Система|Для разработчиков|Отладка по USB|Отладку по USB|Сведения о ПО|Версия ОС
+        |Расширенные настройки|Установка через USB|Настройка IP|Настройка DNS|Вручную|Команды|Автоматизация|Открывается|Немедленный запуск
+        |Новая пустая автоматизация|ON|Закрывается|Подключение по запросу|Всегда поддерживать подключение|Always-on VPN
+        |Сеть и интернет|Изменить сеть|Открывается в 53 из 55 стран''')
 
 
 def stars(line):

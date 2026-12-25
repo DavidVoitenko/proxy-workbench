@@ -375,7 +375,7 @@ Linux · `sha256sum 'FILE'`
 - [API](../automation/api.md)<sup>EN</sup>。 ローカル HTTP 経由でチェックを開始し、結果を取得できます。
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>。 AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。
 - [n8n](../automation/n8n.md)<sup>EN</sup>。 コミュニティノード `n8n-nodes-proxy-workbench` を使えます。
-- [Docker](../automation/docker.md)<sup>EN</sup>。 サーバーや NAS でチェック、API、ゲートウェイを動かせます。
+- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>。 サーバーや NAS でチェック、API、ゲートウェイを動かせます。
 - [画面のない Linux サーバー](../vpn/linux-server.md)<sup>EN</sup>。 SSH 経由でサーバー全体を VPN に接続し、システム起動時にアプリを開始します。
 - [連携](../automation/home-assistant.md)<sup>EN</sup>。 Home Assistant、[Grafana](../gateway/group-metrics.md)<sup>EN</sup>、[Crawlee](../automation/crawlee.md)<sup>EN</sup>、[ブラウザー拡張機能](../automation/browser-extension.md)<sup>EN</sup>用のすぐ使えるファイルを用意しています。
 - [コマンドライン](../program/guide.md)<sup>EN</sup>。 ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。

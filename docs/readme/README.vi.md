@@ -375,7 +375,7 @@ Bạn chưa cần đến phần này để bắt đầu.
 - [API](../automation/api.md)<sup>EN</sup>. Bắt đầu kiểm tra và đọc kết quả qua HTTP cục bộ.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Máy chủ cục bộ cho tác nhân AI. Ban đầu chỉ đọc dữ liệu, cho đến khi bạn cho phép thêm.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Các nút do cộng đồng phát triển `n8n-nodes-proxy-workbench`.
-- [Docker](../automation/docker.md)<sup>EN</sup>. Kiểm tra, API và cổng proxy trên máy chủ hoặc NAS.
+- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Kiểm tra, API và cổng proxy trên máy chủ hoặc NAS.
 - [Máy chủ Linux không có màn hình](../vpn/linux-server.md)<sup>EN</sup>. Dùng VPN cho toàn bộ máy chủ qua SSH và tự khởi động cùng hệ thống.
 - [Tích hợp](../automation/home-assistant.md)<sup>EN</sup>. Có sẵn tệp cho Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> và [tiện ích trình duyệt](../automation/browser-extension.md)<sup>EN</sup>.
 - [Dòng lệnh](../program/guide.md)<sup>EN</sup>. Hầu hết chức năng cũng dùng được trong cửa sổ dòng lệnh: `proxy-workbench --help` với gói Python, `proxy-workbench-cli --help` với bộ cài Windows.

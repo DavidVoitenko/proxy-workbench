@@ -375,7 +375,7 @@ Linux · `sha256sum 'FILE'`
 - [API](../automation/api.md)<sup>EN</sup>。 通过本地 HTTP 启动检查并读取结果。
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>。 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。
 - [n8n](../automation/n8n.md)<sup>EN</sup>。 社区节点 `n8n-nodes-proxy-workbench`。
-- [Docker](../automation/docker.md)<sup>EN</sup>。 在服务器或 NAS 上运行检查、API 和网关。
+- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>。 在服务器或 NAS 上运行检查、API 和网关。
 - [没有屏幕的 Linux 服务器](../vpn/linux-server.md)<sup>EN</sup>。 通过 SSH 为整台服务器使用 VPN，并设置为随系统启动。
 - [集成](../automation/home-assistant.md)<sup>EN</sup>。 提供适用于 Home Assistant、[Grafana](../gateway/group-metrics.md)<sup>EN</sup>、[Crawlee](../automation/crawlee.md)<sup>EN</sup> 和[浏览器扩展](../automation/browser-extension.md)<sup>EN</sup>的现成文件。
 - [命令行](../program/guide.md)<sup>EN</sup>。 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。

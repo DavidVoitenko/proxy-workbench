@@ -11059,6 +11059,8 @@
     'workspace.unblock.ai.notInCountryTry': "Seçilen ülkede yok. Deneyin: {countries}",
     'workspace.unblock.ai.notInCountry': "Seçilen ülkede yok.",
     'workspace.unblock.ai.tryCountry': "{country} seç",
+    'results.certNotCompared': "Sertifikalar karşılaştırılmadı",
+    'results.certNotComparedHint': "Bu SOCKS4 proxy'si site adlarını kabul etmiyor, bu yüzden uygulama sertifikalarını denetleyemedi.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).tr = dict;
 })();

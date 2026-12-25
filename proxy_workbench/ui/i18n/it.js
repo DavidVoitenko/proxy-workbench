@@ -11059,6 +11059,8 @@
     'workspace.unblock.ai.notInCountryTry': "Non nel paese scelto. Prova: {countries}",
     'workspace.unblock.ai.notInCountry': "Non nel paese scelto.",
     'workspace.unblock.ai.tryCountry': "Scegli {country}",
+    'results.certNotCompared': "Certificati non confrontati",
+    'results.certNotComparedHint': "Questo proxy SOCKS4 non accetta i nomi dei siti, quindi l’app non ha potuto controllare i suoi certificati.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).it = dict;
 })();

@@ -375,7 +375,7 @@ Başlamaq üçün bunlar lazım deyil.
 - [API](../automation/api.md)<sup>EN</sup>. Yoxlamaları başladın və nəticələri lokal HTTP üzərindən oxuyun.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Süni intellekt agentləri üçün lokal server. Daha çoxuna icazə verənədək yalnız oxuyur.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. İcma modulları `n8n-nodes-proxy-workbench`.
-- [Docker](../automation/docker.md)<sup>EN</sup>. Serverdə və ya şəbəkə yaddaşında yoxlamalar, API və şlüz.
+- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Serverdə və ya şəbəkə yaddaşında yoxlamalar, API və şlüz.
 - [Ekransız Linux serveri](../vpn/linux-server.md)<sup>EN</sup>. SSH üzərindən bütün server üçün VPN və sistemlə birlikdə başladılma.
 - [İnteqrasiyalar](../automation/home-assistant.md)<sup>EN</sup>. Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> və [brauzer əlavəsi](../automation/browser-extension.md)<sup>EN</sup> üçün hazır fayllar.
 - [Komanda sətri](../program/guide.md)<sup>EN</sup>. Demək olar ki, hər şey terminalda da işləyir: Python paketi ilə `proxy-workbench --help`, Windows quraşdırıcısı ilə `proxy-workbench-cli --help`.

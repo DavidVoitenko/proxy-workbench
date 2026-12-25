@@ -375,7 +375,7 @@ You do not need this to begin.
 - [API](docs/automation/api.md). Start checks and read results over local HTTP.
 - [MCP](docs/automation/mcp-status.md). A local server for AI agents. It only reads until you allow more.
 - [n8n](docs/automation/n8n.md). Community nodes `n8n-nodes-proxy-workbench`.
-- [Docker](docs/automation/docker.md). Checks, API and gateway on a server or NAS.
+- [Docker](https://proxyworkbench.com/start/home-gateway.html). Checks, API and gateway on a server or NAS.
 - [A Linux server without a screen](docs/vpn/linux-server.md). A VPN for the whole server over SSH, and a start together with the system.
 - [Integrations](docs/automation/home-assistant.md). Ready files for Home Assistant, [Grafana](docs/gateway/group-metrics.md), [Crawlee](docs/automation/crawlee.md) and [the browser extension](docs/automation/browser-extension.md).
 - [Command line](docs/program/guide.md). Nearly everything also works in a terminal: `proxy-workbench --help` with the Python package, `proxy-workbench-cli --help` with the Windows installer.

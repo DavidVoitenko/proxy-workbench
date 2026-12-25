@@ -375,7 +375,7 @@ Linux · `sha256sum 'FILE'`
 - [API](../automation/api.md)<sup>EN</sup>. 로컬 HTTP로 확인을 시작하고 결과를 읽어 보세요.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. AI 에이전트용 로컬 서버예요. 더 많은 권한을 허용하기 전까지는 읽기만 해요.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. 커뮤니티 노드 `n8n-nodes-proxy-workbench`를 사용할 수 있어요.
-- [Docker](../automation/docker.md)<sup>EN</sup>. 서버나 NAS에서 확인, API, 게이트웨이를 실행하세요.
+- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. 서버나 NAS에서 확인, API, 게이트웨이를 실행하세요.
 - [화면이 없는 Linux 서버](../vpn/linux-server.md)<sup>EN</sup>. SSH로 서버 전체에 VPN을 연결하고, 시스템과 함께 시작하게 할 수 있어요.
 - [연동 기능](../automation/home-assistant.md)<sup>EN</sup>. Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup>, [브라우저 확장 프로그램](../automation/browser-extension.md)<sup>EN</sup>용 파일을 바로 쓸 수 있어요.
 - [명령줄](../program/guide.md)<sup>EN</sup>. 대부분의 기능은 터미널에서도 사용할 수 있어요. Python 패키지는 `proxy-workbench --help`, Windows 설치 프로그램은 `proxy-workbench-cli --help`를 실행하세요.

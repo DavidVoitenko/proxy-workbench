@@ -375,7 +375,7 @@ Linux · `sha256sum 'FILE'`
 - [API](../automation/api.md)<sup>EN</sup>. Запуск проверок и чтение результатов по локальному HTTP.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Узлы сообщества `n8n-nodes-proxy-workbench`.
-- [Docker](../automation/docker.ru.md). Проверки, API и шлюз на сервере или NAS.
+- [Docker](https://proxyworkbench.com/start/home-gateway.ru.html). Проверки, API и шлюз на сервере или NAS.
 - [Сервер с Linux без экрана](../vpn/linux-server.ru.md). VPN для всего сервера через SSH и запуск вместе с системой.
 - [Интеграции](../automation/home-assistant.ru.md). Готовые файлы для Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> и [расширения браузера](../automation/browser-extension.md)<sup>EN</sup>.
 - [Командная строка](../program/guide.ru.md). Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.

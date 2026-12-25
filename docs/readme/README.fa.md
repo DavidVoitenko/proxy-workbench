@@ -381,7 +381,7 @@ Linux · `sha256sum 'FILE'`
 - ‏[API](../automation/api.md)<sup>EN</sup>. بررسی‌ها را شروع کنید و نتیجه‌ها را از راه HTTP محلی بخوانید.
 - ‏[MCP](../automation/mcp-status.md)<sup>EN</sup>. سرور محلی برای عامل‌های هوش مصنوعی. تا وقتی اجازه ندهید، فقط می‌خواند.
 - ‏[n8n](../automation/n8n.md)<sup>EN</sup>. گره‌های جامعهٔ کاربری `n8n-nodes-proxy-workbench`.
-- ‏[Docker](../automation/docker.md)<sup>EN</sup>. بررسی‌ها، API و درگاه روی سرور یا NAS.
+- ‏[Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. بررسی‌ها، API و درگاه روی سرور یا NAS.
 - [سرور Linux بدون نمایشگر](../vpn/linux-server.md)<sup>EN</sup>. VPN برای کل سرور از راه SSH و شروع هم‌زمان با سیستم.
 - [یکپارچه‌سازی‌ها](../automation/home-assistant.md)<sup>EN</sup>. فایل‌های آماده برای Home Assistant، [Grafana](../gateway/group-metrics.md)<sup>EN</sup>، [Crawlee](../automation/crawlee.md)<sup>EN</sup> و [افزونهٔ مرورگر](../automation/browser-extension.md)<sup>EN</sup>.
 - [خط فرمان](../program/guide.md)<sup>EN</sup>. تقریباً همه‌چیز در پایانه هم کار می‌کند: `proxy-workbench --help` با بستهٔ Python و `proxy-workbench-cli --help` با نصب‌کنندهٔ Windows.

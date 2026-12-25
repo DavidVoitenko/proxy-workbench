@@ -375,7 +375,7 @@ Linux · `sha256sum 'FILE'`
 - [API](../automation/api.md)<sup>EN</sup>. स्थानीय HTTP से जाँच शुरू करें और नतीजे पढ़ें।
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. AI एजेंट के लिए स्थानीय सर्वर। जब तक आप अनुमति न दें, यह सिर्फ़ पढ़ता है।
 - [n8n](../automation/n8n.md)<sup>EN</sup>. समुदाय के नोड `n8n-nodes-proxy-workbench`।
-- [Docker](../automation/docker.md)<sup>EN</sup>. सर्वर या NAS पर जाँच, API और गेटवे।
+- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. सर्वर या NAS पर जाँच, API और गेटवे।
 - [बिना स्क्रीन वाला Linux सर्वर](../vpn/linux-server.md)<sup>EN</sup>. SSH से पूरे सर्वर के लिए VPN और सिस्टम के साथ अपने आप शुरू।
 - [इंटीग्रेशन](../automation/home-assistant.md)<sup>EN</sup>। Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> और [ब्राउज़र एक्सटेंशन](../automation/browser-extension.md)<sup>EN</sup> के लिए तैयार फ़ाइलें।
 - [कमांड लाइन](../program/guide.md)<sup>EN</sup>. लगभग सब कुछ टर्मिनल में भी चलता है: Python पैकेज के साथ `proxy-workbench --help`, Windows इंस्टॉलर के साथ `proxy-workbench-cli --help`।

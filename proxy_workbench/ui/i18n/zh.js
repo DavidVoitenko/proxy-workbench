@@ -11059,6 +11059,8 @@
     'workspace.unblock.ai.notInCountryTry': "所选国家/地区不可用。请试试：{countries}",
     'workspace.unblock.ai.notInCountry': "所选国家/地区不可用。",
     'workspace.unblock.ai.tryCountry': "选择 {country}",
+    'results.certNotCompared': "证书未核对",
+    'results.certNotComparedHint': "此 SOCKS4 代理不接受网站名称，因此应用无法核对其证书。",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).zh = dict;
 })();

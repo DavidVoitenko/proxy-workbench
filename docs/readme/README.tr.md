@@ -375,7 +375,7 @@ Başlamak için bunlara ihtiyacınız yok.
 - [API](../automation/api.md)<sup>EN</sup>. Yerel HTTP üzerinden kontrol başlatın ve sonuçları okuyun.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Topluluk düğümleri: `n8n-nodes-proxy-workbench`.
-- [Docker](../automation/docker.md)<sup>EN</sup>. Sunucu veya NAS üzerinde kontroller, API ve gateway.
+- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Sunucu veya NAS üzerinde kontroller, API ve gateway.
 - [Ekransız Linux sunucusu](../vpn/linux-server.md)<sup>EN</sup>. SSH üzerinden tüm sunucu için VPN ve sistemle birlikte başlatma.
 - [Entegrasyonlar](../automation/home-assistant.md)<sup>EN</sup>. Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> ve [tarayıcı eklentisi](../automation/browser-extension.md)<sup>EN</sup> için hazır dosyalar.
 - [Komut satırı](../program/guide.md)<sup>EN</sup>. Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.

@@ -115,7 +115,7 @@ class Connection:
         server works. A card that refuses everything would also refuse our own search for the next server.
         """
         extra = self._service.extra
-        if extra.get('gateway') and [node.key for node in nodes] == [CLOSED.key]:
+        if extra.get('gateway') and not extra.get('fail_open') and [node.key for node in nodes] == [CLOSED.key]:
             return {name: value for name, value in extra.items() if name in ('platform', 'test_url')}
         return extra
 
@@ -138,10 +138,7 @@ class Connection:
                        direct_domains=direct_domains, chain=settings['chain'],
                        pairs=settings.get('pairs') or (), proving=settings.get('proving') or '',
                        allow_public=settings['allow_public'], desync_port=port,
-                       **{**self._service.guard.options(), **rules, **device,
-                          **self._service.extra})
-                       **{**self._service.guard.options(), **service_rules.given(self._service, settings), **device,
-                          **self._extra(nodes)})
+                       **{**self._service.guard.options(), **rules, **device, **self._extra(nodes)})
 
     def _rule_changes(self, wanted):
         return {

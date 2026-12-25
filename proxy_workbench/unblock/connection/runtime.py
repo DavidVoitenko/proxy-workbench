@@ -803,8 +803,12 @@ class Session(Guests, Ruled):
             tunnelled = {*getattr(self._options, 'apps', ())}
             keep = self._current if before is not None and named.get(self._current) == before and self.permitted(before, options) else None
             keep = keep if keep in groups[OPEN].members else None       # Now it may be only a link of a chain.
+            stay_direct = (keep is None and self._state == 'no_node' and self._fail_open(options)
+                           and 'DIRECT' in groups[OPEN].members)
             if keep or self.closes:
                 core.controller.select(OPEN, keep or REJECT)
+            elif stay_direct:
+                core.controller.select(OPEN, 'DIRECT')
         except UnblockError:
             self._return(core)
             raise
@@ -818,7 +822,7 @@ class Session(Guests, Ruled):
             core.controller.close_connections(OPEN)     # Unlisted programs leave the VPN when switching to apps-only.
         # Who has left the list may have left it because nobody may use him any more.
         welcome = before is not None and (finish or before.key in {node.key for node in pool})
-        self._leave(core, keep, welcome and self._state == 'on' and not self._failed)
+        self._leave(core, 'DIRECT' if stay_direct else keep, welcome and self._state == 'on' and not self._failed)
         with self._lock:
             self._pool, self._live, self._options = pool, live, options
             self._groups, self._named, self._dns, self._current = groups, named, dns, keep
@@ -830,19 +834,6 @@ class Session(Guests, Ruled):
             if self._chosen not in {node.key for node in live}:
                 self._chosen = None
             self._epoch += 1
-        stay_direct = (keep is None and self._state == 'no_node' and self._fail_open(options)
-                       and 'DIRECT' in groups[OPEN].members)
-        if keep or self.closes:
-            core.controller.select(OPEN, keep or REJECT)
-        elif stay_direct:
-            core.controller.select(OPEN, 'DIRECT')
-        if past - {*getattr(options, 'direct_apps', ())}:
-            core.controller.close_rule('direct-apps')   # Or a program would go on past the connection for hours.
-        if some and getattr(self._loaded, 'mode', None) == 'all':
-            core.controller.close_past(OPEN)            # The same for every page that went directly until now.
-        # Who has left the list may have left it because nobody may use him any more.
-        welcome = before is not None and (finish or before.key in {node.key for node in pool})
-        self._leave(core, 'DIRECT' if stay_direct else keep, welcome and self._state == 'on' and not self._failed)
 
     def _leave(self, core, keep, finish):
         """Close what does not go through `keep`. With `finish` it has some seconds to end by itself."""

@@ -11059,6 +11059,8 @@
     'workspace.unblock.ai.notInCountryTry': "Немає у вибраній країні. Спробуйте: {countries}",
     'workspace.unblock.ai.notInCountry': "Немає у вибраній країні.",
     'workspace.unblock.ai.tryCountry': "Вибрати {country}",
+    'results.certNotCompared': "Сертифікати не звірено",
+    'results.certNotComparedHint': "Цей проксі SOCKS4 не приймає імена сайтів, тому застосунок не зміг звірити його сертифікати.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).uk = dict;
 })();

@@ -375,7 +375,7 @@ Anda tidak perlu ini untuk memulai.
 - [API](../automation/api.md)<sup>EN</sup>. Mulai pemeriksaan dan baca hasil melalui HTTP lokal.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Server lokal untuk agen AI. Server ini hanya bisa membaca sampai Anda mengizinkan tindakan lain.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Node komunitas `n8n-nodes-proxy-workbench`.
-- [Docker](../automation/docker.md)<sup>EN</sup>. Pemeriksaan, API, dan gateway di server atau NAS.
+- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Pemeriksaan, API, dan gateway di server atau NAS.
 - [Server Linux tanpa layar](../vpn/linux-server.md)<sup>EN</sup>. VPN untuk seluruh server melalui SSH, dan mulai otomatis bersama sistem.
 - [Integrasi](../automation/home-assistant.md)<sup>EN</sup>. File siap pakai untuk Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup>, dan [ekstensi browser](../automation/browser-extension.md)<sup>EN</sup>.
 - [Baris perintah](../program/guide.md)<sup>EN</sup>. Hampir semua fitur juga tersedia di terminal: `proxy-workbench --help` dengan paket Python, `proxy-workbench-cli --help` dengan installer Windows.

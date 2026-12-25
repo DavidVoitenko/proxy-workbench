@@ -2071,7 +2071,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "A Linux server without a screen",
@@ -2529,7 +2529,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.ru.html"
+    "start/home-gateway.ru.html"
    ],
    "auto.server": [
     "Сервер с Linux без экрана",
@@ -2987,7 +2987,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Сервер Linux без екрана",
@@ -3445,7 +3445,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Serwer Linux bez ekranu",
@@ -3903,7 +3903,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Ein Linux-Server ohne Bildschirm",
@@ -4361,7 +4361,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Serveur Linux sans écran",
@@ -4819,7 +4819,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Un servidor Linux sin pantalla",
@@ -5277,7 +5277,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Servidor Linux sem tela",
@@ -5735,7 +5735,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Un server Linux senza schermo",
@@ -6193,7 +6193,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Ekransız Linux sunucusu",
@@ -6651,7 +6651,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "画面のない Linux サーバー",
@@ -7109,7 +7109,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "没有屏幕的 Linux 服务器",
@@ -7567,7 +7567,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "سرور Linux بدون نمایشگر",
@@ -8025,7 +8025,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "خادم Linux بلا شاشة",
@@ -8483,7 +8483,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "बिना स्क्रीन वाला Linux सर्वर",
@@ -8941,7 +8941,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Server Linux tanpa layar",
@@ -9399,7 +9399,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Máy chủ Linux không có màn hình",
@@ -9857,7 +9857,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "화면이 없는 Linux 서버",
@@ -10315,7 +10315,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Linux سرور، بغیر اسکرین کے",
@@ -10773,7 +10773,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "পর্দা ছাড়া Linux সার্ভার",
@@ -11231,7 +11231,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Ekransiz Linux serveri",
@@ -11689,7 +11689,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Экрансыз Linux сервері",
@@ -12147,7 +12147,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "Ekransız Linux serveri",
@@ -12605,7 +12605,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "start/home-gateway.html"
    ],
    "auto.server": [
     "မျက်နှာပြင်မပါသော Linux ဆာဗာ",
@@ -13097,7 +13097,7 @@
    "auto.api": "**[API](api.html).** Start checks and read results over local HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** A local server for AI agents. It only reads until you allow more.",
    "auto.n8n": "**[n8n](n8n.html).** Community nodes `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Checks, API and gateway on a server or NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.html).** Checks, API and gateway on a server or NAS.",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "**[Integrations](home-assistant.html).** Ready files for Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) and [the browser extension](browser-extension.html).",
    "auto.cli": "**[Command line](guide.html).** Nearly everything also works in a terminal: `proxy-workbench --help` with the Python package, `proxy-workbench-cli --help` with the Windows installer.",
@@ -13379,7 +13379,7 @@
    "auto.api": "**[API](api.html).** Запуск проверок и чтение результатов по локальному HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.",
    "auto.n8n": "**[n8n](n8n.html).** Узлы сообщества `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.ru.html).** Проверки, API и шлюз на сервере или NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.ru.html).** Проверки, API и шлюз на сервере или NAS.",
    "auto.server": "**[Сервер с Linux без экрана](linux-server.ru.html).** VPN для всего сервера через SSH и запуск вместе с системой.",
    "auto.more": "**[Интеграции](home-assistant.ru.html).** Готовые файлы для Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) и [расширения браузера](browser-extension.html).",
    "auto.cli": "**[Командная строка](guide.ru.html).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.",
@@ -13661,7 +13661,7 @@
    "auto.api": "**[API](api.html).** Запускайте перевірки й читайте результати через локальний HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Локальний сервер для ШІ-агентів. Він лише читає, доки ви не дозволите більше.",
    "auto.n8n": "**[n8n](n8n.html).** Вузли спільноти `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Перевірки, API і шлюз на сервері або NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Перевірки, API і шлюз на сервері або NAS.",
    "auto.server": "**[Сервер Linux без екрана](linux-server.html).** VPN для всього сервера через SSH і запуск разом із системою.",
    "auto.more": "**[Інтеграції](home-assistant.html).** Готові файли для Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) та [розширення для браузера](browser-extension.html).",
    "auto.cli": "**[Командний рядок](guide.html).** Майже все працює і в терміналі: `proxy-workbench --help` з пакетом Python, `proxy-workbench-cli --help` з інсталятором для Windows.",
@@ -13943,7 +13943,7 @@
    "auto.api": "**[API](api.html).** Uruchamiaj testy i odczytuj wyniki przez lokalne HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Lokalny serwer dla agentów AI. Odczytuje dane, dopóki nie pozwolisz mu na więcej.",
    "auto.n8n": "**[n8n](n8n.html).** Społecznościowe węzły `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Testy, API i brama na serwerze lub NAS-ie.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Testy, API i brama na serwerze lub NAS-ie.",
    "auto.server": "**[Serwer Linux bez ekranu](linux-server.html).** VPN dla całego serwera przez SSH i uruchamianie razem z systemem.",
    "auto.more": "**[Integracje](home-assistant.html).** Gotowe pliki dla Home Assistant, [Grafany](group-metrics.html), [Crawlee](crawlee.html) i [rozszerzenia do przeglądarki](browser-extension.html).",
    "auto.cli": "**[Wiersz poleceń](guide.html).** Prawie wszystko działa też w terminalu: `proxy-workbench --help` w pakiecie Pythona, `proxy-workbench-cli --help` w instalatorze Windows.",
@@ -14225,7 +14225,7 @@
    "auto.api": "**[API](api.html).** Prüfungen starten und Ergebnisse über lokales HTTP abrufen.",
    "auto.mcp": "**[MCP](mcp-status.html).** Ein lokaler Server für KI-Agenten. Er liest nur, bis Sie mehr erlauben.",
    "auto.n8n": "**[n8n](n8n.html).** Community-Nodes `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Prüfungen, API und Gateway auf einem Server oder NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Prüfungen, API und Gateway auf einem Server oder NAS.",
    "auto.server": "**[Ein Linux-Server ohne Bildschirm](linux-server.html).** VPN für den ganzen Server über SSH und Start zusammen mit dem System.",
    "auto.more": "**[Integrationen](home-assistant.html).** Fertige Dateien für Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) und [die Browser-Erweiterung](browser-extension.html).",
    "auto.cli": "**[Kommandozeile](guide.html).** Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`.",
@@ -14507,7 +14507,7 @@
    "auto.api": "**[API](api.html).** Lancez des vérifications et consultez les résultats en HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un serveur local pour les agents IA. Il ne fait que lire tant que vous n’autorisez pas davantage.",
    "auto.n8n": "**[n8n](n8n.html).** Nœuds communautaires `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Vérifications, API et passerelle sur un serveur ou un NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Vérifications, API et passerelle sur un serveur ou un NAS.",
    "auto.server": "**[Serveur Linux sans écran](linux-server.html).** VPN pour tout le serveur via SSH et démarrage avec le système.",
    "auto.more": "**[Intégrations](home-assistant.html).** Fichiers prêts à l’emploi pour Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) et [l’extension de navigateur](browser-extension.html).",
    "auto.cli": "**[Ligne de commande](guide.html).** Presque tout fonctionne aussi dans un terminal : `proxy-workbench --help` avec le paquet Python, `proxy-workbench-cli --help` avec le programme d’installation Windows.",
@@ -14789,7 +14789,7 @@
    "auto.api": "**[API](api.html).** Inicia comprobaciones y consulta los resultados por HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un servidor local para agentes de IA. Solo lee datos hasta que le dé permiso para hacer más.",
    "auto.n8n": "**[n8n](n8n.html).** Nodos comunitarios `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Comprobaciones, API y puerta de enlace en un servidor o NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Comprobaciones, API y puerta de enlace en un servidor o NAS.",
    "auto.server": "**[Un servidor Linux sin pantalla](linux-server.html).** Una VPN para todo el servidor a través de SSH, que se inicia junto con el sistema.",
    "auto.more": "**[Integraciones](home-assistant.html).** Archivos listos para Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) y [la extensión para el navegador](browser-extension.html).",
    "auto.cli": "**[Línea de comandos](guide.html).** Casi todo funciona también en una terminal: `proxy-workbench --help` con el paquete de Python, `proxy-workbench-cli --help` con el instalador de Windows.",
@@ -15071,7 +15071,7 @@
    "auto.api": "**[API](api.html).** Inicie testes e leia os resultados por HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Um servidor local para agentes de IA. Ele só lê até você permitir mais.",
    "auto.n8n": "**[n8n](n8n.html).** Nodes da comunidade `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Testes, API e gateway em um servidor ou NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Testes, API e gateway em um servidor ou NAS.",
    "auto.server": "**[Servidor Linux sem tela](linux-server.html).** Uma VPN para o servidor inteiro, por SSH, que inicia junto com o sistema.",
    "auto.more": "**[Integrações](home-assistant.html).** Arquivos prontos para Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) e [a extensão do navegador](browser-extension.html).",
    "auto.cli": "**[Linha de comando](guide.html).** Quase tudo também funciona no terminal: `proxy-workbench --help` no pacote Python ou `proxy-workbench-cli --help` no instalador para Windows.",
@@ -15353,7 +15353,7 @@
    "auto.api": "**[API](api.html).** Avvia i controlli e leggi i risultati con HTTP locale.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un server locale per agenti IA. Legge soltanto, finché non gli dai altri permessi.",
    "auto.n8n": "**[n8n](n8n.html).** Nodi della community `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Controlli, API e gateway su un server o NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Controlli, API e gateway su un server o NAS.",
    "auto.server": "**[Un server Linux senza schermo](linux-server.html).** Una VPN per tutto il server via SSH, che si avvia insieme al sistema.",
    "auto.more": "**[Integrazioni](home-assistant.html).** File pronti per Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) e [l’estensione per il browser](browser-extension.html).",
    "auto.cli": "**[Riga di comando](guide.html).** Quasi tutto funziona anche dal terminale: `proxy-workbench --help` con il pacchetto Python, `proxy-workbench-cli --help` con il programma di installazione per Windows.",
@@ -15635,7 +15635,7 @@
    "auto.api": "**[API](api.html).** Yerel HTTP üzerinden kontrol başlatın ve sonuçları okuyun.",
    "auto.mcp": "**[MCP](mcp-status.html).** Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.",
    "auto.n8n": "**[n8n](n8n.html).** Topluluk düğümleri: `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Sunucu veya NAS üzerinde kontroller, API ve gateway.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Sunucu veya NAS üzerinde kontroller, API ve gateway.",
    "auto.server": "**[Ekransız Linux sunucusu](linux-server.html).** SSH üzerinden tüm sunucu için VPN ve sistemle birlikte başlatma.",
    "auto.more": "**[Entegrasyonlar](home-assistant.html).** Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) ve [tarayıcı eklentisi](browser-extension.html) için hazır dosyalar.",
    "auto.cli": "**[Komut satırı](guide.html).** Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.",
@@ -15917,7 +15917,7 @@
    "auto.api": "**[API](api.html)。** ローカル HTTP 経由でチェックを開始し、結果を取得できます。",
    "auto.mcp": "**[MCP](mcp-status.html)。** AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。",
    "auto.n8n": "**[n8n](n8n.html)。** コミュニティノード `n8n-nodes-proxy-workbench` を使えます。",
-   "auto.docker": "**[Docker](docker.html)。** サーバーや NAS でチェック、API、ゲートウェイを動かせます。",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>。** サーバーや NAS でチェック、API、ゲートウェイを動かせます。",
    "auto.server": "**[画面のない Linux サーバー](linux-server.html)。** SSH 経由でサーバー全体を VPN に接続し、システム起動時にアプリを開始します。",
    "auto.more": "**[連携](home-assistant.html)。** Home Assistant、[Grafana](group-metrics.html)、[Crawlee](crawlee.html)、[ブラウザー拡張機能](browser-extension.html)用のすぐ使えるファイルを用意しています。",
    "auto.cli": "**[コマンドライン](guide.html)。** ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。",
@@ -16199,7 +16199,7 @@
    "auto.api": "**[API](api.html)。** 通过本地 HTTP 启动检查并读取结果。",
    "auto.mcp": "**[MCP](mcp-status.html)。** 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。",
    "auto.n8n": "**[n8n](n8n.html)。** 社区节点 `n8n-nodes-proxy-workbench`。",
-   "auto.docker": "**[Docker](docker.html)。** 在服务器或 NAS 上运行检查、API 和网关。",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>。** 在服务器或 NAS 上运行检查、API 和网关。",
    "auto.server": "**[没有屏幕的 Linux 服务器](linux-server.html)。** 通过 SSH 为整台服务器使用 VPN，并设置为随系统启动。",
    "auto.more": "**[集成](home-assistant.html)。** 提供适用于 Home Assistant、[Grafana](group-metrics.html)、[Crawlee](crawlee.html) 和[浏览器扩展](browser-extension.html)的现成文件。",
    "auto.cli": "**[命令行](guide.html)。** 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。",
@@ -16481,7 +16481,7 @@
    "auto.api": "**[API](api.html).** بررسی‌ها را شروع کنید و نتیجه‌ها را از راه HTTP محلی بخوانید.",
    "auto.mcp": "**[MCP](mcp-status.html).** سرور محلی برای عامل‌های هوش مصنوعی. تا وقتی اجازه ندهید، فقط می‌خواند.",
    "auto.n8n": "**[n8n](n8n.html).** گره‌های جامعهٔ کاربری `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** بررسی‌ها، API و درگاه روی سرور یا NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** بررسی‌ها، API و درگاه روی سرور یا NAS.",
    "auto.server": "**[سرور Linux بدون نمایشگر](linux-server.html).** VPN برای کل سرور از راه SSH و شروع هم‌زمان با سیستم.",
    "auto.more": "**[یکپارچه‌سازی‌ها](home-assistant.html).** فایل‌های آماده برای Home Assistant، [Grafana](group-metrics.html)، [Crawlee](crawlee.html) و [افزونهٔ مرورگر](browser-extension.html).",
    "auto.cli": "**[خط فرمان](guide.html).** تقریباً همه‌چیز در پایانه هم کار می‌کند: `proxy-workbench --help` با بستهٔ Python و `proxy-workbench-cli --help` با نصب‌کنندهٔ Windows.",
@@ -16763,7 +16763,7 @@
    "auto.api": "**[API](api.html).** ابدأ الفحوص واقرأ النتائج عبر HTTP محلي.",
    "auto.mcp": "**[MCP](mcp-status.html).** خادم محلي لوكلاء الذكاء الاصطناعي. يقرأ فقط إلى أن تسمح له بالمزيد.",
    "auto.n8n": "**[n8n](n8n.html).** عقد المجتمع `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** الفحوص وAPI والبوابة على خادم أو NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** الفحوص وAPI والبوابة على خادم أو NAS.",
    "auto.server": "**[خادم Linux بلا شاشة](linux-server.html).** VPN للخادم كله عبر SSH، مع التشغيل عند بدء النظام.",
    "auto.more": "**[التكاملات](home-assistant.html).** ملفات جاهزة لـ Home Assistant و[Grafana](group-metrics.html) و[Crawlee](crawlee.html) و[إضافة المتصفح](browser-extension.html).",
    "auto.cli": "**[سطر الأوامر](guide.html).** يعمل كل شيء تقريبًا في الطرفية: `proxy-workbench --help` مع حزمة Python، و`proxy-workbench-cli --help` مع مثبت Windows.",
@@ -17045,7 +17045,7 @@
    "auto.api": "**[API](api.html).** स्थानीय HTTP से जाँच शुरू करें और नतीजे पढ़ें।",
    "auto.mcp": "**[MCP](mcp-status.html).** AI एजेंट के लिए स्थानीय सर्वर। जब तक आप अनुमति न दें, यह सिर्फ़ पढ़ता है।",
    "auto.n8n": "**[n8n](n8n.html).** समुदाय के नोड `n8n-nodes-proxy-workbench`।",
-   "auto.docker": "**[Docker](docker.html).** सर्वर या NAS पर जाँच, API और गेटवे।",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** सर्वर या NAS पर जाँच, API और गेटवे।",
    "auto.server": "**[बिना स्क्रीन वाला Linux सर्वर](linux-server.html).** SSH से पूरे सर्वर के लिए VPN और सिस्टम के साथ अपने आप शुरू।",
    "auto.more": "**[इंटीग्रेशन](home-assistant.html)।** Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) और [ब्राउज़र एक्सटेंशन](browser-extension.html) के लिए तैयार फ़ाइलें।",
    "auto.cli": "**[कमांड लाइन](guide.html).** लगभग सब कुछ टर्मिनल में भी चलता है: Python पैकेज के साथ `proxy-workbench --help`, Windows इंस्टॉलर के साथ `proxy-workbench-cli --help`।",
@@ -17327,7 +17327,7 @@
    "auto.api": "**[API](api.html).** Mulai pemeriksaan dan baca hasil melalui HTTP lokal.",
    "auto.mcp": "**[MCP](mcp-status.html).** Server lokal untuk agen AI. Server ini hanya bisa membaca sampai Anda mengizinkan tindakan lain.",
    "auto.n8n": "**[n8n](n8n.html).** Node komunitas `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Pemeriksaan, API, dan gateway di server atau NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Pemeriksaan, API, dan gateway di server atau NAS.",
    "auto.server": "**[Server Linux tanpa layar](linux-server.html).** VPN untuk seluruh server melalui SSH, dan mulai otomatis bersama sistem.",
    "auto.more": "**[Integrasi](home-assistant.html).** File siap pakai untuk Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html), dan [ekstensi browser](browser-extension.html).",
    "auto.cli": "**[Baris perintah](guide.html).** Hampir semua fitur juga tersedia di terminal: `proxy-workbench --help` dengan paket Python, `proxy-workbench-cli --help` dengan installer Windows.",
@@ -17609,7 +17609,7 @@
    "auto.api": "**[API](api.html).** Bắt đầu kiểm tra và đọc kết quả qua HTTP cục bộ.",
    "auto.mcp": "**[MCP](mcp-status.html).** Máy chủ cục bộ cho tác nhân AI. Ban đầu chỉ đọc dữ liệu, cho đến khi bạn cho phép thêm.",
    "auto.n8n": "**[n8n](n8n.html).** Các nút do cộng đồng phát triển `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Kiểm tra, API và cổng proxy trên máy chủ hoặc NAS.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Kiểm tra, API và cổng proxy trên máy chủ hoặc NAS.",
    "auto.server": "**[Máy chủ Linux không có màn hình](linux-server.html).** Dùng VPN cho toàn bộ máy chủ qua SSH và tự khởi động cùng hệ thống.",
    "auto.more": "**[Tích hợp](home-assistant.html).** Có sẵn tệp cho Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) và [tiện ích trình duyệt](browser-extension.html).",
    "auto.cli": "**[Dòng lệnh](guide.html).** Hầu hết chức năng cũng dùng được trong cửa sổ dòng lệnh: `proxy-workbench --help` với gói Python, `proxy-workbench-cli --help` với bộ cài Windows.",
@@ -17891,7 +17891,7 @@
    "auto.api": "**[API](api.html).** 로컬 HTTP로 확인을 시작하고 결과를 읽어 보세요.",
    "auto.mcp": "**[MCP](mcp-status.html).** AI 에이전트용 로컬 서버예요. 더 많은 권한을 허용하기 전까지는 읽기만 해요.",
    "auto.n8n": "**[n8n](n8n.html).** 커뮤니티 노드 `n8n-nodes-proxy-workbench`를 사용할 수 있어요.",
-   "auto.docker": "**[Docker](docker.html).** 서버나 NAS에서 확인, API, 게이트웨이를 실행하세요.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** 서버나 NAS에서 확인, API, 게이트웨이를 실행하세요.",
    "auto.server": "**[화면이 없는 Linux 서버](linux-server.html).** SSH로 서버 전체에 VPN을 연결하고, 시스템과 함께 시작하게 할 수 있어요.",
    "auto.more": "**[연동 기능](home-assistant.html).** Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html), [브라우저 확장 프로그램](browser-extension.html)용 파일을 바로 쓸 수 있어요.",
    "auto.cli": "**[명령줄](guide.html).** 대부분의 기능은 터미널에서도 사용할 수 있어요. Python 패키지는 `proxy-workbench --help`, Windows 설치 프로그램은 `proxy-workbench-cli --help`를 실행하세요.",
@@ -18173,7 +18173,7 @@
    "auto.api": "**[API](api.html).** جانچ شروع کریں اور مقامی HTTP کے ذریعے نتائج پڑھیں۔",
    "auto.mcp": "**[MCP](mcp-status.html).** AI ایجنٹس کے لیے مقامی سرور۔ آپ مزید اجازت نہ دیں تو یہ صرف پڑھتا ہے۔",
    "auto.n8n": "**[n8n](n8n.html).** کمیونٹی کے نوڈ `n8n-nodes-proxy-workbench`۔",
-   "auto.docker": "**[Docker](docker.html).** سرور یا NAS پر جانچ، API اور گیٹ وے۔",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** سرور یا NAS پر جانچ، API اور گیٹ وے۔",
    "auto.server": "**[Linux سرور، بغیر اسکرین کے](linux-server.html).** SSH کے ذریعے پورے سرور کے لیے VPN، اور سسٹم کے ساتھ خودکار آغاز۔",
    "auto.more": "**[دوسرے ٹولز سے جوڑنا](home-assistant.html)۔** Home Assistant، [Grafana](group-metrics.html)، [Crawlee](crawlee.html) اور [براؤزر ایکسٹینشن](browser-extension.html) کے لیے تیار فائلیں۔",
    "auto.cli": "**[کمانڈ لائن](guide.html).** تقریباً سب کچھ ٹرمینل میں بھی چلتا ہے: Python پیکیج کے ساتھ `proxy-workbench --help`، Windows انسٹالر کے ساتھ `proxy-workbench-cli --help`۔",
@@ -18455,7 +18455,7 @@
    "auto.api": "**[API](api.html).** স্থানীয় HTTP দিয়ে যাচাই শুরু করুন এবং ফল পড়ুন।",
    "auto.mcp": "**[MCP](mcp-status.html).** AI এজেন্টদের জন্য স্থানীয় সার্ভার। আপনি অনুমতি না দেওয়া পর্যন্ত এটি শুধু তথ্য পড়ে।",
    "auto.n8n": "**[n8n](n8n.html).** কমিউনিটির নোড `n8n-nodes-proxy-workbench`।",
-   "auto.docker": "**[Docker](docker.html).** সার্ভার বা NAS-এ যাচাই, API ও গেটওয়ে।",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** সার্ভার বা NAS-এ যাচাই, API ও গেটওয়ে।",
    "auto.server": "**[পর্দা ছাড়া Linux সার্ভার](linux-server.html).** SSH দিয়ে পুরো সার্ভারের VPN এবং সিস্টেম চালুর সঙ্গে অ্যাপ চালু করা।",
    "auto.more": "**[সংযুক্তি](home-assistant.html)।** Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) ও [ব্রাউজার এক্সটেনশনের](browser-extension.html) জন্য প্রস্তুত ফাইল।",
    "auto.cli": "**[কমান্ড লাইন](guide.html).** টার্মিনাল থেকেও প্রায় সব কাজ করা যায়: Python প্যাকেজে `proxy-workbench --help`, Windows ইনস্টলারে `proxy-workbench-cli --help`।",
@@ -18737,7 +18737,7 @@
    "auto.api": "**[API](api.html).** Mahalliy HTTP orqali tekshiruvlarni boshlang va natijalarni o‘qing.",
    "auto.mcp": "**[MCP](mcp-status.html).** Sun’iy intellekt agentlari uchun mahalliy server. Ko‘proq ruxsat bermaguningizcha, u faqat ma’lumot o‘qiydi.",
    "auto.n8n": "**[n8n](n8n.html).** Hamjamiyat tugunlari `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Server yoki NAS’da tekshiruvlar, API va shlyuz.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Server yoki NAS’da tekshiruvlar, API va shlyuz.",
    "auto.server": "**[Ekransiz Linux serveri](linux-server.html).** SSH orqali butun server uchun VPN va tizim bilan birga ishga tushirish.",
    "auto.more": "**[Integratsiyalar](home-assistant.html).** Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) va [brauzer kengaytmasi](browser-extension.html) uchun tayyor fayllar.",
    "auto.cli": "**[Buyruqlar satri](guide.html).** Deyarli hamma narsani terminalda ham bajarish mumkin: `proxy-workbench --help` Python paketi bilan, `proxy-workbench-cli --help` Windows o‘rnatuvchisi bilan.",
@@ -19019,7 +19019,7 @@
    "auto.api": "**[API](api.html).** Тексеруді бастап, нәтижелерін жергілікті HTTP арқылы оқыңыз.",
    "auto.mcp": "**[MCP](mcp-status.html).** ЖИ агенттеріне арналған жергілікті сервер. Қосымша рұқсат бермейінше, ол тек деректерді оқиды.",
    "auto.n8n": "**[n8n](n8n.html).** Қауымдастық түйіндері `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Серверде не NAS құрылғысында тексеру, API және шлюз.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Серверде не NAS құрылғысында тексеру, API және шлюз.",
    "auto.server": "**[Экрансыз Linux сервері](linux-server.html).** SSH арқылы бүкіл серверге VPN қосып, жүйемен бірге іске қосыңыз.",
    "auto.more": "**[Интеграциялар](home-assistant.html).** Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) және [браузер кеңейтіміне](browser-extension.html) арналған дайын файлдар.",
    "auto.cli": "**[Пәрмен жолы](guide.html).** Мұның бәрін дерлік терминалда да қолдануға болады: Python пакетімен `proxy-workbench --help`, Windows орнатқышымен `proxy-workbench-cli --help`.",
@@ -19301,7 +19301,7 @@
    "auto.api": "**[API](api.html).** Yoxlamaları başladın və nəticələri lokal HTTP üzərindən oxuyun.",
    "auto.mcp": "**[MCP](mcp-status.html).** Süni intellekt agentləri üçün lokal server. Daha çoxuna icazə verənədək yalnız oxuyur.",
    "auto.n8n": "**[n8n](n8n.html).** İcma modulları `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Serverdə və ya şəbəkə yaddaşında yoxlamalar, API və şlüz.",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** Serverdə və ya şəbəkə yaddaşında yoxlamalar, API və şlüz.",
    "auto.server": "**[Ekransız Linux serveri](linux-server.html).** SSH üzərindən bütün server üçün VPN və sistemlə birlikdə başladılma.",
    "auto.more": "**[İnteqrasiyalar](home-assistant.html).** Home Assistant, [Grafana](group-metrics.html), [Crawlee](crawlee.html) və [brauzer əlavəsi](browser-extension.html) üçün hazır fayllar.",
    "auto.cli": "**[Komanda sətri](guide.html).** Demək olar ki, hər şey terminalda da işləyir: Python paketi ilə `proxy-workbench --help`, Windows quraşdırıcısı ilə `proxy-workbench-cli --help`.",
@@ -19583,7 +19583,7 @@
    "auto.api": "**[API](api.html).** စစ်ဆေးမှုများ စတင်ပြီး ရလဒ်များကို ဒေသတွင်း HTTP မှ ဖတ်ပါ။",
    "auto.mcp": "**[MCP](mcp-status.html).** AI အေးဂျင့်များအတွက် ဒေသတွင်းဆာဗာ။ သင်ထပ်ခွင့်မပြုမချင်း အချက်အလက်ကို ဖတ်ရုံသာလုပ်သည်။",
    "auto.n8n": "**[n8n](n8n.html).** အသိုင်းအဝိုင်းဖန်တီးထားသော node များ `n8n-nodes-proxy-workbench`။",
-   "auto.docker": "**[Docker](docker.html).** ဆာဗာ သို့မဟုတ် NAS တွင် စစ်ဆေးမှုများ၊ API နှင့် ဂိတ်ဝေး။",
+   "auto.docker": "**[Docker](start/home-gateway.html)<sup>EN</sup>.** ဆာဗာ သို့မဟုတ် NAS တွင် စစ်ဆေးမှုများ၊ API နှင့် ဂိတ်ဝေး။",
    "auto.server": "**[မျက်နှာပြင်မပါသော Linux ဆာဗာ](linux-server.html).** SSH မှတစ်ဆင့် ဆာဗာတစ်ခုလုံးအတွက် VPN သုံးပြီး စနစ်စတင်ချိန်တွင် အလိုအလျောက်စတင်ပါ။",
    "auto.more": "**[ချိတ်ဆက်မှုများ](home-assistant.html).** Home Assistant၊ [Grafana](group-metrics.html)၊ [Crawlee](crawlee.html) နှင့် [ဘရောက်ဇာတိုးချဲ့ပရိုဂရမ်](browser-extension.html) အတွက် အသင့်သုံးဖိုင်များ။",
    "auto.cli": "**[အမိန့်ပေးလိုင်း](guide.html).** Terminal တွင်လည်း အများစုကို သုံးနိုင်သည်။ Python ပက်ကေ့ချ်အတွက် `proxy-workbench --help`၊ Windows ထည့်သွင်းပရိုဂရမ်အတွက် `proxy-workbench-cli --help`။",

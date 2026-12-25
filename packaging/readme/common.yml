@@ -370,6 +370,8 @@ links:
     default: docs/automation/n8n.md
   docker:
     default: docs/automation/docker.md
+  start_home:
+    default: docs/start/home-gateway.md
   action:
     default: docs/automation/github-action.md
   cli:
