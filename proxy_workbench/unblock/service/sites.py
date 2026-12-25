@@ -305,6 +305,7 @@ class _Scan(controller._Scan):
             with self._lock:
                 if not self.stopped() and result.node.key not in self.results:
                     self.want += self.want < 3 * WANT
+                    self.few += bool(self.few)
         super().found(result)
 
 
@@ -319,6 +320,7 @@ class Sites:
         self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
         self._country = ''                      # Where a node has to come out, or nowhere special.
         self._hidden = None                     # Asks where it comes out, when the address has to stay hidden.
+        self._few = 0                           # So many servers are enough once no other one answers, see `controller`.
         self._behind = {}                       # node key -> whether `BEHIND` opened
         self._delays = {}                       # node key -> measured ms from the latest narrow scan
         self._before = {}                       # id -> place of those that opened these sites on other days, see `opened`
@@ -500,6 +502,8 @@ class Sites:
         self._sites = sites = self.wanted(settings)
         self._country = settings.get('country', '') if settings.get('ladder') else ''
         self._hidden = self._service.exits.beside_the_sites(settings)
+        # Somebody waits for the first connection. Two servers are enough for it, and more are looked for later.
+        self._few = 2 if first and budget is not None else 0
         chosen, stars = self._service.private.get('selected'), self._service.private.get('stars', {})
         nodes = self._nearest(self._service.ranked(nodes, settings), wanted_country=settings.get('country', ''))
         self._before = before = self._service.opened.order(sites) if settings.get('must_open') else {}
@@ -656,7 +660,7 @@ class Sites:
         with self._noted(spoken), controller.Cores(self._service.data) as cores:
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
                          on_site=site, network=self.network, country=country, hidden=self._hidden)
-            scan.spoken = spoken
+            scan.spoken, scan.few = spoken, self._few
 
             def nearer(node):                   # The favourites first, then those that are said to be in the country.
                 return node.key[:16] not in stars, bool(country) and service_countries.of(self._service, node) != country
@@ -695,10 +699,13 @@ class Sites:
         chosen = [node for place, node in enumerate(nodes) if node.key[:16] == selected and not place
                   or node.key[:16] in self._before and not nearer(node)[1]]
         left, part = list(nodes), nodes[:passing.FIRST] if in_order else memory.first(nodes, chosen)
+        # Where the order says something, or the person has favourites, the first of them are waited for.
+        loved = nodes[0].key[:16] in self._service.private.get('stars', {})
+        quick = {} if in_order or chosen or loved else {'enough': _ENOUGH + _ENOUGH // 2, 'few': 2 * FEW}
         while part and not scan.stopped():
             # Those that answer first are the quick ones. With enough of them nobody waits for the silent rest.
             rows = controller.check(self._service.data, part, want=_ENOUGH, dns=dns, cancelled=scan.stopped,
-                                    on_result=tested, cores=cores, spoken=scan.spoken, **url)
+                                    on_result=tested, cores=cores, spoken=scan.spoken, **quick, **url)
             self._service.remember(rows)
             memory.learn(rows)
             for row in rows:
@@ -715,7 +722,10 @@ class Sites:
             memory.learn([row for row in seen if isinstance(row, Seen) and _CUT.issuperset(row.sites.values())])
             over = {row.node.key for row in rows if row.code != 'not_checked'}
             left = [node for node in left if node.key not in over] if over else []
-            part = (left if in_order else memory.order(left))[:passing.NEXT]
+            # Whoever was silent a moment ago comes after all that nobody has asked yet.
+            silent = set() if in_order else {node.key for node in part}
+            part = (left if in_order else [*memory.order([node for node in left if node.key not in silent]),
+                                           *(node for node in left if node.key in silent)])[:passing.NEXT]
 
     # While connected
 

@@ -326,6 +326,74 @@ def gone(pid):
     return False
 
 
+class OneCopyTests(unittest.TestCase):
+    """A search and the connection after it start one copy of the core."""
+
+    def setUp(self):
+        from proxy_workbench.vpn.wireguard import port_runtime, port_windows
+        self.made, self.gone, self.digest, self.broken = [], [], 'a', False
+
+        @contextmanager
+        def verified(binary, digest, version):
+            if self.broken:
+                raise controller.VpnError('binary_mismatch')
+            self.made.append(digest)
+            number = len(self.made)
+            yield Path(f'copy-{number}')
+            self.gone.append(number)
+        module = port_windows if sys.platform == 'win32' else port_runtime
+        self.enterContext(mock.patch.object(module, 'verified_core', verified))
+        self.enterContext(mock.patch.object(controller.vpn_distribution, 'resolve_pinned', lambda data: ('core', self.digest, '1')))
+
+    def test_it_stays_as_long_as_somebody_uses_it(self):
+        with controller.one_copy('data'):
+            with controller.Cores('data') as first:
+                pass
+            self.assertEqual(self.gone, [], 'the next one needs it')
+            session = controller.Cores('data').__enter__()
+            self.assertEqual((first._tool, session._tool, self.made), (Path('copy-1'), Path('copy-1'), ['a']))
+            with controller.Cores('elsewhere') as other:
+                self.assertEqual(other._tool, Path('copy-2'))
+        self.assertEqual(self.gone, [2])
+        session.__exit__(None, None, None)
+        self.assertEqual(self.gone, [2, 1])
+        with controller.Cores('data') as later:
+            self.assertEqual(later._tool, Path('copy-3'))
+
+    def test_the_end_of_a_search_does_not_wait_for_a_copy(self):
+        begun, go = threading.Event(), threading.Event()
+        verified = controller._Copy()
+
+        @contextmanager
+        def slow(*_):
+            begun.set()
+            go.wait(20)
+            yield Path('copy')
+            self.gone.append('slow')
+        work = threading.Thread(target=lambda: verified.take(SimpleNamespace(verified_core=slow), 'core', 'a', '1') and verified.leave())
+        work.start()
+        self.assertTrue(begun.wait(20))
+        started = time.monotonic()
+        verified.leave()                        # On the event loop, while the copy is being made.
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(self.gone, [])
+        go.set()
+        work.join(20)
+        self.assertEqual(self.gone, ['slow'])
+
+    def test_another_core_gets_a_copy_of_its_own(self):
+        with controller.one_copy('data'):
+            self.broken = True
+            with self.assertRaises(controller.UnblockError):
+                controller.Cores('data').__enter__()
+            self.broken = False                 # One failure is not the last word.
+            with controller.Cores('data') as before:
+                self.digest = 'b'
+                with controller.Cores('data') as after:
+                    self.assertEqual((before._tool, after._tool), (Path('copy-1'), Path('copy-2')))
+        self.assertEqual((self.made, self.gone), (['a', 'b'], [2, 1]))
+
+
 class FakeCores:
     version = 'fake'
 
@@ -705,6 +773,16 @@ class CheckTests(FakeCase):
         self.assertEqual([row.code for row in rows], [None] * 3 + ['not_checked'] * 27)
         # The other two batches never got a core.
         self.assertEqual(self.starts(), 1)
+
+    def test_a_few_working_nodes_do_not_wait_for_the_silent_ones(self):
+        self.health(a=1, b=1, **{f's{index}': 'slow' for index in range(4)})
+        nodes = [node(name) for name in ('s0', 'a', 's1', 'b', 's2', 's3')]
+        self.enterContext(mock.patch.object(controller, 'QUIET', .2))
+        started = time.monotonic()
+        rows = controller.check(None, nodes, url=URL, timeout=20, cores=self.cores, few=2)
+        self.assertLess(time.monotonic() - started, 15)
+        self.assertEqual({row.node.name: row.code for row in rows},
+                         {'a': None, 'b': None, **{f's{index}': 'not_checked' for index in range(4)}})
 
     def test_batches_have_their_own_cores(self):
         self.health(**{f'n{index}': 1 for index in range(5)})

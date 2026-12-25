@@ -598,6 +598,18 @@ class ExitAddressTests(unittest.TestCase):
         self.assertIsNone(self.ask('ip=203.0.113.5\nwarp=off\n', 403))
         self.assertIsNone(self.ask('<html>sign in</html>'))
 
+    def test_a_silent_door_does_not_hold_up_the_other(self):
+        async def door(host, proxy, allow_warp):
+            asked.append(host)
+            if host == '1.1.1.1':
+                await asyncio.sleep(30)
+            return (service_auto.Address('203.0.113.5'),)
+        asked, begun = [], time.monotonic()
+        with mock.patch.object(service_auto, '_door', door), mock.patch.object(service_auto, '_NEXT_DOOR', .05):
+            self.assertEqual(asyncio.run(service_auto.exit_address()), '203.0.113.5')
+        self.assertLess(time.monotonic() - begun, 10)
+        self.assertEqual(asked, ['1.1.1.1', 'www.cloudflare.com'])
+
 
 class WatchTests(Case):
     def test_the_next_start_begins_with_what_worked_here(self):
@@ -830,7 +842,7 @@ class CountryTests(Case):
 class BehindTests(Case):
     """Half of the web stands behind one company, and it refuses many servers of strangers."""
 
-    def scan(self, nodes, lesser, closed=(), want=3):
+    def scan(self, nodes, lesser, closed=(), want=3, few=0):
         """The real scan with an imitated core. `lesser` do not open the site behind the company."""
         visited = {}
 
@@ -850,7 +862,7 @@ class BehindTests(Case):
                                    on_result=None, on_site=lambda node, site, code: shown.append(site),
                                    network=lambda port, login: named[login[0]].name)
         named = {f'n{index}': node for index, node in enumerate(nodes)}
-        scan._load, scan.parallel = lambda core, nodes, password: named, 1
+        scan._load, scan.parallel, scan.few = lambda core, nodes, password: named, 1, few
         with mock.patch.object(service_sites, 'visits', visits):
             scan._run(Core(), nodes)
         self.assertEqual(set(shown), {'a.test', 'b.test'}, 'the page shows only what the person needs')
@@ -870,6 +882,12 @@ class BehindTests(Case):
         many = [stranger(f'L{index}', 440 + index) for index in range(40)]
         found, _ = self.scan(many, {node.name for node in many}, want=3)
         self.assertLessEqual(len(found), 3 * service_sites.WANT + 1, 'it has an end where nobody opens it')
+
+    def test_two_good_servers_do_not_wait_for_a_third_and_lesser_ones_do_not_count(self):
+        nodes = [stranger(name, 440 + index) for index, name in enumerate(('L1', 'L2', 'G1', 'G2', 'Late'))]
+        with mock.patch.object(controller, 'QUIET', -1):
+            found, _ = self.scan(nodes, {'L1', 'L2'}, want=5, few=2)
+        self.assertEqual(list(found), ['L1', 'L2', 'G1', 'G2'])
 
     def test_those_that_open_it_come_first_and_the_others_only_without_a_choice(self):
         nodes = [stranger(name, 440 + index) for index, name in enumerate(('L1', 'G1', 'L2', 'G2', 'G3'))]

@@ -28,6 +28,7 @@ import threading
 import time
 from types import SimpleNamespace
 
+from ..connection import controller
 from ..diagnosis.blocked_sites import SITES
 from ..nodes.model import UnblockError
 from .connection import REACHED, broken_promise
@@ -73,6 +74,8 @@ _WAITS = ('sign_in_first', 'clock_wrong')
 
 #: Two doors of one company that tell who asks.
 _TRACES = ('1.1.1.1', 'www.cloudflare.com')
+#: Seconds of silence at one door before the next one is asked too.
+_NEXT_DOOR = 1.0
 
 
 class Address(str):
@@ -82,6 +85,25 @@ class Address(str):
     warp = False
 
 
+async def _door(host, proxy, allow_warp):
+    """What one door says: (address,), (None,) behind WARP, or None when it is closed."""
+    import httpx
+    from proxy_workbench.base import tls
+    with suppress(httpx.HTTPError, OSError, ValueError):
+        async with httpx.AsyncClient(proxy=proxy, verify=tls.default_context(), trust_env=False, timeout=5) as client:
+            reply = await client.get(f'https://{host}/cdn-cgi/trace')
+        rows = dict(line.partition('=')[::2] for line in reply.text.splitlines()) if reply.status_code == 200 else {}
+        warp_state = rows.get('warp', 'off')
+        if rows and warp_state != 'off' and not allow_warp:
+            return (None,)
+        found = Address(ipaddress.ip_address(rows.get('ip', '')))
+        found.warp = warp_state in ('on', 'plus')
+        if re.fullmatch('[A-Z]{2}', place := rows.get('loc', '')) and place != 'XX':
+            found.country = place
+        return (found,)
+    return None
+
+
 async def exit_address(proxy=None, *, allow_warp=False):
     """The `Address` that sites see, directly or through `proxy`. None when it is not clear.
 
@@ -89,22 +111,21 @@ async def exit_address(proxy=None, *, allow_warp=False):
     the answer proves nothing unless `allow_warp=True` (sealed protection): Cloudflare knows the real address there.
     The address is never stored or shown.
     """
-    import httpx
-    from proxy_workbench.base import tls
-    for host in _TRACES:                        # Many networks close the first one.
-        with suppress(httpx.HTTPError, OSError, ValueError):
-            async with httpx.AsyncClient(proxy=proxy, verify=tls.default_context(), trust_env=False, timeout=5) as client:
-                reply = await client.get(f'https://{host}/cdn-cgi/trace')
-            rows = dict(line.partition('=')[::2] for line in reply.text.splitlines()) if reply.status_code == 200 else {}
-            warp_state = rows.get('warp', 'off')
-            if rows and warp_state != 'off' and not allow_warp:
-                return None
-            found = Address(ipaddress.ip_address(rows.get('ip', '')))
-            found.warp = warp_state in ('on', 'plus')
-            if re.fullmatch('[A-Z]{2}', place := rows.get('loc', '')) and place != 'XX':
-                found.country = place
-            return found
-    return None
+    doors, waiting = list(_TRACES), set()       # Many networks and servers close the first one, some without a word.
+    try:
+        while doors or waiting:
+            if doors:
+                waiting.add(asyncio.ensure_future(_door(doors.pop(0), proxy, allow_warp)))
+            done, waiting = await asyncio.wait(waiting, timeout=_NEXT_DOOR if doors else None,
+                                               return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                if (answer := task.result()) is not None:
+                    return answer[0]
+        return None
+    finally:
+        for task in waiting:
+            task.cancel()
+        await asyncio.gather(*waiting, return_exceptions=True)
 
 
 #: Faults of one server that opens every site: it shows the person's own address, nobody can tell whether it does, or
@@ -585,6 +606,16 @@ class Auto(Double, Steps, FarWays):
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
+        with controller.one_copy(self._service.data):
+            if self._installing is None:        # While the lists arrive the core gets ready.
+                self._ready['core'] = asyncio.ensure_future(blocking(self._warm))
+            return await self._ladder(first)
+
+    def _warm(self):
+        with suppress(UnblockError), controller.Cores(self._service.data):
+            pass
+
+    async def _ladder(self, first):
         if self.walled():
             step = 'sealed' if self._settings['shield'] == 'sealed' else 'double'
             self._mark(step, 'failed', 'no_pair')

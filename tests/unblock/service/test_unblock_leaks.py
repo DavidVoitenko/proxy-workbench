@@ -1,4 +1,5 @@
 """What a leak review has found: ways past a promise that nobody saw. Each class is one finding with its sisters."""
+import asyncio
 from dataclasses import replace
 from pathlib import Path
 import os
@@ -373,6 +374,24 @@ class NamesTests(unittest.TestCase):
         self.assertEqual([node.name for node in pins.look(nodes)], ['good.example', 'Good.Example.', '8.8.8.8', 'good.example'])
         self.assertEqual(pins.table(nodes), {'good.example': ['8.8.4.4', '2001:4860:4860::8844']})
         self.assertEqual(sorted(self.asked), ['gone.example', 'good.example', 'mixed.example', 'printer.example'], 'each once')
+
+    def test_a_slow_name_holds_nobody_up(self):
+        quick, free = desync.Resolver.resolve, []
+
+        async def resolve(resolver, name):
+            if name == 'slow.example' and not free:
+                await asyncio.sleep(30)
+            return await quick(resolver, name)
+        self.enterContext(mock.patch.object(desync.Resolver, 'resolve', resolve))
+        self.enterContext(mock.patch.object(pins, 'PATIENCE', .05))
+        self.where['slow.example'] = ('8.8.8.8',)
+        slow, good, gone = map(self.server, ('slow.example', 'good.example', 'gone.example'))
+        begun = time.monotonic()
+        self.assertEqual(pins.look([slow, good, gone, self.server('8.8.8.8')], 2)[0], good, 'the slow one gets to no core')
+        self.assertLess(time.monotonic() - begun, 10)
+        self.assertEqual([pins.unasked(node) for node in (slow, good, gone)], [True, False, False])
+        free.append(True)                       # Alone it is waited for, and so it is where too few are ready.
+        self.assertEqual(pins.look([slow, good], 2), [slow, good])
 
     def test_what_is_an_address_of_the_internet(self):
         for address, wanted in (('8.8.8.8', True), ('2001:4860:4860::8844', True), ('192.168.1.7', False), ('239.255.255.250', False),

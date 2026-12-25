@@ -21,6 +21,8 @@ from ..nodes.model import UnblockError
 #: Seconds for which an answer counts, and those until a name without one is asked again.
 FRESH, LOST = 1800.0, 30.0
 KEPT, TOGETHER = 20000, 32
+#: Seconds for the names of a list where enough servers are ready without the rest. A dead name takes much longer.
+PATIENCE = 0.4
 _TRANSLATED = ipaddress.ip_network('64:ff9b::/96')
 _LOCAL_TRANSLATED = ipaddress.ip_network('64:ff9b:1::/48')
 _TEST_NETS = tuple(map(ipaddress.ip_network, ('192.0.2.0/24', '198.51.100.0/24', '203.0.113.0/24')))
@@ -94,7 +96,8 @@ def names(node):
     return tuple(h for h in dial_hosts(node) if _is_name(h))
 
 
-async def _ask(wanted):
+async def _ask(wanted, enough=None):
+    """(name, addresses) of each. `enough` gets the names that lead somewhere and tells whether the others may wait."""
     from ..ways.desync import Resolver
     # The resolver of the network answers only while every encrypted one is closed.
     resolver, gate = Resolver(system='closed', mixed=False), asyncio.Semaphore(TOGETHER)
@@ -105,20 +108,32 @@ async def _ask(wanted):
                 return name, await resolver.resolve(name)
         except UnblockError:
             return name, ()
+    tasks = [asyncio.ensure_future(one(name)) for name in wanted]
     try:
-        return await asyncio.gather(*map(one, wanted))
+        done, late = await asyncio.wait(tasks, timeout=None if enough is None else PATIENCE)
+        if late and not enough({name for name, addresses in (task.result() for task in done) if addresses}):
+            done, late = await asyncio.wait(tasks)
+        return [task.result() for task in tasks if task in done]
     finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         await resolver.close()
 
 
-def look(nodes):
-    """Those that may go to a core. Blocks while a name is new, so it is never called on an event loop."""
+def look(nodes, enough=0):
+    """Those that may go to a core. Blocks while a name is new, so it is never called on an event loop.
+
+    `enough`: with so many servers ready nobody waits for the names of the rest, see `unasked`.
+    """
     nodes, now = list(nodes), time.monotonic()
     wanted = {name for node in nodes for name in names(node)}
     with _lock:
         fresh = {name for name in wanted if _known.get(name, (0.0,))[0] > now}
     if missing := sorted(wanted - fresh):
-        found = asyncio.run(_ask(missing))
+        def ready(found):
+            return sum(found.union(fresh).issuperset(names(node)) for node in nodes) >= enough
+        found = asyncio.run(_ask(missing, ready if enough else None))
         with _lock:
             for name, addresses in found:
                 before = _known.pop(name, (0.0, ()))[1]     # Without an answer now the last good one goes on.
@@ -127,6 +142,12 @@ def look(nodes):
                 del _known[next(iter(_known))]
     known = table(nodes)
     return [node for node in nodes if _literals_ok(node) and all(name in known for name in names(node))]
+
+
+def unasked(node):
+    """Whether a name of this server never had an answer, not even that it leads nowhere."""
+    with _lock:
+        return any(name not in _known for name in names(node))
 
 
 def table(nodes):
