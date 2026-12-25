@@ -2253,6 +2253,51 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 </div>
 <p class="results-scope-hint" id="results-view-hint"></p>
 </div>
+<div class="tool-group">
+<details class="advanced-accordion" id="page-countries">
+<summary>
+<span class="shell-tile" data-tone="blue" aria-hidden="true"><svg class="pw-ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19"/></svg></span>
+<span class="tool-tile-text"><b data-i18n="alltools.pageCountries.title">One page from many countries</b>
+<small data-i18n="alltools.pageCountries.line">Compare prices and see where a page opens</small></span>
+</summary>
+<div class="page-form">
+<label><span data-i18n="pageCountries.address">Address of the page</span>
+<input id="page-address" type="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="https://example.org/" aria-describedby="page-address-hint" required>
+</label>
+<p class="hint" id="page-address-hint" data-i18n="pageCountries.hint">Paste a link that anybody can open, without personal data in it.</p>
+<div class="page-places-head">
+<span id="page-places-title" data-i18n="pageCountries.places">Countries, up to 20</span>
+<button type="button" class="button light" id="page-refresh" data-i18n="pageCountries.refresh">Refresh list</button>
+</div>
+<div id="page-places" role="group" aria-labelledby="page-places-title"></div>
+<label class="check-label"><input type="checkbox" id="page-watch">
+<span data-i18n="pageCountries.watch">Watch this page every hour while the app runs</span>
+</label>
+<div id="page-channels" hidden>
+<label class="check-label"><input type="checkbox" value="desktop" checked><span data-i18n="pageCountries.desktop">Desktop notification</span></label>
+<label class="check-label"><input type="checkbox" value="telegram"><span>Telegram</span></label>
+<label class="check-label"><input type="checkbox" value="webhook"><span>Webhook</span></label>
+<p class="hint" data-i18n="pageCountries.setup">Telegram and webhook need setup. The link and history are saved on this computer.</p>
+</div>
+<button type="button" class="button primary" id="page-run" data-i18n="pageCountries.check" disabled>Compare</button>
+<p class="hint" id="page-status" role="status"></p>
+<div class="page-table" id="page-rows"></div>
+<div class="button-row" id="page-save" hidden>
+<button type="button" class="button light" id="page-csv">CSV</button>
+<button type="button" class="button light" id="page-json">JSON</button>
+</div>
+<p class="hint" data-i18n="pageCountries.note">A price is no promise that you can buy there. The page is read without its scripts, so a price can be missed. The country is approximate.</p>
+<section id="page-past" hidden>
+<h3 data-i18n="pageCountries.history" data-tool-exclude>History</h3>
+<div class="page-table" id="page-history"></div>
+</section>
+<section id="page-watched" hidden>
+<h3 data-i18n="pageCountries.watches" data-tool-exclude>Pages you watch</h3>
+<div id="page-watches"></div>
+</section>
+</div>
+</details>
+</div>
 <div class="results-compact-toolbar">
 <section class="tool-panel">
 <h2 data-i18n="tools.find" data-tool-exclude>Find in the list</h2>
@@ -2520,38 +2565,6 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <div id="publication-expiry" hidden></div>
 <div id="quality-dashboard"></div>
 <div id="share-report"></div>
-<details class="advanced-accordion" id="page-countries">
-<summary data-i18n="alltools.pageCountries.title">One page from different countries</summary>
-<section class="card">
-<label><span data-i18n="pageCountries.address">Public page address</span>
-<input id="page-address" type="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="https://example.org/" required>
-</label>
-<p class="hint" data-i18n="pageCountries.hint">Use a public link without private details. Choose up to 20 countries.</p>
-<div class="button-row" id="page-places"></div>
-<label class="check-label"><input type="checkbox" id="page-watch">
-<span data-i18n="pageCountries.watch">Watch this page every hour while the app runs</span>
-</label>
-<div id="page-channels" hidden>
-<div class="button-row">
-<label class="check-label"><input type="checkbox" value="desktop" checked><span data-i18n="pageCountries.desktop">Desktop</span></label>
-<label class="check-label"><input type="checkbox" value="telegram">Telegram</label>
-<label class="check-label"><input type="checkbox" value="webhook">Webhook</label>
-</div>
-<p class="hint" data-i18n="pageCountries.setup">Telegram and webhook need setup. The link and history are saved on this computer.</p>
-</div>
-<div class="button-row">
-<button type="button" class="button primary" id="page-run" data-i18n="pageCountries.check" disabled>Compare</button>
-<button type="button" class="button light" id="page-refresh" data-i18n="pageCountries.refresh">Refresh list</button>
-<button type="button" class="button light" id="page-csv" hidden>CSV</button>
-<button type="button" class="button light" id="page-json" hidden>JSON</button>
-</div>
-<p class="hint" id="page-status" role="status"></p>
-<div class="table-wrap" id="page-rows"></div>
-<p class="hint" data-i18n="pageCountries.note">Prices do not guarantee you can buy there. The check does not run page scripts.</p>
-<div id="page-watches"></div>
-<div class="table-wrap" id="page-history"></div>
-</section>
-</details>
 <details class="advanced-accordion" id="region-report-panel">
 <summary data-i18n="workspace.regionFile.title">Site availability by country</summary>
 <section class="card">
@@ -4431,7 +4444,7 @@ aria-label="Funnel: how many addresses entered each stage and what was lost">
 <details class="shell-fold" id="shell-check-options">
 <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
 </details>
-<div class="try-more" data-try="list check" role="group" hidden></div>
+<div class="try-more" data-try="list pageCountries" role="group" hidden></div>
 </div>
 <div class="shell-home shell-home-results" id="shell-results">
 <div class="shell-results-head">
@@ -4441,6 +4454,7 @@ aria-label="Funnel: how many addresses entered each stage and what was lost">
 </div>
 <div id="shell-results-primary"></div>
 </div>
+<div id="shell-results-tool"></div>
 <div class="shell-filter-bar" id="shell-filter-bar">
 <div id="shell-filter-inline"></div>
 <button id="shell-filter" type="button" aria-controls="shell-filters" aria-haspopup="dialog">

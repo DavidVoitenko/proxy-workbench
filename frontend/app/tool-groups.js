@@ -3,7 +3,7 @@
 const TOOL_GROUPS = {
   results: [
     ['', ['result-notes', 'results-card', 'selection-action-bar', 'matrix-panel', 'country-distribution-card']],
-    ['tools.reports', ['country-rules', 'personal-filters', 'publication-expiry', 'quality-dashboard', 'share-report', 'page-countries', 'region-report-panel',
+    ['tools.reports', ['country-rules', 'personal-filters', 'publication-expiry', 'quality-dashboard', 'share-report', 'region-report-panel',
       'report-comparison', 'owner-archive-panel', 'owner-fields-panel', 'owner-exchange-panel', 'owner-recheck-panel', 'redirect-review-panel', 'history-card']],
   ],
   gateway: [

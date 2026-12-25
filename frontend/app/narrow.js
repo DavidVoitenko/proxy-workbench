@@ -266,6 +266,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (!goal.value) goal.value = 'site';
     goal.dispatchEvent(new Event('change'));
 
+    // The one tool that everybody can use with this list. It does not go into the folds and sheets.
+    move($('page-countries'), $('shell-results-tool'));
+
     // Results: wide Simple puts Copy all in top bar & filters in one row
     const common = small ? $('shell-common') : $('shell-filter-inline');
     move(document.querySelector('.results-tb-search'), common);

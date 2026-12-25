@@ -4588,10 +4588,10 @@
   "group": "Результаты",
   "level": "simple",
   "ru": "Одна страница из разных стран",
-  "en": "One page from different countries",
+  "en": "One page from many countries",
   "what_ru": "Сравните цены и узнайте, где открывается страница. Таблицу можно сохранить в CSV и JSON.",
   "what_en": "Compare prices and see where a page opens. Save the table as CSV or JSON.",
-  "where": "Инструменты → Одна страница из разных стран",
+  "where": "Прокси → Одна страница из разных стран",
   "guide": "docs/proxies/page-from-countries.ru.md",
   "guide_ok": true
  },
@@ -4601,9 +4601,9 @@
   "level": "simple",
   "ru": "Следить за ценой и доступностью",
   "en": "Watch prices and availability",
-  "what_ru": "Программа проверяет страницу каждый час, хранит историю и сообщает об изменениях.",
-  "what_en": "The app checks the page hourly, keeps the history and tells you about changes.",
-  "where": "Инструменты → Одна страница из разных стран",
+  "what_ru": "Программа проверяет страницу каждый час, хранит историю и сообщает об изменениях на самой странице.",
+  "what_en": "The app checks the page hourly, keeps the history and tells you when the page itself changes.",
+  "where": "Прокси → Одна страница из разных стран",
   "guide": "docs/proxies/page-from-countries.ru.md",
   "guide_ok": true
  }

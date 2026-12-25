@@ -386,6 +386,7 @@ Native clients, optional dependencies and system services have separate installa
 | Reduce repeated traffic | [Cache and replay HTTP assets offline](proxies/http-asset-cache.md) |
 | Create a local status page | [Dashboard widgets](automation/dashboard-widgets.md) |
 | Reproduce a setup on a new device | [Workspace plan](automation/workspace-plan.md) · [Encrypted workspace transfer](program/workspace-transfer.md) |
+| Compare a page and its price from many countries | [One page from many countries](proxies/page-from-countries.md) |
 | Check an owned page after JavaScript runs | [Browser check](proxies/browser-check.md) · [Browser extension](automation/browser-extension.md) · [Export local group ports](gateway/browser-groups.md) · [Regional site check and report viewer](proxies/region-report.md) |
 | Recover a local subscription after sleep | [Review interrupted subscriptions](vpn/vpn-wake.md) |
 | Track gateway use | [Active connections](gateway/gateway-stats.md) · [Provider usage and bills](proxies/provider-usage.md) |

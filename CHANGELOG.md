@@ -38,7 +38,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **VPN for the whole home: a rule for each device.** When the VPN drops, the TV may go directly while the others stay closed. There is a kids mode, and there are fewer ads on the TV. You see which device really goes through the VPN. [Step by step](docs/start/home-gateway.md)
 - **The VPN turns itself on in unfamiliar networks.** For a laptop in a café, a hotel or an airport. Off at first. [How to turn it on](docs/vpn/internet-connection.md)
 - **Install with one command** on Windows, macOS and Linux. The script picks the file and checks its checksum. [Step by step](docs/start/connect.md#one-command)
-- **One page from different countries.** See where a page opens and what it costs there. The app can check it every hour and tell you about a change. [How it works](docs/proxies/page-from-countries.md)
+- **One page from many countries.** See where a page opens and what it costs there. The app can check it every hour and tell you about a change. [How it works](docs/proxies/page-from-countries.md)
 
 **The rest**
 

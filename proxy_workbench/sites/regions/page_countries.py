@@ -6,6 +6,7 @@ import re
 import time
 from urllib.parse import urljoin, urlsplit
 
+import httpcore
 import httpx
 
 from proxy_workbench.base.browser_origin import public_ipv4
@@ -21,7 +22,8 @@ from .page_data import extract
 
 MAX_BYTES = 512 * 1024
 TIMEOUT = 12
-FIELDS = ('country', 'opened', 'reason', 'status', 'ms', 'title', 'language', 'price', 'checked_at', 'attempts')
+FIELDS = ('country', 'opened', 'reason', 'status', 'ms', 'title', 'language', 'price', 'price_note', 'checked_at',
+          'attempts')
 
 
 def _public(host):
@@ -82,6 +84,28 @@ def selection(countries, pool):
     return list(dict.fromkeys(c.upper() for c in countries))
 
 
+async def _pin(url):
+    """One checked address of the site. Few free proxies reach IPv6 and SOCKS4 has no words for it, so IPv4 comes first."""
+    reason = ValueError('address')
+    for found in sorted((await sources._source_addresses(url))[3], key=lambda found: ':' in found):
+        try:
+            return _public(found)
+        except ValueError as exc:
+            reason = exc
+    raise reason
+
+
+def _write_host(pool, host):
+    """HTTPcore puts host and port together as they are. An IPv6 address needs its brackets there."""
+    send = pool.handle_async_request
+
+    async def bracketed(request):
+        url = request.url
+        request.url = httpcore.URL(scheme=url.scheme, host=host, port=url.port, target=url.target)
+        return await send(request)
+    pool.handle_async_request = bracketed
+
+
 async def _fetch(proxy, url, pin):
     for hop in range(4):
         target = httpx.URL(url)
@@ -92,8 +116,11 @@ async def _fetch(proxy, url, pin):
             transport = client._transport_for_url(target)
             pool = transport._pool
             outer = urlsplit(proxy).hostname if proxy.startswith('https://') else None
+            written = f'[{pin}]' if ':' in pin and proxy.startswith(('http://', 'https://')) else pin
             if target.scheme == 'https':
-                pool._network_backend = check_ipv6._Backend(pool._network_backend, pin, hostname, outer, False)
+                pool._network_backend = check_ipv6._Backend(pool._network_backend, written, hostname, outer, False)
+            if written != pin:
+                _write_host(pool, written)
             headers = {'Host': target.netloc.decode('ascii'), 'Accept-Encoding': 'identity',
                        'Accept': 'text/html, application/xhtml+xml, text/plain'}
             async with client.stream('GET', target.copy_with(host=pin), headers=headers) as reply:
@@ -105,7 +132,7 @@ async def _fetch(proxy, url, pin):
                         url = address(urljoin(url, reply.headers['location']))
                         if target.scheme == 'https' and urlsplit(url).scheme != 'https':
                             raise ValueError
-                        pin = _public((await sources._validate_source_destination(url))[3])
+                        pin = await _pin(url)
                     except ValueError:
                         return dict(reason='redirect', status=code)
                     continue
@@ -155,7 +182,7 @@ async def _country(country, proxies, url, pin):
             best = result
             break
     row = dict(country=country, opened=best['reason'] == 'open', status=None, attempts=attempts,
-               title='', language='', price='', checked_at=int(time.time()), ms=round((time.monotonic() - started) * 1000))
+               title='', language='', price='', price_note='', checked_at=int(time.time()), ms=round((time.monotonic() - started) * 1000))
     return row | best
 
 
@@ -164,7 +191,9 @@ async def compare(url, countries, pool):
     if not any(pool.get(c) for c in countries):
         return [await _country(c, [], url, None) for c in countries]
     async with asyncio.timeout(10):
-        pin = _public((await sources._validate_source_destination(url))[3])
+        pin = await _pin(url)
+    if ':' in pin:
+        pool = {country: [proxy for proxy in ways if not proxy.startswith('socks4://')] for country, ways in pool.items()}
     return await asyncio.gather(*(_country(c, pool.get(c, []), url, pin) for c in countries))
 
 

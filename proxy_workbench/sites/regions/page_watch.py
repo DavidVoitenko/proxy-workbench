@@ -12,7 +12,8 @@ from proxy_workbench.base.maintenance import exclusive_lock
 from proxy_workbench.base.storage import db
 from proxy_workbench.gateway.rotation import native_alerts
 from proxy_workbench.proxies.export import events
-from . import page_countries as pages
+from proxy_workbench.proxies.sources.http import SourceFetchError
+from . import page_countries as pages, page_price
 
 
 _TABLE = """CREATE TABLE IF NOT EXISTS page_watch(
@@ -20,6 +21,8 @@ _TABLE = """CREATE TABLE IF NOT EXISTS page_watch(
     channels TEXT NOT NULL, due REAL NOT NULL, history TEXT NOT NULL)"""
 HOUR = 3600
 CHANNELS = ('desktop', 'telegram', 'webhook')
+# The site itself has answered. Everything else happened on the way to it: our proxies or the internet connection.
+ANSWERS = {'open', 'login', 'captcha', 'http', 'redirect', 'empty', 'large'}
 
 
 class _NoRedirect(request.HTTPRedirectHandler):
@@ -51,28 +54,75 @@ def _send(channel, event):
     return False
 
 
-def _summary(rows, history):
-    previous = {r['country']: r for r in history[0]['rows']} if history else {}
-    changes = []
+def _answer(row, url):
+    """Opened or not, and the price. None when the site has not said it."""
+    status = row['status'] or 0
+    # A proxy can answer with these itself. Inside of HTTPS only the site speaks.
+    if row['reason'] not in ANSWERS or status in (407, 408, 429) or status >= 500 and not url.startswith('https://'):
+        return None
+    return [row['opened'], row['price']]
+
+
+def _alike(one, two):
+    return one[0] == two[0] and page_price.same(one[1], two[1])
+
+
+def _summary(rows, history=(), url=''):
+    """The new sample, and the countries to tell about.
+
+    `state` remembers for each country what holds now and what one answer has shown since. A change counts when the
+    next answer shows it too: free proxies differ, and one of them can get another page or stand in another country.
+    """
+    now = int(time.time())
+    before = history[0].get('state', {}) if history else {}
+    countries, moves = dict(before.get('countries', {})), []
     for row in rows:
-        old = previous.get(row['country'])
-        if old and (old['opened'], old['price']) != (row['opened'], row['price']):
-            changes.append(row['country'])
-    return dict(at=int(time.time()), rows=rows, changes=changes, failed=[])
+        seen = _answer(row, url)
+        if seen is None:
+            continue
+        holds, once = countries.get(row['country'], (seen, None))
+        if _alike(holds, seen):
+            once = None
+        elif once and _alike(once, seen):
+            moves.append((row['country'], holds, seen))
+            holds, once = seen, None
+        else:
+            once = seen
+        countries[row['country']] = [holds, once]
+    # The countries notice one new price at different hours. It is told once.
+    told = [one for one in before.get('told', []) if one[2] > now - 24 * HOUR]
+    news = [country for country, old, new in moves
+            if not (old[0] and new[0] and any(_alike(a, old) and _alike(b, new) for a, b, _ in told))]
+    told = [one for one in told if not any(_alike(one[1], old) for _, old, _ in moves)]
+    told += [[old, new, now] for _, old, new in moves if old[0] and new[0]]
+    return dict(at=now, rows=rows, changes=[move[0] for move in moves], failed=[],
+                state=dict(countries=countries, told=told)), news
+
+
+def _silent(sample, url):
+    return not any(_answer(row, url) for row in sample['rows'])
 
 
 def _report(snapshot):
-    return dict(snapshot, csv=pages.table(snapshot['rows']))
+    return dict({key: value for key, value in snapshot.items() if key != 'state'}, csv=pages.table(snapshot['rows']))
 
 
-def _watches(conn):
-    return [dict(id=row['id'], url=row['url'], due=int(row['due']), countries=json.loads(row['countries']),
-                 channels=json.loads(row['channels']))
-            for row in conn.execute('SELECT id,url,due,countries,channels FROM page_watch ORDER BY id')]
+def _watches(conn, pool):
+    found = []
+    for row in conn.execute('SELECT id,url,due,countries,channels FROM page_watch ORDER BY id'):
+        countries = json.loads(row['countries'])
+        found.append(dict(id=row['id'], url=row['url'], due=int(row['due']), countries=countries,
+                          channels=json.loads(row['channels']), waiting=not any(pool.get(code) for code in countries)))
+    return found
 
 
 def _measure(url, countries, pool):
-    return asyncio.run(pages.compare(url, countries, pool))
+    try:
+        return asyncio.run(pages.compare(url, countries, pool))
+    except (SourceFetchError, TimeoutError) as exc:
+        if getattr(exc, 'code', 'SOURCE_DNS_ERROR') == 'SOURCE_DNS_ERROR':
+            raise ValueError('lookup') from None
+        raise
 
 
 def action(data, body):
@@ -83,7 +133,8 @@ def action(data, body):
         if op == 'list':
             if set(body) != {'action'}:
                 raise ValueError
-            countries = list(pages.collection(data))
+            pool = pages.collection(data)
+            countries = list(pool)
             result = dict(countries=countries, defaults=countries[:10], watches=[])
             if not (data / db.DB_FILENAME).is_file():
                 return result
@@ -93,15 +144,16 @@ def action(data, body):
             db.assert_current(conn)
             if op == 'list':
                 if db._table_exists(conn, 'page_watch'):
-                    result['watches'] = _watches(conn)
+                    result['watches'] = _watches(conn, pool)
                 return result
             if op == 'stop':
                 conn.execute('DELETE FROM page_watch WHERE id=?', (body['id'],))
-                return dict(watches=_watches(conn))
+                return dict(watches=_watches(conn, pages.collection(data)))
             row = conn.execute('SELECT history FROM page_watch WHERE id=?', (body['id'],)).fetchone()
             if not row:
                 raise ValueError
             history = json.loads(row[0])
+            history[0].pop('state', None)
             return dict(_report(history[0]), history=history)
     if op not in ('check', 'watch') or body.keys() - {'action', 'url', 'countries', 'channels'}:
         raise ValueError
@@ -117,17 +169,17 @@ def action(data, body):
         if op == 'watch':
             with closing(db.open_db(data / db.DB_FILENAME)[0]) as conn:
                 conn.execute(_TABLE)
-                watches = _watches(conn)
+                watches = _watches(conn, pool)
                 if len(watches) >= 10 or any(item['url'] == url for item in watches):
                     raise ValueError('watch_limit')
-        sample = _summary(_measure(url, countries, pool), [])
+        sample, _ = _summary(_measure(url, countries, pool), url=url)
         result = _report(sample)
         if op == 'watch':
             with closing(db.connect(data / db.DB_FILENAME)) as conn:
                 cursor = conn.execute('INSERT INTO page_watch(url,countries,channels,due,history) VALUES(?,?,?,?,?)',
                                       (url, json.dumps(countries), json.dumps(sorted(set(channels))),
                                        time.time() + HOUR, json.dumps([sample])))
-                result.update(id=cursor.lastrowid, watches=_watches(conn))
+                result.update(id=cursor.lastrowid, watches=_watches(conn, pool))
         return result
 
 
@@ -145,15 +197,19 @@ def run_due(data):
         countries = pages.selection(json.loads(saved['countries']), pool)
         try:
             rows = _measure(saved['url'], countries, pool)
-        except (ValueError, TimeoutError):
-            rows = [dict(country=c, opened=False, reason='badAddress', title='', language='', price='',
-                         status=None, attempts=0, ms=0, checked_at=int(time.time())) for c in countries]
-        sample = _summary(rows, history)
-        history = [sample, *history[:89]]
+        except ValueError as exc:
+            rows = [dict(country=c, opened=False, reason='lookup' if str(exc) == 'lookup' else 'badAddress', title='',
+                         language='', price='', price_note='', status=None, attempts=0, ms=0,
+                         checked_at=int(time.time())) for c in countries]
+        sample, news = _summary(rows, history, saved['url'])
+        history[0].pop('state', None)
+        # Nights without internet or proxies must not push the prices out of the history.
+        idle = _silent(sample, saved['url']) and _silent(history[0], saved['url'])
+        history = [sample, *history[1 if idle else 0:89]]
         updated = conn.execute('UPDATE page_watch SET history=? WHERE id=?', (json.dumps(history), watch))
-        if not updated.rowcount or not sample['changes']:
+        if not updated.rowcount or not news:
             return
-        event = dict(event='page_changed', id=watch, at=sample['at'], countries=sample['changes'])
+        event = dict(event='page_changed', id=watch, at=sample['at'], countries=news)
         for channel in json.loads(saved['channels']):
             try:
                 if _send(channel, event):

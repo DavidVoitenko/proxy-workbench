@@ -24,6 +24,7 @@
 | Links to GitHub | Discussions, releases and report forms open `github.com` in your browser. Nothing is posted until you submit it. |
 | Block ads and trackers | Only after you switch it on: downloads the public list from `adguardteam.github.io`, again once every 7 days while connected. |
 | Collect and check proxies | List hosts from your selected sources see your IP. Disable downloads or pass `--no-sources` to check local files only. Checks target `https://example.com/` by default; use `--no-gateway` to leave the local gateway off. |
+| One page from many countries | Only after **Compare**, and hourly for a page that you watch: this computer looks up the name of the site, and public proxies open the page. If you choose Telegram for messages, the number of the page and the country codes go to `api.telegram.org`. **Stop watching** ends it. |
 | Direct diagnostics | Only when you run `diagnose control`: resolves `example.com`, checks `1.1.1.1:443` and probes the targets you pass. |
 | Manual source updates | Uses `raw.githubusercontent.com` or your `PROXY_WORKBENCH_SOURCES_URL`. Country and network databases come from `download.db-ip.com`. |
 
