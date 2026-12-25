@@ -25,7 +25,7 @@ The goal: **one button that opens the internet on every device at home.** Next i
 
 These are plans, not promises: there are no dates, and the order may change. [Vote for what comes first](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Suggest your own](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Take a small task](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## In 4.1.0 already
+## In 4.1 already
 
 One button for the VPN on computers and on Android (including Android TV with a remote), “sealed” and double protection, free proxies on the computer and on the phone, iPhone through the computer, a console, a TV or a router through the computer. The phone shares its VPN by a QR code, turns it on by itself in a strange Wi-Fi, can hide behind another sign and a lock, moves to a new phone with one code, and changes to another server in about three seconds when one falls silent. The server is chosen by the task: video, calls, games or AI. GitHub checks a list of servers and free proxies every three hours. [Everything the app can do](../../README.md#everything)
 
@@ -54,7 +54,7 @@ The complete list of functions and their state is in the [interactive map](https
 
 Это планы, а не обещания: дат нет, порядок может измениться. [Проголосовать, что делать первым](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Предложить своё](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Взять небольшую задачу](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Уже есть в 4.1.0
+## Уже есть в 4.1
 
 VPN одной кнопкой на компьютере и на Android (включая Android TV с пультом), «Закрытая» и двойная защита, бесплатные прокси на компьютере и на телефоне, iPhone через компьютер, приставка, телевизор и роутер через компьютер. Телефон раздаёт свой VPN по QR-коду, сам включает его в чужом Wi-Fi, умеет прятаться за другим значком и блокировкой, переезжает на новый телефон одним кодом и примерно за три секунды переходит на другой сервер, если прежний замолчал. Сервер подбирается по задаче: видео, звонки, игры или ИИ. GitHub каждые три часа проверяет список серверов и бесплатных прокси. [Всё, что умеет программа](../readme/README.ru.md#everything)
 

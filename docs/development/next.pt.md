@@ -23,7 +23,7 @@ O objetivo: **um botão para abrir a internet em todos os aparelhos da casa.** P
 
 São planos, não promessas: não há datas, e a ordem pode mudar. [Vote no que deve vir primeiro](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Sugira sua ideia](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Ajude com uma tarefa pequena](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Já disponível na versão 4.1.0
+## Já disponível na versão 4.1
 
 VPN com um botão no computador e no Android (inclusive Android TV com controle remoto), proteção “Selada” e proteção dupla, proxies grátis no computador e no celular, iPhone pelo computador, videogame, TV ou roteador pelo computador. O celular compartilha a VPN por um código QR, ativa a VPN sozinho em uma rede Wi-Fi desconhecida, pode se disfarçar com outro ícone e uma senha, migra para um celular novo com um código e troca de servidor em cerca de três segundos quando um para de responder. O servidor é escolhido conforme o uso: vídeos, chamadas, jogos ou IA. O GitHub verifica a lista de servidores e proxies grátis a cada três horas. [Tudo o que o aplicativo faz](../readme/README.pt.md#everything)
 

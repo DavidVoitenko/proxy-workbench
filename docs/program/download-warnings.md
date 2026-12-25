@@ -104,7 +104,7 @@
 
 ### Для тех, кто проверяет подробнее
 
-Установщики 4.1.0, 4.0.0, 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 и 3.1.0 выпущены без подписи издателя. Для 3.2.0 есть [отдельный список из 12 файлов](../checksums-v3.2.0.txt), включая `SHA256SUMS`, и [команда проверки](../development/signing.md#release-320), которая работает без сети. Если у файла есть цифровая подпись, проверьте издателя. Если выпуск содержит подтверждение происхождения, сверьте его с ожидаемым репозиторием и коммитом по [инструкции](../development/signing.md#verify-the-build-origin).
+Установщики 4.1.1, 4.1.0, 4.0.0, 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 и 3.1.0 выпущены без подписи издателя. Для 3.2.0 есть [отдельный список из 12 файлов](../checksums-v3.2.0.txt), включая `SHA256SUMS`, и [команда проверки](../development/signing.md#release-320), которая работает без сети. Если у файла есть цифровая подпись, проверьте издателя. Если выпуск содержит подтверждение происхождения, сверьте его с ожидаемым репозиторием и коммитом по [инструкции](../development/signing.md#verify-the-build-origin).
 
 ### Проверка выпуска через GitHub
 
@@ -249,7 +249,7 @@ You would rather not allow it? Proxy lists, checks and the rest work without it.
 
 ### If you want to check more
 
-The 4.1.0, 4.0.0, 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 there is a [separate list covering all 12 files](../checksums-v3.2.0.txt), including `SHA256SUMS`, and a [verification command](../development/signing.md#release-320) that works offline. For signed files, check the publisher in the digital signature details. If the release provides a build attestation, [verify the build origin](../development/signing.md#verify-the-build-origin) against the expected repository and commit.
+The 4.1.1, 4.1.0, 4.0.0, 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 there is a [separate list covering all 12 files](../checksums-v3.2.0.txt), including `SHA256SUMS`, and a [verification command](../development/signing.md#release-320) that works offline. For signed files, check the publisher in the digital signature details. If the release provides a build attestation, [verify the build origin](../development/signing.md#verify-the-build-origin) against the expected repository and commit.
 
 ### Check a release through GitHub
 

@@ -23,7 +23,7 @@ L’obiettivo: **un solo pulsante per accedere a Internet da ogni dispositivo di
 
 Sono progetti, non promesse: non ci sono date e l’ordine può cambiare. [Vota cosa fare per primo](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Proponi un’idea](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Scegli un piccolo compito](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Già disponibile nella versione 4.1.0
+## Già disponibile nella versione 4.1
 
 VPN con un solo pulsante su computer e Android (anche Android TV con telecomando), protezione «sigillata» e protezione doppia, proxy gratuiti su computer e telefono, iPhone tramite computer, console, TV o router tramite computer. Il telefono condivide la VPN con un codice QR, la attiva da solo sulle reti Wi-Fi sconosciute, può nascondersi dietro un’altra icona e un blocco, trasferisce tutto su un nuovo telefono con un solo codice e passa a un altro server in circa tre secondi quando quello attuale smette di rispondere. Il server viene scelto in base all’uso: video, chiamate, giochi o IA. GitHub controlla ogni tre ore l’elenco dei server e dei proxy gratuiti. [Tutto quello che può fare l’app](../readme/README.it.md#everything)
 
