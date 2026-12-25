@@ -44,4 +44,4 @@ order: 23
 - **Вы работаете в Docker.** Внутри контейнера `127.0.0.1` означает сам контейнер. Смотрите [руководство по Docker](../automation/docker.ru.md).
 - **Слева другие названия.** Включён **Расширенный режим**. Нажмите его вверху, чтобы вернуться к простому виду, о котором говорит эта страница.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

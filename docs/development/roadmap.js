@@ -1,11 +1,14 @@
 'use strict';
 
 const sources = {
+  fn: ['Все функции', 'program/functions.ru.md'],
   mob: ['Телефон', 'development/phone-roadmap.ru.md'],
   core: ['Основной список', 'development/roadmap.ru.md'],
   extra: ['Дополнения', 'development/roadmap-2.ru.md'],
   vpn: ['VPN и дополнения', 'development/vpn-roadmap.ru.md'],
   tunnel: ['Только VPN', 'development/vpn-roadmap.ru.md'],
+  site: ['Сайт и помощь', 'development/site-help.ru.md'],
+  idea: ['Идеи', 'development/ideas.ru.md'],
 };
 const topics = {
   proxy: 'Личные прокси', check: 'Проверка и отчёты', gateway: 'Шлюз и маршруты',
@@ -13,6 +16,7 @@ const topics = {
   tools: 'Интеграции и API', safety: 'Защита данных', app: 'Приложение и установка',
 };
 const states = {
+  have: ['Есть в программе', 'Функция входит в программу. Рядом есть инструкция, если она нужна.'],
   verified: ['Проверено', 'Действие выполнено от начала до конца в указанной среде. Ограничения стенда указаны в описании.'],
   review: ['Сделано', 'Функция готова и входит в программу. Отметка «Проверено» появится после проверки на подходящем устройстве, системе или сервисе.'],
   partial: ['Начато', 'Часть функции работает. В каждом пункте указано, что ещё нужно доработать.'],
@@ -21,29 +25,20 @@ const states = {
   limited: ['Вне планов', 'Исходный запрос выходит за рамки продукта. В описании указано, что поддерживается сейчас.'],
 };
 // Guides excluded from the built HTML site live on GitHub.
-const excludedGuides = {
-  'acceptance-100.ru.md': 'development/acceptance-100.ru.md',
-  'accessibility.md': 'program/accessibility.md',
-  'ci-checks.md': 'development/ci-checks.md',
-  'code-layout.ru.md': 'development/code-layout.ru.md',
-  'dns-lab.md': 'vpn/dns-lab.md',
-  'local-explanation.md': 'development/local-explanation.md',
-  'network-lab.md': 'development/network-lab.md',
-  'oci-cache.md': 'development/oci-cache.md',
-  'retention-year.md': 'development/retention-year.md',
-  'update-preflight.md': 'development/update-preflight.md',
-  'vpn-foundation.md': 'development/vpn-foundation.md',
-  'vpn-helper.md': 'development/vpn-helper.md',
-  'vpn-linux-tun.md': 'development/vpn-linux-tun.md',
-};
 
+// The areas of the complete list, in the order of packaging/functions/build.py.
+const areas = ['vpn', 'proxy', 'gateway', 'devices', 'app'];
+const allItems = [...roadmapItems, ...functionItems.map(([id, area, group, title, now, guide], place) => (
+  {id: 'fn-' + id, number: 'Ф' + (place + 1), topic: areas[area], status: 'have', group, title, now, guide}))];
+const PORTION = 100;
+let limit = PORTION;
 const root = 'https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/';
 const byId = id => document.getElementById(id);
 const source = item => item.id.split('-')[0];
 const matchesList = (item,key) => key === 'tunnel' ? item.id.startsWith('vpn-v') : source(item) === key;
 const terms = value => value.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
-const searchIndex = new Map(roadmapItems.map(item => [
-  item.id, terms([item.number, item.title, item.now, item.todo, topics[item.topic], item.guide, item.next ? 'новое в версии 4.1' : ''].join(' ')),
+const searchIndex = new Map(allItems.map(item => [
+  item.id, terms([item.number, item.title, item.now, item.todo, topics[item.topic], item.group, item.guide, item.next ? 'новое в версии ' + item.next : ''].join(' ')),
 ]));
 function node(tag, text, cls) {
   const element = document.createElement(tag);
@@ -107,6 +102,7 @@ function reset() {
   refresh();
 }
 function refresh(typing = false) {
+  limit = PORTION;
   const focus = document.activeElement?.dataset.filter;
   history[typing ? 'replaceState' : 'pushState'](null, '', urlFor());
   draw();
@@ -130,8 +126,8 @@ function row(item) {
   el.id = item.id;
   const summary = node('summary');
   const label = node('span');
-  const meta = node('span', topics[item.topic] + '  ·  ' + item.number, 'meta');
-  if (item.next) meta.append(node('span', 'новое в версии 4.1', 'next'));
+  const meta = node('span', topics[item.topic] + '  ·  ' + (item.group || item.number), 'meta');
+  if (item.next) meta.append(node('span', 'новое в версии ' + item.next, 'next'));
   label.append(meta, node('span', item.title, 'title'));
   summary.append(label, tag(item.status));
   const body = node('div', '', 'detail');
@@ -141,19 +137,15 @@ function row(item) {
     body.append(node('h3', subhead), node('p', item.todo));
   }
   const refs = node('div', '', 'references');
-  if (item.guide) {
-    if (Object.hasOwn(excludedGuides, item.guide)) {
-      refs.append(link('Документ ↗', excludedGuides[item.guide]));
-    } else {
-      // On the site only the guides of docs/start keep their folder.
-      const early = /^(ai-services|allowed-sites-only|check-connection|choose-country|extension|find-free-proxies|own-proxy|phone-android|phone-iphone|site-does-not-open|tv-console-router|without-internet)\./;
-      const guide = node('a', 'Инструкция');
-      guide.href = (early.test(item.guide) ? 'start/' : '') + item.guide.replace(/\.md$/, '.html');
-      refs.append(guide);
-    }
+  const page = guidePages[item.guide];
+  if (page?.startsWith('!')) refs.append(link('Документ ↗', page.slice(1)));
+  else if (page) {
+    const guide = node('a', 'Инструкция');
+    guide.href = page;
+    refs.append(guide);
   }
-  refs.append(link(sources[code][0] + ' · ' + item.number + ' ↗', sources[code][1] + '#feature-' + item.id),
-              button('Ссылка на пункт', event => copyLink(item.id, event.currentTarget)));
+  if (code !== 'fn') refs.append(link(sources[code][0] + ' · ' + item.number + ' ↗', sources[code][1] + '#feature-' + item.id));
+  refs.append(button('Ссылка на пункт', event => copyLink(item.id, event.currentTarget)));
   body.append(refs);
   el.append(summary,body);
   el.open = location.hash === '#' + el.id;
@@ -162,15 +154,17 @@ function row(item) {
 function draw() {
   byId('copied').textContent = '';
   if (byId('search').value !== current.q) byId('search').value = current.q;
-  const list = roadmapItems.filter(x => !current.list || matchesList(x, current.list));
+  const list = allItems.filter(x => !current.list || matchesList(x, current.list));
   const group = list.filter(x => !current.topic || x.topic === current.topic);
   const count = key => group.filter(x => x.status === key).length;
   byId('scope').textContent = topics[current.topic] || sources[current.list]?.[0] || 'Все возможности';
-  byId('fraction').textContent = 'Проверено ' + count('verified') + ' из ' + group.length;
+  const built = count('have') + count('verified') + count('review');
+  byId('fraction').textContent = 'Уже есть ' + built + ' из ' + group.length;
   byId('stripe').replaceChildren();
   byId('statuses').replaceChildren();
   for (const key of Object.keys(states)) {
     const total = count(key);
+    if (key === 'limited' && !total && !current.state) continue;
     const b = button('', () => select('state',key), current.state === key);
     b.className = key;
     b.dataset.filter = 'state-' + key;
@@ -183,13 +177,12 @@ function draw() {
       byId('stripe').append(strip);
     }
   }
-  const built = count('verified') + count('review');
   byId('meaning').textContent = states[current.state]?.[1] ||
-      'Готово ' + built + ' из ' + group.length + ': сделанные темы вместе с проверенными.';
+      'Нажмите на число, чтобы увидеть только эти строки. Большая тема объединяет несколько функций.';
   const lists = byId('lists');
-  lists.replaceChildren(choice('list','','Все списки',roadmapItems.length));
+  lists.replaceChildren(choice('list','','Всё вместе',allItems.length));
   for (const [key,[title]] of Object.entries(sources)) {
-    lists.append(choice('list',key,title,roadmapItems.filter(x => matchesList(x, key)).length));
+    lists.append(choice('list',key,title,allItems.filter(x => matchesList(x, key)).length));
   }
   const menu = byId('topics');
   menu.replaceChildren(choice('topic','','Все темы',list.length));
@@ -212,7 +205,19 @@ function draw() {
     }
   }
   const rows = byId('rows');
-  rows.replaceChildren(...visible.map(row));
+  const wanted = visible.findIndex(item => '#' + item.id === location.hash);
+  if (wanted >= limit) limit = wanted + 1;
+  rows.replaceChildren(...visible.slice(0, limit).map(row));
+  if (visible.length > limit) {
+    const more = button('Показать ещё ' + Math.min(PORTION, visible.length - limit), () => {
+      const next = limit;
+      limit += PORTION;
+      draw();
+      rows.children[next]?.querySelector('summary').focus({preventScroll: true});
+    });
+    more.className = 'rm-reset rm-more';
+    rows.append(more);
+  }
   if (!visible.length) {
     const empty = node('div', '', 'empty');
     empty.append(node('h2','Совпадений нет'),node('p','Попробуйте другое название или снимите фильтры.'),button('Показать всё',reset));

@@ -81,4 +81,4 @@
 - **SOURCE_NEVER_FETCHED**. [Запустите поиск](../start/find-free-proxies.ru.md) с включённым источником, затем повторите предварительный расчёт.
 - **E_STATE_NO_SNAPSHOT**. Прежде чем сравнивать источники без указания дат, запустите для них проверку.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -21,7 +21,8 @@ class FeatureMap(unittest.TestCase):
         self.assertEqual(len(items), len(indexed))
         totals = Counter()
         for prefix, filename in [('mob', 'development/phone-roadmap.ru.md'), ('core', 'development/roadmap.ru.md'),
-                                 ('extra', 'development/roadmap-2.ru.md'), ('vpn', 'development/vpn-roadmap.ru.md')]:
+                                 ('extra', 'development/roadmap-2.ru.md'), ('vpn', 'development/vpn-roadmap.ru.md'),
+                                 ('idea', 'development/ideas.ru.md'), ('site', 'development/site-help.ru.md')]:
             source = (DOCS / filename).read_text(encoding='utf-8')
             for number, status, text in re.findall(r'^\| ([^|]+?) \| ([^|]+?) \| (.*) \|$', source, re.M):
                 if status not in STATES:
@@ -40,23 +41,34 @@ class FeatureMap(unittest.TestCase):
                         self.assertEqual(len(list(DOCS.rglob(item['guide']))), 1, item['guide'])
                     totals[status] += 1
         self.assertFalse(indexed)
-        self.assertEqual(len(items), 248)
-        self.assertEqual(sum(item['id'].startswith('mob-') for item in items), 52)
+        self.assertEqual(len(items), 525)
+        self.assertEqual(sum(item['id'].startswith('mob-') for item in items), 56)
         self.assertEqual(sum(item['id'].startswith('vpn-v') for item in items), 31)
         next_items = [item for item in items if item.get('next')]
-        self.assertEqual(len(next_items), 20)
-        self.assertTrue(all(item['id'].startswith('mob-') and item['status'] != 'verified' for item in next_items))
+        self.assertEqual(Counter(item['next'] for item in next_items), {'4.1': 20, '4.2': 9})
+        self.assertTrue(all(item['status'] != 'verified' for item in next_items))
         script = (DOCS / 'development/roadmap.js').read_text(encoding='utf-8')
         sources_block = script.split('const sources = {', 1)[1].split('};', 1)[0]
         self.assertLess(sources_block.index('mob:'), sources_block.index('core:'))
         cells = ['**Всего**', *(f'**{totals[status]}**' for status in STATES), f'**{len(items)}**']
         self.assertIn('| ' + ' | '.join(cells) + ' |', (DOCS / 'development/implementation.ru.md').read_text(encoding='utf-8'))
 
+    def topics(self):
+        raw = (DOCS / 'development/roadmap-data.js').read_text(encoding='utf-8')
+        return json.loads(raw.removeprefix('const roadmapItems = ').removesuffix(';\n'))
+
     def test_the_history_is_linked_from_both_manuals(self):
         for file in ('program/manual.ru.md', 'program/manual.en.md'):
             self.assertIn('roadmap.html?list=tunnel', (DOCS / file).read_text(encoding='utf-8'))
         self.assertIn('roadmap.html', (DOCS / 'development/next.md').read_text(encoding='utf-8'))
         html = (DOCS / 'development/roadmap.html').read_text(encoding='utf-8')
-        for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js'):
+        data = (DOCS / 'development/functions-data.js').read_text(encoding='utf-8')
+        functions = json.loads(data.split('const functionItems = ', 1)[1].split(';\n', 1)[0])
+        pages = json.loads(data.split('const guidePages = ', 1)[1].removesuffix(';\n'))
+        self.assertIn(f'Функций в программе: {len(functions)}.', html)
+        self.assertIn(f'(функций {len(functions)}, больших тем {len(self.topics())})', html)
+        named = {row[5] for row in functions if row[5]} | {item['guide'] for item in self.topics() if 'guide' in item}
+        self.assertEqual(named - pages.keys(), set())
+        for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js', 'functions-data.js'):
             self.assertIn(f'"development/{file}"', html)
             self.assertTrue((DOCS / 'development' / file).is_file())

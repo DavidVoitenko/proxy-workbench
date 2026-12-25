@@ -887,7 +887,7 @@
     const fromSubscription = !!initialSelection?.exits;
     const scheduleScope = initialSelection?.scheduleScope;
     const originals = store => scheduleScope.selection.filter(key => key.storage === store);
-    const selected = new Set(), target = input('url'), echo = input('checkbox');
+    const selected = new Set(), target = input('url'), echo = input('checkbox'), forgery = input('checkbox');
     const pinIPv6 = input('checkbox'), pinAddress = input('text');
     pinIPv6.id = 'personal-ipv6-pin';
     pinAddress.id = 'personal-ipv6-address';
@@ -1146,6 +1146,7 @@
       }
       if (reference) request.reference = reference.data;
       if (echo.checked) request.exit_lookup = true;
+      if (forgery.checked) request.check_certificates = true;
       if (expected.value) request.expected_status = Number(expected.value);
       if (contains.value.trim()) request.contains = contains.value.trim();
       if (interval.value) request.interval_min = Number(interval.value);
@@ -1233,6 +1234,7 @@
         pinIPv6.checked = !!spec.ipv6_pin;
         pinAddress.value = spec.ipv6_pin?.address || '';
         echo.checked = !!spec.exit_lookup;
+        forgery.checked = !!spec.check_certificates;
         interval.value = spec.interval_min || '';
         expected.value = spec.expected_status || '';
         contains.value = spec.contains || '';
@@ -2265,6 +2267,10 @@
         window.pwbPrivateAttempt?.(verdict, item, observed);
         if (observed?.reference_status === 'changed') {
           verdict.append(node('span', 'badge warn', uiLabel('integrityNow.changed')));
+        }
+        const certWarning = observed?.cert_warning || (!site && item.history?.cert_warning);
+        if (certWarning === 'TLS_CERT_FORGED') {
+          verdict.append(node('span', 'badge warn', uiLabel('failure.TLS_CERT_FORGED.title')));
         }
         const facts = observed && evidence(observed);
         if (facts) verdict.append(hint(observed.profile_id.slice(0,8) + ' · ' + facts));
@@ -3662,7 +3668,7 @@
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),
         node('div', 'button-row', checkAll, checkChosen), batchReview.box);
       area.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)), backToActions,
-        label(uiLabel('personal.useThisHttpsTargetAsAn'), echo),
+        label(uiLabel('personal.useThisHttpsTargetAsAn'), echo), label(uiLabel('personal.checkForgery'), forgery),
         hint(uiLabel('personal.echoHelp')), controls.box,
         label(uiLabel('personal.strictLimit'), hardLimit), hint(uiLabel('personal.capHint')));
       sync();

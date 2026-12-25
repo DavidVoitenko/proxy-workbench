@@ -72,6 +72,7 @@ public final class HealthScreen extends Screen {
 
         p.hint(page, icon(report.overall), report.summary, tint(report.overall));
         p.second(page, t("health_copy"), () -> app.copy(report.plainText));
+        p.quiet(page, t("write_button"), () -> app.open(new WriteScreen(null, "health", report)));
 
         LinearLayout more = p.details(page, false);
         p.note(more, t("health_report_note"));

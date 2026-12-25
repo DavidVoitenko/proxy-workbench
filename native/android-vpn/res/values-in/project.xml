@@ -33,4 +33,19 @@
     <string name="crash_github">Laporkan di GitHub</string>
     <string name="report_form">Formulir singkat di GitHub</string>
     <string name="report_form_hint">Pilih beberapa jawaban, tidak perlu menulis</string>
+    <string name="write_title">Hubungi kami</string>
+    <string name="write_button">Tidak berhasil? Hubungi kami</string>
+    <string name="write_question">Apa yang ingin Anda buka, dan apa yang terjadi?</string>
+    <string name="write_no_secrets">Jangan tulis kata sandi, alamat, atau tautan server.</string>
+    <string name="write_preview_title">Teks yang akan disalin</string>
+    <string name="write_preview_hint">Di sini tidak ada alamat, situs, tautan server, atau nama. Aplikasi tidak mengirim apa pun sendiri.</string>
+    <string name="write_telegram">Salin dan buka Telegram</string>
+    <string name="write_github">Salin dan buka GitHub</string>
+    <string name="write_copy_only">Salin saja</string>
+    <string name="write_paste_chat">Tersalin. Tempel ke dalam chat.</string>
+    <string name="write_paste_github">Tersalin. Tempel ke diskusi baru di GitHub.</string>
+    <string name="write_copied_later">Tersalin. Bisa Anda tempel dan kirim nanti.</string>
+    <string name="write_blocked_note">Jika Telegram dan GitHub diblokir di sini, ketuk “Salin saja” dan simpan teksnya untuk nanti.</string>
+    <string name="write_mail">Tulis email</string>
+    <string name="write_no_mail_app">Tidak ada aplikasi email. Teks sudah disalin, alamatnya %1$s.</string>
 </resources>

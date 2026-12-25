@@ -14,7 +14,6 @@ O objetivo: **um botão para abrir a internet em todos os aparelhos da casa.** P
 | **Aplicativos assinados para Windows e Mac** | Instalar sem avisos do sistema | Instaladores assinados para Windows e Mac, além de WinGet, Microsoft Store e Homebrew. |
 | **Google Play e F-Droid** | Instalar e atualizar o aplicativo Android em uma etapa | Publicar o Workbench VPN no Google Play e no F-Droid. |
 | **Jogo online e voz no videogame pelo celular** | Jogar online e conversar por voz no videogame, sem roteador | Um segundo celular com o aplicativo já recebe UDP, chamadas e jogos. Os videogames só aceitam proxy HTTP, então o UDP para eles ainda falta. |
-| **Só estes programas pela VPN** | Navegador pela VPN, banco e jogos diretamente | Um botão no computador, como no Android. |
 | **Mapa do que funciona em cada lugar** | Saber de antemão qual opção funciona com sua operadora | Relatos voluntários sem endereços nem nomes, com um resumo por país. |
 | **Servidor para a família** | Um servidor perto de todos, sem precisar configurar nada | Convite por link, limites e um endereço novo quando o antigo for bloqueado. |
 | **Auditoria independente de segurança** | Confiar sem depender só da nossa palavra | Auditoria externa da VPN e do aplicativo Android, com relatório público. |
@@ -23,7 +22,7 @@ O objetivo: **um botão para abrir a internet em todos os aparelhos da casa.** P
 
 São planos, não promessas: não há datas, e a ordem pode mudar. [Vote no que deve vir primeiro](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Sugira sua ideia](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Ajude com uma tarefa pequena](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Já disponível na versão 4.1
+## Já disponível na versão 4.2
 
 VPN com um botão no computador e no Android (inclusive Android TV com controle remoto), proteção “Selada” e proteção dupla, proxies grátis no computador e no celular, iPhone pelo computador, videogame, TV ou roteador pelo computador. O celular compartilha a VPN por um código QR, ativa a VPN sozinho em uma rede Wi-Fi desconhecida, pode se disfarçar com outro ícone e uma senha, migra para um celular novo com um código e troca de servidor em cerca de três segundos quando um para de responder. O servidor é escolhido conforme o uso: vídeos, chamadas, jogos ou IA. O GitHub verifica a lista de servidores e proxies grátis a cada três horas. [Tudo o que o aplicativo faz](../readme/README.pt.md#everything)
 

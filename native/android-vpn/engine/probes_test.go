@@ -149,10 +149,13 @@ func TestVisitOutcomes(t *testing.T) {
 				io.WriteString(c, map[string]string{"GET": page(20), "HEAD": "HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\n\r\n"}[r.Method])
 			}
 		}), manner{}, "ok ok complete 200"},
-		"unframed":        {secure(good, func(c net.Conn) { httpReply(c, "HTTP/1.1 200 OK\r\n\r\nhello") }), manner{}, "ok ok complete 200"},
-		"not http":        {secure(good, func(c net.Conn) { httpReply(c, "SSH-2.0-x\r\n\r\n") }), manner{}, "ok ok invalid 0"},
-		"no answer":       {secure(good, func(c net.Conn) { http.ReadRequest(bufio.NewReader(c)); time.Sleep(time.Second) }), manner{}, "ok ok stalled 0"},
-		"endless header":  {secure(good, func(c net.Conn) { httpReply(c, "HTTP/1.1 200 OK\r\nA: "+strings.Repeat("a", 30000)) }), manner{}, "ok ok invalid 0"},
+		"unframed":       {secure(good, func(c net.Conn) { httpReply(c, "HTTP/1.1 200 OK\r\n\r\nhello") }), manner{}, "ok ok complete 200"},
+		"not http":       {secure(good, func(c net.Conn) { httpReply(c, "SSH-2.0-x\r\n\r\n") }), manner{}, "ok ok invalid 0"},
+		"no answer":      {secure(good, func(c net.Conn) { http.ReadRequest(bufio.NewReader(c)); time.Sleep(time.Second) }), manner{}, "ok ok stalled 0"},
+		"endless header": {secure(good, func(c net.Conn) { httpReply(c, "HTTP/1.1 200 OK\r\nA: "+strings.Repeat("a", 70000)) }), manner{}, "ok ok invalid 0"},
+		"long header": {secure(good, func(c net.Conn) { // like that of gemini.google.com
+			httpReply(c, "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 0\r\nA: "+strings.Repeat("a", 28000)+"\r\n\r\n")
+		}), manner{}, "ok ok complete 200"},
 		"slow drip":       {secure(good, func(c net.Conn) { httpReply(c, "HTTP/1.1 200 OK\r\nContent-Length: 9000\r\n\r\n"); drip(c) }), manner{}, "ok ok slow 200"},
 		"plain":           {func(c net.Conn) { httpReply(c, page(5)) }, manner{plain: true}, "ok  complete 200"},
 		"plain and reset": {func(c net.Conn) { hello2(c); c.(*net.TCPConn).SetLinger(0) }, manner{plain: true}, "ok  reset 0"},

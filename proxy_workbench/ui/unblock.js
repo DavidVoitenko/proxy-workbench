@@ -217,6 +217,7 @@
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   // These have a better message elsewhere on the page.
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
+    ['apps_required', 'programs.needOne'], ['apps_need_device', 'programs.needDevice'], ['apps_unsupported', 'programs.system'],
     ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint']]) errorKeys.set(code, key);
   // The service may answer with a wider code. These reasons say what to do about it.
   const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node']);
@@ -300,9 +301,10 @@
     }
     // Refusing the password is an answer, not a failure: the choice without a password is back.
     if (/^(device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
-      act('save_options', {...options(), device: false, system_proxy: true}).catch(() => {});
+      const onlyApps = appsMode() === 'only';
+      if (!onlyApps) act('save_options', {...options(), device: false, system_proxy: true}).catch(() => {});
       return notice(area, {key: code === 'device_refused' ? 'reach.refused' : errorKeys.get(code) || 'err.deviceLost', code: code === 'device_refused' ? '' : code,
-        buttons: running() ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]]});
+        buttons: running() || onlyApps ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]]});
     }
     // The shared API client already translated its own transport messages.
     if (!code && error?.message) return notice(area, {text: error.message, tone: 'bad'});
@@ -316,7 +318,9 @@
       'err.otherVpnOn': running() ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]],
       'err.nothingWorked': [['addKey', openAdd]], 'err.entryNeeded': [['entry.title', () => openSection('entry')]],
       'err.avoided': [['avoid.change', () => openSection('avoid')]],
-      'err.consent': [['pub.title', () => openSection('free', 'public-agree')]]
+      'err.consent': [['pub.title', () => openSection('free', 'public-agree')]],
+      'programs.needOne': [['programs.add', () => openSection('routes', 'programs-add')]],
+      'programs.needDevice': view?.capabilities?.device === false ? [] : [['programs.turnDevice', () => connect({device: true}, true)]]
     }[key] || [];
     notice(area, {key, tone: 'bad', code: [code, error.reason].filter(Boolean).join(' · '), buttons});
   }
@@ -4023,6 +4027,8 @@
     else if (on && truth().other_vpn && !session().device && session().mode === 'all' && !session().code) text = label(stranger ? 'home.workVpnFree' : 'home.workVpn');
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = shield.told;
     else if (on) text = full;
+    else if (!searching && !reconnecting && !problem && appsMissing()) text = label('programs.emptyHome');
+    else if (!searching && !reconnecting && !problem && appsNeedDevice()) text = label(view?.capabilities?.device === false ? 'programs.needDeviceUnavailable' : 'programs.needDevice');
     else text = label('home.helloHint');
     if (pictured && news?.key === 'err.chainMissing') text = '';  // Keep the repair button with its message.
     else if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
@@ -4107,6 +4113,7 @@
     write(el('connect-word'), label(searching ? 'home.search' : on || reconnecting || running() ? 'disconnect' : 'connect'));
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
+    el('connect').disabled = !running() && !busy && appsMissing();
     el('again').hidden = !pictured || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
     const clock = pictured && networkWants() === 'home.clock';
     el('again').dataset.clock = clock ? 'yes' : '';
@@ -4125,8 +4132,14 @@
     }
     el('cancel').hidden = !searching;
     const details = (message && news?.tone !== 'good' && !el('main-message').closest('#ob-hero')) || available || !el('core-file').hidden || !el('must-checks').hidden || (view?.recovery || view?.dns_recovery);
-    el('review').hidden = busy || !details;
-    if (on && !busy && !problem && !message && truth().other_vpn && !session().device && session().mode === 'all') {
+    el('review').hidden = busy || !details && !(!on && !problem && (appsMissing() || appsNeedDevice() && view?.capabilities?.device === true));
+    if (!on && !busy && !problem && !message && appsMissing()) {
+      write(el('review'), label('programs.add'));
+      el('review').dataset.action = 'programs';
+    } else if (!on && !busy && !problem && !message && appsNeedDevice() && view?.capabilities?.device === true) {
+      write(el('review'), label('programs.turnDevice'));
+      el('review').dataset.action = 'programs-device';
+    } else if (on && !busy && !problem && !message && truth().other_vpn && !session().device && session().mode === 'all') {
       el('review').hidden = false;
       write(el('review'), label('home.workSites'));
       el('review').dataset.action = 'work-sites';
@@ -4865,7 +4878,10 @@
       await act('stop').catch(error => report('main', error));
       return;
     }
-    if (!running()) return findsWay() && (homeReady || !el('text').value.trim()) ? openAuto() : connect({}, true);
+    if (!running()) {
+      if (appsMissing()) return;
+      return findsWay() && (homeReady || !el('text').value.trim()) ? openAuto() : connect({}, true);
+    }
     notice('main');
     stopping = true;
     try { await act('stop'); } catch (error) {
@@ -4978,6 +4994,7 @@
       button.setAttribute('aria-label', says);
     }
     button.setAttribute('aria-busy', String(busy));
+    button.disabled = !running() && !busy && appsMissing();
     el('core-note').hidden = !download || busy || el('hero').hidden || !el('find').hidden;
     write(el('core-note'), download ? label('coreNote', {size: download}) : '');
     el('whole').hidden = !appsOnly;
@@ -5509,16 +5526,23 @@
   const aiCodes = {site_country: 'country', site_refused: 'refused', site_captcha: 'human', site_rate_limited: 'wait', site_error: 'down', site_unreachable: 'silent', throttled: 'stalls',
     tls_intercepted: 'intercepted', block_page: 'silent', site_unclear: 'unclear'};
   async function loadAi() {
-    if (aiServices || turns.has('ai')) return;
+    if ((aiServices && aiServices.opens) || turns.has('ai')) return;
+    const first = !aiServices;
     await look('ai', async () => { aiServices = await act('ai.services'); });
     // What is needed already stays chosen.
-    const now = list(aiServices?.services).filter(item => mustOpen().includes(item.site)).map(item => item.id);
-    if (now.length) aiChosen = new Set(now);
+    if (first) {
+      const now = list(aiServices?.services).filter(item => mustOpen().includes(item.site)).map(item => item.id);
+      if (now.length) aiChosen = new Set(now);
+    }
     renderAi();
   }
   function renderAi() {
     const rows = list(aiServices?.services);
-    const signature = JSON.stringify([lang, rows.length, [...aiChosen], aiResult]);
+    const opensData = aiServices?.opens && typeof aiServices.opens === 'object' ? aiServices.opens : null;
+    const opensServices = opensData?.services && typeof opensData.services === 'object' ? opensData.services : {};
+    const country = wantedCountry();
+    const avoid = list(options().avoid_countries).map(code => String(code || '').toUpperCase()).filter(Boolean);
+    const signature = JSON.stringify([lang, rows.length, [...aiChosen], aiResult, opensData?.checked_at || '', country, avoid]);
     write(el('ai-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     write(el('ai-check'), label(session().phase === 'connected' ? 'ai.checkThrough' : 'ai.check'));
     el('ai-run').disabled = !aiChosen.size || working.has('ai');
@@ -5526,12 +5550,23 @@
     if (el('ai-list').dataset.signature === signature) return;
     el('ai-list').dataset.signature = signature;
     el('ai-list').replaceChildren(...rows.map(item => {
-      const pick = node('button', 'ob-pick');
+      const opensInfo = opensServices[item.id];
+      const refusedHere = Boolean(country && opensInfo && list(opensInfo.refused).includes(country));
+      const pick = node('button', 'ob-pick' + (opensInfo ? ' ob-pick-has-opens' : '') + (refusedHere ? ' ob-pick-refused' : ''));
       pick.type = 'button';
       pick.dataset.serviceId = item.id;
       pick.setAttribute('aria-pressed', String(aiChosen.has(item.id)));
       if (typeof pwbServiceSign === 'object') pick.append(pwbServiceSign.node(item.id, item.name, 'sm'));
-      pick.append(node('span', 'ob-pick-label', item.name));
+      if (opensInfo) {
+        const text = node('span', 'ob-pick-text');
+        text.append(
+          node('span', 'ob-pick-label', item.name),
+          node('small', 'ob-pick-opens', label('ai.opensIn', {opened: amount(opensInfo.opened), total: amount(opensInfo.total)})),
+        );
+        pick.append(text);
+      } else {
+        pick.append(node('span', 'ob-pick-label', item.name));
+      }
       pick.addEventListener('click', () => {
         if (!aiChosen.delete(item.id)) aiChosen.add(item.id);
         aiResult = null;
@@ -5540,6 +5575,38 @@
       });
       return pick;
     }));
+    const countryBox = el('ai-country');
+    if (countryBox) {
+      const chosenIds = [...aiChosen];
+      const knownIds = chosenIds.filter(id => opensServices[id]);
+      const refusedAny = Boolean(country && opensData && knownIds.some(id => list(opensServices[id].refused).includes(country)));
+      if (!refusedAny) {
+        countryBox.hidden = true;
+        countryBox.replaceChildren();
+      } else {
+        const avoidSet = new Set(avoid);
+        const suggested = list(opensServices[knownIds[0]]?.good)
+          .filter(code => code !== country && !avoidSet.has(code) && knownIds.every(id => list(opensServices[id].good).includes(code)))
+          .slice(0, 2);
+        const parts = [node('p', 'ob-ai-country-text', suggested.length
+          ? label('ai.notInCountryTry', {countries: suggested.map(countryName).join(', ')})
+          : label('ai.notInCountry'))];
+        if (suggested.length) {
+          const target = suggested[0];
+          const switchBtn = node('button', 'button light', label('ai.tryCountry', {country: countryName(target)}));
+          switchBtn.type = 'button';
+          switchBtn.addEventListener('click', () => {
+            work('ai', async () => {
+              await act('save_options', {...options(), country: target});
+              if (view?.options) view.options.country = target;
+            }).then(renderAi);
+          });
+          parts.push(switchBtn);
+        }
+        countryBox.replaceChildren(...parts);
+        countryBox.hidden = false;
+      }
+    }
     const notes = list(aiServices?.notes).filter(item => item.id !== 'free' || !ownKeys().length);
     el('ai-notes').replaceChildren(...(aiResult ? notes : []).map(item => node('p', 'hint', label(`ai.note.${item.id}`))));
     const place = aiResult?.country ? countryName(aiResult.country) : '';
@@ -5674,7 +5741,7 @@
     }
     return work('routes', async () => {
       const reach = el('routes-form').elements['ob-reach'].value;
-      await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), kill_switch: el('hide').checked ? options().kill_switch : el('kill').checked, allow_public: el('strangers').checked, ...('use_tor' in options() && {use_tor: el('use-tor').checked, use_warp: el('use-warp').checked}),
+      await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), ...(!el('hide').checked && el('kill').checked !== Boolean(options().kill_switch) && {kill_switch: el('kill').checked}), allow_public: el('strangers').checked, ...('use_tor' in options() && {use_tor: el('use-tor').checked, use_warp: el('use-warp').checked}),
         ...('hide_address' in options() && {hide_address: el('hide').checked}), ...('tell_lost' in options() && {tell_lost: el('tell').checked}),
         use_desync: el('use-desync').checked, strategy: el('strategy').value,
         chain: pair[0] ? pair : []});
@@ -5688,17 +5755,44 @@
 
   const rules = () => view?.saved?.rules;
   const waits = {system: 'programs.system', hide: 'programs.hide', chain: 'programs.chain', shield: 'programs.shield'};
+  let appsModeAsked = null;
+  const appsMode = () => rules()?.apps_mode || view?.options?.apps_mode || 'direct';
+  const appsMissing = () => {
+    const now = rules();
+    return Boolean(now && now.waits !== 'system' && !['hide', 'chain', 'shield'].includes(now.waits) && appsMode() === 'only' && !list(now.programs).length);
+  };
+  const appsNeedDevice = () => {
+    const now = rules();
+    return Boolean(now && now.waits !== 'system' && !['hide', 'chain', 'shield'].includes(now.waits) && appsMode() === 'only' && list(now.programs).length > 0 && !(running() ? session().device : options().device));
+  };
   function renderRules() {
     const now = rules(), listed = list(now?.programs), why = waits[now?.waits];
+    const mode = working.has('programs') && appsModeAsked !== null ? appsModeAsked : appsMode(), only = mode === 'only';
+    const paused = Boolean(why), systemOff = now?.waits === 'system';
     el('programs').hidden = el('ads').hidden = !now;
     if (!now) return;
-    el('programs-more').hidden = !listed.length || Boolean(why);
-    el('programs-add').hidden = now.waits === 'system';
-    el('programs-linux').hidden = now.waits === 'system' || !String(view?.core?.platform || '').startsWith('linux');
-    el('programs-wait').hidden = !why || !listed.length && now.waits !== 'system';
+    el('programs-mode').hidden = systemOff;
+    if (!systemOff) {
+      const radio = el('programs-mode').querySelector(`input[name="ob-apps-mode"][value="${only ? 'only' : 'direct'}"]`);
+      if (radio && !radio.checked) radio.checked = true;
+    }
+    el('programs-more').hidden = !listed.length || paused;
+    el('programs-add').hidden = systemOff;
+    el('programs-linux').hidden = systemOff || !String(view?.core?.platform || '').startsWith('linux');
+    write(el('programs-linux'), label(only ? 'programs.linuxOnly' : 'programs.linux'));
+    const emptyOnly = only && !listed.length && !paused;
+    const needDev = only && !paused && !(running() ? session().device : options().device);
+    el('programs-device').hidden = !needDev;
+    if (needDev) {
+      const canDev = view?.capabilities?.device !== false;
+      write(el('programs-device-text'), label(canDev ? 'programs.needDevice' : 'programs.needDeviceUnavailable'));
+      el('programs-turn-device').hidden = !canDev;
+    }
+    el('programs-wait').hidden = !emptyOnly && (!why || !listed.length && !systemOff);
     el('sites-wait').hidden = !now?.sites_wait;
-    el('programs-hint').hidden = !el('programs-wait').hidden;     // They do not go directly while the list waits.
-    write(el('programs-wait'), why ? label(why) : '');
+    el('programs-hint').hidden = paused;
+    write(el('programs-hint'), label(only ? 'programs.onlyHint' : 'programs.hint'));
+    write(el('programs-wait'), why ? label(why) : emptyOnly ? label('programs.needOne') : '');
     const busy = loadingAds(), on = working.has('ads') ? adsAsked : busy || view.options?.block_ads === true;
     for (const item of [el('ads'), el('ads-switch')]) item.setAttribute('aria-checked', String(on));
     el('ads').setAttribute('aria-busy', String(busy));
@@ -5728,6 +5822,23 @@
     await act('save_options', {direct_apps: [...list(rules()?.programs).map(item => item.path), path]});
     notice('programs', {key: 'saved', tone: 'good'});
   });
+  const saveAppsMode = value => {
+    appsModeAsked = value;
+    return work('programs', async () => {
+      try {
+        await act('save_options', {apps_mode: value});
+        notice('programs', {key: 'saved', tone: 'good'});
+      } finally {
+        appsModeAsked = null;
+      }
+    });
+  };
+  const turnOnDeviceForPrograms = () => running()
+    ? work('main', () => apply({device: true}))
+    : work('programs', async () => {
+      await act('save_options', {device: true});
+      notice('programs', {key: 'saved', tone: 'good'});
+    });
   let adsAsked = false;
   // A page that was opened again finds the download of the last one still running.
   const loadingAds = () => working.has('ads') || jobs().some(job => job.action === 'ads.block' && job.state === 'running');
@@ -6450,7 +6561,10 @@
     el('phone-other').open = false;
     homeDevices.leave();
     if (platform === 'android') openAndroid();
-    else if (iosWay) forgetIos();
+    else {
+      closeCable();
+      if (iosWay) forgetIos();
+    }
     renderPhoneRoad();
   }
   const homeDevices = window.homeDevices({el, label, node, button, write, quoted, fault, saveFile, refresh, takeRoad, ownApp, forgetIos, nameOf, ownKeys,
@@ -6489,10 +6603,13 @@
       iosWay === 'free' && feed?.running ? label(feed.asked ? 'phone.feedTaken' : 'phone.feed') : '');
     write(el('ios-find'), downloadSize() ? label('phone.find') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('phone.find'));
     el('ios-find').disabled = working.has('phone');
+    if (cableOpen && cableView?.state === 'installing') renderCable();
   }
   const showCodeIn = (id, svg, alt) => el(id).replaceChildren(picture(svg, alt));
   function goAndroid(step) {
     androidStep = step;
+    if (step !== 1) stopCablePoll();
+    else if (cableOpen && !cableBusy) startCablePoll();
     renderPhoneRoad();
     el('android-' + step).scrollIntoView({block: 'nearest', behavior: isReducedMotion() ? 'instant' : 'smooth'});
   }
@@ -6533,12 +6650,150 @@
   }
   /** Codes are keys, so nothing of them stays behind a closed panel. */
   function leavePhone() {
+    closeCable();
     hideCode();
     forgetIos();
     homeDevices.leave();
     for (const id of ['android-code', 'android-get']) el(id).replaceChildren();
     road = '';
     renderPhoneRoad();
+  }
+
+  // ---- Install Android app over USB cable ----------------------------------------
+
+  let cableOpen = false, cableTimer = null, cableBusy = false, cableConfirm = '', cableView = null, cableInflight = false;
+  let cableRetryTimer = null;
+  const cableErrKeys = new Set([
+    'incompatible_update', 'insufficient_storage', 'downgrade_refused', 'device_policy_refused',
+    'installation_cancelled', 'android_verification_failed', 'invalid_apk', 'android_install_refused',
+    'installation_unconfirmed', 'device_changed', 'device_offline', 'primary_user_required',
+    'unsupported_abi', 'unsupported_adb', 'adb_server_version_mismatch', 'adb_server_required',
+    'adb_command_failed', 'android_tools_changed', 'package_state_unavailable',
+    'retained_package_or_state_changed', 'signer_mismatch', 'apk_signature_failed',
+    'altered', 'unverified', 'mirrors_failed', 'tool_timeout', 'confirm_expired', 'cancelled',
+  ]);
+  function cableReason(code) {
+    return label('cable.err.' + (cableErrKeys.has(code) ? code : 'fallback'));
+  }
+  function stopCablePoll() {
+    if (cableTimer) { clearInterval(cableTimer); cableTimer = null; }
+    if (cableRetryTimer) { clearTimeout(cableRetryTimer); cableRetryTimer = null; }
+  }
+  function startCablePoll() {
+    stopCablePoll();
+    if (!cableOpen || cableBusy || document.hidden || road !== 'android' || androidStep !== 1) return;
+    cableTimer = setInterval(pollCable, 2000);
+  }
+  function openCable() {
+    if (cableOpen) return closeCable();
+    cableOpen = true;
+    cableView = null;
+    cableConfirm = '';
+    el('cable-card').hidden = false;
+    el('cable-open').setAttribute('aria-expanded', 'true');
+    renderCable();
+    pollCable();
+    startCablePoll();
+  }
+  function closeCable() {
+    cableOpen = false;
+    stopCablePoll();
+    cableConfirm = '';
+    if (!cableBusy) cableView = null;
+    const card = el('cable-card'), btn = el('cable-open');
+    if (card) card.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  async function pollCable() {
+    if (!cableOpen || cableBusy || cableInflight || document.hidden) return;
+    cableInflight = true;
+    try {
+      const reply = await api('/api/unblock', {action: 'cable.status'}, {timeoutMs: 15000});
+      if (!cableOpen || cableBusy) return;
+      if (reply?.ok === true) {
+        cableView = reply;
+        cableConfirm = reply.state === 'ready' && typeof reply.confirm === 'string' ? reply.confirm : '';
+      } else {
+        cableView = {state: 'failed', code: reply?.code || 'adb_command_failed'};
+        cableConfirm = '';
+      }
+    } catch {
+      if (!cableOpen || cableBusy) return;
+      cableView = {state: 'failed', code: 'adb_command_failed'};
+      cableConfirm = '';
+    } finally {
+      cableInflight = false;
+      if (cableOpen) renderCable();
+    }
+  }
+  function cableStepAt(state) {
+    if (state === 'no_phone') return 1;
+    if (state === 'unauthorized') return 3;
+    if (state === 'ready' || state === 'installing') return 4;
+    if (state === 'done' || state === 'already_installed') return 5;
+    return 0;
+  }
+  function renderCable() {
+    const statusBox = el('cable-status'), stateText = el('cable-state-text');
+    const adbLink = el('cable-adb-link'), fileHint = el('cable-file-hint');
+    const installBtn = el('cable-install'), checkBtn = el('cable-check'), reminder = el('cable-reminder');
+    if (!statusBox || !stateText) return;
+    const info = cableView || {state: 'no_phone'};
+    const state = info.state || 'no_phone';
+    statusBox.dataset.state = state;
+    const phone = info.model || label('cable.state.readyPhone');
+    let text = '';
+    if (state === 'no_adb') text = label('cable.state.no_adb');
+    else if (state === 'no_phone') text = label('cable.state.no_phone');
+    else if (state === 'unauthorized') text = label('cable.state.unauthorized');
+    else if (state === 'multiple_phones') text = label('cable.state.multiple_phones', {count: info.count || 2});
+    else if (state === 'android_too_old') text = label('cable.state.android_too_old', {android: info.android_version || '?'});
+    else if (state === 'already_installed') text = label(info.newer ? 'cable.state.already_newer' : 'cable.state.already_installed', {version: info.version || ''});
+    else if (state === 'ready') text = label(info.action === 'update' ? 'cable.state.ready_update' : 'cable.state.ready', {phone, version: info.version || ''});
+    else if (state === 'installing') {
+      const activeJob = jobs().findLast(item => item.action === 'cable.install' && item.state === 'running');
+      const stage = activeJob?.done;
+      text = label(stage >= 1 && stage <= 4 ? 'cable.state.stage' + stage : 'cable.state.installing');
+    } else if (state === 'done') text = label(info.launched === false ? 'cable.state.done_open_manual' : 'cable.state.done');
+    else text = label('cable.state.failed', {reason: cableReason(info.code)});
+    write(stateText, text);
+    if (info.download_url && state === 'no_adb') adbLink.href = info.download_url;
+    adbLink.hidden = state !== 'no_adb';
+    const current = cableStepAt(state);
+    for (let step = 1; step <= 4; step++) {
+      const row = el('cable-step-' + step);
+      if (!row) continue;
+      row.classList.toggle('ob-cable-current', current === step);
+      row.classList.toggle('ob-cable-done', current > step);
+    }
+    const showFile = state === 'ready' && info.apk_name;
+    fileHint.hidden = !showFile;
+    if (showFile) write(fileHint, label('cable.fileHint', {file: info.apk_name, version: info.version || ''}));
+    write(installBtn, label(info.action === 'update' && state === 'ready' ? 'cable.update' : 'cable.install'));
+    installBtn.disabled = cableBusy || state !== 'ready' || !cableConfirm;
+    checkBtn.disabled = cableBusy;
+    reminder.hidden = state !== 'done';
+  }
+  async function runCableInstall() {
+    if (cableBusy || !cableConfirm) return;
+    const token = cableConfirm;
+    cableBusy = true;
+    cableConfirm = '';
+    stopCablePoll();
+    cableView = {...(cableView || {}), state: 'installing'};
+    renderCable();
+    try {
+      const reply = await task('cable.install', {confirm: token});
+      cableView = {state: 'done', version: reply?.version, launched: reply?.launched !== false};
+    } catch (error) {
+      cableView = {state: 'failed', code: error?.code || 'fallback'};
+      if (cableOpen) {
+        cableRetryTimer = setTimeout(() => { cableRetryTimer = null; if (cableOpen && !cableBusy) { pollCable(); startCablePoll(); } }, 3500);
+      }
+    } finally {
+      cableBusy = false;
+      if (cableOpen) renderCable();
+    }
   }
   function forgetIos() {
     iosWay = '';
@@ -7840,6 +8095,14 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('ios-more', () => iosWifi());
   click('android-next', () => goAndroid(2));
   click('android-done', () => goAndroid(3));
+  click('cable-open', openCable);
+  click('cable-close', closeCable);
+  click('cable-install', runCableInstall);
+  click('cable-check', () => { if (!cableBusy) { pollCable(); startCablePoll(); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopCablePoll();
+    else if (cableOpen && !cableBusy && road === 'android' && androidStep === 1) { pollCable(); startCablePoll(); }
+  });
   for (const step of [1, 2, 3]) el('android-' + step).querySelector('h3').addEventListener('click', () => goAndroid(step));
   for (const way of ['key', 'free', 'wifi']) click('ios-' + way, () => openIos(way));
   click('country-fastest', () => chooseCountry('', false));
@@ -7871,6 +8134,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     const action = el('review').dataset.action;
     if (!action) return;
     event.stopPropagation();
+    if (action === 'programs') {
+      openSection('routes', 'programs-add');
+      return;
+    }
+    if (action === 'programs-device') return void work('main', () => connect({device: true}, true));
     if (action === 'work-sites') {
       openSection('routes');
       el('routes-form').elements['ob-mode'].value = 'except';
@@ -7900,10 +8168,15 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('lost-why', () => openSection('why', 'host'));
   submit('routes-form', saveRoutes);
   click('programs-add', addProgram);
+  click('programs-turn-device', turnOnDeviceForPrograms);
+  el('programs-mode').addEventListener('change', event => {
+    if (event.target?.name === 'ob-apps-mode') saveAppsMode(event.target.value);
+  });
   click('ads', switchAds);
   click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
   el('avoid-find').addEventListener('input', renderAvoid);
-  el('routes-form').addEventListener('input', () => {
+  el('routes-form').addEventListener('input', event => {
+    if (event.target?.name === 'ob-apps-mode') return;
     routesDirty = true;
     notice('routes');
     showDomainFields();
@@ -8165,7 +8438,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('report-copy', () => reportText && copy('report', reportText.text));
   click('problem', () => {
     const {code, reason} = session(), codes = [...safeCodes(auto().code), ...safeCodes(code, ...String(reason || '').split(/[\s,]+/)), ...safeCodes(...String(notices.get('main')?.code || '').split(/[\s,·]+/))];
-    reportProblem('main', ...(codes.length ? codes : ['unknown_error']));
+    reportProblem('main', ...(codes.length ? codes : ['unknown_error']), {pressed: 'connect'});
   });
   click('report-qr', () => {
     const image = el('report-image'), svg = reportText?.qr?.svg;

@@ -315,6 +315,10 @@ func TestPaceOfTheSearch(t *testing.T) {
 	if end.Why != "enough" || end.Total != proxyMost || len(found) != proxyMost {
 		t.Error(end, len(found))
 	}
+	// The look at other sites hears about the end like everybody else, and may close a moment after the answer.
+	for end := time.Now().Add(time.Second); c.now.Load() != 0 && time.Now().Before(end); {
+		time.Sleep(5 * time.Millisecond)
+	}
 	if c.now.Load() != 0 {
 		t.Error("connections were left open:", c.now.Load())
 	}

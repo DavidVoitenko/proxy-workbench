@@ -33,4 +33,19 @@
     <string name="crash_github">Báo lỗi trên GitHub</string>
     <string name="report_form">Biểu mẫu ngắn trên GitHub</string>
     <string name="report_form_hint">Chỉ cần chọn vài mục, không phải viết gì</string>
+    <string name="write_title">Nhắn cho chúng tôi</string>
+    <string name="write_button">Không được? Nhắn chúng tôi</string>
+    <string name="write_question">Bạn muốn mở gì và chuyện gì đã xảy ra?</string>
+    <string name="write_no_secrets">Đừng ghi mật khẩu, địa chỉ hay liên kết máy chủ.</string>
+    <string name="write_preview_title">Văn bản sẽ được sao chép</string>
+    <string name="write_preview_hint">Ở đây không có địa chỉ, trang web, liên kết máy chủ hay tên nào. Ứng dụng không tự gửi gì cả.</string>
+    <string name="write_telegram">Sao chép và mở Telegram</string>
+    <string name="write_github">Sao chép và mở GitHub</string>
+    <string name="write_copy_only">Chỉ sao chép</string>
+    <string name="write_paste_chat">Đã sao chép. Dán vào cuộc trò chuyện.</string>
+    <string name="write_paste_github">Đã sao chép. Dán vào cuộc thảo luận mới trên GitHub.</string>
+    <string name="write_copied_later">Đã sao chép. Bạn có thể dán và gửi sau.</string>
+    <string name="write_blocked_note">Nếu Telegram và GitHub bị chặn ở đây, hãy chạm vào “Chỉ sao chép” và lưu lại để gửi sau.</string>
+    <string name="write_mail">Viết email</string>
+    <string name="write_no_mail_app">Không có ứng dụng email. Đã sao chép nội dung, địa chỉ là %1$s.</string>
 </resources>

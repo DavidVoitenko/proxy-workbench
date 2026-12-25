@@ -113,4 +113,4 @@ The other person’s computer must stay on with sharing turned on, and their int
 - **The clipboard is empty. Copy the link first, then come back here.** Copy the whole invitation link first, or tap **Scan a QR code** instead.
 - **Could not find out whether only allowed sites open here. Check the connection and try again.** Wait a few minutes and check again, or test by hand as described in [Only approved sites open](../start/allowed-sites-only.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

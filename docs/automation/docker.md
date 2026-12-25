@@ -1,10 +1,11 @@
 # Docker deployment
 
-[На русском](docker.ru.md). One image, two files:
+[На русском](docker.ru.md). One image, three files:
 
 | You want | File |
 | --- | --- |
-| a VPN address for the devices of your home | [compose.vpn.yml](../../compose.vpn.yml) |
+| a VPN address for the devices of your home (HTTP/SOCKS5 proxy with password) | [compose.vpn.yml](../../compose.vpn.yml) |
+| VPN for the whole home: console, TV, iPhone (home-network gateway and DNS) | [compose.gateway.yml](../../compose.gateway.yml) |
 | checked proxies for programs: an API and a rotating port | [compose.yml](../../compose.yml) |
 
 ## A VPN for your home
@@ -40,6 +41,48 @@ A TV, a laptop or a console uses it as an HTTP or SOCKS5 proxy.
   and delete one with `unblock remove ID` in the same way.
 
 The image runs both kinds of commands: `docker run --rm IMAGE preset list` and `docker run --rm IMAGE unblock --help`.
+
+<a id="home-gateway"></a>
+
+## VPN for the whole home: console, TV, iPhone (`compose.gateway.yml`)
+
+A second mode of the container (`PW_VPN_MODE=gateway`) gives it its own IPv4 address on your home LAN via `macvlan`, which requires a **wired Ethernet cable** from the Linux host to the router (Wi-Fi cards do not work). Any device whose **Gateway** and **DNS** point to that address sends IPv4 TCP, UDP and DNS queries through Mihomo inside the container. Step-by-step setup for non-programmers: [VPN for the whole home](../start/home-gateway.md).
+
+- **Linux with a wired cable only:** Docker on Windows and Mac cannot attach a container directly to your home LAN via `macvlan`, and Wi-Fi cards do not support `macvlan`. The Linux computer needs an Ethernet cable to the router.
+- **Host requirements:** a 64-bit OS (`amd64` or `arm64`), Linux kernel **4.11 or newer** (for `net.ipv4.ip_unprivileged_port_start`), `/dev/net/tun`, and `nf_tables` (required in the default closed mode). Many older NAS models, including many Synology models, run kernel 4.4 or lack `/dev/net/tun` after a reboot and do not meet these requirements out of the box, while a Raspberry Pi or mini computer with 64-bit Linux does. Check on the host first:
+
+  ```sh
+  uname -r; ls /dev/net/tun /proc/sys/net/ipv4/ip_unprivileged_port_start
+  ```
+
+- **Minimal rights:** `cap_drop: [ALL]`, `cap_add: [NET_ADMIN]`, `/dev/net/tun`, `read_only: true`, `no-new-privileges:true`, no `privileged` and no `host` network. `sysctls` enables `net.ipv4.ip_forward=1` and `net.ipv4.ip_unprivileged_port_start=53` (so port 53 binds without `CAP_NET_BIND_SERVICE`). No ports are published to the host or the internet.
+- **Why TUN + gVisor instead of TPROXY:** `/dev/net/tun` is present on standard 64-bit Linux kernels (for example Raspberry Pi OS, Debian, Ubuntu, TrueNAS), needs no `xt_TPROXY` or `nft_tproxy` kernel modules and no `iptables`/`nft`/`ip` userspace tools in `python:3.12-slim`, and handles TCP and UDP cleanly while reusing the existing TUN profile builder.
+- **Fail closed by default:** in closed mode, the `nf_tables` guard (`forward` policy `DROP`, port 53 `input` allowlist) loads right at startup before keys or subscriptions are fetched (leaving only the brief second or so of container and Python startup) and stays in place on exit. Together with the Mihomo `Open` selector, it keeps **IPv4** device traffic blocked whenever no VPN server responds. Set `PW_VPN_WHEN_DOWN=direct` to let devices go directly instead.
+- **IPv6 bypasses the gateway:** the container network is IPv4-only. If the router announces IPv6 addresses and IPv6 DNS, devices (especially Windows and Android) keep using the router over IPv6 past the container and its `nf_tables` guard. Turn IPv6 off on the router first (most TVs, consoles and phones have no IPv6 toggle) or in the device's network adapter properties (Windows).
+- **Banks and state services:** when using free servers of strangers (`PW_VPN_STRANGERS=yes`), destinations from the shared `finance` and `government` lists in `proxy_workbench/vpn/sensitive.py` go directly (with direct DNS policy) unless `PW_VPN_HIDE_ADDRESS=yes` is set.
+- **UDP for consoles:** `PW_VPN_UDP=yes` checks servers with the existing game/call probe (`calls.server`). If none passes UDP, one plain sentence is logged and regular TCP traffic keeps working.
+- **Logs and steps:** logs say when the gateway starts, connects to a country, changes server, or has no working server, without site addresses or keys. Print real numbers and setup steps for PlayStation 5/4, Xbox, Switch, Apple TV, TV, iPhone, Android and Windows anytime:
+
+  ```sh
+  docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container steps
+  ```
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PW_NET_CARD` | required | Parent wired Ethernet interface on Linux connected to the router by cable (e.g. `eth0`), not Wi-Fi |
+| `PW_NET_SUBNET` | required | Home subnet (e.g. `192.168.1.0/24`) |
+| `PW_NET_ROUTER` | required | Home router IP (e.g. `192.168.1.1`) |
+| `PW_NET_ADDRESS` | required | Free IP for the container (e.g. `192.168.1.250`) |
+| `PW_VPN_KEY` | empty | Your own key or subscription address |
+| `PW_VPN_STRANGERS` | empty | `yes` consents to free servers of strangers |
+| `PW_VPN_WHEN_DOWN` | `closed` | `closed` (fail closed) or `direct` |
+| `PW_VPN_DEVICES` | empty | Optional private IPs/CIDRs allowed to use the gateway. When set, only devices in `PW_VPN_DEVICES` (and `PW_VPN_DIRECT_DEVICES`) are served; when empty, all private networks are allowed (never public addresses) |
+| `PW_VPN_DIRECT_DEVICES` | empty | Optional private IPs/CIDRs routed directly through the gateway. Setting it alone (with `PW_VPN_DEVICES` empty) does not lock out other devices in the home network |
+| `PW_VPN_UDP` | empty | `yes` prefers servers that pass UDP |
+| `PW_VPN_HIDE_ADDRESS` | empty | `yes` routes banks/state services through the server too when using strangers' servers |
+| `PROXY_WORKBENCH_LANG` | `en` | `en` (default) or `ru` to switch logs and setup steps to Russian |
+
+The existing `compose.vpn.yml` proxy mode is unchanged.
 
 ## Checked proxies for programs
 
@@ -242,4 +285,4 @@ For YAML with a declared [runtime variable](workspace-plan.md), use the
 `api-yaml` profile and service instead of `api`, with the same project name
 and plan file used during setup.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

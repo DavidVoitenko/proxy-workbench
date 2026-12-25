@@ -4,25 +4,61 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-**Исправления**
+## [4.2.0] — 2026-12-25
 
-- **Прокси, которые подменяют сайты, больше не попадают в список.** Некоторые бесплатные прокси честно открывали страницы для проверки, а для Википедии, Steam и других сайтов показывали поддельный сертификат. Теперь список на сайте и поиск на телефоне сверяют сертификаты ещё четырёх известных сайтов и такие прокси отбрасывают.
-- **Кнопка «Скопировать» на странице «Шлюз» видна и в светлой теме.** Раньше надпись была белой на белом.
-- **Включённый переключатель снова зелёный.** В тёмной теме на странице «Интернет» он выглядел выключенным, а в светлой внутри него стояла лишняя стрелка.
-- **iPhone без компьютера одним нажатием.** На [странице серверов](https://proxyworkbench.com/servers.ru.html) ссылка **Hiddify** сама добавляет список страны в это приложение. [По шагам](docs/start/iphone-without-computer.ru.md)
-- **Hiddify обновляет наш список сам** каждые шесть часов.
-- **Сайт стал понятнее и полнее.** Каждая страница переработана для телефона, планшета и компьютера, инструкция для iPhone без компьютера есть на 24 языках, снимки в главных инструкциях на 12.
-- **Подсказки на странице «Для нейросетей»** переведены на все языки программы.
+**Больше устройств, больше ясности и починка того, что тихо не работало.**
 
-**Repairs**
+**Главное**
 
-- **Proxies that forge websites no longer get into the list.** Some free proxies opened the test pages truly and showed a false certificate for Wikipedia, Steam and other sites. The list on the website and the search on the phone now compare the certificates of four more well-known sites and drop such proxies.
-- **The Copy button on the Gateway page is visible in the light theme too.** Its label was white on white.
-- **A switch that is on is green again.** On the page Internet it looked switched off in the dark theme, and in the light one it had a stray arrow inside.
-- **An iPhone without a computer, with one tap.** On the [servers page](https://proxyworkbench.com/servers.html) the link **Hiddify** adds the list of a country to that app by itself. [Step by step](docs/start/iphone-without-computer.md)
-- **Hiddify renews our list by itself** every six hours.
-- **The website is clearer and more complete.** Every page was reworked for phones, tablets and computers, the guide for an iPhone without a computer is in 24 languages, the pictures of the main guides in 12.
-- **The notes on the page For AI services** speak every language of the program.
+- **Телефон правильно проверяет Gemini.** Приложение для Android всегда отвечало, что Gemini не открывается, даже когда он открывался.
+- **Прокси, которые подменяют сайты, больше не попадают в список.** Некоторые бесплатные прокси показывали поддельную Википедию или Steam. Теперь их отбрасывают и наш список, и телефон, и программа на компьютере. Свой прокси можно проверить отдельной галочкой.
+- **«Только эти программы через VPN» (Windows и Linux).** Отметьте браузер, и через VPN пойдёт только он. Если связь оборвётся, остановятся только отмеченные программы. [Подробнее](docs/start/whole-computer.ru.md)
+- **Видно, где открываются ChatGPT, Claude, Gemini и Copilot.** Робот проверяет это каждые три часа. На [странице серверов](https://proxyworkbench.com/servers.ru.html) видны страны, а программа сразу начинает с подходящих.
+- **Приложение на Android ставится по кабелю.** Кнопка в программе для компьютера ведёт по четырём шагам и сама выбирает нужный файл. [По шагам](docs/start/phone-android.ru.md#by-cable)
+- **«Не получилось? Напишите нам».** Кнопка есть в программе и на телефоне, аккаунт GitHub не нужен. Вы видите весь текст до отправки, адресов и ключей в нём нет.
+- **Ваш iPhone: один подходящий способ.** [Страница](docs/start/iphone.ru.md) задаёт не больше трёх вопросов и показывает шаги.
+- **VPN на весь дом: приставка, телевизор, iPhone.** Маленький компьютер с Linux раздаёт VPN тем, у кого своего нет: на устройстве меняются только адрес шлюза и DNS. Если сервер пропал, трафик этих устройств останавливается, а не идёт мимо. IPv6 в роутере нужно выключить: он проходит мимо шлюза. [По шагам](docs/start/home-gateway.ru.md)
+
+**Остальное**
+
+- **Связь не теряется при смене серверов.** Если проверка попадала ровно в тот миг, когда программа меняла список, она могла на секунду забыть текущий сервер или зря написать, что рабочих серверов нет.
+- **«Весь компьютер» остаётся закрытым, когда нет ни одного сервера.** Раньше программа не могла собрать это состояние и пробовала снова каждую секунду.
+- **VPN для Docker (`compose.vpn.yml`) запускается.** Docker запрещал ядру VPN стартовать из временной папки контейнера.
+- **Android: понятно, почему файл не ставится.** Старому телефону страница загрузки сразу говорит, что нужен Android 10. В инструкции есть ответ на частые сообщения телефона при установке.
+- **Раздача VPN с телефона отказывает самому телефону на любом его адресе.** Другое приложение на том же телефоне не войдёт через неё в VPN. За каждым таким входом теперь следит тест.
+- **«Кто что видит».** Живая схема в инструкции [«Насколько это безопасно?»](docs/start/is-it-safe.ru.md) показывает, что видят провайдер, владелец сервера и сайт.
+- **iPhone без компьютера одним нажатием.** Ссылка **Hiddify** на странице серверов сама добавляет список страны, а Hiddify обновляет его каждые шесть часов. [По шагам](docs/start/iphone-without-computer.ru.md)
+- **Каждую ночь программу проверяют на настоящих серверах.** Так мы раньше узнаём, если что-то перестало работать.
+- **Сайт понятнее и полнее.** Каждая страница переработана для телефона, планшета и компьютера.
+- **Готовые прокси для Squid и таблица Markdown.** Примеры [squid.py](examples/converters/squid.py) и [markdown.py](examples/converters/markdown.py) сделали помощники проекта. Описание для Grafana и расширения для браузера тоже дополнили они.
+- **Мелочи в программе.** Кнопка «Скопировать» на странице «Шлюз» видна в светлой теме, включённый переключатель снова зелёный, подсказки «Для ИИ-сервисов» переведены на все языки, длинные подписи не заходят на поля.
+
+**More devices, more clarity, and repairs of what quietly did not work.**
+
+**The main things**
+
+- **The phone checks Gemini correctly.** The Android app always said that Gemini does not open, even when it did.
+- **Proxies that forge websites no longer get into the list.** Some free proxies showed a forged Wikipedia or Steam. Our list, the phone and the desktop app drop them now. A tick of its own checks your own proxy.
+- **“Only these programs through the VPN” (Windows and Linux).** Mark the browser, and only the browser goes through the VPN. When the connection drops, only the marked programs stop. [More](docs/start/whole-computer.md)
+- **You see where ChatGPT, Claude, Gemini and Copilot open.** A robot checks it every three hours. The [servers page](https://proxyworkbench.com/servers.html) names the countries, and the app begins with the right ones.
+- **The Android app installs by cable.** A button in the desktop app leads through four steps and picks the right file by itself. [Step by step](docs/start/phone-android.md#by-cable)
+- **“It did not work? Write to us”.** The button is in the desktop app and on the phone, no GitHub account is needed. You see the whole text before anything is sent, and there are no addresses or keys in it.
+- **Your iPhone: one way that fits.** The [page](docs/start/iphone.md) asks at most three questions and shows the steps.
+- **VPN for the whole home: console, TV, iPhone.** A small Linux computer gives the VPN to devices that have none: only the gateway address and DNS change on the device. When no server answers, the traffic of these devices stops and does not go past the VPN. Turn IPv6 off in the router: it goes past the gateway. [Step by step](docs/start/home-gateway.md)
+
+**The rest**
+
+- **The connection is not lost when the servers change.** When a check came in the very moment in which the app replaced the list, it could forget the present server for a second, or say without a reason that no server works.
+- **The whole computer stays closed when there is no server at all.** The app could not build that state before and tried again every second.
+- **The VPN for Docker (`compose.vpn.yml`) starts.** Docker did not let the core of the VPN start from the temporary folder of the container.
+- **Android: it is clear why the file does not install.** The download page tells an old phone at once that Android 10 is needed. The guide has an answer to the usual messages of the phone during the installation.
+- **Sharing the VPN from the phone refuses the phone itself on each of its addresses.** Another app on the same phone does not get into the VPN through it. A test watches every such door now.
+- **“Who sees what”.** A living picture in the guide [How safe is it?](docs/start/is-it-safe.md) shows what the provider, the owner of the server and the site see.
+- **An iPhone without a computer, with one tap.** The link **Hiddify** on the servers page adds the list of a country by itself, and Hiddify renews it every six hours. [Step by step](docs/start/iphone-without-computer.md)
+- **The app is tried with real servers every night.** So we learn sooner when something has stopped working.
+- **The website is clearer and more complete.** Every page was reworked for phones, tablets and computers.
+- **Proxies for Squid and a Markdown table.** Helpers of the project made the examples [squid.py](examples/converters/squid.py) and [markdown.py](examples/converters/markdown.py). They also added to the notes about Grafana and the browser extension.
+- **Small things in the app.** The Copy button on the Gateway page is visible in the light theme, a switch that is on is green again, the notes under “For AI services” speak every language of the app, long captions no longer lie over their fields.
 
 ## [4.1.1] — 2026-12-25
 

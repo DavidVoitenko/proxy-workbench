@@ -440,4 +440,4 @@ Run the tests with:
 python -m unittest tests.proxies.export.test_n8n_node tests.web.api.test_n8n_checks136 tests.proxies.checks.test_n8n_results138 tests.proxies.checks.test_n8n_package139
 ```
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

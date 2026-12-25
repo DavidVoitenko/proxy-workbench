@@ -223,4 +223,4 @@ from the rendered page, passes the scan to `receive` and compares the
 recovered bytes with the original. It also checks refusal of an incorrect
 receipt, a wrong passphrase and a destination inside the transfer.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

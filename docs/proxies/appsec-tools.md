@@ -140,4 +140,4 @@ ZAP 2.17.1 and mitmproxy 12.3.2 were started with the created files. Both went t
 
 Burp Suite was not started, because its first start requires the user to accept a license. Its settings follow the [PortSwigger documentation](https://portswigger.net/burp/documentation/desktop/settings/network/connections) and files saved by Burp. Check the rule in the window as described above. HAR files of mitmproxy with a numeric IPv6 host are not analyzed: mitmproxy writes such addresses without brackets.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

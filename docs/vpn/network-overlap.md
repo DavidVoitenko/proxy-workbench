@@ -100,4 +100,4 @@ The report flags missing information and partial history. Counts of unknown fami
 
 One analysis processes up to 10,000 rows and 64 named providers in input order. It checks a one-second time budget between rows. A local lookup already in progress and the bounded final aggregation can finish after that point. On reaching an input limit, the result covers only the processed rows. The display includes up to 20 ASNs per provider and 200 overlapping pairs, ordered by largest overlap. These display limits preserve the aggregate counts for all processed rows.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

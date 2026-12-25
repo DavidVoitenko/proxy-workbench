@@ -205,6 +205,7 @@ const SETTINGS_IMPORT_FIELDS = {
   min_anonymity: 'anon.min',
   max_latency: 'filter.maxLatency',
   fail_fast: 'check.failFast',
+  check_certificates: 'check.checkCertificates',
   want: 'want.label',
   watch: 'watch.label',
   countries: 'geo.countries',

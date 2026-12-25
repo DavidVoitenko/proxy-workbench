@@ -27,6 +27,10 @@ Tiene una lista de proxies y quiere saber cuáles abren el sitio que necesita.
 
 ![La página Fuentes: listas públicas agrupadas, cada una con un interruptor](../assets/screenshots/open/sources.webp)
 
+## Proxies que falsifican sitios
+
+Algunos proxies gratuitos muestran una copia falsa del sitio en lugar del real, para leer lo que escribe. La aplicación los busca por sí sola: a cada proxy que abrió su sitio le pide los certificados de dos sitios conocidos. Si muestra certificados falsos, pasa a **Fallida** con el motivo «Falsifica sitios web: muestra un certificado falso». No lo use ni siquiera para sitios sin contraseña.
+
 ## Si no ha funcionado
 
 - **Sus proxies tienen un usuario y una contraseña.** Esta lista no los admite. Use [Mi propio proxy](own-proxy.es.md) para conectarse a través de ellos o [Mis proxies](../proxies/personal.md) para comprobar muchos.

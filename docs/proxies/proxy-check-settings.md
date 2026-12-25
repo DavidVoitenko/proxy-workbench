@@ -33,6 +33,8 @@ The presets also change the time limits and the number of simultaneous checks. C
 6. Set **Quick pre-check, connections** to the number of simultaneous test connections. Proxies that refuse or time out skip the full check. The scenario sets `1024`. Use `0` to turn this off.
 7. Set **Maximum response bytes** to limit how much of each response body the app reads. Allow enough bytes to reach any text you want it to find.
 
+For proxies in the public collection (including a list pasted under **Sources**) that pass an HTTPS target, **Check certificates of other sites** (on by default; CLI `--no-check-certificates`) checks the TLS certificates of two randomly chosen well-known sites without opening pages, and drops those that show a false certificate. A separate saved collection in **Scan** is not checked by default; `--check-certificates` checks it and drops forging proxies there too. In **My proxies** nothing is asked by itself, because every connection of an own proxy can cost money: tick **Also see whether the proxy forges websites** in the check. A forging one then keeps passing with a warning, and so it does in the `test` command.
+
 ## Skip data centres
 
 1. In **Advanced mode**, choose **Sources** on the left.
@@ -85,4 +87,4 @@ When you finish, press **Close protected port**.
 - **HEAD does not return the required response body. Check the method and content rules.** Use `GET` to check text on a page.
 - **To get a new password, close this port and open another one.** Press **Close protected port** and repeat the steps in **VPN setup**. Update the port and password in your program.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

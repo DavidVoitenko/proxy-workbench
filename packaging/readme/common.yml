@@ -239,6 +239,10 @@ links:
     default: docs/start/free-proxies-vpn.md
   start_android:
     default: docs/start/phone-android.md
+  start_android_cable:
+    default: docs/start/phone-android.md
+    en: "docs/start/phone-android.md#by-cable"
+    ru: "docs/start/phone-android.ru.md#by-cable"
   start_android_move:
     default: docs/start/phone-android.md
     en: "docs/start/phone-android.md#move-to-another-phone"
@@ -252,6 +256,8 @@ links:
     en: "docs/start/phone-android.md#what-else-the-app-can-do"
     ru: "docs/start/phone-android.ru.md#что-ещё-умеет-приложение"
   start_iphone:
+    default: docs/start/iphone.md
+  start_iphone_pc:
     default: docs/start/phone-iphone.md
   start_iphone_alone:
     default: docs/start/iphone-without-computer.md
@@ -368,6 +374,8 @@ links:
     default: docs/automation/n8n.md
   docker:
     default: docs/automation/docker.md
+  start_home:
+    default: docs/start/home-gateway.md
   action:
     default: docs/automation/github-action.md
   cli:

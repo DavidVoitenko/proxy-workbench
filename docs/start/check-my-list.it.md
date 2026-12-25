@@ -27,6 +27,10 @@ Hai un elenco di proxy e vuoi sapere quali aprono il sito che ti serve.
 
 ![La pagina Fonti: gli elenchi pubblici sono raggruppati e ognuno ha un interruttore](../assets/screenshots/open/sources.webp)
 
+## Proxy che falsificano i siti
+
+Alcuni proxy gratuiti mostrano una copia falsa del sito al posto di quello vero, per leggere quello che scrivi. L’app li cerca da sola: a ogni proxy che ha aperto il tuo sito chiede i certificati di due siti noti. Se ne mostra di falsi, finisce in **Fallito** con il motivo «Falsifica i siti web: mostra un certificato falso». Non usarlo nemmeno per i siti senza password.
+
 ## Se non ha funzionato
 
 - **I tuoi proxy richiedono nome utente e password.** Questo elenco non li accetta. Usa [Il mio proxy](own-proxy.it.md) per collegarti tramite questi proxy, oppure [I miei proxy](../proxies/personal.md) (in inglese) per verificarne molti.

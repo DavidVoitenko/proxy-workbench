@@ -2271,4 +2271,4 @@ no tag. A failed transfer or a service pause yields no receipt.
   and grants no permission to read raw IPs. Unset
   `PROXY_WORKBENCH_FETCH_EXIT_TAG` and restart to disable tagging.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

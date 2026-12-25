@@ -33,4 +33,19 @@
     <string name="crash_github">Повідомити на GitHub</string>
     <string name="report_form">Коротка форма на GitHub</string>
     <string name="report_form_hint">Кілька варіантів відповіді, нічого писати не треба</string>
+    <string name="write_title">Написати нам</string>
+    <string name="write_button">Не вийшло? Напишіть нам</string>
+    <string name="write_question">Що ви хотіли відкрити й що сталося?</string>
+    <string name="write_no_secrets">Не пишіть паролі, адреси й посилання на сервери.</string>
+    <string name="write_preview_title">Текст, який скопіюється</string>
+    <string name="write_preview_hint">Тут немає адрес, сайтів, посилань на сервери та імен. Застосунок сам нічого не надсилає.</string>
+    <string name="write_telegram">Скопіювати й відкрити Telegram</string>
+    <string name="write_github">Скопіювати й відкрити GitHub</string>
+    <string name="write_copy_only">Лише скопіювати</string>
+    <string name="write_paste_chat">Скопійовано. Вставте текст у чат.</string>
+    <string name="write_paste_github">Скопійовано. Вставте текст у нове обговорення на GitHub.</string>
+    <string name="write_copied_later">Скопійовано. Можна вставити й надіслати пізніше.</string>
+    <string name="write_blocked_note">Якщо Telegram і GitHub тут заблоковані, натисніть «Лише скопіювати» і збережіть текст на потім.</string>
+    <string name="write_mail">Написати на пошту</string>
+    <string name="write_no_mail_app">Поштовий застосунок не знайдено. Текст скопійовано, адреса: %1$s.</string>
 </resources>

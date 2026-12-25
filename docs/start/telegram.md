@@ -47,4 +47,4 @@ In Telegram, open **Settings → Advanced → Connection type** and choose **Dis
 - **Telegram stopped after you closed the app or restarted the computer.** Start the app, open the same place and press **Turn on for Telegram** again. Telegram reconnects by itself. Or turn the proxy off as described above.
 - **Nothing helps.** Your network may block the Telegram website too. Then [connect with one button](connect.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

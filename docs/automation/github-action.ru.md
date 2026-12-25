@@ -63,4 +63,4 @@
 - В журнале только числа. Адреса попадают в `working-file` и больше никуда.
 - Python вашей задачи остаётся прежним. Нужен сервер с интернетом: действие ставит четыре пакета из PyPI.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -63,18 +63,22 @@ layout: base
           <section id="android">
             <h2>{{ p.android.heading }}</h2>
             <div>
-              <p class="actions"><a class="button" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }} <small>{{ p.android.most | default: "Most phones" }} · <span dir="ltr">.apk</span></small></a></p>
+              {%- if p.android.old %}{% assign old_phone = p.android.old | replace: "{version}", "<span></span>" %}{% include link.html path="start/tv-console-router" %}{% assign old_hash = "" %}{% if lang == "en" or lang == "ru" or url_foreign %}{% assign old_hash = "#old-phone" %}{% endif %}
+              <div class="caution" id="android-old" role="note" hidden><p>{{ old_phone }} <a href="{{ url }}{{ old_hash }}">{{ p.android.old_link }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p></div>
+              {%- endif %}
+              <p class="actions"><a class="button" id="android-main" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }} <small>{{ p.android.most | default: "Most phones" }} · <span dir="ltr">.apk</span></small></a></p>
               <p>{{ p.android.permission }}</p>
               <p class="small">{% include text.html s=p.android.text %}</p>
               <p class="file-links">
                 {%- include link.html path=p.android.setup_path %}<a href="{{ url }}">{{ p.android.setup }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>
+                {%- if p.android.trouble %}{% include link.html path=p.android.setup_path %}<a href="{{ url }}#does-not-install">{{ p.android.trouble }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endif %}
                 {%- include link.html path="start/android-tv" %}{% unless url == "" %}<a href="{{ url }}">{{ p.android.tv_setup | default: "Android TV guide" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}
               </p>
               <details class="alt-files">
                 <summary>{{ p.android.other_summary | default: "Older phone, TV box, Chromebook?" }}</summary>
                 <p>{{ p.android.other_text | default: "The main file fits almost every phone. If it does not install on an older phone or TV box, take ARMv7. For Chromebooks and emulators, take x86-64." }}</p>
-                <p class="actions"><a class="button quiet" href="{{ files }}workbench-vpn-{{ version }}-android-armv7.apk">{{ p.android.apk }} <small dir="ltr">ARMv7 · .apk</small></a>
-                  <a class="button quiet" href="{{ files }}workbench-vpn-{{ version }}-android-x86_64.apk">{{ p.android.apk }} <small dir="ltr">x86-64 · .apk</small></a></p>
+                <p class="actions"><a class="button quiet" id="android-armv7" href="{{ files }}workbench-vpn-{{ version }}-android-armv7.apk">{{ p.android.apk }} <small dir="ltr">ARMv7 · .apk</small></a>
+                  <a class="button quiet" id="android-x86" href="{{ files }}workbench-vpn-{{ version }}-android-x86_64.apk">{{ p.android.apk }} <small dir="ltr">x86-64 · .apk</small></a></p>
               </details>
             </div>
           </section>
@@ -265,6 +269,25 @@ layout: base
       const row = asked();
       if (row) show(row.id);
     });
+    if (id === 'android') {
+      const main = document.getElementById('android-main'), old = document.getElementById('android-old');
+      // The address line of Chrome always says 10, the hint tells the real number.
+      let version = parseInt(/Android (\d+)/.exec(agent)?.[1]);
+      try {
+        version = parseInt((await hints.getHighEntropyValues(['platformVersion'])).platformVersion) || version;
+      } catch {}
+      // Chrome hides the kind of the processor, and then the big button stays: it fits nearly every phone.
+      const other = /armv7/.test(navigator.platform) ? 'android-armv7' : /x86|i686/.test(navigator.platform) ? 'android-x86' : '';
+      if (old && version < 10) {
+        old.querySelector('span').textContent = version;
+        old.hidden = false;
+        main.classList.add('quiet');
+      } else if (other) {
+        main.classList.add('quiet');
+        document.getElementById(other).classList.remove('quiet');
+        document.querySelector('#android .alt-files').open = true;
+      }
+    }
     // Default Mac button is Apple Silicon; swap only when the browser reports x86 Intel.
     if (id === 'mac' && hints?.getHighEntropyValues) {
       try {

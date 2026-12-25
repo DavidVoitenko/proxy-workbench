@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Proxy Workbench Local Port",
   "short_name": "Workbench Port",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "description": "One button turns a local port of Proxy Workbench, the free VPN and free proxy app, on and off for this browser.",
   "homepage_url": "https://github.com/DavidVoitenko/proxy-workbench",
   "permissions": [

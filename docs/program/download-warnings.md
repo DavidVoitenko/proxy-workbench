@@ -102,7 +102,7 @@ You would rather not allow it? Proxy lists, checks and the rest work without it.
 
 ## If you want to check more
 
-The 4.1.1, 4.1.0, 4.0.0, 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 there is a [separate list covering all 12 files](../checksums-v3.2.0.txt), including `SHA256SUMS`, and a [verification command](../development/signing.md#release-320) that works offline. For signed files, check the publisher in the digital signature details. If the release provides a build attestation, [verify the build origin](../development/signing.md#verify-the-build-origin) against the expected repository and commit.
+The 4.2.0, 4.1.1, 4.1.0, 4.0.0, 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 there is a [separate list covering all 12 files](../checksums-v3.2.0.txt), including `SHA256SUMS`, and a [verification command](../development/signing.md#release-320) that works offline. For signed files, check the publisher in the digital signature details. If the release provides a build attestation, [verify the build origin](../development/signing.md#verify-the-build-origin) against the expected repository and commit.
 
 ## Check a release through GitHub
 
@@ -211,4 +211,4 @@ Exit **1** with `packet_written: true` means the new private packet is ready. Ke
 
 Exit **2** indicates an error such as incomplete release contents, a checksum mismatch, inconsistent results, a follow-up analysis no later than the original or an existing output file. The command makes no requests, initiates no scans and sends nothing. Verify report authenticity, build origin and signatures separately.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

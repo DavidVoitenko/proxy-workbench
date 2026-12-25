@@ -47,4 +47,4 @@ You bought a proxy and want the computer or the phone to go online through it, a
 - **SOCKS4.** The VPN cannot use this old kind. Ask the seller for SOCKS5.
 - **A site refuses the address.** Many people use the same proxy. Ask for another address.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

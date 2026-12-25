@@ -34,4 +34,4 @@
 
 Список один: `TOOL_TILES` в [all-tools.js](../../frontend/app/all-tools.js). Плитка называет элемент страницы, где инструмент работает. Новая панель забирает готовую плитку себе атрибутом `data-tool-for`, например `data-tool-for="speed"`, `"clean"` или `"leaks"`. Тест [test_all_tools.py](../../tests/web/test_all_tools.py) нажимает каждую плитку в широком и узком окне и возвращается назад.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

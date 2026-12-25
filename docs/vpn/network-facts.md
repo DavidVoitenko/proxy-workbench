@@ -92,4 +92,4 @@ The loader accepts up to 250,000 ranges, 64 MiB of file data and 64 MiB after de
 
 The desktop process caches one validated index or rejection for the current file identity. Replacing the file or changing its metadata triggers a new validation. Lookups use binary search in the sorted IPv4 or IPv6 ranges. A rejected replacement cannot silently reuse the old classifications.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

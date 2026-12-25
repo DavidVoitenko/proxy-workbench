@@ -1272,5 +1272,116 @@ class WindowsTests(unittest.TestCase):
             self.assertFalse(windows.Host.owns(os.getpid() + 1, control))
 
 
+class GatewayWallTests(unittest.TestCase):
+    def test_elevated_host_refuses_gateway_option(self):
+        chosen = profile.Options(tun=True, platform=elevated.PLATFORM, gateway=True)
+        message = dict(
+            nodes=[dict(name='a', options=node('a').options, source='personal')],
+            options={name: getattr(chosen, name) for name in chosen.__dataclass_fields__},
+            port=7890, listen=0, password=None,
+        )
+        with self.assertRaises(UnblockError) as caught:
+            host.configuration(json.loads(json.dumps(message)))
+        self.assertEqual((caught.exception.code, caught.exception.detail), ('invalid_option', 'gateway'))
+
+    def test_gateway_filters_and_netlink_batch(self):
+        forward, incoming, output = linux.gateway_filters(('192.168.1.50/32', '10.88.0.0/24', 'fd00::/64'))
+        self.assertEqual(forward[0], ([('family', 6)], linux.DROP))
+        self.assertEqual(forward[1], ([('in card', profile.DEVICE)], linux.ACCEPT))
+        self.assertIn(([('card', profile.DEVICE), ('from', '192.168.1.50/32')], linux.ACCEPT), forward)
+        self.assertIn(([('card', profile.DEVICE), ('from', '10.88.0.0/24')], linux.ACCEPT), forward)
+        self.assertNotIn(([('card', profile.DEVICE), ('from', 'fd00::/64')], linux.ACCEPT), forward)
+        self.assertEqual(incoming[:2], [([('in card', 'lo')], linux.ACCEPT),
+                                        ([('in card', profile.DEVICE)], linux.ACCEPT)])
+        for proto in (linux._UDP, linux._TCP):
+            drop_idx = incoming.index(([('protocol', proto), ('port', 53)], linux.DROP))
+            allow_idx = incoming.index(([('protocol', proto), ('port', 53), ('from', '192.168.1.50/32')], linux.ACCEPT))
+            self.assertLess(allow_idx, drop_idx)
+        self.assertEqual(output, [([('protocol', linux._ICMP), ('kind', linux._ICMP_REDIRECT)], linux.DROP),
+                                  ([('protocol', linux._ICMP6), ('kind', linux._ICMP6_REDIRECT)], linux.DROP)])
+
+        sent = []
+        gf = linux.GatewayFilter()
+        with mock.patch.object(linux.Filter, '_open', return_value=object()), \
+                mock.patch.object(linux.Filter, '_send', lambda _, sock, *msgs: sent.append(msgs)):
+            gf.load(('192.168.1.50/32',))
+        self.assertEqual(len(sent), 1)
+        msgs = sent[0]
+        # table, delete table, recreate table, forward chain, input chain, output chain, rules...
+        self.assertEqual([m[0] for m in msgs[:6]], [0, 2, 0, 3, 3, 3])
+        self.assertTrue(all(m[0] == 6 for m in msgs[6:]))
+        expected_rules = sum(len(part) for part in linux.gateway_filters(('192.168.1.50/32',)))
+        self.assertEqual(len(msgs[6:]), expected_rules)
+        # Verify 'family', 'from' (IPv4 offset 12, IPv6 offset 8) and 'in card' conditions encode cleanly.
+        self.assertTrue(linux._condition('family', 6))
+        self.assertTrue(linux._condition('from', '192.168.1.50/32'))
+        self.assertTrue(linux._condition('from', 'fd00::1/128'))
+        self.assertTrue(linux._condition('in card', profile.DEVICE))
+
+    def test_fallback_without_owner_flag_reopens_socket_on_queued_errors(self):
+        import errno
+        import struct
+
+        def ack(code, seq):
+            return struct.pack('=IHHIIiIHHII', 36, 2, 0, seq, 0, code, 16, 0, 0, seq, 0)
+
+        class OldKernelSocket:
+            def __init__(self, index):
+                self.index = index
+                self.closed = False
+                self.queue = []
+
+            def sendto(self, raw, _addr):
+                pos, has_owner, last_msg_seq = 0, False, 0
+                while pos < len(raw):
+                    size, kind, _flags, seq, _pid = struct.unpack_from('=IHHII', raw, pos)
+                    if seq == 1:
+                        attr_pos = pos + 20
+                        while attr_pos + 4 <= pos + size:
+                            alen, akind = struct.unpack_from('=HH', raw, attr_pos)
+                            if alen < 4:
+                                break
+                            if akind == 2 and attr_pos + 8 <= pos + size:
+                                has_owner = struct.unpack_from('!I', raw, attr_pos + 4)[0] == 2
+                                break
+                            attr_pos += (alen + 3) & ~3
+                    if kind not in (0x10, 0x11):
+                        last_msg_seq = seq
+                    pos += max((size + 3) & ~3, 16)
+                if has_owner:
+                    # Linux < 5.12 returns EINVAL and leaves extra ENOENT error datagrams queued.
+                    self.queue.extend([ack(-errno.EINVAL, 1), ack(-errno.ENOENT, 2), ack(-errno.ENOENT, 3)])
+                else:
+                    self.queue.append(ack(0, last_msg_seq))
+
+            def recv(self, _size):
+                if not self.queue:
+                    raise OSError(errno.EAGAIN, 'empty')
+                return self.queue.pop(0)
+
+            def close(self):
+                self.closed = True
+
+        for label, make_filter, arg in (
+            ('Filter', linux.Filter, linux.filters((), True)),
+            ('GatewayFilter', linux.GatewayFilter, ('192.168.1.50/32',)),
+        ):
+            with self.subTest(label=label):
+                sockets = []
+
+                def open_sock():
+                    sock = OldKernelSocket(len(sockets))
+                    sockets.append(sock)
+                    return sock
+
+                filt = make_filter()
+                with mock.patch.object(linux.Filter, '_open', side_effect=open_sock):
+                    filt.load(arg)
+                self.assertEqual(len(sockets), 2)
+                self.assertTrue(sockets[0].closed)
+                self.assertFalse(sockets[1].closed)
+                self.assertIs(filt._socket, sockets[1])
+
+
 if __name__ == '__main__':
     unittest.main()

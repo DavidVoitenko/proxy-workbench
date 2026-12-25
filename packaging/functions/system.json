@@ -811,7 +811,7 @@
   "en": "Install the app via pip or pipx",
   "what_ru": "Ставит командную строку и локальный веб-интерфейс в окружение Python 3.11 или новее, при желании со значком трея.",
   "what_en": "Installs the command line and local web interface into Python 3.11 or newer, optionally with tray support.",
-  "where": "python -m pip install ./proxy_workbench-*.whl или pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.1",
+  "where": "python -m pip install ./proxy_workbench-*.whl или pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.2.0",
   "guide": "docs/manual.ru.md",
   "guide_ok": true
  },
@@ -1857,6 +1857,54 @@
   "what_en": "Exports sources, profiles, pools, schedules, and rules to a file and builds a new folder after preview.",
   "where": "Как это работает → Перенос настроек рабочего пространства (или proxy-workbench workspace-plan export|check|plan|apply)",
   "guide": "docs/workspace-plan.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-42-write-us",
+  "group": "Связь с GitHub и обмен",
+  "level": "simple",
+  "ru": "Написать нам без аккаунта GitHub",
+  "en": "Write to us without a GitHub account",
+  "what_ru": "Окно показывает весь текст до отправки, копирует его и открывает Telegram или GitHub.",
+  "what_en": "A window shows the whole text before anything is sent, copies it and opens Telegram or GitHub.",
+  "where": "Помощь → Написать нам",
+  "guide": "docs/start/it-does-not-work.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-42-iphone-way",
+  "group": "Просмотр с телефона",
+  "level": "simple",
+  "ru": "Найти подходящий способ для iPhone за три вопроса",
+  "en": "Find the way for your iPhone in three questions",
+  "what_ru": "Страница на сайте спрашивает о компьютере, своём ключе и о том, что нужно открыть, и показывает один способ.",
+  "what_en": "A page of the website asks about a computer, a key of your own and what you want to open, and shows one way.",
+  "where": "Сайт → Ваш iPhone",
+  "guide": "docs/start/iphone.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-42-who-sees",
+  "group": "Приватность",
+  "level": "simple",
+  "ru": "Посмотреть, кто что видит",
+  "en": "See who sees what",
+  "what_ru": "Живая схема показывает, что видят провайдер, владелец сервера и сайт в пяти случаях.",
+  "what_en": "A living picture shows what the provider, the owner of the server and the site see in five cases.",
+  "where": "Сайт → Насколько это безопасно?",
+  "guide": "docs/start/is-it-safe.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-42-live-check",
+  "group": "Диагностика",
+  "level": "expert",
+  "ru": "Проверить программу на настоящих серверах",
+  "en": "Try the program with real servers",
+  "what_ru": "Ночная проверка на GitHub подключается, обрывает связь, запускает VPN в Docker и считает удачные подключения.",
+  "what_en": "A nightly check on GitHub connects, breaks the connection, starts the VPN in Docker and counts what has worked.",
+  "where": "packaging/live_check.py",
+  "guide": "docs/development/ci-checks.md",
   "guide_ok": true
  }
 ]

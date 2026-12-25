@@ -6,6 +6,8 @@
 }
 .live-page [hidden],
 .live-page .live-stats[hidden],
+.live-page .live-opens-section[hidden],
+.live-page .live-service-filter[hidden],
 .live-page #copy-main-list[hidden],
 .live-page .live-table[hidden],
 .live-page .live-more-wrap[hidden] { display: none; }
@@ -100,6 +102,31 @@
 .legend-dot.l2 { width: 9px; height: 9px; opacity: .75; }
 .legend-dot.l3 { width: 11px; height: 11px; opacity: .92; }
 .legend-dot.l4 { width: 13px; height: 13px; opacity: 1; box-shadow: 0 0 0 1.5px var(--pw-sunken), 0 0 10px 2px rgb(52 211 153 / .55); }
+
+/* AI services opening summary: recessed well of four station keys inside a flush plate. */
+.live-opens-section .live-section-head { margin-bottom: .5rem; }
+.live-opens-time { margin: 0; color: var(--pw-muted); font-variant-numeric: tabular-nums; }
+.live-opens-lead { margin: 0 0 1.15rem; max-width: none; color: var(--pw-muted); }
+.live-opens-section [dir="auto"] { text-align: start; }
+[dir="rtl"] .live-opens-lead,
+[dir="rtl"] .live-opens-note,
+[dir="rtl"] .live-opens-count,
+[dir="rtl"] .live-opens-refused { text-align: right; }
+.live-opens-plate { padding: clamp(1rem, 2.2vw, 1.5rem); border-radius: 22px; }
+.live-opens-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; padding: .5rem .5rem .65rem; border-radius: 18px; }
+.live-opens-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .4rem; width: 100%; min-width: 0; height: 100%; padding: .95rem 1.05rem; border-radius: 13px; font-size: .9375rem; font-weight: 500; line-height: 1.38; text-align: start; overflow-wrap: break-word; }
+.live-opens-head { display: flex; align-items: center; gap: .55rem; width: 100%; min-width: 0; }
+.live-opens-name { color: var(--pw-ink); font-size: 1.0625rem; font-weight: 740; letter-spacing: -.018em; line-height: 1.2; direction: ltr; unicode-bidi: isolate; }
+.live-opens-count { color: var(--pw-text); font-size: .9375rem; font-weight: 560; font-variant-numeric: tabular-nums; }
+.live-opens-refused { color: var(--pw-muted); font-size: .8438rem; line-height: 1.4; }
+.live-opens-card[aria-pressed="true"] .live-opens-name { color: #fff; }
+.live-opens-card[aria-pressed="true"] .live-opens-count { color: #eafaf2; }
+.live-opens-card[aria-pressed="true"] .live-opens-refused { color: #e2f7ee; }
+.live-opens-card[aria-pressed="true"] .lamp { box-shadow: 0 0 0 2px rgb(0 0 0 / .32), 0 1px 0 2.5px rgb(255 255 255 / .22); }
+.live-opens-card[aria-pressed="true"] .lamp.is-on { box-shadow: 0 0 0 2px rgb(0 0 0 / .32), 0 1px 0 2.5px rgb(255 255 255 / .22), 0 0 12px 2px rgb(85 240 180 / .6); }
+.live-opens-note { margin: .85rem 0 0; max-width: none; color: var(--pw-muted); font-size: .875rem; line-height: 1.48; }
+.live-service-filter { display: inline-flex; align-items: center; gap: .5rem; margin: .85rem 0 0; padding: .35rem .8rem; border-radius: 9px; background: var(--pw-open-soft); color: var(--pw-open); font-weight: 620; line-height: 1.35; }
+.live-service-filter::before { content: ""; flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--lamp-on); box-shadow: 0 0 0 1.5px var(--pw-sunken), 0 0 8px 1px rgb(52 211 153 / .45); }
 
 /* Countries plate: search slot, sort station keys / select and miniature lamp meters. */
 .live-page #countries-section > h2 { margin-bottom: 1.15rem; }
@@ -197,6 +224,7 @@
 .live-removal-note { margin-top: 1.35rem; color: var(--pw-muted); }
 
 @media (max-width: 64rem) {
+  .live-opens-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .live-table { font-size: .9375rem; }
   .live-table th, .live-table td { padding-inline: 0 .6rem; }
   .live-mini-copy { min-width: 6.25rem; padding-inline: .65rem; }
@@ -260,6 +288,7 @@
   .live-page .block { margin-top: clamp(2.5rem, 6vw, 3.5rem); }
 }
 @media (max-width: 36rem) {
+  .live-opens-grid { grid-template-columns: minmax(0, 1fr); }
   .live-filter-bar.has-sort-keys .live-sort-wrap { display: block; }
   .live-filter-bar.has-sort-keys .live-sort-keys { display: none; }
   .live-code-box pre { padding-inline-end: 1.1rem; }
@@ -273,6 +302,7 @@
   .live-stat-label { grid-column: 1; align-self: end; min-width: 0; font-size: .9688rem; }
   .live-stat-label:last-child { grid-row: 1 / span 2; align-self: center; }
   .live-stat-sub { grid-column: 1; align-self: start; min-width: 0; font-size: .8125rem; }
+  .live-opens-plate { padding: 1rem; border-radius: 18px; }
   .live-countries-plate { padding: 1rem; border-radius: 18px; }
   .live-layer-group { width: 100%; }
   .live-layer-group .station { flex: 1 1 auto; justify-content: center; text-align: center; padding-inline: .6rem; }

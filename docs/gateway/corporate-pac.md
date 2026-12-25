@@ -542,4 +542,4 @@ python -m proxy_workbench.route_policy restore /local/before-pac.json \
 | `local_pac_required`, `pac_empty`, `pac_unavailable`, `pac_changed`, `pac_invalid_encoding` | Ошибка локального пути, символьная ссылка, пустой файл, изменение файла во время чтения или ошибка UTF-8. |
 | `invalid_url`, `unsupported_url_scheme`, `url_credentials_forbidden`, `invalid_approved_proxy`, `proxy_credentials_forbidden` | Некорректный URL цели/прокси, неподдерживаемая схема или наличие логина/пароля. |
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

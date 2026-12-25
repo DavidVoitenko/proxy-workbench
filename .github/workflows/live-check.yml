@@ -1,0 +1,236 @@
+name: Live check
+
+# Nightly check against real public servers, the Android engine, the Docker VPN container,
+# and the published proxy list. Outputs numbers only (no addresses, IPs, or keys).
+on:
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-check-${{ github.event_name == 'schedule' && 'schedule' || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  connect:
+    name: Connect (15 presses)
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install from checkout
+        run: |
+          set -eu
+          python -m venv "$RUNNER_TEMP/user-venv"
+          "$RUNNER_TEMP/user-venv/bin/python" -m pip install .
+      - name: Run 15 fresh unblock up presses
+        run: |
+          python packaging/live_check.py connect \
+            --executable "$RUNNER_TEMP/user-venv/bin/proxy-workbench" \
+            --presses 15 --parallel 3 \
+            --out "$RUNNER_TEMP/connect.json"
+      - name: Upload connect result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: live-connect
+          path: ${{ runner.temp }}/connect.json
+          retention-days: 1
+          if-no-files-found: ignore
+          overwrite: true
+
+  kill-switch:
+    name: Kill switch and reconnect
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install from checkout
+        run: |
+          set -eu
+          python -m venv "$RUNNER_TEMP/user-venv"
+          "$RUNNER_TEMP/user-venv/bin/python" -m pip install .
+      - name: Kill core and verify kill switch
+        run: |
+          python packaging/live_check.py kill-switch \
+            --executable "$RUNNER_TEMP/user-venv/bin/proxy-workbench" \
+            --out "$RUNNER_TEMP/kill_switch.json"
+      - name: Upload kill switch result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: live-kill-switch
+          path: ${{ runner.temp }}/kill_switch.json
+          retention-days: 1
+          if-no-files-found: ignore
+          overwrite: true
+
+  phone-opens:
+    name: Phone engine AI opens
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Install dependencies and build phone engine
+        run: |
+          set -eu
+          python -m pip install --requirement requirements.txt
+          (cd native/android-vpn/engine && CGO_ENABLED=0 go build -mod=readonly -trimpath \
+            -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o "$RUNNER_TEMP/engine" .)
+      - name: Check AI services with fresh_opens.py
+        run: |
+          python packaging/live_check.py opens \
+            --engine "$RUNNER_TEMP/engine" \
+            --budget 240 \
+            --out "$RUNNER_TEMP/opens.json"
+      - name: Upload opens result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: live-opens
+          path: ${{ runner.temp }}/opens.json
+          retention-days: 1
+          if-no-files-found: ignore
+          overwrite: true
+
+  docker-vpn:
+    name: Docker VPN container
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build Docker image
+        run: docker build --tag proxy-workbench:live .
+      - name: Test compose.vpn.yml with live servers
+        run: |
+          python packaging/live_check.py docker \
+            --image proxy-workbench:live \
+            --compose compose.vpn.yml \
+            --out "$RUNNER_TEMP/docker.json"
+      - name: Upload Docker result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: live-docker
+          path: ${{ runner.temp }}/docker.json
+          retention-days: 1
+          if-no-files-found: ignore
+          overwrite: true
+
+  proxies:
+    name: Proxies check (60 lines)
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install from checkout
+        run: |
+          set -eu
+          python -m venv "$RUNNER_TEMP/user-venv"
+          "$RUNNER_TEMP/user-venv/bin/python" -m pip install .
+      - name: Run proxy check on 60 lines
+        run: |
+          python packaging/live_check.py proxies \
+            --executable "$RUNNER_TEMP/user-venv/bin/proxy-workbench" \
+            --lines 60 \
+            --out "$RUNNER_TEMP/proxies.json"
+      - name: Upload proxies result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: live-proxies
+          path: ${{ runner.temp }}/proxies.json
+          retention-days: 1
+          if-no-files-found: ignore
+          overwrite: true
+
+  summary:
+    name: Live check summary
+    needs: [connect, kill-switch, phone-opens, docker-vpn, proxies]
+    if: always() && github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Download part results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: live-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/parts
+      - name: Build live.json and step summary
+        run: |
+          python packaging/live_check.py summarize \
+            --parts-dir "$RUNNER_TEMP/parts" \
+            --out "$RUNNER_TEMP/live.json" \
+            --summary "$GITHUB_STEP_SUMMARY"
+      - name: Upload live.json
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: live-check
+          path: ${{ runner.temp }}/live.json
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true

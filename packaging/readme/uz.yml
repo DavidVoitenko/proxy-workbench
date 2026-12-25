@@ -183,8 +183,10 @@ vpn.proxy: "**[O‘z proksingiz](@start_ownproxy).** Sotuvchidan olingan qatorni
 vpn.next: "**[Server ishlamay qolsa](@start_connect),** ilova keyingi ishlaydigan serverga o‘tadi. O‘zingizning serverlaringizdan hech biri javob bermasa, begona serverdan foydalanishdan oldin so‘raydi."
 vpn.whole: "**[Butun kompyuter yoki brauzer](@start_whole).** Bitta tugma barcha dasturlarni ulaydi. Uni yoqmasangiz, VPN brauzer va aksariyat dasturlarga xizmat qiladi."
 vpn.devices: "**[O‘yin pristavkasi, televizor yoki marshrutizator](@start_tv).** Telefon yoki kompyuterdan PlayStation va Switch’ga VPN ulashing; Xbox — Windows kirish nuqtasi yoki kabel orqali; Apple TV, Samsung va LG — marshrutizator, ekranni uzatish yoki HDMI orqali."
+vpn.home: "**[Butun uy](@start_home).** Kichik Linux kompyuteri VPN’ni pristavka, televizor va iPhone’ga tarqatadi: qurilmada faqat ikkita manzil o‘zgaradi."
 vpn.sites: "**[Qaysi saytlar](@start_whole).** Hammasi, faqat ro‘yxatingizdagi saytlar yoki ulardan tashqari hammasi, masalan bankingiz."
 vpn.programs: "**[VPNsiz ishlaydigan dasturlar](@start_oneprogram).** Dastur faylini tanlang (Linux’da Snap, Flatpak va AppImage bu usulda ishlamaydi; macOS 27’da tizim ilovalarni ajratmaydi, shu bois ularning saytlarini ko‘rsating)."
+vpn.only: "**[Faqat shu dasturlar](@start_whole).** Windows va Linux’da VPN orqali faqat siz belgilagan dasturlar, masalan brauzer, o‘tishi mumkin."
 vpn.ads: "**[Reklama va kuzatuvni bloklash](@internet).** Avvaliga o‘chiq. Videolardagi reklamalar qolishi mumkin."
 vpn.hide: "**[Manzilimni doim yashirish](@start_connect).** Shunda ilova serversiz usullarni o‘tkazib yuboradi. **Entire computer** yoqilmasa, brauzerdagi qo‘ng‘iroqlar va ayrim dasturlar VPNdan chetlab o‘tishi mumkin."
 vpn.guard: "**[Begona serverlardan himoya](@guard).** Sertifikatni almashtiradigan yoki sahifani o‘zgartiradigan bepul VPN server uziladi, standart portlardagi oddiy shifrlanmagan sahifalar (`http://`) esa dastlab bloklanadi."
@@ -204,6 +206,7 @@ phone.alt_proxy: "Workbench VPN: «O‘z serveringiz yoki proksi» sahifasi va �
 
 android.title: "Android"
 android.button: "**[Telefonda ham o‘sha tugma](@start_android).** O‘z ilovamiz, kompyutersiz va hisob ochmasdan, 24 tilda."
+android.cable: "**[Kabel orqali o‘rnatish](@start_android_cable).** Kompyuterdagi ilova kerakli faylni o‘zi tanlaydi, tekshiradi va USB orqali telefonga o‘rnatadi."
 android.countries: "**[Mamlakatlar](@start_country).** Eng tezkori yoki istalgan mamlakatni tanlang, saralang va har bir mamlakatdan ishlaydigan 20 tagacha serverni ko‘ring."
 android.check: "**[Ulanishni tekshirish](@start_check).** Tezlik, toza manzil va sizib chiqishlar."
 android.opens: "**[Nimalar ochiladi](@start_android).** YouTube, Telegram, Instagram, AI xizmatlari va boshqalarni tekshiradi, ochilmayotganlarini ochadigan serverni topadi."
@@ -239,6 +242,7 @@ iphone.note: "Kompyuteringiz yo‘qmi? [Serverlar ro‘yxatimiz manzilini](@star
 
 ai.title: "AI xizmatlari"
 ai.check: "**[Haqiqiy tekshiruv](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney va Mistral: har biri manzilingiz va mamlakatingizga ruxsat beradimi?"
+ai.where: "**[Qayerda ochiladi](@live_servers).** Robot har uch soatda ChatGPT, Claude, Gemini va Copilot qaysi mamlakatlarda ochilishini bilib oladi. Ilova shulardan boshlaydi."
 ai.connect: "**[Usul topib ulanish](@start_ai).** Kerakli xizmatlarni belgilang, ilova ularning barchasi qabul qiladigan manzilni topadi."
 
 allowed.title: "Faqat ruxsat berilgan saytlar ochiladigan tarmoqlar"
@@ -306,6 +310,7 @@ comfort.languages: "**Kompyuterda 12 til, telefonda 24 til,** qorong‘i va yoru
 comfort.tools: "**[Barcha vositalar bitta sahifada](@tools),** kerakli amalni qidirish imkoniyati bilan."
 comfort.update: "**[Ilova o‘zini yangilaydi](@update)**: GitHub’dan yuklab, avval faylni tekshiradi. Mac’da oxirgi qadamni o‘zingiz bajarasiz, Android esa tasdiqlashingizni so‘rashi mumkin. Bu imkoniyatni o‘chirib qo‘yishingiz mumkin."
 comfort.account: "**Hisob talab qilinmaydi** va foydalanish statistikasi yig‘ilmaydi."
+comfort.write: "**[O‘xshamadimi? Bizga yozing](@start_trouble).** Ilovada va telefonda bitta tugma. Yuborishdan oldin butun matn ko‘rinadi."
 comfort.stored: "**[Havolalaringiz va natijalaringiz kompyuteringizda saqlanadi](@privacy),** sozlamalar bilan bir papkada."
 comfort.move: "**[Boshqa kompyuterga ko‘chirish](@start_move).** Parolli bitta fayl serverlaringiz, sozlamalaringiz va ro‘yxatlaringizni ko‘chiradi."
 comfort.remove: "**[Hammasini olib tashlash](@start_remove).** Bitta tugma kompyuteringizning o‘z sozlamalarini tiklaydi va buni tekshiradi."

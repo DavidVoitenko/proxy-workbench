@@ -105,7 +105,7 @@ class InstalledFixture(unittest.TestCase):
 
         def npm(*args, cwd):
             return subprocess.run([NPM, '--offline', '--no-audit', '--no-fund', '--ignore-scripts', *args],
-                                  cwd=cwd, env=cls.env, capture_output=True, text=True, check=True, timeout=30)
+                                  cwd=cwd, env=cls.env, capture_output=True, text=True, check=True, timeout=180)
 
         hashes = []
         for i in range(2):

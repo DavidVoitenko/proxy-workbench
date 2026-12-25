@@ -219,7 +219,7 @@
     const fromSubscription = !!initialSelection?.exits;
     const scheduleScope = initialSelection?.scheduleScope;
     const originals = store => scheduleScope.selection.filter(key => key.storage === store);
-    const selected = new Set(), target = input('url'), echo = input('checkbox');
+    const selected = new Set(), target = input('url'), echo = input('checkbox'), forgery = input('checkbox');
     const pinIPv6 = input('checkbox'), pinAddress = input('text');
     pinIPv6.id = 'personal-ipv6-pin';
     pinAddress.id = 'personal-ipv6-address';
@@ -489,7 +489,7 @@
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),
         node('div', 'button-row', checkAll, checkChosen), batchReview.box);
       area.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)), backToActions,
-        label(uiLabel('personal.useThisHttpsTargetAsAn'), echo),
+        label(uiLabel('personal.useThisHttpsTargetAsAn'), echo), label(uiLabel('personal.checkForgery'), forgery),
         hint(uiLabel('personal.echoHelp')), controls.box,
         label(uiLabel('personal.strictLimit'), hardLimit), hint(uiLabel('personal.capHint')));
       sync();

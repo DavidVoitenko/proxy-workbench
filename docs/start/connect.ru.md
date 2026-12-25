@@ -53,4 +53,4 @@ order: 1
 - **Cloudflare WARP.** Ещё один бесплатный способ, через компанию Cloudflare. Нажмите **Все способы и настройки**, затем **Для опытных** и **Cloudflare WARP**. Поставьте галочку **Я принимаю условия Cloudflare** и нажмите **Получить ключ**. Потом снова нажмите **Подключить**.
 - **Ещё.** [Подключить свой сервер](i-have-a-key.ru.md) или [поделиться своим интернетом](help-relatives.ru.md).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

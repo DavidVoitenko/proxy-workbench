@@ -113,4 +113,4 @@ under the conditions in the service guide. This permits direct traffic.
 The packaging checks do not test Windows installation, signatures, ACLs,
 filter enforcement, routing, DNS, crash recovery or the recovery command.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

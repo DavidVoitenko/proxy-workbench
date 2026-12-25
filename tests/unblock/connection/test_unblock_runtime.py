@@ -250,7 +250,10 @@ class Options:
     geoip: bool = False
     mode: str = 'rule'
     desync_port: int | None = None
+    apps: tuple = ()
     direct_apps: tuple = ()
+    gateway: bool = False
+    fail_open: bool = False
 
 
 def _build(nodes, options, *, mixed_port, control_port, secret, password):
@@ -962,6 +965,29 @@ class SessionTests(SessionCase):
         self.assertFalse(session.serving())
         self.assertNotIn('PUT proxies/Open REJECT', self.calls())
 
+    def test_gateway_fail_open_keeps_direct_connections_across_rescans_and_dead_reload(self):
+        opts = Options(tun=True, gateway=True, fail_open=True)
+        with mock.patch.object(runtime, '_privileged', return_value=True), \
+                mock.patch.object(runtime, '_near_dns', return_value=()), \
+                mock.patch.object(runtime, '_past_the_adapter', lambda _on: None):
+            self.health(a=1, tun='up')
+            session = self.session(kill_switch=False, timing=replace(FAST, rescan=(.08,)))
+            port = session.start([node('a')], opts)['port']
+            self.wait(lambda: session.state()['state'] == 'on')
+            self.health(tun='up')
+            self.wait(lambda: session.state()['state'] == 'no_node')
+            self.assertEqual(request(port), 'DIRECT')
+            sock = self.hold(port)
+            self.wait(lambda: session._scans >= 3)
+            self.assertFalse(self.closed(sock, .05))
+            session.reload([node('c')], opts)
+            self.assertEqual(request(port), 'DIRECT')
+            self.assertFalse(self.closed(sock, .05))
+            self.health(c=1, tun='up')
+            self.wait(lambda: session.state()['state'] == 'on' and self.current(session) == 'c')
+            self.assertTrue(self.closed(sock))
+            self.assertEqual(request(port), 'c')
+
     def pid(self):
         return int(next(line for line in reversed(self.calls()) if line.startswith('START')).split()[1])
 
@@ -1040,6 +1066,82 @@ class SessionTests(SessionCase):
         self.assertEqual(request(port), 'b')
         self.assertIn('node_rejected', self.names(session))
         self.assertEqual(session._core._child.pid, int(self.calls()[0].split()[1]))        # Still the first process.
+
+    def test_reload_replacing_the_current_node_does_not_probe_the_closed_group(self):
+        self.health(a=1, b=1)
+        session = self.session()
+        port = session.start([node('a')], Options())['port']
+        time.sleep(.06)                     # Past `FAST.probe`, so the next tick is ready to probe.
+        select, fired = controller.Controller.select, threading.Event()
+
+        def slow_select(found, group, name):
+            if name == runtime.REJECT and not fired.is_set():
+                fired.set()
+                session._kick.set()
+                time.sleep(.08)
+            return select(found, group, name)
+
+        with mock.patch.object(controller.Controller, 'select', slow_select):
+            state = session.reload([node('b'), node('odd', cipher='broken')], Options())
+        self.assertTrue(fired.is_set())
+        self.assertEqual((state['state'], state['current']['name']), ('on', 'b'))
+        self.assertEqual(request(port), 'b')
+        self.assertNotIn('supervisor_error', self.names(session))
+
+    def test_reload_out_of_a_wall_waits_for_the_new_server(self):
+        session = self.session()
+        walled = session.start([runtime.CLOSED], Options())
+        self.assertEqual(walled['state'], 'no_node')
+        self.health(a=1)
+        launch = session._launch
+
+        def slow_launch(*args, **kwargs):
+            time.sleep(.1)                  # Several wall ticks pass before the new core is up.
+            return launch(*args, **kwargs)
+
+        with mock.patch.object(session, '_launch', side_effect=slow_launch):
+            state = session.reload([node('a')], Options())
+        self.assertEqual((state['state'], state['current']['name']), ('on', 'a'))
+        self.assertEqual(request(state['port']), 'a')
+
+    def test_reload_during_a_refill_waits_for_the_new_server(self):
+        self.health(n0=1, n1=1, good=1, n2='slow', n3='slow', n4='slow', n5='slow', n6='slow', n7='slow')
+        nodes = [node(f'n{index}') for index in range(8)]
+        real_check, in_refill, started = runtime.check, threading.Event(), False
+
+        def watched_check(*args, **kwargs):
+            if started:
+                in_refill.set()
+            return real_check(*args, **kwargs)
+
+        with (mock.patch.object(runtime, 'LIVE_MAX', 4), mock.patch.object(runtime, 'WANT', 2),
+              mock.patch.object(runtime, 'check', side_effect=watched_check)):
+            session = self.session(timing=replace(FAST, timeout=1.5))
+            state = session.start(nodes, Options())
+            self.assertEqual(state['state'], 'on')
+            started = True
+            self.health(good=1, n2='slow', n3='slow', n4='slow', n5='slow', n6='slow', n7='slow')
+            self.assertTrue(in_refill.wait(5))
+            reloaded = session.reload([node('good')], Options())
+        self.assertEqual((reloaded['state'], reloaded['current']['name']), ('on', 'good'))
+        self.assertEqual(request(reloaded['port']), 'good')
+
+    def test_captured_long_list_still_answers_after_its_first_round(self):
+        self.health(tun='up', n0=1, n1=1)
+        nodes = [node(f'n{index}') for index in range(8)]
+        with (mock.patch.object(runtime, 'LIVE_MAX', 4), mock.patch.object(runtime, 'WANT', 2),
+              mock.patch.object(runtime, '_privileged', return_value=True)):
+            session = self.session(timing=replace(FAST, timeout=10))
+            launch = session._launch
+
+            def launch_then_die(*args, **kwargs):
+                self.health(tun='up', n0='error', n1='error', n2='slow', n3='slow', n4='slow',
+                            n5='slow', n6='slow', n7='slow')
+                return launch(*args, **kwargs)
+
+            with mock.patch.object(session, '_launch', side_effect=launch_then_die):
+                state = self.finishes(session.start, nodes, Options(tun=True), seconds=4.0)
+        self.assertEqual(state['state'], 'no_node')
 
     def rejected(self, session):
         return {row['name'] for row in session.state()['nodes'] if row['code'] == 'invalid'}
@@ -1259,6 +1361,35 @@ class SessionTests(SessionCase):
         self.assertEqual((session.state()['state'], self.current(session)), ('on', 'a'))
         session.stop()
         self.fails('not_running', session.change, direct_apps=())
+
+    def test_apps_only_changes_close_old_connections(self):
+        self.health(a=1, b=5, rule='tunnel-apps')
+        session = self.session()
+        session.start([node('a'), node('b')], Options(mode='blocked', apps=('/one',)))
+        self.wait(lambda: self.current(session) == 'a')
+        sock = self.hold(session.port)
+        # Removing a program closes its tunnel-apps connection.
+        session.change(mode='blocked', apps=('/two',))
+        self.assertTrue(self.closed(sock))
+        # Adding a program calls close_past so direct connections stop immediately.
+        with mock.patch.object(session._core.controller, 'close_past', wraps=session._core.controller.close_past) as past:
+            session.change(mode='blocked', apps=('/two', '/three'))
+            past.assert_called_once_with('Open')
+        # Switching from mode='all' to apps-only closes unlisted connections in Open.
+        session.change(mode='all', apps=())
+        sock = self.hold(session.port)
+        session.change(mode='blocked', apps=('/one',))
+        self.assertTrue(self.closed(sock))
+        session.stop()
+
+    def test_ruled_strict_strips_apps_when_hiding_but_not_for_kill_switch_only(self):
+        session = self.session()
+        session.rule = SimpleNamespace(past=lambda: True, back=lambda: False)
+        opts = Options(mode='blocked', apps=('/one',), direct_apps=('/two',))
+        self.assertEqual(session.strict(opts), opts)
+        session.rule = SimpleNamespace(past=lambda: False, back=lambda: False)
+        strict = session.strict(opts)
+        self.assertEqual((strict.mode, strict.apps, strict.direct_apps), ('all', (), ()))
 
     def test_open_connections_finish_on_a_server_that_still_works(self):
         """A download must not be cut because another server is better now."""

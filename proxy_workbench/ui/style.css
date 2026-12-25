@@ -26300,6 +26300,17 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock .ob-pick:hover { border-color: var(--pw-accent); }
 #page-unblock .ob-pick:active { transform: scale(.98); }
 #page-unblock .ob-pick[aria-pressed="true"] { border-color: var(--pw-accent); background: var(--pw-accent-soft); box-shadow: inset 0 0 0 1px var(--pw-accent); }
+#page-unblock .ob-pick.ob-pick-has-opens { border-radius: 18px; padding: 10px 16px 10px 12px; text-align: left; }
+#page-unblock .ob-pick.ob-pick-refused { border-color: var(--pw-amber); }
+#page-unblock .ob-pick-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#page-unblock .ob-pick-opens { font-size: 12.5px; font-weight: 500; line-height: 1.25; color: var(--pw-muted); }
+#page-unblock .ob-pick.ob-pick-refused .ob-pick-opens { color: var(--pw-amber); }
+#page-unblock .ob-ai-country {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px;
+  padding: 12px 14px; border: 1px solid var(--pw-amber); border-radius: 16px;
+  background: var(--pw-amber-soft); font-size: 15px; line-height: 1.4;
+}
+#page-unblock .ob-ai-country-text { margin: 0; flex: 1 1 200px; min-width: 0; }
 #ob-ai > :is(.ob-go, .ob-quiet) { width: 100%; }
 #page-unblock #ob-ai-result { font-size: 16.5px; gap: 10px; }
 #page-unblock #ob-ai-result li.ob-ai-row {
@@ -26493,6 +26504,27 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 #page-unblock .ob-qr-stage img { display: block; width: 236px; max-width: 100%; height: auto; aspect-ratio: 1; padding: 0; margin: 0; border-radius: 6px; background: none; animation: ob-uncover 220ms var(--pw-ease) both; }
 @keyframes ob-uncover { from { clip-path: circle(12% at 50% 50%); opacity: .2; } to { clip-path: circle(75% at 50% 50%); opacity: 1; } }
 #ob-phone-get { display: flex; flex-direction: column; gap: 8px; }
+
+/* Install Android app over USB cable */
+.ob-cable-card { width: 100%; display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--pw-border); border-radius: 16px; background: var(--pw-surface-soft, var(--ob-tile)); box-sizing: border-box; }
+.ob-cable-card[hidden] { display: none; }
+.ob-cable-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; flex-wrap: wrap; }
+.ob-cable-head b { font-size: 16px; font-weight: 640; color: var(--ink); }
+.ob-cable-status { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; padding: 12px 14px; border: 1px solid var(--pw-border); border-radius: 12px; background: var(--ob-tile); box-sizing: border-box; }
+.ob-cable-status p { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--ink); }
+.ob-cable-status[data-state="ready"], .ob-cable-status[data-state="done"], .ob-cable-status[data-state="already_installed"] { border-color: var(--pw-accent); background: var(--pw-accent-soft); }
+.ob-cable-status[data-state="failed"], .ob-cable-status[data-state="android_too_old"], .ob-cable-status[data-state="no_adb"] { border-color: var(--pw-amber, #c98a1c); background: var(--pw-amber-soft, rgb(201 138 28 / 12%)); }
+.ob-cable-status[data-state="unauthorized"], .ob-cable-status[data-state="multiple_phones"], .ob-cable-status[data-state="installing"] { border-color: var(--pw-accent); }
+.ob-cable-steps { width: 100%; }
+.ob-cable-steps li { display: flex; flex-direction: column; gap: 4px; }
+.ob-cable-steps li b { font-size: 15px; font-weight: 620; color: var(--ink); }
+.ob-cable-steps li small { font-size: 13.5px; line-height: 1.45; color: var(--pw-muted); overflow-wrap: anywhere; }
+.ob-cable-steps li.ob-cable-current::before { background: var(--pw-accent); color: #fff; }
+.ob-cable-steps li.ob-cable-current b { color: var(--pw-accent); }
+.ob-cable-steps li.ob-cable-done::before { content: "✓"; font-size: 15px; background: var(--pw-accent-soft); color: var(--pw-accent); }
+.ob-cable-steps li.ob-cable-done b { color: var(--pw-muted); }
+.ob-cable-reminder { margin: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--pw-accent); background: var(--pw-accent-soft); font-size: 14px; line-height: 1.45; color: var(--ink); }
+.ob-cable-reminder[hidden], #ob-cable-adb-link[hidden], #ob-cable-file-hint[hidden] { display: none; }
 
 /* Mobile & narrow viewports (768, 390, 320px — zero overflow!) */
 @media (max-width: 767px) {
@@ -26738,6 +26770,10 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 
 /* Programs without the VPN and the switch against ads, on the page Internet. */
 #ob-programs .hint { margin: 0 0 6px; }
+.ob-programs-mode { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
+.ob-programs-device { margin: 0 0 14px; }
+.ob-programs-device .ob-programs-wait { margin: 0 0 10px; font-size: 14.5px; }
+#ob-connect:disabled { opacity: .55; cursor: not-allowed; }
 .ob-programs { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; padding: 0; list-style: none; }
 .ob-programs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--pw-border); }
 .ob-programs b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
@@ -31109,6 +31145,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 
   #page-scan :is(.clean-field-grid, .scan-timeouts) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr)) !important; align-items: end !important; gap: 18px 16px !important; }
   #page-scan :is(.clean-field-grid, .scan-timeouts) label { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; justify-items: stretch !important; gap: 8px !important; width: 100% !important; }
+  /* A long caption takes two lines. The fields stay in one row, because the grid aligns them at the bottom. */
+  #page-scan :is(.clean-field-grid, .scan-timeouts) label > span { height: auto !important; max-height: none !important; }
   #page-scan .clean-field-grid > .button[data-glossary] { align-self: end; margin-bottom: 8px; }
   #page-scan .clean-field-grid .smart-country-combobox { width: 100% !important; }
   #page-scan :is(.input-unit-wrap, .select-unit-wrap) { position: relative !important; display: block !important; width: 100% !important; height: auto !important; border: 0 !important; background: none !important; }
@@ -31369,7 +31407,11 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 .gh-dialog #gh-message { margin: 22px 0 12px; padding: 14px 18px; border: 1px solid var(--shell-edge); border-radius: 16px; background: var(--bg-input); user-select: all; }
 #gh-closed { border-top: 1px solid var(--shell-edge); }
 #gh-closed > summary { width: fit-content; padding: 16px 0; font-size: 17px; font-weight: 620; cursor: pointer; }
-#gh-problem-text { margin: 0 0 16px; padding: 14px 18px; border: 1px solid var(--shell-edge); border-radius: 16px; background: var(--bg-input); color: var(--ink); font: 500 14px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.gh-field-label { display: block; margin: 0 0 8px; font-weight: 600; color: var(--ink); }
+#gh-problem-note { display: block; box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 12px 14px; border: 1px solid var(--shell-edge-strong); border-radius: 16px; background: var(--bg-input); color: var(--ink); font: 400 15px/1.5 var(--font); resize: vertical; }
+#gh-problem-note:focus { outline: 2px solid var(--shell-accent, var(--pw-accent)); outline-offset: 1px; }
+#gh-problem-text { margin: 0 0 12px; padding: 14px 18px; border: 1px solid var(--shell-edge); border-radius: 16px; background: var(--bg-input); color: var(--ink); font: 500 14px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+#gh-problem-status { color: var(--shell-accent, var(--pw-accent)); font-weight: 560; }
 .gh-small .gh-row { margin-bottom: 18px; }
 
 /* The invitation: a small card of the same glass under the state that shows the success */

@@ -740,4 +740,4 @@ Use `--status --limit 20` to inspect individual outcomes separately.
 
 Exit codes are 0 for a successful inspection, status or delivery, 1 for a failed `--once` delivery, 2 for invalid configuration or a damaged, unsupported or otherwise invalid local state, and 130 for interruption. A failed delivery in watch mode does not exit.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

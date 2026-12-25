@@ -183,8 +183,10 @@ vpn.proxy: "**[Proxy riêng](@start_ownproxy).** Dán dòng người bán gửi 
 vpn.next: "**[Khi máy chủ ngừng hoạt động](@start_connect),** ứng dụng chuyển sang máy chủ tiếp theo còn hoạt động. Nếu các máy chủ của bạn đều không phản hồi, ứng dụng sẽ hỏi trước khi dùng máy chủ của người khác."
 vpn.whole: "**[Toàn bộ máy tính hoặc trình duyệt](@start_whole).** Bật một công tắc để mọi ứng dụng đều dùng VPN. Nếu không bật, VPN chỉ dùng cho trình duyệt và hầu hết ứng dụng."
 vpn.devices: "**[Máy chơi game, TV và bộ định tuyến](@start_tv).** Chia sẻ từ điện thoại hoặc máy tính sang PlayStation và Switch; Xbox qua điểm phát sóng Windows hoặc cáp; Apple TV, Samsung, LG qua bộ định tuyến, phản chiếu màn hình hoặc HDMI."
+vpn.home: "**[Cả nhà](@start_home).** Một máy tính Linux nhỏ chia sẻ VPN cho máy chơi game, TV và iPhone: trên thiết bị chỉ cần đổi hai địa chỉ."
 vpn.sites: "**[Trang web nào](@start_whole).** Dùng VPN cho tất cả trang web, chỉ các trang trong danh sách của bạn, hoặc tất cả trừ những trang đó, chẳng hạn ngân hàng."
 vpn.programs: "**[Ứng dụng không dùng VPN](@start_oneprogram).** Chọn tệp của chương trình (trên Linux không hỗ trợ Snap, Flatpak và AppImage; trên macOS 27, hãy liệt kê các trang web của ứng dụng đó)."
+vpn.only: "**[Chỉ những chương trình này](@start_whole).** Trên Windows và Linux, VPN có thể chỉ áp dụng cho các chương trình bạn đánh dấu, ví dụ trình duyệt."
 vpn.ads: "**[Chặn quảng cáo và công cụ theo dõi](@internet).** Ban đầu tính năng này tắt. Quảng cáo trong video có thể vẫn còn."
 vpn.hide: "**[Luôn ẩn địa chỉ của tôi](@start_connect).** Ứng dụng sẽ bỏ qua các cách không dùng máy chủ. Nếu không bật **Entire computer**, cuộc gọi trong trình duyệt và một số ứng dụng vẫn có thể đi ngoài VPN."
 vpn.guard: "**[Bảo vệ khỏi máy chủ của người lạ](@guard).** Máy chủ VPN miễn phí tráo chứng chỉ hoặc sửa trang sẽ bị ngắt, và các cổng không mã hóa chuẩn (`http://`) bị chặn theo mặc định."
@@ -204,6 +206,7 @@ phone.alt_proxy: "Workbench VPN: trang Proxy của tôi với nút Kiểm tra v�
 
 android.title: "Android"
 android.button: "**[Cùng một nút trên điện thoại](@start_android).** Ứng dụng riêng, không cần máy tính hay tài khoản, có 24 ngôn ngữ."
+android.cable: "**[Cài qua cáp](@start_android_cable).** Ứng dụng máy tính tự chọn đúng tệp, kiểm tra rồi cài vào điện thoại qua USB."
 android.countries: "**[Quốc gia](@start_country).** Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào, sắp xếp danh sách và xem tối đa 20 máy chủ đang hoạt động ở mỗi quốc gia."
 android.check: "**[Kiểm tra kết nối](@start_check).** Tốc độ, độ sạch của địa chỉ và rò rỉ."
 android.opens: "**[Trang web nào mở được](@start_android).** Kiểm tra YouTube, Telegram, Instagram, dịch vụ AI và nhiều trang khác, rồi tìm máy chủ mở được những trang đang bị lỗi."
@@ -239,6 +242,7 @@ iphone.note: "Không có máy tính? [Dán địa chỉ danh sách máy chủ c�
 
 ai.title: "Dịch vụ AI"
 ai.check: "**[Kiểm tra thực tế](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney và Mistral: từng dịch vụ có chấp nhận địa chỉ và quốc gia của bạn không?"
+ai.where: "**[Nơi chúng mở được](@live_servers).** Một rô-bốt hỏi ba giờ một lần xem ChatGPT, Claude, Gemini và Copilot mở được ở những quốc gia nào. Ứng dụng bắt đầu từ các quốc gia này."
 ai.connect: "**[Tìm cách kết nối](@start_ai).** Chọn dịch vụ bạn cần, ứng dụng sẽ tìm địa chỉ được tất cả dịch vụ đó chấp nhận."
 
 allowed.title: "Mạng chỉ mở được các trang web được phép"
@@ -306,6 +310,7 @@ comfort.languages: "**12 ngôn ngữ trên máy tính, 24 ngôn ngữ trên đi�
 comfort.tools: "**[Tất cả công cụ trên một trang](@tools),** có tìm kiếm theo việc bạn muốn làm."
 comfort.update: "**[Ứng dụng tự cập nhật](@update)** từ GitHub và kiểm tra tệp trước. Trên Mac, bạn tự thực hiện bước cuối; Android có thể yêu cầu xác nhận. Bạn có thể tắt tính năng này."
 comfort.account: "**Không cần tài khoản** và không thu thập thống kê sử dụng."
+comfort.write: "**[Không được à? Viết cho chúng tôi](@start_trouble).** Một nút trong ứng dụng và trên điện thoại. Bạn thấy toàn bộ nội dung trước khi gửi đi."
 comfort.stored: "**[Liên kết và kết quả được lưu trên máy tính của bạn](@privacy),** trong cùng thư mục với phần cài đặt."
 comfort.move: "**[Chuyển sang máy tính khác](@start_move).** Một tệp có mật khẩu sẽ mang theo máy chủ, phần cài đặt và danh sách của bạn."
 comfort.remove: "**[Xóa mọi thứ](@start_remove).** Một nút sẽ khôi phục phần cài đặt riêng của máy tính và kiểm tra lại."

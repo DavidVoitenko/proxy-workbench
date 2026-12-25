@@ -26,7 +26,7 @@ from . import (
 from ..nodes.model import MAX_NAME, UnblockError
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
-from .rules import clean_programs
+from .rules import APPS, clean_apps_mode, clean_programs
 from .tools import Tool, agreed, given, stopper
 
 
@@ -210,7 +210,7 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
                  hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
-                 direct_apps=(list, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None),
+                 direct_apps=(list, None), apps_mode=(str, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None),
                  shield=(str, None), entry_country=(str, None), own_place=(str, None), checked_only=(bool, None))
 
 
@@ -242,12 +242,17 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         changes['country'] = service_countries.clean(changes['country'])
     if 'direct_apps' in changes:
         changes['direct_apps'] = clean_programs(changes['direct_apps'], service.options()['direct_apps'])
+    if 'apps_mode' in changes:
+        changes['apps_mode'] = clean_apps_mode(changes['apps_mode'])
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     changes = service_shield.checked(service.options(), changes)
-    asked = {**service.options(changes), **reached, 'once': not remember, 'loyal': loyal}
+    asked = {**service.options(changes), **reached, 'once': not remember, 'loyal': loyal,
+             'apps_once': [name for name in APPS if name in changes]}
+    if not without_server:
+        service.connection.check_apps(asked)
     # Two servers or Tor are found by the search alone. A command for one server or none would undo that in silence.
     if asked['shield'] != 'one' and (without_server or only):
         raise UnblockError('shield_on')
@@ -274,7 +279,7 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
     if settings['shield'] != 'one':             # An own chain at that level keeps what the level promises.
         settings = service_auto._tuned(settings)
     service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember,
-                              'loyal': loyal},
+                              'loyal': loyal, 'apps_once': asked['apps_once']},
                              changes if remember else None, pressed=changes)
 
 
@@ -307,7 +312,8 @@ def ai_services(service):
     return dict(all=ai.ALL, services=[dict(
         id=preset.preset_id, name=preset.access.name, site=preset.access.site, source=preset.access.outside_source,
         terms=preset.access.terms_ru and dict(ru=preset.access.terms_ru, en=preset.access.terms_en))
-        for preset in ai.services()], notes=[dict(id=name, ru=ru, en=en) for name, (ru, en) in ai.NOTES.items()])
+        for preset in ai.services()], notes=[dict(id=name, ru=ru, en=en) for name, (ru, en) in ai.NOTES.items()],
+        opens=service.opens.view() if service else None)     # The page on the website asks without a service.
 
 
 @action('stop')
@@ -543,12 +549,13 @@ def public_risks(service):
 @job('public.collect', consent=(bool, False), restore=(bool, False))
 async def public_collect(service, job, consent, restore):
     """Servers the person removed stay away, and `removed` tells how many. `restore` brings them back."""
-    from ..nodes import public_nodes
+    from ..nodes import opens as opens_mod, public_nodes
     agreed(consent)
     away = frozenset() if restore else await blocking(service_countries._banned_keys, service)
     if restore:
         service.private.forget('banned')
-    found = await public_nodes.collect(service.fetch(partial=True), consent=True, exclude=away)
+    with opens_mod.with_opens(service.opens):
+        found = await public_nodes.collect(service.fetch(partial=True), consent=True, exclude=away)
     # A list that did not answer today must not take away its servers from yesterday.
     saved = await blocking(service.store.save_public, found.nodes, replace=found.complete, restore=restore)
     removed = found.removed + await blocking(service.store.removed, found.nodes)    # Also during the download.

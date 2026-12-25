@@ -117,7 +117,7 @@ const aboutProject = (() => {
   $('gh-copy-text').onclick = () => copyProjectText($('gh-message').textContent);
   $('gh-problem-open').onclick = () => {
     dialog.close();
-    reportProblem('general');
+    reportProblem('general', {pressed: 'about'});
   };
   $('gh-about-back').onclick = () => open('home');
   $('gh-about-close').onclick = () => dialog.close();
@@ -142,38 +142,167 @@ const aboutProject = (() => {
 
 /** One quiet link for a failure. `codes` are the closed codes of the application, never a text of a server. */
 function problemLink(area, ...codes) {
-  const link = projectNode('button', 'gh-problem-link', uiLabel('issue.title'));
+  const link = projectNode('button', 'gh-problem-link', projectWords('writeUs'));
   link.addEventListener('click', () => reportProblem(area, ...codes));
   return link;
 }
-/** Shows the whole text first. Only the link in the dialog opens GitHub, and only the person sends the form. */
-async function reportProblem(area, ...codes) {
+const MAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+const MAILTO_MAX = 1800;
+const MAILTO_SHORTENED = '[shortened; full report is copied]';
+let problemMail = '', problemSubject = '';
+
+function validMail(value) {
+  return typeof value === 'string' && value.length <= 254 && MAIL_RE.test(value) ? value : '';
+}
+function validContacts(candidate) {
+  const base = typeof PROJECT_CONTACTS === 'object' && PROJECT_CONTACTS ? PROJECT_CONTACTS : {};
+  const hasMail = candidate && Object.prototype.hasOwnProperty.call(candidate, 'mail');
+  const mail = hasMail ? validMail(candidate.mail) : validMail(base.mail);
+  const tg = typeof candidate?.telegram === 'string' && candidate.telegram.startsWith('https://t.me/') ? candidate.telegram : base.telegram;
+  const gh = typeof candidate?.github_discussions === 'string' && candidate.github_discussions.startsWith('https://github.com/')
+    ? candidate.github_discussions : base.github_discussions;
+  return {mail, telegram: tg, github_discussions: gh};
+}
+function encodeMailto(text) {
+  return encodeURIComponent(String(text || '').replace(/\r\n?/g, '\n').replace(/\n/g, '\r\n'));
+}
+function fitMailtoChars(text, budget) {
+  if (budget <= 0) return '';
+  let out = '', used = 0;
+  for (const ch of String(text || '')) {
+    const encoded = encodeMailto(ch);
+    if (used + encoded.length > budget) break;
+    out += ch;
+    used += encoded.length;
+  }
+  return out;
+}
+function buildMailto(address, subject, userNote, report) {
+  const prefix = 'mailto:' + address + '?subject=' + encodeMailto(subject) + '&body=';
+  const budget = MAILTO_MAX - prefix.length;
+  const note = String(userNote || '').trim(), tech = String(report || '').trim();
+  const full = note && tech ? note + '\n\n' + tech : (note || tech);
+  if (encodeMailto(full).length <= budget) return prefix + encodeMailto(full);
+  const notePrefix = note ? note + '\n\n' : '';
+  const lineMarker = '\n... ' + MAILTO_SHORTENED;
+  let body;
+  if (encodeMailto(notePrefix + MAILTO_SHORTENED).length <= budget) {
+    const markerBudget = budget - encodeMailto(notePrefix + lineMarker).length;
+    if (tech && markerBudget > 0) {
+      let kept = '';
+      for (const line of tech.split('\n')) {
+        const next = kept ? kept + '\n' + line : line;
+        if (encodeMailto(next).length > markerBudget) break;
+        kept = next;
+      }
+      if (!kept) kept = fitMailtoChars(tech, markerBudget);
+      body = kept ? notePrefix + kept + lineMarker : notePrefix + MAILTO_SHORTENED;
+    } else {
+      body = notePrefix + MAILTO_SHORTENED;
+    }
+  } else {
+    const tail = '\n\n' + MAILTO_SHORTENED;
+    const keptNote = fitMailtoChars(note, Math.max(0, budget - encodeMailto(tail).length));
+    body = keptNote ? keptNote + tail : MAILTO_SHORTENED;
+  }
+  return prefix + encodeMailto(body);
+}
+function fallbackMailSubject() {
+  const ua = typeof navigator === 'object' ? String(navigator.userAgent || '') : '';
+  const os = /Windows/i.test(ua) ? 'Windows' : /Mac OS X|Macintosh/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : '';
+  return os ? 'Proxy Workbench ' + PRODUCT_VERSION + ', ' + os : 'Proxy Workbench ' + PRODUCT_VERSION;
+}
+function syncProblemMailLink() {
+  const mail = $('gh-problem-mail');
+  if (!mail || !problemMail) return;
+  mail.href = buildMailto(problemMail, problemSubject || fallbackMailSubject(), $('gh-problem-note')?.value || '', $('gh-problem-text')?.textContent || '');
+}
+function fullProblemText() {
+  const note = $('gh-problem-note')?.value.trim() || '';
+  const body = $('gh-problem-text')?.textContent || '';
+  return note ? note + '\n\n' + body : body;
+}
+async function copyProblemWithStatus(messageKey, values) {
+  const status = $('gh-problem-status');
+  try {
+    await navigator.clipboard.writeText(fullProblemText());
+    if (status) {
+      status.textContent = projectWords(messageKey, values);
+      status.hidden = false;
+    }
+    toast(t('results.copied'));
+  } catch {
+    if (status) {
+      status.textContent = t('toast.copyFailed');
+      status.hidden = false;
+    }
+    toast(t('toast.copyFailed'), true);
+  }
+}
+/** Shows the whole text first. Nothing is sent by the app itself: every button only copies text or opens a plain link. */
+async function reportProblem(area, ...args) {
+  const opts = args.length && typeof args[args.length - 1] === 'object' && args[args.length - 1] !== null && !Array.isArray(args[args.length - 1])
+    ? args.pop() : {};
+  const pressed = typeof opts.pressed === 'string' ? opts.pressed : '';
+  const codes = args;
   const dialog = $('gh-problem');
-  const open = $('gh-problem-form'), text = $('gh-problem-text');
+  const mail = $('gh-problem-mail'), open = $('gh-problem-form'), telegram = $('gh-problem-telegram'), text = $('gh-problem-text');
+  const note = $('gh-problem-note'), status = $('gh-problem-status');
   const clean = [...new Set(codes)].filter(code => /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(code || '')).slice(0, 6);
   if (codes.length && !clean.length) clean.push('unknown_error');
+  problemMail = '';
+  problemSubject = fallbackMailSubject();
+  if (note) note.value = '';
+  if (status) { status.textContent = ''; status.hidden = true; }
   text.textContent = t('diag.loading');
+  if (mail) { mail.hidden = true; mail.removeAttribute('href'); }
   open.removeAttribute('href');
+  if (telegram) { telegram.removeAttribute('href'); telegram.className = 'gh-main'; }
   $('gh-problem-copy').disabled = true;
   if (!dialog.open) dialog.showModal();
+  const payload = {area, codes: clean, lang: lang === 'ru' ? 'ru' : 'en'};
+  if (pressed) payload.pressed = pressed;
+  let links = validContacts(null);
   try {
-    const reply = await askProject('problem', {area, codes: clean});
-    if (!reply?.ok || !String(reply.url).startsWith(GITHUB_PROJECT + '/issues/new?')) throw new Error();
+    const reply = await askProject('problem', payload);
+    if (!reply?.ok || typeof reply.text !== 'string') throw new Error();
     text.textContent = reply.text;
-    open.href = reply.url;
+    if (typeof reply.subject === 'string' && reply.subject.trim()) problemSubject = reply.subject.trim();
+    links = validContacts(reply.contacts);
   } catch {
     // The service is gone. What the page itself knows is enough for a report.
-    text.textContent = ['Proxy Workbench ' + PRODUCT_VERSION, 'Place: ' + area, ...(clean.length ? ['Code: ' + clean.join(', ')] : [])].join('\n');
-    open.href = GITHUB_PROJECT + '/issues/new?template=bug_report.yml&version=' + PRODUCT_VERSION + '&logs=' + encodeURIComponent(text.textContent);
+    text.textContent = ['Proxy Workbench ' + PRODUCT_VERSION, 'Place: ' + area,
+      ...(pressed ? ['Pressed: ' + pressed] : []),
+      ...(clean.length ? ['Code: ' + clean.join(', ')] : [])].join('\n');
   }
+  problemMail = links.mail;
+  if (mail && problemMail) {
+    mail.hidden = false;
+    if (telegram) telegram.className = 'gh-quiet';
+    syncProblemMailLink();
+  } else if (mail) {
+    mail.hidden = true;
+    mail.removeAttribute('href');
+    if (telegram) telegram.className = 'gh-main';
+  }
+  if (telegram && links.telegram) telegram.href = links.telegram;
+  if (links.github_discussions) open.href = links.github_discussions;
   $('gh-problem-copy').disabled = false;
+  if (note) note.focus({preventScroll: true});
 }
 if ($('gh-problem')) {
   const dialog = $('gh-problem');
   $('gh-problem-close').onclick = () => dialog.close();
-  $('gh-problem-copy').onclick = () => copyProjectText($('gh-problem-text').textContent);
-  $('gh-problem-form').addEventListener('click', () => dialog.close());
+  $('gh-problem-note')?.addEventListener('input', syncProblemMailLink);
+  $('gh-problem-mail')?.addEventListener('click', () => {
+    syncProblemMailLink();
+    copyProblemWithStatus('mailCopied', {mail: problemMail});
+  });
+  $('gh-problem-copy').onclick = () => copyProblemWithStatus('copiedLater');
+  $('gh-problem-telegram')?.addEventListener('click', () => { copyProblemWithStatus('pasteTelegram'); });
+  $('gh-problem-form').addEventListener('click', () => { copyProblemWithStatus('pasteGithub'); });
 }
+$('help-write-us')?.addEventListener('click', () => reportProblem('help', {pressed: 'help'}));
 
 // ---- One invitation, once ----------------------------------------------------------
 
@@ -267,7 +396,7 @@ if ($('gh-problem')) {
   });
   document.addEventListener('pwb:mode', () => { if (found.childElementCount) setTimeout(place); });
   document.addEventListener('pwb:tab', hide);
-  document.addEventListener('pwb:language', () => { if (failure) failure.link.textContent = uiLabel('issue.title'); });
+  document.addEventListener('pwb:language', () => { if (failure) failure.link.textContent = projectWords('writeUs'); });
 
   // ---- One line after an update --------------------------------------------------
 

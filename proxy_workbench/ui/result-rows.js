@@ -41,6 +41,11 @@ function referenceBadge(row) {
   return `<br><span class="reference-state ${style}" title="${esc(uiLabel('verify.info'))}">${esc(label)}</span>`;
 }
 
+function certCheckBadge(row) {
+  if (!row || row.cert_check !== 'not_compared') return '';
+  return `<br><span class="cert-check-state badge warn" title="${esc(t('results.certNotComparedHint'))}">${esc(t('results.certNotCompared'))}</span>`;
+}
+
 function reputationBadge(row) {
   const status = reputationStatus(row);
   let iconName = 'shield';
@@ -122,7 +127,7 @@ function renderResultRows(rowsContainer, data, page, start) {
       <td data-col="col-speed" title="${esc(speedReading(row.speed, true))}">${esc(speedReading(row.speed))}</td>
       <td data-col="col-success">${(Number(row.min_target_reliability) * 100).toFixed(0)}%</td>
       <td data-col="col-uptime">${esc(checkRatio(row.history))}</td>
-      <td data-col="col-cleanliness">${reputationBadge(row)}${referenceBadge(row)}</td>
+      <td data-col="col-cleanliness">${reputationBadge(row)}${referenceBadge(row)}${certCheckBadge(row)}</td>
       <td data-col="col-anonymity">${anonymityBadge(row)}</td>
       <td class="country" data-col="col-country" title="${esc(row.anonymity && row.anonymity.exit_ip ? t('results.exitIp', {ip:row.anonymity.exit_ip}) : '')}"><span class="country-flag">${flag}</span> ${esc(countryLabel(row))}${countryMatchLabel(row)}</td>
       <td class="provider" data-col="col-provider" title="${esc(row.provider ? `AS${row.provider.asn} ${row.provider.org}` : '')}">${providerCell(row)}</td>

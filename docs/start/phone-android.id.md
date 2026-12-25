@@ -17,7 +17,7 @@ Ponsel memiliki aplikasi gratisnya sendiri, Workbench VPN. Anda tidak perlu komp
 
 ## Yang perlu dilakukan
 
-1. Di ponsel, buka [halaman unduhan](https://proxyworkbench.com/download.id.html) lalu ketuk file Android, `.apk`. Ambil file hanya dari sana, jangan dari obrolan.
+1. Di ponsel, buka [halaman unduhan](https://proxyworkbench.com/download.id.html) lalu ketuk file Android, `.apk`. Ambil file hanya dari sana, jangan dari obrolan. File utama (`ARM64`) cocok untuk hampir semua ponsel. Tidak bisa diinstal? Lihat [langkah yang harus dilakukan](#does-not-install).
 2. Buka file. Android akan bertanya apakah peramban boleh menginstal aplikasi. Izinkan, lalu ketuk **Instal**.
 3. Buka **Workbench VPN**, ketuk **Mulai**, lalu **Hubungkan**. Aplikasi memberi tahu Anda tentang server milik orang yang tidak Anda kenal: ketuk **Mengerti, hubungkan**. Jika Anda tidak ingin mengakses situs melalui server tersebut, ketuk **Tanpa server milik orang lain** sebagai gantinya.
 4. Android memperingatkan bahwa aplikasi dapat memantau lalu lintas Anda. Peringatan itu muncul untuk setiap aplikasi VPN karena semua lalu lintas melewatinya. Pemilik server gratis dapat melihat situs yang Anda buka. Jika Anda tidak keberatan, setujui.
@@ -71,10 +71,24 @@ Dalam satu langkah, Anda dapat memindahkan server sendiri beserta namanya, negar
 
 Jangan pernah mengirim file bersama frasanya. Aplikasi ponsel versi lama akan menolak kode pemindahan yang lebih baru dengan sopan. File `.pwopen` yang sama juga dapat dibuka di program komputer: server sendiri akan diimpor dan setelan ponsel tidak disertakan tanpa menimbulkan kesalahan.
 
+<a id="does-not-install"></a>
+
+## File tidak bisa diinstal
+
+Lihat pesan yang muncul di ponsel.
+
+- **“Ada masalah saat mengurai paket”.** Paling sering karena ponsel terlalu lama. Buka **Setelan**, lalu **Tentang ponsel**: diperlukan Android 10 atau yang lebih baru. Aplikasi tidak bisa berjalan di versi lebih lama, tetapi ponsel dapat [lewat komputer](tv-console-router.md). Jika versi Android sudah sesuai, unduhan belum lengkap: hapus file lalu unduh lagi.
+- **“Aplikasi tidak diinstal karena aplikasi tidak kompatibel dengan ponsel Anda”.** File yang diambil salah. Di [halaman unduhan](https://proxyworkbench.com/download.id.html#android) ketuk tombol besar: file itu cocok untuk hampir semua ponsel. Jika tetap tidak bisa diinstal dan ponsel Anda model lama atau berupa TV box, buka file lain di bawah tombol lalu pilih `ARMv7`. Chromebook atau emulator memerlukan `x86-64`.
+- **“Aplikasi tidak diinstal karena paket ini bentrok dengan paket yang sudah ada”.** Di ponsel sudah ada Workbench VPN dari tempat lain. Hapus aplikasi itu lalu instal file dari halaman kami.
+- **Ponsel Samsung tidak mengizinkan instalasi atau pembaruan.** Perlindungan Auto Blocker menghalanginya. Buka **Setelan**, lalu **Keamanan dan privasi**, lalu **Auto Blocker**. Matikan, instal aplikasi, lalu nyalakan lagi.
+- **Ponsel mengatakan sumber ini tidak boleh menginstal aplikasi.** Ketuk **Setelan** pada pesan itu lalu izinkan peramban menginstal aplikasi. Setelah selesai, cabut kembali izinnya.
+- **Ruang penyimpanan habis.** Kosongkan setidaknya 200 MB.
+
+Tidak ada yang membantu? [Hubungi kami](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): sebutkan model ponsel, versi Android, dan tulisan yang muncul di layar.
+
 ## Jika tidak berhasil
 
 - **Ponsel memperingatkan tentang file.** “Pengembang tidak dikenal” adalah peringatan biasa untuk aplikasi dari luar toko aplikasi. Jika ponsel menyebut virus atau mengatakan aplikasi berbahaya, berhenti dan jangan matikan perlindungan.
-- **File tidak bisa diinstal.** Di setelan, buka **Tentang ponsel** dan cari tahu apakah Android 10 atau versi lebih baru sudah terpasang.
 - **“Belum bisa terhubung”.** Ketuk **Coba lagi**. Jika ada tombol **Pilih jaringan lain**, coba ketuk tombol itu.
 - **Satu situs tidak bisa dibuka.** Ketuk **Lainnya**, lalu **Situs tidak bisa dibuka?** Ketik alamatnya.
 - **VPN lain sedang aktif.** Android hanya mengizinkan satu VPN. Matikan VPN lainnya.

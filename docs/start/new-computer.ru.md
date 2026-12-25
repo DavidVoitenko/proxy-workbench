@@ -34,4 +34,4 @@ order: 4
 - **Старый компьютер больше не включается.** Его диск ещё читается? Тогда скопируйте [папку с данными](../program/storage.md#move-to-another-computer) (на английском).
 - **Нужны и результаты проверок.** Скопируйте всю папку: [как это сделать](../program/storage.md#move-to-another-computer) (на английском).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

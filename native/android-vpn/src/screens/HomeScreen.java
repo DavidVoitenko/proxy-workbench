@@ -842,5 +842,6 @@ public final class HomeScreen extends Screen {
             }
             Face.action(ui,ui.pane(more,8,compact ? 58 : 62,() -> app.open(new HealthScreen())),"check",t("health_title"),false);
         }
+        ui.quiet(foot,t("write_button"),() -> app.open(new WriteScreen(now.reason,"connect")));
     }
 }

@@ -125,6 +125,8 @@ setupStartChoice();
 
 // @include narrow.js
 
+// @contacts
+
 // @include github.js
 
 (async () => {

@@ -183,4 +183,4 @@ python -m unittest -v tests.vpn.test_winapp210.NativeWindowsRoute tests.vpn.wind
 подключения к контрольному прямому порту. WinAPI и ядро в этом тесте
 имитировались. Запуск на самой Windows пока не подтверждён.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

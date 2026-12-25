@@ -83,23 +83,54 @@ def clean_programs(paths, saved=()):
     return list(result.values())
 
 
+APPS_MODES = ('direct', 'only')
+APPS = ('apps_mode', 'direct_apps')
+
+
+def clean_apps_mode(value):
+    if value not in APPS_MODES:
+        raise UnblockError('invalid_option', 'apps_mode')
+    return value
+
+
 def waits(options):
-    """Why the listed programs go through the connection all the same, or None."""
+    """Why the listed programs do not take effect right now, or None."""
     if not told_apart():
         return 'system'
     if options.get('shield', 'one') != 'one':   # Two servers or Tor on purpose: nothing may weaken that in silence.
         return 'shield'
-    return 'hide' if options['hide_address'] else 'chain' if options['chain'] else None
+    if options['hide_address']:
+        return 'hide'
+    if options['chain']:
+        return 'chain'
+    if options.get('apps_mode', 'direct') == 'only':
+        if not options.get('direct_apps'):
+            return 'empty'
+        if not options.get('device'):
+            return 'device'
+    return None
 
 
-def _wishes(service, settings):
-    """The saved options. A stricter wish for one connection alone counts as well, as the command line asks for it."""
-    options, settings = service.options(), settings if settings and settings.get('once') else {}
+def _wishes(service, settings, *, unsaved=False):
+    """The saved options. They win over what a connection has begun with, because the person can change them while it runs.
+
+    A connection for one time (`once`) keeps its stricter wishes, and the programs that were named for it alone, see
+    `apps_once`. With `unsaved` the settings are a start whose choices are not saved yet.
+    """
+    options, settings = service.options(), settings or {}
+    wishes = dict(options)
+    if 'device' in settings:
+        wishes['device'] = settings['device']
     pair = () if settings.get('ladder') else settings.get('chain')      # The search takes one without being asked.
-    wishes = dict(options, hide_address=options['hide_address'] or bool(settings.get('hide_address')),
-                  chain=options['chain'] or pair or [])
-    if settings.get('shield', 'one') != 'one':
-        wishes['shield'] = settings['shield']
+    hides = not settings.get('country_only') and bool(settings.get('hide_address'))
+    if settings.get('once'):
+        wishes.update(hide_address=options['hide_address'] or hides, chain=options['chain'] or pair or [])
+        if settings.get('shield', 'one') != 'one':
+            wishes['shield'] = settings['shield']
+        wishes.update({name: settings[name] for name in settings.get('apps_once', APPS) if name in settings})
+    elif unsaved:
+        wishes.update(hide_address=hides, chain=pair or [])
+        wishes.update({name: settings[name] for name in ('shield', *APPS) if name in settings})
     return wishes
 
 
@@ -287,7 +318,11 @@ def given(service, settings=None):
     from proxy_workbench.proxies.checks.ai_services import services
     options, result = _wishes(service, settings), {}
     if options['direct_apps'] and waits(options) is None:
-        result['direct_apps'] = tuple(options['direct_apps'])
+        if options.get('apps_mode', 'direct') == 'only':
+            direct = tuple(options['direct_domains']) if options['mode'] == 'except' else ()
+            result.update(mode='blocked', apps=tuple(options['direct_apps']), domains=(), direct_domains=direct)
+        else:
+            result['direct_apps'] = tuple(options['direct_apps'])
     if options['block_ads'] and (rows := service.names.rows()):
         names = ('must_open', 'domains', 'direct_domains')
         listed = [*(site for source in (options, settings or {}) for name in names for site in source.get(name) or ()),
@@ -330,4 +365,5 @@ def view(service):
     # Exceptions among the sites wait as long as the address is to stay hidden, see `service_connection.everywhere`.
     wait = options['mode'] == 'except' and (
         'shield' if options.get('shield', 'one') != 'one' else 'hide' if options['hide_address'] else None) or None
-    return dict(programs=programs(options), waits=waits(options), sites_wait=wait, names=len(service.names.rows()) if options['block_ads'] else 0)
+    return dict(programs=programs(options), apps_mode=options['apps_mode'], waits=waits(options), sites_wait=wait,
+                names=len(service.names.rows()) if options['block_ads'] else 0)

@@ -99,4 +99,4 @@ The connection works while the relative’s computer is on and sharing is active
 - **The list of servers did not load. The earlier servers are still here. Check the address or try another network.** Verify that the link starts with `https://` and try another Wi-Fi or mobile network.
 - **It pretends to be this app, but somebody else signed it. Do not install it.** Delete the file and ask the person you trust for a genuine copy or download it directly from the project.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

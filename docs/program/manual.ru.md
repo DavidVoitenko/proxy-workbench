@@ -7,7 +7,7 @@ description: Установка, первая проверка личного с
 
 # Первые шаги в Proxy Workbench
 
-[Версия 4.1.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.1) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
+[Версия 4.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.2.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
 
 В конце каждого раздела можно раскрыть дополнительные инструкции.
 
@@ -21,26 +21,26 @@ description: Установка, первая проверка личного с
 
 > **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.ru.md). Сверка суммы не подтверждает издателя.
 
-- **Android 10+ (телефоны, планшеты, Android TV)** · [APK (ARM64, большинство телефонов)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-x86_64.apk) · [Инструкция по шагам](../start/phone-android.ru.md)
-- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.zip)
-- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его.
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy_workbench-4.1.1-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-v4.1.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/SHA256SUMS)
+- **Android 10+ (телефоны, планшеты, Android TV)** · [APK (ARM64, большинство телефонов)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-x86_64.apk) · [Инструкция по шагам](../start/phone-android.ru.md)
+- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-x86_64.zip)
+- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его.
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy_workbench-4.2.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-v4.2.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/SHA256SUMS)
 
 Перед установкой сохраните резервную копию данных. В Windows 11 ARM64 значок в трее может не появиться. Нажмите **Alt+Tab** и выберите окно Proxy Workbench или запустите приложение ещё раз.
 
 **Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 
 ```sh
-python -m pip install ./proxy_workbench-4.1.1-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.2.0-py3-none-any.whl
 proxy-workbench
 ```
 
 На компьютере с Python 3.11+, Git и pipx можно также установить версию из тега и запустить приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.1
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.2.0
 proxy-workbench
 ```
 
@@ -87,7 +87,7 @@ proxy-workbench
 
 Перед установкой TUN в Windows [сверьте комплект и состояние системы](../development/vpn-windows-service.md#offline-preflight) с помощью `Test-WindowsTunnel.ps1` в обычном 64-разрядном PowerShell. При отказе или неполном результате остановите установку. Скрипт ничего не устанавливает и не запускает службу.
 
-[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы перенести настройки на новый телефон, откройте **Ещё → Перенести на другой телефон** ([подробнее](../start/phone-android.ru.md#перенести-на-другой-телефон)).
+[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы перенести настройки на новый телефон, откройте **Ещё → Перенести на другой телефон** ([подробнее](../start/phone-android.ru.md#перенести-на-другой-телефон)).
 
 Для [загрузки на другой компьютер](update-mirrors.md#fetch-for-another-computer) укажите `--fetch-target` и отдельный кеш. Установка не запускается. Перед выдачей профиля [проверьте, что именно импортировал Hiddify Core](../phone/device-bundle.md#check-a-hiddify-core-import).
 
@@ -241,6 +241,7 @@ proxy-workbench
 | Все программы, а не только браузер | **Все способы и настройки → Весь компьютер**, переключатель виден, пока вы подключены через сервер. [Инструкция](../start/whole-computer.ru.md) |
 | Только браузер, без установки | Расширение для браузера с одной кнопкой. [Инструкция](../start/extension.ru.md) |
 | Только некоторые сайты или все, кроме банка | **Все способы и настройки → Выбрать, какие сайты идут через подключение** |
+| Только некоторые программы через VPN (Windows и Linux) | **Все способы и настройки → Выбрать, какие сайты идут через подключение → Программы → Только эти программы через VPN**. Нужен режим **Весь компьютер, все программы (VPN)** (`unblock up --device --only-app ПУТЬ`). [Инструкция](../start/whole-computer.ru.md#только-некоторые-программы) |
 | Чтобы при обрыве VPN сайты в браузере ждали | **Все способы и настройки → Выбрать, какие сайты идут через подключение**, затем **Не выходить в интернет, если связь пропала** и **Сохранить**. Программам, которые не замечают VPN, нужен ещё и **Весь компьютер** |
 | Сайты, которые должны открываться | **Все способы и настройки → Указать сайты, которые должны открываться → Какие сайты должны открываться?** До восьми |
 | Всегда скрывать свой адрес | **Все способы и настройки → Выбрать, какие сайты идут через подключение**, затем **Всегда скрывать мой адрес** и **Сохранить** |
@@ -252,8 +253,9 @@ proxy-workbench
 
 ### На телефоне
 
-- Для **Android** есть своё приложение, Workbench VPN, с той же кнопкой. Оно раздаёт VPN [телевизору, приставке, компьютеру или другому телефону](../start/tv-console-router.ru.md): второй телефон сканирует QR-код, остальным нужны адрес и порт. Оно само включается в чужом Wi-Fi, прячется за другим значком и переезжает на новый телефон. [Инструкция](../start/phone-android.ru.md)
-- **iPhone:** нажмите на компьютере **Все способы и настройки → Подключить телефон, телевизор, приставку или роутер**, затем **iPhone**. Есть три способа: через бесплатные серверы, совсем без приложений по тому же Wi-Fi и со своим прокси. [Инструкция](../start/phone-iphone.ru.md). Компьютера под рукой нет? [Вставьте адрес нашего списка серверов](../start/iphone-without-computer.ru.md) в бесплатное приложение из App Store.
+- Для **Android** есть своё приложение, Workbench VPN, с той же кнопкой. Его также можно [установить с компьютера по кабелю USB](../start/phone-android.ru.md#by-cable) в разделе **Все способы и настройки → Телефон и другие устройства → Телефон Android → Установить на телефон по кабелю**. Оно раздаёт VPN [телевизору, приставке, компьютеру или другому телефону](../start/tv-console-router.ru.md): второй телефон сканирует QR-код, остальным нужны адрес и порт. Оно само включается в чужом Wi-Fi, прячется за другим значком и переезжает на новый телефон. [Инструкция](../start/phone-android.ru.md)
+- **iPhone:** начните со страницы [Ваш iPhone](../start/iphone.ru.md): ответьте максимум на три вопроса и получите один способ с шагами (Hiddify, Karing, свой ключ, Wi-Fi от компьютера по QR или домашний шлюз). Подробнее: [с компьютером](../start/phone-iphone.ru.md) и [без компьютера](../start/iphone-without-computer.ru.md).
+- **Приставки и телевизоры через Docker (Linux по кабелю):** [VPN на весь дом: приставка, телевизор, iPhone](../start/home-gateway.ru.md) запускает один контейнер (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) на постоянно включённом компьютере с Linux, подключённом к роутеру кабелем. На устройстве меняются только IP, Шлюз и DNS (если роутер раздаёт IPv6, выключите его на роутере или устройстве). [Справка по Docker](../automation/docker.ru.md#home-gateway).
 
 ### С другими людьми
 
@@ -311,6 +313,8 @@ proxy-workbench
 2. Во вкладке проверки выберите свой HTTPS-сайт или страницу, которую вам разрешено проверять. Укажите ожидаемый код. Если сайт отвечает кодом 200 даже при ошибке, добавьте короткий фрагмент текста, характерный для успешного ответа.
 3. Запустите проверку. Откройте **Результаты → Свежие** и разверните одну строку. Убедитесь, что получен нужный ответ сайта. Самого факта соединения недостаточно.
 4. Скопируйте подходящий адрес или выгрузите список. Бесплатные прокси часто живут минуты: ищите заново прямо перед работой. Если результатов мало, сначала посмотрите причины отказов и фильтр стран.
+
+У прокси из общей коллекции (включая свой список, вставленный в **Источниках**), прошедших HTTPS-цель, программа ещё проверяет TLS-сертификаты двух случайных сайтов из Википедии, Mozilla, GitHub и Steam (только рукопожатие, страницы не открываются) и отбрасывает те, что показывают поддельный сертификат. Отдельная сохранённая коллекция в **Проверке** по умолчанию не проверяется; флаг `--check-certificates` проверяет её и тоже отбрасывает подменяющие прокси. В **Моих прокси** она работает, только если отметить **Заодно узнать, не подменяет ли прокси сайты**. Там и в команде `test` подменяющий прокси остаётся в списке с предупреждением, потому что может работать корпоративный фильтр. Отключить проверку можно в настройках **Проверки** или флагом `--no-check-certificates`.
 
 Для локального списка без паролей можно использовать терминал. Замените имя файла и URL на свои. Команда создаст отдельную папку данных.
 
@@ -1366,7 +1370,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Откройте **О проекте** внизу боковой панели, а в узком окне — в настройках. Можно поставить звезду, рассказать другу, сообщить, что у вас работает, предложить идею, исправить перевод или прислать список. Всё, что вы публикуете на GitHub, видно всем. Ничего в программе от этого не зависит. [Что делает каждая кнопка](about-page.ru.md)
 
-Если что-то не получилось, ссылка **Сообщить о проблеме** под сообщением покажет короткий текст без адресов и ключей и откроет заполненную форму на GitHub.
+Если что-то не получилось, в проверке подключения и в разделе помощи кнопка **Не получилось? Напишите нам** покажет пустое поле для ваших слов и короткий текст без адресов, сайтов, ключей и имён. Когда задана почта проекта, первой стоит кнопка **Написать на почту**: она копирует текст и открывает черновик `mailto:` в почтовой программе. Также можно скопировать и открыть Telegram (аккаунт GitHub не нужен), скопировать и открыть обсуждения на GitHub или только скопировать на потом. Сама программа ничего не отправляет.
 
 ### Какие изменения есть в моей версии?
 
@@ -1494,4 +1498,4 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Проверьте адрес сайта, ожидаемый ответ, время последнего замера и профиль. Если сервис вернул 429 или 503, дождитесь окончания паузы. Если не работает один логин, проверьте его и срок оплаты в личном хранилище. [Сообщения об ошибках](../proxies/error-messages.md) · [Подробное руководство](guide.ru.md)
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

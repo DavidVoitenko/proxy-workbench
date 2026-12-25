@@ -33,4 +33,19 @@
     <string name="crash_github">GitHub पर समस्या बताएँ</string>
     <string name="report_form">GitHub पर छोटा फ़ॉर्म</string>
     <string name="report_form_hint">कुछ विकल्प चुनें, कुछ लिखना नहीं है</string>
+    <string name="write_title">हमें लिखें</string>
+    <string name="write_button">काम नहीं बना? हमें लिखें</string>
+    <string name="write_question">आप क्या खोलना चाहते थे और क्या हुआ?</string>
+    <string name="write_no_secrets">पासवर्ड, पते या सर्वर लिंक न लिखें।</string>
+    <string name="write_preview_title">जो टेक्स्ट कॉपी होगा</string>
+    <string name="write_preview_hint">यहाँ कोई पता, साइट, सर्वर लिंक या नाम नहीं है। ऐप खुद से कुछ नहीं भेजता।</string>
+    <string name="write_telegram">कॉपी कर Telegram खोलें</string>
+    <string name="write_github">कॉपी कर GitHub खोलें</string>
+    <string name="write_copy_only">सिर्फ़ कॉपी</string>
+    <string name="write_paste_chat">कॉपी हो गया। इसे चैट में पेस्ट करें।</string>
+    <string name="write_paste_github">कॉपी हो गया। इसे GitHub की नई चर्चा में पेस्ट करें।</string>
+    <string name="write_copied_later">कॉपी हो गया। बाद में पेस्ट कर भेज सकते हैं।</string>
+    <string name="write_blocked_note">अगर यहाँ Telegram और GitHub ब्लॉक हैं, तो “सिर्फ़ कॉपी” पर टैप करें और टेक्स्ट बाद के लिए सहेजें।</string>
+    <string name="write_mail">ईमेल लिखें</string>
+    <string name="write_no_mail_app">कोई मेल ऐप नहीं मिला। टेक्स्ट कॉपी हो गया है, पता है: %1$s।</string>
 </resources>

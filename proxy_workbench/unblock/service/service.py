@@ -138,7 +138,7 @@ class Service:
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = None
-        self._guard = self._shield = None
+        self._guard = self._shield = self._opens = None
         self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
         self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
@@ -566,6 +566,14 @@ class Service:
                 self._lists = Lists(self)
             return self._lists
 
+    @property
+    def opens(self):
+        with self._life:
+            if self._opens is None:
+                from ..nodes.opens import Opens
+                self._opens = Opens(self)
+            return self._opens
+
     def reserve_wanted(self):
         """Whether the reserve is renewed by itself: only while the consent to public servers stands."""
         return self.options()['allow_public'] and bool(
@@ -734,7 +742,8 @@ class Service:
         listen = settings.get('listen') or {}       # Other devices use the port, with a password.
         session = Session(self.data, port=listen.get('port') or self.private.get('port', 0),
                           password=listen.get('password'), kill_switch=False,      # The rule decides, see `Ruled`.
-                          on_event=self._session_event, timing=self._timing)
+                          on_event=self._session_event, timing=self._timing,
+                          device=False if self.extra.get('gateway') else None)
         session.waits = lambda: self.auto.waits
         return session
 
@@ -915,6 +924,8 @@ class Service:
         changes = checked(self.options(), changes)
         if 'direct_apps' in changes:
             changes = dict(changes, direct_apps=service_rules.clean_programs(changes['direct_apps'], self.options()['direct_apps']))
+        if 'apps_mode' in changes:
+            changes = dict(changes, apps_mode=service_rules.clean_apps_mode(changes['apps_mode']))
         if 'avoid_countries' in changes:
             changes = dict(changes, avoid_countries=service_rules.clean_countries(changes['avoid_countries']))
         changes = service_rules.one_wish(self.options(), changes)

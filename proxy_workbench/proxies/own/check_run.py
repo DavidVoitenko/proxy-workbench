@@ -415,6 +415,8 @@ class PersonalChecksMixin:
                         store = self._store(item['storage'])
                         access = self._access(store, item)
                         options = {'countries': countries} if countries else {}
+                        if config.get('check_certificates') is True:
+                            options['check_certificates'] = True
                         if run is not None:
                             self.trial.prepare_exit_observer(options)
                         elif quality is not None:
@@ -491,7 +493,8 @@ class PersonalChecksMixin:
                                       reference_status=comparison,
                                       reference_parts=getattr(measurement, 'reference_parts', None),
                                       reference_encoding=getattr(measurement, 'reference_encoding', None),
-                                      https_connect=getattr(measurement, 'https_connect', None)))
+                                      https_connect=getattr(measurement, 'https_connect', None),
+                                      cert_forged=getattr(measurement, 'cert_forged', None)))
                     rows = [receipt]
                     if network:
                         no_reply = getattr(measurement, 'no_reply', status in ('timeout', 'dns_error'))

@@ -77,6 +77,10 @@ KEY_LINK_OVERRIDES = {
     ('android.pause', 'start_android'): 'start_android_more',
     ('android.autonet', 'start_android'): 'start_android_more',
     ('android.quiet', 'start_android'): 'start_android_more',
+    ('iphone.free', 'start_iphone'): 'start_iphone_pc',
+    ('iphone.wifi', 'start_iphone'): 'start_iphone_pc',
+    ('iphone.own', 'start_iphone'): 'start_iphone_pc',
+    ('auto.docker', 'docker'): 'start_home',
 }
 #: Feature lines that have no link in README YAML but link to a guide on the website (front.json).
 FRONT_BOLD_LINKS = {

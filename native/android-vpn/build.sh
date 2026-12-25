@@ -85,7 +85,7 @@ for file in $(find src -name '*.java' | sort); do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain $(find tests/unit -name '*.java')
-for name in state.TextsTest search.SealTest search.TaskTest state.CallsTest state.PacketLossTest state.PauseTimerTest state.RotateTest state.AutoNetTest state.DiscreetTest state.PhoneMoveTest state.WidgetFaceTest state.RecentCountriesTest state.PolishTest state.OfferTest servers.PoolTest session.RecoveryTest session.VpnRequestTest session.BesideTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest; do
+for name in state.TextsTest search.SealTest search.TaskTest state.CallsTest state.PacketLossTest state.PauseTimerTest state.RotateTest state.AutoNetTest state.DiscreetTest state.PhoneMoveTest state.WidgetFaceTest state.RecentCountriesTest state.PolishTest state.OfferTest servers.PoolTest session.RecoveryTest session.VpnRequestTest session.BesideTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest state.SupportReportTest; do
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 
@@ -234,6 +234,7 @@ with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED, compresslevel=9
     # The files of the computer, unchanged: the phone and it cannot differ.
     for name in ("unblock/public_sources.json", "unblock/whitelist_data.json", "data/service_sets.json"):
         z.write("../../proxy_workbench/" + name, "assets/" + name.partition("/")[2])
+    z.write("../../frontend/contacts.json", "assets/contacts.json")
     for name in ("seed_servers.json", "proxy_lists.json", "THIRD_PARTY_NOTICES.txt"):
         z.write(apk.parent / name, "assets/" + name)
 with zipfile.ZipFile(apk) as z:

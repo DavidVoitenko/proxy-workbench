@@ -1,5 +1,5 @@
 ---
-title: "All 1,218 functions"
+title: "All 1,241 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,218 functions"
 
 [Русский](functions.ru.md)
 
-1218 functions of version 4.1.1, taken from its code. First those for everybody, then those for experienced people.
+1241 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -38,6 +38,10 @@ title: "All 1,218 functions"
 - [Stop sharing with all home devices](../phone/other-devices.md). The app closes the sharing port and forgets approved devices.
 - [Save WireGuard settings for a router](../phone/other-devices.md). Turn a compatible personal key into a router file for home use without the computer.
 - [Prepare a server list for OpenClash](../phone/other-devices.md). The file includes compatible working servers so the router can switch between them.
+- [Give the VPN to the whole home](../start/home-gateway.md). A small Linux computer becomes the gateway of a console, a TV and an iPhone. Nothing is installed on them.
+- [Get the numbers for a console, a TV and a phone](../start/home-gateway.md). One command prints the addresses for your network and the steps for PlayStation, Xbox, Switch, Apple TV, iPhone, Android and Windows.
+- [Choose what happens at home when the VPN drops](../start/home-gateway.md). By default the devices stay offline, or you let them go directly.
+- [Change the server of the whole home when it drops](../start/home-gateway.md). When the server falls silent, the gateway changes to another one. Nothing has to be changed on the devices.
 
 **Access for others**
 
@@ -148,6 +152,8 @@ title: "All 1,218 functions"
 - [Hide your IP from torrent peers](../vpn/connection-truth.md). For one session the app requires a personal server, whole-computer VPN and a kill switch.
 - [Keep work sites on another VPN](../vpn/connection-truth.md). When another VPN is detected, exclude work sites from the browser proxy.
 - [Check for partial protection after restart](../vpn/connection-truth.md). A notification warns when only the browser reconnected and whole-computer protection still needs approval.
+- [Send only the marked programs through the VPN](../start/whole-computer.md). On Windows and Linux the programs of your list use the VPN, and all others go directly.
+- [Stop only the marked programs when the connection drops](../start/whole-computer.md). When no server works, the programs of the list lose the connection and the rest of the internet goes on.
 
 **Invitations of devices**
 
@@ -203,6 +209,7 @@ title: "All 1,218 functions"
 - [Try a favourite server first](../vpn/vpn-countries.md). The star keeps the server's priority when the list refreshes.
 - [Switch servers within a country](../vpn/vpn-countries.md). Choose another tested server from the current country's list.
 - [Change IP by switching servers](../vpn/connection-control.md). The app selects another available server taking previous choices into account.
+- [Begin with countries where ChatGPT, Claude, Gemini and Copilot open](../start/ai-services.md). When you need such a service, the app first tries the countries where it has opened lately.
 
 **Phones**
 
@@ -212,6 +219,8 @@ title: "All 1,218 functions"
 - [Connect an iPhone without installing an app](../phone/other-devices.md). On the same Wi-Fi network the phone uses the connected computer's proxy.
 - [Connect several iPhones through one computer](../phone/other-devices.md). Each additional phone gets its own code while other devices remain connected.
 - [Send keys to a chosen app](../phone/phones-from-the-computer.md). The app prepares a QR code, link or file and flags incompatible servers.
+- [Install the Android app by cable](../start/phone-android.md). A card leads through four steps, picks the file for the processor of the phone and installs the app.
+- [Check the file before the installation by cable](../start/phone-android.md). The app compares the SHA-256 and the signature of the project. It does not install a file signed by somebody else.
 
 <a id="simple-proxies"></a>
 
@@ -402,6 +411,7 @@ title: "All 1,218 functions"
 - [Assess personal proxy stability](../proxies/personal-history.md). See first observation, last success and success rate.
 - [Select stable personal proxies](../proxies/personal.md). The filter uses the last week of history and requires recent success.
 - [Check personal proxies against a site](../proxies/personal.md). Test all entries or just the selected rows.
+- [Check your own proxy for forged websites](../start/check-my-list.md). A tick of its own turns this check on for proxies you have bought. Without it nothing additional goes through them.
 
 **Results**
 
@@ -523,6 +533,7 @@ title: "All 1,218 functions"
 - [Find responses differing from the reference](../proxies/integrity.md). Identify responses where the contents differ.
 - [Find proxies returning the unchanged control file](../proxies/integrity.md). See proxies whose latest check matched the reference.
 - [Find incomplete reference checks](../proxies/integrity.md). Find checks where integrity could not be confirmed.
+- [Drop proxies that forge websites](../start/check-my-list.md). During the check a proxy shows the certificates of two well-known sites. When they are false, it goes to “Did not pass”.
 
 <a id="simple-gateway"></a>
 
@@ -573,6 +584,7 @@ title: "All 1,218 functions"
 - [Recheck one found free proxy](../start/find-free-proxies.md). Tests again whether the chosen proxy works and how fast it responds.
 - [Create a picture with proxy search results](../start/find-free-proxies.md). Draws a card on your phone with working proxy count, countries, and search time without addresses.
 - [Read free proxies from the list checked every three hours](../start/find-free-proxies.md). Reads the GitHub-checked HTTP and SOCKS5 list first before other public lists, still rechecking every proxy on the phone.
+- Leave out proxies that forge websites. The phone compares the certificates of well-known sites and leaves such proxies out.
 
 **The reserve and difficult networks**
 
@@ -689,6 +701,7 @@ title: "All 1,218 functions"
 - [Star the project and discuss ideas](../phone/personal-vpn-android.md). Opens the GitHub project page to star or discuss ideas, warning that actions are public.
 - [Send a translation fix, list, or bug](../phone/personal-vpn-android.md). Opens ready GitHub forms to fix a translation, suggest a server list, or report a problem.
 - [Open releases and source code on GitHub](../phone/personal-vpn-android.md). Opens new releases or source code in your browser without a GitHub account.
+- [Write to us from the app](../start/phone-android.md). The app makes a plain report without addresses and keys. You read all of it and send it yourself.
 
 **Messages and the quick button**
 
@@ -788,6 +801,7 @@ title: "All 1,218 functions"
 - [Suggest an idea, vote, or fix translations](about-page.md). Opens GitHub discussions for ideas and a form to fix wording in the interface translations.
 - [Create a shareable result picture card](../vpn/speed-and-cleanliness.md). Draws a square or wide image locally with speed or proxy count and QR code without personal addresses.
 - [Get one-time star invite and update news](about-page.md). Offers a one-time GitHub star invite after successful use and shows a one-time news line after updates.
+- [Write to us without a GitHub account](../start/it-does-not-work.md). A window shows the whole text before anything is sent, copies it and opens Telegram or GitHub.
 
 **Messages**
 
@@ -831,10 +845,12 @@ title: "All 1,218 functions"
 - [Work locally without accounts or telemetry](../privacy.md). Keeps settings, history, and keys on your computer with no account, usage statistics, or automatic crash reports.
 - [Remove the project link line everywhere](../development/project-sign.md). Removes the short project link line from phone pages, reports, and exported settings files.
 - [View app and third-party license terms](licences.md). Displays the app license terms, third-party libraries inside this exact copy, and opens the full texts.
+- [See who sees what](../start/is-it-safe.md). A living picture shows what the provider, the owner of the server and the site see in five cases.
 
 **A look from the phone**
 
 - [Use the app on narrow phone screens](look-and-reading.md). Adapts the interface for narrow screens with bottom panels for settings and filters dismissed by swiping.
+- [Find the way for your iPhone in three questions](../start/iphone.md). A page of the website asks about a computer, a key of your own and what you want to open, and shows one way.
 
 **Copies of your data**
 
@@ -902,6 +918,9 @@ title: "All 1,218 functions"
 - [Export personal proxies for HomeProxy](../gateway/router-profile.md). Prepare links for import into HomeProxy on OpenWrt.
 - [Prepare links for Passwall2](../gateway/router-profile.md). Transfer compatible personal proxies into Passwall2 using a link file.
 - [Prepare router settings for Podkop](../gateway/router-profile.md). Save a selected personal exit as JSON for Podkop.
+- [Let only your own devices use the VPN of the home](../start/home-gateway.md). You list the addresses of the devices that may use the gateway. It refuses the others.
+- [Let a chosen device of the home go directly](../start/home-gateway.md). The device uses the gateway and still goes online without the VPN.
+- [Prefer servers that carry games and voice for the home](../start/home-gateway.md). The gateway first takes servers that carry UDP.
 
 **Access for others**
 
@@ -1008,6 +1027,7 @@ title: "All 1,218 functions"
 - [Test a program's HTTPS request on Mac](../gateway/app-routes.md). Send an approved request through a personal exit under the saved app rules.
 - [Run a reviewed request sequence on Mac](../gateway/app-routes.md). Selected requests from a verified plan run in the order you specify.
 - [Test a Python route on Windows](../gateway/app-routes-windows.md). A Python child process makes one HTTPS request using the chosen profile.
+- [Name the programs for the VPN in the terminal](../start/whole-computer.md). The command unblock up with --only-app turns the VPN on for the named programs only.
 
 **Invitations of devices**
 
@@ -1350,6 +1370,11 @@ title: "All 1,218 functions"
 - [Remember a reference for a page](../proxies/integrity.md). Later checks of the exact URL compare the file automatically.
 - [Prepare control files for your site](../proxies/integrity.md). The archive contains text and JavaScript with known contents.
 - [Undo the last reference update](../proxies/integrity.md). Restore the previous references for one site.
+
+**Results**
+
+- Take the found proxies to Squid. A ready example turns the export into settings of Squid.
+- Make a Markdown table of the found proxies. A ready example turns the export into a table for a page or notes.
 
 <a id="expert-gateway"></a>
 
@@ -1705,6 +1730,7 @@ title: "All 1,218 functions"
 - [Explain a failure with local AI](../development/local-explanation.md). Asks a local Apple or Ollama model to explain a known error code without sending addresses.
 - [Review local check failures over time](../vpn/target-health.md). Groups failed checks by reason and compares job histories, address types, and direct control checks.
 - [Preview, edit, and save diagnostic bundle](when-something-breaks.md). Builds a summary with versions, stages, and sample rows, masks secrets, allows edits, and saves locally.
+- [Try the program with real servers](../development/ci-checks.md). A nightly check on GitHub connects, breaks the connection, starts the VPN in Docker and counts what has worked.
 
 **The project on GitHub**
 

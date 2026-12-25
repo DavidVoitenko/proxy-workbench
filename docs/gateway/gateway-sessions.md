@@ -65,4 +65,4 @@ python -m proxy_workbench ipv6-prefix files --prefix PREFIX --interface INTERFAC
 - **The prefix length must be from /16 to /112.** Check the length after the slash against the range your provider assigned you.
 - **plan.json in this folder could not be read.** Point `--folder` to the same folder you used for `--output`.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

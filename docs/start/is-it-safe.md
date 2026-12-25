@@ -17,6 +17,8 @@ Strangers run the free servers and proxies. We do not know them and cannot vouch
 
 ## Who sees what
 
+<!-- who-sees -->
+
 | Way | Who sees which sites you open | Good for | Not for |
 | --- | --- | --- | --- |
 | **Free server** | Its owner, a stranger. The owner also sees your address. | Sites and videos without signing in | Passwords, your bank, work, documents, torrents |
@@ -78,4 +80,4 @@ On Android, open **More → An app that does not stand out**:
 
 Would you rather have no strangers at all? Take [a proxy or a VPN from somebody you trust](i-have-a-key.md), or set up [your own server](own-server.md). Which addresses the app itself asks is written in [Privacy](../privacy.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

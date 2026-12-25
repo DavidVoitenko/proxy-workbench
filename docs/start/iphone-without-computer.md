@@ -11,7 +11,7 @@ order: 14
 
 [Русский](iphone-without-computer.ru.md)
 
-This is how blocked sites open on an iPhone or iPad when you have no computer. It costs nothing. You need a free app from the App Store and the address of our open server list, which is checked every 3 hours. Other people make the app, and this project does not control it.
+This is how blocked sites open on an iPhone or iPad when you have no computer. Not sure which way fits? [Answer three short questions](iphone.md). It costs nothing. You need a free app from the App Store and the address of our open server list, which is checked every 3 hours. Other people make the app, and this project does not control it.
 
 Strangers run these servers and see which sites you open. Do not type passwords or open your bank through them.
 
@@ -49,4 +49,4 @@ To turn the VPN off, tap the same shield. Karing updates the list on its own eve
 - **Neither Hiddify nor Karing is in your App Store.** Availability depends on the country of your Apple account. If you have access to a computer, try the [three ways with a computer](phone-iphone.md), including a way with no app at all.
 - **The app asks for money.** Both Hiddify Proxy & VPN and Karing are free. Check the developer name in the App Store (Holistic Resilience for Hiddify, Supernova Nebula LLC for Karing): there are look-alikes.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

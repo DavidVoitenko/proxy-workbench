@@ -190,8 +190,10 @@ vpn.proxy: "**[Your own proxy](@start_ownproxy).** Paste the line from the selle
 vpn.next: "**[When a server dies](@start_connect),** the app moves to the next one that works. If none of your own servers answers, it asks before it takes a stranger’s one."
 vpn.whole: "**[The whole computer or the browser](@start_whole).** One switch takes every program along. Without it the VPN serves the browser and most programs."
 vpn.devices: "**[Consoles, TVs and routers](@start_tv).** Share from phone or computer to PlayStation and Switch; Xbox via Windows hotspot or cable; Apple TV, Samsung, LG via router, screen mirroring or HDMI."
+vpn.home: "**[The whole home](@start_home).** A small Linux computer gives the VPN to a console, a TV and an iPhone: only two addresses change on the device."
 vpn.sites: "**[Which sites](@start_whole).** Everything, only the sites on your list, or everything except them, such as your bank."
 vpn.programs: "**[Programs without the VPN](@start_oneprogram).** Choose the program file (on Linux, Snap, Flatpak and AppImage are not supported; on macOS 27 list their websites instead)."
+vpn.only: "**[Only these programs](@start_whole).** On Windows and Linux the VPN can carry only the programs that you mark, for example the browser."
 vpn.ads: "**[Block ads and trackers](@internet).** Off at first. Ads inside videos may stay."
 vpn.hide: "**[Always hide my address](@start_connect).** The app then skips the ways without a server. Without **Entire computer**, calls in the browser and some programs can still go past the VPN."
 vpn.guard: "**[Protection from strangers’ servers](@guard).** A free VPN server that swaps a certificate or alters a page is dropped, and standard unencrypted (`http://`) ports are blocked by default."
@@ -212,6 +214,7 @@ phone.alt_proxy: "Workbench VPN: the page My own server or proxy with the button
 
 android.title: "Android"
 android.button: "**[The same button on the phone](@start_android).** An app of our own, without a computer or an account, in 24 languages."
+android.cable: "**[Install by cable](@start_android_cable).** The desktop app picks the right file, checks it and installs it on the phone over USB."
 android.countries: "**[Countries](@start_country).** Fastest or any country, with sorting and up to 20 working servers per country."
 android.check: "**[Check the connection](@start_check).** Speed, a clean address and leaks."
 android.opens: "**[What opens](@start_android).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails."
@@ -247,6 +250,7 @@ iphone.note: "No computer? [Paste the address of our server list](@start_iphone_
 
 ai.title: "AI services"
 ai.check: "**[A real check](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral: does each one let your address and country in?"
+ai.where: "**[Where they open](@live_servers).** A robot asks every three hours in which countries ChatGPT, Claude, Gemini and Copilot open. The app begins with these."
 ai.connect: "**[Find a way and connect](@start_ai).** Tick the services you need, and the app looks for an address that all of them accept."
 
 allowed.title: "Networks where only approved sites open"
@@ -316,6 +320,7 @@ comfort.languages: "**12 languages on the computer, 24 on the phone,** a dark an
 comfort.tools: "**[All tools on one page](@tools),** with a search for what you want to do."
 comfort.update: "**[The app updates itself](@update)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off."
 comfort.account: "**No account** and no usage statistics."
+comfort.write: "**[It did not work? Write to us](@start_trouble).** One button in the app and on the phone. You see the whole text before anything is sent."
 comfort.stored: "**[Your links and results stay on your computer](@privacy),** in one folder together with the settings."
 comfort.move: "**[Move to another computer](@start_move).** One file with a password takes your servers, settings and lists along."
 comfort.remove: "**[Remove everything](@start_remove).** One button gives the computer its own settings back and checks that."

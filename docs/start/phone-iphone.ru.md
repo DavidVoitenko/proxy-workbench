@@ -13,7 +13,7 @@ order: 3
 
 Так на iPhone открываются заблокированные сайты. Своего приложения для iPhone у нас нет: всё готовит ваш компьютер, а iPhone сканирует один код. Оба должны быть в одной сети Wi-Fi.
 
-Нет компьютера? [Настройте бесплатный VPN на iPhone без компьютера](iphone-without-computer.ru.md).
+Нет компьютера? [Настройте бесплатный VPN на iPhone без компьютера](iphone-without-computer.ru.md). Не знаете, какой способ выбрать? [Ответьте на три коротких вопроса](iphone.ru.md).
 
 **Сначала на компьютере:** откройте Proxy Workbench, выберите **Интернет**, нажмите **Все способы и настройки**, затем **Подключить телефон, телевизор, приставку или роутер** и **iPhone**. Программы ещё нет? [Скачайте её](https://proxyworkbench.com/download.ru.html) и [откройте безопасно](../program/download-warnings.ru.md).
 
@@ -71,4 +71,4 @@ order: 3
 
 Эти приложения делают другие люди, и проект за них не отвечает.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

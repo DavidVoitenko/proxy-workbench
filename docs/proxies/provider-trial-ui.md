@@ -159,4 +159,4 @@ Check the order before comparing two files. No further site checks are run.
 
 For multi-profile history comparisons and HTML or full JSON reports, open **Compare my providers → Compare by sample size** and select **Equal samples from a shared period**. See the [trial API](provider-trial.md) and [sampling rules](provider-report.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -1410,4 +1410,4 @@ The private index keeps at most 128 observations and 16 KiB of event data per ac
 
 A profile whose observations have all aged out or been discarded has no site entry. Older installations can contribute their last saved result to the access statistics but lack enough information to assign it to a site.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

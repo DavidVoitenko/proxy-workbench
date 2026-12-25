@@ -111,4 +111,4 @@ The lists change every hour, so your numbers will differ.
 
 The commands of the terminal follow the saved level: `up` finds a pair when **Double** is chosen. A command that would use one server is refused with an explanation.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

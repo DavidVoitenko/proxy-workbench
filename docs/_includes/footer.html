@@ -18,6 +18,8 @@
       <li><a href="{{ site.youtube_url }}">YouTube</a></li>
       <li><a href="{{ site.tiktok_url }}">TikTok</a></li>
       <li><a href="{{ site.instagram_url }}">Instagram</a></li>
+      {%- assign contact_mail = site.data.contacts.mail | default: "" | strip -%}
+      {%- if contact_mail != "" %}<li><a href="mailto:{{ contact_mail }}">{{ contact_mail }}</a></li>{% endif %}
       <li><a href="{{ repo }}/discussions">{{ t.footer.ask }}</a></li>
       <li><a href="{{ repo }}/issues">{{ t.footer.problem }}</a></li>
       <li><a href="{{ repo }}"><span aria-hidden="true">★</span>{{ t.footer.code }}</a></li>

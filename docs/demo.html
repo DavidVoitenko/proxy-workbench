@@ -277,7 +277,7 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
 <span class="ob-place-text"><b id="ob-country-title" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-country-now">The fastest one</small></span>
 </button>
-<button type="button" class="gh-problem-link" id="ob-problem" hidden data-i18n="workspace.issue.title">Report a problem</button>
+<button type="button" class="gh-problem-link" id="ob-problem" hidden data-i18n="workspace.github.writeUs">It did not work? Write to us</button>
 <div id="ob-guard-ask" role="status" hidden></div>
 <div id="ob-next" hidden>
 <button type="button" id="ob-cancel" class="button light" data-i18n="workspace.unblock.home.cancelSearch" hidden>Cancel search</button>
@@ -577,6 +577,7 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <button type="button" class="ob-quiet" id="ob-check-again"><span id="ob-check-again-word" data-i18n="workspace.unblock.check.again">Check again</span><small id="ob-check-again-size"></small></button>
 <button type="button" class="ob-quiet" id="ob-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
 <button type="button" class="ob-quiet pic-open" id="ob-check-share" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg><span><span data-i18n="card.share">Share the result</span><small data-i18n="card.showsVpn">The picture shows that you use a VPN</small></span></button>
+<button type="button" class="gh-problem-link" id="ob-check-write" data-i18n="workspace.github.writeUs" hidden>It did not work? Write to us</button>
 <p class="hint" id="ob-check-cost" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB.</p>
 <button type="button" class="ob-quiet ob-check-guard" id="ob-check-guard" data-ob-open="guard" data-i18n="seal.checkHint" hidden>Hide which sites you open from this server: turn on Sealed protection</button>
 <details class="ob-check-who" id="ob-check-who">
@@ -647,6 +648,7 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <summary><span><b data-i18n="workspace.unblock.ai.title">For AI services</b></span></summary>
 <p class="ob-lead" data-i18n="workspace.unblock.ai.which">Which services do you need?</p>
 <div id="ob-ai-list" class="ob-picks" role="group"></div>
+<div id="ob-ai-country" class="ob-ai-country" role="status" hidden></div>
 <p class="hint" data-i18n="workspace.unblock.ai.few">Choose only what you need: the more there are, the harder it is to find one server for all.</p>
 <button type="button" class="ob-go" id="ob-ai-run"><span data-i18n="workspace.unblock.auto.run">Find a way and connect</span><small id="ob-ai-size"></small></button>
 <button type="button" class="ob-quiet" id="ob-ai-check" data-i18n="workspace.unblock.ai.check">Check from here</button>
@@ -946,8 +948,16 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <p class="ob-programs-wait" id="ob-sites-wait" hidden data-i18n="workspace.unblock.routes.exceptWait">While your address is hidden, the exceptions do not count.</p>
 </div>
 <fieldset class="ob-choices" id="ob-programs" hidden>
-<legend data-i18n="workspace.unblock.programs.title">Programs without the VPN</legend>
+<legend data-i18n="workspace.unblock.programs.heading">Programs</legend>
+<div id="ob-programs-mode" class="ob-programs-mode">
+<label><input type="radio" name="ob-apps-mode" value="direct" checked><span><b data-i18n="workspace.unblock.programs.modeDirect">These programs without the VPN</b></span></label>
+<label><input type="radio" name="ob-apps-mode" value="only"><span><b data-i18n="workspace.unblock.programs.modeOnly">Only these programs through the VPN</b></span></label>
+</div>
 <p class="hint" id="ob-programs-hint" data-i18n="workspace.unblock.programs.hint">They go online directly, and sites see your address.</p>
+<div id="ob-programs-device" class="ob-programs-device" hidden>
+<p class="ob-programs-wait" id="ob-programs-device-text"></p>
+<div class="ob-actions"><button type="button" class="button light compact" id="ob-programs-turn-device" data-i18n="workspace.unblock.programs.turnDevice">Turn on “Whole computer (VPN)”</button></div>
+</div>
 <ul id="ob-programs-list" class="ob-programs" hidden></ul>
 <p class="hint" id="ob-programs-more" hidden data-i18n="workspace.unblock.programs.more">If a program starts another one, such as a game, add that one too.</p>
 <p class="hint" id="ob-programs-linux" hidden data-i18n="workspace.unblock.programs.linux">Works for the program whose file you have chosen.</p>
@@ -1150,7 +1160,29 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <div class="ob-qr-stage" id="ob-android-get"></div>
 <a class="ob-link" id="ob-android-link" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.phone.page">Open the download page here</a>
 <button type="button" class="ob-link" data-ob-open="handoff" data-i18n="workspace.github.closed">GitHub does not open?</button>
-<div class="ob-actions"><button type="button" class="button primary" id="ob-android-next" data-i18n="workspace.unblock.phone.installed">The app is installed</button></div>
+<div class="ob-actions"><button type="button" class="button primary" id="ob-android-next" data-i18n="workspace.unblock.phone.installed">The app is installed</button><button type="button" class="button light" id="ob-cable-open" aria-expanded="false" aria-controls="ob-cable-card" data-i18n="workspace.unblock.cable.button">Install on the phone by cable</button></div>
+<div class="ob-review ob-cable-card" id="ob-cable-card" hidden>
+<div class="ob-cable-head">
+<b data-i18n="workspace.unblock.cable.title">Install on the phone by cable</b>
+<button type="button" class="ob-link" id="ob-cable-close" data-i18n="workspace.unblock.cable.close">Close</button>
+</div>
+<div class="ob-cable-status" id="ob-cable-status" role="status">
+<p id="ob-cable-state-text"></p>
+<a class="ob-link" id="ob-cable-adb-link" href="https://developer.android.com/tools/releases/platform-tools" target="_blank" rel="noopener noreferrer" hidden data-i18n="workspace.unblock.cable.adbLink">Download Android Platform Tools from Google</a>
+</div>
+<ol class="ob-plain-steps ob-cable-steps" id="ob-cable-steps">
+<li id="ob-cable-step-1"><b data-i18n="workspace.unblock.cable.s1Title">Connect the phone with the cable</b><small data-i18n="workspace.unblock.cable.s1Hint">Use a USB cable that carries data, not only power.</small></li>
+<li id="ob-cable-step-2"><b data-i18n="workspace.unblock.cable.s2Title">Turn on USB debugging</b><small data-i18n="workspace.unblock.cable.s2General">Android: Settings → About phone → tap Build number 7 times → back to Settings → System → Developer options → turn on USB debugging.</small><small data-i18n="workspace.unblock.cable.s2Samsung">Samsung: Settings → About phone → Software information → tap Build number 7 times, then Developer options → USB debugging (turn off Auto Blocker in Security and privacy if Samsung blocks the install).</small><small data-i18n="workspace.unblock.cable.s2Xiaomi">Xiaomi: Settings → About phone → tap OS version 7 times, then Additional settings → Developer options → turn on USB debugging and Install via USB.</small></li>
+<li id="ob-cable-step-3"><b data-i18n="workspace.unblock.cable.s3Title">Allow this computer on the phone</b><small data-i18n="workspace.unblock.cable.s3Hint">Unlock the phone screen and tap Allow when it asks about USB debugging.</small></li>
+<li id="ob-cable-step-4"><b data-i18n="workspace.unblock.cable.s4Title">Press Install</b><small id="ob-cable-file-hint" hidden></small></li>
+</ol>
+<div class="ob-job" data-ob-job="cable.install" hidden></div>
+<div class="ob-actions">
+<button type="button" class="button primary" id="ob-cable-install" disabled data-i18n="workspace.unblock.cable.install">Install</button>
+<button type="button" class="button light" id="ob-cable-check" data-i18n="workspace.unblock.cable.check">Check again</button>
+</div>
+<p class="ob-cable-reminder" id="ob-cable-reminder" hidden data-i18n="workspace.unblock.cable.turnOff">Turn USB debugging off again in Developer options when you finish.</p>
+</div>
 </section>
 <section class="ob-step" id="ob-android-2">
 <h3><span class="ob-step-num" aria-hidden="true">2</span> <span data-i18n="workspace.unblock.phone.a2">Pass the keys</span></h3>
@@ -1976,6 +2008,15 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 </div>
 <div class="toggle-switch-text">
 <span class="check-headline" data-i18n="check.failFast">Stop early when proxy cannot pass</span>
+</div>
+</label>
+<label class="toggle-switch-card fast-fail-banner scan-fast-fail">
+<div class="toggle-switch-wrap">
+<input type="checkbox" id="check_certificates" checked class="toggle-switch-input">
+<span class="toggle-switch-slider"></span>
+</div>
+<div class="toggle-switch-text">
+<span class="check-headline" data-i18n="check.checkCertificates">Check certificates of other sites</span>
 </div>
 </label>
 <div class="hstack-8">
@@ -3747,6 +3788,9 @@ data-i18n="workspace.runForecast.compare">Compare forecasts</button>
 <span class="btn-icon"><svg class="pw-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M11 18h2"/></svg></span>
 <span data-i18n="help.btnMobile">Mobile &amp; Clients</span>
 </button>
+<button type="button" class="button light help-action-btn" id="help-write-us">
+<span data-i18n="workspace.github.writeUs">It did not work? Write to us</span>
+</button>
 </div>
 </div>
 </div>
@@ -4256,7 +4300,7 @@ aria-label="Funnel: how many addresses entered each stage and what was lost">
 </section>
 </section>
 <footer>
-<span>PROXY WORKBENCH <b id="product-version">4.1.1</b></span>
+<span>PROXY WORKBENCH <b id="product-version">4.2.0</b></span>
 <span data-i18n="footer.tagline">Full sweep · Repeated measurements · Your services</span>
 <label id="start-tab-field"><span data-i18n="workspace.unblock.first.setting">Open at start</span>
 <select id="start-tab">
@@ -5216,7 +5260,7 @@ aria-controls="merge-views" data-i18n="workspace.mergeViews.title">Import from e
 <h3 data-i18n="workspace.github.people">Thanks to everybody who helps</h3>
 <ul id="gh-names"></ul>
 </section>
-<button type="button" class="gh-problem-link" id="gh-problem-open" data-i18n="workspace.issue.title">Report a problem</button>
+<button type="button" class="gh-problem-link" id="gh-problem-open" data-i18n="workspace.github.writeUs">It did not work? Write to us</button>
 </div>
 <div data-gh-view="share" hidden>
 <p class="gh-lead" data-i18n="workspace.github.shareLead">This is the page of the app on GitHub. Downloads for computers and Android are there.</p>
@@ -5246,17 +5290,22 @@ aria-controls="merge-views" data-i18n="workspace.mergeViews.title">Import from e
 </dialog>
 <dialog id="gh-problem" class="gh-dialog gh-small" aria-labelledby="gh-problem-title">
 <div class="gh-bar">
-<h2 id="gh-problem-title" data-i18n="workspace.issue.title">Report a problem</h2>
+<h2 id="gh-problem-title" data-i18n="workspace.github.writeUs">It did not work? Write to us</h2>
 <button type="button" class="gh-close" id="gh-problem-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
 </div>
-<p data-i18n="workspace.github.problemLead">This is everything the app writes into the form on GitHub. There are no addresses, keys or sites in it.</p>
+<label for="gh-problem-note" class="gh-field-label" data-i18n="workspace.github.writeNoteLabel">What did you want to open, and what happened?</label>
+<textarea id="gh-problem-note" rows="3" maxlength="2000" autocomplete="off"></textarea>
+<p class="gh-note" id="gh-problem-note-hint" data-i18n="workspace.github.writeNoteHint">Do not write passwords, keys or private addresses.</p>
+<p data-i18n="workspace.github.problemLead">This is everything the app copies with your message. There are no addresses, sites, keys or names in it. Nothing is sent by the app itself.</p>
 <pre id="gh-problem-text" tabindex="0" dir="ltr" role="status"></pre>
-<p data-i18n="workspace.github.problemNext">The form opens in the browser, and GitHub receives this text at once. Add what you did, read it and send it yourself. Everybody will see it next to your account name.</p>
+<p class="gh-note" id="gh-problem-status" role="status" hidden></p>
 <div class="gh-row">
-<a class="gh-main" id="gh-problem-form" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.report.open">Open the form on GitHub</a>
-<button type="button" class="gh-quiet" id="gh-problem-copy" data-i18n="workspace.github.copyText">Copy the text</button>
+<a class="gh-main" id="gh-problem-mail" hidden data-i18n="workspace.github.writeMail">Write an e-mail</a>
+<a class="gh-main" id="gh-problem-telegram" target="_blank" rel="noopener noreferrer" data-i18n="workspace.github.writeTelegram">Copy and open Telegram</a>
+<a class="gh-quiet" id="gh-problem-form" target="_blank" rel="noopener noreferrer" data-i18n="workspace.github.writeGithub">Copy and open GitHub</a>
+<button type="button" class="gh-quiet" id="gh-problem-copy" data-i18n="workspace.github.writeCopyOnly">Only copy</button>
 </div>
-<p class="gh-note" data-i18n="workspace.github.problemNone">No account, or GitHub does not open? Copy the text and give it to the person who helps you with the app.</p>
+<p class="gh-note" data-i18n="workspace.github.problemBlocked">If Telegram and GitHub are blocked in this network, press Only copy and keep the text to send later.</p>
 </dialog>
 <section id="gh-invite" aria-labelledby="gh-invite-text" hidden>
 <p id="gh-invite-text" data-i18n="workspace.github.invite">Did it help? Star it on GitHub: that is how others find it.</p>

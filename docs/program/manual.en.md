@@ -7,7 +7,7 @@ description: Install the app, check your first list, use the local gateway and A
 
 # Start using Proxy Workbench
 
-[Version 4.1.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.1) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](../development/next.md#en)
+[Version 4.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.2.0) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](../development/next.md#en)
 
 Expand the details at the end of each section for advanced options.
 
@@ -21,26 +21,26 @@ The easiest way to pick the right file is on the [download page for your device]
 
 > **These installers are unsigned.** Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download). A checksum does not verify the publisher.
 
-- **Android 10+ (phones, tablets, Android TV)** · [APK (ARM64, most phones)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-x86_64.apk) · [Step-by-step guide](../start/phone-android.md)
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it.
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy_workbench-4.1.1-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-v4.1.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/SHA256SUMS)
+- **Android 10+ (phones, tablets, Android TV)** · [APK (ARM64, most phones)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-x86_64.apk) · [Step-by-step guide](../start/phone-android.md)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-4.2.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it.
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy_workbench-4.2.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/proxy-workbench-v4.2.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/SHA256SUMS)
 
 Back up your workspace before installing. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
 
 **Install the wheel.** After verifying SHA-256, activate a Python 3.11+ virtual environment. Run these commands in the download folder.
 
 ```sh
-python -m pip install ./proxy_workbench-4.1.1-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.2.0-py3-none-any.whl
 proxy-workbench
 ```
 
 On a computer with Python 3.11+, Git and pipx you can also install the tagged source and start the desktop app.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.1
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.2.0
 proxy-workbench
 ```
 
@@ -87,7 +87,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](../development/vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) runs on devices with Android 10 or later: phones, tablets, Android TV and Chromebooks. The link is the file for nearly every phone. [Television boxes, older phones and Chromebooks need another one](../phone/personal-vpn-android.md#which-file-to-take). [Import an encrypted pool](../phone/personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. To connect through a certain country, open **Countries** and [tap any country of the list](../phone/personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country. While connected, [**Speed and address**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. **More → Free proxies** [finds working HTTP and SOCKS5 proxies](../phone/personal-vpn-android.md#find-free-proxies). To pass the app on, open **More → Share the app**: it shows a code and sends a link to GitHub, and [**GitHub does not open?**](../phone/personal-vpn-android.md#share-the-app) hands over the app itself. [**About the project**](../phone/personal-vpn-android.md#the-project-on-github) shows how to take part. To move your setup to a new phone, use **More → Move to another phone** (see [Move to another phone](../start/phone-android.md#move-to-another-phone)).
+[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-arm64.apk) runs on devices with Android 10 or later: phones, tablets, Android TV and Chromebooks. The link is the file for nearly every phone. [Television boxes, older phones and Chromebooks need another one](../phone/personal-vpn-android.md#which-file-to-take). [Import an encrypted pool](../phone/personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. To connect through a certain country, open **Countries** and [tap any country of the list](../phone/personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country. While connected, [**Speed and address**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. **More → Free proxies** [finds working HTTP and SOCKS5 proxies](../phone/personal-vpn-android.md#find-free-proxies). To pass the app on, open **More → Share the app**: it shows a code and sends a link to GitHub, and [**GitHub does not open?**](../phone/personal-vpn-android.md#share-the-app) hands over the app itself. [**About the project**](../phone/personal-vpn-android.md#the-project-on-github) shows how to take part. To move your setup to a new phone, use **More → Move to another phone** (see [Move to another phone](../start/phone-android.md#move-to-another-phone)).
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](../phone/device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 
@@ -241,6 +241,7 @@ The app tries the ways in this order: your own servers, public servers if you al
 | Every program, not only the browser | **All ways and settings → Entire computer**, shown while you are connected through a server. [Guide](../start/whole-computer.md) |
 | Only the browser, nothing installed | The browser extension with one button. [Guide](../start/extension.md) |
 | Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |
+| Only some programs through the VPN (Windows and Linux) | **All ways and settings → Choose which sites go through the connection → Programs → Only these programs through the VPN**. Needs **Whole computer, every program (VPN)** (`unblock up --device --only-app PATH`). [Guide](../start/whole-computer.md#only-some-programs) |
 | Sites in the browser wait when the VPN breaks | **All ways and settings → Choose which sites go through the connection**, then **Stay offline if the connection drops** and **Save**. Programs that ignore the VPN need **Entire computer** too |
 | Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight |
 | Your address always hidden | **All ways and settings → Choose which sites go through the connection**, then **Always hide my address** and **Save** |
@@ -252,8 +253,9 @@ The app tries the ways in this order: your own servers, public servers if you al
 
 ### On a phone
 
-- **Android** has its own app, Workbench VPN, with the same button. It shares the VPN with [a TV, a console, a computer or another phone](../start/tv-console-router.md): another phone scans a QR code, the others take an address and a port. It turns the VPN on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. [Guide](../start/phone-android.md)
-- **iPhone:** on the computer press **All ways and settings → Connect a phone, a TV, a console or a router**, then **iPhone**. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. [Guide](../start/phone-iphone.md). No computer at hand? [Paste the address of our server list](../start/iphone-without-computer.md) into a free app from the App Store.
+- **Android** has its own app, Workbench VPN, with the same button. You can also [install it from a computer by USB cable](../start/phone-android.md#by-cable) under **All ways and settings → Phone and other devices → Android phone → Install on the phone by cable**. It shares the VPN with [a TV, a console, a computer or another phone](../start/tv-console-router.md): another phone scans a QR code, the others take an address and a port. It turns the VPN on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. [Guide](../start/phone-android.md)
+- **iPhone:** start with [Your iPhone](../start/iphone.md): answer at most three questions to get one way with its steps (Hiddify, Karing, your own key, computer Wi-Fi QR, or home gateway). Details: [with a computer](../start/phone-iphone.md) and [without a computer](../start/iphone-without-computer.md).
+- **Consoles and TVs via Docker (wired Linux):** [VPN for the whole home: console, TV, iPhone](../start/home-gateway.md) runs one container (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) on an always-on Linux computer connected to the router by cable. Devices set only IP, Gateway and DNS (turn off IPv6 on the router or device if your router hands it out). [Docker reference](../automation/docker.md#home-gateway).
 
 ### With other people
 
@@ -311,6 +313,8 @@ From here on the manual uses the names of the advanced mode: **Scan** for **Chec
 2. In **Scan** choose an HTTPS page you have permission to check. Pick the expected status. If the page can return an error with HTTP 200, also require a short piece of text that appears only on a successful response.
 3. Start the check. Open **Results → Fresh** and expand one response. Confirm that the service responded as expected. A successful connection alone is insufficient.
 4. Copy a match or export it. Free proxies often die within minutes: search again right before you need them. If the list is short, review failures and the country filter before adding more work.
+
+For proxies in the public collection (including a list pasted under **Sources**) that pass an HTTPS target, the program also checks the TLS certificates of two randomly chosen sites from Wikipedia, Mozilla, GitHub and Steam (handshake only, no page is opened) and drops those that show a false certificate. A separate saved collection in **Scan** is not checked by default; `--check-certificates` checks it and drops forging proxies there too. In **My proxies** the check runs only when you tick **Also see whether the proxy forges websites**. There and in the `test` command a forging proxy stays in the list with a warning, because a company filter may be in place. Turn the check off in **Scan** settings or with `--no-check-certificates`.
 
 For a local, credential-free list in the CLI, replace the filename and URL with your own. The command creates a separate data folder.
 
@@ -1366,7 +1370,7 @@ Leave the repository field empty for the project’s GitHub page, or [choose a G
 
 Open **About the project** at the lower end of the side bar, or in Settings of a narrow window. Star the project, tell a friend, say what works for you, suggest an idea, improve a translation or send a list. Everything you post on GitHub is public. Nothing in the app depends on it. [What each button does](about-page.md)
 
-When something fails, **Report a problem** under the message shows a short text without addresses and keys and opens a filled-in form on GitHub.
+When something fails, on the connection check and in the help menu, **It did not work? Write to us** shows an empty field for your own words and a short text without addresses, sites, keys or names. When a project mailbox is configured, **Write an e-mail** comes first: it copies the text and opens a `mailto:` draft in your mail app. You can also copy it and open Telegram (no GitHub account needed), copy it and open GitHub discussions, or only copy it for later. Nothing is sent by the app itself.
 
 ### Which changes are available in my version?
 
@@ -1494,4 +1498,4 @@ Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In Pow
 
 Review the original target, expected response, last check time and selected profile. If the target returns 429 or 503, respect the suggested delay. If only one login fails, check the account and expiration date in its private store. [Error messages](../proxies/error-messages.md) · [Detailed guide](guide.md)
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

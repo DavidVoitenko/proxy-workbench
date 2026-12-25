@@ -160,4 +160,4 @@ Workbench учитывает запросы основного профиля в
 
 При потере листа или PDF попросите владельца отозвать доступ. Отзыв остановит новые загрузки. Удалите сохранённые копии и замените раскрытые данные доступа.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

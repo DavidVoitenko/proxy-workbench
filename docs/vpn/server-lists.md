@@ -46,6 +46,8 @@ The same run also checks HTTP and SOCKS5 proxies from `proxy_workbench/source-ca
 
 The workflow also publishes per-country files (`servers/DE.txt` and others), separate proxy files (`proxies/http.txt` and `proxies/socks5.txt`), SVG status badges (`servers/badge.svg`, `servers/countries.svg`, `servers/checked.svg`), a small `history.json` (up to 90 days, under 200 KB, including a three-hour recheck of up to 300 random servers from the previous list), and a generated `README.md` on the `servers` branch. You can browse the numbers, world map, searchable country list, history charts and voluntary reports (when at least 5 people reported the same country and network type) on the [live servers page](https://proxyworkbench.com/servers.html).
 
+When the server check succeeds, the same run also writes `opens.json`: it asks up to three servers per exit country (from different subnets when possible) whether four AI services from the desktop catalog (ChatGPT, Claude, Gemini, and Copilot) open through them right now. The file holds only per-country counts (`asked`, `opened`, `refused`), with no server addresses, IPs, or links. Only country or region refusals count in `refused`; timeouts, broken servers, and browser checks count in `asked` only. If fewer than ten countries answer or the check fails, the previous `opens.json` stays while it is younger than 24 hours; when present, it is also listed in `manifest.txt`.
+
 ## How many servers there are
 
 **In titles**: different servers whose title names the country, before and after the new lists. **Seen there**: servers through which a page opened and came out in that country, from one home connection at one moment. Free servers change every hour.
@@ -114,4 +116,4 @@ The catalog is `proxy_workbench/unblock/public_sources.json`. The computer and t
 
 Before you add one, check that it was updated within three days, that it has servers the others lack, that they are not entrances of Cloudflare WARP, and that a page opens through a sample of them.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

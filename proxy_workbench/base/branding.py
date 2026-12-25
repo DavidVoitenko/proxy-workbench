@@ -8,12 +8,31 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 
 PRODUCT_NAME = "Proxy Workbench"
 PRODUCT_ID = "ProxyWorkbench"
-PRODUCT_VERSION = "4.1.1"
+PRODUCT_VERSION = "4.2.0"
 DEFAULT_REQUEST_PROFILE = "workbench"
 PROJECT_URL = "https://github.com/DavidVoitenko/proxy-workbench"
+# Where people write to us. Change frontend/contacts.json, then `frontend/build.py --write` writes these four lines. They stand here
+# and not in a file beside the program: a package that has lost the file would not start.
+MAIL_ADDRESS = ""
+TELEGRAM_URL = "https://t.me/david1799"
+TELEGRAM_HANDLE = "@david1799"
+DISCUSSIONS_URL = "https://github.com/DavidVoitenko/proxy-workbench/discussions"
+
+
+def contacts():
+    """The public contacts in the shape of frontend/contacts.json."""
+    return {
+        "mail": MAIL_ADDRESS,
+        "telegram": TELEGRAM_URL,
+        "telegram_handle": TELEGRAM_HANDLE,
+        "github_discussions": DISCUSSIONS_URL,
+    }
+
+
 # Newest built-in source list, fetched only when the user asks for it.  This is
 # the flat list of URLs the app has always read; the catalog below is a
 # different document and has its own name, so neither can be mistaken for the

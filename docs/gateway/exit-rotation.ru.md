@@ -69,4 +69,4 @@ curl -d '{"close":true}' http://127.0.0.1:8899/rotate
 
 Расход платных прокси общий только внутри одного процесса. Если приложение и отдельный шлюз одновременно работают с одной папкой данных, вместе они могут превысить лимит.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -18,9 +18,9 @@ Kazakh, Burmese, Urdu and Uzbek.
 
 | Your device | File |
 | --- | --- |
-| Nearly every phone and tablet | [android-arm64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) |
-| An older or very small phone, most television boxes and sticks, many televisions | [android-armv7.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-armv7.apk) |
-| A Chromebook with an Intel or AMD processor, an emulator on a computer | [android-x86_64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-x86_64.apk) |
+| Nearly every phone and tablet | [android-arm64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-arm64.apk) |
+| An older or very small phone, most television boxes and sticks, many televisions | [android-armv7.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-armv7.apk) |
+| A Chromebook with an Intel or AMD processor, an emulator on a computer | [android-x86_64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-x86_64.apk) |
 
 Not sure? Take the first one. If it is the wrong one, Android says that the app is not compatible or was not
 installed, and nothing happens to the device. Then take the second one. All three are the same app with the same signature. Later the app
@@ -794,8 +794,8 @@ repository owner; see
    (reachable from your servers over TCP and UDP port 53), and an
    arm64-v8a phone running Android 10 or newer. On the computer, install
    the [pinned desktop Mihomo](../development/vpn-distribution.md) before checking nodes.
-2. **Get the app.** Download the [signed APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk)
-   and its [SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk.sha256).
+2. **Get the app.** Download the [signed APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-arm64.apk)
+   and its [SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.2.0/workbench-vpn-4.2.0-android-arm64.apk.sha256).
    Verify the checksum and build attestation, then check the v2/v3 signature against
    `native/android-vpn/release/certificate.sha256` (see
    [Android APK signing and verification](../development/signing.md#sign-and-verify-the-android-apk)).
@@ -1420,6 +1420,6 @@ was refused or could not complete. A certificate failure does not
 authorize disabling TLS verification. This tests an existing forward.
 Finish with step 4 even if the command fails.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

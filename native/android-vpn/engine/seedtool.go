@@ -32,13 +32,14 @@ const (
 	seedFlag       = "--alive"
 	placedFlag     = "--placed"
 	proxiesFlag    = "--proxies"
+	opensFlag      = "--opens"
 	proxySeedHands = 128
 	proxySeedLanes = 160
 )
 
 // init runs before main and before the tests, and does nothing without the flag.
 func init() {
-	if len(os.Args) != 2 || (os.Args[1] != seedFlag && os.Args[1] != placedFlag && os.Args[1] != proxiesFlag) {
+	if len(os.Args) != 2 || (os.Args[1] != seedFlag && os.Args[1] != placedFlag && os.Args[1] != proxiesFlag && os.Args[1] != opensFlag) {
 		return
 	}
 	log.SetLevel(log.SILENT)
@@ -48,6 +49,8 @@ func init() {
 		err = placedNodes(os.Stdin, os.Stdout, 15*time.Minute)
 	case proxiesFlag:
 		err = checkProxies(os.Stdin, os.Stdout, 10*time.Minute, nil)
+	case opensFlag:
+		err = opensNodes(os.Stdin, os.Stdout, 10*time.Minute)
 	default:
 		err = aliveNodes(os.Stdin, os.Stdout, 10*time.Minute)
 	}

@@ -1059,4 +1059,4 @@ Use `await watch_jobs(...)` directly inside an existing event loop. An
 optional `output` text stream must support `write` with a character count
 and `flush`. The client uses synchronous writes to preserve delivery order.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

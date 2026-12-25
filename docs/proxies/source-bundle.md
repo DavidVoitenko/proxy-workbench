@@ -44,4 +44,4 @@ contacts the selected sources and destinations.
 - Use an ASCII HTTP(S) URL of up to 4,096 characters with a dotted hostname or public IP literal. The path accepts letters, digits, dots, underscores, hyphens, tildes and single slashes. Credentials, queries, fragments, percent escapes, dot segments, private IPs, local names and known metadata destinations are rejected.
 - Duplicate detection compares the scheme, normalized host, effective port and case-sensitive path. The first spelling wins. Assigning different formats to the same address invalidates the entire file.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

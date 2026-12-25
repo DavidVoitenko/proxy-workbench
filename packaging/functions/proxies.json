@@ -4534,5 +4534,53 @@
   "where": "Результаты → Сверка с эталоном не завершена",
   "guide": "integrity.md",
   "guide_ok": true
+ },
+ {
+  "id": "proxies-42-forge-drop",
+  "group": "Целостность ответа",
+  "level": "simple",
+  "ru": "Отбросить прокси, которые подменяют сайты",
+  "en": "Drop proxies that forge websites",
+  "what_ru": "При проверке прокси показывает сертификаты двух известных сайтов. Если они чужие, он попадает в «Не прошли».",
+  "what_en": "During the check a proxy shows the certificates of two well-known sites. When they are false, it goes to “Did not pass”.",
+  "where": "Найти прокси → Проверка",
+  "guide": "docs/start/check-my-list.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-42-forge-own",
+  "group": "Проверка своих прокси",
+  "level": "simple",
+  "ru": "Проверить свой прокси на подмену сайтов",
+  "en": "Check your own proxy for forged websites",
+  "what_ru": "Отдельная галочка включает эту проверку для купленных прокси. Без неё лишних запросов через них нет.",
+  "what_en": "A tick of its own turns this check on for proxies you have bought. Without it nothing additional goes through them.",
+  "where": "Свои прокси → Проверить",
+  "guide": "docs/start/check-my-list.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-42-squid-example",
+  "group": "Результаты",
+  "level": "expert",
+  "ru": "Перенести найденные прокси в Squid",
+  "en": "Take the found proxies to Squid",
+  "what_ru": "Готовый пример превращает выгрузку в настройки Squid.",
+  "what_en": "A ready example turns the export into settings of Squid.",
+  "where": "examples/converters/squid.py",
+  "guide": "",
+  "guide_ok": false
+ },
+ {
+  "id": "proxies-42-markdown-example",
+  "group": "Результаты",
+  "level": "expert",
+  "ru": "Сделать из найденных прокси таблицу Markdown",
+  "en": "Make a Markdown table of the found proxies",
+  "what_ru": "Готовый пример превращает выгрузку в таблицу для страницы или заметок.",
+  "what_en": "A ready example turns the export into a table for a page or notes.",
+  "where": "examples/converters/markdown.py",
+  "guide": "",
+  "guide_ok": false
  }
 ]

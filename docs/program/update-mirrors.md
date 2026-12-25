@@ -544,4 +544,4 @@ and the selected installer in the same directory. jsDelivr sees your IP
 address, repository, commit and requested paths. Put jsDelivr last to use
 it as a backup.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -60,4 +60,4 @@ To let the app choose the country again, take **The fastest one**, on an Android
 - **The server is slow.** Press **Another server**: it takes the next one in the same country.
 - **You need one country every day.** Free servers come and go. [Your own proxy](own-proxy.md) in that country is steadier.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

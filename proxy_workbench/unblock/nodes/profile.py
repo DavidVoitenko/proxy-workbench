@@ -29,7 +29,7 @@ from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from ..connection import pins
-from .model import MAX_NAME, Node, UnblockError, host, port, unique
+from .model import CLOSED, MAX_NAME, Node, UnblockError, host, port, unique
 
 
 OPEN, AUTO, DESYNC, STOPPED = 'Open', 'Auto', 'Desync', 'Stopped'
@@ -57,6 +57,9 @@ LOOPBACK_NETWORKS = ('127.0.0.0/8', '::1/128')
 TUN_NETWORKS = ('198.18.0.0/15', 'fdfe:dcba:9876::/126')
 PRIVATE_NETWORKS = ('10.0.0.0/8', '100.64.0.0/10', '169.254.0.0/16', '172.16.0.0/12', '192.168.0.0/16',
                     '224.0.0.0/4', '255.255.255.255/32', 'fc00::/7', 'fe80::/10', 'ff00::/8')
+#: Unicast private/local networks (no multicast or limited broadcast).
+PRIVATE_UNICAST = tuple(item for item in PRIVATE_NETWORKS if item not in ('224.0.0.0/4', '255.255.255.255/32', 'ff00::/8'))
+_PRIVATE_UNICAST_NETS = tuple(ipaddress.ip_network(item) for item in PRIVATE_UNICAST)
 #: Documentation networks with the addresses that `local_network.route_addresses` asks the system about. Left outside
 #: a TUN they go on naming the real network, so the supervisor sees when it changes. Nothing is ever sent there.
 ROUTE_PROBES = ('192.0.2.0/24', '2001:db8::/32')
@@ -132,6 +135,11 @@ class Options:
     guests: tuple = ()                  # 'login>key>key': candidates beside the route, entry first, see `guests`
     proving: str = ''                   # The route is still being proved: only this login gets in, and no program
     hosts: tuple = ()                   # 'name=address,address' of the nodes: the core looks up none of these itself
+    gateway: bool = False               # home-network gateway container: accepts routed LAN traffic and DNS on :53
+    gateway_devices: tuple = ()         # private IPs/CIDRs allowed to use the gateway (empty = PRIVATE_UNICAST)
+    direct_devices: tuple = ()          # private IPs/CIDRs routed DIRECT through the gateway
+    fail_open: bool = False             # in gateway mode, route DIRECT when no server works (default fail closed)
+    gateway_dns: tuple = ()             # optional DNS upstreams for gateway mode (plain/encrypted)
 
     def __post_init__(self):
         for item in fields(self):
@@ -180,6 +188,14 @@ class Options:
         _patterns(self.refused_domains)
         if targets(self.needed_domains)[1]:
             raise UnblockError('invalid_domain')
+        if self.fail_open and not self.gateway:
+            raise UnblockError('invalid_option', 'fail_open')
+        if self.gateway and not self.tun:
+            raise UnblockError('invalid_option', 'gateway')
+        _private_cidrs(self.gateway_devices)
+        _private_cidrs(self.direct_devices)
+        for value in self.gateway_dns:
+            resolver(value, plain=True)
 
 
 def _is_url(value):
@@ -252,6 +268,34 @@ def _patterns(values):
     text = '\n'.join(values)
     if values and (text.count('\n') >= len(values) or not _PATTERNS.fullmatch(text)):
         raise UnblockError('invalid_domain')
+
+
+def _private_cidrs(values):
+    """Normalize IPv4/IPv6 addresses or CIDRs strictly inside PRIVATE_UNICAST."""
+    result = {}
+    for raw in values:
+        text = raw.strip()
+        if not text:
+            continue
+        if '%' in text:
+            raise UnblockError('invalid_address')
+        try:
+            network = ipaddress.ip_network(text, strict=False)
+        except ValueError:
+            raise UnblockError('invalid_address') from None
+        if not any(network.version == allowed.version and network.subnet_of(allowed)
+                   for allowed in _PRIVATE_UNICAST_NETS):
+            raise UnblockError('invalid_address')
+        result[str(network)] = None
+    return tuple(result)
+
+
+def gateway_allowed_sources(options):
+    """Private source CIDRs allowed to use the container gateway."""
+    if options.gateway_devices:
+        return tuple(dict.fromkeys((*_private_cidrs(options.gateway_devices),
+                                    *_private_cidrs(options.direct_devices))))
+    return PRIVATE_UNICAST
 
 
 def _network(text):
@@ -679,10 +723,11 @@ class _Rules:
         keep = ''.join(f'(NOT,(({rule}))),' for rule, _ in self._conditions('needed', names=needed))
         self.lines.append(f'AND,({keep}(RULE-SET,refused)),REJECT' if keep else 'RULE-SET,refused,REJECT')
 
-    def direct(self, name, udp=True, **match):
+    def direct(self, name, udp=True, whose='', **match):
+        """With `udp` off nobody's datagrams go there, or only not those of `whose`, a further condition."""
         for rule, tail in self._conditions(name, **match):
             if not udp:
-                self.lines.append(f'AND,((NETWORK,UDP),({rule}{tail})),REJECT')
+                self.lines.append(f'AND,((NETWORK,UDP),({rule}{tail}){whose}),REJECT')
             self.lines.append(f'{rule},DIRECT{tail}')
 
     def tunnel(self, name=None, **match):
@@ -700,14 +745,34 @@ class _Rules:
         self.lines += [f'{rule},{OPEN}{tail}', f'{rule},REJECT{tail}']
 
 
+#: What enters by our own port, not by the card.
+PORT_TYPES = 'IN-TYPE,HTTP/HTTPS/SOCKS'
+
+
+def _only_apps(options):
+    """True when the profile routes only listed programs through the VPN and everything else directly."""
+    return options.mode == 'blocked' and bool(options.apps) and not any(targets(options.domains)) and (
+        options.desync_port is None)
+
+
 def _rules(route, options):
     rules = _Rules(_guarded(route, options), options.plain_port is not None, options.plain_sites)
     add = rules.lines.append
+    only_apps, mine = _only_apps(options), ''
+    if only_apps:
+        # Register tunnel-apps before the scoped guards below reference it.
+        tuple(rules._conditions('tunnel', apps=options.apps))
+        # Who asks our port means the VPN, first of all our own questions: whether the server answers and what sites see.
+        mine = f',(OR,((RULE-SET,tunnel-apps),({PORT_TYPES})))'
     rules.direct('helpers', networks=targets(options.bypass_addresses)[1], apps=options.local_apps)
+    if options.gateway:
+        allowed_src = (*LOOPBACK_NETWORKS, *TUN_NETWORKS, *gateway_allowed_sources(options))
+        not_allowed = ','.join(f'(NOT,((SRC-IP-CIDR,{item})))' for item in allowed_src)
+        add(f'AND,({not_allowed}),REJECT')
     # True for the traffic of another device.
     outside = ''.join(f',(NOT,((SRC-IP-CIDR,{item})))'
                       for item in (*LOOPBACK_NETWORKS, *(TUN_NETWORKS if options.tun else ())))
-    if options.lan:
+    if options.lan or options.gateway:
         # Another device must not reach services that trust this computer, by address or as localhost. Any other
         # name could lead there too: the core resolves it again for a direct connection, so no rule can rely on
         # an answer it has seen. A local name is refused, because each device of the network can answer for it.
@@ -719,18 +784,24 @@ def _rules(route, options):
     # The core sends every datagram of one local socket the way of the first. A direct way for a near address would
     # take the later ones past the VPN, to anybody, and a web page can arrange that order (WebRTC). The devices of
     # this very network are not affected: the system itself reaches them past a TUN.
-    near = options.mode == 'blocked'
-    rules.direct('loopback', udp=near, names=('localhost',), networks=LOOPBACK_NETWORKS)
+    near = options.mode == 'blocked' and not only_apps
+    rules.direct('loopback', udp=near, whose=mine, names=('localhost',), networks=LOOPBACK_NETWORKS)
     if options.tun:
-        add('DST-PORT,53,REJECT')       # everything the DNS interception did not take
+        # In apps-only mode only listed programs are blocked from raw port 53; unlisted ones go directly.
+        add(f'AND,((DST-PORT,53){mine}),REJECT' if only_apps else 'DST-PORT,53,REJECT')
     if options.direct_private:
-        rules.direct('private', udp=near, names=LOCAL_NAMES, networks=PRIVATE_NETWORKS)
+        rules.direct('private', udp=near, whose=mine, names=LOCAL_NAMES, networks=PRIVATE_NETWORKS)
     if not options.ipv6:
-        add('IP-CIDR6,::/0,REJECT,no-resolve')
+        add(f'AND,((IP-CIDR6,::/0,no-resolve){mine}),REJECT' if only_apps
+            else 'IP-CIDR6,::/0,REJECT,no-resolve')
     if not options.udp:
-        add('NETWORK,UDP,REJECT')
+        add(f'AND,((NETWORK,UDP){mine}),REJECT' if only_apps else 'NETWORK,UDP,REJECT')
     elif options.block_quic:
-        add('AND,((NETWORK,UDP),(DST-PORT,443)),REJECT')
+        add(f'AND,((NETWORK,UDP),(DST-PORT,443){mine}),REJECT' if only_apps
+            else 'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT')
+    if options.gateway and options.direct_devices:
+        for item in _private_cidrs(options.direct_devices):
+            add(f'SRC-IP-CIDR,{item},DIRECT')
     if options.refused_domains:
         rules.refuse(options.refused_domains, targets(options.needed_domains)[0])
     if options.lan and options.mode != 'all':
@@ -740,8 +811,10 @@ def _rules(route, options):
     direct_names, direct_networks = targets(options.direct_domains)
     direct_names += country_names(options.direct_countries)
     if options.mode == 'blocked':
-        rules.direct('direct', names=direct_names, networks=direct_networks, apps=options.direct_apps)
+        rules.direct('direct', udp=not only_apps, whose=mine, names=direct_names, networks=direct_networks, apps=options.direct_apps)
         rules.tunnel('tunnel', names=tunnel_names, networks=tunnel_networks, apps=options.apps)
+        if only_apps:
+            rules.through(PORT_TYPES)
         if options.desync_port is not None:
             # The local bypass handles TCP only, and a blocked site usually has blocked QUIC as well.
             rules.lines += ['AND,((NETWORK,UDP),(DST-PORT,443)),REJECT', f'NETWORK,TCP,{DESYNC}']
@@ -763,6 +836,35 @@ def _dns(options):
     through = '#' + OPEN if options.dns_upstream_via_proxy else ''
     encrypted = [resolver(value) for value in options.dns]
     chosen = [resolver(value, plain=True) for value in options.direct_dns]
+    if options.gateway:
+        upstream = [resolver(value, plain=True) for value in options.gateway_dns] if options.gateway_dns else encrypted
+        nodes = [item.url for item in chosen or upstream]
+        literal = _numeric((*chosen, *upstream))
+        near = [resolver(value, plain=True).url for value in options.near_dns]
+        if chosen:
+            direct = nodes
+        elif options.gateway_dns:
+            direct = [item.url for item in upstream]
+        else:
+            direct = (nodes + near) or ['system']
+        dns = {
+            'enable': True, 'ipv6': options.ipv6, 'prefer-h3': False, 'use-hosts': True, 'use-system-hosts': False,
+            'listen': '0.0.0.0:53', 'enhanced-mode': 'redir-host',
+            'nameserver': [item.url + through for item in upstream], 'default-nameserver': literal,
+            'proxy-server-nameserver': nodes, 'direct-nameserver': direct,
+        }
+        policy = {}
+        if options.direct_private and near:
+            local = ['+.' + name for name in LOCAL_NAMES]
+            policy[','.join(['*', *local])] = near
+        if options.mode == 'except' and options.direct_domains:
+            direct_names = targets(options.direct_domains)[0]
+            if direct_names:
+                policy.update({'+.' + name: direct for name in direct_names})
+        if policy:
+            dns['nameserver-policy'] = policy
+            dns['direct-nameserver-follow-policy'] = True
+        return dns
     # A name of a node is asked before the VPN exists. The provider's resolver may lie about it.
     nodes = [item.url for item in chosen or encrypted]
     literal = _numeric((*chosen, *encrypted))
@@ -783,10 +885,16 @@ def _dns(options):
     }
     if options.ipv6:
         dns['fake-ip-range6'] = 'fdfe:dcba:9877::1/64'
+    policy = {}
     if options.direct_private:
         local = ['+.' + name for name in LOCAL_NAMES]
         dns['fake-ip-filter'] += ['*', *local]
-        dns['nameserver-policy'] = {','.join(['*', *local]): near or ['system']}
+        policy[','.join(['*', *local])] = near or ['system']
+    if _only_apps(options):
+        # Keep OS connectivity probes resolving directly even when no VPN server answers.
+        policy['dns.msftncsi.com,www.msftncsi.com,www.msftconnecttest.com'] = direct
+    if policy:
+        dns['nameserver-policy'] = policy
         dns['direct-nameserver-follow-policy'] = True
     return dns
 
@@ -823,8 +931,7 @@ def _listeners(route, options, mixed_port, control_port, secret, password):
             raise UnblockError('invalid_secret')
     result = {'mixed-port': mixed_port, 'allow-lan': options.lan, 'bind-address': '*' if options.lan else LOOPBACK}
     if options.lan:
-        result['lan-allowed-ips'] = [*LOOPBACK_NETWORKS, *(item for item in PRIVATE_NETWORKS
-                                                           if item not in ('224.0.0.0/4', 'ff00::/8'))]
+        result['lan-allowed-ips'] = [*LOOPBACK_NETWORKS, *PRIVATE_UNICAST]
     if password == '':
         raise UnblockError('invalid_secret')
     if password is not None:
@@ -855,7 +962,7 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
             any(targets(options.domains)) or options.apps):
         raise UnblockError('domains_required')
     if options.tun and not (options.local_apps or options.bypass_addresses) and (
-            any(is_local(link.node.server) for link in route.links)):
+            any(is_local(link.node.server) and link.node.key != CLOSED.key for link in route.links)):
         # The helper's own connection would enter the TUN and return to the helper forever. The bypass behind
         # `desync_port` binds its connections to the network card itself, see `elevated.outside`.
         raise UnblockError('local_helper_needs_bypass')
@@ -889,7 +996,7 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
     return config
 
 
-def sealed(config):
+def sealed(config, *, allow_direct=False):
     """Leave no direct way out of the group that carries protected traffic, and allow refusing it."""
     groups = {group['name']: group for group in config.get('proxy-groups') or ()}
     if config.get('mode', 'rule') != 'rule' or OPEN not in groups:    # The group of 'global' starts at DIRECT.
@@ -900,13 +1007,16 @@ def sealed(config):
         if name in seen or name not in groups:
             continue
         seen.add(name)
-        members = [item for item in groups[name].get('proxies') or () if item not in DIRECT]
+        members = [item for item in groups[name].get('proxies') or ()
+                   if item not in DIRECT or (allow_direct and name == OPEN and item == 'DIRECT')]
         groups[name]['proxies'] = members
         waiting += members
     if not groups[OPEN]['proxies']:
         raise UnblockError('invalid_core_config')
     if 'REJECT' not in groups[OPEN]['proxies']:
         groups[OPEN]['proxies'].append('REJECT')
+    if allow_direct and 'DIRECT' not in groups[OPEN]['proxies']:
+        groups[OPEN]['proxies'].append('DIRECT')
     return config
 
 

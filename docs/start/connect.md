@@ -53,4 +53,4 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 - **Cloudflare WARP.** One more free way, through the company Cloudflare. Press **All ways and settings**, then **For experienced people** and **Cloudflare WARP**. Tick **I accept the Cloudflare terms** and press **Get a key**. Then press **Connect** again.
 - **More.** [Connect your own server](i-have-a-key.md) or [share your internet](help-relatives.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

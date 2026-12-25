@@ -105,4 +105,4 @@ The old folder is never deleted, and files that already exist in the new folder 
 - **Reload this page to reconnect.** Reload the browser tab after restarting Proxy Workbench. On the **Internet** page this message reads **The app was started again, and this page belongs to the earlier start. Reload the page.**
 - **The password was set at the start, with --gateway-token or the variable PROXY_WORKBENCH_GATEWAY_TOKEN. Change it there.** Update that launch option or environment variable instead of pressing **New password**. If the terminal says **The application is running. Choose New password on the gateway page.**, use the button on the gateway page.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

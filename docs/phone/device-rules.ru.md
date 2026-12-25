@@ -120,4 +120,4 @@ API принимает до 256 правил с действиями `allow` и 
 
 Дополнительные сведения приведены в [описании форматов клиента](../vpn/vpn-devices.md), [правилах выдачи и отзыва](../vpn/vpn-grants.md) и [условиях локальной подписки](../vpn/vpn-subscription.md).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

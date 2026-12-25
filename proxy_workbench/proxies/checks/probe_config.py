@@ -74,6 +74,13 @@ def target_config(args, denylist=None):
             raise ValueError(f'{key} must be a boolean')
         if config.get(key) or getattr(args, key, False):
             validated[key] = True
+    if 'check_certificates' in config and type(config['check_certificates']) is not bool:
+        raise ValueError('check_certificates must be a boolean')
+    cli_cert = getattr(args, 'check_certificates', None)
+    if cli_cert is False or (cli_cert is None and config.get('check_certificates') is False):
+        validated['check_certificates'] = False
+    elif cli_cert is True or config.get('check_certificates') is True:
+        validated['check_certificates'] = True
     if validated.get('confirm_passed') and not probe_plan(validated)[0].checks_transfer:
         raise ValueError('confirm_passed requires HTTP transfer checks')
     if (getattr(args, 'command', None) in ('test', 'scan', 'run') and getattr(args, 'data', None)

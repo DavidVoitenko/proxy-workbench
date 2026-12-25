@@ -3,6 +3,7 @@
 .rm {
   padding-block: clamp(1.75rem, 3.6vw, 3rem) 0;
 }
+.rm .have { --tone: #14202b; }
 .rm .verified { --tone: var(--pw-open); }
 .rm .review { --tone: #0b588c; }
 .rm .partial { --tone: var(--pw-warn); }
@@ -10,6 +11,7 @@
 .rm .deferred { --tone: #46525b; }
 .rm .limited { --tone: #9a2632; }
 @media (prefers-color-scheme: dark) {
+  .rm .have { --tone: #dfe8ec; }
   .rm .verified { --tone: var(--pw-open); }
   .rm .review { --tone: #82c4ff; }
   .rm .partial { --tone: var(--pw-warn); }
@@ -192,7 +194,7 @@ html:not(.js) .rm-side h2 { display: none; }
   background: var(--tone);
   flex-shrink: 0;
 }
-.rm-legend {
+.rm-summary .rm-legend {
   margin-top: 1rem;
   max-width: none;
   color: var(--pw-muted);
@@ -529,3 +531,5 @@ html:not(.js) .rm-side h2 { display: none; }
   .rm #rows details { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
   .rm .tag, .rm .detail p, .rm .detail h3 { color: #000; }
 }
+
+.rm-more { display: block; margin: 1rem auto 0; }

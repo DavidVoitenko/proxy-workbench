@@ -73,4 +73,4 @@ Feedback leaves global reputation unchanged. The API lists any supplied `target_
 - **E_LIMIT_QUEUE** on `acquire`. Wait `retry_after_s` seconds. If no proxy is free, check the pool status and refill it.
 - **E_STATE_NOT_FOUND** on renewal. Check the pool ID, lease ID and API key. If the lease expired, request a new one.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

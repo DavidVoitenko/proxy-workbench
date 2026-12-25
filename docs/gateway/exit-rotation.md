@@ -69,4 +69,4 @@ With a gateway password add `-u workbench:PASSWORD`.
 
 The paid count is shared inside one process only. If the app and a separate gateway use the same data folder at the same time, together they can exceed the limit.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -867,6 +867,7 @@ _MEASUREMENT_FIELDS = frozenset({
     'speed', 'mbps', 'speed_bytes', 'speed_ms', 'speed_state', 'reputation',
     'reputation_status', 'reputation_sources', 'freshness', 'time_state', 'age_seconds',
     'admission_reason', 'admitted', 'observation_state', 'ttl_backfilled', 'published_at', 'check_passed',
+    'cert_check', 'cert_warning', 'warnings',
 })
 
 

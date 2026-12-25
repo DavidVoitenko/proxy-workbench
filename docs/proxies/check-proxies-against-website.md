@@ -24,7 +24,7 @@ Open **Results → Fresh** and expand a response. Check its time and target befo
 With Python 3.11+, Git and pipx available:
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.1
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.2.0
 proxy-workbench --version
 proxy-workbench run --help
 ```
@@ -70,4 +70,4 @@ To compare approved test regions, add `--country DE,NL` **before the first run**
 
 [All guides](../pages/free-proxy-guides.md) · [Privacy and responsible use](../privacy.md)
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

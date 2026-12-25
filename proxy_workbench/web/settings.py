@@ -33,7 +33,7 @@ def defaults():
                 reputation=dict(local_enabled=True, dnsbl_enabled=False, dnsbl_zones=[],
                                 timeout=2.5, strict=False),
                 anonymity=dict(judge_url=''), min_anonymity='any',
-                connect_timeout=4, fail_fast=True, protocol='all', max_latency=0, countries='', want=0,
+                connect_timeout=4, fail_fast=True, check_certificates=True, protocol='all', max_latency=0, countries='', want=0,
                 detect_protocols=False, watch=0, prefilter=512, exclude_hosting=False, speedtest=dict(url='', max_bytes=core.SPEEDTEST_BYTES),
                 collection='')
 
@@ -115,6 +115,7 @@ def validate(settings):
         clean[key] = int(value) if integer else value
     if (clean['sort'] not in core.SORTS or clean['protocol'] not in core.PROTOCOLS
             or type(clean['use_sources']) is not bool or type(clean['fail_fast']) is not bool
+            or type(clean['check_certificates']) is not bool
             or type(clean['detect_protocols']) is not bool or type(clean['exclude_hosting']) is not bool):
         raise ValueError('Неверный режим сортировки или источников.')
     if not isinstance(clean['proxies'], str) or len(clean['proxies']) > 20_000_000:

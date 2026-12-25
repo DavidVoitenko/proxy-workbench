@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import os
 import re
@@ -11,10 +12,13 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 DESTINATION = ROOT.parent / 'proxy_workbench' / 'ui'
+CONTACTS_SOURCE = ROOT / 'contacts.json'
+CONTACTS_PROGRAM = ROOT.parent / 'proxy_workbench' / 'base' / 'branding.py'
+CONTACTS_SITE = ROOT.parent / 'docs' / '_data' / 'contacts.json'
 BUNDLES = {'app': 'js', 'personal': 'js', 'providers': 'js', 'vpn-preview': 'js',
            'index': 'html', 'style': 'css'}
 INCLUDE = {
-    'js': re.compile(r'^ *(?:// @include ([a-z0-9-]+\.js)|// @catalog (en|ru))$'),
+    'js': re.compile(r'^ *(?:// @include ([a-z0-9-]+\.js)|// @catalog (en|ru)|// @(contacts))$'),
     'html': re.compile(r'^ *<!-- @include ([a-z0-9-]+\.html) -->$'),
     'css': re.compile(r'^ */\* @include ([a-z0-9-]+\.css) \*/$'),
 }
@@ -24,6 +28,27 @@ def read(path):
     if path.is_symlink() or not path.is_file():
         raise ValueError(f'not a regular file: {path.name}')
     return path.read_text(encoding='utf-8')
+
+
+def contacts(text):
+    """The one list of ways to write to us. A wrong address would stand in every copy of the program."""
+    data = json.loads(text)
+    if (set(data) != {'mail', 'telegram', 'telegram_handle', 'github_discussions'}
+            or not all(isinstance(value, str) for value in data.values())
+            or data['mail'] and (len(data['mail']) > 254 or not re.fullmatch(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', data['mail']))
+            or not re.fullmatch(r'https://t\.me/\w+', data['telegram']) or not re.fullmatch(r'@\w+', data['telegram_handle'])
+            or not re.fullmatch(r'https://github\.com/[\w./-]+', data['github_discussions'])):
+        raise ValueError('invalid contacts.json')
+    return data
+
+
+def with_contacts(program, data):
+    for name, key in (('MAIL_ADDRESS', 'mail'), ('TELEGRAM_URL', 'telegram'), ('TELEGRAM_HANDLE', 'telegram_handle'),
+                      ('DISCUSSIONS_URL', 'github_discussions')):
+        program, count = re.subn(rf'(?m)^{name} = ".*"$', lambda _: f'{name} = "{data[key]}"', program)
+        if count != 1:
+            raise ValueError(f'{name} is not in branding.py')
+    return program
 
 
 def assemble(directory):
@@ -39,9 +64,14 @@ def assemble(directory):
     for line in read(directory / entry).splitlines(keepends=True):
         match = include.fullmatch(line.rstrip('\n'))
         if not match:
-            if line.lstrip().startswith(('// @include', '// @catalog', '<!-- @include', '/* @include')):
+            if line.lstrip().startswith(('// @include', '// @catalog', '// @contacts', '<!-- @include', '/* @include')):
                 raise ValueError(f'invalid directive in {directory.name}/{entry}')
             parts.append(line)
+            continue
+        if extension == 'js' and match[3] == 'contacts':
+            # Single source of truth shared with backend, Android and tests.
+            data = contacts(read(CONTACTS_SOURCE))
+            parts.append(f'const PROJECT_CONTACTS = Object.freeze({json.dumps(data, ensure_ascii=True)});\n')
             continue
         filename = match[1]
         language = match[2] if extension == 'js' else None
@@ -94,6 +124,14 @@ def main():
         assembled = assemble(ROOT / bundle)
         if not target.exists() or read(target) != assembled:
             outputs[target] = assembled
+    if not args.only and CONTACTS_SITE.parent.is_dir():
+        raw_contacts = read(CONTACTS_SOURCE)
+        if not CONTACTS_SITE.exists() or read(CONTACTS_SITE) != raw_contacts:
+            outputs[CONTACTS_SITE] = raw_contacts
+        program = read(CONTACTS_PROGRAM)
+        written = with_contacts(program, contacts(raw_contacts))
+        if written != program:
+            outputs[CONTACTS_PROGRAM] = written
     for target, content in outputs.items():
         if args.write:
             publish(target, content)

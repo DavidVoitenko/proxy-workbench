@@ -104,4 +104,4 @@ the machine was found in and whether Windows maintains `AutoDetect` by itself.
 Persistence across a real restart still requires validation on an isolated
 Windows machine.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

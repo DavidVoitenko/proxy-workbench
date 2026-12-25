@@ -24,9 +24,9 @@ from .promise import CLOSED, hidden
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
-               auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], block_ads=False,
-               avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='', own_place='',
-               checked_only=False)
+               auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], apps_mode='direct',
+               block_ads=False, avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='',
+               own_place='', checked_only=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -73,11 +73,11 @@ def broken_promise(settings):
 
 
 #: The options that come from `service_rules`.
-_EXTRAS = ('direct_apps', 'refused_domains', 'needed_domains')
+_EXTRAS = ('mode', 'domains', 'direct_domains', 'apps', 'direct_apps', 'refused_domains', 'needed_domains')
 
 
 def _extras(options):
-    return {name: value for name in _EXTRAS if (value := getattr(options, name))}
+    return {name: getattr(options, name) for name in _EXTRAS}
 
 
 class Connection:
@@ -110,6 +110,15 @@ class Connection:
 
     # What a person asked for, checked before anything starts
 
+    def _extra(self, nodes=()):
+        """The options that the owner of this service adds. The wall of the home gateway lets nothing of a device past while no
+        server works. A card that refuses everything would also refuse our own search for the next server.
+        """
+        extra = self._service.extra
+        if extra.get('gateway') and not extra.get('fail_open') and [node.key for node in nodes] == [CLOSED.key]:
+            return {name: value for name, value in extra.items() if name in ('platform', 'test_url')}
+        return extra
+
     def options(self, settings, port=None, nodes=()):
         from . import rules as service_rules
         from ..nodes.profile import Options
@@ -121,12 +130,39 @@ class Connection:
         if self._whole(settings):
             for found in filter(None, map(self._apart, nodes)):
                 device.update({name: [*device.get(name, ()), *values] for name, values in found.items()})
-        return Options(strategy=settings['strategy'], mode=settings['mode'], domains=settings['domains'],
-                       direct_domains=settings['direct_domains'], chain=settings['chain'],
+        rules = service_rules.given(self._service, settings)
+        mode = rules.pop('mode', settings['mode'])
+        domains = rules.pop('domains', settings['domains'])
+        direct_domains = rules.pop('direct_domains', settings['direct_domains'])
+        return Options(strategy=settings['strategy'], mode=mode, domains=domains,
+                       direct_domains=direct_domains, chain=settings['chain'],
                        pairs=settings.get('pairs') or (), proving=settings.get('proving') or '',
                        allow_public=settings['allow_public'], desync_port=port,
-                       **{**self._service.guard.options(), **service_rules.given(self._service, settings), **device,
-                          **self._service.extra})
+                       **{**self._service.guard.options(), **rules, **device, **self._extra(nodes)})
+
+    def _rule_changes(self, wanted):
+        return {
+            'mode': wanted.get('mode', self.settings['mode']),
+            'domains': tuple(wanted.get('domains', self.settings['domains'])),
+            'direct_domains': tuple(wanted.get('direct_domains', self.settings['direct_domains'])),
+            'apps': tuple(wanted.get('apps', ())),
+            'direct_apps': tuple(wanted.get('direct_apps', ())),
+            'refused_domains': tuple(wanted.get('refused_domains', ())),
+            'needed_domains': tuple(wanted.get('needed_domains', ())),
+        }
+
+    def check_apps(self, settings):
+        """Refuse to start apps-only mode without programs, without TUN, or when unsupported on this system."""
+        if settings.get('without_server') or settings.get('apps_mode') != 'only':
+            return
+        from . import rules as service_rules
+        why = service_rules.waits(service_rules._wishes(self._service, settings, unsaved=True))
+        if why == 'system' and settings.get('once'):
+            raise UnblockError('apps_unsupported')
+        if why == 'empty':
+            raise UnblockError('apps_required')
+        if why == 'device':
+            raise UnblockError('apps_need_device')
 
     def _whole(self, settings):
         """Whether a virtual network card takes the traffic of the whole computer."""
@@ -171,6 +207,7 @@ class Connection:
         from ..nodes import profile
         if settings['use_desync'] and port is None:
             port = 3
+        self.check_apps(settings)
         options = self.options(settings, port)
         if settings.get('without_server'):
             if not settings['domains']:
@@ -507,7 +544,7 @@ class Connection:
         now = {**settings, 'device': False, 'chain': [], 'pairs': [], 'only': None, 'use_desync': False, 'mode': 'all',
                'strategy': 'auto', 'system_proxy': True}
         self.settings, self._left, self._asked = now, None, {} if settings.get('ladder') else dict(settings)
-        await self._open([CLOSED], self.options(now))
+        await self._open([CLOSED], self.options(now, None, [CLOSED]))
         self.holding, self.wants_system, self._later = True, True, time.monotonic() + AGAIN
         await self._switch()
         # A restart of the computer must not end this wish in silence.
@@ -532,9 +569,34 @@ class Connection:
         await self._reload([CLOSED], self.options(now, None, [CLOSED]))
         await self._lead(settings)
 
+    def _fail_open(self):
+        """Whether the gateway container keeps the core open on DIRECT while no server works."""
+        return (not self.closes() and bool(self._service.extra.get('gateway'))
+                and bool(self._service.extra.get('fail_open')))
+
+    async def _stay_direct(self, settings):
+        """Keep the core running with Open set to DIRECT while no server works in gateway direct mode."""
+        now = {**settings, 'device': True, 'kill_switch': False, 'chain': [], 'pairs': [], 'only': None,
+               'use_desync': False, 'strategy': 'auto', 'system_proxy': False}
+        self.settings, self._left, self.holding = now, None, False
+        options = self.options(now, None, [CLOSED])
+        if self.session is None or self.session.state()['state'] == 'off':
+            if self.session is not None:
+                await self._drop()
+            await self._open([CLOSED], options)
+        elif not self._empty:
+            await self._reload([CLOSED], options)
+
     async def _give_up(self, code, settings, card):
         """After a first start in vain: end, or stay closed when the address must not become visible."""
         if self.session is None or not self.closes():
+            if self._fail_open() and code in ('no_working_node', 'node_unavailable', 'auth', 'offline'):
+                if self.session is not None and self.session.state()['state'] != 'off' and not settings.get('ladder'):
+                    self.holding = False
+                    return
+                with suppress(UnblockError):
+                    await self._stay_direct(settings)
+                    return
             return await self._end()
         if settings.get('ladder') or self._empty or code not in ('no_working_node', 'node_unavailable', 'auth', 'offline'):
             with suppress(UnblockError):        # Else the session stays as it is. It lets nothing through.
@@ -545,6 +607,15 @@ class Connection:
     async def give_up(self):
         """The search has found nothing, or was given up. What the person has not ended himself stays closed."""
         if not self.closes():
+            if self._fail_open() and not self.stopping and not self._service._closed:
+                if self.session is not None:
+                    self.session.decline()
+                async with self._turn:
+                    self.generation += 1
+                    self.starting = False
+                    with suppress(UnblockError):
+                        await self._stay_direct(self._wanted or self._service.options())
+                        return
             return await self.stop()            # At once, also in the middle of a start or of a question of the system.
         if self.session is not None:
             self.session.decline()
@@ -570,14 +641,15 @@ class Connection:
         """
         if self.session is None or self.starting or self.stopping or self._turn.locked() or time.monotonic() < self._ask_again:
             return
-        if await blocking(given, self._service, self.settings) == self.extras:
+        wanted = self._rule_changes(await blocking(given, self._service, self.settings))
+        if wanted == self.extras:
             return
         async with self._turn:                  # A start can have come first, with settings of its own.
-            wanted = await blocking(given, self._service, self.settings)
+            wanted = self._rule_changes(await blocking(given, self._service, self.settings))
             if self.session is None or self.stopping or wanted == self.extras or self.session.state()['state'] in ('off', 'starting'):
                 return
             try:
-                await blocking(self.session.change, **{name: wanted.get(name, ()) for name in _EXTRAS})
+                await blocking(self.session.change, **wanted)
                 self.extras = wanted
             except UnblockError as exc:
                 self._ask_again = time.monotonic() + 30     # The old ones go on until then.
@@ -846,7 +918,8 @@ class Connection:
             system.agree()                      # It was turned on for the owner's nodes only.
         self.extras, self.session.kill_switch = _extras(options), self._card_closes()
         await self._met(nodes)
-        if self._card is not None and not options.tun and self.closes() and not self._refused:
+        if (self._card is not None and not options.tun and self.closes() and not self._refused
+                and not self._service.extra.get('gateway')):     # Its wall stands without the card too.
             # Before the card goes, or for a moment everything would go directly. Who carries the traffic until now may be a
             # stranger without a yes, and to him the programs are not sent for a moment either.
             with suppress(UnblockError):
@@ -1248,7 +1321,7 @@ class Connection:
 
     def _hidden(self, settings, way, current):
         """Whether sites see another address behind this connection: True, False, or None when it is not known."""
-        if settings.get('without_server') or settings['mode'] == 'blocked':
+        if settings.get('without_server') or settings['mode'] == 'blocked' or self.extras and self.extras['mode'] == 'blocked':
             return False                            # All sites, or all that are not listed, are opened directly.
         if way is None or current is None:
             return None

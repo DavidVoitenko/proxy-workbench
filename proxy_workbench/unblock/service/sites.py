@@ -469,13 +469,20 @@ class Sites:
         _, found = self._known.get((self._service.network(), node.key), (0.0, None))
         return found is not None and not any(found.values())
 
-    def _nearest(self, nodes):
-        """For AI services: exits in the countries where they may be used first, the ones left out last."""
+    def _nearest(self, nodes, wanted_country=None):
+        """For AI services: chosen country first, then countries where all opened, unknown, refused last."""
         services = ai_services.chosen(self._sites)
         if not services:
             return nodes
-        countries = self._service.private.get('countries', {})
-        return sorted(nodes, key=lambda node: ai_services.country_place(services, countries.get(node.key[:16])))
+        from . import countries as service_countries
+        country = self._country if wanted_country is None else wanted_country
+        opens_doc = self._service.opens.current()
+
+        def key(node):
+            code = service_countries.of(self._service, node)
+            return (bool(country) and code != country, ai_services.country_place(services, code, opens_doc))
+
+        return sorted(nodes, key=key)
 
     def steady(self, settings):
         """Settings that keep one address while it works: AI services end sessions whose address keeps changing."""
@@ -493,7 +500,7 @@ class Sites:
         self._country = settings.get('country', '') if settings.get('ladder') else ''
         self._hidden = self._service.exits.beside_the_sites(settings)
         chosen, stars = self._service.private.get('selected'), self._service.private.get('stars', {})
-        nodes = self._nearest(self._service.ranked(nodes, settings))
+        nodes = self._nearest(self._service.ranked(nodes, settings), wanted_country=settings.get('country', ''))
         nodes.sort(key=lambda node: node.key[:16] not in stars)
         nodes.sort(key=lambda node: node.key[:16] != chosen)
         place = self._service.network()

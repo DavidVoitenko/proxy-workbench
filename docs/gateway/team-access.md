@@ -67,4 +67,4 @@ python -m proxy_workbench team-access revoke --data /path/to/data --key-id KEY_I
 
 Список содержит только гостевые ключи без секретов и верификаторов. Доступны состояния `all`, `active`, `expired`, `revoked`, `disabled`. Для отзыва подставьте поле `id` из списка. Повторный отзыв безопасен. Ключи владельца, подписок и интеграций защищены от отзыва этой командой. Аудит `key.create` и `key.revoke` указывает локального владельца CLI (`local-owner`).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

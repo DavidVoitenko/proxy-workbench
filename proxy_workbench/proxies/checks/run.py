@@ -15,8 +15,9 @@ from proxy_workbench.base import admission as core, diagnostics
 from proxy_workbench.network import pace
 from proxy_workbench.base.storage import db as schema
 from proxy_workbench.base.i18n import tr
+from . import probe_transport
 from .pipeline import MeasurementDeferred
-from .probe_results import check_proxy
+from .probe_results import _config_needs_cert_check, check_proxy
 from .probe_runtime import _CheckRun
 from .reputation import Denylist
 from .saved_measurements import _has_late_lists, _often_listed, _only_late
@@ -104,7 +105,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                max_per_host=1, more_ports=0, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
                _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None,
-               _scheduled_quarantine=False, site_guard=None, _recovery_run=None):
+               _scheduled_quarantine=False, site_guard=None, _recovery_run=None,
+               check_certificates=None):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``proxies/checks/pipeline.py`` — the same ``Pipeline``,
@@ -156,7 +158,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         _require_readable_denylist, _scoped_measurements, _worked, as_access, asyncio, blocked_result,
         candidate_pages, country_criterion, ensure_collection, exit_address_of, exit_address_possible,
         finish_job_item, ip_literal, is_hosting, local_denial, local_os_error, make_policy, matches_selection,
-        measurement_bytes, measurement_requests, policy_min_success, proxy_protocol, reachable,
+        measurement_bytes, measurement_requests, policy_min_success, proxy_client, proxy_protocol, reachable,
         record_observation, reputation_status, result_allowed, snapshot_network, time, unreachable_result,
         verdict_blocks,
     )
@@ -190,6 +192,23 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # same profile revision and the same access revision must be visible to the
     # GUI, the API and the gateway, or a consumer could mix two measurements.
     collection_id = ensure_collection(db, collection_id)
+    limiter.check_certificates_allowed = (
+        check_certificates is not False
+        and config.get('check_certificates') is not False
+        and max_requests is None
+        and site_guard is None
+        and (collection_id == schema.PUBLIC_COLLECTION_ID or config.get('check_certificates') is True)
+    )
+    builtin_cert_probe = (
+        (probe is _HTTP_CHECKER or getattr(probe, '_uses_http_checker', False) is True)
+        and proxy_client is probe_transport.proxy_client
+    )
+    cert_fresh_required = (
+        limiter.check_certificates_allowed
+        and builtin_cert_probe
+        and collection_id == schema.PUBLIC_COLLECTION_ID
+        and _config_needs_cert_check(config)
+    )
     access = as_access(access)
     network_id = snapshot_network(config)
     # The same criterion the export uses, so a row the check narrows and a row
@@ -315,6 +334,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # stored row of a large profile for the whole sweep is what the front half of
     # a scan must not do.
     previous = {}
+    forged_prior = {}
     only = None
     seeded = _batches.summary.get('found', 0) if _batches is not None else 0
     done = set()
@@ -404,8 +424,12 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         # the next scan; treating every row as done made a dead proxy permanent.
         # "Trustworthy" is the one admission contract, not a local freshness test:
         # a row with no recorded lifetime is never assumed fresh.
+        if (not limiter.check_certificates_allowed
+                and (row.get('error') == 'TLS_CERT_FORGED' or row.get('error_code') == 'TLS_CERT_FORGED')):
+            forged_prior[proxy] = row
         if (core.observation_state(row) != core.OBSERVATION_MISSING and not row.get('error') and not row.get('error_code')
-                and core.time_state_of(row, now, admission_policy)['state'] == core.TIME_OK):
+                and core.time_state_of(row, now, admission_policy)['state'] == core.TIME_OK
+                and (not cert_fresh_required or row.get('cert_check') in ('checked', 'not_compared'))):
             done.add(proxy)
             if not selected(proxy):
                 continue
@@ -652,6 +676,23 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     # apply_measurement filters the old evidence once.
                     ready[name] = endpoint, old
         return ready.pop(proxy)
+
+    def _stored_forged(proxy):
+        if proxy in forged_prior:
+            return forged_prior[proxy]
+        if not deferred_history:
+            return None
+        if proxy not in ready:
+            endpoint = schema.endpoint_id(proxy)
+            ready[proxy] = endpoint, None
+            history = _scoped_measurements(db, profile, scope, access, admission_policy,
+                                           frozen=frozen_candidates, compact=True, window=('?', [endpoint]))
+            for name, old, found_endpoint, _ in history:
+                ready[name] = found_endpoint, old
+        _, old = ready[proxy]
+        if old and (old.get('error') == 'TLS_CERT_FORGED' or old.get('error_code') == 'TLS_CERT_FORGED'):
+            return old
+        return None
 
     def prepare_measurement(proxy, row):
         country = country_of(proxy)
@@ -993,6 +1034,18 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if not _finished_probe(row, proxy):
             return incomplete_result(proxy, stage, row)
         row.setdefault('proxy', proxy)
+        if not limiter.check_certificates_allowed and _worked(row):
+            # Do not let a run that skipped certificate checks overwrite a stored forgery verdict.
+            prior_forged = _stored_forged(proxy)
+            if prior_forged is not None:
+                row = dict(row)
+                row['error'] = 'TLS_CERT_FORGED'
+                row['error_code'] = 'TLS_CERT_FORGED'
+                row['error_stage'] = prior_forged.get('error_stage') or 'tls'
+                row['is_working'] = False
+                row['code'] = 'TLS_CERT_FORGED'
+                row['stage'] = 'tls'
+                row['cert_check'] = 'forged'
         if verdict is not None:
             row['reputation'] = verdict
         rows[proxy] = row

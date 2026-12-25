@@ -1139,6 +1139,11 @@ class JobRunner:
                 if named is not None:
                     async def named_probe(proxy, config, rate, own_ips=None):
                         row = await proxytool.check_proxy(proxy, config, rate, own_ips)
+                        if row.get('error') == 'TLS_CERT_FORGED':
+                            row['is_working'] = False
+                            row['code'] = 'TLS_CERT_FORGED'
+                            row['stage'] = 'tls'
+                            return row
                         evidence = _service_evidence(named, groups, row['samples'])
                         from ..checks import profiles
                         decision = profiles.evaluate(named, evidence)
@@ -1153,6 +1158,7 @@ class JobRunner:
                                                                 timed_rules=rate.timed_rules)
                             proxytool._stamp_evidence(row, outcome)
                         return row
+                    named_probe._uses_http_checker = True
                     probe = named_probe
                 scanner = self.scan or proxytool.scan
                 # Read the current rules at execution, including after a
@@ -1175,6 +1181,8 @@ class JobRunner:
                               progress=False, run_state=state)
                 if private_find and governed:
                     kwargs['site_guard'] = mcp_robots.SearchGuard(workbench.data, job, raw)
+                if private_find or governed or limits.get('max_requests') is not None:
+                    kwargs['check_certificates'] = False
                 if previous_cost:
                     kwargs['include_finished'] = True
                 if quarantine.get('quarantine_skipped'):

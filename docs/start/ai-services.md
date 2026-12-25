@@ -23,6 +23,8 @@ An AI service may show its page and still refuse your country or your address. T
 4. Press **Find a way and connect**. The app tries your own servers first and asks before it uses servers of strangers.
 5. Wait for **You are connected** or **On, without a server**, open the service and sign in as usual.
 
+After you agree to public servers, the app also reads `opens.json` beside the server list (at most once in three hours, ignored when older than 24 hours). Under ChatGPT, Claude, Gemini and Copilot it shows how many countries let them in, for example **Opens in 53 of 55 countries**. When a chosen country refuses one of your services, it suggests other countries and offers a button to switch. During a search, countries where all chosen services opened are tried first, unknown ones next, and refused ones last. Every server is still tested before it is used, and a country you chose always comes first.
+
 <img src="../assets/screenshots/open/ai-services.webp" alt="The list of AI services with the result of the check" width="440">
 
 ## On an Android phone
@@ -46,6 +48,6 @@ An AI service may show its page and still refuse your country or your address. T
 - **The app says “works”, but the browser asks whether you are human.** Confirm it yourself in the browser. The app never does that for you.
 - **It worked and stopped.** The service has blocked the address. Press **Find a way and connect** again.
 - **It happens often.** These services block many free addresses. [Your own proxy](own-proxy.md) is steadier, and the address stays the same.
-- **You prefer a terminal.** With the Python package, `proxy-workbench unblock check` looks from here, and `proxy-workbench unblock up --auto --for chatgpt --system-proxy` finds a way and connects the browser. For all services, write `ai`. With the Windows installer the command is `proxy-workbench-cli`.
+- **You prefer a terminal.** With the Python package, `proxy-workbench unblock check` looks from here (and shows the same country counts and suggestions when a fresh `opens.json` is saved), and `proxy-workbench unblock up --auto --for chatgpt --system-proxy` finds a way and connects the browser. For all services, write `ai`. With the Windows installer the command is `proxy-workbench-cli`.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

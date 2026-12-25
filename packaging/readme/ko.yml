@@ -183,8 +183,10 @@ vpn.proxy: "**[내 프록시](@start_ownproxy).** 판매자가 보낸 한 줄을
 vpn.next: "**[서버가 응답하지 않으면](@start_connect),** 앱이 작동하는 다음 서버로 전환해요. 직접 운영하는 서버가 있는데 모두 응답하지 않으면, 다른 사람의 서버를 사용하기 전에 물어봐요."
 vpn.whole: "**[컴퓨터 전체 또는 브라우저](@start_whole).** 스위치 하나로 모든 앱이 VPN을 사용해요. 끄면 브라우저와 대부분의 앱만 VPN을 사용해요."
 vpn.devices: "**[게임기, TV, 공유기](@start_tv).** PlayStation과 Switch는 휴대전화나 컴퓨터에서 VPN을 공유하고, Xbox는 Windows 핫스팟이나 케이블로 연결해요. Apple TV, Samsung, LG는 공유기, 화면 미러링, HDMI를 쓰세요."
+vpn.home: "**[집 전체](@start_home).** 작은 Linux 컴퓨터가 게임기, TV, iPhone에 VPN을 나눠 줘요. 기기에서는 주소 두 개만 바꾸면 돼요."
 vpn.sites: "**[VPN을 사용할 사이트](@start_whole).** 모든 사이트, 목록에 있는 사이트만, 또는 은행처럼 목록에 있는 사이트를 제외한 모든 사이트 중에서 선택하세요."
 vpn.programs: "**[VPN에서 뺄 프로그램](@start_oneprogram).** 프로그램 파일을 고르세요(Linux의 Snap, Flatpak, AppImage는 지원하지 않아요. macOS 27에서는 앱을 구분하지 못하므로 사이트를 직접 지정하세요)."
+vpn.only: "**[이 프로그램만](@start_whole).** Windows와 Linux에서는 내가 선택한 프로그램만 VPN으로 보낼 수 있어요. 예를 들어 브라우저만 가능해요."
 vpn.ads: "**[광고와 추적기 차단](@internet).** 처음에는 꺼져 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요."
 vpn.hide: "**[항상 내 주소 숨기기](@start_connect).** 이 옵션을 켜면 서버 없이 연결하는 방법은 사용하지 않아요. **Entire computer**를 켜지 않으면 브라우저 통화와 일부 앱은 VPN을 거치지 않을 수 있어요."
 vpn.guard: "**[남이 운영하는 서버로부터 보호](@guard).** 인증서나 페이지를 바꾸는 무료 VPN 서버는 바로 끊고, 일반 비암호화 포트(`http://`)는 기본으로 차단해요."
@@ -204,6 +206,7 @@ phone.alt_proxy: "Workbench VPN ‘내 서버 또는 프록시’ 페이지: ‘
 
 android.title: "Android"
 android.button: "**[휴대폰에서도 같은 버튼](@start_android).** 컴퓨터나 계정 없이 사용하는 자체 앱이에요. 24개 언어를 지원해요."
+android.cable: "**[케이블로 설치](@start_android_cable).** 컴퓨터 앱이 알맞은 파일을 골라 확인한 뒤 USB로 휴대전화에 설치해요."
 android.countries: "**[국가](@start_country).** 가장 빠른 국가나 원하는 국가를 선택하고 정렬할 수 있어요. 국가마다 작동하는 서버를 최대 20개까지 보여 줘요."
 android.check: "**[연결 확인](@start_check).** 속도, 주소 상태, 정보 유출을 확인해요."
 android.opens: "**[접속 가능한 서비스](@start_android).** YouTube, Telegram, Instagram, AI 서비스 등을 확인하고, 접속되지 않는 서비스에 맞는 서버를 찾아요."
@@ -239,6 +242,7 @@ iphone.note: "컴퓨터가 없나요? [저희 서버 목록 주소](@start_iphon
 
 ai.title: "AI 서비스"
 ai.check: "**[실제 연결 확인](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, Mistral에서 내 주소와 국가를 허용하는지 각각 확인해요."
+ai.where: "**[열리는 곳](@live_servers).** 로봇이 세 시간마다 ChatGPT, Claude, Gemini, Copilot이 열리는 국가를 확인해요. 앱은 이 나라들부터 시작해요."
 ai.connect: "**[연결 방법 찾기](@start_ai).** 필요한 서비스를 체크하면 앱이 모두 허용하는 주소를 찾아요."
 
 allowed.title: "허용된 사이트만 열리는 네트워크"
@@ -306,6 +310,7 @@ comfort.languages: "**컴퓨터에서는 12개 언어, 휴대전화에서는 24�
 comfort.tools: "**[모든 도구를 한 페이지에서](@tools)** 보고, 원하는 기능을 검색할 수 있어요."
 comfort.update: "**[앱이 자동으로 업데이트돼요](@update)**. GitHub에서 업데이트를 받고 먼저 파일을 확인해요. Mac에서는 마지막 단계에서 직접 설치해야 하고, Android에서는 확인을 요청할 수 있어요. 이 기능은 끌 수 있어요."
 comfort.account: "**계정이 필요 없고** 사용 통계도 수집하지 않아요."
+comfort.write: "**[잘 안 되나요? 알려 주세요](@start_trouble).** 앱과 휴대전화에 버튼 하나가 있어요. 보내기 전에 전체 글을 볼 수 있어요."
 comfort.stored: "**[링크와 결과는 내 컴퓨터에 저장돼요](@privacy).** 설정과 함께 한 폴더에 보관해요."
 comfort.move: "**[다른 컴퓨터로 옮기기](@start_move).** 비밀번호가 있는 파일 하나로 서버, 설정, 목록을 모두 옮길 수 있어요."
 comfort.remove: "**[모두 삭제하기](@start_remove).** 버튼 하나로 컴퓨터 설정을 원래대로 돌리고 확인할 수 있어요."

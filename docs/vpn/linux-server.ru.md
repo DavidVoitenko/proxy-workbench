@@ -102,4 +102,4 @@ proxy-workbench unblock up --listen 7890 --password-file /root/vpn-password
 
 Начните с `--try-minutes 5`: если связь с сервером пропадёт, он сам всё вернёт.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
