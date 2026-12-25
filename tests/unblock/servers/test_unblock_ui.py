@@ -2913,6 +2913,41 @@ class Desktop(unittest.TestCase):
         self.assertEqual(self.last('save_options')['must_open'], ['chatgpt', 'gemini'])
         self.assertIn('auto.start', self.stub.actions())
 
+    def test_ai_services_show_opens_counts_and_country_suggestion(self):
+        from playwright.sync_api import expect
+        self.needs('ai.services')
+        services = [dict(id=name.lower(), name=name, site=name.lower() + '.com', source='https://example.org/terms', terms=None) for name in ('ChatGPT', 'Claude', 'Gemini', 'Copilot')]
+        self.stub.replies['ai.services'] = dict(ok=True, all='ai', services=services, notes=[], opens=None)
+        self.home()
+        self.stub.state['options'] = dict(country='HK', must_open=[], device=False, allow_public=True)
+        self.page.reload()
+        self.way('ai')
+        area = self.page.locator('#ob-ai')
+        expect(area.locator('#ob-ai-list')).not_to_contain_text('Opens in')
+        expect(area.locator('#ob-ai-country')).to_be_hidden()
+
+        # Once a fresh opens.json is present, counts and refusal suggestion appear.
+        self.stub.replies['ai.services'] = dict(
+            ok=True, all='ai', services=services, notes=[],
+            opens=dict(checked_at='2026-12-25T13:00:00Z', services={
+                'chatgpt': dict(opened=53, total=55, refused=['HK'], good=['DE', 'NL']),
+                'claude': dict(opened=52, total=55, refused=['HK'], good=['DE', 'NL']),
+                'gemini': dict(opened=48, total=55, refused=[], good=['DE', 'NL', 'HK']),
+                'copilot': dict(opened=54, total=55, refused=[], good=['DE', 'NL', 'HK']),
+            }),
+        )
+        self.page.locator('#ob-close').click()
+        self.until("!document.querySelector('#ob-panel').open")
+        self.page.locator('#ob-ways [data-ob-open="ai"]').click()
+        expect(area.locator('#ob-ai-list')).to_contain_text('Opens in 53 of 55 countries')
+        banner = area.locator('#ob-ai-country')
+        expect(banner).to_be_visible()
+        expect(banner).to_contain_text('Not in the chosen country. Try: Germany, Netherlands')
+        banner.get_by_role('button', name='Choose Germany').click()
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.last('save_options')['country'], 'DE')
+        expect(banner).to_be_hidden()
+
     def test_each_phone_has_its_own_road(self):
         from playwright.sync_api import expect
         self.needs('share.advise')

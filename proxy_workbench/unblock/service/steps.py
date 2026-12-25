@@ -282,7 +282,8 @@ class Steps:
                 nodes, complete = await blocking(portion), True
             else:
                 away = await blocking(service_countries._banned_keys, service)
-                with public_nodes.seeded(service.spread_seed()):
+                from ..nodes import opens as opens_mod
+                with public_nodes.seeded(service.spread_seed()), opens_mod.with_opens(service.opens):
                     found = await public_nodes.collect(service.fetch(partial=True), consent=True,
                                                        limit=LISTED_FOR_PAIRS if pairs else LISTED,
                                                        exclude=away, early=early)

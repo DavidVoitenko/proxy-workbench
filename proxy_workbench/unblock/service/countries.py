@@ -255,8 +255,10 @@ class Lists:
                     await early()
             try:
                 try:
-                    found = await public_nodes.collect(self._service.fetch(partial=True, strict=strict), consent=True,
-                                                       limit=public_nodes.MAX_LISTED, early=some)
+                    from ..nodes import opens as opens_mod
+                    with opens_mod.with_opens(self._service.opens):
+                        found = await public_nodes.collect(self._service.fetch(partial=True, strict=strict), consent=True,
+                                                           limit=public_nodes.MAX_LISTED, early=some)
                 except UnblockError:
                     if not self.nodes:
                         raise

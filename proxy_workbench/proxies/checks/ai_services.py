@@ -90,11 +90,34 @@ def targets(names):
     return servicecatalog.build_targets(servicecatalog.select_presets(catalog(), wanted))
 
 
-def country_place(presets, country):
-    """0 for an exit in a country where all of them may be used, 1 when it is not known, 2 when one leaves it out."""
+def country_place(presets, country, opens_doc=None):
+    """0 when all services opened in this country, 1 when unknown, 2 when any refused it."""
     if not country:
         return 1
-    return 2 if any(country.upper() in preset.access.outside for preset in presets) else 0
+    code = country.upper()
+    if opens_doc is None:
+        return 2 if any(code in preset.access.outside for preset in presets) else 0
+    known_ids = {item['id'] for item in opens_doc.get('services', ())}
+    row = opens_doc.get('countries', {}).get(code, {})
+    states = []
+    for preset in presets:
+        if preset.preset_id in known_ids:
+            cell = row.get(preset.preset_id)
+            if cell and cell.get('opened', 0) > 0:
+                states.append('opened')
+            elif cell and cell.get('refused', 0) > 0:
+                states.append('refused')
+            elif code in preset.access.outside:
+                states.append('refused')
+            else:
+                states.append('unknown')
+        else:
+            states.append('refused' if code in preset.access.outside else 'opened')
+    if 'refused' in states:
+        return 2
+    if all(state == 'opened' for state in states):
+        return 0
+    return 1
 
 
 def verdict(preset, probe, status, text, *, challenge=False):

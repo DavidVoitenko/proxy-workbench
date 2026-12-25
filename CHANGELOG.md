@@ -17,6 +17,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Hiddify обновляет наш список сам** каждые шесть часов.
 - **Сайт стал понятнее и полнее.** Каждая страница переработана для телефона, планшета и компьютера, инструкция для iPhone без компьютера есть на 24 языках, снимки в главных инструкциях на 12.
 - **Подсказки на странице «Для нейросетей»** переведены на все языки программы.
+- **Программа использует `opens.json` для нейросетей.** После согласия на публичные серверы она читает файл рядом со списком серверов, сначала пробует страны, где выбранные сервисы открылись, показывает счётчик стран под ChatGPT, Claude, Gemini и Copilot (и в `proxy-workbench unblock check`) и подсказывает другие страны, если выбранная отказывает.
 - **VPN на весь дом: приставка, телевизор, iPhone (`compose.gateway.yml`, `PW_VPN_MODE=gateway`).** Один контейнер Docker на Linux получает свой адрес в домашней сети (`macvlan` или `ipvlan`), ведёт TCP, UDP и DNS, закрывает трафик при обрыве, пускает банки и госсервисы напрямую на чужих серверах и печатает шаги для PlayStation, Xbox, Switch, Apple TV, iPhone, Android и Windows. [По шагам](docs/start/home-gateway.ru.md)
 
 **Repairs**
@@ -32,6 +33,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Hiddify renews our list by itself** every six hours.
 - **The website is clearer and more complete.** Every page was reworked for phones, tablets and computers, the guide for an iPhone without a computer is in 24 languages, the pictures of the main guides in 12.
 - **The notes on the page For AI services** speak every language of the program.
+- **The desktop app uses `opens.json` for AI services.** After consent to public servers it reads the file beside the server list, tries countries where the chosen services opened first, shows country counts under ChatGPT, Claude, Gemini and Copilot (and in `proxy-workbench unblock check`), and suggests other countries when the chosen one refuses.
 - **VPN for the whole home: console, TV, iPhone (`compose.gateway.yml`, `PW_VPN_MODE=gateway`).** One Linux Docker container gets its own home-network address (`macvlan` or `ipvlan`), carries TCP, UDP and DNS, fails closed when no server works, sends banks and state services directly on strangers' servers, and prints setup steps for PlayStation, Xbox, Switch, Apple TV, iPhone, Android and Windows. [Step by step](docs/start/home-gateway.md)
 
 ## [4.1.1] — 2026-12-25

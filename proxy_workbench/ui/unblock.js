@@ -5509,16 +5509,23 @@
   const aiCodes = {site_country: 'country', site_refused: 'refused', site_captcha: 'human', site_rate_limited: 'wait', site_error: 'down', site_unreachable: 'silent', throttled: 'stalls',
     tls_intercepted: 'intercepted', block_page: 'silent', site_unclear: 'unclear'};
   async function loadAi() {
-    if (aiServices || turns.has('ai')) return;
+    if ((aiServices && aiServices.opens) || turns.has('ai')) return;
+    const first = !aiServices;
     await look('ai', async () => { aiServices = await act('ai.services'); });
     // What is needed already stays chosen.
-    const now = list(aiServices?.services).filter(item => mustOpen().includes(item.site)).map(item => item.id);
-    if (now.length) aiChosen = new Set(now);
+    if (first) {
+      const now = list(aiServices?.services).filter(item => mustOpen().includes(item.site)).map(item => item.id);
+      if (now.length) aiChosen = new Set(now);
+    }
     renderAi();
   }
   function renderAi() {
     const rows = list(aiServices?.services);
-    const signature = JSON.stringify([lang, rows.length, [...aiChosen], aiResult]);
+    const opensData = aiServices?.opens && typeof aiServices.opens === 'object' ? aiServices.opens : null;
+    const opensServices = opensData?.services && typeof opensData.services === 'object' ? opensData.services : {};
+    const country = wantedCountry();
+    const avoid = list(options().avoid_countries).map(code => String(code || '').toUpperCase()).filter(Boolean);
+    const signature = JSON.stringify([lang, rows.length, [...aiChosen], aiResult, opensData?.checked_at || '', country, avoid]);
     write(el('ai-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     write(el('ai-check'), label(session().phase === 'connected' ? 'ai.checkThrough' : 'ai.check'));
     el('ai-run').disabled = !aiChosen.size || working.has('ai');
@@ -5526,12 +5533,23 @@
     if (el('ai-list').dataset.signature === signature) return;
     el('ai-list').dataset.signature = signature;
     el('ai-list').replaceChildren(...rows.map(item => {
-      const pick = node('button', 'ob-pick');
+      const opensInfo = opensServices[item.id];
+      const refusedHere = Boolean(country && opensInfo && list(opensInfo.refused).includes(country));
+      const pick = node('button', 'ob-pick' + (opensInfo ? ' ob-pick-has-opens' : '') + (refusedHere ? ' ob-pick-refused' : ''));
       pick.type = 'button';
       pick.dataset.serviceId = item.id;
       pick.setAttribute('aria-pressed', String(aiChosen.has(item.id)));
       if (typeof pwbServiceSign === 'object') pick.append(pwbServiceSign.node(item.id, item.name, 'sm'));
-      pick.append(node('span', 'ob-pick-label', item.name));
+      if (opensInfo) {
+        const text = node('span', 'ob-pick-text');
+        text.append(
+          node('span', 'ob-pick-label', item.name),
+          node('small', 'ob-pick-opens', label('ai.opensIn', {opened: amount(opensInfo.opened), total: amount(opensInfo.total)})),
+        );
+        pick.append(text);
+      } else {
+        pick.append(node('span', 'ob-pick-label', item.name));
+      }
       pick.addEventListener('click', () => {
         if (!aiChosen.delete(item.id)) aiChosen.add(item.id);
         aiResult = null;
@@ -5540,6 +5558,38 @@
       });
       return pick;
     }));
+    const countryBox = el('ai-country');
+    if (countryBox) {
+      const chosenIds = [...aiChosen];
+      const knownIds = chosenIds.filter(id => opensServices[id]);
+      const refusedAny = Boolean(country && opensData && knownIds.some(id => list(opensServices[id].refused).includes(country)));
+      if (!refusedAny) {
+        countryBox.hidden = true;
+        countryBox.replaceChildren();
+      } else {
+        const avoidSet = new Set(avoid);
+        const suggested = list(opensServices[knownIds[0]]?.good)
+          .filter(code => code !== country && !avoidSet.has(code) && knownIds.every(id => list(opensServices[id].good).includes(code)))
+          .slice(0, 2);
+        const parts = [node('p', 'ob-ai-country-text', suggested.length
+          ? label('ai.notInCountryTry', {countries: suggested.map(countryName).join(', ')})
+          : label('ai.notInCountry'))];
+        if (suggested.length) {
+          const target = suggested[0];
+          const switchBtn = node('button', 'button light', label('ai.tryCountry', {country: countryName(target)}));
+          switchBtn.type = 'button';
+          switchBtn.addEventListener('click', () => {
+            work('ai', async () => {
+              await act('save_options', {...options(), country: target});
+              if (view?.options) view.options.country = target;
+            }).then(renderAi);
+          });
+          parts.push(switchBtn);
+        }
+        countryBox.replaceChildren(...parts);
+        countryBox.hidden = false;
+      }
+    }
     const notes = list(aiServices?.notes).filter(item => item.id !== 'free' || !ownKeys().length);
     el('ai-notes').replaceChildren(...(aiResult ? notes : []).map(item => node('p', 'hint', label(`ai.note.${item.id}`))));
     const place = aiResult?.country ? countryName(aiResult.country) : '';
