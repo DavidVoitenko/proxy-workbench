@@ -193,12 +193,12 @@ os.execvp(cmd[0], cmd)
 '''
 
 _CORE_SCRIPT = r'''
-import os, shutil, sys
+import pathlib
+from proxy_workbench.vpn import distribution
 
-os.mkdir("/app/gateway/vpn-core", 0o700)
-path = "/app/gateway/vpn-core/" + sys.argv[1]
-shutil.copyfile("/mihomo", path)
-os.chmod(path, 0o555)
+data = pathlib.Path("/app/gateway")
+distribution.install(data, archive=pathlib.Path("/core.gz"))
+assert distribution.status(data)["ok"]
 '''
 
 _NETWORK_SCRIPT = r'''
@@ -299,11 +299,12 @@ class GatewayDockerAcceptance(unittest.TestCase):
         self.addCleanup(self._cleanup)
         self._prepare_mihomo()
         self.password = secrets.token_urlsafe(16)
-        # A volume like in compose.gateway.yml: the container has no right to read the files of another user.
+        # A volume like in compose.gateway.yml: the container has no right to read the files of another user. The program
+        # installs the core itself, from the archive in place of a download.
         _run([
-            'docker', 'run', '--rm', '--user', '0:0', '--network', 'none', '--cap-drop', 'ALL',
-            '-v', f'{self.volume}:/app/gateway', '-v', f'{self.mihomo_bin}:/mihomo:ro',
-            '--entrypoint', 'python', self.image, '-c', _CORE_SCRIPT, self.mihomo_name,
+            'docker', 'run', '--rm', '--user', '0:0', '--network', 'none',
+            '-v', f'{self.volume}:/app/gateway', '-v', f'{self.archive}:/core.gz:ro',
+            '--entrypoint', 'python', self.image, '-c', _CORE_SCRIPT,
         ])
 
     def _cleanup(self):
@@ -339,7 +340,7 @@ class GatewayDockerAcceptance(unittest.TestCase):
         binary = gzip.decompress(raw)
         if hashlib.sha256(binary).hexdigest() != pin['sha256']:
             raise AssertionError(f'Mihomo binary SHA-256 mismatch for {target}')
-        self.mihomo_name = pin['archive'].removesuffix('.gz')
+        self.archive = Path(archive).resolve()
         self.mihomo_bin = self.tmp / 'mihomo'
         self.mihomo_bin.write_bytes(binary)
         self.mihomo_bin.chmod(0o755)
