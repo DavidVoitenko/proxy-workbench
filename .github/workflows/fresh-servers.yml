@@ -119,6 +119,17 @@ jobs:
             echo "::warning::Server check failed (exit $rc); keeping the previous fresh.txt on branch servers."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Check where services open
+        if: steps.servers.outputs.ok == 'true'
+        run: |
+          set -eu
+          rc=0
+          python packaging/fresh_opens.py --engine "$RUNNER_TEMP/engine" --list "$RUNNER_TEMP/fresh/fresh.txt" --out-dir "$RUNNER_TEMP/fresh" --budget 240 || rc=$?
+          if [ "$rc" -eq 2 ]; then
+            echo "::notice::Too few countries answered for opens.json; keeping the previous one if still fresh."
+          elif [ "$rc" -ne 0 ]; then
+            echo "::notice::Service openness check failed (exit $rc); keeping the previous opens.json if still fresh."
+          fi
       - name: Collect and check free proxies
         id: proxies
         run: |
@@ -240,7 +251,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-          for f in fresh.txt proxies.txt fresh.json proxies.json history.json life.json manifest.txt manifest.sig README.md servers proxies; do
+          for f in fresh.txt proxies.txt fresh.json proxies.json history.json life.json opens.json manifest.txt manifest.sig README.md servers proxies; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           git commit -m "Update fresh public servers"

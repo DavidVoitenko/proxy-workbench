@@ -41,6 +41,7 @@ fresh_servers = _load_sibling('fresh_servers', 'fresh_servers.py')
 fresh_proxies = _load_sibling('fresh_proxies', 'fresh_proxies.py')
 fresh_history = _load_sibling('fresh_history', 'fresh_history.py')
 fresh_life = _load_sibling('fresh_life', 'fresh_life.py')
+fresh_opens = _load_sibling('fresh_opens', 'fresh_opens.py')
 
 DEFAULT_REPO = 'DavidVoitenko/proxy-workbench'
 DEFAULT_BRANCH = 'servers'
@@ -504,7 +505,7 @@ def render_readme(
     return '\n'.join(lines)
 
 
-def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> dict:
+def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, now: str | None = None) -> dict:
     """Merge snapshots, split by country and proxy kind, render SVG badges and branch README."""
     merge_info = fresh_proxies.merge_published(new_dir, prev_dir, out_dir)
     summary = json.loads((out_dir / 'fresh.json').read_text(encoding='utf-8'))
@@ -622,6 +623,28 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
         fresh_history.format_history(history_doc),
     )
 
+    ref_dt = fresh_history.parse_utc(now)
+    if ref_dt is None:
+        stamps = [
+            dt for dt in (
+                fresh_history.parse_utc(summary.get('checked_at')),
+                fresh_history.parse_utc(proxies_summary.get('checked_at') if proxies_summary else None),
+            )
+            if dt is not None
+        ]
+        ref_dt = max(stamps) if stamps else datetime.datetime.now(datetime.timezone.utc)
+    opens_doc = fresh_opens.load_opens(new_dir / 'opens.json')
+    if opens_doc is None and prev_dir is not None:
+        candidate = fresh_opens.load_opens(prev_dir / 'opens.json')
+        if candidate is not None:
+            prev_dt = fresh_history.parse_utc(candidate['checked_at'])
+            if (prev_dt is not None
+                    and prev_dt <= ref_dt + datetime.timedelta(minutes=5)
+                    and (ref_dt - prev_dt) < datetime.timedelta(hours=fresh_opens.MAX_AGE_HOURS)):
+                opens_doc = candidate
+    if opens_doc is not None:
+        fresh_servers._atomic_write(out_dir / 'opens.json', fresh_opens.format_opens(opens_doc))
+
     badges = render_badges(summary, proxies_summary)
     for rel_path, svg in badges.items():
         target = out_dir / rel_path
@@ -644,6 +667,7 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
         'proxy_kinds': proxy_kinds,
         'badges': len(badges),
         'history_rows': len(history_doc['rows']),
+        'has_opens': opens_doc is not None,
     }
 
 

@@ -46,7 +46,7 @@ _HEX_RE = re.compile(r'^[0-9a-fA-F]{64}$')
 
 
 def _is_manifest_path(rel_path: str) -> bool:
-    if rel_path in ('fresh.txt', 'proxies.txt'):
+    if rel_path in ('fresh.txt', 'opens.json', 'proxies.txt'):
         return True
     parts = rel_path.split('/')
     if len(parts) != 2:
@@ -62,7 +62,7 @@ def _is_manifest_path(rel_path: str) -> bool:
 def collect_manifest_files(directory: Path) -> list[str]:
     """Return sorted relative POSIX paths covered by the manifest inside `directory`."""
     found: list[str] = []
-    for name in ('fresh.txt', 'proxies.txt'):
+    for name in ('fresh.txt', 'opens.json', 'proxies.txt'):
         path = directory / name
         if path.is_file() and not path.is_symlink():
             found.append(name)
