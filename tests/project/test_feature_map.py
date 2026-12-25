@@ -22,7 +22,7 @@ class FeatureMap(unittest.TestCase):
         totals = Counter()
         for prefix, filename in [('mob', 'development/phone-roadmap.ru.md'), ('core', 'development/roadmap.ru.md'),
                                  ('extra', 'development/roadmap-2.ru.md'), ('vpn', 'development/vpn-roadmap.ru.md'),
-                                 ('idea', 'development/ideas.ru.md')]:
+                                 ('idea', 'development/ideas.ru.md'), ('site', 'development/site-help.ru.md')]:
             source = (DOCS / filename).read_text(encoding='utf-8')
             for number, status, text in re.findall(r'^\| ([^|]+?) \| ([^|]+?) \| (.*) \|$', source, re.M):
                 if status not in STATES:
@@ -41,7 +41,7 @@ class FeatureMap(unittest.TestCase):
                         self.assertEqual(len(list(DOCS.rglob(item['guide']))), 1, item['guide'])
                     totals[status] += 1
         self.assertFalse(indexed)
-        self.assertEqual(len(items), 295)
+        self.assertEqual(len(items), 345)
         self.assertEqual(sum(item['id'].startswith('mob-') for item in items), 56)
         self.assertEqual(sum(item['id'].startswith('vpn-v') for item in items), 31)
         next_items = [item for item in items if item.get('next')]

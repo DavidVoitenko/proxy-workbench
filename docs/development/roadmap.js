@@ -6,6 +6,7 @@ const sources = {
   extra: ['Дополнения', 'development/roadmap-2.ru.md'],
   vpn: ['VPN и дополнения', 'development/vpn-roadmap.ru.md'],
   tunnel: ['Только VPN', 'development/vpn-roadmap.ru.md'],
+  site: ['Сайт и помощь', 'development/site-help.ru.md'],
   idea: ['Идеи', 'development/ideas.ru.md'],
 };
 const topics = {

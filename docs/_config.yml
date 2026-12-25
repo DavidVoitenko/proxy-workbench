@@ -144,6 +144,7 @@ exclude:
   - "development/retention-year.md"
   - "development/roadmap-2.ru.md"
   - "development/roadmap.ru.md"
+  - "development/site-help.ru.md"
   - "development/source-assessment.md"
   - "development/stage-inputs.md"
   - "development/update-preflight.md"
