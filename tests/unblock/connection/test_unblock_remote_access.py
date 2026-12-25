@@ -619,6 +619,8 @@ class Container(unittest.TestCase):
         self.assertIn('net.ipv4.conf.all.send_redirects: "0"', text)
         self.assertIn('net.ipv4.conf.default.send_redirects: "0"', text)
         self.assertIn('cable', text)
+        for word in ('banks', 'payment services', 'seller accounts', 'state services'):     # `sensitive.not_through_strangers`
+            self.assertIn(word, text.partition('PW_VPN_HIDE_ADDRESS yes')[2].partition('PROXY_WORKBENCH_LANG')[0])
         self.assertNotIn('ipvlan', text)
         self.assertNotIn('PW_NET_DRIVER', text)
 
@@ -873,11 +875,15 @@ class GatewayRealServiceTests(unittest.TestCase):
             notes, found = True, {}
 
             def __init__(self):
-                self.rows = []
+                self.rows, self.fresh = [], []
 
             def load(self, allowed, pages=(), notes=False):
-                spare = [line.split()[-1] for line in test.calls() if line.startswith('PUT proxies/Spare ')]
-                self.rows.append((tuple(allowed), tuple(pages), notes, spare[-1] if spare else None))
+                calls = test.calls()
+                spare = [at for at, line in enumerate(calls) if line.startswith('PUT proxies/Spare ')]
+                direct = [at for at in spare if calls[at].endswith(' DIRECT')]
+                self.rows.append((tuple(allowed), tuple(pages), notes, calls[spare[-1]].split()[-1] if spare else None))
+                # Whether the core has got a new document, and with it a new resolver, since names were asked directly.
+                self.fresh.append(not direct or 'PUT configs' in calls[direct[-1]:])
 
             def refused(self):
                 return self.found
@@ -903,6 +909,7 @@ class GatewayRealServiceTests(unittest.TestCase):
         self.health(**{'192.0.2.1': 1, '198.51.100.7': 1})
         self.wait_for(lambda: 'Connected' in buf.getvalue() and len(wall.rows) == 2)
         self.assertEqual(wall.rows[1], (everybody, everybody, True, 'Open'))        # The spare way was back first.
+        self.assertTrue(wall.fresh[1], 'the wall opened for everybody before the core had a new resolver')
 
         self.alive_strangers = set()
         self.health()
@@ -948,6 +955,7 @@ class GatewayRealServiceTests(unittest.TestCase):
             line.format('192.168.1.60', 'AND(((SrcIPCIDR,192.168.1.60/32) && (RuleSet,kids)))', 'REJECT'),
             line.format('192.168.1.70', 'SrcIPCIDR(192.168.1.70/32)', 'DIRECT'),
             line.format('192.168.1.71', 'Match', 'Open[REJECT]'),
+            line.format('192.168.1.72', 'AND(((DstPort,80/8080)))', 'Stopped'),
             line.format('198.18.0.1', 'Match', 'Open[Own1]'), 'something else --> visited.example using DIRECT'],
             'visits.test': [dict(id='00000000-0000-4000-8000-0000000000aa', chains=['Own1', 'Open'], rule='Match',
                                  metadata=dict(sourceIP='192.168.1.90', host='visited.example', type='Tun'))]})
@@ -956,10 +964,10 @@ class GatewayRealServiceTests(unittest.TestCase):
         env = {'PW_VPN_MODE': 'gateway', 'PW_VPN_KEY': self.own_keys, 'PW_VPN_DIRECT_DEVICES': '192.168.1.70',
                'PW_VPN_TEST_URL': 'http://127.0.0.1:9/generate_204'}
         stop, _buf, svcs, thread = self.run_gateway(env, wall)
-        self.wait_for(lambda: svcs and svcs[0].home is not None and len(svcs[0].home.seen.rows()) >= 4)
+        self.wait_for(lambda: svcs and svcs[0].home is not None and len(svcs[0].home.seen.rows()) >= 5)
         view = svcs[0].act(dict(action='home.view'))
         ways = {row['address']: [way for way in ('vpn', 'direct', 'refused') if row[way] is not None] for row in view['devices']}
-        self.assertEqual(ways, {'192.168.1.50': ['vpn'], '192.168.1.70': ['direct'], '192.168.1.71': ['refused'],
+        self.assertEqual(ways, {'192.168.1.50': ['vpn'], '192.168.1.70': ['direct'], '192.168.1.71': ['refused'], '192.168.1.72': ['refused'],
                                 '192.168.1.90': ['vpn'], '192.168.1.99': ['refused']})
         self.assertGreaterEqual(next(row['refused'] for row in view['devices'] if row['address'] == '192.168.1.99'), 70)
         self.assertNotIn('visited.example', json.dumps(view) + repr(vars(svcs[0].home.seen)))

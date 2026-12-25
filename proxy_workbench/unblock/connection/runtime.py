@@ -176,7 +176,8 @@ class Session(Guests, Apart, Spare, Ruled):
         self._locked = False            # What the process of the administrator was told about the lock.
         self._walled = False            # The port is held without a core: nothing gets in, whatever happens to a core.
         self._loaded = None             # The options as the running document has them, see `Ruled.strict`.
-        self._spared, self._spare_at = False, None      # See `runtime_apart`.
+        self._spared, self._spare_at = False, None      # See `runtime_apart`, also for the next two.
+        self._direct_names, self._tidy = False, 0.0
         self._instance = secrets.token_hex(16)
 
     # -- public ------------------------------------------------------------
@@ -1233,6 +1234,8 @@ class Session(Guests, Apart, Spare, Ruled):
                 # A chain can report a working entry before its exit.
                 return self._lost('exit_unproven' if answered else 'no_working_node') if (
                     complete or len(rows) >= len(self._named)) else None
+            if self._new_names():
+                return                          # The look that follows comes here again.
             target = chosen.name if chosen else next(iter(working))
             # The core changes the server by itself inside the automatic group, so everybody there has to be allowed.
             if not chosen and AUTO in self._groups and all(self.permitted(node, self._options) for node in self._named.values()):

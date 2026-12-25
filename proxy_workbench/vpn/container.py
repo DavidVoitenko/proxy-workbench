@@ -577,7 +577,10 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
                         _log(tr(
                             'Нет рабочего сервера. Трафик устройств закрыт.',
                             'No working server. Device traffic is blocked.') + (tr(
-                                ' Напрямую идут только: ', ' Only these go directly: ') + ', '.join(few) if few else ''))
+                                ' Напрямую идут только: ', ' Only these go directly: ') + ', '.join(few) if few else tr(
+                                ' Устройства из PW_VPN_DIRECT_DEVICES идут мимо VPN, но имён сайтов пока не узнают.',
+                                ' The devices of PW_VPN_DIRECT_DEVICES go past the VPN, but get no names of sites for now.')
+                                if settings['direct_devices'] else ''))
                     else:
                         _log(tr(
                             'Нет рабочего сервера. Устройства выходят напрямую.',

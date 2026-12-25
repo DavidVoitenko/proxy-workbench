@@ -19,7 +19,8 @@
 #   PW_VPN_KIDS      optional list of home IPs/CIDRs for which sites for adults are refused (a help, not a guarantee)
 #   PW_VPN_BLOCK_ADS yes = refuse ads and trackers for all devices
 #   PW_VPN_UDP       yes = prefer servers that carry UDP (games and voice), the quickest of them first
-#   PW_VPN_HIDE_ADDRESS yes = route banks/state services through the server too when using strangers' servers
+#   PW_VPN_HIDE_ADDRESS yes = banks, payment services, seller accounts and state services go through a stranger's
+#                    server too. Without it they go directly and see your real address
 #   PROXY_WORKBENCH_LANG ru or en
 #
 # Print setup steps for PlayStation, Xbox, Switch, Apple TV, iPhone, Android and Windows:

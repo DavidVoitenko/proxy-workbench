@@ -4,14 +4,20 @@ It shows and changes nothing, brings nothing from outside and has no script. Tha
 both are in the same home. So the page carries two tiny pictures. The first one is on the address of the network adapter
 inside the gateway (`profile.INSIDE`), and a device gets there only when the gateway is its router. The second one is there
 too, but under a name that only the resolver of the gateway knows. Their arrival is the answer.
+
+A site in the browser of a device must learn nothing here. The page answers only under its own addresses, so a name that a
+site has pointed at them gets nothing, and a picture comes only for the word that stands in the page.
 """
 from __future__ import annotations
 
 import base64
+import hashlib
+import hmac
 from contextlib import suppress
 import html
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
+import secrets
 import socketserver
 import threading
 import time
@@ -38,11 +44,23 @@ def answer(view, settings, address, gateway, *, router, names, waiting):
                f'Enter the gateway {gateway} and the DNS {gateway} in the network settings of this device.')
     past = tr('Это устройство идёт напрямую, мимо VPN. Так выбрано в настройке PW_VPN_DIRECT_DEVICES.',
               'This device goes directly, past the VPN. The setting PW_VPN_DIRECT_DEVICES says so.')
+    listless = kid and not view['kids']         # Everything of this device is closed, whichever way it would go.
+    closed = 'bad', tr('Интернет этого устройства пока закрыт.', 'The internet of this device is closed for now.'), [tr(
+        'Включён детский режим, а список сайтов для взрослых ещё не загрузился. Программа пробует снова каждую минуту.',
+        'Kids mode is on, and the list of sites for adults is not here yet. The program tries again every minute.')]
     if view['phase'] != 'connected':
+        if listless and (direct or spare or settings['when_down'] == 'direct'):
+            return closed
         last = tr('Программа сама ищет рабочий сервер. Здесь ничего нажимать не нужно.',
                   'The program looks for a working server by itself. There is nothing to press here.')
         if direct and view['spared']:
             return 'bad', past, []
+        if direct and view['card'] and settings['when_down'] == 'closed':
+            return 'bad', past, [tr(
+                'Рабочего сервера сейчас нет, и до его появления шлюз не отвечает на вопросы об именах сайтов. Поэтому большинство '
+                'сайтов не откроется, но то, что обходится без этого DNS, идёт напрямую.',
+                'No server works now, and until one does the gateway answers no questions for names of sites. So most sites do not '
+                'open, but whatever does without this DNS goes directly.')]
         if settings['when_down'] == 'direct' or spare and view['spared']:
             return 'bad', tr('Рабочего сервера сейчас нет. Это устройство идёт в интернет напрямую, без VPN.',
                              'No server works now. This device goes online directly, without the VPN.'), [last]
@@ -56,10 +74,8 @@ def answer(view, settings, address, gateway, *, router, names, waiting):
             return 'wait', tr('Проверяю это устройство…', 'Checking this device…'), []
         return 'bad', tr('Это устройство не идёт через VPN: его шлюз другой.',
                          'This device does not go through the VPN: its gateway is another one.'), [enter]
-    if kid and not view['kids']:
-        return 'bad', tr('Интернет этого устройства пока закрыт.', 'The internet of this device is closed for now.'), [tr(
-            'Включён детский режим, а список сайтов для взрослых ещё не загрузился. Программа пробует снова каждую минуту.',
-            'Kids mode is on, and the list of sites for adults is not here yet. The program tries again every minute.')]
+    if listless:
+        return closed
     notes = []
     if direct:
         tone, headline = 'bad', past
@@ -71,8 +87,10 @@ def answer(view, settings, address, gateway, *, router, names, waiting):
         if delay_of(view):
             notes.append(tr(f'Задержка: {delay_of(view)} мс.', f'Delay: {delay_of(view)} ms.'))
         if settings['banks']:
-            notes.append(tr('Банки и госсервисы из нашего списка идут напрямую.',
-                            'Banks and state services from our list go directly.'))
+            notes.append(tr('Банки, платёжные сервисы, кабинеты продавцов и госсервисы из нашего списка идут напрямую и видят '
+                            'ваш настоящий адрес.',
+                            'Banks, payment services, seller accounts and state services from our list go directly and see your '
+                            'real address.'))
     if not names and not waiting:
         notes.append(tr(f'Но имена сайтов оно спрашивает не здесь. Впишите DNS {gateway} и выключите в браузере «Безопасный DNS».',
                         f'But it asks for the names of sites somewhere else. Enter the DNS {gateway} and switch off "Secure DNS" '
@@ -85,12 +103,12 @@ def answer(view, settings, address, gateway, *, router, names, waiting):
     return tone, headline, notes
 
 
-def render(tone, headline, notes, address):
+def render(tone, headline, notes, address, word=''):
     """The whole page. The refresh is that of the browser, so it also works on an old TV."""
     title = tr('VPN на весь дом', 'VPN for the whole home')
     device = tr(f'Адрес этого устройства: {address}', f'The address of this device: {address}')
     rows = ''.join(f'<p>{html.escape(note)}</p>' for note in notes)
-    pictures = ''.join(f'<img src="http://{place}" alt="" width="1" height="1">' for place in (
+    pictures = ''.join(f'<img src="http://{place}?{word}" alt="" width="1" height="1">' for place in (
         profile.INSIDE + ROUTER, profile.INSIDE_NAME + NAMES))
     return (f'<!doctype html><html lang="{tr("ru", "en")}"><head><meta charset="utf-8">'
             f'<meta http-equiv="refresh" content="{4 if tone == "wait" else 15}">'
@@ -114,7 +132,8 @@ class Page(ThreadingHTTPServer):
         self._view, self.settings, self.allowed, self.gateway = view, settings, allowed, gateway
         self.inside, self._clock = inside, clock
         self._lock, self._asking, self._came, self._cached = threading.Lock(), threading.Lock(), {}, (-1e9, None)
-        self._room = threading.BoundedSemaphore(AT_ONCE)
+        self._room, self._secret = threading.BoundedSemaphore(AT_ONCE), secrets.token_bytes(16)
+        self.names = frozenset({gateway, inside, profile.INSIDE_NAME})
         super().__init__((host, port), _Handler)
 
     def came(self, address, what):
@@ -146,7 +165,11 @@ class Page(ThreadingHTTPServer):
         waiting = self._clock() - self.came(address, 'page') < PATIENCE
         tone, headline, notes = answer(self.view(), self.settings, address, self.gateway, waiting=waiting,
                                        router=self.has(address, ROUTER), names=self.has(address, NAMES))
-        return render(tone, headline, notes, address)
+        return render(tone, headline, notes, address, self.word(address))
+
+    def word(self, address):
+        """What only the page of this device knows, for as long as the gateway runs."""
+        return hmac.new(self._secret, address.encode(), hashlib.sha256).hexdigest()[:24]
 
     def verify_request(self, request, client_address):
         """The wall of the gateway refuses the others already. Where it could not be built this still does."""
@@ -174,14 +197,16 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        device, path = self.client_address[0], self.path.partition('?')[0]
+        device, (path, _, word) = self.client_address[0], self.path.partition('?')
+        host = self.headers.get('Host', '').lower().removesuffix(':80')
         if path in (ROUTER, NAMES):
             # The name counts only with the right question, and both only on the inner address.
-            named = self.headers.get('Host', '').partition(':')[0].lower() == profile.INSIDE_NAME
-            if self.connection.getsockname()[0] == self.server.inside and named == (path == NAMES):
+            if self.connection.getsockname()[0] == self.server.inside and host == (
+                    self.server.inside if path == ROUTER else profile.INSIDE_NAME) and hmac.compare_digest(
+                    word.encode(), self.server.word(device).encode()):
                 self.server.came(device, path)
                 return self._send(200, 'image/gif', _PICTURE)
-        elif path == '/':
+        elif path == '/' and host in self.server.names:
             try:
                 return self._send(200, 'text/html; charset=utf-8', self.server.text(device))
             except Exception:                   # The connection is being replaced at this very moment.

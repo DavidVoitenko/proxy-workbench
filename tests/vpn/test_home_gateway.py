@@ -1,16 +1,27 @@
 """The gateway for the home as its people meet it: the wall in two forms, the page of a device, the list of devices."""
 from contextlib import redirect_stderr, redirect_stdout
 import http.client
+import base64
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import math
+import os
+from pathlib import Path
+import re
 from types import SimpleNamespace
+import socketserver
 import threading
+import time
 import unittest
 from unittest import mock
 
+from proxy_workbench.unblock.connection import controller, runtime, runtime_apart
 from proxy_workbench.unblock.nodes import profile
+from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.service import home, rules
 from proxy_workbench.vpn import container, home_devices, home_page
+
+CORE = os.environ.get('PROXY_WORKBENCH_TEST_CORE_DATA')
 
 
 ENV = {'PW_VPN_MODE': 'gateway', 'PW_NET_ADDRESS': '192.168.1.250', 'PW_NET_SUBNET': '192.168.1.0/24',
@@ -19,7 +30,7 @@ ENV = {'PW_VPN_MODE': 'gateway', 'PW_NET_ADDRESS': '192.168.1.250', 'PW_NET_SUBN
 
 
 def view(**changes):
-    return dict(dict(phase='connected', country='DE', delay=48, udp='pass', udp_delay=None, spared=False, tells=True, ads=9,
+    return dict(dict(phase='connected', country='DE', delay=48, udp='pass', udp_delay=None, spared=False, card=False, tells=True, ads=9,
                      kids=7, devices=[]), **changes)
 
 
@@ -118,6 +129,177 @@ class GateTests(unittest.TestCase):
         self.assertEqual(self.gate.refused(), {})
 
 
+class ApartTests(unittest.TestCase):
+    """The end of a direct time, with the real controller and an imagined list of connections."""
+
+    def setUp(self):
+        test = self
+        self.chains = dict(a=('DIRECT', 'Spare'), b=('DIRECT', 'Spare-Plain'), c=('One', 'Auto', 'Open', 'Spare'),
+                           d=('DIRECT',), e=('One', 'Open'))
+        self.log, self.late, self.fails = [], {}, False
+
+        class Core(controller.Controller):
+            def __init__(self):
+                pass
+
+            def connections(self):
+                return [controller.Connection(name, chain) for name, chain in test.chains.items()]
+
+            def close_rows(self, idents):
+                if test.fails:
+                    raise UnblockError('controller_unavailable')
+                for ident in idents:
+                    del test.chains[ident]
+                test.chains.update(test.late)       # Somebody was still dialling.
+                test.late = {}
+
+            def select(self, group, name):
+                test.log.append((group, name))
+
+        class Session(runtime_apart.Apart):
+            _spared, _spare_at, _direct_names, _tidy, _state, _op = False, None, False, 0.0, 'no_node', threading.RLock()
+            _groups = dict.fromkeys(('Open', 'Spare', 'Spare-Plain'))
+            open = False
+
+            def _fail_open(self):
+                return self.open
+
+            def gate(self, wide):
+                test.log.append(wide)
+                return 0.0
+        self.session, self.core = Session(), SimpleNamespace(controller=Core())
+
+    def test_everything_that_went_directly_ends_with_the_direct_time(self):
+        self.session._begin_spare(self.core)
+        self.assertTrue(self.session.spared)
+        self.session._direct_names, self.late = False, dict(f=('DIRECT', 'Spare'))     # As after the new document.
+        self.session._end_spare(self.core)
+        self.assertEqual(sorted(self.chains), ['c', 'd', 'e'])
+        self.assertEqual(self.log[-3:], [('Spare', 'Open'), ('Spare-Plain', 'REJECT'), True])
+        self.session._state, self.chains['g'] = 'on', ('DIRECT', 'Spare')               # A dial that took its time.
+        self.session._tend_spare(self.core)
+        self.assertNotIn('g', self.chains)
+
+    def test_the_wall_waits_for_a_new_resolver_and_for_the_last_connection(self):
+        self.session._begin_spare(self.core)
+        self.session._end_spare(self.core)
+        self.assertNotIn(True, self.log)                    # The old resolver may still hold a direct connection.
+        self.session._state = 'on'
+        self.session._tend_spare(self.core)
+        self.assertNotIn(True, self.log)
+        self.session._state, self.session._direct_names, self.fails = 'no_node', False, True
+        self.chains['b'] = ('DIRECT', 'Spare-Plain')
+        with self.assertRaises(UnblockError):
+            self.session._end_spare(self.core)
+        self.assertNotIn(True, self.log)
+        self.fails = False
+        self.session._end_spare(self.core)                  # The next look for a server comes here again.
+        self.assertNotIn('b', self.chains)
+        self.assertEqual(self.log[-1], True)
+
+    def test_where_everybody_goes_directly_a_late_connection_is_closed_too(self):
+        self.session.open, self.session._groups = True, dict(Open=None)
+        self.session._begin_spare(self.core)
+        self.chains['f'] = ('DIRECT', 'Open')
+        self.session._end_spare(self.core)
+        self.assertNotIn('f', self.chains)
+        self.session._state, self.chains['g'] = 'on', ('DIRECT', 'Open')
+        self.session._tend_spare(self.core)
+        self.assertNotIn('g', self.chains)
+        self.assertEqual(self.log, [])
+
+
+@unittest.skipUnless(CORE, 'set PROXY_WORKBENCH_TEST_CORE_DATA to a data folder with the pinned core')
+class RealNamesTests(unittest.TestCase):
+    """The real session and the real core on 127.0.0.1, only without the adapter. The resolver is asked over HTTP, which keeps
+    its connection open like HTTPS does."""
+
+    def resolver(self):
+        asked = []
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = 'HTTP/1.1'
+
+            def log_message(self, *_):
+                pass
+
+            def do_GET(self):
+                text = self.path.partition('dns=')[2]
+                query = base64.urlsafe_b64decode(text + '=' * (-len(text) % 4))
+                asked.append(query[12:-4])
+                known = query[-4:-2] == b'\0\1'
+                body = (query[:2] + b'\x81\x80\0\1' + (b'\0\1' if known else b'\0\0') + bytes(4) + query[12:]
+                        + (b'\xc0\x0c\0\1\0\1\0\0\0\0\0\4\x7f\0\0\1' if known else b''))
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/dns-message')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        class Web(ThreadingHTTPServer):
+            daemon_threads, server_bind = True, socketserver.TCPServer.server_bind
+        web = Web(('127.0.0.1', 0), Handler)
+        threading.Thread(target=web.serve_forever, args=(.01,), daemon=True).start()
+        self.addCleanup(web.server_close)
+        self.addCleanup(web.shutdown)
+        return web.server_address[1], asked
+
+    def until(self, check, seconds=40):
+        end = time.monotonic() + seconds
+        while not check():
+            self.assertLess(time.monotonic(), end, 'nothing happened in time')
+            time.sleep(.03)
+
+    def test_no_name_is_asked_directly_once_a_server_is_back(self):
+        from tests.unblock.connection.test_unblock_recovery import CLOSED, PASSING, Line
+        from tests.unblock.nodes.test_unblock_profile import Socks, ask, node
+        (near, directly), (far, through) = self.resolver(), self.resolver()
+        tunnel = Socks('tunnel', relay={'127.0.0.1': far})          # What goes through the server ends at the other one.
+        line = Line(tunnel.port)
+        for item in (tunnel, line):
+            self.addCleanup(item.close)
+        names, gates = controller._free_port(), []
+
+        def build(*args, **options):
+            config = profile.build(*args, **options)
+            config['tun'] = {'enable': False}
+            config['dns'].update(listen=f'127.0.0.1:{names}', nameserver=[f'http://127.0.0.1:{near}/dns-query#Spare'])
+            return config
+        for name, value in (('_privileged', lambda: True), ('_near_dns', lambda: ()), ('_past_the_adapter', lambda _on: None)):
+            self.enterContext(mock.patch.object(runtime, name, value))
+        self.enterContext(mock.patch.object(runtime.Session, '_confirm', staticmethod(lambda core, _: core.controller.groups())))
+        session = runtime.Session(Path(CORE), device=False, kill_switch=True, timing=runtime.Timing(
+            tick=.05, probe=.3, retry=.05, timeout=2, failures=2, rescan=(.3,)))
+        session._profile = SimpleNamespace(build=build, encode=profile.encode, Options=profile.Options)
+        session._route = lambda: ['10.0.0.2']
+        session.gate = lambda wide: gates.append(wide) or 0.0
+        self.addCleanup(session.stop)
+        state = session.start([node('socks5', 'tunnel', '127.0.0.1', line.port)], profile.Options(
+            tun=True, gateway=True, platform='linux', direct_when_down=('192.168.1.80',), local_apps=('x',),
+            test_url='http://check.example/generate_204'))
+        self.assertEqual(state['state'], 'on')
+        self.assertEqual(ask(names, 'first.example', 1), '127.0.0.1')
+        self.assertEqual((len(through) > 0, directly), (True, []))
+        line.mode = CLOSED
+        self.until(lambda: session.spared)
+        self.until(lambda: directly or not ask_quietly(ask, names, 'second.example'))
+        self.assertTrue(any(row.chain == ('DIRECT', 'Spare') for row in session._core.controller.connections()))
+        line.mode, before = PASSING, len(gates)
+        self.until(lambda: session.state()['state'] == 'on' and True in gates[before:])
+        count, gone = len(directly), len(through)
+        for number in range(10):
+            self.assertEqual(ask(names, f'later{number}.example', 1), '127.0.0.1')
+        self.assertEqual((len(directly) - count, len(through) - gone), (0, 10))
+        self.assertFalse(any(row.chain[:1] == ('DIRECT',) for row in session._core.controller.connections()))
+
+
+def ask_quietly(ask, port, name):
+    try:
+        return not ask(port, name, 1)
+    except OSError:                             # The way has just changed.
+        return False
+
+
 class SeenTests(unittest.TestCase):
     def test_ten_minutes_and_not_more_devices_than_a_home_has(self):
         now = [0.0]
@@ -134,6 +316,16 @@ class SeenTests(unittest.TestCase):
         for number in range(home.MOST + 20):
             seen.note(f'10.0.{number >> 8}.{number & 255}', 'refused')
         self.assertEqual(len(seen.rows()), home.MOST)
+
+
+    def test_what_the_container_stops_is_no_proof_of_the_vpn(self):
+        found = home.Home(None, 'folder')
+        for end, way in ((50, 'Stopped'), (51, 'Open[REJECT]'), (52, 'Spare-Plain[REJECT]'), (53, 'Spare-Plain[DIRECT]'),
+                         (54, 'Desync'), (55, 'Spare[One]'), (56, 'One')):
+            found.arrived(controller._visit(f'[TCP] 192.168.1.{end}:50000 --> site.example:80 match DstPort(80/81) using {way}'))
+        ways = {row['address'][-2:]: next(way for way in home.WAYS if row[way] is not None) for row in found.seen.rows()}
+        self.assertEqual(ways, {'50': 'refused', '51': 'refused', '52': 'refused', '53': 'direct', '54': 'direct', '55': 'vpn',
+                                '56': 'vpn'})
 
 
 class ListTests(unittest.TestCase):
@@ -253,14 +445,21 @@ class PageTests(unittest.TestCase):
         reply = connection.getresponse()
         return reply.status, reply.read().decode('utf-8', 'replace'), reply.headers
 
+    def pictures(self):
+        """The two addresses in the page, with the word that only this page knows."""
+        found = re.findall(r'<img src="http://([^/"]+)([^"]+)"', self.get()[1])
+        self.assertEqual([host for host, _ in found], [profile.INSIDE, profile.INSIDE_NAME])
+        return found[0][1], found[1][1]
+
     def fetch_pictures(self):
-        return [self.get(path, host)[0] for path, host in ((home_page.ROUTER, profile.INSIDE), (home_page.NAMES, profile.INSIDE_NAME))]
+        router, names = self.pictures()
+        return [self.get(router, self.page.inside)[0], self.get(names, profile.INSIDE_NAME)[0]]
 
     def test_a_device_whose_router_is_another_one_is_told_so(self):
         status, text, headers = self.get()
         self.assertEqual(status, 200)
         self.assertIn('Checking this device', text)
-        self.assertIn(f'<img src="http://{profile.INSIDE}{home_page.ROUTER}"', text)
+        self.assertIn(f'<img src="http://{profile.INSIDE}{home_page.ROUTER}?', text)
         self.assertNotIn('<script', text)
         self.assertNotRegex(text, '<(?:form|button|input|a) ')
         self.assertIn("default-src 'none'", headers['Content-Security-Policy'])
@@ -283,9 +482,9 @@ class PageTests(unittest.TestCase):
         self.assertIn('does not go through the VPN', self.get()[1])
 
     def test_a_device_that_asks_somebody_else_for_names_hears_of_it(self):
-        self.get()
-        self.assertEqual(self.get(home_page.ROUTER, profile.INSIDE)[0], 200)
-        self.assertEqual(self.get(home_page.NAMES, profile.INSIDE)[0], 404)       # Without the name it proves nothing.
+        router, names = self.pictures()
+        self.assertEqual(self.get(router, self.page.inside)[0], 200)
+        self.assertEqual(self.get(names, self.page.inside)[0], 404)     # Without the name it proves nothing.
         self.now += home_page.PATIENCE
         text = self.get()[1]
         self.assertIn('goes through the VPN, country', text)
@@ -294,6 +493,20 @@ class PageTests(unittest.TestCase):
     def test_a_picture_from_the_outer_address_proves_nothing(self):
         self.open(inside='198.18.0.1')
         self.assertEqual(self.fetch_pictures(), [404, 404])
+
+    def test_a_website_learns_nothing_here(self):
+        """A name that a site has pointed at the gateway, and a picture that a site shows."""
+        router, names = self.pictures()
+        for host in ('evil.example', 'evil.example:80', '192.168.1.250.evil.example', ''):
+            for path in ('/', router, names):
+                status, text, _ = self.get(path, host)
+                self.assertEqual((status, text), (404, '404'), (host, path))
+        for path in (home_page.ROUTER, home_page.NAMES, home_page.ROUTER + '?' + '0' * 24):
+            for host in (self.page.inside, profile.INSIDE_NAME):
+                self.assertEqual(self.get(path, host)[0], 404, (host, path))
+        self.assertNotEqual(self.page.word('192.168.1.50'), self.page.word('192.168.1.51'))
+        for host in ('192.168.1.250', '192.168.1.250:80', self.page.inside, profile.INSIDE_NAME.upper()):
+            self.assertEqual(self.get('/', host)[0], 200, host)
 
     def test_a_strange_device_gets_no_answer(self):
         self.open(allowed=('192.168.1.0/24',))
@@ -318,10 +531,21 @@ class PageTests(unittest.TestCase):
         self.assertIn('goes online directly, without the VPN', said(tv, **down, spared=True)[1])
         self.assertIn('nothing goes past the VPN', said(console, **down, spared=True)[1])
         self.assertIn('PW_VPN_DIRECT_DEVICES', said(direct)[1])
+        # The core goes on without a server, and this device goes past it. Only names are not answered.
+        _, headline, more = said(direct, **down, card=True)
+        self.assertIn('goes directly, past the VPN', headline)
+        self.assertIn('no questions for names', more[0])
+        self.assertEqual(said(direct, **down, spared=True, card=True)[2], [])
+        self.assertIn('nothing goes past the VPN', said(direct, **down)[1])          # No core, no way.
         self.assertIn('closed for now', said(kid, kids=0)[1])
+        self.settings['direct_devices'] += ('192.168.1.60/32',)
+        self.assertIn('closed for now', said(kid, **down, kids=0, card=True)[1])
+        self.settings['direct_devices'] = self.settings['direct_devices'][:-1]
         self.assertTrue(any('Kids mode is on' in line for line in said(kid)[2]))
         self.settings['banks'] = True
-        self.assertTrue(any('Banks' in line for line in said(console)[2]))
+        line = next(line for line in said(console)[2] if 'Banks' in line)
+        for word in ('payment services', 'seller accounts', 'state services', 'real address'):
+            self.assertIn(word, line)
         self.settings['when_down'] = 'direct'
         self.assertIn('goes online directly', said(console, **down)[1])
 

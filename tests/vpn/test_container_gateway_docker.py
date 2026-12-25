@@ -50,6 +50,8 @@ SS_PORT = 8388
 TCP_ECHO_PORT = 7001
 UDP_ECHO_PORT = 7002
 DNS_PORT = 53
+#: DNS over HTTP, which keeps its connection open like DNS over HTTPS, the kind that people have. Only the certificate is missing.
+DOH_PORT = 8053
 HTTP_PORT = 80
 
 
@@ -81,7 +83,7 @@ def pack_loopback_addr(ipv4: str, prefixlen: int = 32, ifindex: int = 1) -> byte
 
 
 _OUTSIDE_SERVER_SCRIPT = r'''
-import collections, http.server, json, os, socket, socketserver, struct, threading
+import base64, collections, http.server, json, os, socket, socketserver, struct, threading
 
 TARGET = os.environ["TARGET_IP"]
 COUNTERS_FILE = "/tmp/counters.json"
@@ -144,6 +146,38 @@ class Http204Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
     do_HEAD = do_GET        # The core measures a server with HEAD.
 
+def answer(data, ip):
+    if len(data) < 12:
+        return b""
+    tid = data[:2]
+    idx = 12
+    while idx < len(data) and data[idx] != 0:
+        idx += 1 + data[idx]
+    qend = min(len(data), idx + 5)
+    question = data[12:qend]
+    # Only the questions of the devices of this test count, not one of the gateway itself while it looks for a server.
+    if b"\x04echo\x04test\x00" in question.lower():
+        bump("dns", ip)
+    # Standard response, recursion available, 1 answer (A TARGET, TTL 0 so the core does not cache it)
+    # Only a question about IPv4 has an answer. With the same address twice the core opens two connections at once.
+    known = question[-4:-2] == b"\x00\x01"
+    header = tid + b"\x81\x80" + b"\x00\x01" + (b"\x00\x01" if known else b"\x00\x00") + b"\x00\x00\x00\x00"
+    record = b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x00\x00\x04" + socket.inet_aton(TARGET) if known else b""
+    return header + question + record
+
+class DohHandler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"       # One connection for many questions.
+    def log_message(self, *_):
+        pass
+    def do_GET(self):
+        text = self.path.partition("dns=")[2]
+        body = answer(base64.urlsafe_b64decode(text + "=" * (-len(text) % 4)), self.client_address[0])
+        self.send_response(200)
+        self.send_header("Content-Type", "application/dns-message")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
 def udp_echo():
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.bind((TARGET, 7002))
@@ -155,30 +189,16 @@ def udp_echo():
 def dns_server():
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.bind((TARGET, 53))
-        target_bytes = socket.inet_aton(TARGET)
         while True:
             data, src = s.recvfrom(2048)
-            if len(data) < 12:
-                continue
-            tid = data[:2]
-            idx = 12
-            while idx < len(data) and data[idx] != 0:
-                idx += 1 + data[idx]
-            qend = min(len(data), idx + 5)
-            question = data[12:qend]
-            # Only the questions of the devices of this test count, not one of the gateway itself while it looks for a server.
-            if b"\x04echo\x04test\x00" in question.lower():
-                bump("dns", src[0])
-            # Standard response, recursion available, 1 answer (A TARGET, TTL 0 so the core does not cache it)
-            # Only a question about IPv4 has an answer. With the same address twice the core opens two connections at once.
-            known = question[-4:-2] == b"\x00\x01"
-            header = tid + b"\x81\x80" + b"\x00\x01" + (b"\x00\x01" if known else b"\x00\x00") + b"\x00\x00\x00\x00"
-            answer = b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x00\x00\x04" + target_bytes if known else b""
-            s.sendto(header + question + answer, src)
+            s.sendto(answer(data, src[0]), src)
 
+# That of HTTPServer asks the network for the name of this computer, and here nobody answers.
+http.server.HTTPServer.server_bind = socketserver.TCPServer.server_bind
 tcp = TcpEcho((TARGET, 7001), TcpEchoHandler)
 httpd = http.server.ThreadingHTTPServer((TARGET, 80), Http204Handler)
-for fn in (tcp.serve_forever, httpd.serve_forever, udp_echo, dns_server):
+doh = http.server.ThreadingHTTPServer((TARGET, 8053), DohHandler)
+for fn in (tcp.serve_forever, httpd.serve_forever, doh.serve_forever, udp_echo, dns_server):
     threading.Thread(target=fn, daemon=True).start()
 
 threading.Event().wait()
@@ -228,7 +248,8 @@ for name in ("ip_forward", "conf/all/rp_filter", "conf/eth0/rp_filter"):
 
 _GATEWAY_SCRIPT = r'''
 # The same program. Only its core writes down what it does: a failure on a computer of GitHub would say nothing else.
-import runpy, subprocess
+# And the resolver of the test is asked without a certificate, because nobody here could sign one.
+import os, runpy, subprocess
 from proxy_workbench.unblock.nodes import profile
 
 start, build = subprocess.Popen, profile.build
@@ -238,8 +259,15 @@ def popen(command, *args, **options):
         options.update(stdout=open("/tmp/core.log", "ab"), stderr=subprocess.STDOUT)
     return start(command, *args, **options)
 
+def document(*args, **options):
+    config = build(*args, **options)
+    for name, value in config["dns"].items():
+        if isinstance(value, list):
+            config["dns"][name] = [item.replace("https://" + os.environ["TARGET_IP"], "http://" + os.environ["TARGET_IP"]) for item in value]
+    return dict(config, **{"log-level": "debug"})
+
 subprocess.Popen = popen
-profile.build = lambda *args, **options: dict(build(*args, **options), **{"log-level": "debug"})
+profile.build = document
 runpy.run_module("proxy_workbench.container_vpn", run_name="__main__")
 '''
 
@@ -308,7 +336,7 @@ print(json.dumps({"ok": ok}))
 
 
 _PAGE_SCRIPT = r'''
-import http.client, json, sys
+import http.client, json, re, sys
 
 gateway, inside, name = sys.argv[1:4]
 
@@ -320,7 +348,9 @@ def get(address, path, host):
 
 try:
     first = get(gateway, "/", gateway)
-    pictures = [get(inside, "/router.gif", inside)[0], get(inside, "/names.gif", name)[0]]
+    named = re.findall(r'<img src="http://([^/"]+)([^"]+)"', first[1])     # As a browser does. Both are on the inner address.
+    assert [host for host, _ in named] == [inside, name], named
+    pictures = [get(inside, path, host)[0] for host, path in named]
     print(json.dumps({"first": first, "pictures": pictures, "then": get(gateway, "/", gateway)}))
 except OSError as error:
     print(json.dumps({"error": type(error).__name__}))
@@ -362,7 +392,7 @@ class NetlinkHelperTests(unittest.TestCase):
         self.assertIn(r'b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x00\x00\x04"', _OUTSIDE_SERVER_SCRIPT)
         self.assertNotIn(r'\x00\x00\x00\x3c', _OUTSIDE_SERVER_SCRIPT)
         self.assertIn('os.urandom(4).hex()', _CLIENT_PROBE_SCRIPT)
-        for script in (_OUTSIDE_SERVER_SCRIPT, _CORE_SCRIPT, _CLIENT_PROBE_SCRIPT, _PAGE_SCRIPT):
+        for script in (_OUTSIDE_SERVER_SCRIPT, _CORE_SCRIPT, _GATEWAY_SCRIPT, _CLIENT_PROBE_SCRIPT, _PAGE_SCRIPT):
             compile(script, 'script', 'exec')       # A typo would otherwise be found only by a computer of GitHub.
         source = Path(__file__).read_text(encoding='utf-8')
         self.assertIn('net.ipv4.conf.all.send_redirects=0', source)
@@ -547,7 +577,8 @@ class GatewayDockerAcceptance(unittest.TestCase):
             '-e', f'PW_VPN_DIRECT_DEVICES={DIRECT_IP}',
             '-e', f'PW_VPN_DIRECT_WHEN_DOWN={TV_IP}',
             '-e', f'PW_VPN_KIDS={KID_IP}',
-            '-e', f'PW_VPN_DNS=udp://{TARGET_IP}:{DNS_PORT}',
+            '-e', f'PW_VPN_DNS=https://{TARGET_IP}:{DOH_PORT}/dns-query',
+            '-e', f'TARGET_IP={TARGET_IP}',
             '-e', f'PW_VPN_TEST_URL=http://{TARGET_IP}:{HTTP_PORT}/generate_204',
             '-e', 'PW_VPN_WHEN_DOWN=closed',
             '-e', 'PROXY_WORKBENCH_LANG=en',
@@ -726,10 +757,14 @@ class GatewayDockerAcceptance(unittest.TestCase):
         before_back = self._counters()
         for mode in ('tcp', 'udp', 'dns'):
             self.assertTrue(self._probe('tv', mode), f'tv {mode} failed after the return')
+        # The core keeps the connection to its resolver open. One from the direct time would carry the names of everybody.
+        for _ in range(5):
+            self.assertTrue(self._probe('console', 'dns'), 'console DNS failed after the return')
         after_back = self._counters()
+        self.assertGreaterEqual(after_back['dns'].get(active_exit, 0) - before_back['dns'].get(active_exit, 0), 6, after_back)
         for kind in ('tcp', 'udp', 'dns'):
             self.assertGreater(after_back[kind].get(active_exit, 0), before_back[kind].get(active_exit, 0), after_back)
-            self.assertEqual(after_back[kind].get(GW_OUT_IP, 0), before_back[kind].get(GW_OUT_IP, 0), f'tv stayed direct: {after_back}')
+            self.assertEqual(after_back[kind].get(GW_OUT_IP, 0), before_back[kind].get(GW_OUT_IP, 0), f'something stayed direct: {after_back}')
 
         # 6. Steps command prints real numbers and all supported devices.
         steps = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench.vpn.container', 'steps']).stdout
