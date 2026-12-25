@@ -1003,9 +1003,9 @@ class BuiltSite(unittest.TestCase):
                 self.assertTrue(parser.has_verdict)
                 self.assertEqual(parser.interactive, expected)
                 self.assertEqual(parser.fallback, expected)
-                if name == 'features.ar.html':
-                    self.assertIn('lang="en"', raw)
-                    self.assertIn('Free server', raw)
+                if name == 'features.ar.html':          # Translated, and nothing English is left in it.
+                    self.assertIn(loads_yaml((DOCS / '_data/site/ar.yml').read_text(encoding='utf-8'))['who_sees']['lead'], raw)
+                    self.assertNotIn('Free server', raw)
 
     def test_iphone_picker_is_built_and_linked(self):
         for page_name in ('start/iphone.html', 'start/iphone.ru.html'):

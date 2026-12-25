@@ -50,7 +50,7 @@ On Windows and Linux you can choose how the program list works:
 3. Add the programs with **Choose a program**. If a program starts another one, such as a game launcher or a helper, add that file too.
 4. For **Only these programs through the VPN**, turn on **Whole computer, every program (VPN)** as well and press **Save**. A system proxy cannot tell programs apart.
 
-When **Only these programs through the VPN** is on and no server answers, only the listed programs lose connection. They never fall back to a direct connection. With an empty list, the **Connect** button stays off until you add a program.
+When **Only these programs through the VPN** is on and no server answers, only the listed programs lose connection. Keep **Stay offline if the connection drops** ticked: then they do not go directly either while the VPN restarts. A browser that is sent to the local port of the app by hand uses the VPN in this mode too. With an empty list, the **Connect** button stays off until you add a program.
 
 On macOS, the system does not reliably tell the app which program opened a connection, so this choice is hidden there. Use the site lists above instead.
 

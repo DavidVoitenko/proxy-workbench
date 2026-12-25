@@ -17,7 +17,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Приложение на Android ставится по кабелю.** Кнопка в программе для компьютера ведёт по четырём шагам и сама выбирает нужный файл. [По шагам](docs/start/phone-android.ru.md#by-cable)
 - **«Не получилось? Напишите нам».** Кнопка есть в программе и на телефоне, аккаунт GitHub не нужен. Вы видите весь текст до отправки, адресов и ключей в нём нет.
 - **Ваш iPhone: один подходящий способ.** [Страница](docs/start/iphone.ru.md) задаёт не больше трёх вопросов и показывает шаги.
-- **VPN на весь дом: приставка, телевизор, iPhone.** Маленький компьютер с Linux раздаёт VPN тем, у кого своего нет: на устройстве меняются только адрес шлюза и DNS. Если сервер пропал, трафик этих устройств останавливается, а не идёт мимо. [По шагам](docs/start/home-gateway.ru.md)
+- **VPN на весь дом: приставка, телевизор, iPhone.** Маленький компьютер с Linux раздаёт VPN тем, у кого своего нет: на устройстве меняются только адрес шлюза и DNS. Если сервер пропал, трафик этих устройств останавливается, а не идёт мимо. IPv6 в роутере нужно выключить: он проходит мимо шлюза. [По шагам](docs/start/home-gateway.ru.md)
 
 **Остальное**
 
@@ -44,7 +44,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **The Android app installs by cable.** A button in the desktop app leads through four steps and picks the right file by itself. [Step by step](docs/start/phone-android.md#by-cable)
 - **“It did not work? Write to us”.** The button is in the desktop app and on the phone, no GitHub account is needed. You see the whole text before anything is sent, and there are no addresses or keys in it.
 - **Your iPhone: one way that fits.** The [page](docs/start/iphone.md) asks at most three questions and shows the steps.
-- **VPN for the whole home: console, TV, iPhone.** A small Linux computer gives the VPN to devices that have none: only the gateway address and DNS change on the device. When no server answers, the traffic of these devices stops and does not go past the VPN. [Step by step](docs/start/home-gateway.md)
+- **VPN for the whole home: console, TV, iPhone.** A small Linux computer gives the VPN to devices that have none: only the gateway address and DNS change on the device. When no server answers, the traffic of these devices stops and does not go past the VPN. Turn IPv6 off in the router: it goes past the gateway. [Step by step](docs/start/home-gateway.md)
 
 **The rest**
 
