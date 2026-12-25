@@ -192,7 +192,7 @@ html:not(.js) .rm-side h2 { display: none; }
   background: var(--tone);
   flex-shrink: 0;
 }
-.rm-legend {
+.rm-summary .rm-legend {
   margin-top: 1rem;
   max-width: none;
   color: var(--pw-muted);
