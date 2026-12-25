@@ -103,7 +103,7 @@ Google объявила: в 2027 году Android начнёт просить п
 3. **Разрешите этот компьютер на телефоне.** Разблокируйте экран и нажмите **Разрешить**, когда телефон спросит про отладку по USB.
 4. **Нажмите «Установить».** Программа спросит у телефона тип процессора, скачает нужный APK выпуска только после нажатия кнопки и проверит SHA-256 и сертификат подписи проекта.
 
-Если на компьютере нет Android Platform Tools (`adb`), карточка покажет официальную ссылку Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Программа никогда не скачивает `adb` сама.
+Если на компьютере нет Android Platform Tools (`adb`), карточка покажет официальную ссылку Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Скачайте архив, распакуйте его в папку **Загрузки** (`Downloads`), чтобы внутри появилась папка `platform-tools`, и нажмите **Проверить снова** (или положите `platform-tools` в обычную папку Android SDK: `%USERPROFILE%\AppData\Local\Android\Sdk\` в Windows, `~/Library/Android/sdk/` в macOS, `~/Android/Sdk/` в Linux). Программа никогда не скачивает `adb` сама.
 
 Нужен Android 10 или новее. Если на телефоне уже стоит та же или более новая версия, карточка скажет об этом. Копия с чужой подписью никогда не удаляется автоматически. После того как приложение установится и откроется на телефоне, снова выключите **Отладку по USB** в разделе **Для разработчиков**.
 

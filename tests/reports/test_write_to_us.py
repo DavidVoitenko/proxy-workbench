@@ -7,6 +7,9 @@ from pathlib import Path
 import re
 import runpy
 import shutil
+import subprocess
+import sys
+import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest import mock
@@ -195,6 +198,38 @@ class ErrorSentenceCoverageTests(unittest.TestCase):
                     self.assertNotIn('—', sentence, f'Em dash in sentence for {code} ({lang})')
                     if code != 'unknown_error':
                         self.assertNotEqual(sentence, fallback, f'Missing sentence for {code} ({lang})')
+
+    def test_explain_code_in_packaged_tree_only(self):
+        files = runpy.run_path(str(ROOT / 'packaging' / 'package_files.py'))['files']()
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            for rel, src in files.items():
+                dst = tree / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+            self.assertFalse((tree / 'frontend').exists())
+            script = (
+                "from pathlib import Path\n"
+                "import sys\n"
+                "tree, root = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()\n"
+                "sys.path = [str(tree)] + [p for p in sys.path if p and Path(p).resolve() != root]\n"
+                "from proxy_workbench.reports import issue_report\n"
+                "assert Path(issue_report.__file__).resolve().is_relative_to(tree), issue_report.__file__\n"
+                "codes = issue_report._unblock_code_map()\n"
+                "assert len(codes) > 500, len(codes)\n"
+                "for key in ('other_vpn', 'no_working_node', 'auth', 'pac_in_use', 'disk_full'):\n"
+                "    assert key in codes, key\n"
+                "for lang in ('en', 'ru'):\n"
+                "    fallback = issue_report.explain_code('__unknown_code_sentinel__', lang)\n"
+                "    for code in sorted(codes):\n"
+                "        sentence = issue_report.explain_code(code, lang)\n"
+                "        assert sentence.strip(), (lang, code)\n"
+                "        assert '\\u2014' not in sentence, (lang, code, sentence)\n"
+                "        if code != 'unknown_error':\n"
+                "            assert sentence != fallback, (lang, code, sentence)\n"
+            )
+            subprocess.run([sys.executable, '-c', script, str(tree), str(ROOT)],
+                           cwd=tree, capture_output=True, text=True, check=True, timeout=60)
 
 
 class DesktopMarkupTests(unittest.TestCase):

@@ -11012,7 +11012,7 @@
     'workspace.unblock.cable.s4Title': "Appuyez sur « Installer »",
     'workspace.unblock.cable.fileHint': "Télécharge {file} (version {version}) et vérifie son SHA-256 et sa signature.",
     'workspace.unblock.cable.turnOff': "Désactivez à nouveau le débogage USB dans les Options pour les développeurs quand vous avez fini.",
-    'workspace.unblock.cable.state.no_adb': "Cet ordinateur a besoin d’Android Platform Tools (adb) pour installer via USB. Installez-les depuis Google puis appuyez sur « Revérifier ».",
+    'workspace.unblock.cable.state.no_adb': "Cet ordinateur a besoin d’Android Platform Tools (adb) pour installer via USB. Téléchargez l’archive chez Google, décompressez-la dans Téléchargements (Downloads) puis appuyez sur « Revérifier ».",
     'workspace.unblock.cable.state.no_phone': "Aucun téléphone trouvé via USB pour le moment. Branchez le câble et activez le débogage USB.",
     'workspace.unblock.cable.state.unauthorized': "Téléphone trouvé. Déverrouillez-le et appuyez sur « Autoriser » dans l’invite de débogage USB.",
     'workspace.unblock.cable.state.multiple_phones': "Plusieurs téléphones sont branchés ({count}). Laissez-en un seul branché.",

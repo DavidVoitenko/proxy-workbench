@@ -11012,7 +11012,7 @@
     'workspace.unblock.cable.s4Title': "Натисніть «Встановити»",
     'workspace.unblock.cable.fileHint': "Завантажиться {file} (версія {version}), перевіряться SHA-256 і підпис.",
     'workspace.unblock.cable.turnOff': "Коли закінчите, знову вимкніть налагодження USB у розділі «Для розробників».",
-    'workspace.unblock.cable.state.no_adb': "Для встановлення через USB на цьому комп’ютері потрібні Android Platform Tools (adb). Установіть їх із Google і натисніть «Ще раз».",
+    'workspace.unblock.cable.state.no_adb': "Для встановлення через USB на цьому комп’ютері потрібні Android Platform Tools (adb). Завантажте архів із Google, розпакуйте його в папку «Завантаження» (Downloads) і натисніть «Ще раз».",
     'workspace.unblock.cable.state.no_phone': "Телефон через USB поки не знайдено. Підключіть кабель і ввімкніть налагодження USB.",
     'workspace.unblock.cable.state.unauthorized': "Телефон знайдено. Розблокуйте його й натисніть «Дозволити» в запиті налагодження USB.",
     'workspace.unblock.cable.state.multiple_phones': "Підключено більше одного телефона ({count}). Залиште підключеним лише один.",

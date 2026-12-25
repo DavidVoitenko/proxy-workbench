@@ -103,7 +103,7 @@ In Proxy Workbench on your computer, open **All ways and settings → Phone and 
 3. **Allow this computer on the phone.** Unlock the screen and tap **Allow** when the phone asks about USB debugging.
 4. **Press Install.** The program asks the phone for its processor kind, downloads the matching release APK only after you press the button, and checks both SHA-256 and the signing certificate of the project.
 
-If the computer does not have Android Platform Tools (`adb`), the card shows the official Google link ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). The program never downloads `adb` silently.
+If the computer does not have Android Platform Tools (`adb`), the card shows the official Google link ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Download the ZIP, unpack it in your **Downloads** folder so that `platform-tools` is inside it, and press **Check again** (or put `platform-tools` in the standard Android SDK folder: `%USERPROFILE%\AppData\Local\Android\Sdk\` on Windows, `~/Library/Android/sdk/` on macOS, `~/Android/Sdk/` on Linux). The program never downloads `adb` silently.
 
 The phone needs Android 10 or later. If the same or a newer version is already installed, the card says so. A copy signed by someone else is never removed automatically. After the app installs and opens on the phone, turn **USB debugging** off again in **Developer options**.
 

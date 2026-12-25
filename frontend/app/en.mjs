@@ -10227,7 +10227,7 @@ export default {
     'workspace.unblock.cable.s4Title': "Press Install",
     'workspace.unblock.cable.fileHint': "Will download {file} (version {version}) and check its SHA-256 and signature.",
     'workspace.unblock.cable.turnOff': "Turn USB debugging off again in Developer options when you finish.",
-    'workspace.unblock.cable.state.no_adb': "This computer needs Android Platform Tools (adb) to install over USB. Install it from Google and press Check again.",
+    'workspace.unblock.cable.state.no_adb': "This computer needs Android Platform Tools (adb) to install over USB. Download the ZIP from Google, unpack it in Downloads, and press Check again.",
     'workspace.unblock.cable.state.no_phone': "No phone found over USB yet. Connect the cable and turn on USB debugging.",
     'workspace.unblock.cable.state.unauthorized': "Phone found. Unlock it and tap Allow on the USB debugging prompt.",
     'workspace.unblock.cable.state.multiple_phones': "More than one phone is connected ({count}). Leave only one phone plugged in.",
