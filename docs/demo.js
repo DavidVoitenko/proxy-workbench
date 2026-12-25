@@ -3549,7 +3549,7 @@ async function openScopeDialog() {
 'use strict';
 
 const $ = id => document.getElementById(id);
-const PRODUCT_VERSION = '4.3.0';
+const PRODUCT_VERSION = '4.3.1';
 const LANG_KEY = 'proxy-workbench-lang';
 let settings;
 let state = {};

@@ -811,7 +811,7 @@
   "en": "Install the app via pip or pipx",
   "what_ru": "Ставит командную строку и локальный веб-интерфейс в окружение Python 3.11 или новее, при желании со значком трея.",
   "what_en": "Installs the command line and local web interface into Python 3.11 or newer, optionally with tray support.",
-  "where": "python -m pip install ./proxy_workbench-*.whl или pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.3.0",
+  "where": "python -m pip install ./proxy_workbench-*.whl или pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.3.1",
   "guide": "docs/manual.ru.md",
   "guide_ok": true
  },

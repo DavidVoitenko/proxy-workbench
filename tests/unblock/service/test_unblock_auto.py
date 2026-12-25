@@ -606,9 +606,27 @@ class ExitAddressTests(unittest.TestCase):
             return (service_auto.Address('203.0.113.5'),)
         asked, begun = [], time.monotonic()
         with mock.patch.object(service_auto, '_door', door), mock.patch.object(service_auto, '_NEXT_DOOR', .05):
-            self.assertEqual(asyncio.run(service_auto.exit_address()), '203.0.113.5')
+            self.assertEqual(asyncio.run(service_auto.exit_address('http://127.0.0.1:9')), '203.0.113.5')
         self.assertLess(time.monotonic() - begun, 10)
         self.assertEqual(asked, ['1.1.1.1', 'www.cloudflare.com'])
+
+    def test_an_address_of_the_other_kind_never_wins_by_being_quicker(self):
+        """The own address is compared with that behind a server. IPv4 against IPv6 says nothing, and a pair of two
+        servers would take the person's own address for a strange one."""
+        def ask(proxy, slow):
+            async def door(host, proxy, allow_warp):
+                asked.append(host)
+                if host == '1.1.1.1':
+                    await asyncio.sleep(.2)
+                    return (service_auto.Address(slow),) if slow else None
+                return (service_auto.Address('2001:4860:4860::8844'),)
+            asked = []
+            with mock.patch.object(service_auto, '_door', door), mock.patch.object(service_auto, '_NEXT_DOOR', .02):
+                return asyncio.run(service_auto.exit_address(proxy)), asked
+        self.assertEqual(ask(None, '203.0.113.5'), ('203.0.113.5', ['1.1.1.1']), 'the own address is not in a hurry')
+        self.assertEqual(ask('http://127.0.0.1:9', '203.0.113.5')[0], '203.0.113.5', 'the slower IPv4 answer counts')
+        self.assertEqual(ask('http://127.0.0.1:9', '')[0], '2001:4860:4860::8844', 'better than nothing')
+        self.assertEqual(ask(None, '')[0], '2001:4860:4860::8844')
 
 
 class WatchTests(Case):

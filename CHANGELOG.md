@@ -4,7 +4,17 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-## [4.3.0] — 2026-12-26
+## [4.3.1] — 2026-12-26
+
+- **Подключение стало быстрее.** Программа больше не ждёт серверов, которые молчат, один мёртвый адрес не задерживает остальные, а ядро VPN проверяется один раз за подключение.
+- **На карте видны и сделанные идеи.** Их можно найти по названию и по номеру. [Открыть карту](https://proxyworkbench.com/roadmap.html)
+- **Телевизоры.** Новые страницы: [какой способ подойдёт вашему телевизору](docs/start/tv-brands.ru.md), [Samsung и LG](docs/start/tv-samsung-lg.ru.md), [Fire TV](docs/start/fire-tv.ru.md).
+
+- **Connecting is faster.** The app no longer waits for servers that stay silent, one dead address does not hold up the others, and the core of the VPN is checked once for each connection.
+- **The map shows finished ideas too.** Look for them by name or by number. [Open the map](https://proxyworkbench.com/roadmap.html)
+- **Televisions.** New pages: [which way fits your TV](docs/start/tv-brands.md), [Samsung and LG](docs/start/tv-samsung-lg.md), [Fire TV](docs/start/fire-tv.md).
+
+## [4.3.0] — 2026-12-25
 
 **Дом, машина и банк без сбоев. Связь, которая не рвётся.**
 

@@ -74,6 +74,20 @@ class BuildExtensionTests(unittest.TestCase):
         self.assertEqual(builder.chrome_numeric_version('4.0.0b7'), '4.0.0.20007')
         self.assertEqual(builder.chrome_numeric_version('4.0.0rc1'), '4.0.0.30001')
 
+    def test_both_extensions_and_the_published_archives_carry_the_version(self):
+        """Forgotten twice: once in the second extension, once in the first field of Chrome."""
+        from proxy_workbench.base.branding import PRODUCT_VERSION as version
+        chrome = {'version': builder.chrome_numeric_version(version), 'version_name': version}
+        for path, wanted in ((EXT_DIR / 'manifest.chrome.json', chrome), (EXT_DIR / 'manifest.firefox.json', {'version': version}),
+                             (ROOT / 'integrations/browser/chrome/manifest.json', chrome),
+                             (ROOT / 'integrations/browser/firefox/manifest.json', {'version': version})):
+            with self.subTest(path.relative_to(ROOT).as_posix()):
+                self.assertEqual({key: json.loads(path.read_text(encoding='utf-8')).get(key) for key in wanted}, wanted)
+        for name, wanted in (('chrome', chrome), ('firefox', {'version': version})):
+            with self.subTest(name), zipfile.ZipFile(ROOT / f'docs/assets/extension/proxy-workbench-extension-{name}.zip') as archive:
+                manifest = json.loads(archive.read('manifest.json'))
+                self.assertEqual({key: manifest.get(key) for key in wanted}, wanted)
+
     def _copy_ext(self, dest: Path) -> Path:
         copy = dest / 'browser'
         shutil.copytree(EXT_DIR, copy)

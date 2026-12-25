@@ -27,7 +27,7 @@ Proxy Workbench: бесплатная программа с открытым к�
 | Свои серверы | Нет. Приложение бесплатное, не держит своих серверов и не продаёт ключи |
 | Первый коммит | 24 сентября 2026 года |
 | Языки | 12 на компьютере, 24 на Android, на сайте и в расширении для браузера |
-| Текущая версия | 4.3.0 (подробности в [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
+| Текущая версия | 4.3.1 (подробности в [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
 
 ### Важные ограничения, о которых стоит сказать прямо
 

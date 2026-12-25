@@ -74,7 +74,7 @@ _WAITS = ('sign_in_first', 'clock_wrong')
 
 #: Two doors of one company that tell who asks.
 _TRACES = ('1.1.1.1', 'www.cloudflare.com')
-#: Seconds of silence at one door before the next one is asked too.
+#: Seconds of silence at one door before the next one is asked too, through a server only.
 _NEXT_DOOR = 1.0
 
 
@@ -110,18 +110,24 @@ async def exit_address(proxy=None, *, allow_warp=False):
     Cloudflare's resolver tells it. The search asks that host anyway, so nobody new learns anything. Behind WARP
     the answer proves nothing unless `allow_warp=True` (sealed protection): Cloudflare knows the real address there.
     The address is never stored or shown.
+
+    The first door has IPv4 only, the second one IPv6 as well, and addresses of two kinds cannot be compared. So the
+    question about the person's own address never hurries, and an IPv6 answer waits for what the first door says.
     """
-    doors, waiting = list(_TRACES), set()       # Many networks and servers close the first one, some without a word.
+    doors, waiting, other = list(_TRACES), set(), None      # Many networks and servers close the first one, some without a word.
     try:
         while doors or waiting:
             if doors:
                 waiting.add(asyncio.ensure_future(_door(doors.pop(0), proxy, allow_warp)))
-            done, waiting = await asyncio.wait(waiting, timeout=_NEXT_DOOR if doors else None,
+            done, waiting = await asyncio.wait(waiting, timeout=_NEXT_DOOR if doors and proxy else None,
                                                return_when=asyncio.FIRST_COMPLETED)
             for task in done:
-                if (answer := task.result()) is not None:
+                if (answer := task.result()) is None:
+                    continue
+                if answer[0] is None or ':' not in answer[0]:
                     return answer[0]
-        return None
+                other = answer[0]
+        return other
     finally:
         for task in waiting:
             task.cancel()

@@ -1,16 +1,16 @@
 # Руководство по Proxy Workbench
 
-[Выпуск 4.3.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.3.0) · [Быстрый старт](#быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/SHA256SUMS)
+[Выпуск 4.3.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.3.1) · [Быстрый старт](#быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/SHA256SUMS)
 
-**Установщики 4.3.0 выпущены без подписи издателя.** Сверьте SHA-256 перед запуском. Перед установкой сохраните резервную копию данных.
+**Установщики 4.3.1 выпущены без подписи издателя.** Сверьте SHA-256 перед запуском. Перед установкой сохраните резервную копию данных.
 
-**Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-arm64.zip)
+**Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-macos-arm64.zip)
 
-**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-x86_64.zip)
+**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-macos-x86_64.zip)
 
-**Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-windows-x64-portable.zip)
+**Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-windows-x64-portable.zip)
 
-**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-linux-arm64.AppImage)
+**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-linux-arm64.AppImage)
 
 ## Что делает программа
 
@@ -177,15 +177,15 @@
 
 ## Быстрый старт
 
-**Установщики 4.3.0 выпущены без подписи издателя.** Проверьте SHA-256 перед запуском. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy_workbench-4.3.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-v4.3.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/SHA256SUMS)
+**Установщики 4.3.1 выпущены без подписи издателя.** Проверьте SHA-256 перед запуском. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy_workbench-4.3.1-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-v4.3.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/SHA256SUMS)
 
 | Система | Установка или запуск | Что нужно |
 | --- | --- | --- |
-| **Mac с чипом M (Apple Silicon)** | Откройте [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-arm64.dmg) или распакуйте [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-arm64.zip) в отдельную папку. | Python не нужен |
-| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-macos-x86_64.zip) | Python не нужен |
-| **Windows x64** | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-windows-x64-setup.exe) или [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-windows-x64-portable.zip) | Python не нужен |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-linux-x86_64.AppImage) или [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.0/proxy-workbench-4.3.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его. | Python не нужен |
-| **Любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.3.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pipx.pypa.io/) |
+| **Mac с чипом M (Apple Silicon)** | Откройте [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-macos-arm64.dmg) или распакуйте [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-macos-arm64.zip) в отдельную папку. | Python не нужен |
+| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-macos-x86_64.zip) | Python не нужен |
+| **Windows x64** | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-windows-x64-setup.exe) или [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-windows-x64-portable.zip) | Python не нужен |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-linux-x86_64.AppImage) или [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.3.1/proxy-workbench-4.3.1-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его. | Python не нужен |
+| **Любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.3.1`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pipx.pypa.io/) |
 | **Папка с исходниками** | `Start.bat` на Windows, `Start.command` на macOS или `./run.sh` на Linux. | Python 3.11+ |
 | **Сервер/NAS с Docker** | Задайте разные `PROXY_WORKBENCH_API_TOKEN` и `PROXY_WORKBENCH_GATEWAY_TOKEN` и выполните `docker compose up -d --build` с готовым [`compose.yml`](../../compose.yml). | Docker; CLI/API/шлюз без GUI |
 
@@ -876,7 +876,25 @@ IP нет в вашем локальном denylist и (если включен�
 
 ## История изменений
 
+### Новое в 4.3.1
+
+- **Подключение стало быстрее.** Программа больше не ждёт серверов, которые молчат, и один мёртвый адрес не задерживает остальные.
+
 ### Новое в 4.3.0
+
+- **Запасной сервер** сменяет умерший примерно за три секунды.
+- **Android** вместе с машиной, сообщениями и звонками по Wi-Fi. Банки не идут через чужой сервер.
+- **Дом:** своё правило для каждого устройства, детский режим, меньше рекламы на телевизоре. [По шагам](../start/home-gateway.ru.md)
+
+### Новое в 4.2.0
+
+- **ИИ-сервисы:** программа знает, в каких странах они открываются, и начинает с них.
+- **«Только эти программы через VPN»** в Windows и Linux.
+- **Приложение для Android ставится по кабелю** из программы на компьютере.
+
+Всё остальное есть в [списке изменений](../../CHANGELOG.md).
+
+### Новое в 4.1.1
 
 - **Новый сайт и главная страница на GitHub.** Сайт сделан заново и открывается по адресу [proxyworkbench.com](https://proxyworkbench.com/index.ru.html), прежние ссылки сами ведут туда. Главная страница на GitHub тоже обновлена.
 - **Исправления.** «Скрывать мой адрес» больше не путает серверы при смене соединения во время проверки, Windows повторяет запись при временно занятом файле, а разрешение публичных серверов в конце поиска сразу запускает поиск снова.
