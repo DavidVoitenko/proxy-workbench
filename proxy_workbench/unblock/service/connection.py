@@ -73,7 +73,7 @@ def broken_promise(settings):
 
 
 #: The options that come from `service_rules`.
-_EXTRAS = ('mode', 'domains', 'direct_domains', 'apps', 'direct_apps', 'refused_domains', 'needed_domains')
+_EXTRAS = ('mode', 'domains', 'direct_domains', 'apps', 'direct_apps', 'refused_domains', 'needed_domains', 'kid_domains')
 
 
 def _extras(options):
@@ -112,10 +112,12 @@ class Connection:
 
     def _extra(self, nodes=()):
         """The options that the owner of this service adds. The wall of the home gateway lets nothing of a device past while no
-        server works. A card that refuses everything would also refuse our own search for the next server.
+        server works. A card that refuses everything would also refuse our own search for the next server. With devices that
+        go directly it stays, and the search goes their way, see `runtime_spare`.
         """
         extra = self._service.extra
-        if extra.get('gateway') and not extra.get('fail_open') and [node.key for node in nodes] == [CLOSED.key]:
+        if extra.get('gateway') and not (extra.get('fail_open') or extra.get('direct_when_down')) and [
+                node.key for node in nodes] == [CLOSED.key]:
             return {name: value for name, value in extra.items() if name in ('platform', 'test_url')}
         return extra
 
@@ -149,6 +151,7 @@ class Connection:
             'direct_apps': tuple(wanted.get('direct_apps', ())),
             'refused_domains': tuple(wanted.get('refused_domains', ())),
             'needed_domains': tuple(wanted.get('needed_domains', ())),
+            'kid_domains': tuple(wanted.get('kid_domains', ())),
         }
 
     def check_apps(self, settings):

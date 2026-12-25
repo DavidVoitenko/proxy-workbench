@@ -763,7 +763,7 @@ class GatewayRealServiceTests(unittest.TestCase):
             lines.extend(path.read_text(encoding='utf-8').splitlines())
         return lines
 
-    def run_gateway(self, env):
+    def run_gateway(self, env, wall=None):
         import threading
         stop = threading.Event()
         buf = io.StringIO()
@@ -788,7 +788,7 @@ class GatewayRealServiceTests(unittest.TestCase):
                 with redirect_stdout(buf):
                     container_vpn._run_gateway(
                         self.data, env, service_factory=factory,
-                        wall_factory=lambda _wd, _src: None, stop_event=stop, poll_interval=.05,
+                        wall_factory=lambda _wd, _src: wall, stop_event=stop, poll_interval=.05,
                         retry_pauses=(.15,),
                     )
             except BaseException as exc:
@@ -862,6 +862,135 @@ class GatewayRealServiceTests(unittest.TestCase):
         for payload in self.captured_payloads:
             for key in (payload.get('dns', {}).get('nameserver-policy') or {}):
                 self.assertLessEqual(len(key), 1024)
+        stop.set()
+        thread.join(15)
+
+    def wall(self):
+        """A wall that writes down who may come in, and where the spare way led at that moment."""
+        test = self
+
+        class Wall:
+            notes, found = True, {}
+
+            def __init__(self):
+                self.rows = []
+
+            def load(self, allowed, pages=(), notes=False):
+                spare = [line.split()[-1] for line in test.calls() if line.startswith('PUT proxies/Spare ')]
+                self.rows.append((tuple(allowed), tuple(pages), notes, spare[-1] if spare else None))
+
+            def refused(self):
+                return self.found
+        return Wall()
+
+    def spare(self):
+        return [line.split()[-1] for line in self.calls() if line.startswith('PUT proxies/Spare ')]
+
+    def check_spare_way(self, **more):
+        everybody, few = ('192.168.1.50/32', '192.168.1.80/32'), ('192.168.1.80/32',)
+        self.enterContext(mock.patch.object(container_vpn.home_devices.Gate, 'QUIET', .3))
+        self.health()
+        wall = self.wall()
+        stop, buf, _svcs, thread = self.run_gateway({
+            'PW_VPN_MODE': 'gateway', 'PW_VPN_DEVICES': '192.168.1.50', 'PW_VPN_DIRECT_WHEN_DOWN': '192.168.1.80',
+            'PW_VPN_TEST_URL': 'http://127.0.0.1:9/generate_204', **more}, wall)
+        self.wait_for(lambda: self.spare()[-1:] == ['DIRECT'])
+        self.assertEqual(wall.rows, [(few, everybody, True, None)])                 # Closed for the others before that.
+        self.wait_for(lambda: 'No working server.' in buf.getvalue())
+        self.assertIn('Only these go directly: 192.168.1.80/32', buf.getvalue())
+
+        self.alive_strangers = {'198.51.100.7'}
+        self.health(**{'192.0.2.1': 1, '198.51.100.7': 1})
+        self.wait_for(lambda: 'Connected' in buf.getvalue() and len(wall.rows) == 2)
+        self.assertEqual(wall.rows[1], (everybody, everybody, True, 'Open'))        # The spare way was back first.
+
+        self.alive_strangers = set()
+        self.health()
+        self.wait_for(lambda: self.spare()[-1:] == ['DIRECT'])
+        self.assertEqual(wall.rows[2], (few, everybody, True, 'Open'))
+        self.assertNotIn('PUT proxies/Open DIRECT', self.calls())
+        documents = [item for item in self.captured_payloads if (item.get('tun') or {}).get('enable')]
+        self.assertTrue(documents)
+        for item in documents:                  # Also the one without any server keeps the way of this device.
+            self.assertTrue(all(name.endswith('#Spare') for name in item['dns']['nameserver']))
+            self.assertIn('SRC-IP-CIDR,192.168.1.80/32,Spare', item['rules'])
+        stop.set()
+        thread.join(15)
+
+    def test_one_device_goes_directly_while_the_others_stay_closed(self):
+        self.check_spare_way(PW_VPN_KEY=self.own_keys)
+
+    def test_the_same_while_a_server_of_a_stranger_is_looked_for(self):
+        self.check_spare_way(PW_VPN_STRANGERS='yes')
+
+    def test_nobody_goes_directly_when_the_wall_does_not_close(self):
+        class Stubborn:
+            notes = False
+
+            def load(self, *_args, **_more):
+                tried.append(1)
+                raise OSError(1, 'refused')
+        tried = []
+        self.health()
+        env = {'PW_VPN_MODE': 'gateway', 'PW_VPN_DIRECT_WHEN_DOWN': '192.168.1.80', 'PW_VPN_KEY': self.own_keys,
+               'PW_VPN_TEST_URL': 'http://127.0.0.1:9/generate_204'}
+        stop, _buf, _svcs, thread = self.run_gateway(env, Stubborn())
+        self.wait_for(lambda: len(tried) > 4)           # Asked again after each look for a server.
+        self.assertEqual(self.spare(), [])
+        stop.set()
+        thread.join(15)
+
+    def test_what_the_devices_did_is_known_without_their_sites(self):
+        line = '[TCP] {}:50000 --> visited.example:443 match {} using {}'
+        self.health(**{'192.0.2.1': 1, 'lines.test': [
+            line.format('192.168.1.50', 'Match', 'Open[Own1]'),
+            line.format('192.168.1.50', 'RuleSet(refused)', 'REJECT'),
+            line.format('192.168.1.60', 'AND(((SrcIPCIDR,192.168.1.60/32) && (RuleSet,kids)))', 'REJECT'),
+            line.format('192.168.1.70', 'SrcIPCIDR(192.168.1.70/32)', 'DIRECT'),
+            line.format('192.168.1.71', 'Match', 'Open[REJECT]'),
+            line.format('198.18.0.1', 'Match', 'Open[Own1]'), 'something else --> visited.example using DIRECT'],
+            'visits.test': [dict(id='00000000-0000-4000-8000-0000000000aa', chains=['Own1', 'Open'], rule='Match',
+                                 metadata=dict(sourceIP='192.168.1.90', host='visited.example', type='Tun'))]})
+        wall = self.wall()
+        wall.found = {'192.168.1.99': 70.0}
+        env = {'PW_VPN_MODE': 'gateway', 'PW_VPN_KEY': self.own_keys, 'PW_VPN_DIRECT_DEVICES': '192.168.1.70',
+               'PW_VPN_TEST_URL': 'http://127.0.0.1:9/generate_204'}
+        stop, _buf, svcs, thread = self.run_gateway(env, wall)
+        self.wait_for(lambda: svcs and svcs[0].home is not None and len(svcs[0].home.seen.rows()) >= 4)
+        view = svcs[0].act(dict(action='home.view'))
+        ways = {row['address']: [way for way in ('vpn', 'direct', 'refused') if row[way] is not None] for row in view['devices']}
+        self.assertEqual(ways, {'192.168.1.50': ['vpn'], '192.168.1.70': ['direct'], '192.168.1.71': ['refused'],
+                                '192.168.1.90': ['vpn'], '192.168.1.99': ['refused']})
+        self.assertGreaterEqual(next(row['refused'] for row in view['devices'] if row['address'] == '192.168.1.99'), 70)
+        self.assertNotIn('visited.example', json.dumps(view) + repr(vars(svcs[0].home.seen)))
+        stop.set()
+        thread.join(15)
+
+    def test_a_child_waits_for_the_list_and_the_ads_do_not(self):
+        lists = {'https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn-only/hosts':
+                 b'0.0.0.0 adult.example\n0.0.0.0 www.adult.example\n'}
+        asked = []
+
+        def fetch(_service, *, partial=False, strict=False):
+            async def get(url):
+                asked.append((url, strict))
+                if url not in lists:
+                    raise UnblockError('source_timeout')
+                return lists[url]
+            return get
+        self.enterContext(mock.patch.object(Service, 'fetch', fetch))
+        self.health(**{'192.0.2.1': 1})
+        env = {'PW_VPN_MODE': 'gateway', 'PW_VPN_KEY': self.own_keys, 'PW_VPN_KIDS': '192.168.1.60', 'PW_VPN_BLOCK_ADS': 'yes',
+               'PW_VPN_TEST_URL': 'http://127.0.0.1:9/generate_204'}
+        stop, buf, svcs, thread = self.run_gateway(env)
+        self.wait_for(lambda: 'The list of sites for adults is here: 1 names.' in buf.getvalue())
+        self.wait_for(lambda: 'AND,((SRC-IP-CIDR,192.168.1.60/32),(RULE-SET,kids)),REJECT' in self.captured_payloads[-1]['rules'])
+        self.assertIn('SRC-IP-CIDR,192.168.1.60/32,REJECT', self.captured_payloads[0]['rules'])
+        self.assertEqual(self.captured_payloads[-1]['rule-providers']['kids']['payload'], ['+.adult.example'])
+        self.assertNotIn('refused', self.captured_payloads[-1]['rule-providers'])
+        self.assertTrue(all(strict for _, strict in asked) and len(asked) == 2, asked)     # And not again every second.
+        view = svcs[0].act(dict(action='home.view'))
+        self.assertEqual((view['kids'], view['ads']), (1, 0))
         stop.set()
         thread.join(15)
 

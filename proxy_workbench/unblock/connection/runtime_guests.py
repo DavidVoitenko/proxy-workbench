@@ -90,6 +90,7 @@ class Guests:
                       kill_switch=closes)
         else:
             core.controller.load(self._builder().encode(dict(config, **{'mixed-port': self.port})))
+        self._keep_spare(core, config)
         with self._lock:
             self._loaded, self._locked = strict, closes
         core.listen(self.port)

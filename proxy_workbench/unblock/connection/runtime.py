@@ -23,6 +23,7 @@ from . import pins
 from ..nodes.model import UnblockError, port as _port, unique
 from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, proven, sealed as _sealed
 from .runtime_guests import Guests
+from .runtime_spare import SPARE, SPARE_PLAIN, Spare
 from ..service.promise import CLOSED
 from .system_switch import SystemProxy, _Manager        # noqa: F401  (`_Manager` is a part of this module for its users)
 
@@ -31,7 +32,7 @@ OPEN, AUTO, REJECT = 'Open', 'Auto', 'REJECT'
 LIVE_MAX = 200                      # More nodes than this are filtered before a session starts.
 WANT = 30                           # Working nodes a session keeps from a longer list.
 #: Outbounds and groups of the core and of `profile`. A node must not be mistaken for one of them.
-_RESERVED = _DIRECT | {OPEN, AUTO, REJECT, 'Desync', 'REJECT-DROP', 'PASS-RULE', 'GLOBAL'}
+_RESERVED = _DIRECT | {OPEN, AUTO, REJECT, SPARE, SPARE_PLAIN, 'Desync', 'REJECT-DROP', 'PASS-RULE', 'GLOBAL'}
 
 
 @dataclass(frozen=True)
@@ -118,7 +119,7 @@ def _route(options):
         ident for pair in getattr(options, 'pairs', ()) for ident in pair.split(':'))
 
 
-class Session(Guests, Ruled):
+class Session(Guests, Spare, Ruled):
     """One local port that leads through the best working node.
 
     `port` 0 or a busy port selects a free one. Without `password` the port is
@@ -171,6 +172,7 @@ class Session(Guests, Ruled):
         self._locked = False            # What the process of the administrator was told about the lock.
         self._walled = False            # The port is held without a core: nothing gets in, whatever happens to a core.
         self._loaded = None             # The options as the running document has them, see `Ruled.strict`.
+        self._spared, self._spare_at = False, None      # See `runtime_spare`.
         self._instance = secrets.token_hex(16)
 
     # -- public ------------------------------------------------------------
@@ -661,6 +663,7 @@ class Session(Guests, Ruled):
                               kill_switch=closes)
                 else:
                     core.controller.load(self._builder().encode(dict(config, **{'mixed-port': port})))
+                self._keep_spare(core, config)
                 used = {proxy.get('name') for proxy in config.get('proxies') or ()}
                 if getattr(options, 'pairs', ()):       # Tests and the choice are about the second servers.
                     used -= {proxy.get('dialer-proxy') for proxy in config['proxies']}
@@ -732,6 +735,8 @@ class Session(Guests, Ruled):
         self._closer = Closer()
         threading.Thread(target=self._meter, args=(core, self._closer), name='unblock-traffic', daemon=True).start()
         threading.Thread(target=self._overhear, args=(core, self._closer), name='unblock-doubts', daemon=True).start()
+        if self.seen is not None:
+            threading.Thread(target=self._register, args=(core, self._closer), name='unblock-visits', daemon=True).start()
 
     def _new_core(self, options):
         captures = getattr(options, 'tun', False)
@@ -1036,6 +1041,7 @@ class Session(Guests, Ruled):
             self._crashes = 0
         if self._leaving:
             self._see_off(core)
+        self._tend_spare(core)
         if self.rule is not None and self._obey(core):
             return None
         if not online:
@@ -1272,6 +1278,7 @@ class Session(Guests, Ruled):
         """Switch the main group and close what still uses the previous node."""
         controller = self._core.controller
         controller.select(OPEN, target)
+        self._end_spare(self._core)
         self._target = target
         before, after = self._current, controller.current(OPEN)
         with self._lock:
@@ -1309,6 +1316,7 @@ class Session(Guests, Ruled):
         with self._lock:
             self._current = None
         self._enter('no_node', code)
+        self._begin_spare(self._core)
 
     def _refill(self):
         """Every kept node died. Look for working ones in the rest of the long list."""

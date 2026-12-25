@@ -56,7 +56,7 @@ You run one container on that Linux computer and change only **IP**, **Gateway**
    Have a key or subscription? Put it in `PW_VPN_KEY='...'` and remove `PW_VPN_STRANGERS`.
 3. Start the container: `docker compose -f compose.gateway.yml up -d`.
 4. Wait until `docker compose -f compose.gateway.yml ps` shows `healthy`.
-5. Print the exact numbers and steps for every device:
+5. Print the exact numbers and steps for every device, and the country and the delay of the server in use:
 
    ```sh
    docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container steps
@@ -72,6 +72,75 @@ Menu labels vary slightly by model and year. Enter the four numbers printed by t
 - **Samsung (Tizen):** open **Settings → General (or Connection) → Network → Network Status → IP Settings**. Switch **IP setting** to **Enter manually** (and **DNS setting** to **Enter manually** if it is shown separately), then fill in IP Address, Subnet Mask, Gateway and DNS Server.
 - **LG (webOS):** open **Settings (gear icon) → All Settings → General → Network** (on older webOS: **All Settings → Network**). Choose **Wired Connection (Ethernet)** or **Wi-Fi Connection → Other Wi-Fi Settings → Advanced Wi-Fi Settings → Edit**. Turn off **Set Automatically**, fill in IP Address, Subnet Mask, Gateway and DNS Server, then choose **Connect**.
 
+## Is my console really going through the VPN?
+
+**On a device with a browser** (TV, phone, computer) open `http://` and the address of the container, for example `http://192.168.1.250`. After a few seconds the page says one of these:
+
+- *This device goes through the VPN, country: Germany*, with the delay.
+- *This device does not go through the VPN*, and what to enter.
+- *No server works now*, and whether the device is closed or goes directly.
+
+The page only shows. There is nothing to press on it, and it opens only for devices that may use the container.
+
+**For a console without a browser** ask the container which way each device went in the last ten minutes:
+
+```sh
+docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container devices
+```
+
+```text
+Now: the VPN works, Germany, delay 48 ms.
+
+Devices of the last 10 minutes:
+
+  Device         Through the VPN   Directly    Refused
+  192.168.1.50   5 s ago           -           -
+  192.168.1.70   -                 1 min ago   -   (always directly)
+  192.168.1.99   -                 -           2 min ago
+```
+
+The address of the console is in its network settings. Open the store on it and look again: the time under **Through the VPN** has to be fresh. The list stays in the memory of the container for ten minutes and holds no sites.
+
+## Different rules for different devices
+
+All settings go into the `.env` file. A device is named by its address, several are separated by commas. So give such a device a **fixed address**: enter it by hand on the device, or reserve it in the router. After a change run `docker compose -f compose.gateway.yml up -d`.
+
+### The TV goes on when the VPN drops
+
+```sh
+PW_VPN_DIRECT_WHEN_DOWN='192.168.1.70'
+```
+
+While a server works, the TV goes through the VPN like everybody. While none works, it goes online directly, and all other devices stay closed. The change takes up to about a minute, and as soon as a server is back the TV goes through it again. While it goes directly, sites see your real address, and what is blocked at your place does not open.
+
+A device that also stands in `PW_VPN_DEVICES` stays closed: that list means "only through the VPN". When the container itself is switched off, no device that uses it has internet.
+
+### Kids mode
+
+```sh
+PW_VPN_KIDS='192.168.1.60, 192.168.1.61'
+```
+
+For these devices the container refuses sites for adults: about 48,000 names from the public [list of Steven Black](https://github.com/StevenBlack/hosts), with everything below them. It downloads the list through the VPN and renews it once a week. If a renewal does not work, the old list stays in force. If there is no list at all, as at the first start, these devices stay **without internet** until it is here.
+
+**It is a help and not a guarantee.** It knows only the names on the list, so a new site gets through, and so do pictures in a search engine, in messengers and in social networks. A child gets around it with mobile internet, another VPN or proxy on the device, another address or gateway in the network settings, IPv6 that is still on in the router, or a browser that hides the names of sites. The container also cannot switch on the family filter of a DNS service for a single device, because it has one DNS for all. Set up the parental controls of the phone, the console or the TV as well.
+
+### Fewer ads
+
+```sh
+PW_VPN_BLOCK_ADS='yes'
+```
+
+For all devices the container refuses the names of ads and trackers, with the same list as the switch **Block ads and trackers** in the desktop app. This helps on TVs, where no ad blocker can be installed. Ads that come from the same address as the video, as on YouTube, stay. If an app stops working, remove the line.
+
+### Games
+
+```sh
+PW_VPN_UDP='yes'
+```
+
+Games and voice need UDP, and many free servers do not carry it. With this setting the container tries up to eight working servers after it has connected and keeps the one that carries UDP with the lowest delay. This takes about half a minute, and downloads can break off meanwhile. It does not change the server while somebody plays. `devices` and `steps` show the delay.
+
 ## Check IPv6
 
 The container handles IPv4 only. If your router gives out IPv6, devices keep the router's IPv6 address and IPv6 DNS, so part of their traffic goes straight through the router past the VPN, even when no VPN server works.
@@ -85,6 +154,8 @@ The container must keep running the whole time devices use it. In the default cl
 
 To return a device to normal internet, switch its IP and DNS settings back to **Automatic** (on LG: turn **Set Automatically** back on).
 
-Technical options (`PW_VPN_DEVICES`, `PW_VPN_DIRECT_DEVICES`, `PW_VPN_WHEN_DOWN=direct`, `PW_VPN_UDP=yes`, and how it works inside): [Docker deployment](../automation/docker.md#home-gateway).
+Only the TV should go on, or everybody? See [the TV goes on when the VPN drops](#the-tv-goes-on-when-the-vpn-drops). `PW_VPN_WHEN_DOWN='direct'` lets all devices go directly.
+
+All settings and how it works inside: [Docker deployment](../automation/docker.md#home-gateway).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

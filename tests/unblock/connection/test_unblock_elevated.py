@@ -1318,6 +1318,100 @@ class GatewayWallTests(unittest.TestCase):
         self.assertTrue(linux._condition('from', 'fd00::1/128'))
         self.assertTrue(linux._condition('in card', profile.DEVICE))
 
+    def test_the_wall_notes_whom_it_refuses_and_lets_only_the_home_see_its_page(self):
+        forward, incoming, _ = linux.gateway_filters(('192.168.1.80/32',), ('192.168.1.50/32', '192.168.1.80/32'), True)
+        sender = [('family', 4), ('from', '192.168.0.0/16')]
+        self.assertEqual(forward[-1][1], linux.NOTE)                    # After every permission, and the policy refuses.
+        self.assertIn((sender, linux.NOTE), forward)
+        names = [('protocol', linux._UDP), ('port', 53)]
+        self.assertLess(incoming.index((names + [('from', '192.168.1.80/32')], linux.ACCEPT)), incoming.index((names + sender, linux.NOTE)))
+        self.assertLess(incoming.index((names + sender, linux.NOTE)), incoming.index((names, linux.DROP)))
+        page = [('protocol', linux._TCP), ('port', 80)]
+        self.assertEqual(incoming[-3:], [(page + [('from', '192.168.1.50/32')], linux.ACCEPT),
+                                         (page + [('from', '192.168.1.80/32')], linux.ACCEPT), (page, linux.DROP)])
+        rule = linux._rule_in('t', 'c', sender, linux.NOTE)[2]
+        self.assertIn(b'dynset\0', rule)
+        self.assertNotIn(b'immediate\0', rule)
+
+    def test_an_old_kernel_gets_the_wall_without_the_notes(self):
+        import errno
+        sent = []
+
+        class Sock:
+            def close(self):
+                sent.append('closed')
+
+        def send(_filter, _sock, *messages):
+            noted = any(kind == 9 for kind, _, _ in messages)
+            sent.append(noted)
+            if noted:
+                raise OSError(errno.ENOENT, 'no such set')
+        with mock.patch.object(linux.Filter, '_open', side_effect=Sock), mock.patch.object(linux.Filter, '_send', send):
+            wall = linux.GatewayFilter()
+            wall.load(('192.168.1.50/32',), pages=('192.168.1.50/32',), notes=True)
+        self.assertEqual(sent, [True, 'closed', True, 'closed', False])
+        self.assertEqual((wall.notes, wall.refused()), (False, {}))
+
+    def test_a_refused_change_leaves_the_wall_as_it_is(self):
+        """The table goes with its socket, and without the table the kernel would forward everything."""
+        import errno
+        events, broken = [], []
+
+        class Sock:
+            def settimeout(self, _seconds):
+                pass
+
+            def recv(self, _size):
+                events.append('drained')
+                raise BlockingIOError
+
+            def close(self):
+                events.append('closed')
+
+        def send(_filter, sock, *messages):
+            events.append(sock)
+            if broken:
+                raise OSError(errno.ENOBUFS, 'full')
+        with mock.patch.object(linux.Filter, '_open', side_effect=Sock) as opened, mock.patch.object(linux.Filter, '_send', send):
+            wall = linux.GatewayFilter()
+            wall.load(('192.168.1.0/24',), notes=True)
+            broken.append(1)
+            with self.assertRaises(OSError):
+                wall.load(('192.168.1.80/32',), notes=True)
+            broken.clear()
+            wall.load(('192.168.1.80/32',), notes=True)
+        self.assertEqual(opened.call_count, 1)
+        self.assertEqual((events.count('closed'), events.count('drained'), len(events)), (0, 1, 4))
+
+    def test_the_refused_senders_are_read_from_the_answer_of_the_kernel(self):
+        import struct
+
+        def element(address, left):
+            return linux._pack(1, [linux._pack(1, [linux._pack(1, address)]), linux._pack(8, b''),
+                                   linux._pack(5, struct.pack('!Q', left))])
+
+        def message(kind, body):
+            return struct.pack('=IHHII', 20 + len(body), kind, 2, 1, 0) + struct.pack('!BBH', 1, 0, 0) + body
+        rows = linux._pack(3, [element(b'\xc0\xa8\x01\x63', 530_000), element(b'\x0a\0\0\x07', 599_500)])
+        answers = [message(10 << 8 | 12, linux._pack(1, 'proxy-workbench-gateway') + linux._pack(2, 'refused') + rows),
+                   struct.pack('=IHHIIi', 20, 3, 2, 1, 0, 0)]
+        asked = []
+
+        class Sock:
+            def sendto(self, raw, _where):
+                asked.append(raw)
+
+            def recv(self, _size):
+                return answers.pop(0)
+
+            def close(self):
+                pass
+        wall = linux.GatewayFilter()
+        wall._form = (2, True)
+        with mock.patch.object(linux.Filter, '_open', side_effect=Sock):
+            self.assertEqual(wall.refused(), {'192.168.1.99': 70.0, '10.0.0.7': 0.5})
+        self.assertEqual(struct.unpack_from('=IHH', asked[0]), (len(asked[0]), 10 << 8 | 13, 0x301))
+
     def test_fallback_without_owner_flag_reopens_socket_on_queued_errors(self):
         import errno
         import struct

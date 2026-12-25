@@ -158,7 +158,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == ['connections'] and method == 'GET':
             return self.reply(200, {'connections': [dict(id=uid, chains=chain, metadata={'host': 'visited.example'},
                                                          rule='RuleSet', rulePayload=health('rule.test'))
-                                                    for uid, (_, chain) in held.items()]})
+                                                    for uid, (_, chain) in held.items()]
+                                                    + (visits if type(visits := health('visits.test')) is list else [])})
         if path[0] == 'connections':
             for uid in path[1:] or list(held):
                 drop(uid)
@@ -174,6 +175,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.flush()
                 time.sleep(.05)
         if path == ['logs']:
+            self.send_response(200)
+            self.end_headers()
+            told = 0
+            while query.get('level') == ['info']:       # What the test writes there line by line.
+                lines = health('lines.test')
+                for text in lines[told:] if type(lines) is list else []:
+                    self.wfile.write(json.dumps({'type': 'info', 'payload': text}).encode() + b'\n')
+                    self.wfile.flush()
+                    told += 1
+                time.sleep(.02)
             time.sleep(60)
         name, found = path[1], group(path[1])
         proxy = next((p for p in config['proxies'] if p['name'] == name), None)
