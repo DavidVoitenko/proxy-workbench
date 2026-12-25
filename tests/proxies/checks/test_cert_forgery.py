@@ -144,7 +144,10 @@ def _handle_destination(conn, server, host):
                     with server.lock:
                         server.extra_bytes.append((host, data))
     except OSError:
-        pass
+        # Windows drops what has arrived when the peer closes at once, so the handshake itself can end here.
+        if server.ignore_close_notify and not is_target:
+            server.peer_closed_at = time.monotonic()
+            server.close_event.set()
 
 
 def _serve_routed_http(secure_conn, routes, *, target_delay=0.0):
