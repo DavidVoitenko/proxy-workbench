@@ -78,9 +78,10 @@ def comparison(result):
     return state if result[0] == 'passed' and state in ('matched', 'changed') else 'unverified'
 
 
-async def measure(store, access, endpoint, config, limiter, rules):
+async def measure(store, access, endpoint, config, limiter, rules, *, check_certificates=False):
     """Keep the original service result and fit optional reads in its remaining allowance."""
     from . import check as personal_check
+    from ..checks import engine
     target = config['targets'][0]
     pair = target['reference_pair']
     if '_manual_ca' in config or '_personal_ca_id' in target or config.get('exit_lookup'):
@@ -98,7 +99,7 @@ async def measure(store, access, endpoint, config, limiter, rules):
     try:
         async with asyncio.timeout_at(deadline):
             main = await personal_check._single(store, access, endpoint, dict(config, targets=[primary]),
-                                                limiter, rules, share_address=True)
+                                                limiter, rules, share_address=True, check_certificates=False)
     except TimeoutError:
         return 'timeout', None, None, 'unknown', 0, None
     if main[0] != 'passed':
@@ -124,7 +125,7 @@ async def measure(store, access, endpoint, config, limiter, rules):
         try:
             async with asyncio.timeout_at(deadline):
                 result = await personal_check._single(store, access, endpoint, settings, limiter, rules,
-                                                      address=main.proxy_address)
+                                                      address=main.proxy_address, check_certificates=False)
         except (OSError, httpx.TransportError):
             break
         total += result[4]
@@ -140,4 +141,17 @@ async def measure(store, access, endpoint, config, limiter, rules):
     measured.reference_status = verdict(**parts)
     measured.reference_parts = parts
     measured.reference_pause = pause
+    if check_certificates:
+        try:
+            cert_forged = await personal_check._check_cert_forgery(
+                store, access, endpoint, config, limiter, main.proxy_address, latency_ms=main[1])
+        except engine.MeasurementDeferred:
+            return personal_check._deferred(limiter)
+        except OSError as exc:
+            if (local := engine.local_os_error(exc)) is not None:
+                return personal_check._network_down(limiter, local)
+            raise
+        measured.cert_forged = bool(cert_forged)
+    else:
+        measured.cert_forged = False
     return measured

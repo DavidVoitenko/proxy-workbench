@@ -100,6 +100,7 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
                 errors=sorted(errors), targets=targets,
                 **_direct_counters(row),
                 **({'warnings': warnings} if warnings else {}),
+                **({'cert_check': row['cert_check']} if row.get('cert_check') == 'not_compared' else {}),
                 **({'confirmed': row['confirmed']} if 'confirmed' in row else {}))
 
 
@@ -131,7 +132,6 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
     rate.check_certificates_allowed = (
         getattr(args, 'check_certificates', None) is not False
         and config.get('check_certificates') is not False
-        and not getattr(args, 'no_sources', False)
         and getattr(args, 'check_bundle', None) is None
         and not hasattr(args, 'region_preset')
         and not (args.max_requests or None)

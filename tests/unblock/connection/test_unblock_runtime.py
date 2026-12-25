@@ -1042,29 +1042,81 @@ class SessionTests(SessionCase):
         self.assertIn('node_rejected', self.names(session))
         self.assertEqual(session._core._child.pid, int(self.calls()[0].split()[1]))        # Still the first process.
 
-    def test_a_look_at_the_servers_in_the_middle_of_a_reload_is_no_trouble(self):
+    def test_reload_replacing_the_current_node_does_not_probe_the_closed_group(self):
         self.health(a=1, b=1)
         session = self.session()
-        session.start([node('a')], Options())
-        confirm, step, seen = session._confirm, session._step, threading.Event()
+        port = session.start([node('a')], Options())['port']
+        time.sleep(.06)                     # Past `FAST.probe`, so the next tick is ready to probe.
+        select, fired = controller.Controller.select, threading.Event()
 
-        def slow(core, options):            # The core has the new servers now, and the session still the old ones.
-            groups = confirm(core, options)
-            with mock.patch.object(session, '_step', side_effect=asks):
+        def slow_select(found, group, name):
+            if name == runtime.REJECT and not fired.is_set():
+                fired.set()
                 session._kick.set()
-                self.assertTrue(seen.wait(5))
-                time.sleep(.05)
-            return groups
+                time.sleep(.08)
+            return select(found, group, name)
 
-        def asks(connected):
-            seen.set()
-            raise UnblockError('unknown_node')
-
-        with mock.patch.object(session, '_confirm', side_effect=slow):
-            state = session.reload([node('b')], Options())
-        self.assertIs(session._step.__func__, step.__func__)
+        with mock.patch.object(controller.Controller, 'select', slow_select):
+            state = session.reload([node('b'), node('odd', cipher='broken')], Options())
+        self.assertTrue(fired.is_set())
         self.assertEqual((state['state'], state['current']['name']), ('on', 'b'))
+        self.assertEqual(request(port), 'b')
         self.assertNotIn('supervisor_error', self.names(session))
+
+    def test_reload_out_of_a_wall_waits_for_the_new_server(self):
+        session = self.session()
+        walled = session.start([runtime.CLOSED], Options())
+        self.assertEqual(walled['state'], 'no_node')
+        self.health(a=1)
+        launch = session._launch
+
+        def slow_launch(*args, **kwargs):
+            time.sleep(.1)                  # Several wall ticks pass before the new core is up.
+            return launch(*args, **kwargs)
+
+        with mock.patch.object(session, '_launch', side_effect=slow_launch):
+            state = session.reload([node('a')], Options())
+        self.assertEqual((state['state'], state['current']['name']), ('on', 'a'))
+        self.assertEqual(request(state['port']), 'a')
+
+    def test_reload_during_a_refill_waits_for_the_new_server(self):
+        self.health(n0=1, n1=1, good=1, n2='slow', n3='slow', n4='slow', n5='slow', n6='slow', n7='slow')
+        nodes = [node(f'n{index}') for index in range(8)]
+        real_check, in_refill, started = runtime.check, threading.Event(), False
+
+        def watched_check(*args, **kwargs):
+            if started:
+                in_refill.set()
+            return real_check(*args, **kwargs)
+
+        with (mock.patch.object(runtime, 'LIVE_MAX', 4), mock.patch.object(runtime, 'WANT', 2),
+              mock.patch.object(runtime, 'check', side_effect=watched_check)):
+            session = self.session(timing=replace(FAST, timeout=1.5))
+            state = session.start(nodes, Options())
+            self.assertEqual(state['state'], 'on')
+            started = True
+            self.health(good=1, n2='slow', n3='slow', n4='slow', n5='slow', n6='slow', n7='slow')
+            self.assertTrue(in_refill.wait(5))
+            reloaded = session.reload([node('good')], Options())
+        self.assertEqual((reloaded['state'], reloaded['current']['name']), ('on', 'good'))
+        self.assertEqual(request(reloaded['port']), 'good')
+
+    def test_captured_long_list_still_answers_after_its_first_round(self):
+        self.health(tun='up', n0=1, n1=1)
+        nodes = [node(f'n{index}') for index in range(8)]
+        with (mock.patch.object(runtime, 'LIVE_MAX', 4), mock.patch.object(runtime, 'WANT', 2),
+              mock.patch.object(runtime, '_privileged', return_value=True)):
+            session = self.session(timing=replace(FAST, timeout=10))
+            launch = session._launch
+
+            def launch_then_die(*args, **kwargs):
+                self.health(tun='up', n0='error', n1='error', n2='slow', n3='slow', n4='slow',
+                            n5='slow', n6='slow', n7='slow')
+                return launch(*args, **kwargs)
+
+            with mock.patch.object(session, '_launch', side_effect=launch_then_die):
+                state = self.finishes(session.start, nodes, Options(tun=True), seconds=4.0)
+        self.assertEqual(state['state'], 'no_node')
 
     def rejected(self, session):
         return {row['name'] for row in session.state()['nodes'] if row['code'] == 'invalid'}

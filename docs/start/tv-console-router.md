@@ -16,6 +16,7 @@ A console or a TV cannot always install a VPN. A proxy is an address of your pho
 | Device | What helps | Does the computer have to stay on? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.md), [Nintendo Switch and Switch 2](nintendo-switch.md), a TV with a proxy setting | An address and port from an Android phone or computer | Yes (or a phone) |
+| [An Android phone older than 10](#old-phone) | An address and port from a computer | Yes |
 | [Android TV, Google TV, boxes, Fire TV](android-tv.md) | Our app right on the TV | No |
 | [Xbox (Series X, Series S, One)](xbox.md) | A Windows hotspot, an Ethernet cable from Windows, or a router | Yes, or a router |
 | [Apple TV (tvOS)](android-tv.md#tvs-without-android-samsung-lg-and-others) | A router, AirPlay whole-screen mirroring, or an HDMI cable | Yes, or a router |
@@ -36,6 +37,17 @@ Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](ninte
 The computer shows **It works through this computer.** next to the device. Up to 8 devices can use it at once, and access stays saved on the same home network after a restart. Use **Remove** beside a device or **Turn off for all** to stop. The devices reach only the internet, never the computer itself or the rest of your home network.
 
 The store, video and downloads then go through the computer. Online play mostly goes past a proxy: for that you need a router. When the computer is off, turn the proxy off on the console too, or it has no internet.
+
+<a id="old-phone"></a>
+
+## An Android phone older than 10
+
+1. Follow steps 1 to 3 above on the computer to get the **Address** and **Port**.
+2. On the phone, open **Settings → Wi-Fi** (or **Network & internet → Wi-Fi**). Tap and hold your home Wi-Fi network, or tap its settings icon, and choose **Modify network**.
+3. Open **Advanced options**, set **Proxy** to **Manual**, enter the **Address** and **Port** from the computer, and tap **Save**.
+4. Open a page in the browser on the phone. It may fail the first time. On the computer, press **Yes, allow**, then reload the page on the phone.
+
+Some apps ignore the Wi-Fi proxy and go past the computer. When the computer is off or you leave home, set **Proxy** back to **None** in the same Wi-Fi settings, or the phone will have no internet on that network.
 
 ## From an Android phone
 

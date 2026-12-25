@@ -126,6 +126,25 @@ func validBesidePeer(addr net.Addr) (netip.Addr, uint16, bool) {
 	return netip.Addr{}, 0, false
 }
 
+// isOwnIPv4 reports whether ip is assigned to any interface of this device
+// (including mobile data or another Wi-Fi) by testing an ephemeral UDP bind
+// and closing the socket at once. Works on Android without netlink access.
+func isOwnIPv4(ip netip.Addr) bool {
+	if !ip.Is4() {
+		return false
+	}
+	pc, err := net.ListenUDP("udp4", &net.UDPAddr{IP: ip.AsSlice(), Port: 0})
+	if err != nil {
+		return false
+	}
+	_ = pc.Close()
+	return true
+}
+
+func isBesideSelf(ip netip.Addr, host string) bool {
+	return !besideAllowLoopback && (ip.String() == host || isOwnIPv4(ip))
+}
+
 func isBlockedTargetIP(ip netip.Addr) bool {
 	if !ip.IsValid() || ip.Zone() != "" {
 		return true
@@ -373,6 +392,13 @@ func (h *besideHub) start(cmd besideCommand) {
 		}
 	}
 
+	var initialAllowed []string
+	for _, raw := range cmd.Allowed {
+		if a, good := validBesideHost(raw); good && !isBesideSelf(a, ip.String()) {
+			initialAllowed = append(initialAllowed, a.String())
+		}
+	}
+
 	h.mu.Lock()
 	h.listener = ln
 	h.host = ip.String()
@@ -382,10 +408,8 @@ func (h *besideHub) start(cmd besideCommand) {
 	h.apkSize = apkSize
 	clear(h.allowed)
 	clear(h.asked)
-	for _, raw := range cmd.Allowed {
-		if a, good := validBesideHost(raw); good && (besideAllowLoopback || a.String() != ip.String()) {
-			h.allowed[a.String()] = true
-		}
+	for _, addr := range initialAllowed {
+		h.allowed[addr] = true
 	}
 	allowed := h.allowedListLocked()
 	h.mu.Unlock()
@@ -434,7 +458,13 @@ func (h *besideHub) allow(raw string) {
 	}
 	addr := ip.String()
 	h.mu.Lock()
-	if h.listener == nil || (!besideAllowLoopback && addr == h.host) {
+	active, host := h.listener != nil, h.host
+	h.mu.Unlock()
+	if !active || isBesideSelf(ip, host) {
+		return
+	}
+	h.mu.Lock()
+	if h.listener == nil || h.host != host {
 		h.mu.Unlock()
 		return
 	}
@@ -512,7 +542,14 @@ func (h *besideHub) acceptLoop(ln net.Listener) {
 		}
 		peer := peerIP.String()
 		h.mu.Lock()
-		if h.listener != ln || (!besideAllowLoopback && peer == h.host) {
+		same, host := h.listener == ln, h.host
+		h.mu.Unlock()
+		if !same || (!besideAllowLoopback && (peer == host || isOwnIPv4(peerIP))) {
+			_ = conn.Close()
+			continue
+		}
+		h.mu.Lock()
+		if h.listener != ln {
 			h.mu.Unlock()
 			_ = conn.Close()
 			continue

@@ -553,6 +553,8 @@ const messages = {
     'check.connectTimeoutHint': 'Dead addresses fail sooner; the full request still gets the main timeout.',
     'check.failFast': 'Stop early when a proxy can no longer pass',
     'check.checkCertificates': 'Check certificates of other sites',
+    'results.certNotCompared': 'Certificates not compared',
+    'results.certNotComparedHint': 'This SOCKS4 proxy does not accept site names, so the app could not check its certificates.',
     'check.failFastHint': 'Skips the remaining attempts once the success threshold is out of reach. Much faster on big lists.',
     'sort.stability': 'Stability: lowest jitter first',
     'results.byStability': 'By stability',
@@ -11618,6 +11620,8 @@ const messages = {
     'check.connectTimeoutHint': 'Мёртвые адреса отсеиваются быстрее; на весь запрос по-прежнему действует основной таймаут.',
     'check.failFast': 'Досрочно отбраковывать безнадёжные прокси',
     'check.checkCertificates': 'Проверять сертификаты других сайтов',
+    'results.certNotCompared': 'Сертификаты не сверены',
+    'results.certNotComparedHint': 'Этот прокси SOCKS4 не принимает имена сайтов, поэтому программа не смогла сверить его сертификаты.',
     'check.failFastHint': 'Оставшиеся попытки пропускаются, когда порог успешности уже недостижим. Сильно ускоряет большие списки.',
     'sort.stability': 'Стабильность: минимальный разброс',
     'results.byStability': 'По стабильности',
@@ -30645,7 +30649,7 @@ function renderDetails(row) {
     <div class="reputation-card-grid">
       <div class="rep-stat-col">
         <span class="rep-stat-label">${esc(t('details.cleanliness'))}</span>
-        <div class="rep-stat-val">${reputationBadge(row)}</div>
+        <div class="rep-stat-val">${reputationBadge(row)}${certCheckBadge(row)}</div>
       </div>
       <div class="rep-stat-col">
         <span class="rep-stat-label">DNSBL / Denylist</span>

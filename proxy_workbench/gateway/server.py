@@ -352,7 +352,8 @@ async def resolve(host, port, family=socket.AF_UNSPEC):
     return infos[0][4][0]
 
 
-async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, credentials=None, *, connect_address=None):
+async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, credentials=None, *,
+                      connect_address=None, own=True, connect_timeout=None):
     """A stream to host:port through `proxy`, after the proxy's own handshake.
 
     With ``forward`` an HTTP proxy gets the plain request itself instead of a
@@ -379,11 +380,14 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
     # for the upstream TLS certificate, including when using an IPv6 address.
     options = dict(ssl=ssl_context or tls.default_context(), server_hostname=proxy_host) if scheme == 'https' else {}
     try:
-        if isinstance(connect_address, personal_dial.Route):
-            reader, writer = await connect_address.open_stream(int(proxy_port), limit=MAX_HEAD, **options)
-        else:
-            connect_host = proxy_host if connect_address is None else str(ipaddress.ip_address(connect_address))
-            async with pace.dialing(connect_host, own=True):
+        async with contextlib.AsyncExitStack() as stack:
+            if connect_timeout is not None:
+                await stack.enter_async_context(asyncio.timeout(connect_timeout))
+            if isinstance(connect_address, personal_dial.Route):
+                reader, writer = await connect_address.open_stream(int(proxy_port), limit=MAX_HEAD, **options)
+            else:
+                connect_host = proxy_host if connect_address is None else str(ipaddress.ip_address(connect_address))
+                await stack.enter_async_context(pace.dialing(connect_host, own=own))
                 reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD, **options)
     except ConnectionRefusedError:
         # Only the private listener pins an already vetted proxy address.

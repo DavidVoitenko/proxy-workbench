@@ -252,6 +252,7 @@ from .probe_transport import (
     Transport as Transport, _LOCAL_RESOURCES as _LOCAL_RESOURCES, _network_down as _network_down,
     _probe_stage_of as _probe_stage_of, _tunnel_host_port as _tunnel_host_port, _ws_frame as _ws_frame,
     _ws_frames as _ws_frames, check_cert_forgery as check_cert_forgery,
+    check_cert_forgery_status as check_cert_forgery_status,
     local_os_error as local_os_error, local_resource as local_resource,
     proxy_client as proxy_client, reachable as reachable, request_timeout as request_timeout,
 )
@@ -1122,6 +1123,7 @@ def _dispatch(p, args, resources=None):
 
                 async def probe(proxy, scan_config, limiter):
                     return await check_proxy(proxy, basic_config, limiter)
+                probe._uses_http_checker = True
 
                 async def expensive_probe(proxy, scan_config, limiter, row):
                     """Judge and bandwidth for a proxy that already works.
@@ -1156,7 +1158,6 @@ def _dispatch(p, args, resources=None):
                 scan_in_progress = True
                 cert_allowed = (
                     getattr(args, 'check_certificates', None) is not False
-                    and not args.no_sources
                     and getattr(args, 'check_bundle', None) is None
                     and not hasattr(args, 'region_preset')
                 )

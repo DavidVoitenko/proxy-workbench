@@ -159,7 +159,7 @@ class Session(Guests, Ruled):
         self._pool, self._live, self._named, self._health, self._refused = (), (), {}, {}, {}
         self._options = self._current = self._started = None
         self._groups, self._chosen, self._epoch, self._dns = {}, None, 0, None
-        self._turning = False           # The core may know the new servers already, and this object still the old ones.
+        self._reloads = 0                   # Raised only by reload(), see `_sweep`.
         self._documents = 0                 # How many the cores of this session were given, see `runtime_guests`.
         self._traffic, self._base, self._closer = Traffic(), Traffic(), None
         self._failed = self._restarts = self._crashes = self._scans = self._mute = 0
@@ -246,6 +246,7 @@ class Session(Guests, Ruled):
         if self._shuts(pool, options):
             with self._op:
                 self._running()
+                self._reloads += 1
                 self._wall(options)
             self._event('reloaded')
             return self.state()
@@ -257,7 +258,6 @@ class Session(Guests, Ruled):
             try:
                 self._running()
                 self._consent(pool)             # The search above takes long enough to turn the proxy on.
-                self._first.clear()
                 if self._walled:
                     self._leave_wall(pool, live, options, device)
                 elif self._make_device and getattr(options, 'tun', False) != getattr(self._options, 'tun', False):
@@ -270,6 +270,8 @@ class Session(Guests, Ruled):
                 with self._lock:
                     self._forget()              # What was refused belongs to the new list only.
                 raise
+            self._reloads += 1
+            self._first.clear()
             self._event('reloaded')
             self._sweep_now = True
             self._kick.set()
@@ -771,15 +773,12 @@ class Session(Guests, Ruled):
 
     def _apply(self, pool, live, options, finish=False):
         """The same for a running core. The port stays open and unrelated connections survive."""
-        self._turning = True
         try:
             self._turn(pool, live, options, finish)
         except UnblockError:
             with self._lock:
                 self._epoch += 1            # What was asked during the attempt may have met the refused servers.
             raise
-        finally:
-            self._turning = False
 
     def _turn(self, pool, live, options, finish):
         core, before_mode = self._core, getattr(self._loaded, 'mode', None)
@@ -800,23 +799,15 @@ class Session(Guests, Ruled):
         try:
             groups = self._confirm(core, options)
             core.listen(self.port)          # The listener moves when the local network is allowed or refused.
-        except UnblockError:
-            self._return(core)
-            raise
-        with self._lock:
             before, past = self._node(self._current), {*getattr(self._options, 'direct_apps', ())}
             tunnelled = {*getattr(self._options, 'apps', ())}
             keep = self._current if before is not None and named.get(self._current) == before and self.permitted(before, options) else None
             keep = keep if keep in groups[OPEN].members else None       # Now it may be only a link of a chain.
-            self._pool, self._live, self._options = pool, live, options
-            self._groups, self._named, self._dns, self._current = groups, named, dns, keep
-            # Without the old node the first answer must open the way, not the end of the whole test.
-            self._epoch, self._seek = self._epoch + 1, self._seek or keep is None
-            self._forget()
-            if self._chosen not in {node.key for node in live}:
-                self._chosen = None
-        if keep or self.closes:
-            core.controller.select(OPEN, keep or REJECT)
+            if keep or self.closes:
+                core.controller.select(OPEN, keep or REJECT)
+        except UnblockError:
+            self._return(core)
+            raise
         if past - {*getattr(options, 'direct_apps', ())}:
             core.controller.close_rule('direct-apps')   # Or a program would go on past the connection for hours.
         if tunnelled - {*getattr(options, 'apps', ())}:
@@ -828,6 +819,17 @@ class Session(Guests, Ruled):
         # Who has left the list may have left it because nobody may use him any more.
         welcome = before is not None and (finish or before.key in {node.key for node in pool})
         self._leave(core, keep, welcome and self._state == 'on' and not self._failed)
+        with self._lock:
+            self._pool, self._live, self._options = pool, live, options
+            self._groups, self._named, self._dns, self._current = groups, named, dns, keep
+            # Without the old node the first answer must open the way, not the end of the whole test.
+            self._seek = self._seek or keep is None
+            if keep is None:
+                self._sweep_now = True
+            self._forget()
+            if self._chosen not in {node.key for node in live}:
+                self._chosen = None
+            self._epoch += 1
 
     def _leave(self, core, keep, finish):
         """Close what does not go through `keep`. With `finish` it has some seconds to end by itself."""
@@ -950,8 +952,8 @@ class Session(Guests, Ruled):
                 self._step(bool(network))
             except Exception as exc:        # Never leave a session without supervision.
                 code = getattr(exc, 'code', type(exc).__name__)
-                # Else the servers were replaced during the question, or are being replaced right now.
-                if code != 'unknown_node' or epoch == self._epoch and not self._turning:
+                # Else the servers were replaced during the question.
+                if code != 'unknown_node' or epoch == self._epoch:
                     self._trouble(code)
             before = time.time()
             self._kick.wait(self.timing.tick)
@@ -1003,7 +1005,9 @@ class Session(Guests, Ruled):
 
     def _watch_wall(self, online):
         """Nothing gets through, but another network has to be told all the same."""
-        self._first.set()
+        with self._op:
+            if self._walled:
+                self._first.set()
         if not online:
             if not self._cut:
                 self._cut = True
@@ -1168,16 +1172,19 @@ class Session(Guests, Ruled):
 
     def _sweep(self):
         """Test every node of the core. The first answer already opens the way."""
-        core, epoch = self._core, self._epoch
+        core, epoch, reloads = self._core, self._epoch, self._reloads
         rows, named = [], dict(self._named)
         if not named and self._no_way_back():
             return self._obey(core) and None
         if not named:                       # Only the local bypass, there is nothing to choose from.
             with self._op:
+                if self._stop.is_set() or epoch != self._epoch:
+                    return
                 core.controller.select(OPEN, self._members()[0])
                 self._enter('on')
                 self._next = float('inf')
-            self._first.set()
+                if reloads == self._reloads:
+                    self._first.set()
             return
 
         sealed = self._sealed_keys(named)
@@ -1215,7 +1222,9 @@ class Session(Guests, Ruled):
         self._seek = False
         if self._state != 'on' and len(self._pool) > len(self._live) and not _route(self._options):
             self._refill()
-        self._first.set()
+        with self._op:
+            if reloads == self._reloads:
+                self._first.set()
 
     def _choose(self, rows, epoch, *, complete=False):
         """Point the traffic at the chosen node, the automatic group or the best node."""
@@ -1362,6 +1371,8 @@ class Session(Guests, Ruled):
 
     def _probe(self, core):
         """One control request on the way the traffic takes."""
+        if self._current is None:
+            return
         epoch, delay = self._epoch, None
         try:
             delay = core.controller.delay(OPEN, self._url, self.timing.timeout, expected_status(self._url))
@@ -1369,7 +1380,7 @@ class Session(Guests, Ruled):
             if exc.code == 'controller_unavailable':
                 raise
         with self._op:                      # A reload holds it as long as the core runs an undecided configuration.
-            if self._stop.is_set() or epoch != self._epoch:
+            if self._stop.is_set() or epoch != self._epoch or self._current is None:
                 return
             if delay is not None:
                 return self._passed(core, delay)
