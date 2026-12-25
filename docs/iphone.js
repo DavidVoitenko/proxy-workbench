@@ -31,20 +31,21 @@
   const promptEl = picker.querySelector('.iphone-prompt');
   const live = stage.querySelector('.iphone-live');
 
-  // Fallback chains cover all five ways without repeating.
+  // Fallback chains keep only ways that fit the visitor's answers.
   const CHAINS = {
     hiddify: ['hiddify', 'karing', 'wifi', 'home-gateway', 'own-key'],
-    karing: ['karing', 'hiddify', 'wifi', 'home-gateway', 'own-key'],
+    'hiddify-nopc': ['hiddify', 'karing'],
+    'karing-nopc': ['karing', 'hiddify'],
     wifi: ['wifi', 'hiddify', 'karing', 'home-gateway', 'own-key'],
     'home-gateway': ['home-gateway', 'wifi', 'hiddify', 'karing', 'own-key'],
     'own-key-pc': ['own-key', 'wifi', 'home-gateway', 'hiddify', 'karing'],
-    'own-key-nopc': ['own-key', 'karing', 'hiddify', 'wifi', 'home-gateway'],
+    'own-key-nopc': ['own-key', 'karing', 'hiddify'],
   };
 
   // Direct hash entries pre-fill the matching canonical answers so sharing a link works cleanly.
   const HASH_PRESETS = {
-    hiddify: { pc: 'no', key: 'no', open: null, chain: 'hiddify', step: 0 },
-    karing: { pc: 'no', key: 'no', open: null, chain: 'karing', step: 0 },
+    hiddify: { pc: 'no', key: 'no', open: null, chain: 'hiddify-nopc', step: 0 },
+    karing: { pc: 'no', key: 'no', open: null, chain: 'karing-nopc', step: 0 },
     'own-key': { pc: 'no', key: 'yes', open: null, chain: 'own-key-nopc', step: 0 },
     wifi: { pc: 'yes', key: 'no', open: 'browser', chain: 'wifi', step: 0 },
     'home-gateway': { pc: 'yes', key: 'no', open: 'apps', chain: 'home-gateway', step: 0 },
@@ -63,7 +64,7 @@
     if (state.key === 'yes') {
       return { needOpen: false, way: 'own-key', chainKey: state.pc === 'yes' ? 'own-key-pc' : 'own-key-nopc' };
     }
-    if (state.pc === 'no') return { needOpen: false, way: 'hiddify', chainKey: 'hiddify' };
+    if (state.pc === 'no') return { needOpen: false, way: 'hiddify', chainKey: 'hiddify-nopc' };
     if (!state.open) return { needOpen: true, way: null, chainKey: null };
     if (state.open === 'browser') return { needOpen: true, way: 'wifi', chainKey: 'wifi' };
     return { needOpen: true, way: 'hiddify', chainKey: 'hiddify' };

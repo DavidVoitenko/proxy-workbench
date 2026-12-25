@@ -84,6 +84,8 @@ This works for all apps on your iPhone or iPad, with no computer needed. You ins
 6. The iPhone asks about a VPN configuration: tap **Allow**, then enter your iPhone passcode. You only do this once.
 7. Wait for **Connected** and open the site or app you need.
 
+If a site still does not open, Hiddify may have picked a server in your own country: tap the server card below the big button and choose a server in another country.
+
 If the one-tap link does nothing, open the [servers page](https://proxyworkbench.com/servers.html), tap **Copy link** (or hold and copy the **mirror** link next to it), then in Hiddify tap **+** at the top right and **Clipboard**. To get a fresh list later, tap the button with two arrows on the profile card. Other people make Hiddify, and this project does not control it.
 
 <div class="caution" role="note"><p>Strangers run these free servers and see which sites you open. Do not type passwords or open your bank through them.</p></div>
@@ -197,7 +199,7 @@ More details: [Connect an iPhone: three ways](phone-iphone.md#2-without-apps-ove
 
 ## The home gateway (all apps, no app on the iPhone)
 
-This is for a Linux computer that stays on at home (a NAS, a Raspberry Pi or a mini computer with Docker). Nothing is installed on the iPhone, and every app goes through the gateway while you are on home Wi-Fi. Docker on Windows and Mac cannot give a container its own address in your home network, so this way works only on Linux.
+This is for a Linux computer that stays on at home and connects to the router with an Ethernet cable (a NAS, a Raspberry Pi or a mini computer with Docker; see the [requirements](home-gateway.md#will-it-fit-me)). Wi-Fi on the Linux computer does not work, and Docker on Windows and Mac cannot give a container its own address in your home network. Nothing is installed on the iPhone, and every app's IPv4 traffic goes through the gateway while you are on home Wi-Fi (turn IPv6 off in your router so traffic does not go past it).
 
 1. Download [compose.gateway.yml](../../compose.gateway.yml) into a folder on your Linux machine.
 2. Create a `.env` file beside it using the values from `ip route` (put values in single quotes):
@@ -210,7 +212,7 @@ This is for a Linux computer that stays on at home (a NAS, a Raspberry Pi or a m
    PW_VPN_STRANGERS='yes'
    ```
 
-   Have your own key or subscription? Put it in `PW_VPN_KEY='...'` and remove `PW_VPN_STRANGERS`. If the Linux machine uses Wi-Fi instead of a cable, add `PW_NET_DRIVER='ipvlan'`.
+   Have your own key or subscription? Put it in `PW_VPN_KEY='...'` and remove `PW_VPN_STRANGERS`.
 3. Start the container: `docker compose -f compose.gateway.yml up -d`.
 4. Wait until `docker compose -f compose.gateway.yml ps` shows `healthy`.
 5. Print the exact numbers for your iPhone:
@@ -219,9 +221,11 @@ This is for a Linux computer that stays on at home (a NAS, a Raspberry Pi or a m
    docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container steps
    ```
 
-6. On the iPhone, open **Settings → Wi-Fi** and tap the “i” next to your home network. Set **Configure IP** to **Manual** and **Configure DNS** to **Manual**, and type the gateway and DNS address printed by the command above.
+   If your router gives out IPv6, turn IPv6 off in the router settings first, otherwise part of the traffic goes past the VPN.
 
-When you leave home or want normal internet back, switch **Configure IP** and **Configure DNS** back to **Automatic**. If no VPN server answers, traffic stops instead of leaving directly.
+6. On the iPhone, open **Settings → Wi-Fi** and tap the “i” next to your home network. Open **Configure IP**, choose **Manual**, enter the **IP Address**, **Subnet Mask** and **Router** from the output above, and tap **Save**. Then open **Configure DNS**, choose **Manual**, remove the old DNS entries, add the **DNS** address from the output and tap **Save**.
+
+When you leave home or want normal internet back, switch **Configure IP** and **Configure DNS** back to **Automatic**. If no VPN server answers, IPv4 traffic stops instead of leaving directly (with IPv6 turned off in the router, nothing leaves directly).
 
 <div class="caution" role="note"><p>With <code>PW_VPN_STRANGERS='yes'</code>, strangers run the servers and see which sites you open (banks and state services from our list go directly unless address hiding is on). Do not type passwords or open your bank through free servers.</p></div>
 
