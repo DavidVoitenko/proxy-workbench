@@ -4,7 +4,7 @@ lang: ja
 title: "Telegram を使えるようにする"
 description: "サーバーを用意したり、どこかに登録したりしなくても、Telegram のメッセージが届くようになります。"
 entrance: open
-order: 6
+order: 7
 ---
 
 # Telegram を使えるようにする
@@ -23,7 +23,7 @@ order: 6
 4. Telegram に、アドレス `127.0.0.1` のプロキシサーバーについて小さな画面が表示されます。これは自分のパソコンです。<b>プロキシに接続</b>（Connect Proxy）を押します。
 5. 数秒するとチャットが更新されます。
 
-<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram が有効で「Telegram で開く」ボタンが表示されている" width="440">
+<img src="../assets/screenshots/open/telegram-on.ja.webp" alt="Telegram が有効で「Telegram で開く」ボタンが表示されている" width="440">
 
 <b>知っておいてください。</b> Proxy Workbench が Telegram アカウントの確認コードやパスワードを尋ねることはありません。
 

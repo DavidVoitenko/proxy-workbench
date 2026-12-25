@@ -2,9 +2,9 @@
 layout: guide
 lang: en
 title: "A free VPN on an iPhone without a computer"
-description: "Paste the address of our open server list into a free App Store app to open blocked sites on an iPhone or iPad."
+description: "Add our open server list to a free App Store app with one tap to open blocked sites on an iPhone or iPad."
 entrance: open
-order: 3.2
+order: 14
 ---
 
 # A free VPN on an iPhone without a computer
@@ -18,9 +18,9 @@ Strangers run these servers and see which sites you open. Do not type passwords 
 ## Set up with Hiddify
 
 1. Install **Hiddify Proxy & VPN** from the [App Store](https://apps.apple.com/app/id6596777532), developer Holistic Resilience. It is free and needs iOS or iPadOS 15.5 or newer.
-2. Open the [servers page](https://proxyworkbench.com/servers.html) and scroll down to the **Countries** table. Tap **Copy link** in the row of any country except your own.
-3. Open Hiddify. On the first launch, choose the country where you are now under **Region**, or **Other** if it is not there, and tap **Start**.
-4. Tap **+** at the top right, then **Clipboard**. If the iPhone asks whether to allow pasting, allow it.
+2. Open Hiddify. On the first launch, choose the country where you are now under **Region**, or **Other** if it is not there, and tap **Start**.
+3. On the iPhone, open the [servers page](https://proxyworkbench.com/servers.html) and scroll down to the **Countries** table. Tap **Hiddify** in the row of any country except your own and allow the app to open.
+4. Hiddify asks **Add profile?** Tap **OK** and wait until the list is added.
 5. Tap the big round **Tap to connect** button. Hiddify chooses the fastest server on its own.
 6. The iPhone asks about a VPN configuration: tap **Allow**, then enter your iPhone passcode. You only do this once.
 7. Wait for **Connected** and open the site that did not open before.
@@ -31,7 +31,7 @@ To turn the VPN off, tap the same big button. Free servers do not last long. If 
 
 App availability depends on the country of your Apple account. If Hiddify is missing, use **Karing** (developer Supernova Nebula LLC, free, iOS or iPadOS 15.0 or newer).
 
-1. Install [Karing](https://apps.apple.com/app/id6472431552) from the App Store and copy a country link from the [servers page](https://proxyworkbench.com/servers.html), just like in step 2 above.
+1. Install [Karing](https://apps.apple.com/app/id6472431552) from the App Store. Then open the [servers page](https://proxyworkbench.com/servers.html) and tap **Copy link** in the row of the country you want.
 2. Open Karing and tap **Accept & Continue**. Choose your language and tap **Next** at the top right. Under **Country Or Region**, choose where you are now. Then tap **Next**, and **Done** on the last screen, without changing anything else. The menu for adding a list opens on its own.
 3. Tap **Import From Clipboard** and allow pasting if the iPhone asks.
 4. The address is already filled in on the **Add Profile Link** screen. If **Remark** is empty, type any name there. Tap the check mark at the top right, wait for **Added successfully** and tap **Ok**.
@@ -42,6 +42,7 @@ To turn the VPN off, tap the same shield. Karing updates the list on its own eve
 
 ## If it did not work
 
+- **The Hiddify link on the servers page opens nothing.** Tap **Copy link** in the same row. Then tap **+** at the top right in Hiddify and **Clipboard**. If the iPhone asks whether to allow pasting, allow it.
 - **The app says that it failed to add the profile.** Next to **Copy link** on the servers page there is a **mirror** link with the same list at another address. Hold your finger on it, copy the link, and add it to the app instead.
 - **It keeps connecting, or it worked earlier and stopped.** The free servers in your list may be gone, so get a fresh one. In Hiddify, tap the button with two arrows on the profile card. In Karing, open **My Profiles** and tap the cloud with an arrow. No change? Copy the link of another country and add it in the same way. In Karing, type another name in **Remark** for it.
 - **It is connected, but a site does not open.** Choose another server yourself. In Hiddify, tap the server card below the big button. In Karing, tap the line with the server at the very bottom.

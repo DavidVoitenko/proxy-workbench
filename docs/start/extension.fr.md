@@ -4,7 +4,7 @@ lang: fr
 title: "Extension de navigateur avec un seul bouton"
 description: "Chargez l’extension dans Chrome, Edge, Brave, Opera ou Firefox pour faire passer uniquement ce navigateur par des proxys gratuits vérifiés, votre propre proxy ou la passerelle locale."
 entrance: open
-order: 3.5
+order: 12
 ---
 
 # Extension de navigateur avec un seul bouton

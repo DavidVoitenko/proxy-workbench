@@ -30,7 +30,7 @@ order: 20
 5. 将一个地址粘贴到您所用程序的代理设置中；如果程序支持列表，也可以粘贴整个列表。也可以让应用自动切换：[一个地址供我的程序使用](one-address.zh-CN.md)。
 
 
-![应用已找到可用代理](../assets/screenshots/open/quick-start-found.webp)
+![应用已找到可用代理](../assets/screenshots/open/quick-start-found.zh-CN.webp)
 
 ## 在 Android 手机上
 

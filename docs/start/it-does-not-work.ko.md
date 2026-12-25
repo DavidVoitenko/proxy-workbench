@@ -4,7 +4,7 @@ lang: ko
 title: "작동하지 않을 때: 이제 어떻게 하나요"
 description: "앱에 표시된 메시지를 찾아 무엇을 눌러야 하는지 확인하세요."
 entrance: both
-order: 30
+order: 1
 ---
 
 # 작동하지 않을 때: 이제 어떻게 하나요

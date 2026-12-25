@@ -4,7 +4,7 @@ lang: bn
 title: "দেশ বেছে নিন"
 description: "কম্পিউটার বা Android ফোনে আপনার দরকারি দেশের একটি বিনামূল্যের সার্ভার নিন।"
 entrance: open
-order: 14
+order: 5
 ---
 
 # দেশ বেছে নিন

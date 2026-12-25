@@ -3,8 +3,8 @@ layout: guide
 lang: tr
 title: "Ne kadar güvenli?"
 description: "Açtığınız siteleri kimin görebildiğini, yabancı bir sunucu üzerinden neler yapmanın uygun olduğunu ve parola girdiyseniz ne yapmanız gerektiğini öğrenin."
-entrance: both
-order: 15.5
+entrance: open
+order: 4
 ---
 
 # Ne kadar güvenli?

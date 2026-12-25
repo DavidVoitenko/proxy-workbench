@@ -14,6 +14,8 @@ nav:
   download: "Scarica"
   language: "Lingua"
   here: "Questa pagina c’è anche in italiano"
+  menu: "Menu"
+  close: "Chiudi"
 
 footer:
   about: "Gratis e open source, licenza AGPL-3.0. Versione attuale: {version}."
@@ -22,6 +24,8 @@ footer:
   privacy: "Privacy"
   terms: "Condizioni d’uso"
   press: "Stampa"
+  architecture: "Architettura"
+  contribute: "Partecipa"
   changelog: "Cronologia delle versioni"
   ask: "Fai una domanda"
   problem: "Segnala un problema"
@@ -29,23 +33,33 @@ footer:
   star: "Ti è stata utile l’app? Una stella su [GitHub](https://github.com/DavidVoitenko/proxy-workbench) aiuta altre persone a trovarla."
 
 common:
-  foreign: "in inglese"
   guide: "Passo per passo"
-  see: "Vedrai"
+
+notfound:
+  title: "Questa pagina non esiste"
+  lead: "L’indirizzo è sbagliato oppure la pagina è stata spostata. Di solito si cerca questo:"
 
 home:
   title: "VPN e proxy gratuiti in una sola app · Proxy Workbench"
   description: "App gratuita e open source per Windows, Mac, Linux e Android. Un pulsante apre i siti bloccati, senza account. Trova e verifica anche proxy gratuiti."
-  try: "Guarda la demo"
-  more: "Scopri tutte le funzioni"
+  try: "Prova la demo"
+  download_for: "Scarica per {system}"
+  cancel: "Annulla"
+  get_lead: "Gratis, senza registrazione. Scegli il file per il tuo dispositivo."
+  more_items: "Mostra altri {n}"
+  caution_short: "I server gratuiti sono di sconosciuti: niente password né banca"
+  cartridge_linux: "Un file AppImage · o pacchetto Python"
+  cartridge_android: "App Workbench VPN · Android 10+ e TV"
+  copy_curl: "Copia comando curl"
+  copy_cli: "Copia comando proxy-workbench"
   show:
-    note: "Questo pulsante mostra solo com’è. Quello vero è nell’app."
+    note: "Premi per vedere come si connette. La vera VPN funziona nell’app."
     lists: "Migliaia di indirizzi gratis. Pochi rispondono."
     asked: "Proxy provati"
     opened: "Pagina aperta"
-    kept: "Nella lista finale"
-  phones:
-    heading: "Sul telefono"
+    kept: "Proxy attivi in lista"
+    vpn_pool: "Server VPN"
+    vpn_countries: "Paesi con VPN"
   shot:
     alt: "La pagina Proxy: per ogni indirizzo la velocità di risposta, il tipo e il paese"
     caption: "Proxy che hanno superato una verifica. Sono dati di esempio."
@@ -70,23 +84,27 @@ home:
     more: "Tutta la documentazione"
 
 open:
-  title: "VPN gratuita: apri i siti bloccati su computer e telefono · Proxy Workbench"
+  title: "VPN gratuita per computer e telefono · Proxy Workbench"
   description: "Premi un pulsante e l’app cerca un modo che funziona. Senza account. Puoi usare anche un proxy tuo, sul telefono, con Telegram e i servizi di IA."
   heading: "Una VPN gratuita con un solo pulsante"
   lead: "Premi **Connetti**: l’app cerca un modo per aprire i tuoi siti. Quando smette di funzionare, passa al successivo. Non ti servono un account né un server tuo."
   download: "Scarica l’app"
   steps:
-    heading: "Come funziona"
+    heading: "Come connettersi in tre passaggi"
     notes:
       - "I server gratuiti appartengono a sconosciuti, che vedono quali siti apri. Per siti e video va bene. Evita password e banca."
       - "Dopo un arresto improvviso o un’interruzione di corrente non si apre più niente? Avvia di nuovo l’app, premi **Dettagli** e poi **Ripristina le impostazioni**."
     more: "Gli stessi passaggi clic per clic, e cosa fare se qualcosa non va"
   ways:
     heading: "Per quello che ti serve"
+    tv_title: "TV, console o router"
+    tv_text: "Su Android TV, Google TV e Fire TV l’app si installa direttamente sul televisore e si usa con il telecomando. Su PlayStation e Switch puoi condividere la VPN dal telefono o dal computer; per Xbox serve l’hotspot di Windows o un cavo; per Apple TV, Samsung e LG un router, il mirroring dello schermo o un cavo HDMI."
+    tv_cta_android: "Guida Android TV"
+    tv_cta_other: "TV, console e router"
     items:
       - id: own
         title: "Hai comprato un proxy"
-        text: "Premi **Ho un proxy personale**, incolla la riga del venditore e premi **Verifica e connetti**. L’app riconosce il tipo di proxy e controlla che i siti si aprano. Puoi inserirne più di uno: sceglie il più veloce."
+        text: "Premi **Ho un proxy personale**, incolla la riga del venditore e premi **Verifica e connetti**. L’app riconosce il tipo di proxy e controlla che i siti si aprano. Puoi incollarne più di uno insieme: l’app sceglie il più veloce."
         path: start/own-proxy
       - id: ai
         title: "Un servizio di IA non ti fa entrare"
@@ -98,7 +116,7 @@ open:
         path: start/telegram
       - id: whole
         title: "Tutti i programmi, non solo il browser"
-        text: "Attiva **Tutto il computer**. Puoi scegliere anche solo alcuni siti o lasciare fuori la banca."
+        text: "Un solo interruttore: **Tutto il computer**. Puoi anche far passare dalla VPN solo alcuni siti, o lasciare fuori la banca."
         path: start/whole-computer
       - id: phone
         title: "Ti serve sul telefono"
@@ -117,11 +135,24 @@ open:
         title: "L’altra persona non può scaricare niente"
         text: "Passagli l’app tramite Wi-Fi senza internet o con una chiavetta USB. Puoi includere server funzionanti protetti da password."
         path: start/without-internet
+  cta:
+    own: "Collega il tuo proxy"
+    ai: "Configura servizi IA"
+    telegram: "Sblocca Telegram"
+    whole: "Tutto il computer"
+    phone_android: "Guida Android"
+    phone_download: "Scarica per Android"
+    phone_iphone: "Guida iPhone"
+    free_proxies: "Usa proxy gratuiti"
+    allowlist: "Controlla la rete"
+    offline: "Condividi offline"
+    links: "Incolla la chiave"
+    own_server: "Configura il tuo server"
   experts:
     items:
       - id: links
         title: "Gestisci un server"
-        text: "Incolla il link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard o un abbonamento."
+        text: "Incolla il link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard, AmneziaWG o un abbonamento."
         path: start/i-have-a-key
       - id: own-server
         title: "Puoi pagare un piccolo server"
@@ -129,14 +160,14 @@ open:
         path: start/own-server
   why:
     heading: "Scopri perché un sito non si apre"
-    text: "Scrivi l’indirizzo del sito. L’app controlla ogni passaggio per arrivarci e ti dice la causa probabile."
+    text: "Nell’app scrivi l’indirizzo del sito: controlla ogni passaggio lungo il percorso e indica la causa più probabile."
     found: "Cosa trova l’app"
     helps: "Cosa può aiutare"
     items:
       - found: "La rete fornisce un indirizzo falso del sito"
-        helps: "Chiedere l’indirizzo su un canale protetto. Si attiva con un solo pulsante."
+        helps: "DNS cifrato: trova gli indirizzi dei siti su un canale protetto, si attiva con un pulsante"
       - found: "La rete riconosce il sito dal nome e interrompe la connessione"
-        helps: "Aprirlo senza server o con un server funzionante"
+        helps: "Apertura senza server o tramite un server funzionante"
       - found: "La rete blocca l’indirizzo del sito"
         helps: "Un server in un altro paese"
       - found: "Qui si aprono solo i siti consentiti"
@@ -155,11 +186,11 @@ open:
     items:
       - way: "Server e proxy gratuiti"
         sees: "Uno sconosciuto. Con un proxy gratuito anche il tuo operatore. Non inserire password e non aprire la banca."
-        hides: "No, vedono quello del server"
+        hides: "No, vedono l’indirizzo del server"
         price: "Gratis"
       - way: "Il tuo proxy"
         sees: "Il venditore e il tuo operatore"
-        hides: "No, vedono quello del server"
+        hides: "No, vedono l’indirizzo del server"
         price: "Il prezzo chiesto dal venditore"
       - way: "Senza server"
         sees: "Il tuo provider, come prima"
@@ -167,20 +198,22 @@ open:
         price: "Gratis"
       - way: "Il tuo server"
         sees: "Tu. L’azienda di hosting sa chi lo noleggia e vede dove va il suo traffico."
-        hides: "No, vedono quello del server"
+        hides: "No, vedono l’indirizzo del server"
         price: "Noleggio mensile"
       - way: "Tor"
         sees: "Nessun server, da solo, vede sia te sia il sito. Il tuo provider può accorgersi che usi Tor."
-        hides: "No, vedono quello di un server Tor"
+        hides: "No, vedono l’indirizzo di un server Tor"
         price: "Gratis, lento"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
-        hides: "No, vedono un indirizzo di Cloudflare più o meno della tua stessa zona"
+        hides: "No, vedono un indirizzo Cloudflare più o meno della tua zona"
         price: "Gratis"
-    note: "Un indirizzo IP è il numero della tua connessione. Indica il tuo operatore e più o meno la tua città, non la via o casa tua."
+    note: "L’indirizzo IP è il numero della tua connessione. Mostra il tuo operatore e più o meno la tua città, non la via o casa tua."
+    more: "Tutto sulla sicurezza e cosa fare se hai già inserito una password"
   stuck:
     heading: "Non funziona?"
     text: "Cerca il messaggio che ti mostra l’app e guarda cosa premere."
+    computer_prefix: "Sul computer:"
     more: "Cosa fare quando non funziona"
     path: start/it-does-not-work
 
@@ -191,15 +224,16 @@ proxies:
   lead: "Raccogli proxy gratuiti da {sources} elenchi pubblici o incolla i tuoi. L’app li usa per mandare richieste vere al tuo sito e tiene quelli che riportano la pagina giusta."
   download: "Scarica l’app"
   demo: "Prova la demo"
+  live: "Ti servono proxy funzionanti subito? Apri l’elenco aggiornato"
   steps:
     - id: collect
       title: "Raccogli"
-      text: "Gli elenchi pubblici sono già selezionati. Aggiungi un tuo elenco o proxy a pagamento con nome utente e password. Vanno bene HTTP, HTTPS, SOCKS4 e SOCKS5."
+      text: "14 elenchi rapidi sono già selezionati; per controllarli tutti ({sources}) basta una spunta in **Altre impostazioni**. Puoi aggiungere il tuo elenco o proxy a pagamento con nome utente e password. Sono supportati HTTP, HTTPS, SOCKS4 e SOCKS5."
       shot: open/sources
       alt: "La pagina «Sorgenti»: gli elenchi pubblici divisi in gruppi, ciascuno con un interruttore"
     - id: check
       title: "Verifica"
-      text: "Inserisci il sito e com’è fatta una risposta corretta: un codice di stato o alcune parole della pagina. Vedrai il tempo di risposta, il paese e il motivo di ogni errore."
+      text: "Inserisci il sito e com’è fatta una risposta valida: un codice HTTP (per esempio 200) o delle parole nella pagina. Vedi il tempo di risposta, il paese e il motivo di ogni errore."
       shot: open/proxy-details
       alt: "Un proxy: paese e velocità, se nasconde il tuo indirizzo e quando è stato controllato l’ultima volta"
     - id: use
@@ -231,37 +265,47 @@ proxies:
   code:
     heading: "Lo stesso dal terminale"
     text: "Questo comando trova cinque proxy che aprono il tuo sito e poi si ferma. Metti l’indirizzo del tuo sito dopo `--url`. Il comando arriva con il pacchetto Python. Nel programma di installazione per Windows si chiama `proxy-workbench-cli`."
-    api: "Oppure chiedi un proxy già verificato all’app in esecuzione:"
+    api: "Oppure chiedi un proxy verificato all’API locale dell’app (porta 8765):"
+    copy_cli: "Copia comando proxy-workbench"
+    copy_curl: "Copia comando curl"
     more: "Guida alla riga di comando"
     path: guide
   limits:
     heading: "Cosa significa una verifica superata"
     items:
-      - "Vale per questo sito, in questo momento. I proxy gratuiti spesso smettono di funzionare nel giro di poche ore, quindi ripeti la verifica."
+      - "Vale solo per questo sito e in questo momento. I proxy gratuiti spesso smettono di funzionare nel giro di minuti o ore, quindi verificali subito prima di usarli."
       - "Un proxy gratuito è di uno sconosciuto, che può leggere il traffico non protetto. Non usarlo per inviare password, e tienilo fuori dal browser che usi per la posta e la banca."
       - "Fai verifiche solo su siti tuoi o per cui hai il permesso."
-      - "Un proxy non ti rende anonimo."
+      - "Un proxy non ti rende anonimo: chi lo gestisce e il tuo operatore vedono comunque il tuo indirizzo e la connessione."
   guides: "Passo per passo"
-  vpn: "Vuoi solo aprire i siti bloccati? Prova la VPN gratuita: basta un pulsante."
+  vpn: "Vuoi solo aprire i siti bloccati? Usa la VPN gratuita: basta un pulsante."
 
 features:
-  title: "Tutte le funzioni: VPN gratuita, proxy gratuiti, automazione · Proxy Workbench"
+  title: "Tutte le funzioni: VPN, proxy e automazione · Proxy Workbench"
   description: "Tutto quello che fa Proxy Workbench, voce per voce: VPN su computer e telefono, servizi di IA, proxy gratuiti e tuoi, un indirizzo locale, esportazione, API, MCP, n8n."
-  lead: "Ogni riga presenta una funzione e porta alla relativa guida."
+  lead: "Tutto ciò che sa fare Proxy Workbench, con i link alle guide."
   filter: "Mostra"
   all: "Tutto"
-  search: "Cerca tra le funzioni"
+  search: "Trova una funzione"
+  clear: "Cancella ricerca"
+  showing: "Funzioni mostrate:"
   found: "Funzioni trovate:"
   none: "Nessun risultato."
-  map_heading: "Ogni singola funzione"
-  map_text: "L’elenco completo, ricavato dal codice del programma, una riga per ogni funzione, con la relativa guida."
+  none_here: "Qui non c’è nulla. Risultati in tutte le sezioni:"
+  none_hint: "Prova un’altra parola, cerca in tutte le sezioni oppure apri le guide."
+  show_all: "Mostra tutto"
+  map_heading: "L’elenco completo, oltre 1.200 voci"
+  map_text: "Ogni impostazione, opzione e dettaglio del programma, uno per riga. Utile per chi sviluppa."
   map: "Apri l’elenco completo"
 
 download:
   title: "Scarica Proxy Workbench per Windows, Mac, Linux e Android"
-  description: "Scarica gratis Proxy Workbench {version}: programma di installazione per Windows, DMG per Mac con Apple Silicon e Intel, Linux, Android, Docker. Come controllare il file."
-  heading: "Scarica Proxy Workbench {version}"
-  lead: "Gratis. Su Windows e Mac installi un solo file. Mihomo, il programma open source che gestisce la VPN, è già incluso."
+  description: "Scarica gratis Proxy Workbench {version}: Windows, Mac (chip Apple M1+ e Intel), Linux, Android e Docker. Controllo del file con SHA-256."
+  heading: "Scarica Proxy Workbench"
+  lead: "Gratis e senza registrazione. Un solo file per il tuo dispositivo: tutto ciò che serve alla VPN è già dentro."
+  other_devices: "Altri dispositivi"
+  origin: "I file si scaricano da github.com."
+  copy_cmd: "Copia comando"
   recommended: "Per questo dispositivo"
   notice: "**I file della {version} per Windows e Mac non hanno la firma digitale dell’editore**, quindi il sistema ti mostrerà un avviso. È previsto. Prima controlla il file, poi aprilo: questa pagina ti aiuta a fare tutte e due le cose."
   notice_link: "Controlla il file"
@@ -269,11 +313,11 @@ download:
     heading: "Windows"
     text: "Per Windows a 64 bit (x64), cioè quasi tutti i PC. Non sai quale file scegliere? Prendi il programma di installazione."
     installer: "Programma di installazione"
-    portable: "ZIP portatile"
+    portable: "Portatile"
     portable_text: "Lo ZIP non va installato: estrailo in una cartella tutta sua."
   mac:
     heading: "Mac"
-    text: "Non sai quale prendere? Apri il menu Apple e scegli **Informazioni su questo Mac**. Se leggi **Chip: Apple M…**, prendi il primo. Se leggi **Processore: Intel**, prendi il secondo. Serve macOS 11 o una versione più recente."
+    text: "Non sai quale scegliere? Apri il menu Apple e vai su **Informazioni su questo Mac**. Se leggi **Chip: Apple M…**, scegli il primo file. Se leggi **Processore: Intel**, scegli il secondo. Serve macOS 11 o successivo."
     arm: "Chip Apple (M1 e successivi)"
     intel: "Intel"
   linux:
@@ -288,17 +332,22 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Un’app separata, Workbench VPN, con lo stesso pulsante. Per Android 10 o successivo su ARM64, cioè la maggior parte dei telefoni. Il file è firmato con la chiave di questo progetto."
+    text: "Un’app separata, Workbench VPN, con lo stesso pulsante. Per Android 10 e versioni successive, oltre ad Android TV, Google TV e Fire TV. Il file è firmato con la chiave del progetto."
     permission: "Android ti chiede se il browser può installare app. Dai il permesso e, dopo l’installazione, toglilo di nuovo."
     apk: "Scarica per Android"
-    sum: "SHA-256"
+    most: "Quasi tutti i telefoni"
+    tv_setup: "Guida per Android TV"
+    other_summary: "Telefono vecchio, TV box o Chromebook?"
+    other_text: "Il file principale va bene su quasi tutti i telefoni. Se non si installa su un telefono vecchio o su un TV box, scegli ARMv7. Per Chromebook ed emulatori, scegli x86-64."
     setup: "Come installarla, passo dopo passo"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone e iPad"
-    text: "Non abbiamo un’app per iPhone. Il computer prepara tutto e l’iPhone scansiona un codice. Ci sono tre modi: con server gratuiti, senza app sulla stessa rete Wi-Fi o con un proxy tuo."
+    text: "Non abbiamo un’app per iPhone. Puoi configurarlo con un computer (un solo codice QR) oppure senza computer con un’app gratuita dell’App Store."
     setup: "Come collegare un iPhone"
     setup_path: start/phone-iphone
+    no_pc: "Senza computer"
+    for_computer: "Scarica per computer"
   docker:
     heading: "Server e NAS"
     text: "In Docker girano la verifica dei proxy, l’API e il gateway. Non c’è una finestra dell’app."
@@ -311,7 +360,7 @@ download:
       text: "Scegli il file che hai scaricato. Questa pagina ne calcola la somma di controllo, SHA-256, sul tuo dispositivo e la confronta con quella pubblicata. Il file non viene inviato da nessuna parte. Se il browser ha fermato il download, scegli di conservare il file, ma non aprirlo ancora."
       choose: "Scegli il file scaricato"
       busy: "Calcolo della somma di controllo…"
-      match: "La somma di controllo coincide. Il file è arrivato senza modifiche, vai al passaggio 2:"
+      match: "La somma di controllo coincide ({file}). Il file è arrivato senza modifiche: vai al passaggio 2 qui sotto."
       differs: "Non aprire questo file. La sua somma di controllo non è tra quelle dei file della {version}. Eliminalo e scaricalo di nuovo. Se è ancora diversa, scrivici su GitHub."
       failed: "La pagina non è riuscita a leggere questo file. Controllalo a mano, come spiegato qui sotto."
       proof: "Se coincide, nessuno ha modificato il file nel tragitto fino a te. Questo non conferma chi è l’editore."
@@ -324,13 +373,15 @@ download:
       sums: "Somme di controllo della {version}"
     open:
       title: "Aprilo"
-      windows: "Avvia il file. Nella finestra blu scegli **Ulteriori informazioni**, poi **Esegui comunque**. L’installazione è in inglese: premi **Next**, **Install** e **Finish**. L’app si apre come una pagina nel browser. In seguito la trovi nel menu Start."
-      mac: "Apri l’immagine scaricata e trascina Proxy Workbench in **Applicazioni**. Apri l’app da lì. Nell’avviso premi **Fine**, non **Sposta nel Cestino**. Poi apri **Impostazioni di Sistema → Privacy e sicurezza**, scorri verso il basso e scegli **Apri comunque**. La password te la chiede il Mac. L’app non la vede."
+      windows: "Avvia il file. Nella finestra blu premi **Ulteriori informazioni**, poi **Esegui comunque**. L’installer è in inglese: premi **Next**, **Install** e **Finish**. L’app si apre come una pagina nel browser. Poi la trovi nel menu Start. Non compare il pulsante **Esegui comunque** per via del Controllo app intelligente? Apri il link qui sotto."
+      mac: "Apri l’immagine scaricata e trascina Proxy Workbench in **Applicazioni**. Avviala da lì. Nell’avviso premi **Fine**, non **Sposta nel Cestino**. Poi apri **Impostazioni di Sistema → Privacy e sicurezza**, scorri verso il basso e premi **Apri comunque**. La password te la chiede il Mac: l’app non la vede."
+      android: "Apri il file .apk scaricato. Quando te lo chiede, consenti al browser di installare app, installa Workbench VPN e poi togli di nuovo quel permesso. Se il telefono segnala il file come virus, fermati."
+      linux: "Nelle proprietà del file AppImage consenti l’esecuzione, poi aprilo. L’app si apre come una pagina nel browser."
       more: "Ogni passaggio in dettaglio, e cosa fare se il sistema ancora non te lo lascia aprire"
       path: download-warnings
       anchor: if-your-system-warns-about-a-download
-  update: "È la prima installazione? Salta questa parte. Stai aggiornando? Prima salva una copia dei tuoi dati:"
-  update_more: "come si fa"
+  update: "Stai aggiornando l’app? Prima fai una copia dell’intera cartella dati (server, proxy e impostazioni):"
+  update_more: "come copiare la cartella dati"
   update_path: storage
   update_anchor: move-to-another-computer
   other: "Altri file"
@@ -340,13 +391,14 @@ download:
 
 try:
   title: "Demo: prova l’app nel browser · Proxy Workbench"
-  description: "Premi Connetti, scegli un paese, cerca proxy: le vere pagine di Proxy Workbench con dati inventati. Niente da installare, nessuna connessione reale."
+  description: "Premi Connetti, scegli un paese, cerca proxy: è la vera interfaccia di Proxy Workbench con dati di esempio. Niente da installare e nessuna connessione reale."
+  demo_en_note: "La demo per computer è in inglese; l’app Android e il sito sono nella tua lingua."
 
 guides:
-  title: "Guide: VPN gratuita, telefono, proxy tuo, proxy gratuiti · Proxy Workbench"
-  description: "Guide brevi, passo dopo passo, una cosa per pagina: aprire siti con un pulsante, connettere un telefono, usare un proxy tuo, Telegram, servizi di IA e trovare proxy gratuiti."
+  title: "Guide: VPN gratuita, telefono e proxy · Proxy Workbench"
+  description: "Guide brevi passo per passo per ogni esigenza: aprire i siti con un pulsante, collegare il telefono, usare un proxy tuo, Telegram, servizi di IA e proxy gratuiti."
   heading: "Guide"
-  lead: "Una cosa per pagina, al massimo sette passaggi."
+  lead: "Guide brevi, passo per passo. Una sola attività per pagina."
   both: "Quando qualcosa non va"
   reference: "Approfondimenti"
   reference_text: "Documenti più lunghi per chi usa già l’app."
@@ -372,7 +424,18 @@ guides:
   tutorials: "Proxy gratuiti e strumenti per i test"
 
 doc:
+  home: "Home"
+  crumb: "Percorso"
   contents: "In questa pagina"
   back: "Tutte le guide"
+  prev: "Indietro"
+  next: "Avanti"
+  get: "Scarica Proxy Workbench"
+  stuck: "Non ha funzionato"
+  top: "Torna su"
+  table: "Tabella"
+  scroll: "Scorri di lato"
+  copy: "Copia"
+  copied: "Copiato"
   edit: "Questa pagina su GitHub"
   ask: "Qualcosa non è chiaro? Fai una domanda"

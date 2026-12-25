@@ -4,7 +4,7 @@ lang: it
 title: "Controlla la velocità e l’indirizzo"
 description: "Un pulsante mostra quanto è veloce il server, come i siti vedono il suo indirizzo e se qualcosa passa fuori dalla VPN."
 entrance: open
-order: 15
+order: 13
 ---
 
 # Controlla la velocità e l’indirizzo
@@ -21,7 +21,7 @@ Sei connesso e vuoi sapere se il server è buono? Un solo pulsante risponde a tr
 2. Premi **Velocità e pulizia**. Le tre schede si compilano una dopo l’altra, di solito in meno di mezzo minuto.
 3. Un risultato non va bene? Premi **Un altro server** nella scheda: l’app passa al successivo e ripete il controllo.
 
-<img src="../assets/screenshots/open/speed-check.webp" alt="Tre schede: velocità, indirizzo pulito e perdite" width="440">
+<img src="../assets/screenshots/open/speed-check.it.webp" alt="Tre schede: velocità, indirizzo pulito e perdite" width="440">
 
 ## Su un telefono Android
 

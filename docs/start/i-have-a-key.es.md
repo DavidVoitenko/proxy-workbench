@@ -1,13 +1,13 @@
 ---
 layout: guide
 lang: es
-title: "Para usuarios con experiencia: conecte su propio servidor"
+title: "Conecte su propio servidor"
 description: "Pegue el enlace de su servidor, VLESS, Shadowsocks, Trojan y otros, y conéctese."
 entrance: expert
 order: 30
 ---
 
-# Para usuarios con experiencia: conecte su propio servidor
+# Conecte su propio servidor
 
 [English](i-have-a-key.md)
 

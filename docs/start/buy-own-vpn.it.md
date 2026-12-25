@@ -3,8 +3,8 @@ layout: guide
 lang: it
 title: "Una VPN personale sicura: cosa comprare e dove"
 description: "Quale server scegliere, quanto costa, come pagare e cosa fare dopo. Prezzi dei venditori, data e collegamenti."
-entrance: open
-order: 7.5
+entrance: expert
+order: 29
 ---
 
 # Una VPN personale sicura: cosa comprare e dove

@@ -3,8 +3,8 @@ layout: guide
 lang: tr
 title: "Uygulamayı kaldırın"
 description: "Tek düğmeyle bilgisayarın kendi ayarlarını geri yükleyin. Sonra programı silin."
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # Uygulamayı kaldırın

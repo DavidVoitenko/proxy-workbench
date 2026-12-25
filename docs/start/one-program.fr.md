@@ -4,7 +4,7 @@ lang: fr
 title: "Faire passer un programme par le VPN"
 description: "Excluez un programme du VPN ou faites passer uniquement celui-ci par le VPN."
 entrance: open
-order: 17
+order: 9
 ---
 
 # Faire passer un programme par le VPN

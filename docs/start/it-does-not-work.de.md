@@ -4,7 +4,7 @@ lang: de
 title: "Es funktioniert nicht: Was nun?"
 description: "Finden Sie die angezeigte Meldung und erfahren Sie, was Sie drücken müssen."
 entrance: both
-order: 30
+order: 1
 ---
 
 # Es funktioniert nicht: Was nun?

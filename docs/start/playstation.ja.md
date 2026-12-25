@@ -4,7 +4,7 @@ lang: ja
 title: "PlayStation：PS5とPS4でVPNを使う"
 description: "AndroidスマートフォンまたはパソコンのアドレスとポートをPlayStationのネットワーク設定に入力します。"
 entrance: open
-order: 18.1
+order: 17
 ---
 
 # PlayStation：PS5とPS4でVPNを使う

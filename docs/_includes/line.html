@@ -1,2 +1,61 @@
-{%- comment -%}One text of docs/_data/front.json as HTML without a paragraph around it.{%- endcomment -%}
-{{- f[include.key] | markdownify | remove: "<p>" | remove: "</p>" | strip -}}
+{%- comment -%}One text of docs/_data/front.json as HTML without a paragraph around it. On non-English pages, links to English-only pages get a glued EN mark.{%- endcomment -%}
+{%- assign line_html = f[include.key] | markdownify | remove: "<p>" | remove: "</p>" | strip -%}
+{%- if lang == "en" or line_html == "" -%}
+{{- line_html -}}
+{%- elsif line_html contains '<a href="' -%}
+  {%- assign own_suffix = "." | append: lang | append: ".html" -%}
+  {%- assign parts = line_html | split: '<a href="' -%}
+  {%- assign out = parts[0] -%}
+  {%- for part in parts offset: 1 -%}
+    {%- assign href = part | split: '"' | first -%}
+    {%- assign after_href = part | remove_first: href | remove_first: '"' -%}
+    {%- assign path_part = href | split: "#" | first | split: "?" | first -%}
+    {%- assign is_en_link = false -%}
+    {%- unless href contains "://" or href contains "lang=" or path_part == "" -%}
+      {%- assign tail5 = path_part | slice: -5, 5 -%}
+      {%- if tail5 == ".html" -%}
+        {%- assign own_len = own_suffix | size -%}
+        {%- assign pstart = path_part.size | minus: own_len -%}
+        {%- assign path_tail = "" -%}
+        {%- if pstart >= 0 -%}{%- assign path_tail = path_part | slice: pstart, own_len -%}{%- endif -%}
+        {%- unless path_tail == own_suffix -%}{%- assign is_en_link = true -%}{%- endunless -%}
+      {%- endif -%}
+    {%- endunless -%}
+    {%- if is_en_link and after_href contains "</a>" -%}
+      {%- assign close_split = after_href | split: "</a>" -%}
+      {%- assign before_close = close_split[0] -%}
+      {%- assign rest_after = after_href | remove_first: before_close | remove_first: "</a>" -%}
+      {%- comment -%}Remove duplicate trailing <sup>EN</sup> already baked into some front.json translations.{%- endcomment -%}
+      {%- assign rest_head = rest_after | slice: 0, 12 -%}
+      {%- if rest_head == "<sup>EN</sup" -%}
+        {%- assign rest_after = rest_after | remove_first: "<sup>EN</sup>" -%}
+      {%- elsif rest_after contains '<sup class="en-mark" dir="ltr">EN</sup>' -%}
+        {%- assign dup_check = rest_after | slice: 0, 39 -%}
+        {%- if dup_check == '<sup class="en-mark" dir="ltr">EN</sup>' -%}
+          {%- assign rest_after = rest_after | remove_first: '<sup class="en-mark" dir="ltr">EN</sup>' -%}
+        {%- endif -%}
+      {%- endif -%}
+      {%- assign tag_open = before_close | split: ">" | first -%}
+      {%- assign inner_text = before_close | remove_first: tag_open | remove_first: ">" -%}
+      {%- assign words = inner_text | split: " " -%}
+      {%- assign last_word = words | last -%}
+      {%- if words.size > 1 and last_word.size <= 14 -%}
+        {%- unless last_word contains "<" or last_word contains ">" -%}
+          {%- assign cut_len = inner_text.size | minus: last_word.size -%}
+          {%- assign prefix = inner_text | slice: 0, cut_len -%}
+          {%- capture inner_text -%}{{ prefix }}<span class="en-glue" style="white-space:nowrap">{{ last_word }}&#160;<sup class="en-mark" dir="ltr">EN</sup></span>{%- endcapture -%}
+        {%- else -%}
+          {%- capture inner_text -%}{{ inner_text }}&#160;&#8288;<sup class="en-mark" dir="ltr">EN</sup>{%- endcapture -%}
+        {%- endunless -%}
+      {%- else -%}
+        {%- capture inner_text -%}{{ inner_text }}&#160;&#8288;<sup class="en-mark" dir="ltr">EN</sup>{%- endcapture -%}
+      {%- endif -%}
+      {%- capture out -%}{{ out }}<a href="{{ href }}"{{ tag_open }}>{{ inner_text }}</a>{{ rest_after }}{%- endcapture -%}
+    {%- else -%}
+      {%- capture out -%}{{ out }}<a href="{{ part }}{%- endcapture -%}
+    {%- endif -%}
+  {%- endfor -%}
+{{- out -}}
+{%- else -%}
+{{- line_html -}}
+{%- endif -%}

@@ -4,7 +4,7 @@ lang: en
 title: "Pass the app on without internet"
 description: "Give the app and your servers to someone near you: over Wi-Fi, with codes or on a USB stick."
 entrance: open
-order: 11
+order: 15
 ---
 
 # Pass the app on without internet

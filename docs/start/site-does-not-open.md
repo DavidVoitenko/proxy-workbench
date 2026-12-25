@@ -3,8 +3,8 @@ layout: guide
 lang: en
 title: "A site or messenger does not open"
 description: "Type the address, find out what gets in the way and get one button that can help."
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # A site or messenger does not open

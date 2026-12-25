@@ -27,6 +27,7 @@ from tests.support import web_support as ws
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / 'proxy_workbench'
 PAGES = ('privacy.md', 'privacy.ru.md')
+COMPANIONS = {'privacy.md': ('privacy-technical.md',), 'privacy.ru.md': ('privacy-technical.ru.md',)}
 HOST = re.compile(r'(?:https?|wss?|socks[45][ah]?|tcp|udp)://(?:[^/\s@\x22\x27]+@)?'
                   r'(\[[0-9a-f:]+\]|(?:[a-z0-9-]+\.)+[a-z0-9-]+)', re.I)
 HOST_SETTING = re.compile(r'(?:^|_)(?:hosts?|address|domains?|zones?|servers?)$', re.I)
@@ -123,7 +124,7 @@ class PrivacyDocs(unittest.TestCase):
         self.assertTrue(hosts)
         missing = {}
         for page in PAGES:
-            body = (ROOT / 'docs' / page).read_text(encoding='utf-8')
+            body = '\n'.join((ROOT / 'docs' / name).read_text(encoding='utf-8') for name in (page, *COMPANIONS.get(page, ())))
             named = set(re.findall(r'`([^`\n]+)`', body))
             networks = [ipaddress.ip_network(name) for name in named if re.fullmatch(r'[0-9.]+/[0-9]+', name)]
             absent = {host for host in hosts - named if not (re.fullmatch(r'[0-9.]+', host) and any(

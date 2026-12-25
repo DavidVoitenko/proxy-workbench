@@ -1,13 +1,13 @@
 ---
 layout: guide
 lang: en
-title: "For experienced people: connect your own server"
+title: "Connect your own server"
 description: "Paste the link of your own server, VLESS, Shadowsocks, Trojan and others, and connect."
 entrance: expert
 order: 30
 ---
 
-# For experienced people: connect your own server
+# Connect your own server
 
 [Русский](i-have-a-key.ru.md)
 

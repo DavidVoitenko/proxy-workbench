@@ -4,7 +4,7 @@ lang: tr
 title: "Tek düğmeli tarayıcı uzantısı"
 description: "Chrome, Edge, Brave, Opera veya Firefox'a uzantıyı yükleyin. Yalnızca bu tarayıcıyı denetlenmiş ücretsiz proxy'ler, kendi proxy'niz veya yerel ağ geçidi üzerinden yönlendirin."
 entrance: open
-order: 3.5
+order: 12
 ---
 
 # Tek düğmeli tarayıcı uzantısı

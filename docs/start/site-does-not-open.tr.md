@@ -3,8 +3,8 @@ layout: guide
 lang: tr
 title: "Bir site veya mesajlaşma uygulaması açılmıyor"
 description: "Adresi yazın, sorunu öğrenin ve işe yarayabilecek bir düğmeye basın."
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # Bir site veya mesajlaşma uygulaması açılmıyor

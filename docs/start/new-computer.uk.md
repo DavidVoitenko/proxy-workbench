@@ -3,8 +3,8 @@ layout: guide
 lang: uk
 title: "Перехід на новий комп’ютер"
 description: "Файл із паролем перенесе ваші сервери, проксі й налаштування."
-entrance: open
-order: 12
+entrance: both
+order: 4
 ---
 
 # Перехід на новий комп’ютер

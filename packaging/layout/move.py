@@ -200,7 +200,17 @@ def compute(root, jdk=None, library=None):
     extra['pyproject.toml'] = generate.package_list(after, current('pyproject.toml'))
     extra['.dockerignore'] = generate.docker_list(after, current('.dockerignore'))
     for language, name in (('en', 'docs/architecture.md'), ('ru', 'docs/architecture.ru.md')):
-        extra[name] = generate.folder_table(places, after, current(name), language)
+        table = generate.folder_table(places, after, current(name), language)
+        table = table.replace(
+            '<!-- folders: written by packaging/layout/move.py -->\n|',
+            '<!-- folders: written by packaging/layout/move.py -->\n\n|',
+            1,
+        )
+        extra[name] = table.replace(
+            '|\n<!-- end of folders -->',
+            '|\n\n<!-- end of folders -->',
+            1,
+        )
     extra[MOVED] = json.dumps(dict(sorted(names.moved_files.items())), indent=0) + '\n'
     for name, text in extra.items():
         path = root / name

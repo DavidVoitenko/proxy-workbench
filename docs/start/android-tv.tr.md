@@ -4,7 +4,7 @@ lang: tr
 title: "Android TV, Google TV, TV kutuları, Apple TV, Samsung ve LG"
 description: "Uygulamayı Android TV, Google TV ve Fire TV'ye yükleyin. Apple TV, Samsung ve LG'de nelerin çalıştığını öğrenin."
 entrance: open
-order: 18.4
+order: 20
 ---
 
 # Android TV, Google TV, TV kutuları, Apple TV, Samsung ve LG

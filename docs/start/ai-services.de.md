@@ -4,7 +4,7 @@ lang: de
 title: "ChatGPT und andere KI-Dienste lassen sich nicht öffnen"
 description: "Wählen Sie die gewünschten Dienste aus. Die App sucht nach einem Weg, über den sie Sie wirklich hereinlassen, und verbindet Sie."
 entrance: open
-order: 5
+order: 6
 ---
 
 # ChatGPT und andere KI-Dienste lassen sich nicht öffnen
@@ -24,7 +24,7 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 5. Warten Sie, bis **Sie sind verbunden** oder **Eingeschaltet, ohne Server** angezeigt wird. Öffnen Sie den Dienst und melden Sie sich wie gewohnt an.
 
 
-<img src="../assets/screenshots/open/ai-services.webp" alt="Die Liste der KI-Dienste mit den Prüfergebnissen" width="440">
+<img src="../assets/screenshots/open/ai-services.de.webp" alt="Die Liste der KI-Dienste mit den Prüfergebnissen" width="440">
 
 ## Auf einem Android-Handy
 

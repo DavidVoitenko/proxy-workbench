@@ -346,6 +346,11 @@
     background: linear-gradient(166deg, rgb(28 56 57 / 90%) 0%, rgb(15 31 35 / 95%) 64%) !important;
     box-shadow: inset 0 1px 0 rgb(224 255 245 / 18%), 0 2px 4px rgb(0 0 0 / 42%), 0 16px 32px -16px rgb(0 4 5 / 84%) !important;
   }
+  html[data-theme="dark"] #page-unblock .pw-switch[role="switch"][aria-checked="true"] {
+    border-color: var(--pw-accent) !important;
+    background: linear-gradient(135deg, var(--pw-accent-strong), var(--pw-accent)) !important;
+    box-shadow: 0 0 18px var(--pw-accent-glow) !important;
+  }
   html[data-theme="dark"] #page-unblock :is(.ob-line[aria-pressed="true"], .ob-levelcard[aria-checked="true"], .ob-choice-card[aria-pressed="true"], .ob-phone-os-card[aria-pressed="true"]) {
     border-color: rgb(72 224 166 / 54%) !important;
     background: linear-gradient(166deg, rgb(20 62 52 / 86%) 0%, rgb(11 32 30 / 94%) 68%) !important;

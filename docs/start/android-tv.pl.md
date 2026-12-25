@@ -4,7 +4,7 @@ lang: pl
 title: "Android TV, Google TV, przystawki, Apple TV, Samsung i LG"
 description: "Jak zainstalować aplikację na Android TV, Google TV i Fire TV oraz co działa na Apple TV, telewizorach Samsung i LG."
 entrance: open
-order: 18.4
+order: 20
 ---
 
 # Android TV, Google TV, przystawki, Apple TV, Samsung i LG

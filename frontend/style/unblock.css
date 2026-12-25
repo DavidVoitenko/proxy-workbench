@@ -426,7 +426,9 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock .pw-switch::before {
   content: ""; position: absolute; inset: -10px -4px;
 }
-:where(#page-unblock) .pw-switch[aria-checked="true"] {
+/* A switch may stand in the grid of the tiles, but it is not a tile: no arrow in it, and a green track when it is on. */
+#page-unblock .pw-switch::after { content: none; }
+#page-unblock .pw-switch[aria-checked="true"] {
   background: linear-gradient(135deg, var(--pw-accent-strong), var(--pw-accent));
   border-color: var(--pw-accent);
   box-shadow: 0 0 18px var(--pw-accent-glow);

@@ -3,8 +3,8 @@ layout: guide
 lang: tr
 title: "Yalnızca izin verilen siteler açılıyor"
 description: "Ağınızın yalnızca bazı sitelere izin verip vermediğini ve deneyebileceklerinizi öğrenin."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Yalnızca izin verilen siteler açılıyor

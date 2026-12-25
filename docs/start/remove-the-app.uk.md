@@ -3,8 +3,8 @@ layout: guide
 lang: uk
 title: "Видалити застосунок"
 description: "Одна кнопка повертає комп’ютеру його налаштування. Потім видаліть застосунок."
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # Видалити застосунок

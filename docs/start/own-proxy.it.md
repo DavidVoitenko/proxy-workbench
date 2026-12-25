@@ -4,7 +4,7 @@ lang: it
 title: "Connettiti tramite il tuo proxy"
 description: "Incolla quello che ti ha mandato il venditore. L’app prova il proxy sui tuoi siti e si connette."
 entrance: open
-order: 4
+order: 10
 ---
 
 # Connettiti tramite il tuo proxy
@@ -23,7 +23,7 @@ Hai comprato un proxy e vuoi che il computer o il telefono si colleghino a inter
 4. Premi **Verifica e connetti**. L’app riconosce il tipo di proxy, controlla se apre i siti e si connette.
 5. Quando vedi **Sei connesso**, controlla il paese. Se il messaggio del venditore indica un paese e i siti ne vedono un altro, l’app te lo dice.
 
-<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Il messaggio del venditore nel campo e sotto il pulsante Verifica e connetti" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.it.webp" alt="Il messaggio del venditore nel campo e sotto il pulsante Verifica e connetti" width="440">
 
 ## Su un telefono
 

@@ -3,8 +3,8 @@ layout: guide
 lang: ja
 title: "許可されたサイトしか開けない"
 description: "ネットワークで一部のサイトしか開けないか確認し、試せる方法を調べます。"
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # 許可されたサイトしか開けない

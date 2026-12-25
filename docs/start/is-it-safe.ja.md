@@ -3,8 +3,8 @@ layout: guide
 lang: ja
 title: "安全に使えますか？"
 description: "開いたサイトを誰が見られるか、他人のサーバーでしてよいこと、パスワードを入力した後の対処を説明します。"
-entrance: both
-order: 15.5
+entrance: open
+order: 4
 ---
 
 # 安全に使えますか？

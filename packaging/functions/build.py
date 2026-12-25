@@ -86,7 +86,8 @@ def problems(areas, groups):
 
 def render(code, areas, groups, version):
     text, rows = TEXT[code], [row for area in AREAS for row in areas[area]]
-    blocks = [f'<!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->', f'# {text["title"]}', text['other'],
+    page_title = f'All {len(rows):,} functions' if code == 'en' else f'Все {len(rows)} функций'
+    blocks = [f'---\ntitle: "{page_title}"\n---\n\n<!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->', f'# {text["title"]}', text['other'],
               text['count'].format(count=len(rows), version=version),
               '\n'.join(f'- {text[level]}: ' + ' · '.join(f'[{title}](#{level}-{area})' for area, title in zip(AREAS, text['areas'])
                                                           if any(row['level'] == level for row in areas[area])) for level in ('simple', 'expert'))]
@@ -102,6 +103,8 @@ def render(code, areas, groups, version):
                     if row['group'] == group:
                         page = guide(row['guide'], code) if row['guide_ok'] else None
                         name = f'[{row[code]}]({"../" + page.relative_to(ROOT / "docs").as_posix()})' if page else row[code]
+                        if page and code == 'en' and page.name.endswith('.ru.md'):
+                            name += ' (in Russian)'
                         lines.append(f'- {name}. {row["what_" + code]}')
                 blocks += [f'**{group if code == "ru" else groups[group]}**', '\n'.join(lines)]
     return '\n\n'.join(blocks).replace('](../program/', '](') + '\n'

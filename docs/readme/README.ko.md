@@ -12,13 +12,13 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=ko"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ko/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ko/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ko/hero-dark.webp"><img src="../assets/readme/ko/hero-light.webp" alt="Internet 페이지에 연결 상태와 국가, 큰 원형 버튼이 표시된 화면" width="100%"></picture></a>
 
-<h1>무료 VPN과 무료 프록시를 앱 하나로 찾아요</h1>
+<h1>무료 VPN과 무료 프록시</h1>
 
-<b>버튼 하나로 차단된 사이트 열기</b><br>작동하는지도 확인해요. 계정이 필요 없고 소스 코드도 공개되어 있어요.<br>Windows, macOS, Linux와 Android를 지원해요. iPhone은 컴퓨터를 통해 연결해요.
+<b>버튼 하나로 차단된 사이트 열기</b><br>앱 하나가 작동하는 서버와 프록시를 찾아 내 기기에서 직접 확인해요. 가입 필요 없고 소스 코드가 공개돼 있어요.<br>Windows, macOS, Linux, Android를 지원해요. iPhone은 안내서가 있어요.
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android용 다운로드" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows용 다운로드" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac용 파일 선택" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux용 다운로드" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/phone-iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone 연결 방법 보기" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV와 Google TV에서 앱 사용" width="16.2%"></picture></a>
 
-<sub>Windows와 Mac에서 파일에 배포자 서명이 아직 없다는 경고가 표시될 수 있어요: [확인하고 여는 방법](#check-the-file).<br>Android: [설치 방법 보기](https://proxyworkbench.com/start/phone-android.ko.html)</sub>
+<sub>아직 게시자 서명이 없어 Windows와 Mac에서 경고가 뜰 수 있어요: [파일 확인하고 여는 방법](#check-the-file).<br>Android: [설치 방법 보기](https://proxyworkbench.com/start/phone-android.ko.html)</sub>
 
 [브라우저에서 사용해 보기](https://proxyworkbench.com/demo.html?lang=ko) · [안전한가요?](#know) · [모든 기능 보기](#everything) · [안내서](#guides)
 
@@ -38,11 +38,11 @@
 
 <p align="center"><a href="https://proxyworkbench.com/start/phone-android.ko.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ko.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.ko.webp" width="210"><img src="../assets/readme/ko/vpn.webp" alt="‘연결’을 한 번 누르면 앱이 알아서 서버를 찾고 휴대폰이 연결됩니다" width="100%"></picture></a></p>
 
-1. 앱을 여세요. 컴퓨터에서는 <b>Internet</b>을 선택하세요.
-2. 컴퓨터에서는 <b>Connect</b>, 휴대전화에서는 <b>연결</b>을 누르고 무료 서버 사용에 동의하세요.
-3. 컴퓨터에서 <b>You are connected</b>, 휴대전화에서 <b>연결됨</b>이 표시될 때까지 기다린 다음 사이트를 여세요.
+1. 앱을 여세요(컴퓨터에서는 <b>Internet</b> 탭).
+2. <b>Connect</b>를 누르고(휴대전화는 먼저 <b>시작하기</b>) 무료 서버 사용에 동의한 뒤 VPN 요청을 허용하세요.
+3. <b>연결됨</b>(컴퓨터는 <b>You are connected</b>)이 뜰 때까지 기다린 다음 원하는 사이트를 여세요.
 
-<b>[연결 방법 보기](https://proxyworkbench.com/start/connect.html)</b><br><sub>Android 휴대전화에서도 같은 버튼을 사용할 수 있어요. 버전 4.1의 실제 화면, 검색은 짧게 편집했습니다.</sub>
+<b>[연결 방법 보기](https://proxyworkbench.com/start/connect.html)</b><br><sub>Android 휴대전화에서도 같은 버튼을 사용할 수 있어요. Android 버전 4.1.1 실제 녹화 화면, 검색 과정은 줄였어요.</sub>
 
 <a id="free-proxies"></a>
 
@@ -50,11 +50,11 @@
 
 <b>내 프로그램이나 스크립트에 쓸 프록시가 필요하신가요?</b> 사이트를 입력하고 <b>Find</b>를 누르세요. 해당 사이트를 여는 프록시가 나오면 버튼 하나로 복사할 수 있어요.
 
-<a href="https://proxyworkbench.com/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="앱이 작동하는 프록시를 찾아 Copy 버튼을 표시해요" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="작동하는 프록시를 찾았고 ‘Copy all’ 버튼이 보이는 화면" width="100%"></picture></a>
 
 1. <b>Check</b>를 선택하고 프록시로 열 사이트를 입력하세요. 입력란을 비워 둬도 돼요.
 2. <b>Find</b>를 누르고 첫 결과가 나올 때까지 기다리세요.
-3. <b>Copy</b>를 누른 다음 프록시를 사용할 앱에 붙여넣으세요.
+3. <b>Copy all</b>을 누른 뒤 쓸 프로그램에 붙여넣으세요.
 
 <b>[프록시 찾는 방법 보기](https://proxyworkbench.com/start/find-free-proxies.html)</b><br><sub>예시 데이터가 있는 앱</sub>
 
@@ -71,8 +71,8 @@
 | 연결 방법 | 적합한 용도 |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br><b>무료로 빌려 쓰는 다른 사람의 서버나 프록시</b><br><sub>무료</sub> | 로그인 없이 사이트와 동영상 보기<br><b>사용하지 마세요:</b> 비밀번호와 은행 업무<br><sub>내가 여는 사이트를 볼 수 있는 사람: 소유자, 모르는 사람</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>구매한 프록시</b><br><sub>유료, 판매자가 가격을 정해요</sub> | 일상적인 사용<br><b>사용하지 마세요:</b> HTTPS 암호화가 없는 사이트에서 비밀번호 입력<br><sub>내가 여는 사이트를 볼 수 있는 사람: 판매자와 인터넷 제공업체</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>임대한 서버</b><br><sub>유료, 서버 임대료</sub> | 메일, 사이트 로그인, 일상적인 사용<br><b>사용하지 마세요:</b> 서버 키를 모르는 사람에게 건네기<br><sub>내가 여는 사이트를 볼 수 있는 사람: 서버를 빌려준 회사만</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>구매한 프록시</b><br><sub>유료, 판매자가 가격을 정해요</sub> | 일상적인 사용<br><b>사용하지 마세요:</b> 암호화(HTTPS) 없는 사이트의 비밀번호<br><sub>내가 여는 사이트를 볼 수 있는 사람: 판매자와 인터넷 제공업체</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>임대한 서버</b><br><sub>유료, 서버 임대료</sub> | 메일, 사이트 로그인, 일상적인 사용<br><b>사용하지 마세요:</b> 서버 키를 남에게 넘기기<br><sub>내가 여는 사이트를 볼 수 있는 사람: 서버를 빌려준 회사만</sub> |
 
 주소가 항상 숨겨지는 것은 아니에요. 컴퓨터 화면에 <b>On, without a server</b>, 휴대전화 화면에 <b>켜짐, 서버 없음</b>이라고 표시되면 사이트에서 실제 주소를 볼 수 있어요. [Always hide my address](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>(항상 내 주소 숨기기)를 켜면 이를 방지할 수 있어요. [누가 무엇을 보는지 자세히 알아보기](https://proxyworkbench.com/start/is-it-safe.html)<sup>EN</sup>
 
@@ -81,7 +81,7 @@
 
 - 모든 네트워크에서 통하는 방법은 없어요. 앱이 여러 방법을 시도하지만, 아무것도 도움이 되지 않을 때도 있어요.
 - 네트워크에서 허용된 사이트 몇 곳만 열 수 있다면 이 앱도 다른 앱도 도움이 되지 않을 수 있어요.
-- 무료 서버나 프록시의 소유자는 HTTPS가 아닌 페이지를 읽고 바꿀 수 있어요.
+- 암호화되지 않은 페이지(`https://` 없음, 예: 무료 프록시나 일반적이지 않은 포트)를 열면 서버 운영자가 내용을 읽거나 바꿀 수 있어요.
 - VPN과 차단된 사이트에 관한 법은 국가마다 달라요.
 
 계정이 필요 없고 사용 통계나 오류 보고서를 수집하지 않아요. [앱이 연결하는 곳과 저장하는 정보](../privacy.md)<sup>EN</sup>
@@ -125,7 +125,7 @@ Linux · `sha256sum 'FILE'`
 | 시스템 | 다운로드 |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 이상<br><sub>ARM64, 대부분의 휴대전화</sub> | [Workbench VPN 다운로드 (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) · [설치 방법 보기](https://proxyworkbench.com/start/phone-android.ko.html) · [TV, 구형 휴대전화, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [컴퓨터로 연결하는 세 가지 방법, 단계별 안내](https://proxyworkbench.com/start/phone-iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [컴퓨터가 있든 없든 단계별 안내](https://proxyworkbench.com/start/phone-iphone.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows</b><br><sub>x64, 대부분의 PC</sub> | [설치 프로그램](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe) · [설치 없이 쓰는 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Apple 칩<br><sub>M1 이상</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Intel 프로세서 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.zip) |
@@ -179,38 +179,38 @@ Linux · `sha256sum 'FILE'`
 
 - [버튼 하나](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. 앱이 알아서 연결 방법을 찾아요. 서버 없이 연결하거나, 무료 서버 또는 확인된 무료 프록시를 사용할 수 있어요.
 - [국가](https://proxyworkbench.com/start/choose-country.ko.html). 가장 빠른 국가나 무료 목록에 있는 국가를 선택하세요. 앱이 해당 국가의 서버를 찾고 사이트에서 실제로 그 국가로 인식하는지 확인해요.
-- 원하지 않는 국가, 예를 들어 내 국가에 [연결되지 않게 제외할 수 있어요](../vpn/internet-connection.md)<sup>EN</sup>.
+- [국가 제외](../vpn/internet-connection.md)<sup>EN</sup>. 내 국가처럼 연결되고 싶지 않은 나라를 빼 둘 수 있어요.
 - [속도와 주소 상태](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. 버튼 하나로 속도, 사이트에 표시되는 주소, VPN을 거치지 않는 연결이 있는지 확인할 수 있어요.
 - [내 프록시](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. 판매자가 보낸 한 줄을 붙여넣고 <b>Check and connect</b>를 누르세요.
 - [서버가 응답하지 않으면](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, 앱이 작동하는 다음 서버로 전환해요. 직접 운영하는 서버가 있는데 모두 응답하지 않으면, 다른 사람의 서버를 사용하기 전에 물어봐요.
 - [컴퓨터 전체 또는 브라우저](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. 스위치 하나로 모든 앱이 VPN을 사용해요. 끄면 브라우저와 대부분의 앱만 VPN을 사용해요.
-- [게임기, TV 또는 라우터](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. 휴대전화나 컴퓨터로 PlayStation, Switch, Apple TV, Samsung, LG, Xbox를 연결할 수 있고, 컴퓨터에서는 라우터용 파일을 만들어요.
+- [게임기, TV, 공유기](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. PlayStation과 Switch는 휴대전화나 컴퓨터에서 VPN을 공유하고, Xbox는 Windows 핫스팟이나 케이블로 연결해요. Apple TV, Samsung, LG는 공유기, 화면 미러링, HDMI를 쓰세요.
 - [VPN을 사용할 사이트](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. 모든 사이트, 목록에 있는 사이트만, 또는 은행처럼 목록에 있는 사이트를 제외한 모든 사이트 중에서 선택하세요.
-- [VPN을 사용하지 않을 앱](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. 앱 파일을 선택하세요. Snap, Flatpak, AppImage에서는 이 방법을 사용할 수 없어요. macOS 27을 사용하는 Mac에서는 앱 대신 사이트를 지정하세요.
+- [VPN에서 뺄 프로그램](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. 프로그램 파일을 고르세요(Linux의 Snap, Flatpak, AppImage는 지원하지 않아요. macOS 27에서는 앱을 구분하지 못하므로 사이트를 직접 지정하세요).
 - [광고와 추적기 차단](../vpn/internet-connection.md)<sup>EN</sup>. 처음에는 꺼져 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.
 - [항상 내 주소 숨기기](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. 이 옵션을 켜면 서버 없이 연결하는 방법은 사용하지 않아요. <b>Entire computer</b>를 켜지 않으면 브라우저 통화와 일부 앱은 VPN을 거치지 않을 수 있어요.
-- [모르는 사람의 서버로부터 보호](../vpn/strangers-servers.md)<sup>EN</sup>. 인증서를 바꾸거나 페이지를 위조하는 무료 서버는 연결을 끊어요. 암호화되지 않은 페이지는 해당 서버를 거치지 않아요.
-- [봉인 보호](../vpn/double-protection.md)<sup>EN</sup>. 서버 뒤에 Cloudflare WARP를 연결해요. 서버 운영자는 방문한 사이트를 볼 수 없고, Cloudflare는 내 주소를 볼 수 없어요.
+- [남이 운영하는 서버로부터 보호](../vpn/strangers-servers.md)<sup>EN</sup>. 인증서나 페이지를 바꾸는 무료 VPN 서버는 바로 끊고, 일반 비암호화 포트(`http://`)는 기본으로 차단해요.
+- [봉인 보호](../vpn/double-protection.md)<sup>EN</sup>. 다른 사람의 서버 뒤에 무료 Cloudflare WARP 계층을 이어 써요. 서버 운영자는 내가 여는 사이트를 볼 수 없고, Cloudflare는 내 주소를 볼 수 없어요.
 - [이중 보호](../vpn/double-protection.md)<sup>EN</sup>. 두 국가의 서버 두 대를 연달아 사용해요. 중간에 있는 누구도 내 주소와 방문 사이트를 모두 알 수 없어요. 속도는 느려져요.
 - [연결이 끊기면 인터넷 사용 중지](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. 처음에는 꺼져 있어요. 켜면 연결이 끊겼을 때 브라우저의 사이트가 VPN을 우회해 열리지 않고 연결을 기다려요. 모든 앱에 적용하려면 <b>Entire computer</b>도 켜세요.
 - 페이지를 닫은 동안에도 [연결이 끊기면 알림을 받을 수 있어요](../vpn/internet-connection.md)<sup>EN</sup>.
 - [컴퓨터를 다시 시작한 뒤 연결](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>하려면 <b>Connect when the computer starts</b>를 체크하세요. <b>Entire computer</b>를 켰다면 직접 <b>Connect</b>를 누르세요. 시스템에서 매번 권한을 요청해요.
 - [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>. 서버나 새 계정 없이 메시지를 다시 사용할 수 있어요.
 - [사이트가 열리지 않는 이유](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>. 주소를 입력하면 알기 쉬운 설명과 도움이 될 수 있는 버튼을 보여 줘요.
-- [브라우저 확장 프로그램](https://proxyworkbench.com/start/extension.html)<sup>EN</sup>. 프로그램을 설치할 수 없을 때 Chrome, Edge, Brave, Opera 또는 Firefox에서 버튼 하나로 사용할 수 있어요. 웹사이트에 바로 쓸 수 있는 ZIP 파일이 있고 브라우저 스토어에는 아직 없어요.
+- [브라우저 확장 프로그램](https://proxyworkbench.com/start/extension.html)<sup>EN</sup>. 프로그램을 설치할 수 없을 때 Chrome, Edge, Brave, Opera, Firefox에서 버튼 하나로 써요. 압축 파일은 웹사이트에 있어요(Firefox는 다시 시작할 때마다 새로 불러와야 해요).
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>프록시</b>&nbsp;·&nbsp;8</summary>
 
-- [무료 목록](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. <b>Find</b>를 누르면 빠르게 시작할 수 있도록 골라 둔 목록 14개를 확인해요. <b>More settings</b>에서 <b>All enabled sources</b>를 체크하면 113개를 전부 확인해요. 내 목록도 추가할 수 있어요.
+- [무료 목록](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. <b>Find</b>를 누르면 빠른 목록 14개를 읽어요. 전체 113개를 모두 확인하려면 <b>More settings</b>에서 <b>All enabled sources</b>에 체크하세요. 내 목록도 추가할 수 있어요.
 - [어떤 형식이든 내 프록시 추가](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. 한 줄, 표, 판매자가 보낸 메시지 또는 링크를 붙여넣으세요.
 - [무료 프록시로 VPN 사용](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>. 내 사이트가 프록시를 통해 열릴 때만 연결해요.
 - [내 사이트에서 확인](https://proxyworkbench.com/start/check-my-list.html)<sup>EN</sup>. 원하는 만큼 실제 요청을 보내고 기대한 응답이 오는지 확인해요.
 - 작동하는 프록시를 검색할 때마다 [각 프록시의 응답 시간](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>도 확인해요.
 - Sources 페이지에서 국가 데이터베이스를 한 번 무료로 다운로드하면 <b>[국가](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup></b>를 확인할 수 있어요.
-- [속도와 차단 목록](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>을 <b>Check speed and cleanliness</b> 버튼으로 살펴보세요. 검색 전에 <b>Only fast</b> 또는 <b>Only clean</b>을 체크할 수도 있어요.
+- [속도와 차단 목록](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>은 <b>Check speed and cleanliness</b> 버튼으로 확인해요. 검색 전에 <b>Only fast</b>나 <b>Only clean</b>에 체크해도 돼요.
 - [실패 이유](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. 응답 없음, 잘못된 비밀번호, 사이트에서 거부됨 등 실패한 이유를 설명해요.
 
 </details>
@@ -225,11 +225,11 @@ Linux · `sha256sum 'FILE'`
 - [AI 서비스](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini 등이 허용하는 서버를 찾아요.
 - [무료 프록시](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. 국가별로 지금 작동하는 프록시를 최대 30개 찾아요. 복사하거나 하나를 골라 연결하세요.
 - [VPN을 사용할 앱](https://proxyworkbench.com/start/phone-android.ko.html). 은행처럼 선택한 앱을 제외한 모든 앱 또는 선택한 앱만 VPN을 사용하게 할 수 있어요.
-- [내 프록시](https://proxyworkbench.com/start/phone-android.ko.html). 판매자가 보낸 한 줄을 붙여넣거나 코드를 스캔하세요.
-- [봉인 보호](../vpn/double-protection.md)<sup>EN</sup>. 서버 뒤에 Cloudflare WARP를 연결해요. 서버 운영자는 방문한 사이트를 볼 수 없고, Cloudflare는 내 주소를 볼 수 없어요.
-- [이중 보호](https://proxyworkbench.com/start/phone-android.ko.html). 두 국가의 서버 두 대를 사용해요. 첫 번째 서버는 내 주소만 알고 사이트는 모르며, 두 번째 서버는 그 반대예요.
+- [내 프록시](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. 판매자가 보낸 한 줄을 붙여넣거나 코드를 스캔하세요.
+- [봉인 보호](../vpn/double-protection.md)<sup>EN</sup>. 다른 사람의 서버 뒤에 무료 Cloudflare WARP 계층을 이어 써요. 서버 운영자는 내가 여는 사이트를 볼 수 없고, Cloudflare는 내 주소를 볼 수 없어요.
+- [이중 보호](../vpn/double-protection.md)<sup>EN</sup>. 두 국가의 서버 두 대를 사용해요. 첫 번째 서버는 내 주소만 알고 사이트는 모르며, 두 번째 서버는 그 반대예요.
 - [모르는 사람의 서버로부터 보호](../vpn/strangers-servers.md)<sup>EN</sup>. 연결 중에도 앱이 잘 알려진 사이트의 인증서를 계속 확인해요. 인증서를 위조하는 서버는 연결을 끊어요.
-- [사이트가 열리지 않나요?](https://proxyworkbench.com/start/phone-android.ko.html) 휴대폰이 이유를 직접 찾아요.
+- [사이트가 열리지 않나요?](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup> 휴대폰이 이유를 직접 찾아요.
 - [문제가 없는지 확인](https://proxyworkbench.com/start/it-does-not-work.ko.html). 버튼을 한 번 누르면 휴대전화, 네트워크, 앱을 확인하고 먼저 해결할 항목을 알려 줘요. 개인정보가 담기지 않은 보고서도 복사해요.
 - [제한된 네트워크](https://proxyworkbench.com/start/allowed-sites-only.ko.html). 허용된 사이트만 열리는 때를 알아채고, 그날 쓸 서버를 최대 100개까지 미리 보관해요.
 - [꼭 열려야 하는 사이트](../phone/phone-extras.md)<sup>EN</sup>. 최대 네 개를 지정하면 앱이 모두 열리는 서버만 선택해요.
@@ -240,7 +240,7 @@ Linux · `sha256sum 'FILE'`
 - [일시 중지와 빠른 제어](https://proxyworkbench.com/start/phone-android.ko.html). 5분, 15분 또는 60분 동안 일시 중지하거나 한 시간 뒤 자동으로 끌 수 있어요. 알림 버튼과 홈 화면 위젯도 제공해요.
 - [정해진 시간마다 새 주소](https://proxyworkbench.com/start/phone-android.ko.html). 연결을 끊지 않고 10분, 30분 또는 60분마다 다른 작동 중인 서버로 바꿔요.
 - [낯선 Wi-Fi에서 자동 연결](https://proxyworkbench.com/start/phone-android.ko.html). 원하면 모르는 네트워크에서는 VPN을 켜고 집에서는 꺼요.
-- [눈에 띄지 않는 앱](https://proxyworkbench.com/start/phone-android.ko.html). 아이콘과 이름을 바꾸고, 휴대전화 지문이나 잠금 코드로 앱을 열 수 있어요. ‘모두 지우기’ 버튼도 있어요.
+- [눈에 띄지 않는 앱](https://proxyworkbench.com/start/phone-android.ko.html). 아이콘과 이름을 바꾸고, 지문이나 휴대전화 PIN으로 잠그며 ‘모두 지우기’ 버튼도 있어요.
 - [다른 휴대전화로 옮기기](https://proxyworkbench.com/start/phone-android.ko.html). 내 서버, 즐겨찾기와 설정을 코드 하나로 옮겨요.
 - [빠른 설정 버튼](../phone/phone-extras.md)<sup>EN</sup>. 한 번 눌러 VPN을 켜거나 끄세요.
 - [Android TV와 Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. 같은 앱을 리모컨으로 사용할 수 있어요.
@@ -255,7 +255,7 @@ Linux · `sha256sum 'FILE'`
 - [앱 없이 사용](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone을 같은 Wi-Fi에 연결하면 컴퓨터를 통해 인터넷을 사용할 수 있어요.
 - [내 프록시 사용](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. 컴퓨터에서 코드를 한 번 받으면 그다음부터는 컴퓨터 없이 휴대폰을 사용할 수 있어요.
 
-컴퓨터가 없나요? [저희 서버 목록 주소](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup>를 App Store의 무료 앱에 붙여넣으세요.
+컴퓨터가 없나요? [저희 서버 목록 주소](https://proxyworkbench.com/start/iphone-without-computer.ko.html)를 App Store의 무료 앱에 붙여넣으세요.
 
 </details>
 
@@ -326,7 +326,7 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN 자세히 보기</b>&nbsp;·&nbsp;5</summary>
 
 - [꼭 열려야 하는 사이트](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. 최대 여덟 개를 지정하면 앱이 모두 열리는 방법으로만 연결해요.
-- Mac의 [시계 옆 메뉴](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Windows에서는 먼저 <b>Advanced mode</b>를 켠 뒤 <b>How it works → The background layer → Show the system tray icon</b>을 선택하고 <b>Apply</b>를 누르세요.
+- [시계 옆 메뉴](../program/platform-tray.md)<sup>EN</sup>. Mac에서는 기본으로 지원해요. Windows에서는 <b>Interface → Advanced</b>로 바꾼 뒤 <b>How it works → The background layer → Show the system tray icon</b>을 열고 <b>Apply</b>를 누르세요.
 - [서버 없이 사이트 열기](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>. 앱이 사이트 이름을 나누어 보내므로 일부 차단을 피할 수 있어요.
 - [암호화된 DNS](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. 앱이 보호된 연결을 통해 사이트 주소를 확인해요. 응답이 없으면 이전처럼 네트워크에 물어봐요.
 - [다른 주소](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. 다른 서버를 사용하거나 모뎀, 모바일 프록시 또는 클라우드 서버에 새 주소를 받으세요.
@@ -337,7 +337,7 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>프록시를 자세히 확인하기</b>&nbsp;·&nbsp;7</summary>
 
 - [내 프록시 여러 개](../proxies/own-proxies.md)<sup>EN</sup>. 판매자가 준 목록을 모두 붙여 넣으세요. 주소는 몇 분마다 바뀔 수 있고, 브라우저 프로필마다 다른 프록시를 사용할 수 있어요.
-- [프록시가 내 정보를 드러내는지 확인](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. <b>Advanced mode</b>에서 프록시가 내 실제 주소를 사이트에 전달하는지 확인할 수 있어요.
+- [프록시가 내 주소를 드러내는지](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. <b>Interface → Advanced</b>에서 사이트에 실제 내 주소가 전달되는지 볼 수 있어요.
 - [위조된 인증서](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>. 확인한 사이트의 인증서를 바꿔치기한 프록시는 제외해요.
 - [기록](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. 이전 확인 결과도 남아 있어 어떤 프록시가 오래 작동하는지 볼 수 있어요.
 - [예약 확인](../automation/schedule-cli.md)<sup>EN</sup>. 집에 있는 서버에서도 설정한 시간에 앱이 다시 확인해요.
@@ -377,7 +377,7 @@ Linux · `sha256sum 'FILE'`
 - [n8n](../automation/n8n.md)<sup>EN</sup>. 커뮤니티 노드 `n8n-nodes-proxy-workbench`를 사용할 수 있어요.
 - [Docker](../automation/docker.md)<sup>EN</sup>. 서버나 NAS에서 확인, API, 게이트웨이를 실행하세요.
 - [화면이 없는 Linux 서버](../vpn/linux-server.md)<sup>EN</sup>. SSH로 서버 전체에 VPN을 연결하고, 시스템과 함께 시작하게 할 수 있어요.
-- Chrome과 Firefox용 [브라우저 확장 프로그램](../automation/browser-extension.md)<sup>EN</sup>도 있어요. [Home Assistant](../automation/home-assistant.md)<sup>EN</sup>, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup>에서 쓸 파일도 제공해요.
+- [연동 기능](../automation/home-assistant.md)<sup>EN</sup>. Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup>, [브라우저 확장 프로그램](../automation/browser-extension.md)<sup>EN</sup>용 파일을 바로 쓸 수 있어요.
 - [명령줄](../program/guide.md)<sup>EN</sup>. 대부분의 기능은 터미널에서도 사용할 수 있어요. Python 패키지는 `proxy-workbench --help`, Windows 설치 프로그램은 `proxy-workbench-cli --help`를 실행하세요.
 
 </details>
@@ -399,7 +399,7 @@ Linux · `sha256sum 'FILE'`
 <b>각 프록시에서 확인할 수 있는 정보</b>
 
 - <b>검색할 때마다:</b> 사이트가 열리는지, 응답 속도는 어떤지, 작동하지 않으면 이유가 무엇인지 확인해요.
-- <b>버튼을 한 번 더 눌러</b> <b>Check speed and cleanliness:</b> 속도(Mbit/s)와 차단 목록에 주소가 있는지 확인해요.
+- <b>버튼 하나만 더 누르면,</b> <b>Check speed and cleanliness:</b> Mbit/s 단위 속도와 차단 목록에 올라 있는지 확인해요.
 - <b>무료로 한 번 다운로드하면:</b> 프록시마다 국가를 확인할 수 있어요. <b>Country database</b>는 <b>Sources</b> 페이지에 있어요.
 - <b>Advanced mode에서는:</b> 프록시가 내 주소를 전달하는지, 공개 스팸 목록(DNSBL)에 등록됐는지 확인해요.
 
@@ -420,7 +420,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[모든 기능을 한 줄씩 보기](../program/functions.md)<sup>EN</sup>
+[모든 기능을 한 줄씩 보기](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

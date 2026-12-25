@@ -4,7 +4,7 @@ lang: fr
 title: "Vérifier la vitesse et l’adresse"
 description: "Un bouton indique la vitesse du serveur, l’adresse que les sites voient et si quelque chose passe en dehors du VPN."
 entrance: open
-order: 15
+order: 13
 ---
 
 # Vérifier la vitesse et l’adresse
@@ -21,7 +21,7 @@ Vous êtes connecté et voulez savoir si le serveur est bon ? Un bouton répond 
 2. Appuyez sur **Vitesse et réputation**. Trois cartes s’affichent l’une après l’autre, généralement en moins d’une demi-minute.
 3. Le résultat d’une carte est mauvais ? Appuyez sur **Autre serveur** dans cette carte. L’application passe au suivant et relance la vérification.
 
-<img src="../assets/screenshots/open/speed-check.webp" alt="Trois cartes : vitesse, adresse propre et fuites" width="440">
+<img src="../assets/screenshots/open/speed-check.fr.webp" alt="Trois cartes : vitesse, adresse propre et fuites" width="440">
 
 ## Sur un téléphone Android
 

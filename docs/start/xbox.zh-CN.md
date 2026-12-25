@@ -4,7 +4,7 @@ lang: zh-CN
 title: "Xbox 通过 VPN 连接：热点、网线或路由器"
 description: "Xbox 没有代理设置。可用方法：Windows 热点、电脑网线共享或路由器。"
 entrance: open
-order: 18.3
+order: 19
 ---
 
 # Xbox 通过 VPN 连接：热点、网线或路由器

@@ -4,7 +4,7 @@ lang: tr
 title: "Ücretsiz proxy'lerle ücretsiz VPN"
 description: "Uygulama ücretsiz proxy bulur, sitelerinizde denetler ve çalışan bir proxy ile bağlanır."
 entrance: open
-order: 8
+order: 11
 ---
 
 # Ücretsiz proxy'lerle ücretsiz VPN

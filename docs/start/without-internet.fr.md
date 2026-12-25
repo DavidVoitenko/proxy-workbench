@@ -4,7 +4,7 @@ lang: fr
 title: "Transmettre l’application sans internet"
 description: "Apportez l’application et vos serveurs à un proche : par Wi-Fi, avec des codes ou sur une clé USB."
 entrance: open
-order: 11
+order: 15
 ---
 
 # Transmettre l’application sans internet

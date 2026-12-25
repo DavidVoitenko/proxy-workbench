@@ -4,7 +4,7 @@ lang: uk
 title: "Nintendo Switch і Switch 2 через VPN"
 description: "Укажіть адресу й порт телефона Android або комп’ютера в налаштуваннях мережі Switch."
 entrance: open
-order: 18.2
+order: 18
 ---
 
 # Nintendo Switch і Switch 2 через VPN

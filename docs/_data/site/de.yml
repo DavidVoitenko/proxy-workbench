@@ -15,6 +15,8 @@ nav:
   download: "Herunterladen"
   language: "Sprache"
   here: "Diese Seite gibt es auf Deutsch"
+  menu: "Menü"
+  close: "Schließen"
 
 footer:
   about: "Kostenlos und Open Source, AGPL-3.0-Lizenz. Aktuelle Version: {version}."
@@ -23,6 +25,8 @@ footer:
   privacy: "Datenschutz"
   terms: "Nutzungsbedingungen"
   press: "Presse"
+  architecture: "Aufbau"
+  contribute: "Mitmachen"
   changelog: "Änderungen"
   ask: "Frage stellen"
   problem: "Problem melden"
@@ -30,23 +34,33 @@ footer:
   star: "Hat Ihnen die App geholfen? Ein Stern auf [GitHub](https://github.com/DavidVoitenko/proxy-workbench) hilft anderen, sie zu finden."
 
 common:
-  foreign: "auf Englisch"
   guide: "Schritt für Schritt"
-  see: "Sie sehen"
+
+notfound:
+  title: "Diese Seite gibt es nicht"
+  lead: "Die Adresse stimmt nicht oder die Seite ist umgezogen. Meist wird das hier gesucht:"
 
 home:
   title: "Kostenloses VPN und kostenlose Proxys in einer App · Proxy Workbench"
   description: "Kostenlose Open-Source-App für Windows, Mac, Linux und Android. Ein Klick öffnet gesperrte Websites, ohne Konto. Außerdem findet und prüft sie kostenlose Proxys."
-  try: "Demo ansehen"
-  more: "Alle Funktionen durchsuchen"
+  try: "Demo testen"
+  download_for: "Für {system} laden"
+  cancel: "Abbrechen"
+  get_lead: "Kostenlos, ohne Konto. Wählen Sie die Datei für Ihr Gerät."
+  more_items: "{n} weitere zeigen"
+  caution_short: "Kostenlose Server betreiben Fremde: keine Passwörter, kein Banking"
+  cartridge_linux: "Eine AppImage-Datei · oder Python-Paket"
+  cartridge_android: "Workbench VPN (App) · Android 10+ und TV"
+  copy_curl: "Befehl curl kopieren"
+  copy_cli: "Befehl proxy-workbench kopieren"
   show:
-    note: "Diese Schaltfläche zeigt nur, wie es aussieht. Die echte ist in der App."
+    note: "Klicken Sie, um den Ablauf anzusehen. Die echte Verbindung läuft in der App."
     lists: "Tausende kostenlose Adressen. Nur wenige antworten."
     asked: "Proxys getestet"
     opened: "Seite geöffnet"
-    kept: "In der fertigen Liste"
-  phones:
-    heading: "Auf Ihrem Telefon"
+    kept: "Funktionierende Proxys"
+    vpn_pool: "VPN-Server"
+    vpn_countries: "Länder mit VPN"
   shot:
     alt: "Die Seite Proxys: zu jeder Adresse, wie schnell sie antwortet, ihre Art und ihr Land"
     caption: "Proxys, die eine Prüfung bestanden haben. Das sind Beispieldaten."
@@ -71,23 +85,27 @@ home:
     more: "Die gesamte Dokumentation"
 
 open:
-  title: "Kostenloses VPN: gesperrte Websites auf Computer und Telefon öffnen · Proxy Workbench"
+  title: "Kostenloses VPN für Computer und Handy · Proxy Workbench"
   description: "Einmal drücken, und die App sucht einen Weg, der funktioniert. Ohne Konto. Auch mit eigenem Proxy, auf dem Telefon sowie für Telegram und KI-Dienste."
   heading: "Kostenloses VPN mit einem Klick"
   lead: "Klicken Sie auf **Verbinden**, und die App sucht nach einer Möglichkeit, Ihre Websites zu öffnen. Wenn sie nicht mehr funktioniert, nimmt die App die nächste. Sie brauchen weder ein Konto noch einen eigenen Server."
   download: "App herunterladen"
   steps:
-    heading: "So funktioniert es"
+    heading: "In drei Schritten verbunden"
     notes:
       - "Kostenlose Server gehören anderen Menschen, und die Betreiber sehen, welche Websites Sie öffnen. Für Websites und Videos sind sie geeignet. Passwörter und Bankgeschäfte sollten Sie besser nicht darüber laufen lassen."
       - "Nach einem Absturz oder Stromausfall öffnet sich nichts mehr? Starten Sie die App noch einmal, klicken Sie auf **Details** und dann auf **Einstellungen wiederherstellen**."
     more: "Dasselbe Klick für Klick, und was Sie tun können, wenn es nicht klappt"
   ways:
     heading: "Was Sie vorhaben"
+    tv_title: "Fernseher, Konsole oder Router"
+    tv_text: "Auf Android TV, Google TV und Fire TV wird die App direkt auf dem Fernseher installiert und per Fernbedienung gesteuert. Für PlayStation und Switch teilen Sie das VPN vom Handy oder Computer; für Xbox per Windows-Hotspot oder Kabel; für Apple TV, Samsung und LG über Router, Bildschirmspiegelung oder HDMI."
+    tv_cta_android: "Anleitung: Android TV"
+    tv_cta_other: "TV, Konsole oder Router"
     items:
       - id: own
         title: "Sie haben einen Proxy gekauft"
-        text: "Klicken Sie auf **Ich habe einen eigenen Proxy**, fügen Sie die Zeile des Anbieters ein und klicken Sie auf **Prüfen und verbinden**. Die App erkennt die Proxy-Art und prüft, ob sich Websites damit öffnen lassen. Sie können mehrere einfügen; die App nimmt den schnellsten."
+        text: "Klicken Sie auf **Ich habe einen eigenen Proxy**, fügen Sie die Zeile des Anbieters ein und klicken Sie auf **Prüfen und verbinden**. Die App erkennt die Proxy-Art und prüft, ob sich Websites darüber öffnen. Sie können mehrere Proxys auf einmal einfügen – die App wählt den schnellsten."
         path: start/own-proxy
       - id: ai
         title: "Ein KI-Dienst lässt Sie nicht hinein"
@@ -99,7 +117,7 @@ open:
         path: start/telegram
       - id: whole
         title: "Alle Programme, nicht nur der Browser"
-        text: "Ein Schalter: **Ganzer Computer**. Sie können auch nur bestimmte Websites auswählen oder Ihre Bank ausnehmen."
+        text: "Ein Schalter: **Ganzer Computer**. Sie können auch nur bestimmte Websites über das VPN leiten oder Ihre Bank davon ausnehmen."
         path: start/whole-computer
       - id: phone
         title: "Sie brauchen es auf dem Handy"
@@ -118,11 +136,24 @@ open:
         title: "Die andere Person kann nichts herunterladen"
         text: "Geben Sie anderen die App über WLAN ohne Internet weiter oder bringen Sie sie auf einem USB-Stick mit. Funktionierende Server können Sie passwortgeschützt dazulegen."
         path: start/without-internet
+  cta:
+    own: "Eigenen Proxy nutzen"
+    ai: "Für KI-Dienste einrichten"
+    telegram: "Telegram entsperren"
+    whole: "Ganzer Computer"
+    phone_android: "Anleitung: Android"
+    phone_download: "Für Android laden"
+    phone_iphone: "Anleitung: iPhone"
+    free_proxies: "Über kostenlose Proxys"
+    allowlist: "Netz prüfen"
+    offline: "Ohne Internet teilen"
+    links: "Server-Link einfügen"
+    own_server: "Eigenen Server einrichten"
   experts:
     items:
       - id: links
         title: "Sie betreiben einen Server"
-        text: "Fügen Sie den Link ein: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard oder ein Abo."
+        text: "Fügen Sie den Link ein: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard, AmneziaWG oder ein Abo."
         path: start/i-have-a-key
       - id: own-server
         title: "Sie können einen kleinen Server bezahlen"
@@ -130,14 +161,14 @@ open:
         path: start/own-server
   why:
     heading: "Finden Sie heraus, warum sich eine Website nicht öffnet"
-    text: "Geben Sie die Adresse der Website ein. Die App prüft jeden Schritt auf dem Weg dorthin und nennt den wahrscheinlichen Grund."
+    text: "Geben Sie in der App die Adresse der Website ein: Sie prüft jeden Schritt auf dem Weg dorthin und nennt den wahrscheinlichen Grund."
     found: "Was die App feststellt"
     helps: "Was helfen kann"
     items:
       - found: "Das Netz nennt eine falsche Adresse für die Website"
-        helps: "Die Adresse über einen geschützten Kanal abfragen. Dafür genügt ein Klick auf einen Knopf."
+        helps: "Verschlüsseltes DNS: fragt Website-Adressen über einen geschützten Kanal ab, mit einem Klick eingeschaltet"
       - found: "Das Netz erkennt die Website am Namen und bricht die Verbindung ab"
-        helps: "Die Website ohne Server oder über einen beliebigen funktionierenden Server öffnen"
+        helps: "Ohne Server öffnen oder über einen beliebigen funktionierenden Server"
       - found: "Das Netz sperrt die Adresse der Website"
         helps: "Ein Server in einem anderen Land"
       - found: "Hier öffnen sich nur erlaubte Webseiten"
@@ -156,11 +187,11 @@ open:
     items:
       - way: "Kostenlose Server und Proxys"
         sees: "Ein Fremder. Bei einem kostenlosen Proxy auch Ihr Anbieter. Geben Sie keine Passwörter ein und öffnen Sie nicht die Seite Ihrer Bank."
-        hides: "Nein, sie sehen die des Servers"
+        hides: "Nein, sie sehen die Adresse des Servers"
         price: "Kostenlos"
       - way: "Ihr eigener Proxy"
         sees: "Der Anbieter und Ihr Internetanbieter"
-        hides: "Nein, sie sehen die des Servers"
+        hides: "Nein, sie sehen die Adresse des Servers"
         price: "Der Preis des Anbieters"
       - way: "Ohne Server"
         sees: "Ihr Internetanbieter, wie bisher"
@@ -168,20 +199,22 @@ open:
         price: "Kostenlos"
       - way: "Ihr eigener Server"
         sees: "Sie selbst. Die Firma, die den Server vermietet, weiß, wer ihn mietet, und sieht, wohin seine Daten gehen."
-        hides: "Nein, sie sehen die des Servers"
+        hides: "Nein, sie sehen die Adresse des Servers"
         price: "Monatliche Miete"
       - way: "Tor"
         sees: "Kein einzelner Server sieht sowohl Sie als auch die Website. Ihr Internetanbieter bemerkt möglicherweise, dass Sie Tor benutzen."
-        hides: "Nein, sie sehen die eines Tor-Servers"
+        hides: "Nein, sie sehen die Adresse eines Tor-Servers"
         price: "Kostenlos, langsam"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
-        hides: "Nein, sie sehen eine Adresse von Cloudflare für ungefähr dieselbe Gegend"
+        hides: "Nein, sie sehen eine Cloudflare-Adresse nahe Ihrer Region"
         price: "Kostenlos"
-    note: "Eine IP-Adresse ist die Nummer Ihrer Verbindung. Sie verrät Ihren Internetanbieter und ungefähr Ihre Stadt, aber nicht Ihre Straße oder Ihr Zuhause."
+    note: "Eine IP-Adresse ist die Nummer Ihrer Verbindung. Sie zeigt Ihren Anbieter und ungefähr die Stadt, nicht aber Straße oder Wohnung."
+    more: "Alles zur Sicherheit – und was zu tun ist, wenn Sie schon ein Passwort eingegeben haben"
   stuck:
-    heading: "Es funktioniert nicht?"
+    heading: "Klappt nicht?"
     text: "Suchen Sie die Meldung, die Ihnen die App zeigt, und lesen Sie, worauf Sie klicken müssen."
+    computer_prefix: "Am Computer:"
     more: "Was Sie tun können, wenn es nicht funktioniert"
     path: start/it-does-not-work
 
@@ -192,15 +225,16 @@ proxies:
   lead: "Sammeln Sie kostenlose Proxys aus {sources} öffentlichen Listen oder fügen Sie eigene ein. Die App schickt darüber echte Anfragen an Ihre Website und behält die Proxys, über die die richtige Seite zurückkommt."
   download: "App herunterladen"
   demo: "Demo ausprobieren"
+  live: "Brauchen Sie sofort funktionierende Proxys? Öffnen Sie die Live-Liste"
   steps:
     - id: collect
       title: "Sammeln"
-      text: "Die öffentlichen Listen sind schon ausgewählt. Fügen Sie Ihre eigene Liste hinzu oder bezahlte Proxys mit Benutzername und Passwort. Unterstützt werden HTTP, HTTPS, SOCKS4 und SOCKS5."
+      text: "14 schnelle Listen sind standardmäßig ausgewählt; ein Häkchen unter **Weitere Einstellungen** prüft alle {sources}. Sie können auch eigene Listen oder bezahlte Proxys mit Benutzername und Passwort hinzufügen. Unterstützt werden HTTP, HTTPS, SOCKS4 und SOCKS5."
       shot: open/sources
       alt: "Die Seite Quellen: öffentliche Listen in Gruppen, jede mit einem Schalter"
     - id: check
       title: "Prüfen"
-      text: "Geben Sie die Website ein und woran die App eine richtige Antwort erkennt: an einem Statuscode oder an Wörtern auf der Seite. Sie sehen die Antwortzeit, das Land und bei jedem Fehlschlag den Grund."
+      text: "Geben Sie die Website ein und woran eine richtige Antwort zu erkennen ist: einen HTTP-Statuscode (etwa 200) oder Wörter auf der Seite. Sie sehen Antwortzeit, Land und bei jedem Fehlschlag den Grund."
       shot: open/proxy-details
       alt: "Ein Proxy: Land und Geschwindigkeit, ob er Ihre Adresse verbirgt und wann er zuletzt geprüft wurde"
     - id: use
@@ -232,45 +266,55 @@ proxies:
   code:
     heading: "Dasselbe im Terminal"
     text: "Dieser Befehl findet fünf Proxys, mit denen sich Ihre Website öffnet, und hört dann auf. Schreiben Sie die Adresse Ihrer Website hinter `--url`. Der Befehl gehört zum Python-Paket. Im Installationsprogramm für Windows heißt er `proxy-workbench-cli`."
-    api: "Oder fragen Sie die laufende App nach einem geprüften Proxy:"
+    api: "Oder fragen Sie die lokale API der App (Port 8765) nach einem geprüften Proxy:"
+    copy_cli: "Befehl proxy-workbench kopieren"
+    copy_curl: "Befehl curl kopieren"
     more: "Anleitung zur Kommandozeile"
     path: guide
   limits:
     heading: "Was eine bestandene Prüfung bedeutet"
     items:
-      - "Sie gilt für diese Website in diesem Moment. Kostenlose Proxys fallen oft schon nach wenigen Stunden aus, wiederholen Sie die Prüfung deshalb."
+      - "Sie gilt nur für diese Website in diesem Moment. Kostenlose Proxys fallen oft nach Minuten oder Stunden aus – prüfen Sie sie deshalb kurz vor der Nutzung."
       - "Ein kostenloser Proxy gehört einem Fremden, der ungeschützte Daten mitlesen kann. Schicken Sie keine Passwörter darüber, und benutzen Sie ihn nicht in dem Browser, in dem Sie Ihre E-Mails und die Seite Ihrer Bank öffnen."
       - "Prüfen Sie nur Webseiten, die Ihnen gehören oder die Sie testen dürfen."
-      - "Ein Proxy macht Sie nicht anonym."
+      - "Ein Proxy macht Sie nicht anonym: Sein Betreiber und Ihr Internetanbieter sehen weiterhin Ihre Adresse und die Verbindung."
   guides: "Schritt für Schritt"
-  vpn: "Möchten Sie nur gesperrte Websites öffnen? Nutzen Sie das kostenlose VPN mit nur einem Klick."
+  vpn: "Wollen Sie nur gesperrte Websites öffnen? Nehmen Sie das kostenlose VPN – es ist nur ein Knopf."
 
 features:
-  title: "Alle Funktionen: gratis VPN, gratis Proxys, Automatisierung · Proxy Workbench"
+  title: "Alle Funktionen: VPN, Proxys und Automatisierung · Proxy Workbench"
   description: "Alles, was Proxy Workbench kann, auf einen Blick: VPN auf Computer und Telefon, KI-Dienste, kostenlose und eigene Proxys, eine lokale Adresse, Export, API, MCP und n8n."
-  lead: "Jede Zeile beschreibt eine Funktion und führt zur passenden Anleitung."
+  lead: "Alles, was Proxy Workbench kann – mit Links zu den Anleitungen."
   filter: "Anzeigen"
-  all: "Alles"
-  search: "Funktionen durchsuchen"
+  all: "Alle"
+  search: "Funktion suchen"
+  clear: "Suche leeren"
+  showing: "Angezeigte Funktionen:"
   found: "Gefundene Funktionen:"
   none: "Nichts gefunden."
-  map_heading: "Alle Funktionen"
-  map_text: "Die vollständige Liste stammt aus dem Programmcode: eine Zeile pro Funktion, jeweils mit passender Anleitung."
+  none_here: "In diesem Bereich kein Treffer. Insgesamt gefunden:"
+  none_hint: "Versuchen Sie ein anderes Wort, suchen Sie in allen Bereichen oder öffnen Sie die Anleitungen."
+  show_all: "Alle zeigen"
+  map_heading: "Die vollständige Liste, über 1.200 Einträge"
+  map_text: "Jede Einstellung, Option und Kleinigkeit der App, eine pro Zeile. Praktisch für Entwickler."
   map: "Vollständige Liste öffnen"
 
 download:
   title: "Proxy Workbench für Windows, Mac, Linux und Android herunterladen"
-  description: "Proxy Workbench {version} kostenlos laden: Installationsprogramm für Windows, DMG für Macs mit Apple-Chip oder Intel, Linux, Android, Docker. So prüfen Sie die Datei."
-  heading: "Proxy Workbench {version} herunterladen"
-  lead: "Kostenlos. Unter Windows und Mac installieren Sie eine Datei. Mihomo, das quelloffene Programm für die VPN-Verbindung, ist bereits enthalten."
+  description: "Proxy Workbench {version} kostenlos laden: Windows, Mac (Apple-Chip M1+ und Intel), Linux, Android und Docker, mit SHA-256-Prüfung."
+  heading: "Proxy Workbench laden"
+  lead: "Kostenlos und ohne Konto. Eine Datei für Ihr Gerät – alles Nötige für das VPN ist schon drin."
+  other_devices: "Andere Geräte"
+  origin: "Die Dateien kommen von github.com."
+  copy_cmd: "Befehl kopieren"
   recommended: "Für dieses Gerät"
   notice: "**Die Dateien von {version} für Windows und Mac haben keine Signatur des Herausgebers**, deshalb zeigt Ihr System eine Warnung. Das ist zu erwarten. Prüfen Sie zuerst die Datei und öffnen Sie sie erst dann: Diese Seite hilft Ihnen bei beidem."
   notice_link: "Datei prüfen"
   windows:
     heading: "Windows"
-    text: "Für Windows mit 64 Bit (x64), also für fast jeden PC. Sie wissen nicht, welche Datei? Nehmen Sie das Installationsprogramm."
+    text: "Für 64-Bit-Windows (x64), also fast jeden PC. Sie sind sich unsicher? Nehmen Sie das Installationsprogramm."
     installer: "Installationsprogramm"
-    portable: "Portable Version (ZIP)"
+    portable: "Portabel"
     portable_text: "Die ZIP-Datei muss nicht installiert werden: Entpacken Sie sie in einen eigenen Ordner."
   mac:
     heading: "Mac"
@@ -289,17 +333,22 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Eine eigene App, Workbench VPN, mit demselben Knopf. Für Android 10 oder neuer auf ARM64, also für die meisten Handys. Die Datei ist mit dem Projektschlüssel signiert."
+    text: "Eine eigene App, Workbench VPN, mit demselben Knopf. Für Android 10 und neuer sowie Android TV, Google TV und Fire TV. Mit dem Projektschlüssel signiert."
     permission: "Android fragt, ob der Browser Apps installieren darf. Erlauben Sie es und nehmen Sie die Erlaubnis danach wieder zurück."
     apk: "Für Android herunterladen"
-    sum: "SHA-256"
+    most: "Fast alle Handys"
+    tv_setup: "Anleitung: Android TV"
+    other_summary: "Altes Handy, TV-Box, Chromebook?"
+    other_text: "Die Hauptdatei passt auf fast jedes Handy. Lässt sie sich auf einem älteren Handy oder einer TV-Box nicht installieren, wählen Sie ARMv7. Für Chromebooks und Emulatoren nehmen Sie x86-64."
     setup: "So installieren Sie die App Schritt für Schritt"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone und iPad"
-    text: "Eine eigene App gibt es nicht. Ihr Computer bereitet alles vor, und das iPhone scannt einen Code. Es gibt drei Möglichkeiten: mit kostenlosen Servern, ohne App über dasselbe WLAN und mit eigenem Proxy."
+    text: "Eine eigene iPhone-App gibt es nicht. Sie können es mit einem Computer einrichten (ein QR-Code) oder ohne Computer mit einer kostenlosen App aus dem App Store."
     setup: "So verbinden Sie ein iPhone"
     setup_path: start/phone-iphone
+    no_pc: "Ohne Computer"
+    for_computer: "Für Computer laden"
   docker:
     heading: "Server und NAS"
     text: "In Docker laufen die Proxy-Prüfung, die API und das Gateway. Ein eigenes Fenster gibt es dort nicht."
@@ -312,7 +361,7 @@ download:
       text: "Wählen Sie die Datei aus, die Sie heruntergeladen haben. Diese Seite berechnet ihre Prüfsumme, SHA-256, auf Ihrem Gerät und vergleicht sie mit der veröffentlichten. Die Datei wird nirgendwohin geschickt. Falls der Browser den Download zurückhält, wählen Sie dort, dass Sie die Datei behalten möchten, aber öffnen Sie sie noch nicht."
       choose: "Heruntergeladene Datei auswählen"
       busy: "Die Prüfsumme wird berechnet…"
-      match: "Die Prüfsumme stimmt überein. Die Datei ist unverändert angekommen, weiter geht es mit Schritt 2:"
+      match: "Die Prüfsumme stimmt ({file}). Die Datei ist unverändert angekommen – weiter mit Schritt 2 unten."
       differs: "Öffnen Sie diese Datei nicht. Die Prüfsumme gehört zu keiner der Dateien von {version}. Löschen Sie die Datei und laden Sie sie noch einmal herunter. Weicht die Prüfsumme wieder ab, fragen Sie uns auf GitHub."
       failed: "Die Seite konnte diese Datei nicht lesen. Prüfen Sie sie von Hand, wie unten beschrieben."
       proof: "Stimmt die Prüfsumme, hat niemand die Datei auf dem Weg zu Ihnen verändert. Den Herausgeber bestätigt das nicht."
@@ -325,13 +374,15 @@ download:
       sums: "Prüfsummen von {version}"
     open:
       title: "Datei öffnen"
-      windows: "Starten Sie die Datei. Klicken Sie im blauen Fenster auf **Weitere Informationen**, dann auf **Trotzdem ausführen**. Das Installationsprogramm ist auf Englisch: Klicken Sie auf **Next**, **Install** und **Finish**. Die App öffnet sich als Seite in Ihrem Browser. Später finden Sie sie im Startmenü."
-      mac: "Öffnen Sie die heruntergeladene DMG-Datei und ziehen Sie Proxy Workbench in den Ordner **Programme**. Öffnen Sie die App von dort aus. Klicken Sie in der Warnung auf **Fertig**, nicht auf **In den Papierkorb legen**. Öffnen Sie dann **Systemeinstellungen → Datenschutz & Sicherheit**, scrollen Sie nach unten und klicken Sie auf **Dennoch öffnen**. Nach Ihrem Passwort fragt der Mac selbst. Die App sieht es nicht."
+      windows: "Starten Sie die Datei. Klicken Sie im blauen Fenster auf **Weitere Informationen**, dann auf **Trotzdem ausführen**. Das Installationsprogramm ist auf Englisch: Klicken Sie auf **Next**, **Install** und **Finish**. Die App öffnet sich als Seite in Ihrem Browser. Später finden Sie sie im Startmenü. Fehlt **Trotzdem ausführen** wegen der Intelligenten App-Steuerung? Sehen Sie sich den Link unten an."
+      mac: "Öffnen Sie die heruntergeladene Image-Datei und ziehen Sie Proxy Workbench in den Ordner **Programme**. Öffnen Sie die App von dort aus. Klicken Sie in der Warnung auf **Fertig**, nicht auf **In den Papierkorb legen**. Öffnen Sie dann **Systemeinstellungen → Datenschutz & Sicherheit**, scrollen Sie nach unten und klicken Sie auf **Dennoch öffnen**. Nach Ihrem Passwort fragt der Mac selbst. Die App sieht es nicht."
+      android: "Öffnen Sie die heruntergeladene .apk-Datei. Erlauben Sie dem Browser auf Nachfrage, Apps zu installieren, installieren Sie Workbench VPN und schalten Sie die Erlaubnis danach wieder aus. Meldet das Handy eine Viruswarnung, brechen Sie ab."
+      linux: "Erlauben Sie in den Dateieigenschaften das Ausführen der AppImage-Datei und öffnen Sie sie dann. Die App öffnet sich als Seite in Ihrem Browser."
       more: "Jeder Schritt im Einzelnen, und was Sie tun können, wenn das System die App trotzdem nicht öffnet"
       path: download-warnings
       anchor: if-your-system-warns-about-a-download
-  update: "Sie installieren die App zum ersten Mal? Dann überspringen Sie das. Sie möchten sie aktualisieren? Speichern Sie zuerst eine Kopie Ihrer Daten:"
-  update_more: "so geht das"
+  update: "Aktualisieren Sie die App? Sichern Sie zuerst den gesamten Datenordner (Server, Proxys und Einstellungen):"
+  update_more: "so sichern Sie den Datenordner"
   update_path: storage
   update_anchor: move-to-another-computer
   other: "Weitere Dateien"
@@ -341,13 +392,14 @@ download:
 
 try:
   title: "Demo: die App im Browser ausprobieren · Proxy Workbench"
-  description: "Klicken Sie auf Verbinden, wählen Sie ein Land, suchen Sie Proxys: die echten Seiten von Proxy Workbench mit erfundenen Daten. Nichts zu installieren, keine echte Verbindung."
+  description: "Klicken Sie auf „Verbinden“, wählen Sie ein Land, suchen Sie Proxys: die echte Oberfläche von Proxy Workbench mit Beispieldaten. Ohne Installation, ohne echte Verbindung."
+  demo_en_note: "Die Demo für den Computer ist auf Englisch; die Android-App und die Website sind in Ihrer Sprache."
 
 guides:
-  title: "Anleitungen: gratis VPN, Telefon, eigener Proxy, kostenlose Proxys · Proxy Workbench"
-  description: "Kurze Anleitungen Schritt für Schritt: Websites mit einem Klick öffnen, Telefon verbinden, eigenen Proxy nutzen, Telegram, KI-Dienste und kostenlose Proxys finden."
+  title: "Anleitungen: kostenloses VPN, Handy und Proxys · Proxy Workbench"
+  description: "Kurze Schritt-für-Schritt-Anleitungen nach Aufgabe: Websites mit einem Klick öffnen, Handy verbinden, eigenen Proxy nutzen, Telegram, KI-Dienste und kostenlose Proxys."
   heading: "Anleitungen"
-  lead: "Eine Frage pro Seite, höchstens sieben Schritte."
+  lead: "Kurze Anleitungen Schritt für Schritt, eine Aufgabe pro Seite."
   both: "Wenn etwas nicht klappt"
   reference: "Zum Nachschlagen"
   reference_text: "Längere Dokumente für alle, die die App schon benutzen."
@@ -373,7 +425,18 @@ guides:
   tutorials: "Kostenlose Proxys und Testwerkzeuge"
 
 doc:
+  home: "Startseite"
+  crumb: "Pfad"
   contents: "Auf dieser Seite"
   back: "Alle Anleitungen"
+  prev: "Zurück"
+  next: "Weiter"
+  get: "Proxy Workbench laden"
+  stuck: "Hat nicht geholfen"
+  top: "Nach oben"
+  table: "Tabelle"
+  scroll: "Seitlich wischen"
+  copy: "Kopieren"
+  copied: "Kopiert"
   edit: "Diese Seite auf GitHub"
   ask: "Etwas ist unklar? Stellen Sie eine Frage"

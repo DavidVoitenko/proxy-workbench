@@ -4,7 +4,7 @@ lang: id
 title: "Tidak berfungsi: apa yang harus dilakukan"
 description: "Cari pesan yang ditampilkan aplikasi dan ketahui tombol yang harus ditekan."
 entrance: both
-order: 30
+order: 1
 ---
 
 # Tidak berfungsi: apa yang harus dilakukan

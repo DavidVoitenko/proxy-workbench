@@ -4,7 +4,7 @@ lang: es
 title: "Xbox a través de una VPN: punto de acceso, cable o router"
 description: "Xbox no tiene ajustes de proxy. Puede usar un punto de acceso de Windows, un cable desde el ordenador o un router."
 entrance: open
-order: 18.3
+order: 19
 ---
 
 # Xbox a través de una VPN: punto de acceso, cable o router

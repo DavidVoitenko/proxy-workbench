@@ -29,7 +29,7 @@ Cette méthode fonctionne sur un ordinateur et [sur un téléphone Android](#sur
 4. Cliquez sur **Copier**. Les adresses qui fonctionnent sont dans le presse-papiers, une par ligne.
 5. Collez l’une des adresses, ou toute la liste si votre programme accepte les listes, dans ses réglages de proxy. Ou laissez l’application passer de l’une à l’autre : [Une seule adresse pour mon programme](one-address.fr.md).
 
-![L’application a trouvé des proxys qui fonctionnent](../assets/screenshots/open/quick-start-found.webp)
+![L’application a trouvé des proxys qui fonctionnent](../assets/screenshots/open/quick-start-found.fr.webp)
 
 ## Sur un téléphone Android
 

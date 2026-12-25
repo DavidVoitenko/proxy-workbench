@@ -4,7 +4,7 @@ lang: de
 title: "Kostenloses VPN über kostenlose Proxys"
 description: "Die App findet kostenlose Proxys, prüft sie für Ihre Webseiten und verbindet Sie über einen funktionierenden Proxy."
 entrance: open
-order: 8
+order: 11
 ---
 
 # Kostenloses VPN über kostenlose Proxys

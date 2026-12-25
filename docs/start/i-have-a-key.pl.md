@@ -1,13 +1,13 @@
 ---
 layout: guide
 lang: pl
-title: "Dla zaawansowanych: podłącz własny serwer"
+title: "Podłącz własny serwer"
 description: "Wklej link do własnego serwera, VLESS, Shadowsocks, Trojan i innych usług, a potem się połącz."
 entrance: expert
 order: 30
 ---
 
-# Dla zaawansowanych: podłącz własny serwer
+# Podłącz własny serwer
 
 [English](i-have-a-key.md)
 

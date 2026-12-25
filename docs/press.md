@@ -1,7 +1,5 @@
 # Proxy Workbench press sheet
 
-[Русский](press.ru.md)
-
 Facts, verified numbers, images, licensing, and contact details for writers, bloggers, reviewers, and directory editors.
 
 ## One-line description
@@ -19,14 +17,14 @@ It runs on Windows, macOS, Linux and Android, an iPhone connects through a compu
 | Field | Value |
 | --- | --- |
 | Name | Proxy Workbench (desktop) and Workbench VPN (Android) |
-| Repository | https://github.com/DavidVoitenko/proxy-workbench |
-| Website and guides | https://proxyworkbench.com/ |
-| Browser demo (no install, sample data) | https://proxyworkbench.com/demo.html |
+| Repository | [github.com/DavidVoitenko/proxy-workbench](https://github.com/DavidVoitenko/proxy-workbench) |
+| Website and guides | [proxyworkbench.com](https://proxyworkbench.com/) |
+| Browser demo (no install, sample data) | [proxyworkbench.com/try.html](https://proxyworkbench.com/try.html) |
 | Platforms | Windows x64, macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64), Android 10+ (ARM64, Android TV and Google TV), Docker, Python 3.11+ |
 | iPhone | Connects through a computer (three step-by-step ways) |
 | Stack | Desktop: Python + local browser UI + SQLite + Mihomo core. Android: Java + Go/Mihomo engine |
 | Account and analytics | No account, no usage statistics, no crash reports ([Privacy](privacy.md)) |
-| Own servers or paid tier | None. The project runs no servers and sells no keys |
+| Own servers | None. The app is free, runs no servers of its own and sells no keys |
 | First commit | 24 September 2026 |
 | Languages | 12 on the desktop, 24 on Android, on the website and in the browser extension |
 | Current version | 4.1.1 (details in [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
@@ -77,15 +75,15 @@ Measured on one home connection:
 
 Please label screenshots marked "sample data" accordingly.
 
-| File | Description |
-| --- | --- |
-| [assets/icon.png](assets/icon.png) | App icon, 256x256 PNG |
-| [assets/social-preview.png](assets/social-preview.png) | Social card, 1280x640 PNG |
-| [assets/screenshots/open/connected.webp](assets/screenshots/open/connected.webp) ([RU](assets/screenshots/open/connected.ru.webp)) | Desktop connected screen (sample data) |
-| [assets/screenshots/open/android-on.webp](assets/screenshots/open/android-on.webp) ([RU](assets/screenshots/open/android-on.ru.webp)) | Android connected screen (sample data) |
-| [assets/screenshots/open/android-countries.webp](assets/screenshots/open/android-countries.webp) ([RU](assets/screenshots/open/android-countries.ru.webp)) | Android countries list (sample data) |
-| [assets/screenshots/open/quick-start-found.webp](assets/screenshots/open/quick-start-found.webp) ([RU](assets/screenshots/open/quick-start-found.ru.webp)) | Working free proxies found (sample data) |
-| [assets/screenshots/open/gateway.webp](assets/screenshots/open/gateway.webp) ([RU](assets/screenshots/open/gateway.ru.webp)) | Local rotating proxy gateway screen (sample data) |
+| Preview | Asset | Description |
+| --- | --- | --- |
+| <img src="assets/icon.png" alt="Proxy Workbench icon" width="72"> | [PNG 256×256](assets/icon.png) | App icon |
+| <img src="assets/social-preview.png" alt="Proxy Workbench social card" width="140"> | [PNG 1280×640](assets/social-preview.png) | Social card |
+| <img src="assets/screenshots/open/connected.webp" alt="Desktop connected screen" width="140"> | [WebP](assets/screenshots/open/connected.webp) · [RU](assets/screenshots/open/connected.ru.webp) | Desktop connected screen (sample data) |
+| <img src="assets/screenshots/open/android-on.webp" alt="Android connected screen" width="72"> | [WebP](assets/screenshots/open/android-on.webp) · [RU](assets/screenshots/open/android-on.ru.webp) | Android connected screen (sample data) |
+| <img src="assets/screenshots/open/android-countries.webp" alt="Android countries list" width="72"> | [WebP](assets/screenshots/open/android-countries.webp) · [RU](assets/screenshots/open/android-countries.ru.webp) | Android countries list (sample data) |
+| <img src="assets/screenshots/open/quick-start-found.webp" alt="Working free proxies found" width="140"> | [WebP](assets/screenshots/open/quick-start-found.webp) · [RU](assets/screenshots/open/quick-start-found.ru.webp) | Working free proxies found (sample data) |
+| <img src="assets/screenshots/open/gateway.webp" alt="Local rotating proxy gateway" width="140"> | [WebP](assets/screenshots/open/gateway.webp) · [RU](assets/screenshots/open/gateway.ru.webp) | Local rotating proxy gateway screen (sample data) |
 
 ## Licence
 
@@ -108,8 +106,8 @@ For the press and partnerships, write to the maintainer on Telegram: [@david1799
 
 Five concrete story angles with verifiable data in the repository:
 
-1. **64.6% vs 1.53% in the same hour:** Why free VPN server links answered over forty times more often than free HTTP/SOCKS5 proxies on the same GitHub Actions runner (`fresh-servers.yml`).
-2. **49-minute churn in open lists:** Tracking how 463 servers left and 489 arrived in less than an hour, and how a single-commit orphan branch keeps repository history small.
-3. **Why a flag in a server title is only a claim:** Measuring 16 country-sorted lists (114 of 445 matched) against exit-checked lists (286 of 392 matched) and verifying exit country behind the engine itself.
-4. **How a home router makes live proxies look dead:** Why aggressive concurrency dropped 191 live proxies down to 89 found, and how adaptive pacing brought it back to 187.
-5. **Honest UX for third-party servers:** Explaining risks directly before consent, blocking unencrypted traffic on free servers, keeping passwords/banking off them, and letting one button handle both a personal server and a fallback.
+- **64.6% vs 1.53% in the same hour:** Why free VPN server links answered over forty times more often than free HTTP/SOCKS5 proxies on the same GitHub Actions runner (`fresh-servers.yml`).
+- **49-minute churn in open lists:** Tracking how 463 servers left and 489 arrived in less than an hour, and how a single-commit orphan branch keeps repository history small.
+- **Why a flag in a server title is only a claim:** Measuring 16 country-sorted lists (114 of 445 matched) against exit-checked lists (286 of 392 matched) and verifying exit country behind the engine itself.
+- **How a home router makes live proxies look dead:** Why aggressive concurrency dropped 191 live proxies down to 89 found, and how adaptive pacing brought it back to 187.
+- **Honest UX for third-party servers:** Explaining risks directly before consent, blocking unencrypted traffic on free servers, keeping passwords and banking off them, and letting one button handle both a personal server and a fallback.

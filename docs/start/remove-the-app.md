@@ -3,8 +3,8 @@ layout: guide
 lang: en
 title: "Remove the app"
 description: "One button gives the computer its own settings back. Then you delete the program."
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # Remove the app

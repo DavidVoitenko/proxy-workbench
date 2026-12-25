@@ -3,8 +3,8 @@ layout: guide
 lang: de
 title: "Eine Webseite oder ein Messenger lässt sich nicht öffnen"
 description: "Geben Sie die Adresse ein, finden Sie den Grund und erhalten Sie eine passende Taste."
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # Eine Webseite oder ein Messenger lässt sich nicht öffnen

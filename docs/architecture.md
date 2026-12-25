@@ -31,6 +31,7 @@ An import inside a function may go up, for example when a command starts the pag
 ## The folders of the program
 
 <!-- folders: written by packaging/layout/move.py -->
+
 | Folder | What is in it |
 | --- | --- |
 | `base/` | What everything stands on: paths, language, errors, files, TLS, secrets |
@@ -90,6 +91,7 @@ An import inside a function may go up, for example when a command starts the pag
 | `web/` | The server of the page and what stands behind its panels |
 | `web/api/` | The local HTTP API, version 1 and the older routes, keys, teams |
 | `cli/` | Commands of `proxy-workbench` |
+
 <!-- end of folders -->
 
 Data of the program lies beside the code: `data/`, `ui/` (the page), `tray/` (pictures of the menu bar).

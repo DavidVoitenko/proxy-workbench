@@ -3,8 +3,8 @@ layout: guide
 lang: ja
 title: "アプリを削除する"
 description: "ボタンひとつでパソコンの設定を元に戻してから、アプリを削除します。"
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # アプリを削除する

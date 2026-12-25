@@ -3,8 +3,8 @@ layout: guide
 lang: pt
 title: "Mude para outro computador"
 description: "Um arquivo com senha leva seus servidores, proxies e ajustes para outro computador."
-entrance: open
-order: 12
+entrance: both
+order: 4
 ---
 
 # Mude para outro computador

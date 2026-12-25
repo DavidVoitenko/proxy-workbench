@@ -4,7 +4,7 @@ lang: it
 title: "Passa l’app senza internet"
 description: "Dai l’app e i tuoi server a una persona vicina: via Wi-Fi, con codici o su una chiavetta USB."
 entrance: open
-order: 11
+order: 15
 ---
 
 # Passa l’app senza internet

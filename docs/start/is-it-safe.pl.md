@@ -3,8 +3,8 @@ layout: guide
 lang: pl
 title: "Czy to jest bezpieczne?"
 description: "Kto widzi otwierane strony, co można robić przez serwer nieznajomego i co zrobić po wpisaniu hasła."
-entrance: both
-order: 15.5
+entrance: open
+order: 4
 ---
 
 # Czy to jest bezpieczne?

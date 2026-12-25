@@ -4,7 +4,7 @@ lang: de
 title: "Xbox mit VPN: Hotspot, Kabel oder Router"
 description: "Eine Xbox hat keine Proxy-Einstellung. Es gibt drei Möglichkeiten: einen Windows-Hotspot, ein Kabel vom Computer oder einen Router."
 entrance: open
-order: 18.3
+order: 19
 ---
 
 # Xbox mit VPN: Hotspot, Kabel oder Router

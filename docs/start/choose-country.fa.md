@@ -4,7 +4,7 @@ lang: fa
 title: "انتخاب کشور"
 description: "یک سرور رایگان در کشور دلخواهتان، با رایانه یا گوشی Android."
 entrance: open
-order: 14
+order: 5
 ---
 
 # انتخاب کشور

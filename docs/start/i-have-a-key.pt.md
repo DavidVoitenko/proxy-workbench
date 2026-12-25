@@ -1,13 +1,13 @@
 ---
 layout: guide
 lang: pt
-title: "Para quem entende do assunto: conecte seu servidor"
+title: "Conecte seu servidor"
 description: "Cole o link do seu servidor, VLESS, Shadowsocks, Trojan e outros, e conecte-se."
 entrance: expert
 order: 30
 ---
 
-# Para quem entende do assunto: conecte seu servidor
+# Conecte seu servidor
 
 [English](i-have-a-key.md)
 

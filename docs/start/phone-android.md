@@ -17,7 +17,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 ## What to do
 
-1. On the phone, open the [download page](https://proxyworkbench.com/download.html) and tap the Android file, `.apk`. Take it only from there, never from a chat.
+1. On the phone, open the [download page](https://proxyworkbench.com/download.html#android) and tap the Android file, `.apk`. Take it only from there, never from a chat. The main file (`ARM64`) fits almost every phone. If it refuses to install on an older phone or TV box, take `ARMv7`. For Chromebooks and emulators, take `x86-64`.
 2. Open the file. Android asks whether your browser may install apps. Allow it and tap **Install**.
 3. Open **Workbench VPN**, tap **Get started**, then **Connect**. The app tells you about the servers of strangers: tap **Got it, connect**. If you do not want your sites to go through them, tap **Without strangers’ servers** instead.
 4. Android warns that the app can monitor your traffic. It says so about every VPN app, because all traffic goes through it. The owner of a free server can see which sites you open. If that is fine for you, agree.

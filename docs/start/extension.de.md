@@ -4,7 +4,7 @@ lang: de
 title: "Browser-Erweiterung mit einer Taste"
 description: "Laden Sie die Erweiterung in Chrome, Edge, Brave, Opera oder Firefox, um nur diesen Browser über geprüfte kostenlose Proxys, Ihren eigenen Proxy oder das lokale Gateway zu leiten."
 entrance: open
-order: 3.5
+order: 12
 ---
 
 # Browser-Erweiterung mit einer Taste

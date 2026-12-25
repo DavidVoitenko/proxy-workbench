@@ -23,7 +23,7 @@ order: 1
 4. Quando vedi **Sei connesso** oppure **Attivo, senza server**, apri il sito che prima non si apriva.
 5. Hai finito? Premi **Disconnetti**.
 
-![L’app è connessa: il grande pulsante rotondo, il paese e la velocità](../assets/screenshots/open/connected.webp)
+![L’app è connessa: il grande pulsante rotondo, il paese e la velocità](../assets/screenshots/open/connected.it.webp)
 
 **Da sapere.** Quando l’app usa un proxy gratuito o un modo senza server, anche il tuo provider internet vede quali siti apri.
 

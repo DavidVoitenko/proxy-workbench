@@ -3,8 +3,8 @@ layout: guide
 lang: pt
 title: "Uma VPN segura só sua: o que comprar e onde"
 description: "Qual servidor escolher, quanto custa, como pagar e o que fazer depois. Preços e links dos vendedores, com data."
-entrance: open
-order: 7.5
+entrance: expert
+order: 29
 ---
 
 # Uma VPN segura só sua: o que comprar e onde

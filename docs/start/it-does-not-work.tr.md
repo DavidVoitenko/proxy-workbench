@@ -4,7 +4,7 @@ lang: tr
 title: "Çalışmıyor: şimdi ne yapmalı"
 description: "Uygulamanın gösterdiği mesajı bulun ve hangi düğmeye basacağınızı öğrenin."
 entrance: both
-order: 30
+order: 1
 ---
 
 # Çalışmıyor: şimdi ne yapmalı

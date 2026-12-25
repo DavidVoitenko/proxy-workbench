@@ -4,7 +4,7 @@ lang: uk
 title: "Android TV, Google TV, ТВ-приставки, Apple TV, Samsung і LG"
 description: "Як установити застосунок на Android TV, Google TV і Fire TV та що працює на Apple TV, Samsung і LG."
 entrance: open
-order: 18.4
+order: 20
 ---
 
 # Android TV, Google TV, ТВ-приставки, Apple TV, Samsung і LG

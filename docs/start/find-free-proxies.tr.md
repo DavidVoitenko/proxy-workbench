@@ -29,7 +29,7 @@ Bu işlem bilgisayarda ve [Android telefonda](#android-telefonda) yapılabilir.
 4. **Kopyala** düğmesine basın. Çalışan adresler artık panonuzdadır; her satırda bir adres bulunur.
 5. Adreslerden birini veya programınız listeleri kabul ediyorsa listenin tamamını programınızın proxy ayarlarına yapıştırın. Ya da uygulamanın adresler arasında geçiş yapmasını sağlayın: [Programım için tek adres](one-address.tr.md).
 
-![Uygulama çalışan proxy'ler buldu](../assets/screenshots/open/quick-start-found.webp)
+![Uygulama çalışan proxy'ler buldu](../assets/screenshots/open/quick-start-found.tr.webp)
 
 ## Android telefonda
 

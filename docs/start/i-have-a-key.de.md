@@ -1,13 +1,13 @@
 ---
 layout: guide
 lang: de
-title: "Für Erfahrene: eigenen Server verbinden"
+title: "Eigenen Server verbinden"
 description: "Fügen Sie den Link Ihres eigenen Servers ein, etwa VLESS, Shadowsocks oder Trojan, und verbinden Sie sich."
 entrance: expert
 order: 30
 ---
 
-# Für Erfahrene: eigenen Server verbinden
+# Eigenen Server verbinden
 
 [English](i-have-a-key.md)
 

@@ -1,0 +1,21 @@
+{%- comment -%}
+The guides of one entrance in their order, in one language: `order~address~title~mark~promise^` for each, the mark is EN
+when a guide is not translated yet. A page takes it through include_cached, so a list is made once for a language.
+{%- endcomment -%}
+{%- capture all -%}{%- include_cached starts.html entrance=include.entrance -%}{%- endcapture -%}
+{%- assign rows = all | split: "^" -%}
+{%- for row in rows -%}
+  {%- assign cells = row | split: "~" -%}
+  {%- if cells[4] == "en" -%}
+    {%- assign address = cells[0] -%}{%- assign mark = "" -%}
+    {%- unless include.lang == "en" -%}
+      {%- capture own -%}{{ address | remove: ".html" }}.{{ include.lang }}.html{%- endcapture -%}
+      {%- capture needle -%}^{{ own }}~{%- endcapture -%}
+      {%- if all contains needle -%}
+        {%- assign address = own -%}
+        {%- assign cells = all | split: needle | last | split: "^" | first | prepend: "~" | split: "~" -%}
+      {%- else -%}{%- assign mark = "EN" -%}{%- endif -%}
+    {%- endunless -%}
+    {{- cells[1] }}~{{ address | relative_url }}~{{ cells[2] }}~{{ mark }}~{{ cells[3] }}^
+  {%- endif -%}
+{%- endfor -%}

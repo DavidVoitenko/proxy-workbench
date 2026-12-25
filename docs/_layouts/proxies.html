@@ -11,6 +11,9 @@ layout: base
         <h1>{{ p.heading }}</h1>
         <p class="lead">{% include text.html s=p.lead %}</p>
         {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ p.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.demo }}</a></p>
+        {% include link.html path="servers" %}<p class="entry-live"><i class="lamp is-on" aria-hidden="true"></i><a href="{{ url }}">{{ p.live | default: "Need working proxies right now? Open the live checked list" }}</a></p>
+        {%- assign limit_strangers = p.limits.items[1] -%}
+        <div class="caution entry-caution" role="note"><p>{% include text.html s=limit_strangers %}</p></div>
         {% include link.html path="open" %}<p class="small entry-alt"><a href="{{ url }}">{{ p.vpn }}</a></p>
       </div>
       <div class="entry-stage">
@@ -25,11 +28,6 @@ layout: base
       </div>
     </div>
   </section>
-
-  <div class="site-wrap site-svc-chips site-svc-center entry-svcs" aria-hidden="true">
-    {%- assign px_svcs = "youtube:YouTube,telegram:Telegram,discord:Discord,instagram:Instagram,x:X,chatgpt:ChatGPT,claude:Claude" | split: "," -%}
-    {%- for pair in px_svcs %}{% assign kv = pair | split: ":" %}{% assign sign = kv[0] %}<span class="site-svc-chip">{% include service-sign.html id=sign %}<span>{{ kv[1] }}</span></span>{% endfor -%}
-  </div>
 
   <section class="site-wrap block walk-band" data-cable-home>
     <ol class="walk entry-walk">
@@ -52,8 +50,10 @@ layout: base
     <h2 id="uses-title">{{ p.uses.heading }}</h2>
     <ul class="rows entry-rows">
       {%- for item in p.uses.items %}
-      {%- if item.path == "export-templates" %}{% include link.html path="manual" %}{% assign url = url | append: "#export" %}{% else %}{% include link.html path=item.path %}{% endif %}{% assign item_prefix = item.path | slice: 0, 6 %}
-      <li>{% if url == "" %}<b>{{ item.title }}</b>{% else %}<span class="row-name"><a href="{{ url }}">{{ item.title }}</a>{% if url_foreign and item_prefix == "start/" %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</span>{% endif %}<span>{% include text.html s=item.text %}</span></li>
+      {%- if item.path == "export-templates" -%}{% include link.html path="manual" %}{% assign url = url | append: "#export" -%}
+      {%- elsif item.path == "api" -%}{% include link.html path="start/api-mcp-n8n" -%}
+      {%- else -%}{% include link.html path=item.path -%}{%- endif %}
+      <li>{% if url == "" %}<b>{{ item.title }}</b>{% else %}<span class="row-name"><a href="{{ url }}">{{ item.title }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</span>{% endif %}<span>{% include text.html s=item.text %}</span></li>
       {%- endfor %}
     </ul>
   </section>
@@ -64,17 +64,23 @@ layout: base
     <div class="terminal" dir="ltr">
       <div class="terminal-head"><span class="terminal-dots" aria-hidden="true"></span></div>
       <div class="terminal-body">
-        <pre tabindex="0"><code>proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal</code></pre>
+        <div class="term-row">
+          <pre tabindex="0"><code id="px-cli">proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal</code></pre>
+          <button type="button" class="copy" data-copy="#px-cli" aria-label="{{ p.code.copy_cli | default: 'Copy command' | escape }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg></button>
+        </div>
         <p class="is-word" dir="{{ lang_dir }}">{{ p.code.api }}</p>
-        <pre tabindex="0"><code>curl 'http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt'</code></pre>
+        <div class="term-row">
+          <pre tabindex="0"><code id="px-curl">curl "http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt"</code></pre>
+          <button type="button" class="copy" data-copy="#px-curl" aria-label="{{ p.code.copy_curl | default: 'Copy curl command' | escape }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg></button>
+        </div>
       </div>
-      {% include link.html path=p.code.path %}<p class="terminal-foot" dir="{{ lang_dir }}"><a href="{{ url }}">{{ p.code.more }}</a></p>
+      {% include link.html path=p.code.path %}<p class="terminal-foot" dir="{{ lang_dir }}"><a href="{{ url }}">{{ p.code.more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>
     </div>
   </section>
 
   <section class="site-wrap block" aria-labelledby="limits-title">
     <h2 id="limits-title">{{ p.limits.heading }}</h2>
-    <div class="card calm"><ul class="plain">{% for item in p.limits.items %}<li>{% include text.html s=item %}</li>{% endfor %}</ul></div>
+    <div class="card calm"><ul class="plain">{% for item in p.limits.items %}{% unless forloop.index == 2 %}<li>{% include text.html s=item %}</li>{% endunless %}{% endfor %}</ul></div>
   </section>
 
   <section class="site-wrap block" aria-labelledby="guides-title">
@@ -82,3 +88,20 @@ layout: base
     {% include guide-list.html entrance="proxies" promise=true class="rows entry-rows entry-guides" %}
   </section>
 </main>
+<script>
+  (() => {
+    if (!navigator.clipboard) return;
+    for (const btn of document.querySelectorAll('.entry-proxies [data-copy]')) {
+      btn.hidden = false;
+      btn.addEventListener('click', async () => {
+        const target = document.querySelector(btn.dataset.copy);
+        if (!target) return;
+        try {
+          await navigator.clipboard.writeText(target.textContent.trim());
+          btn.classList.add('is-done');
+          setTimeout(() => btn.classList.remove('is-done'), 1600);
+        } catch {}
+      });
+    }
+  })();
+</script>

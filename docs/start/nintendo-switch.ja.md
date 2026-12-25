@@ -4,7 +4,7 @@ lang: ja
 title: "Nintendo SwitchとSwitch 2でVPNを使う"
 description: "AndroidスマートフォンまたはパソコンのアドレスとポートをSwitchのネットワーク設定に入力します。"
 entrance: open
-order: 18.2
+order: 18
 ---
 
 # Nintendo SwitchとSwitch 2でVPNを使う

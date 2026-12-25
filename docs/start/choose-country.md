@@ -4,7 +4,7 @@ lang: en
 title: "Choose a country"
 description: "Take a free server in the country you need, on a computer or an Android phone."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Choose a country

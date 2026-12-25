@@ -3,8 +3,8 @@ layout: guide
 lang: ja
 title: "サイトやメッセージアプリが開かない"
 description: "アドレスを入力すると、何が妨げになっているかがわかり、役に立ちそうなボタンが表示されます。"
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # サイトやメッセージアプリが開かない

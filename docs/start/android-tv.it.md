@@ -4,7 +4,7 @@ lang: it
 title: "Android TV, Google TV, box TV, Apple TV, Samsung e LG"
 description: "Come installare l’app su Android TV, Google TV e Fire TV e cosa funziona su Apple TV, Samsung e LG."
 entrance: open
-order: 18.4
+order: 20
 ---
 
 # Android TV, Google TV, box TV, Apple TV, Samsung e LG

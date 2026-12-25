@@ -1,13 +1,13 @@
 ---
 layout: guide
 lang: zh-CN
-title: "适合有经验的用户：连接自己的服务器"
+title: "连接自己的服务器"
 description: "粘贴自己的服务器、VLESS、Shadowsocks、Trojan 等链接，然后连接。"
 entrance: expert
 order: 30
 ---
 
-# 适合有经验的用户：连接自己的服务器
+# 连接自己的服务器
 
 [English](i-have-a-key.md)
 

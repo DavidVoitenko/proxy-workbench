@@ -4,7 +4,7 @@ lang: tr
 title: "PlayStation: VPN ile PS5 ve PS4"
 description: "PlayStation ağ ayarlarına Android telefonunuzdan veya bilgisayarınızdan adresi ve bağlantı noktasını girin."
 entrance: open
-order: 18.1
+order: 17
 ---
 
 # PlayStation: VPN ile PS5 ve PS4

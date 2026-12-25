@@ -3,8 +3,8 @@ layout: guide
 lang: bn
 title: "শুধু অনুমোদিত সাইট খোলে"
 description: "আপনার নেটওয়ার্কে শুধু কিছু সাইট খোলে কি না এবং তখন কী করা যায় জানুন।"
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # শুধু অনুমোদিত সাইট খোলে

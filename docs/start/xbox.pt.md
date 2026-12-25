@@ -4,7 +4,7 @@ lang: pt
 title: "Xbox pela VPN: ponto de acesso, cabo ou roteador"
 description: "O Xbox não tem configuração de proxy. Use o ponto de acesso do Windows, um cabo ligado ao computador ou um roteador."
 entrance: open
-order: 18.3
+order: 19
 ---
 
 # Xbox pela VPN: ponto de acesso, cabo ou roteador

@@ -20,16 +20,17 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
   <section class="hero" id="start" data-state="off" data-cable-home>
     <div class="hero-in">
       {%- comment -%}Two sentences in every language: the promise and what it takes.{%- endcomment -%}
-      {%- assign promise = f["intro.line"] | replace: ". ", ".|" | replace: "。", "。|" | replace: "। ", "।|" | replace: "။ ", "။|" | replace: "۔ ", "۔|" | split: "|" %}
+      {%- assign promise = f["intro.line"] | replace: ". ", "|" | replace: "。", "|" | replace: "। ", "|" | replace: "။ ", "|" | replace: "۔ ", "|" | split: "|" %}
       <div class="hero-words">
         <h1>{{ promise[0] }}</h1>
-        <p class="hero-sub">{{ f["can.button"] }}</p>
+        <p class="hero-sub">{{ promise[1] }}</p>
         {% include link.html path="download" %}{% assign get = url %}
-        <p class="actions"><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}"><svg class="button-sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg><span>{{ t.nav.download }}</span></a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}"><svg class="button-sign is-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg><span>{{ p.try }}</span></a></p>
-        <p class="hero-facts">{{ promise[1] }} {% include line.html key="intro.check" %}</p>
+        {%- capture for_default -%}Download for {system}{%- endcapture %}
+        <p class="actions"><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}" data-for="{{ p.download_for | default: for_default | escape }}"><svg class="button-sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg><span>{{ t.nav.download }}</span></a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}"><svg class="button-sign is-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg><span>{{ p.try }}</span></a></p>
+        <p class="hero-facts">{% include line.html key="intro.check" %}</p>
       </div>
       <div class="switch">
-        <button class="orb" type="button" aria-describedby="orb-note" data-connect="{{ app.connect | escape }}" data-disconnect="{{ app.disconnect | escape }}" data-off="{{ app.off | escape }}" data-server="{{ app.server | escape }}" data-on="{{ app.on | escape }}">
+        <button class="orb" type="button" aria-pressed="false" aria-describedby="orb-note" data-connect="{{ app.connect | escape }}" data-disconnect="{{ app.disconnect | escape }}" data-cancel="{{ p.cancel | default: 'Cancel' | escape }}" data-off="{{ app.off | escape }}" data-server="{{ app.server | escape }}" data-on="{{ app.on | escape }}">
           <picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-off-dark.webp"><img class="orb-off" src="{{ parts }}button-off.webp" alt="" width="880" height="880" fetchpriority="high"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-on-dark.webp"><img class="orb-on" src="{{ parts }}button-on.webp" alt="" width="880" height="880"></picture>
           <span class="orb-word">{{ app.connect }}</span>
         </button>
@@ -48,7 +49,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
         </div>
         <p class="hero-note" id="orb-note">{{ p.show.note }}</p>
       </div>
-      <p class="hero-truth">{% include line.html key="intro.free" %} <a href="#choice">{{ f["limits.title"] }}</a></p>
+      <p class="hero-truth" id="free-warning">{% include line.html key="intro.free" %} <a href="#choice">{{ f["limits.title"] }}</a></p>
     </div>
     <div class="ports site-wrap" aria-hidden="true"><i class="port is-out" data-cable="down"></i></div>
   </section>
@@ -61,7 +62,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
         <figure class="handset">
           <div class="handset-body">
             {%- for state in steps %}{% case state %}{% when "1" %}{% capture file %}{{ screens }}{{ lang }}/screen-off.webp{% endcapture %}{% when "2" %}{% capture file %}{{ screens }}{{ lang }}/screen-searching.webp{% endcapture %}{% when "3" %}{% capture file %}{{ "/assets/screenshots/readme/android-on" | relative_url }}{% unless lang == "en" %}.{{ lang }}{% endunless %}.webp{% endcapture %}{% endcase %}
-            <img data-step="{{ state }}"{% if state == "1" %} class="is-now"{% endif %} src="{{ file }}" alt="{% if state == "3" %}{{ f["phone.alt_film"] | escape }}{% endif %}" width="520" height="1155" loading="lazy" decoding="async">
+            <img data-step="{{ state }}"{% if state == "1" %} class="is-now"{% endif %} src="{{ file }}" alt="{% if state == "3" %}{{ f["phone.alt_film"] | escape }}{% endif %}" width="520" height="1155" decoding="async">
             {%- endfor %}
           </div>
           <figcaption class="site-hidden">{{ f["top.phone"] }}</figcaption>
@@ -72,7 +73,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
           <p class="lead">{% include line.html key="intro.vpn" %}</p>
           <ol class="walk-steps">
             {%- for number in steps %}{% capture step %}open.step{{ number }}{% endcapture %}
-            <li data-step="{{ number }}"{% if number == "1" %} class="is-now"{% endif %}><button type="button" data-go="{{ number }}" aria-hidden="true" tabindex="-1">{{ number }}<i data-cable="down"></i></button><span>{% include line.html key=step %}</span></li>
+            <li data-step="{{ number }}"{% if number == "1" %} class="is-now"{% endif %}><button type="button" data-go="{{ number }}">{{ number }}<i data-cable="down"></i></button><span>{% include line.html key=step %}</span></li>
             {%- endfor %}
           </ol>
           {% include link.html path="open" %}<p class="actions"><a class="button quiet" href="{{ url }}">{{ f["open.link"] }}</a></p>
@@ -82,36 +83,37 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
         {%- assign all_svcs = "youtube instagram x tiktok facebook telegram whatsapp discord chatgpt claude gemini copilot grok perplexity deepseek midjourney mistral" | split: " " %}
         <div class="services-row">{% for round in (1..2) %}{% for sign in all_svcs %}{% include service-sign.html id=sign %}{% endfor %}{% endfor %}</div>
       </div>
-      <div class="ports site-wrap" aria-hidden="true"><i class="port is-out is-middle" data-cable="down"></i></div>
+      <div class="ports site-wrap" aria-hidden="true"><i class="port is-out" data-cable="down"></i></div>
     </div>
   </section>
 
   {%- comment -%}One lamp for every address of the last check, with its real numbers.{%- endcomment -%}
   {%- assign truth = f["intro.what"] | replace: ". ", ".|" | replace: "。", "。|" | replace: "। ", "।|" | replace: "။ ", "။|" | replace: "۔ ", "۔|" | split: "|" %}
-  <section class="story" id="lists" data-steps="3">
-    <div class="pin" data-cable-home>
-      <div class="ports site-wrap" aria-hidden="true"><i class="port is-in is-middle" data-cable="down"></i></div>
-      <div class="site-wrap story-in">
-        <h2>{{ p.show.lists }}</h2>
-        <div class="lists-plate plate"><i class="plate-in" data-cable="down" aria-hidden="true"></i>
+  <section class="chapter" id="lists" data-cable-home>
+    <div class="ports site-wrap" aria-hidden="true"><i class="port is-in" data-cable="down"></i></div>
+    <div class="site-wrap story-in">
+      <h2>{{ p.show.lists }}</h2>
+      <div class="lists-plate plate">
+        <i class="plate-in" data-cable="down" aria-hidden="true"></i>
+        <i class="plate-out" data-cable="down" aria-hidden="true"></i>
         <div class="wall well"><canvas aria-hidden="true"></canvas></div>
         <div class="lists-side">
-        <div class="said">
-          {%- for sentence in truth %}
-          <p>{{ sentence }}</p>
-          {%- endfor %}
-        </div>
-        <dl class="counts" hidden data-sources="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/ https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/">
-          <div><dt>{{ p.show.asked }}</dt><dd data-count="asked"></dd></div>
-          <div><dt>{{ p.show.opened }}</dt><dd data-count="opened"></dd></div>
-          <div><dt>{{ p.show.kept }}</dt><dd data-count="published"></dd></div>
-        </dl>
-        <p class="live-line">{% include link.html path="servers" %}<i class="lamp is-on"></i><a href="{{ url }}">{{ sd.heading }}</a><span class="live-now" hidden> · {{ sd.stat_servers }}: <b data-count="servers"></b> · {{ sd.stat_countries }}: <b data-count="countries"></b> <span class="live-when" data-word="{{ sd.checked_prefix | escape }}"></span></span></p>
-        </div>
+          <div class="said">
+            {%- for sentence in truth %}
+            <p>{{ sentence }}</p>
+            {%- endfor %}
+          </div>
+          <script id="lists-snapshot" type="application/json">{"date":"2026-12-25","asked":10000,"opened":438,"published":305,"servers":2266,"countries":57}</script>
+          <dl class="counts" data-sources="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/ https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/">
+            <div><dt>{{ p.show.asked }}</dt><dd data-count="asked">10 000</dd></div>
+            <div><dt>{{ p.show.opened }}</dt><dd data-count="opened">438</dd></div>
+            <div><dt>{{ p.show.kept }}</dt><dd data-count="published">305</dd></div>
+          </dl>
+          <p class="live-line">{% include link.html path="servers" %}<i class="lamp is-on"></i><a href="{{ url }}">{{ sd.heading }}</a><span class="live-now"> · {{ p.show.vpn_pool | default: "Separate VPN servers" }}: <b data-count="servers">2 266</b> · {{ p.show.vpn_countries | default: "Countries with VPN" }}: <b data-count="countries">57</b> <span class="live-when" data-word="{{ sd.checked_prefix | escape }}"></span></span></p>
         </div>
       </div>
-      <div class="ports site-wrap" aria-hidden="true"><i class="port is-out is-middle" data-cable="down"></i></div>
     </div>
+    <div class="ports site-wrap" aria-hidden="true"><i class="port is-out is-middle" data-cable="down"></i></div>
   </section>
 
   {%- comment -%}The proxies come out as a printed list. The addresses belong to the examples of the app.{%- endcomment -%}
@@ -130,8 +132,12 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
           <div class="printer-slot"></div>
           <div class="tape"><div class="tape-in">
             {%- assign printed = "192.0.2.11:8080 HTTP 42,198.51.100.23:3128 HTTPS 52,203.0.113.35:1080 SOCKS5 63,192.0.2.47:8080 HTTP 71,198.51.100.59:1080 SOCKS5 84,203.0.113.71:3128 HTTPS 96,192.0.2.83:8080 HTTP 108" | split: "," %}
+            {%- assign ms_tpl = sd.unit_ms | default: "{ms} ms" -%}
+            {%- comment -%} The strip is narrow, and the Arabic, Persian and Urdu words for a millisecond are long. {%- endcomment -%}
+            {%- if lang_dir == "rtl" -%}{%- assign ms_tpl = "{ms} ms" -%}{%- endif -%}
             {%- for row in printed %}{% assign cells = row | split: " " %}
-            <p><b>{{ cells[0] }}</b><span>{{ cells[1] }}</span><span>{{ cells[2] }} ms</span><i class="lamp is-on"></i></p>
+            {%- assign ms_label = ms_tpl | replace: "{ms}", cells[2] -%}
+            <p><b>{{ cells[0] }}</b><span>{{ cells[1] }}</span><span>{{ ms_label }}</span><i class="lamp is-on"></i></p>
             {%- endfor %}
           </div></div>
         </div>
@@ -146,6 +152,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
         </li>
         {%- endfor %}
       </ol>
+      <div class="trio-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
       <p class="chapter-foot rise">{% include line.html key="proxies.fast" %} {% include line.html key="proxies.phone" %}</p>
       <div class="versus paper" id="better">
         <h3>{{ f["better.title"] }}</h3>
@@ -168,7 +175,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
       <div class="chapter-head rise">
         <h2>{{ f["limits.title"] }}</h2>
         <p class="lead">{% include line.html key="choice.text" %}</p>
-        <p class="caution">{% include line.html key="intro.free" %}</p>
+        <p class="caution-ref"><a href="#free-warning">{{ p.caution_short | default: "Reminder: free servers belong to strangers — no passwords or banking" }}</a></p>
       </div>
       <div class="who plate rise" data-way="free">
         <div class="who-tabs" role="tablist" aria-label="{{ f["choice.what"] | escape }}">
@@ -211,7 +218,9 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
         <li class="rise" style="--n: {{ forloop.index0 }}"><div class="display"><img src="{{ screens }}{{ computer }}/screen-{{ name }}.webp" alt="" width="520" height="792" loading="lazy" decoding="async"></div><p>{{ f[words] }}</p></li>
         {%- endfor %}
       </ul>
-      <div class="book plate" data-all="{{ sd.clear_filter | escape }}">
+      <div class="trio-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
+      {%- capture more_default -%}Show {n} more{%- endcapture %}
+      <div class="book plate" data-more="{{ p.more_items | default: more_default | escape }}">
         <div class="book-find"><label class="site-hidden" for="book-word">{{ t.features.search }}</label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300 20 20"/></svg><input class="slot" id="book-word" type="search" placeholder="{{ t.features.search | escape }}" autocomplete="off"></div>
         <div class="chips" role="group" aria-label="{{ f["features.title"] | escape }}">
           {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}
@@ -241,7 +250,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
     <div class="site-wrap">
       <div class="chapter-head rise">
         <h2>{% include text.html s=t.download.heading %}</h2>
-        <p class="lead">{% include line.html key="privacy.local" %}</p>
+        <p class="lead">{{ p.get_lead | default: "Free. One file for Windows and Mac, no account needed." }}</p>
       </div>
       <ul class="bay well" id="install">
         <li class="bay-bend" aria-hidden="true"><i data-cable="left 150"></i></li>
@@ -251,14 +260,14 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
           <i class="plug" aria-hidden="true"><i data-cable="down 64"></i></i>
           {% include system-sign.html id=system %}
           <b>{{ t.download[system].heading }}</b>
-          <span>{% case system %}{% when "windows" %}{{ t.download.windows.installer }} · {{ t.download.windows.portable }}{% when "mac" %}{{ t.download.mac.arm }} · {{ t.download.mac.intel }}{% when "linux" %}AppImage · x86_64 · ARM64 · Python{% when "android" %}Workbench VPN · APK · Android 10+ · Android TV{% when "iphone" %}{{ f["asset.iphone"] }}{% else %}Docker{% endcase %}</span>
-          <svg class="cartridge-get" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>
+          <span>{% case system %}{% when "windows" %}{{ t.download.windows.installer }} · {{ t.download.windows.portable }}{% when "mac" %}{{ t.download.mac.arm }} · {{ t.download.mac.intel }}{% when "linux" %}{{ p.cartridge_linux | default: "Single-file AppImage · or Python package" }}{% when "android" %}{{ p.cartridge_android | default: "Workbench VPN app · Android 10+ and TV" }}{% when "iphone" %}{{ f["asset.iphone"] }}{% else %}Docker{% endcase %}</span>
+          {% if system == "iphone" %}<svg class="cartridge-get is-guide" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>{% else %}<svg class="cartridge-get" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>{% endif %}
         </a></li>
         {%- endfor %}
       </ul>
       {%- capture check %}{{ get }}#check{% endcapture %}
-      <p class="caution rise">{{ f["top.files"] | replace: "#check-the-file", check | markdownify | remove: "<p>" | remove: "</p>" | strip }}</p>
-      <p class="actions is-middle rise"><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}"><span>{{ t.nav.download }}</span></a> <a class="button quiet" href="{{ site.repo_url }}"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.210.612a.75.75 0 0 1 .416 1.279l-3.046 2.970.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.980a.75.75 0 0 1-1.088-.790l.720-4.194L.818 6.374a.75.75 0 0 1 .416-1.280l4.210-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg> {{ sd.btn_star }}</a></p>
+      <p class="caution rise">{{ f["top.files"] | replace: "https://github.com/DavidVoitenko/proxy-workbench/blob/main/#check-the-file", check | replace: "#check-the-file", check | markdownify | remove: "<p>" | remove: "</p>" | strip }}</p>
+      <p class="actions is-middle rise"><a class="button quiet" href="{{ site.repo_url }}"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.210.612a.75.75 0 0 1 .416 1.279l-3.046 2.970.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.980a.75.75 0 0 1-1.088-.790l.720-4.194L.818 6.374a.75.75 0 0 1 .416-1.280l4.210-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg> {{ sd.btn_star }}</a></p>
     </div>
   </section>
 
@@ -266,9 +275,9 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
     <div class="site-wrap">
       <div class="chapter-head rise"><h2>{{ f["guides.title"] }}</h2><p class="lead">{% include line.html key="guides.text" %}</p></div>
       <ul class="wishes cabinet">
-        {%- assign wishes = "open people proxies trouble expert" | split: " " %}{%- assign told = front.wishes[lang] | default: front.wishes.en %}
+        {%- assign wishes = "open proxies trouble expert" | split: " " %}{%- assign told = front.wishes[lang] | default: front.wishes.en %}
         {%- for name in wishes %}
-        <li class="drawer is-{{ name }}"><h3>{{ told[name][0] }}</h3><ul>{% for item in told[name][1] %}<li>{{ item | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>{% endfor %}</ul></li>
+        <li class="drawer is-{{ name }}"><h3>{{ told[name][0] }}</h3><ul>{% for item in told[name][1] %}<li>{{ item | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>{% endfor %}{% if name == "trouble" %}{% for item in told.people[1] %}<li>{{ item | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>{% endfor %}{% endif %}</ul></li>
         {%- endfor %}
         <li class="drawer is-privacy" id="workspace"><h3>{{ f["privacy.title"] }}</h3><p>{% include line.html key="privacy.local" %} {% include line.html key="privacy.others" %}</p></li>
       </ul>
@@ -276,13 +285,13 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
       <div class="makers rise" id="api">
         <h2>{{ p.developers.heading }}</h2>
       <div class="terminal" dir="ltr">
-        <div class="terminal-head"><span class="terminal-dots" aria-hidden="true"></span><h3 dir="auto">{{ f["script.title"] }}</h3><button type="button" class="copy" data-copy="#script-one" aria-label="{{ sd.copy_url | escape }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg></button></div>
+        <div class="terminal-head"><span class="terminal-dots" aria-hidden="true"></span><h3 dir="auto">{{ f["script.title"] }}</h3></div>
         <div class="terminal-body">
           <p class="is-word" dir="auto"># {{ f["script.one"] }}</p>
-          <p><code id="script-one">curl 'http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt'</code></p>
+          <div class="terminal-cmd"><code id="script-one">curl "http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt"</code><button type="button" class="copy" data-copy="#script-one" aria-label="{{ p.copy_curl | default: 'Copy curl command' | escape }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg></button></div>
           <p class="is-answer" aria-hidden="true">socks5://203.0.113.35:1080</p>
           <p class="is-word" dir="auto"># {{ f["script.five"] }}</p>
-          <p><code>proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal</code></p>
+          <div class="terminal-cmd"><code id="script-two">proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal</code><button type="button" class="copy" data-copy="#script-two" aria-label="{{ p.copy_cli | default: 'Copy proxy-workbench command' | escape }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg></button></div>
         </div>
         <p class="terminal-foot" dir="{{ lang_dir }}">{% include line.html key="script.more" %}</p>
       </div>
@@ -297,6 +306,6 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
       </div>
     </div>
   </section>
-  <p class="get-bar" hidden><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}"><span>{{ t.nav.download }}</span></a></p>
+  <p class="get-bar" hidden><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}" data-for="{{ p.download_for | default: for_default | escape }}"><span>{{ t.nav.download }}</span></a></p>
   <script defer src="{{ '/home.js' | relative_url }}?v={{ version }}"></script>
 </main>

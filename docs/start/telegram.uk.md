@@ -4,7 +4,7 @@ lang: uk
 title: "Поверніть Telegram"
 description: "Увімкніть повідомлення в Telegram без сервера й облікового запису, поки працює застосунок."
 entrance: open
-order: 6
+order: 7
 ---
 
 # Поверніть Telegram
@@ -24,7 +24,7 @@ order: 6
 5. За кілька секунд чати почнуть оновлюватися.
 
 
-<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram увімкнено, видно кнопку «Відкрити в Telegram»" width="440">
+<img src="../assets/screenshots/open/telegram-on.uk.webp" alt="Telegram увімкнено, видно кнопку «Відкрити в Telegram»" width="440">
 
 **Що варто знати.** Proxy Workbench ніколи не просить код або пароль від вашого облікового запису Telegram.
 

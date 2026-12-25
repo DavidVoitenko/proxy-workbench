@@ -16,11 +16,11 @@
 
 <h1>مفت VPN اور مفت پراکسی</h1>
 
-<b>ایک بٹن سے بند ویب سائٹس کھولیں</b><br>ایک ایپ انہیں ڈھونڈ کر آپ کے لیے جانچتی ہے۔ اکاؤنٹ کی ضرورت نہیں، سورس کوڈ سب کے لیے دستیاب ہے۔<br>‏Windows، macOS، Linux اور Android۔ iPhone کمپیوٹر کے ذریعے کنیکٹ ہوتا ہے۔
+<b>ایک بٹن سے بند ویب سائٹس کھولیں</b><br>ایک ایپ چلتے ہوئے سرور اور پراکسی ڈھونڈتی ہے اور انہیں آپ کے آلے پر جانچتی ہے۔ اکاؤنٹ کی ضرورت نہیں، سورس کوڈ سب کے لیے دستیاب ہے۔<br>‏Windows، macOS، Linux اور Android۔ iPhone کے لیے رہنمائی موجود ہے۔
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android کے لیے ڈاؤن لوڈ کریں" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows کے لیے ڈاؤن لوڈ کریں" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac کے لیے فائل چنیں" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux کے لیے ڈاؤن لوڈ کریں" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/phone-iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone کنیکٹ کریں، مرحلہ وار" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV اور Google TV پر ہماری ایپ" width="16.2%"></picture></a>
 
-<sub>‏Windows اور Mac فائل کے بارے میں خبردار کر سکتے ہیں، کیونکہ اس پر ابھی ناشر کے دستخط نہیں ہیں: [جانچنے اور کھولنے کا طریقہ](#check-the-file)۔<br>Android: [انسٹال کرنے کا طریقہ، مرحلہ وار](https://proxyworkbench.com/start/phone-android.ur.html)</sub>
+<sub>‏Windows اور Mac فائل کے بارے میں خبردار کر سکتے ہیں کیونکہ اس پر ابھی ناشر کے دستخط نہیں: [اسے جانچنے اور کھولنے کا طریقہ](#check-the-file)۔<br>Android: [انسٹال کرنے کا طریقہ، مرحلہ وار](https://proxyworkbench.com/start/phone-android.ur.html)</sub>
 
 [براؤزر میں آزمائیں](https://proxyworkbench.com/demo.html) · [کیا یہ محفوظ ہے؟](#know) · [یہ کیا کیا کر سکتی ہے](#everything) · [رہنما](#guides)
 
@@ -40,11 +40,11 @@
 
 <p align="center"><a href="https://proxyworkbench.com/start/phone-android.ur.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ur.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.ur.webp" width="210"><img src="../assets/readme/ur/vpn.webp" alt="«کنیکٹ کریں» کو ایک بار دبائیں: ایپ خود سرور تلاش کرتی ہے اور فون جڑ جاتا ہے" width="100%"></picture></a></p>
 
-1. ایپ کھولیں۔ کمپیوٹر پر <b>Internet</b> چنیں۔
-2. کمپیوٹر پر <b>Connect</b> یا فون پر <b>کنیکٹ کریں</b> دبائیں اور مفت سرور استعمال کرنے پر رضامند ہوں۔
-3. کمپیوٹر پر <b>You are connected</b> یا فون پر <b>کنیکٹ ہے</b> آنے کا انتظار کریں، پھر ویب سائٹ کھولیں۔
+1. ایپ کھولیں (کمپیوٹر پر <b>Internet</b> چنیں)۔
+2. ‏<b>Connect</b> دبائیں (فون پر پہلے <b>شروع کریں</b>)، مفت سرور استعمال کرنے پر رضامند ہوں اور VPN کی اجازت دیں۔
+3. <b>کنیکٹ ہے</b> (کمپیوٹر پر <b>You are connected</b>) آنے تک انتظار کریں، پھر اپنی ویب سائٹ کھولیں۔
 
-<b>[کنیکٹ کرنے کا طریقہ، مرحلہ وار](https://proxyworkbench.com/start/connect.html)</b><br><sub>‏Android فون پر یہی بٹن۔ ورژن 4.1 کی اصل اسکرین، تلاش مختصر کی گئی ہے.</sub>
+<b>[کنیکٹ کرنے کا طریقہ، مرحلہ وار](https://proxyworkbench.com/start/connect.html)</b><br><sub>‏Android فون پر یہی بٹن۔ ‏Android پر ورژن 4.1.1 کی اصل ریکارڈنگ، تلاش مختصر کی گئی ہے.</sub>
 
 <a id="free-proxies"></a>
 
@@ -52,11 +52,11 @@
 
 <b>اپنے پروگرام یا اسکرپٹ کے لیے پراکسی چاہیے؟</b> ویب سائٹ لکھیں اور <b>Find</b> دبائیں۔ آپ کو وہ پراکسی ملیں گی جن سے ویب سائٹ کھلتی ہے، اور آپ انہیں ایک بٹن سے کاپی کر سکتے ہیں۔
 
-<a href="https://proxyworkbench.com/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="ایپ نے کام کرنے والی پراکسیز ڈھونڈ لی ہیں اور Copy بٹن دکھا رہا ہے" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="ایپ نے چلنے والی پراکسیز ڈھونڈ لی ہیں اور Copy all بٹن دکھا رہی ہے" width="100%"></picture></a>
 
 1. ‏<b>Check</b> چنیں اور وہ ویب سائٹ لکھیں جو پراکسی سے کھلنی چاہیے، یا خانہ خالی چھوڑ دیں۔
 2. ‏<b>Find</b> دبائیں اور پہلی پراکسی آنے تک انتظار کریں۔
-3. ‏<b>Copy</b> دبائیں اور انہیں اپنے پروگرام میں پیسٹ کریں۔
+3. ‏<b>Copy all</b> دبائیں اور انہیں اپنے پروگرام میں پیسٹ کریں۔
 
 <b>[پراکسی ڈھونڈنے کا طریقہ، مرحلہ وار](https://proxyworkbench.com/start/find-free-proxies.html)</b><br><sub>نمونے کے ڈیٹا والی ایپ۔</sub>
 
@@ -73,8 +73,8 @@
 | کنکشن کا طریقہ | کس کام کے لیے بہتر |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-rtl-dark.svg"><img src="../assets/readme/signs/wide-person-rtl-light.svg" width="420" height="26" alt=""></picture><br><b>کسی اجنبی کا مفت سرور یا پراکسی</b><br><sub>مفت</sub> | بغیر سائن اِن کیے ویب سائٹس اور ویڈیو<br><b>کبھی نہیں:</b> پاس ورڈ اور بینک<br><sub>آپ کی ویب سائٹس کون دیکھتا ہے: اس کا مالک، ایک اجنبی</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-rtl-dark.svg"><img src="../assets/readme/signs/wide-tag-rtl-light.svg" width="420" height="26" alt=""></picture><br><b>خریدی ہوئی پراکسی</b><br><sub>ادا شدہ، قیمت فروخت کرنے والا طے کرتا ہے</sub> | روزمرہ استعمال<br><b>کبھی نہیں:</b> بغیر انکرپشن والی سائٹس (HTTPS نہیں) پر پاس ورڈ<br><sub>آپ کی ویب سائٹس کون دیکھتا ہے: فروخت کرنے والا اور آپ کا انٹرنیٹ فراہم کنندہ</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-rtl-dark.svg"><img src="../assets/readme/signs/wide-server-rtl-light.svg" width="420" height="26" alt=""></picture><br><b>کرائے پر لیا ہوا سرور</b><br><sub>ادا شدہ، سرور کا کرایہ</sub> | ای میل، سائٹس میں سائن ان، روزمرہ استعمال<br><b>کبھی نہیں:</b> اس کی چابی اجنبیوں کو دینا<br><sub>آپ کی ویب سائٹس کون دیکھتا ہے: صرف وہ کمپنی جس سے آپ نے سرور کرائے پر لیا ہے</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-rtl-dark.svg"><img src="../assets/readme/signs/wide-tag-rtl-light.svg" width="420" height="26" alt=""></picture><br><b>خریدی ہوئی پراکسی</b><br><sub>ادا شدہ، قیمت فروخت کرنے والا طے کرتا ہے</sub> | روزمرہ استعمال<br><b>کبھی نہیں:</b> خفیہ کاری (HTTPS) کے بغیر ویب سائٹس پر پاس ورڈ<br><sub>آپ کی ویب سائٹس کون دیکھتا ہے: فروخت کرنے والا اور آپ کا انٹرنیٹ فراہم کنندہ</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-rtl-dark.svg"><img src="../assets/readme/signs/wide-server-rtl-light.svg" width="420" height="26" alt=""></picture><br><b>کرائے پر لیا ہوا سرور</b><br><sub>ادا شدہ، سرور کا کرایہ</sub> | ای میل، سائٹس میں سائن ان، روزمرہ استعمال<br><b>کبھی نہیں:</b> سرور کی کلید اجنبیوں کو دینا<br><sub>آپ کی ویب سائٹس کون دیکھتا ہے: صرف وہ کمپنی جس سے آپ نے سرور کرائے پر لیا ہے</sub> |
 
 آپ کا پتہ ہمیشہ نہیں چھپتا۔ اگر کمپیوٹر پر <b>On, without a server</b> یا فون پر <b>چالو، سرور کے بغیر</b> لکھا ہو تو ویب سائٹس آپ کا اصل پتہ دیکھتی ہیں۔ [Always hide my address](https://proxyworkbench.com/start/connect.html)<sup>EN</sup> (میرا پتہ ہمیشہ چھپائیں) سے یہ نہیں ہوتا۔ [تفصیل سے دیکھیں کون کیا دیکھتا ہے](https://proxyworkbench.com/start/is-it-safe.html)<sup>EN</sup>
 
@@ -83,7 +83,7 @@
 
 - ہر نیٹ ورک میں کوئی ایک طریقہ نہیں چلتا۔ ایپ کئی طریقے آزماتی ہے اور کبھی کوئی بھی مدد نہیں کرتا۔
 - اگر آپ کا نیٹ ورک صرف چند منظور شدہ سائٹس کھولتا ہے تو یہ ایپ شاید مدد نہ کر سکے، اور کوئی دوسری ایپ بھی نہیں۔
-- مفت سرور یا پراکسی کا مالک HTTPS کے بغیر صفحات پڑھ اور بدل سکتا ہے۔
+- خفیہ کاری کے بغیر (`https://` کے بغیر، مثلاً مفت پراکسی یا غیر معیاری پورٹ سے) کھلنے والا ہر صفحہ سرور کا مالک پڑھ اور بدل سکتا ہے۔
 - ‏VPN اور بند ویب سائٹس کے قوانین ہر ملک میں مختلف ہیں۔
 
 کوئی اکاؤنٹ نہیں، استعمال کے اعداد و شمار نہیں، خرابی کی رپورٹیں نہیں۔ [ایپ کن سے رابطہ کرتی ہے اور کیا محفوظ رکھتی ہے](../privacy.md)<sup>EN</sup>
@@ -131,7 +131,7 @@ Linux · `sha256sum 'FILE'`
 | سسٹم | ڈاؤن لوڈ |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Android</b> 10 یا بعد کا<br><sub>ARM64، زیادہ تر فون</sub> | [‏Workbench VPN ڈاؤن لوڈ کریں (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) · [انسٹال کرنے کا طریقہ، مرحلہ وار](https://proxyworkbench.com/start/phone-android.ur.html) · ‏[TV، پرانا فون، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>iPhone</b> | [کمپیوٹر کے ذریعے: تین طریقے، قدم بہ قدم](https://proxyworkbench.com/start/phone-iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>iPhone</b> | [کمپیوٹر کے ساتھ یا اس کے بغیر، قدم بہ قدم](https://proxyworkbench.com/start/phone-iphone.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Windows</b><br><sub>x64، تقریباً ہر کمپیوٹر</sub> | [انسٹالر](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe) · [بغیر انسٹالیشن ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Mac</b>، Apple چپ<br><sub>M1 اور اس کے بعد کے ماڈل</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Mac</b>، Intel پروسیسر | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.zip) |
@@ -185,38 +185,38 @@ Linux · `sha256sum 'FILE'`
 
 - [ایک بٹن](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. ایپ خود راستہ ڈھونڈتی ہے: سرور کے بغیر، مفت سروروں کے ذریعے یا جانچی ہوئی مفت پراکسیز کے ذریعے۔
 - [ملک](https://proxyworkbench.com/start/choose-country.ur.html). سب سے تیز ملک یا مفت فہرستوں میں سے کوئی بھی ملک: ایپ وہاں سرور ڈھونڈتی ہے اور جانچتی ہے کہ ویب سائٹس واقعی اسی ملک کو دیکھتی ہیں۔
-- [ملک خارج کریں](../vpn/internet-connection.md)<sup>EN</sup> جہاں آپ نہیں ہونا چاہتے، مثلاً اپنا ملک۔
+- [ملک خارج کریں](../vpn/internet-connection.md)<sup>EN</sup>۔ وہ ملک چنیں جہاں آپ ظاہر نہیں ہونا چاہتے، مثلاً اپنا ملک۔
 - [رفتار اور صاف پتہ](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. ایک بٹن رفتار دکھاتا ہے، ویب سائٹس کو آپ کا پتہ کیسا نظر آتا ہے اور کیا کچھ VPN سے باہر جا رہا ہے۔
 - [اپنی پراکسی](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. بیچنے والے کی دی ہوئی سطر چسپاں کریں اور <b>Check and connect</b> دبائیں۔
 - [جب سرور جواب دینا بند کر دے](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>، ایپ اگلے کام کرنے والے سرور پر چلی جاتی ہے۔ اگر آپ کے اپنے سروروں میں سے کوئی بھی جواب نہ دے، تو ایپ کسی اور کا سرور استعمال کرنے سے پہلے آپ سے پوچھتی ہے۔
 - [پورا کمپیوٹر یا براؤزر](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. ایک سوئچ سے ہر ایپ شامل ہو جاتی ہے۔ اسے بند رکھیں تو VPN براؤزر اور زیادہ تر ایپس کے لیے کام کرتا ہے۔
-- [گیم کنسول، ٹی وی یا راؤٹر](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. فون یا کمپیوٹر PlayStation، Switch، Apple TV، Samsung، LG یا Xbox کو انٹرنیٹ دیتا ہے؛ کمپیوٹر راؤٹر کی فائل بناتا ہے۔
+- [کنسول، TV اور راؤٹر](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>۔ PlayStation اور Switch کے لیے فون یا کمپیوٹر سے شیئر کریں؛ Xbox کے لیے Windows ہاٹ اسپاٹ یا کیبل؛ Apple TV، Samsung اور LG کے لیے راؤٹر، اسکرین مررنگ یا HDMI۔
 - [کون سی ویب سائٹس](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. سب، صرف آپ کی فہرست والی، یا ان کے سوا سب، مثلاً بینک۔
-- ‏[VPN کے بغیر ایپس](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. خود ایپ کی فائل چنیں: Snap، Flatpak اور AppImage کے ساتھ یہ طریقہ نہیں چلتا۔ macOS 27 والے Mac پر ایپس کے بجائے ویب سائٹس کی فہرست دیں۔
+- ‏[VPN کے بغیر پروگرام](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>۔ پروگرام کی فائل چنیں (Linux پر Snap، Flatpak اور AppImage نہیں چلتے؛ macOS 27 پر ان کی ویب سائٹس لکھ دیں)۔
 - [اشتہارات اور ٹریکرز روکیں](../vpn/internet-connection.md)<sup>EN</sup>. شروع میں بند۔ ویڈیو کے اندر اشتہار پھر بھی آ سکتے ہیں۔
 - [میرا پتہ ہمیشہ چھپائیں](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. پھر ایپ سرور کے بغیر والے راستے چھوڑ دیتی ہے۔ <b>Entire computer</b> بند ہو تو براؤزر کی کالز اور کچھ ایپس پھر بھی VPN سے باہر جا سکتی ہیں۔
-- [اجنبی سروروں سے حفاظت](../vpn/strangers-servers.md)<sup>EN</sup>. مفت سرور سرٹیفکیٹ بدل دے یا صفحہ تبدیل کرے تو اسے بند کر دیا جاتا ہے، اور غیر محفوظ صفحات اس سے نہیں گزرتے۔
-- [مہر بند حفاظت](../vpn/double-protection.md)<sup>EN</sup>. ایک سرور کے پیچھے Cloudflare WARP: سرور کا مالک آپ کی ویب سائٹس نہیں دیکھتا اور Cloudflare آپ کا پتہ نہیں دیکھتا۔
+- [اجنبی سروروں سے حفاظت](../vpn/strangers-servers.md)<sup>EN</sup>۔ سرٹیفکیٹ بدلنے یا صفحہ تبدیل کرنے والے مفت VPN سرور کو بند کر دیا جاتا ہے، اور بغیر خفیہ کاری والی عام (`http://`) پورٹس پہلے سے بند رہتی ہیں۔
+- [مہر بند حفاظت](../vpn/double-protection.md)<sup>EN</sup>۔ ایک سرور اور اس کے پیچھے Cloudflare WARP (Cloudflare کی مفت VPN تہہ): سرور کا مالک آپ کی ویب سائٹس نہیں دیکھتا اور Cloudflare آپ کا پتہ نہیں دیکھتا۔
 - [دوہری حفاظت](../vpn/double-protection.md)<sup>EN</sup>. دو ملکوں میں لگاتار دو سرور: راستے میں کسی کو آپ اور آپ کی ویب سائٹس دونوں کا پتا نہیں چلتا۔ رفتار کم ہو جاتی ہے۔
 - [کنکشن ٹوٹے تو انٹرنیٹ بند رکھیں](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. شروع میں بند۔ پھر براؤزر کی ویب سائٹس VPN سے باہر کھلنے کے بجائے VPN کے واپس آنے کا انتظار کرتی ہیں۔ سبھی ایپس کے لیے <b>Entire computer</b> بھی چالو کریں۔
 - [کنکشن ٹوٹنے پر اطلاع](../vpn/internet-connection.md)<sup>EN</sup>، صفحہ بند ہو تب بھی۔
 - [دوبارہ شروع ہونے کے بعد کنیکٹ کریں](https://proxyworkbench.com/start/connect.html)<sup>EN</sup> اگر <b>Connect when the computer starts</b> منتخب ہو۔ <b>Entire computer</b> چالو ہو تو خود <b>Connect</b> دبائیں: سسٹم ہر بار اجازت مانگتا ہے۔
 - ‏[Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>. پیغامات سرور اور کہیں نیا اکاؤنٹ بنائے بغیر واپس آ جاتے ہیں۔
 - [ویب سائٹ کیوں نہیں کھل رہی](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>. پتہ لکھیں اور وجہ آسان لفظوں میں اور مددگار بٹن دیکھیں۔
-- [براؤزر ایکسٹینشن](https://proxyworkbench.com/start/extension.html)<sup>EN</sup>. جب پروگرام انسٹال نہ کر سکیں تو Chrome، Edge، Brave، Opera یا Firefox کے لیے ایک بٹن۔ ویب سائٹ پر تیار ZIP فائل ہے، براؤزر اسٹورز میں ابھی نہیں ہے۔
+- [براؤزر ایکسٹینشن](https://proxyworkbench.com/start/extension.html)<sup>EN</sup>۔ ایپس انسٹال کیے بغیر Chrome، Edge، Brave، Opera یا Firefox کے لیے ایک بٹن۔ فائل ویب سائٹ پر ہے (Firefox میں ہر بار بند ہونے کے بعد دوبارہ لوڈ کریں)۔
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>پراکسیز</b>&nbsp;·&nbsp;8</summary>
 
-- [مفت فہرستیں](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. <b>Find</b> تیزی سے شروع کرنے کے لیے چنی ہوئی 14 فہرستیں پڑھتا ہے۔ <b>More settings</b> میں <b>All enabled sources</b> منتخب کریں تو یہ تمام 113 پڑھتا ہے۔ اپنی فہرستیں بھی شامل کر سکتے ہیں۔
+- [مفت فہرستیں](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>۔ <b>Find</b> تیزی سے شروع کرنے والی 14 فہرستیں جانچتا ہے۔ تمام 113 فہرستیں جانچنے کے لیے <b>More settings</b> کھولیں اور <b>All enabled sources</b> پر نشان لگائیں۔ اپنی فہرستیں بھی شامل کر سکتے ہیں۔
 - [اپنی پراکسی کسی بھی شکل میں](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. سطر، جدول، بیچنے والے کا پیغام یا لنک چسپاں کریں۔
 - [مفت پراکسیز کے ذریعے VPN](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>. ایپ صرف تب کنیکٹ ہوتی ہے جب پراکسی کے ذریعے آپ کی ویب سائٹس کھلیں۔
 - [اپنی ویب سائٹس پر جانچ](https://proxyworkbench.com/start/check-my-list.html)<sup>EN</sup>. اصل درخواستیں، جتنی بار چاہیں، اور وہ جواب جس کی آپ توقع کرتے ہیں۔
 - ہر چلتی ہوئی پراکسی کا [جوابی وقت](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>، ہر تلاش کے ساتھ۔
 - [ملک](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>، <b>Sources</b> صفحے سے ملکوں کا ڈیٹا ایک بار مفت ڈاؤن لوڈ کرنے کے بعد۔
-- [رفتار اور بلیک لسٹس](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup> بٹن <b>Check speed and cleanliness</b> سے۔ یا تلاش سے پہلے <b>Only fast</b> یا <b>Only clean</b> منتخب کریں۔
+- [رفتار اور بلیک لسٹس](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup> بٹن <b>Check speed and cleanliness</b> سے۔ یا تلاش سے پہلے <b>Only fast</b> یا <b>Only clean</b> پر نشان لگائیں۔
 - [وجوہات](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. ہر ناکامی کی وجہ بتائی جاتی ہے: جواب نہیں، غلط پاس ورڈ، ویب سائٹ کا انکار اور دوسری وجوہات۔
 
 </details>
@@ -231,11 +231,11 @@ Linux · `sha256sum 'FILE'`
 - ‏[AI سروسز](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ایپ ایسا سرور ڈھونڈتی ہے جسے ChatGPT، Claude، Gemini اور دوسری سروسز قبول کریں۔
 - [مفت پراکسیز](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. ملک کے حساب سے ابھی چلتی ہوئی 30 تک پراکسیز۔ انہیں کاپی کریں یا کسی ایک کے ذریعے کنیکٹ کریں۔
 - [کون سی ایپس VPN استعمال کریں](https://proxyworkbench.com/start/phone-android.ur.html). بینک جیسی چنی ہوئی ایپس کے سوا سب، یا صرف چنی ہوئی ایپس۔
-- [اپنی پراکسی](https://proxyworkbench.com/start/phone-android.ur.html). بیچنے والے کی دی ہوئی سطر چسپاں کریں یا کوڈ اسکین کریں۔
-- [مہر بند حفاظت](../vpn/double-protection.md)<sup>EN</sup>. ایک سرور کے پیچھے Cloudflare WARP: سرور کا مالک آپ کی ویب سائٹس نہیں دیکھتا اور Cloudflare آپ کا پتہ نہیں دیکھتا۔
-- [دوہری حفاظت](https://proxyworkbench.com/start/phone-android.ur.html). دو ملکوں میں دو سرور: پہلے کو آپ کا پتا ہوتا ہے، ویب سائٹس کا نہیں؛ دوسرے کو ویب سائٹس کا، آپ کا نہیں۔
+- [اپنی پراکسی](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. بیچنے والے کی دی ہوئی سطر چسپاں کریں یا کوڈ اسکین کریں۔
+- [مہر بند حفاظت](../vpn/double-protection.md)<sup>EN</sup>۔ ایک سرور اور اس کے پیچھے Cloudflare WARP (Cloudflare کی مفت VPN تہہ): سرور کا مالک آپ کی ویب سائٹس نہیں دیکھتا اور Cloudflare آپ کا پتہ نہیں دیکھتا۔
+- [دوہری حفاظت](../vpn/double-protection.md)<sup>EN</sup>. دو ملکوں میں دو سرور: پہلے کو آپ کا پتا ہوتا ہے، ویب سائٹس کا نہیں؛ دوسرے کو ویب سائٹس کا، آپ کا نہیں۔
 - [اجنبی سروروں سے حفاظت](../vpn/strangers-servers.md)<sup>EN</sup>. کنیکٹ رہنے کے دوران ایپ معروف ویب سائٹس کے سرٹیفکیٹ مسلسل جانچتی ہے اور جعل سازی کرنے والا سرور بند کر دیتی ہے۔
-- [ویب سائٹ نہیں کھل رہی؟](https://proxyworkbench.com/start/phone-android.ur.html) فون خود وجہ ڈھونڈ لیتا ہے۔
+- [ویب سائٹ نہیں کھل رہی؟](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup> فون خود وجہ ڈھونڈ لیتا ہے۔
 - [سب ٹھیک ہے؟](https://proxyworkbench.com/start/it-does-not-work.ur.html). ایک ٹیپ سے فون، نیٹ ورک اور ایپ جانچیں، پہلے درست کرنے والی چیز دیکھیں اور ذاتی معلومات سے پاک رپورٹ کاپی کریں۔
 - [محدود نیٹ ورکس](https://proxyworkbench.com/start/allowed-sites-only.ur.html). پتا لگاتی ہے کہ صرف منظور شدہ ویب سائٹس کھلتی ہیں اور اس دن کے لیے 100 تک سرور متبادل رکھتی ہے۔
 - [ضروری ویب سائٹس](../phone/phone-extras.md)<sup>EN</sup>. چار تک نام دیں؛ ایپ صرف ایسا سرور چنے گی جو سب کو کھولتا ہو۔
@@ -246,7 +246,7 @@ Linux · `sha256sum 'FILE'`
 - [وقفہ اور فوری کنٹرول](https://proxyworkbench.com/start/phone-android.ur.html). 5، 15 یا 60 منٹ کے لیے روکیں، ایک گھنٹے بعد بند کریں، اطلاع کے بٹن اور ہوم اسکرین ویجیٹ۔
 - [مقررہ وقت پر نیا پتہ](https://proxyworkbench.com/start/phone-android.ur.html). کنکشن توڑے بغیر ہر 10، 30 یا 60 منٹ بعد دوسرے چلتے ہوئے سرور پر جاتی ہے۔
 - [نامانوس Wi-Fi پر خودکار](https://proxyworkbench.com/start/phone-android.ur.html). چاہیں تو نامانوس نیٹ ورکس میں VPN چالو اور گھر پر بند ہو جاتا ہے۔
-- [ایسی ایپ جو نمایاں نہ ہو](https://proxyworkbench.com/start/phone-android.ur.html). دوسرا آئیکن اور نام، فون کے فنگرپرنٹ یا کوڈ سے لاک، اور ”سب کچھ مٹا دیں“۔
+- [ایسی ایپ جو نمایاں نہ ہو](https://proxyworkbench.com/start/phone-android.ur.html)۔ بدلا ہوا آئیکن اور نام، فون کے فنگرپرنٹ یا PIN کا لاک، اور ”سب کچھ مٹائیں“۔
 - [دوسرے فون پر منتقل کریں](https://proxyworkbench.com/start/phone-android.ur.html). اپنے سرور، پسندیدہ اور ترتیبات ایک کوڈ سے منتقل کریں۔
 - [فوری ترتیبات میں بٹن](../phone/phone-extras.md)<sup>EN</sup>. ایک ٹیپ سے VPN چالو یا بند کریں۔
 - ‏[Android TV اور Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. وہی ایپ، ریموٹ کے ساتھ۔
@@ -261,7 +261,7 @@ Linux · `sha256sum 'FILE'`
 - [کسی ایپ کے بغیر](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone اسی Wi-Fi پر کمپیوٹر کے ذریعے انٹرنیٹ سے جڑتا ہے۔
 - [اپنی پراکسی کے ساتھ](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. کمپیوٹر سے ایک کوڈ لینے کے بعد فون اس کے بغیر کام کرتا ہے۔
 
-کمپیوٹر نہیں ہے؟ [ہماری سرور فہرست کا پتہ](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup> App Store کی کسی مفت ایپ میں چسپاں کریں۔
+کمپیوٹر نہیں ہے؟ [ہماری سرور فہرست کا پتہ](https://proxyworkbench.com/start/iphone-without-computer.ur.html) App Store کی کسی مفت ایپ میں چسپاں کریں۔
 
 </details>
 
@@ -332,7 +332,7 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏VPN کی تفصیل</b>&nbsp;·&nbsp;5</summary>
 
 - [وہ ویب سائٹس جو کھلنی ضروری ہیں](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. زیادہ سے زیادہ آٹھ کے نام لکھیں، پھر ایپ صرف اسی طریقے سے کنیکٹ ہوگی جس سے یہ سب کھل جائیں۔
-- ‏Mac پر [گھڑی کے پاس مینو](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>۔ Windows پر پہلے <b>Advanced mode</b> چالو کریں، پھر <b>How it works → The background layer → Show the system tray icon</b>، اور <b>Apply</b> دبائیں۔
+- [گھڑی کے پاس مینو](../program/platform-tray.md)<sup>EN</sup>۔ Mac میں پہلے سے شامل ہے۔ Windows پر <b>Interface → Advanced</b> چنیں، پھر <b>How it works → The background layer → Show the system tray icon</b> کھول کر <b>Apply</b> دبائیں۔
 - [سرور کے بغیر ویب سائٹ](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>. ایپ ویب سائٹ کا نام ٹکڑوں میں بھیجتی ہے، اس لیے کچھ پابندیوں کی نظر سے بچ جاتا ہے۔
 - [خفیہ DNS](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. ایپ محفوظ رابطے کے ذریعے ویب سائٹس کے پتے پوچھتی ہے۔ وہاں سے جواب نہ ملے تو پہلے کی طرح آپ کے نیٹ ورک سے پوچھتی ہے۔
 - [دوسرا پتہ](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. کوئی دوسرا سرور لیں، یا اپنے موڈیم، موبائل پراکسی یا کلاؤڈ سرور کے لیے نیا پتہ حاصل کریں۔
@@ -343,7 +343,7 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>پراکسی کی تفصیلی جانچ</b>&nbsp;·&nbsp;7</summary>
 
 - [اپنی بہت سی پراکسی](../proxies/own-proxies.md)<sup>EN</sup>. فروخت کنندہ کی پوری فہرست چسپاں کریں۔ پتہ ہر چند منٹ بعد بدل سکتا ہے، اور ہر براؤزر پروفائل کے لیے الگ پراکسی ہو سکتی ہے۔
-- [کیا پراکسی آپ کی شناخت ظاہر کرتی ہے](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>۔ <b>Advanced mode</b> میں دیکھیں کہ پراکسی آپ کا اصل پتہ سائٹ کو بتاتی ہے یا نہیں۔
+- [کیا پراکسی آپ کا پتہ ظاہر کرتی ہے](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>۔ یہ دیکھنے کے لیے <b>Interface → Advanced</b> کھولیں کہ پراکسی ویب سائٹس کو آپ کا اصل پتہ بتاتی ہے یا نہیں۔
 - [جعلی سرٹیفکیٹ](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>. جانچ کی گئی ویب سائٹ کا سرٹیفکیٹ بدلتے پکڑی جانے والی پراکسی ہٹا دی جاتی ہے۔
 - [سابقہ جانچ](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. پچھلی جانچیں محفوظ رہتی ہیں، اس لیے پتا چلتا ہے کہ کون سی پراکسی زیادہ دیر چلتی ہے۔
 - [اوقات](../automation/schedule-cli.md)<sup>EN</sup>. ایپ آپ کے مقررہ وقت پر دوبارہ جانچتی ہے، گھر کے سرور پر بھی۔
@@ -383,7 +383,7 @@ Linux · `sha256sum 'FILE'`
 - ‏[n8n](../automation/n8n.md)<sup>EN</sup>. کمیونٹی کے نوڈ `n8n-nodes-proxy-workbench`۔
 - ‏[Docker](../automation/docker.md)<sup>EN</sup>. سرور یا NAS پر جانچ، API اور گیٹ وے۔
 - ‏[Linux سرور، بغیر اسکرین کے](../vpn/linux-server.md)<sup>EN</sup>. SSH کے ذریعے پورے سرور کے لیے VPN، اور سسٹم کے ساتھ خودکار آغاز۔
-- ‏Chrome اور Firefox کے لیے [براؤزر ایکسٹینشن](../automation/browser-extension.md)<sup>EN</sup>۔ [Home Assistant](../automation/home-assistant.md)<sup>EN</sup>، [Grafana](../gateway/group-metrics.md)<sup>EN</sup> اور [Crawlee](../automation/crawlee.md)<sup>EN</sup> کے لیے بھی تیار فائلیں ہیں۔
+- [دوسرے ٹولز سے جوڑنا](../automation/home-assistant.md)<sup>EN</sup>۔ Home Assistant، [Grafana](../gateway/group-metrics.md)<sup>EN</sup>، [Crawlee](../automation/crawlee.md)<sup>EN</sup> اور [براؤزر ایکسٹینشن](../automation/browser-extension.md)<sup>EN</sup> کے لیے تیار فائلیں۔
 - [کمانڈ لائن](../program/guide.md)<sup>EN</sup>. تقریباً سب کچھ ٹرمینل میں بھی چلتا ہے: Python پیکیج کے ساتھ `proxy-workbench --help`، Windows انسٹالر کے ساتھ `proxy-workbench-cli --help`۔
 
 </details>
@@ -405,7 +405,7 @@ Linux · `sha256sum 'FILE'`
 <b>ہر پراکسی کے بارے میں آپ کو کیا پتا چلتا ہے</b>
 
 - <b>ہر تلاش میں:</b> کیا یہ آپ کی ویب سائٹ کھولتی ہے، کتنی جلد جواب دیتی ہے، اور ناکام ہو تو وجہ کیا ہے۔
-- <b>ایک اور بٹن سے،</b> <b>Check speed and cleanliness:</b> رفتار Mbit/s میں اور آیا بلیک لسٹ میں اس پتے کا نام ہے۔
+- <b>ایک اور بٹن سے،</b> <b>Check speed and cleanliness:</b> رفتار Mbit/s میں اور آیا بلیک لسٹس میں یہ پتہ شامل ہے۔
 - <b>ایک مفت ڈاؤن لوڈ کے بعد:</b> ہر پراکسی کا ملک۔ <b>Country database</b> <b>Sources</b> صفحے پر ہے۔
 - ‏<b>Advanced mode میں:</b> کیا پراکسی آپ کا اپنا پتہ آگے ظاہر کرتی ہے، اور کیا عوامی اسپیم فہرستوں (DNSBL) میں اس کا نام ہے۔
 
@@ -430,7 +430,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[ہر سہولت، ایک ایک سطر میں](../program/functions.md)<sup>EN</sup>
+[ہر سہولت، ایک ایک سطر میں](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -570,7 +570,7 @@ flowchart LR
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-paper-dark.svg"><img src="../assets/readme/signs/chapter-paper-light.svg" width="48" alt=""></picture><br>لائسنس</h2>
 
-پروگرام کا کوڈ: [AGPL-3.0](../../LICENSE)۔ Android ایپ مکمل طور پر: [GPL-3.0](../../native/android-vpn/LICENSE)، اس کے اندر Mihomo انجن ہے۔ [تمام حصے اور ان کے لائسنس](../../THIRD_PARTY_NOTICES.md) · [نام اور لوگو](../../TRADEMARKS.md)
+پروگرام کا کوڈ: [AGPL-3.0](../../LICENSE)۔ Android ایپ مکمل طور پر: [GPL-3.0](../../native/android-vpn/LICENSE)، اندر Mihomo انجن ہے۔ [تمام حصے اور ان کے لائسنس](../../THIRD_PARTY_NOTICES.md) · [نام اور لوگو](../../TRADEMARKS.md)
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="ورژن" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="ڈاؤن لوڈ" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="لائسنس" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

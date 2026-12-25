@@ -3,8 +3,8 @@ layout: guide
 lang: en
 title: "Move to a new computer"
 description: "One file with a password takes your servers, proxies and settings along."
-entrance: open
-order: 12
+entrance: both
+order: 4
 ---
 
 # Move to a new computer

@@ -4,7 +4,7 @@ lang: tr
 title: "ChatGPT ve diğer yapay zekâ hizmetleri açılmıyor"
 description: "İhtiyacınız olan hizmetleri seçin. Uygulama, gerçekten erişim sağlayan bir yol arayıp bağlanır."
 entrance: open
-order: 5
+order: 6
 ---
 
 # ChatGPT ve diğer yapay zekâ hizmetleri açılmıyor
@@ -23,7 +23,7 @@ Bir yapay zekâ hizmeti sayfasını gösterebilir ama ülkenize veya adresinize 
 4. **Bir yol bulun ve bağlanın** düğmesine basın. Uygulama önce kendi sunucularınızı dener, başkalarının sunucularını kullanmadan önce size sorar.
 5. **Bağlandınız** veya **Açık, sunucusuz** yazmasını bekleyin; hizmeti açıp her zamanki gibi oturum açın.
 
-<img src="../assets/screenshots/open/ai-services.webp" alt="Yapay zekâ hizmetleri listesi ve denetim sonucu" width="440">
+<img src="../assets/screenshots/open/ai-services.tr.webp" alt="Yapay zekâ hizmetleri listesi ve denetim sonucu" width="440">
 
 ## Android telefonda
 

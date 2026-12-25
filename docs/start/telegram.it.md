@@ -4,7 +4,7 @@ lang: it
 title: "Riattiva Telegram"
 description: "Usa Telegram senza server né account aggiuntivi, mentre l’app è in funzione."
 entrance: open
-order: 6
+order: 7
 ---
 
 # Riattiva Telegram
@@ -23,7 +23,7 @@ Sul computer non ti serve un server. L’app fa passare Telegram dall’indirizz
 4. Telegram mostra una piccola finestra con i dati di un server proxy e l’indirizzo `127.0.0.1`. È il tuo computer. Premi **Connect Proxy**.
 5. Dopo pochi secondi, le chat iniziano ad aggiornarsi.
 
-<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram è attivo e mostra il pulsante Apri in Telegram" width="440">
+<img src="../assets/screenshots/open/telegram-on.it.webp" alt="Telegram è attivo e mostra il pulsante Apri in Telegram" width="440">
 
 **Da sapere.** Proxy Workbench non ti chiederà mai un codice o la password del tuo account Telegram.
 

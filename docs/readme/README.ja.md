@@ -12,13 +12,13 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=ja"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ja/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ja/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ja/hero-dark.webp"><img src="../assets/readme/ja/hero-light.webp" alt="「ネット」の画面。接続中で、国名と大きな丸いボタンが表示されています" width="100%"></picture></a>
 
-<h1>無料VPNと無料プロキシ</h1>
+<h1>無料 VPN と無料プロキシ</h1>
 
-<b>ボタンひとつでブロックされたサイトを開く</b><br>アプリが見つけて、使えるか確認します。 アカウント不要、オープンソースです。<br>Windows、macOS、Linux、Android に対応。 iPhone はパソコン経由で接続します。
+<b>ボタンひとつでブロックされたサイトを開く</b><br>動作するサーバーとプロキシをアプリが見つけ、あなたの端末で確かめます。 アカウント不要、オープンソースです。<br>Windows、macOS、Linux、Android に対応。 iPhone にはガイドがあります。
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android 版をダウンロード" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows 版をダウンロード" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac 用のファイルを選ぶ" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux 版をダウンロード" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/phone-iphone.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone の接続方法を順番に見る" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV と Google TV でアプリを使う" width="16.2%"></picture></a>
 
-<sub>Windows と Mac では、ファイルに発行元の署名がまだないため、警告が出ることがあります：[確認して開く方法](#check-the-file)。<br>Android: [インストール方法を順番に見る](https://proxyworkbench.com/start/phone-android.ja.html)</sub>
+<sub>発行元の署名がまだないため、Windows や Mac で警告が出ることがあります：[確認して開く方法](#check-the-file)。<br>Android: [インストール方法を順番に見る](https://proxyworkbench.com/start/phone-android.ja.html)</sub>
 
 [ブラウザーで試す](https://proxyworkbench.com/demo.html?lang=ja) · [安全ですか？](#know) · [全機能](#everything) · [ガイド](#guides)
 
@@ -38,11 +38,11 @@
 
 <p align="center"><a href="https://proxyworkbench.com/start/phone-android.ja.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ja.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.ja.webp" width="210"><img src="../assets/readme/ja/vpn.webp" alt="「接続」を1回押すと、アプリが自分でサーバーを探し、スマホが接続されます" width="100%"></picture></a></p>
 
-1. アプリを開きます。パソコンでは <b>ネット</b>を選びます。
-2. <b>接続</b>を押し、無料サーバーの利用に同意します。
-3. <b>接続しました</b>（スマホでは <b>接続しました</b>）と表示されたら、サイトを開きます。
+1. アプリを開きます（パソコンでは<b>ネット</b>タブ）。
+2. <b>接続</b>を押します（スマホでは先に<b>始める</b>をタップ）。無料サーバーの利用に同意し、VPN の接続許可を確認してください。
+3. <b>接続しました</b>（パソコンでも<b>接続しました</b>）と表示されたら、開きたいサイトを開きます。
 
-<b>[接続方法を順番に見る](https://proxyworkbench.com/start/connect.ja.html)</b><br><sub>Android スマホでも同じボタン バージョン4.1の実際の画面、検索は短縮されています.</sub>
+<b>[接続方法を順番に見る](https://proxyworkbench.com/start/connect.ja.html)</b><br><sub>Android スマホでも同じボタン Android 版バージョン 4.1.1 の実際の録画（検索部分は短縮）.</sub>
 
 <a id="free-proxies"></a>
 
@@ -50,11 +50,11 @@
 
 <b>自分のプログラムやスクリプトでプロキシを使いたい？</b> サイトを入力して<b>検索</b>を押してください。そのサイトを開けるプロキシが見つかり、ボタンひとつでコピーできます。
 
-<a href="https://proxyworkbench.com/start/find-free-proxies.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ja/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ja/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ja/proxies-dark.webp"><img src="../assets/readme/ja/proxies-light.webp" alt="アプリが使えるプロキシを見つけ、「コピー」ボタンが表示されています" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ja/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ja/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ja/proxies-dark.webp"><img src="../assets/readme/ja/proxies-light.webp" alt="アプリが動作するプロキシを見つけ、「すべてコピー」ボタンが表示されている画面" width="100%"></picture></a>
 
 1. <b>チェック</b>を選び、プロキシで開きたいサイトを入力します。空欄でもかまいません。
 2. <b>検索</b>を押し、最初の結果が出るまで待ちます。
-3. <b>コピー</b>を押し、結果をプログラムに貼り付けます。
+3. <b>すべてコピー</b>を押して、お使いのプログラムに貼り付けてください。
 
 <b>[プロキシの探し方を順番に見る](https://proxyworkbench.com/start/find-free-proxies.ja.html)</b><br><sub>サンプルデータを使ったアプリ画面</sub>
 
@@ -71,8 +71,8 @@
 | 接続方法 | 向いている用途 |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br><b>他人の無料サーバーまたはプロキシ</b><br><sub>無料</sub> | ログインせずにサイトや動画を見る<br><b>使わない用途:</b> パスワードや銀行<br><sub>開いたサイトを見られる人: 持ち主（見知らぬ人）</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>購入したプロキシ</b><br><sub>有料、価格は販売元が設定</sub> | 普段使い<br><b>使わない用途:</b> 暗号化されていないサイト（HTTPS なし）でのパスワード<br><sub>開いたサイトを見られる人: 販売元とインターネット事業者</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>借りたサーバー</b><br><sub>有料、サーバーのレンタル料</sub> | メール、サイトへのログイン、普段使い<br><b>使わない用途:</b> その鍵を他人に渡すこと<br><sub>開いたサイトを見られる人: 借りているサーバー会社のみ</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>購入したプロキシ</b><br><sub>有料、価格は販売元が設定</sub> | 普段使い<br><b>使わない用途:</b> 暗号化（HTTPS）のないサイトでのパスワード入力<br><sub>開いたサイトを見られる人: 販売元とインターネット事業者</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>借りたサーバー</b><br><sub>有料、サーバーのレンタル料</sub> | メール、サイトへのログイン、普段使い<br><b>使わない用途:</b> サーバーの鍵を他人に渡すこと<br><sub>開いたサイトを見られる人: 借りているサーバー会社のみ</sub> |
 
 アドレスは常に隠れるわけではありません。<b>オン（サーバーなし）</b>と表示されているとき、アプリはサーバーを使わずにサイトを開くため、サイトには本当のアドレスが見えます。[常に自分のアドレスを隠す](https://proxyworkbench.com/start/connect.ja.html)をオンにすると、この接続方法は無効になります。[誰に何が見えるか、詳しく](https://proxyworkbench.com/start/is-it-safe.ja.html)
 
@@ -81,7 +81,7 @@
 
 - どのネットワークでも使える方法はありません。アプリはいくつか試しますが、使えないこともあります。
 - ネットワークで許可された少数のサイトしか開けない場合、このアプリも、ほかのアプリも役に立たないことがあります。
-- 無料サーバーやプロキシの運営者は、HTTPS でないページを読んだり変更したりできます。
+- 暗号化されていないページ（無料プロキシ経由や非標準ポートなど、`https://` なし）を開くと、サーバーの運営者に読まれたり書き換えられたりするおそれがあります。
 - VPN やブロックされたサイトに関する法律は国によって異なります。
 
 アカウント、利用統計、クラッシュレポートはありません。 [アプリが接続する先と保存する情報](../privacy.md)<sup>EN</sup>
@@ -125,7 +125,7 @@ Linux · `sha256sum 'FILE'`
 | システム | ダウンロード |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 以降<br><sub>ARM64、ほとんどのスマホ</sub> | [Workbench VPN をダウンロード（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) · [インストール方法を順番に見る](https://proxyworkbench.com/start/phone-android.ja.html) · [テレビ、古いスマホ、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [パソコンを使う3つの方法を、手順に沿って紹介](https://proxyworkbench.com/start/phone-iphone.ja.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [パソコンありでもなしでも、手順に沿って紹介](https://proxyworkbench.com/start/phone-iphone.ja.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows</b><br><sub>x64、ほとんどのパソコン</sub> | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe) · [インストール不要の ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>、Apple チップ<br><sub>M1 以降</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>、Intel プロセッサ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.zip) |
@@ -170,7 +170,7 @@ Linux · `sha256sum 'FILE'`
 | VPN サーバーなしで Telegram を使えるようにする | ✓ | – |
 | 使いたくない国を除外 | ✓ | – |
 | 必要なサイトがプロキシで開けるか確認 | ✓ | – |
-| プロキシの速度とブラックリストを確認 | ✓ | – |
+| プロキシの速度とブラックリストを見る | ✓ | – |
 
 </details>
 
@@ -179,38 +179,38 @@ Linux · `sha256sum 'FILE'`
 
 - [ボタンひとつ](https://proxyworkbench.com/start/connect.ja.html)。 アプリが使える方法を探します。サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシを試します。
 - [国](https://proxyworkbench.com/start/choose-country.ja.html)。 最速の国、または無料リストにある好きな国を選びます。アプリがサーバーを探し、サイトからその国に見えるか確認します。
-- [国を除外](../vpn/internet-connection.md)<sup>EN</sup>して、使いたくない国（たとえば自分の国）を避けます。
+- [国を除外](../vpn/internet-connection.md)<sup>EN</sup>。 経由したくない国（たとえば自分の国）を指定できます。
 - [速度と安全なアドレス](https://proxyworkbench.com/start/check-connection.ja.html)。 ボタンひとつで速度、サイトから見えるアドレス、VPN を通らない通信を確認します。
 - [自分のプロキシ](https://proxyworkbench.com/start/own-proxy.ja.html)。 販売元から届いた情報を貼り付け、<b>確認して接続</b>を押します。
 - [サーバーが使えなくなったら](https://proxyworkbench.com/start/connect.ja.html)、 次に使えるサーバーへ切り替えます。自分のサーバーがどれも応答しない場合は、ほかの人のサーバーを使う前に確認します。
 - [パソコン全体かブラウザーか](https://proxyworkbench.com/start/whole-computer.ja.html)。 スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。
-- [ゲーム機、テレビ、ルーター](https://proxyworkbench.com/start/tv-console-router.ja.html)。 スマホやパソコンから PlayStation、Switch、Apple TV、Samsung、LG、Xbox を接続できます。ルーター用のファイルはパソコンで作成します。
+- [ゲーム機、テレビ、ルーター](https://proxyworkbench.com/start/tv-console-router.ja.html)。 スマホやパソコンから PlayStation と Switch に VPN を共有できます。Xbox は Windows のモバイルホットスポットやケーブル、Apple TV・Samsung・LG はルーター、画面ミラーリング、HDMI を使います。
 - [接続するサイト](https://proxyworkbench.com/start/whole-computer.ja.html)。 すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。
-- [VPN を使わないプログラム](https://proxyworkbench.com/start/one-program.ja.html)。 プログラム本体のファイルを選びます。Snap、Flatpak、AppImage では使えません。macOS 27 の Mac ではサイトを指定します。
+- [VPN を使わないプログラム](https://proxyworkbench.com/start/one-program.ja.html)。 プログラムのファイルを選んでください（Linux の Snap、Flatpak、AppImage は非対応。macOS 27 ではアプリを見分けられないため、代わりにサイトを指定してください）。
 - [広告と追跡をブロック](../vpn/internet-connection.md)<sup>EN</sup>。 初期設定ではオフです。動画内の広告は残ることがあります。
 - [常に自分のアドレスを隠す](https://proxyworkbench.com/start/connect.ja.html)。 サーバーを使わない方法はスキップします。<b>パソコン全体</b>がオフの場合、ブラウザー内の通話や一部のプログラムは VPN を通らないことがあります。
-- [見知らぬサーバーから保護](../vpn/strangers-servers.md)<sup>EN</sup>。 証明書を書き換える無料サーバーを除外し、暗号化されていないページは通しません。
-- [秘匿保護](../vpn/double-protection.md)<sup>EN</sup>。 サーバーの先に Cloudflare WARP を経由します。サーバーの運営者には閲覧したサイトがわからず、Cloudflare にはあなたのアドレスがわかりません。
+- [他人のサーバーからの保護](../vpn/strangers-servers.md)<sup>EN</sup>。 証明書を差し替えたりページを書き換えたりする無料 VPN サーバーは切断され、通常の暗号化されていないページ（標準ポートの `http://`）は初期設定でブロックされます。
+- [秘匿保護](../vpn/double-protection.md)<sup>EN</sup>。 他人のサーバーの先に無料の VPN 層 Cloudflare WARP を通します。サーバーの運営者には開いたサイトが見えず、Cloudflare にはあなたのアドレスが見えません。
 - [二重の保護](../vpn/double-protection.md)<sup>EN</sup>。 2 か国のサーバーを順に経由します。途中の人にはあなたと閲覧先の両方はわかりません。速度は遅くなります。
 - [接続が切れたら通信を止める](https://proxyworkbench.com/start/whole-computer.ja.html)。 初期設定ではオフです。ブラウザーのサイトは VPN 経由になるまで待ちます。すべてのプログラムで有効にするには、<b>パソコン全体</b>もオンにしてください。
 - [接続が切れたときに通知](../vpn/internet-connection.md)<sup>EN</sup>。 ページを閉じている間も知らせます。
 - [再起動後に再接続](https://proxyworkbench.com/start/connect.ja.html)するには、<b>パソコン起動時に自動接続</b>にチェックを入れます。<b>パソコン全体</b>がオンの場合は、毎回システムの許可が必要なため、<b>接続</b>を押してください。
 - [Telegram](https://proxyworkbench.com/start/telegram.ja.html)。 サーバーを用意したり、どこかに登録したりしなくても、メッセージがまた届くようになります。
 - [サイトが開かない理由](https://proxyworkbench.com/start/site-does-not-open.ja.html)。 アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。
-- [ブラウザー拡張機能](https://proxyworkbench.com/start/extension.ja.html)。 Chrome、Edge、Brave、Opera、Firefox で使えるボタンひとつの拡張機能。プログラムをインストールできないときに便利です。プロジェクトのサイトにすぐ使える ZIP ファイルがありますが、ブラウザーのストアにはまだありません。
+- [ブラウザー拡張機能](https://proxyworkbench.com/start/extension.ja.html)。 アプリを入れられない環境でも、Chrome、Edge、Brave、Opera、Firefox でボタンひとつで使えます。アーカイブはサイトにあります（Firefox では再起動のたびに読み込み直す必要があります）。
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>プロキシ</b>&nbsp;·&nbsp;8</summary>
 
-- [無料リスト](https://proxyworkbench.com/start/find-free-proxies.ja.html)。 <b>検索</b>ではすぐ使えるよう選ばれた 14 件を読み込みます。<b>その他の設定</b>で <b>有効なすべての取得元</b>を選ぶと 113 件すべてを読み込みます。自分のリストも追加できます。
+- [無料リスト](https://proxyworkbench.com/start/find-free-proxies.ja.html)。 <b>検索</b>は 14 件の高速リストを読み込みます。113 件すべてを調べるには、<b>その他の設定</b>を開いて<b>有効なすべての取得元</b>にチェックを入れてください。自分のリストも追加できます。
 - [さまざまな形式のプロキシ](https://proxyworkbench.com/start/own-proxy.ja.html)。 1 行のアドレス、表、販売元からのメッセージ、リンクを貼り付けられます。
 - [無料プロキシ経由で VPN に接続](https://proxyworkbench.com/start/free-proxies-vpn.ja.html)。 指定したサイトをプロキシ経由で開けるときだけ接続します。
 - [指定したサイトでチェック](https://proxyworkbench.com/start/check-my-list.ja.html)。 実際にリクエストを送り、好きな回数だけチェックして、期待した応答か確認します。
 - 動作するプロキシの[応答時間](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>を検索のたびに表示します。
 - [国](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>は、<b>取得元</b>ページから国データベースを一度ダウンロードすると表示されます。
-- [速度とブラックリスト](https://proxyworkbench.com/start/check-connection.ja.html)は <b>速度と安全性を確認</b>で調べます。検索前に <b>速度の速いものだけ</b>や<b>問題のないものだけ</b>も選べます。
+- [速度とブラックリスト](https://proxyworkbench.com/start/check-connection.ja.html)は<b>速度と安全性を確認</b>ボタンで調べます。検索前に<b>速度の速いものだけ</b>または<b>問題のないものだけ</b>を選ぶこともできます。
 - [失敗の理由](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>。 応答なし、パスワード違い、サイト側の拒否などを説明します。
 
 </details>
@@ -225,11 +225,11 @@ Linux · `sha256sum 'FILE'`
 - [AI サービス](https://proxyworkbench.com/start/ai-services.ja.html)。 ChatGPT、Claude、Gemini などが使えるサーバーを探します。
 - [無料プロキシ](https://proxyworkbench.com/start/find-free-proxies.ja.html)。 今使えるものを国別に最大 30 個表示。コピーするか、ひとつ経由して接続します。
 - [VPN を使うアプリ](https://proxyworkbench.com/start/phone-android.ja.html)。 銀行など選んだアプリ以外すべて、または選んだアプリだけを対象にします。
-- [自分のプロキシ](https://proxyworkbench.com/start/phone-android.ja.html)。 販売元から届いた情報を貼り付けるか、コードを読み取ります。
-- [秘匿保護](../vpn/double-protection.md)<sup>EN</sup>。 サーバーの先に Cloudflare WARP を経由します。サーバーの運営者には閲覧したサイトがわからず、Cloudflare にはあなたのアドレスがわかりません。
-- [二重の保護](https://proxyworkbench.com/start/phone-android.ja.html)。 2 か国のサーバーを経由します。最初はあなたを知り、閲覧先は知りません。次はその逆です。
+- [自分のプロキシ](https://proxyworkbench.com/start/own-proxy.ja.html)。 販売元から届いた情報を貼り付けるか、コードを読み取ります。
+- [秘匿保護](../vpn/double-protection.md)<sup>EN</sup>。 他人のサーバーの先に無料の VPN 層 Cloudflare WARP を通します。サーバーの運営者には開いたサイトが見えず、Cloudflare にはあなたのアドレスが見えません。
+- [二重の保護](../vpn/double-protection.md)<sup>EN</sup>。 2 か国のサーバーを経由します。最初はあなたを知り、閲覧先は知りません。次はその逆です。
 - [見知らぬサーバーから保護](../vpn/strangers-servers.md)<sup>EN</sup>。 接続中に有名サイトの証明書を確認し、偽装するサーバーを除外します。
-- [サイトが開かないとき](https://proxyworkbench.com/start/phone-android.ja.html) は、スマホが理由を調べます。
+- [サイトが開かないとき](https://proxyworkbench.com/start/site-does-not-open.ja.html) は、スマホが理由を調べます。
 - [問題がないか確認](https://proxyworkbench.com/start/it-does-not-work.ja.html)。 1回タップするだけでスマホ、ネットワーク、アプリを確認し、最初に直すところを表示します。個人情報を含まないレポートもコピーできます。
 - [制限のあるネットワーク](https://proxyworkbench.com/start/allowed-sites-only.ja.html)。 許可されたサイトだけが開く状態を検知し、その日に使えるサーバーを最大100台まで予備として保存します。
 - [必ず開くサイト](../phone/phone-extras.md)<sup>EN</sup>。 最大 4 つ指定すると、すべて開けるサーバーだけを使います。
@@ -240,7 +240,7 @@ Linux · `sha256sum 'FILE'`
 - [一時停止とクイック操作](https://proxyworkbench.com/start/phone-android.ja.html)。 5分、15分、60分の一時停止や、1時間後の自動切断ができます。通知のボタンやホーム画面のウィジェットも使えます。
 - [定期的にアドレスを変更](https://proxyworkbench.com/start/phone-android.ja.html)。 接続を切らずに、10分、30分、60分ごとに別の動作中サーバーへ切り替えます。
 - [知らない Wi-Fi で自動接続](https://proxyworkbench.com/start/phone-android.ja.html)。 必要に応じて、知らないネットワークでは VPN を自動でオンにし、自宅ではオフにできます。
-- [目立たないアプリ](https://proxyworkbench.com/start/phone-android.ja.html)。 アイコンと名前を変更でき、スマホの指紋認証または画面ロックのコードで保護できます。「すべて消去」も使えます。
+- [目立たないアプリ](https://proxyworkbench.com/start/phone-android.ja.html)。 別のアイコンと名前、スマホの指紋認証または PIN によるロック、「すべて消去」ボタンを備えています。
 - [別のスマホに移行](https://proxyworkbench.com/start/phone-android.ja.html)。 自分のサーバー、お気に入り、設定をひとつのコードで移行できます。
 - [クイック設定のボタン](../phone/phone-extras.md)<sup>EN</sup>。 1 回タップして VPN をオン・オフします。
 - [Android TV と Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>。 リモコンで同じアプリを使えます。
@@ -255,7 +255,7 @@ Linux · `sha256sum 'FILE'`
 - [アプリを使わない](https://proxyworkbench.com/start/phone-iphone.ja.html)。 iPhone を同じ Wi-Fi のパソコンにつないでインターネットを使います。
 - [自分のプロキシを使う](https://proxyworkbench.com/start/phone-iphone.ja.html)。 パソコンに表示されたコードを一度読み取れば、その後はパソコンなしで使えます。
 
-パソコンをお持ちでないですか？ [サーバー一覧のアドレス](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup>を App Store の無料アプリに貼り付けてください。
+パソコンをお持ちでないですか？ [サーバー一覧のアドレス](https://proxyworkbench.com/start/iphone-without-computer.ja.html)を App Store の無料アプリに貼り付けてください。
 
 </details>
 
@@ -326,7 +326,7 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN の詳細</b>&nbsp;·&nbsp;5</summary>
 
 - [必ず開きたいサイト](https://proxyworkbench.com/start/connect.ja.html)。 最大 8 つ指定すると、そのすべてを開ける方法でのみ接続します。
-- [時計の横のメニュー](https://proxyworkbench.com/start/connect.ja.html)は Mac で使えます。Windows では、まず<b>詳細モード</b>をオンにし、<b>使い方 → バックグラウンド層 → システムトレイアイコンを表示</b>を選んで、<b>適用</b>を押します。
+- [時計の横のメニュー](../program/platform-tray.md)<sup>EN</sup>。 Mac ではそのまま使えます。Windows では<b>表示モード → 詳細</b>に切り替え、<b>使い方 → バックグラウンド層 → システムトレイアイコンを表示</b>を開いて<b>適用</b>を押してください。
 - [サーバーを使わずサイトを開く](https://proxyworkbench.com/start/site-does-not-open.ja.html)。 サイト名を分けて送るため、一部のブロックを通り抜けられることがあります。
 - [暗号化 DNS](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>。 アプリは保護された通信でサイトのアドレスを問い合わせます。返事がなければ、これまでどおりネットワークに問い合わせます。
 - [別のアドレス](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>。 別のサーバーを使うか、自分のモデム、モバイルプロキシ、クラウドサーバー用の新しいアドレスを取得できます。
@@ -337,7 +337,7 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>プロキシ確認の詳細</b>&nbsp;·&nbsp;7</summary>
 
 - [自分のプロキシをまとめて登録](../proxies/own-proxies.md)<sup>EN</sup>。 販売元のリストを貼り付けます。数分ごとに変わるアドレスにも対応。ブラウザープロファイルごとに別のものを使えます。
-- [プロキシで身元がわかるか](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>。 <b>詳細モード</b>で、プロキシがあなたの本当のアドレスをサイトに伝えるか確認できます。
+- [プロキシが身元を漏らさないか](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>。 <b>表示モード → 詳細</b>にすると、プロキシがサイトにあなたの本当のアドレスを伝えていないか確認できます。
 - [偽の証明書](https://proxyworkbench.com/start/free-proxies-vpn.ja.html)。 チェックしたサイトの証明書を差し替えたことが検出されたプロキシは除外します。
 - [履歴](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>。 前のチェック結果が残るので、長く使えるプロキシがわかります。
 - [スケジュール](../automation/schedule-cli.md)<sup>EN</sup>。 自宅のサーバーでも、設定した時刻に再チェックできます。
@@ -377,7 +377,7 @@ Linux · `sha256sum 'FILE'`
 - [n8n](../automation/n8n.md)<sup>EN</sup>。 コミュニティノード `n8n-nodes-proxy-workbench` を使えます。
 - [Docker](../automation/docker.md)<sup>EN</sup>。 サーバーや NAS でチェック、API、ゲートウェイを動かせます。
 - [画面のない Linux サーバー](../vpn/linux-server.md)<sup>EN</sup>。 SSH 経由でサーバー全体を VPN に接続し、システム起動時にアプリを開始します。
-- Chrome と Firefox 用の[ブラウザー拡張機能](../automation/browser-extension.md)<sup>EN</sup>もあります。[Home Assistant](../automation/home-assistant.md)<sup>EN</sup>、[Grafana](../gateway/group-metrics.md)<sup>EN</sup>、[Crawlee](../automation/crawlee.md)<sup>EN</sup>用のファイルも用意しています。
+- [連携](../automation/home-assistant.md)<sup>EN</sup>。 Home Assistant、[Grafana](../gateway/group-metrics.md)<sup>EN</sup>、[Crawlee](../automation/crawlee.md)<sup>EN</sup>、[ブラウザー拡張機能](../automation/browser-extension.md)<sup>EN</sup>用のすぐ使えるファイルを用意しています。
 - [コマンドライン](../program/guide.md)<sup>EN</sup>。 ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。
 
 </details>
@@ -399,7 +399,7 @@ Linux · `sha256sum 'FILE'`
 <b>プロキシごとにわかること</b>
 
 - <b>検索のたびに：</b> 指定サイトを開けるか、応答速度、失敗した場合はその理由。
-- <b>もうひとつのボタン、</b> <b>速度と安全性を確認：</b> 速度（Mbit/s）とブラックリスト掲載の有無。
+- <b>もうひとつのボタン、</b> <b>速度と安全性を確認：</b> Mbit/s の速度と、ブラックリスト掲載の有無を表示します。
 - <b>無料データベースを一度ダウンロードすると：</b> 各プロキシの国がわかります。<b>国データベース</b>は <b>取得元</b>ページにあります。
 - <b>詳細モードでは：</b> プロキシがあなたのアドレスをサイトに伝えるか、公開スパムリスト（DNSBL）に載っているか。
 
@@ -420,7 +420,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[全機能を 1 行ずつ見る](../program/functions.md)<sup>EN</sup>
+[全機能を 1 行ずつ見る](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -556,7 +556,7 @@ flowchart LR
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-paper-dark.svg"><img src="../assets/readme/signs/chapter-paper-light.svg" width="48" alt=""></picture><br>ライセンス</h2>
 
-プログラムのコード：[AGPL-3.0](../../LICENSE)。Android アプリ全体：[GPL-3.0](../../native/android-vpn/LICENSE)。内部で使うエンジンは Mihomo です。[全構成要素とライセンス](../../THIRD_PARTY_NOTICES.md) · [名称とロゴ](../../TRADEMARKS.md)
+プログラムのコード：[AGPL-3.0](../../LICENSE)。Android アプリ全体：[GPL-3.0](../../native/android-vpn/LICENSE)、内部エンジンは Mihomo です。[全構成要素とライセンス](../../THIRD_PARTY_NOTICES.md) · [名称とロゴ](../../TRADEMARKS.md)
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3&amp;color=0f9d6b" alt="バージョン" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%95%B0&amp;color=0f9d6b" alt="ダウンロード数" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="ライセンス" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

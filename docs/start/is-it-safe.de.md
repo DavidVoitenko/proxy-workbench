@@ -3,8 +3,8 @@ layout: guide
 lang: de
 title: "Wie sicher ist das?"
 description: "Wer sieht, welche Websites Sie öffnen, was über den Server eines Fremden in Ordnung ist und was nicht und was Sie tun können, wenn Sie bereits ein Passwort eingegeben haben."
-entrance: both
-order: 15.5
+entrance: open
+order: 4
 ---
 
 # Wie sicher ist das?

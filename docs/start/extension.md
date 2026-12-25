@@ -4,7 +4,7 @@ lang: en
 title: "Browser extension with one button"
 description: "Load the extension in Chrome, Edge, Brave, Opera or Firefox to route only this browser through checked free proxies, your own proxy or the local gateway."
 entrance: open
-order: 3.5
+order: 12
 ---
 
 # Browser extension with one button

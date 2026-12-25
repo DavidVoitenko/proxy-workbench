@@ -4,7 +4,7 @@ lang: es
 title: "Un programa a través de la VPN"
 description: "Haga que un programa evite la VPN o que solo uno pase por ella."
 entrance: open
-order: 17
+order: 9
 ---
 
 # Un programa a través de la VPN

@@ -11,7 +11,7 @@ The local preview includes the app version, operating system family and Python v
 
 The preview excludes logs, raw responses, addresses, local paths, account names and credentials. It runs no new checks. Your edits stay in the dialog until you close it. Opening GitHub sends no report text in the URL. Closing the dialog does not clear your clipboard or remove a posted issue.
 
-# Сообщить о проблеме
+## Сообщить о проблеме
 
 **Короткий путь.** Под сообщением о неудаче нажмите **Сообщить о проблеме**. Программа покажет весь текст, без адресов и ключей, и откроет на GitHub заполненную форму, которую вы дополните и отправите сами. [Что в ней есть](about-page.ru.md#сообщить-о-проблеме). В подробном черновике ниже есть ещё счётчики последней проверки и ваши собственные слова.
 

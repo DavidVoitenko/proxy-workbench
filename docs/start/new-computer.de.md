@@ -3,8 +3,8 @@ layout: guide
 lang: de
 title: "Auf einen neuen Computer umziehen"
 description: "Eine passwortgeschützte Datei nimmt Ihre Server, Proxys und Einstellungen mit."
-entrance: open
-order: 12
+entrance: both
+order: 4
 ---
 
 # Auf einen neuen Computer umziehen

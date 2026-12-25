@@ -4,7 +4,7 @@ lang: pl
 title: "Jeden program przez VPN"
 description: "Pozwól jednemu programowi ominąć VPN albo skieruj przez VPN tylko jeden program."
 entrance: open
-order: 17
+order: 9
 ---
 
 # Jeden program przez VPN

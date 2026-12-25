@@ -4,7 +4,7 @@ lang: en
 title: "Android TV, Google TV, TV boxes, Apple TV, Samsung and LG"
 description: "Install the app on Android TV, Google TV and Fire TV, and see what works on Apple TV, Samsung and LG."
 entrance: open
-order: 18.4
+order: 20
 ---
 
 # Android TV, Google TV, TV boxes, Apple TV, Samsung and LG

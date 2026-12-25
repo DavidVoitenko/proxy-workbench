@@ -9,8 +9,11 @@
     `https://raw.githack.com/${REPO}/${BRANCH}/`,
   ];
   const RAW_BASE = BASES[0];
+  const HIDDIFY = 'hiddify://import/';
   const CDN_BASE = BASES[1];
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const FETCH_TIMEOUT_MS = 5000;
+  const DEFAULT_LIMIT = 15;
 
   const MAP_W = 96;
   const MAP_H = 44;
@@ -94,10 +97,39 @@
   try { T = i18nNode ? JSON.parse(i18nNode.textContent) : {}; } catch { T = {}; }
 
   const fmt = (tpl, vars) => String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : ''));
+  // A link of this kind opens the app Hiddify, and the app asks whether to add the list. Without the app nothing happens,
+  // so after a moment a line under the link says where to get it. The guide is about the iPhone, the page of the app for all.
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a.live-app');
+    if (!link) return;
+    setTimeout(() => {
+      if (document.visibilityState !== 'visible') return;
+      const place = link.closest('td, li');
+      if (!place || place.querySelector('.live-app-hint')) return;
+      const hint = el('p', { class: 'live-app-hint small', role: 'status' });
+      const apple = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
+      const guide = document.querySelector('main')?.dataset.hiddifyGuide;
+      hint.append(`${T.hiddify_missing || 'Hiddify did not open? Install the app first.'} `, el('a', { href: apple && guide ? guide : 'https://github.com/hiddify/hiddify-app/releases/latest' }, T.hiddify_get || 'Where to get it'));
+      place.append(hint);
+    }, 1800);
+  });
+  // «57 VPN · 56 proxies»: each part keeps its own direction, else a right-to-left page mixes the numbers up.
+  const setParts = (el, text) => el.replaceChildren(...text.split(' · ').flatMap((part, i) => {
+    const bdi = document.createElement('bdi');
+    bdi.textContent = part;
+    return i ? [' · ', bdi] : [bdi];
+  }));
   const fmtNum = n => {
     try { return new Intl.NumberFormat(lang).format(n); } catch { return String(n); }
   };
   const flagOf = code => String.fromCodePoint(...[...code].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
+
+  const unitMsTpl = (() => {
+    if (T.unit_ms) return T.unit_ms;
+    const match = String(T.map_tip_best || '').match(/\{ms\}[^\n]*/);
+    return match ? match[0].trim() : '{ms} ms';
+  })();
+
 
   const makeDisplayNames = locale => {
     try { return new Intl.DisplayNames([locale], { type: 'region' }); } catch { return null; }
@@ -149,7 +181,8 @@
     if (!pluralRules) return n === 1 ? `${base}_one` : `${base}_many`;
     const cat = pluralRules.select(n);
     if (cat === 'one') return `${base}_one`;
-    if (cat === 'two' || cat === 'few') return `${base}_few`;
+    if (cat === 'two') return T[`${base}_two`] ? `${base}_two` : `${base}_few`;
+    if (cat === 'few') return `${base}_few`;
     return `${base}_many`;
   };
 
@@ -293,11 +326,21 @@
     return { updated, rows };
   };
 
+  async function fetchWithTimeout(url, ms = FETCH_TIMEOUT_MS) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), ms) : null;
+    try {
+      return await fetch(url, controller ? { cache: 'no-store', signal: controller.signal } : { cache: 'no-store' });
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+    }
+  }
+
   async function fetchJsonWithFallback(filename, validator = validateSummary) {
     for (let i = 0; i < BASES.length; i += 1) {
       const url = BASES[i] + filename;
       try {
-        const res = await fetch(url, { cache: 'no-store' });
+        const res = await fetchWithTimeout(url);
         if (!res.ok) continue;
         const data = validator(await res.json());
         if (data) return { data, mirrorIndex: i };
@@ -311,7 +354,7 @@
   async function fetchWorks() {
     const url = main.dataset.worksUrl || 'works.json';
     try {
-      const res = await fetch(url, { cache: 'no-store' });
+      const res = await fetchWithTimeout(url);
       if (!res.ok) return null;
       return validateWorks(await res.json());
     } catch {
@@ -343,44 +386,32 @@
     }
   }
 
-  function bindCopyButton(btn) {
-    const original = btn.textContent;
-    btn.hidden = false;
-    btn.addEventListener('click', async () => {
-      const url = btn.dataset.copyUrl || '';
-      if (!url) return;
-      const ok = await copyText(url);
-      btn.textContent = ok ? (T.copied || 'Copied') : (T.copy_failed || 'Failed');
-      btn.classList.toggle('is-copied', ok);
-      clearTimeout(btn._copyTimer);
-      btn._copyTimer = setTimeout(() => {
-        btn.textContent = original;
-        btn.classList.remove('is-copied');
-      }, 2200);
-    });
-  }
-
   const state = {
     rows: [],
     maxServers: 1,
     maxProxies: 1,
+    activeBase: RAW_BASE,
     layer: 'all',
     selectedCountry: '',
     search: '',
     sort: 'servers',
+    showAll: false,
   };
 
   const els = {
     status: document.getElementById('live-status'),
+    announce: document.getElementById('copy-announce'),
     stats: document.getElementById('live-stats'),
     statServers: document.getElementById('stat-servers'),
     statCountries: document.getElementById('stat-countries'),
+    statCountriesSub: document.getElementById('stat-countries-sub'),
     statProxies: document.getElementById('stat-proxies'),
     statProxiesSub: document.getElementById('stat-proxies-sub'),
     mapSection: document.getElementById('map-section'),
     map: document.getElementById('world-map'),
     mapTip: document.getElementById('map-tip'),
     countriesSection: document.getElementById('countries-section'),
+    filterBar: document.querySelector('.live-filter-bar'),
     search: document.getElementById('country-search'),
     sort: document.getElementById('country-sort'),
     sortWrap: document.querySelector('.live-sort-wrap'),
@@ -388,13 +419,18 @@
     clearFilter: document.getElementById('clear-country-filter'),
     mapFrame: document.querySelector('.live-map-frame'),
     found: document.getElementById('country-found'),
+    capNote: document.getElementById('country-cap-note'),
     rows: document.getElementById('country-rows'),
+    table: document.querySelector('#countries-section .live-table'),
     empty: document.getElementById('country-empty'),
+    moreWrap: document.getElementById('country-more-wrap'),
+    moreBtn: document.getElementById('show-all-countries'),
     copyMain: document.getElementById('copy-main-list'),
     historySection: document.getElementById('history-section'),
     historyRange: document.getElementById('history-range'),
     historyCharts: document.getElementById('history-charts'),
     historySrRows: document.getElementById('history-sr-rows'),
+    worksSection: document.getElementById('works-section'),
     worksEmpty: document.getElementById('works-empty'),
     worksIntro: document.getElementById('works-intro'),
     worksTable: document.getElementById('works-table'),
@@ -402,10 +438,47 @@
     worksMeta: document.getElementById('works-meta'),
   };
 
-  // Wire static copy buttons right away so they work even if JSON fetch fails.
-  if (els.copyMain) bindCopyButton(els.copyMain);
-  for (const btn of document.querySelectorAll('.live-mini-copy[data-copy-url]')) {
-    bindCopyButton(btn);
+  function announce(msg) {
+    if (!els.announce || !msg) return;
+    els.announce.textContent = '';
+    requestAnimationFrame(() => { els.announce.textContent = msg; });
+  }
+
+  function bindCopyButton(btn, reveal = true) {
+    const original = btn.dataset.originalLabel || btn.textContent;
+    btn.dataset.originalLabel = original;
+    if (reveal) btn.hidden = false;
+    if (btn.dataset.copyBound === '1') return;
+    btn.dataset.copyBound = '1';
+    btn.addEventListener('click', async () => {
+      let value = btn.dataset.copyUrl || '';
+      if (!value && btn.dataset.copyTarget) {
+        const target = document.getElementById(btn.dataset.copyTarget);
+        value = target ? target.textContent.trim() : '';
+      }
+      if (!value) return;
+      const ok = await copyText(value);
+      btn.textContent = ok ? (T.copied || 'Copied') : (T.copy_failed_short || 'Copy failed');
+      btn.classList.toggle('is-copied', ok);
+      btn.classList.toggle('is-failed', !ok);
+      announce(ok ? (T.copied || 'Copied') : (T.copy_failed || 'Could not copy automatically.'));
+      if (!ok) {
+        const container = btn.closest('.live-row-links, .live-link-actions');
+        const link = container ? container.querySelector('a[href]') : null;
+        if (link) link.focus({ preventScroll: true });
+      }
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        btn.textContent = btn.dataset.originalLabel;
+        btn.classList.remove('is-copied', 'is-failed');
+      }, 2200);
+    });
+  }
+
+  // Bind hero button without revealing it until fresh.json loads.
+  if (els.copyMain) bindCopyButton(els.copyMain, false);
+  for (const btn of document.querySelectorAll('.live-mini-copy[data-copy-url], .live-mini-copy[data-copy-target]')) {
+    bindCopyButton(btn, true);
   }
 
   function metricFor(row) {
@@ -422,6 +495,11 @@
 
   let mapCentered = false;
 
+  function syncClearButton() {
+    if (!els.clearFilter) return;
+    els.clearFilter.hidden = !(state.selectedCountry || state.search.trim() || state.layer !== 'all');
+  }
+
   function showTip(row, markerX, markerY, pinned = false) {
     const tip = els.mapTip;
     if (!tip) return;
@@ -429,18 +507,31 @@
     const title = el('strong', null, `${flagOf(row.code)} ${row.name} (${row.code})`);
     tip.append(title);
     if (row.servers > 0) {
-      const text = fmt(T.map_tip_servers || '{n} VPN servers', { n: fmtNum(row.servers) });
-      tip.append(el('span', null, text));
+      tip.append(el('span', null, fmt(T.map_tip_servers || '{n} VPN servers', { n: fmtNum(row.servers) })));
     }
     if (row.proxies > 0) {
-      const text = fmt(T.map_tip_proxies || '{n} proxies', { n: fmtNum(row.proxies) });
-      tip.append(el('span', null, text));
+      tip.append(el('span', null, fmt(T.map_tip_proxies || '{n} proxies', { n: fmtNum(row.proxies) })));
     }
     if (row.bestMs > 0) {
       tip.append(el('span', null, fmt(T.map_tip_best || 'best {ms} ms', { ms: fmtNum(row.bestMs) })));
     }
     if (row.servers === 0 && row.proxies === 0) {
       tip.append(el('span', null, T.map_tip_none || 'none'));
+    }
+    if (pinned) {
+      const actions = el('div', { class: 'map-tip-actions' });
+      const jump = el('a', { class: 'map-tip-jump', href: '#countries-section' }, T.map_jump_links || 'Jump to links ↓');
+      const closeBtn = el('button', {
+        type: 'button',
+        class: 'map-tip-close',
+        'aria-label': T.clear_filter || 'Show all',
+      }, '×');
+      closeBtn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        clearCountry(row.code);
+      });
+      actions.append(jump, closeBtn);
+      tip.append(actions);
     }
     tip.classList.toggle('is-pinned', pinned);
     tip.hidden = false;
@@ -475,7 +566,7 @@
     }
     const row = state.rows.find(r => r.code === state.selectedCountry);
     const coord = row && COORDS[row.code];
-    if (!row || !coord) {
+    if (!row || !coord || metricFor(row) <= 0) {
       hideTip();
       return;
     }
@@ -550,11 +641,11 @@
   };
   const clearCountry = code => {
     state.selectedCountry = '';
-    if (els.clearFilter) els.clearFilter.hidden = true;
+    syncClearButton();
     renderMap();
     renderTable();
     syncSelectedTip();
-    els.map.querySelector(`.map-marker[data-code="${code}"]`)?.focus({ preventScroll: true });
+    if (code) els.map.querySelector(`.map-marker[data-code="${code}"]`)?.focus({ preventScroll: true });
   };
 
   function renderMap() {
@@ -669,7 +760,7 @@
       const select = restoreFocus => {
         state.selectedCountry = state.selectedCountry === row.code ? '' : row.code;
         mapCode = row.code;
-        if (els.clearFilter) els.clearFilter.hidden = !state.selectedCountry;
+        syncClearButton();
         renderMap();
         renderTable();
         syncSelectedTip();
@@ -681,7 +772,10 @@
       g.addEventListener('mouseenter', () => showTip(row, x, y, isSelected));
       g.addEventListener('mouseleave', syncSelectedTip);
       g.addEventListener('focus', () => showTip(row, x, y, isSelected));
-      g.addEventListener('blur', syncSelectedTip);
+      g.addEventListener('blur', ev => {
+        if (isSelected && els.mapTip && els.mapTip.contains(ev.relatedTarget)) return;
+        syncSelectedTip();
+      });
       g.addEventListener('click', () => select(false));
       g.addEventListener('keydown', ev => {
         if (ev.key === 'Enter' || ev.key === ' ') {
@@ -710,15 +804,19 @@
   }
 
   function filteredRows() {
+    let list = state.rows;
+    if (state.layer === 'vpn') list = list.filter(r => r.servers > 0);
+    else if (state.layer === 'proxies') list = list.filter(r => r.proxies > 0);
+
     const rawQuery = state.search.trim();
     const query = rawQuery.toLowerCase();
-    let list = state.rows;
+    const upper = rawQuery.toUpperCase();
     if (state.selectedCountry) {
       list = list.filter(r => r.code === state.selectedCountry);
     } else if (rawQuery) {
-      const exactCode = /^[A-Z]{2}$/.test(rawQuery) && state.rows.some(r => r.code === rawQuery);
+      const exactCode = /^[A-Z]{2}$/.test(upper) && list.some(r => r.code === upper);
       if (exactCode) {
-        list = list.filter(r => r.code === rawQuery);
+        list = list.filter(r => r.code === upper);
       } else {
         const terms = query.split(/\s+/).filter(Boolean);
         list = list.filter(r => terms.every(term => r.haystack.includes(term)));
@@ -742,17 +840,23 @@
     const tbody = els.rows;
     if (!tbody) return;
     const list = filteredRows();
+    const canSlice = !state.showAll && !state.selectedCountry && !state.search.trim() && list.length > DEFAULT_LIMIT;
+    const visible = canSlice ? list.slice(0, DEFAULT_LIMIT) : list;
     tbody.textContent = '';
 
-    for (const row of list) {
+    for (const row of visible) {
       const tr = document.createElement('tr');
 
       const th = el('th', { scope: 'row' });
       const countryWrap = el('span', { class: 'live-country-cell' });
-      countryWrap.append(
-        el('span', { 'aria-hidden': 'true' }, flagOf(row.code)),
-        el('span', null, row.name),
+      const nameWrap = el('span', { class: 'live-country-name' });
+      nameWrap.append(
+        document.createTextNode(`${row.name} `),
         el('span', { class: 'live-country-code' }, row.code),
+      );
+      countryWrap.append(
+        el('span', { class: 'live-country-flag', 'aria-hidden': 'true' }, flagOf(row.code)),
+        nameWrap,
       );
       th.append(countryWrap);
 
@@ -774,25 +878,30 @@
       tdProxies.textContent = row.proxies > 0 ? fmtNum(row.proxies) : '-';
 
       const tdBest = el('td', { class: 'num', 'data-label': T.col_best || 'Best answer' });
-      tdBest.textContent = row.bestMs > 0 ? `${fmtNum(row.bestMs)} ms` : '-';
+      tdBest.textContent = row.bestMs > 0 ? fmt(unitMsTpl, { ms: fmtNum(row.bestMs) }) : '-';
 
       const tdList = el('td', { 'data-label': T.col_list || 'List' });
       if (row.servers > 0) {
         const rel = `servers/${row.code}.txt`;
         const wrap = el('span', { class: 'live-row-links' });
-        wrap.append(
-          el('a', { href: RAW_BASE + rel }, T.link_raw || 'raw'),
-          el('a', { href: CDN_BASE + rel }, T.link_mirror || 'mirror'),
-        );
         const copyBtn = el('button', {
           type: 'button',
           class: 'live-mini-copy',
-          'data-copy-url': RAW_BASE + rel,
+          'data-copy-rel': rel,
+          'data-copy-url': state.activeBase + rel,
         }, T.copy_url || 'Copy link');
-        bindCopyButton(copyBtn);
-        wrap.append(copyBtn);
+        bindCopyButton(copyBtn, true);
+        const alt = el('span', { class: 'live-row-alt' });
+        alt.append(
+          el('a', { class: 'live-app', href: HIDDIFY + RAW_BASE + rel, title: T.hiddify_open || 'Add to Hiddify', 'aria-label': `${T.hiddify_open || 'Add to Hiddify'}: ${row.name || row.code}` }, 'Hiddify'),
+          el('a', { href: CDN_BASE + rel }, T.link_mirror || 'mirror'),
+        );
+        wrap.append(copyBtn, alt);
         tdList.append(wrap);
+      } else if (row.proxies > 0) {
+        tdList.append(el('a', { class: 'live-proxies-link', href: '#links-proxies' }, T.link_all_proxies || 'All proxies'));
       } else {
+        tdList.classList.add('is-empty');
         tdList.textContent = '-';
       }
 
@@ -800,28 +909,57 @@
       tbody.append(tr);
     }
 
+    if (els.table) els.table.hidden = list.length === 0;
     if (els.empty) els.empty.hidden = list.length > 0;
     if (els.found) {
-      els.found.textContent = `${T.found_label || 'Countries shown:'} ${fmtNum(list.length)}`;
+      const label = T.found_label || 'Countries shown:';
+      if (canSlice) {
+        const ofTpl = T.found_of || '{shown} / {total}';
+        els.found.textContent = `${label} ${fmt(ofTpl, { shown: fmtNum(visible.length), total: fmtNum(list.length) })}`;
+      } else {
+        els.found.textContent = `${label} ${fmtNum(list.length)}`;
+      }
       els.found.hidden = false;
     }
+    if (els.capNote) {
+      els.capNote.hidden = !(state.layer !== 'proxies' && list.some(r => r.servers >= 100));
+    }
+    if (els.moreWrap && els.moreBtn) {
+      els.moreWrap.hidden = !canSlice;
+      if (canSlice) {
+        els.moreBtn.textContent = fmt(T.show_all_rows || 'Show all {n} countries', { n: fmtNum(list.length) });
+      }
+    }
+    syncClearButton();
   }
 
   function wireControls() {
-    for (const chip of document.querySelectorAll('.live-layer-group .live-chip')) {
+    const layerChips = [...document.querySelectorAll('.live-layer-group .live-chip')];
+    const syncLayerChips = value => {
+      for (const chip of layerChips) {
+        chip.setAttribute('aria-pressed', (chip.dataset.layer || 'all') === value ? 'true' : 'false');
+      }
+    };
+    for (const chip of layerChips) {
       chip.addEventListener('click', () => {
         state.layer = chip.dataset.layer || 'all';
-        for (const other of document.querySelectorAll('.live-layer-group .live-chip')) {
-          other.setAttribute('aria-pressed', other === chip ? 'true' : 'false');
+        syncLayerChips(state.layer);
+        if (state.selectedCountry) {
+          const sel = state.rows.find(r => r.code === state.selectedCountry);
+          if (!sel || metricFor(sel) <= 0) {
+            state.selectedCountry = '';
+            hideTip();
+          }
         }
         renderMap();
+        renderTable();
         syncSelectedTip();
+        syncClearButton();
       });
     }
     if (els.search) {
       els.search.addEventListener('input', () => {
         state.selectedCountry = '';
-        if (els.clearFilter) els.clearFilter.hidden = true;
         state.search = els.search.value;
         hideTip();
         renderMap();
@@ -835,8 +973,7 @@
       }
     };
     if (sortButtons.length) {
-      els.sortKeys.hidden = false;
-      if (els.sortWrap) els.sortWrap.hidden = true;
+      if (els.filterBar) els.filterBar.classList.add('has-sort-keys');
       for (const btn of sortButtons) {
         btn.addEventListener('click', () => {
           state.sort = btn.dataset.sort || 'servers';
@@ -857,10 +994,18 @@
       els.clearFilter.addEventListener('click', () => {
         state.selectedCountry = '';
         state.search = '';
+        state.layer = 'all';
+        syncLayerChips('all');
         if (els.search) els.search.value = '';
-        els.clearFilter.hidden = true;
         hideTip();
         renderMap();
+        renderTable();
+        syncClearButton();
+      });
+    }
+    if (els.moreBtn) {
+      els.moreBtn.addEventListener('click', () => {
+        state.showAll = true;
         renderTable();
       });
     }
@@ -870,7 +1015,6 @@
     try { return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' }); } catch { return null; }
   })();
 
-  // A history of one or two days needs the time too, or two marks would have the same date.
   const shortTimeFormatter = (() => {
     try { return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }); } catch { return null; }
   })();
@@ -884,10 +1028,46 @@
     return `${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   };
 
-  function buildChartSvg({ id, points, suffix = '', minFixed = null, maxFixed = null, ariaLabel = '' }) {
+  const formatShortTime = ts => {
+    const d = new Date(ts);
+    if (shortTimeFormatter) {
+      try { return `${shortTimeFormatter.format(d)} UTC`; } catch { /* fallback below */ }
+    }
+    const pad = v => String(v).padStart(2, '0');
+    return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+  };
+
+  function niceRange(rawMin, rawMax) {
+    if (rawMin === rawMax) {
+      const step = rawMax >= 100 ? 10 : 1;
+      const lo = Math.max(0, Math.floor((rawMin - step * 2) / step) * step);
+      return [lo, lo + step * 4];
+    }
+    const span = rawMax - rawMin;
+    const pad = span * 0.14;
+    const targetLo = Math.max(0, rawMin - pad);
+    const targetHi = rawMax + pad;
+    const roughStep = (targetHi - targetLo) / 4;
+    const mag = Math.pow(10, Math.floor(Math.log10(Math.max(roughStep, 1e-6))));
+    const norm = roughStep / mag;
+    let mult = 1;
+    if (norm > 5) mult = 10;
+    else if (norm > 2.5) mult = 5;
+    else if (norm > 2) mult = 2.5;
+    else if (norm > 1) mult = 2;
+    const step = Math.max(1, Math.ceil(mult * mag));
+    const yMin = Math.max(0, Math.floor(targetLo / step) * step);
+    let yMax = Math.ceil(targetHi / step) * step;
+    if (yMax <= yMin) yMax = yMin + step * 4;
+    // Ensure midpoint (yMin + yMax) / 2 is an integer.
+    if ((yMax - yMin) % 2 !== 0) yMax += step % 2 !== 0 ? step : 1;
+    return [yMin, yMax];
+  }
+
+  function buildChartSvg({ id, points, suffix = '', minFixed = null, maxFixed = null, xMinFixed = null, xMaxFixed = null, ariaLabel = '' }) {
     const w = 360;
     const h = 156;
-    const padL = 44;
+    const padL = 48;
     const padR = 14;
     const padT = 14;
     const padB = 26;
@@ -905,23 +1085,22 @@
     });
 
     const values = points.map(p => p.v);
-    let yMin = minFixed !== null ? minFixed : Math.min(...values);
-    let yMax = maxFixed !== null ? maxFixed : Math.max(...values);
-    if (yMin === yMax) {
-      if (minFixed === null) yMin = Math.max(0, yMin - 1);
-      if (maxFixed === null) yMax = yMax + 1;
-      if (yMin === yMax) yMax = yMin + 1;
-    } else if (minFixed === null || maxFixed === null) {
-      const span = yMax - yMin;
-      const pad = Math.max(1, Math.ceil(span * 0.12));
-      if (minFixed === null) yMin = Math.max(0, yMin - pad);
-      if (maxFixed === null) yMax = yMax + pad;
+    let yMin;
+    let yMax;
+    if (minFixed !== null && maxFixed !== null) {
+      yMin = minFixed;
+      yMax = maxFixed;
+    } else {
+      const [nMin, nMax] = niceRange(Math.min(...values), Math.max(...values));
+      yMin = minFixed !== null ? minFixed : nMin;
+      yMax = maxFixed !== null ? maxFixed : nMax;
+      if (yMin >= yMax) yMax = yMin + 4;
     }
 
-    const xMin = points[0].ts;
-    const xMax = points[points.length - 1].ts;
+    const xMin = xMinFixed !== null ? xMinFixed : points[0].ts;
+    const xMax = xMaxFixed !== null ? xMaxFixed : points[points.length - 1].ts;
     const xOf = ts => {
-      if (points.length === 1 || xMax <= xMin) return padL + plotW / 2;
+      if (xMax <= xMin) return padL + plotW / 2;
       return padL + ((ts - xMin) / (xMax - xMin)) * plotW;
     };
     const yOf = v => baseY - ((v - yMin) / (yMax - yMin)) * plotH;
@@ -982,34 +1161,38 @@
       class: 'chart-dot',
     }));
 
-    const xTicks = points.length === 1
-      ? [{ ts: xMin, anchor: 'middle', x: padL + plotW / 2 }]
-      : points.length >= 3
-        ? [
-          { ts: xMin, anchor: 'start', x: padL },
-          { ts: points[Math.floor((points.length - 1) / 2)].ts, anchor: 'middle', x: padL + plotW / 2 },
-          { ts: xMax, anchor: 'end', x: padL + plotW },
-        ]
-        : [
-          { ts: xMin, anchor: 'start', x: padL },
-          { ts: xMax, anchor: 'end', x: padL + plotW },
-        ];
-    const dates = xTicks.map(tick => formatShortDate(tick.ts)), same = new Set(dates).size < dates.length;
-    for (const [place, tick] of xTicks.entries()) {
+    const startDate = formatShortDate(xMin);
+    const endDate = formatShortDate(xMax);
+    const xTicks = [];
+    if (xMax <= xMin) {
+      xTicks.push({ text: startDate, anchor: 'middle', x: padL + plotW / 2 });
+    } else if (startDate === endDate) {
+      xTicks.push({ text: formatShortTime(xMin), anchor: 'start', x: padL });
+      xTicks.push({ text: formatShortTime(xMax), anchor: 'end', x: padL + plotW });
+    } else {
+      xTicks.push({ text: startDate, anchor: 'start', x: padL });
+      const midTs = Math.round((xMin + xMax) / 2);
+      const midDate = formatShortDate(midTs);
+      if (midDate !== startDate && midDate !== endDate) {
+        xTicks.push({ text: midDate, anchor: 'middle', x: padL + plotW / 2 });
+      }
+      xTicks.push({ text: endDate, anchor: 'end', x: padL + plotW });
+    }
+    for (const tick of xTicks) {
       const lbl = svgEl('text', {
         x: tick.x.toFixed(1),
         y: h - 7,
         'text-anchor': tick.anchor,
         class: 'chart-axis',
       });
-      lbl.textContent = same && shortTimeFormatter && dates[place] === dates[place - 1] ? shortTimeFormatter.format(new Date(tick.ts)) : dates[place];
+      lbl.textContent = tick.text;
       svg.append(lbl);
     }
 
     return svg;
   }
 
-  function renderChartCard({ id, title, points, suffix = '', minFixed = null, maxFixed = null, ariaLabel = '' }) {
+  function renderChartCard({ id, title, points, suffix = '', minFixed = null, maxFixed = null, xMinFixed = null, xMaxFixed = null, ariaLabel = '' }) {
     const card = el('article', { class: 'paper live-chart-card' });
     const head = el('div', { class: 'live-chart-head' });
     head.append(el('h3', { class: 'live-chart-title' }, title));
@@ -1030,7 +1213,7 @@
       min: `${fmtNum(minV)}${suffix}`,
       max: `${fmtNum(maxV)}${suffix}`,
     })));
-    card.append(buildChartSvg({ id, points, suffix, minFixed, maxFixed, ariaLabel }));
+    card.append(buildChartSvg({ id, points, suffix, minFixed, maxFixed, xMinFixed, xMaxFixed, ariaLabel }));
     return card;
   }
 
@@ -1042,6 +1225,8 @@
     }
 
     const rows = history.rows;
+    const xMin = rows[0].ts;
+    const xMax = rows[rows.length - 1].ts;
     const serverPts = rows.map(r => ({ ts: r.ts, v: r.servers }));
     const survivalPts = rows.filter(r => r.survival !== null).map(r => ({ ts: r.ts, v: r.survival.pct }));
     const countryPts = rows.map(r => ({ ts: r.ts, v: r.countries }));
@@ -1049,10 +1234,13 @@
     if (els.historyRange) {
       els.historyRange.textContent = fmt(T.history_range || '{n} checks · {from} to {to}', {
         n: fmtNum(rows.length),
-        from: formatShortDate(rows[0].ts),
-        to: formatShortDate(rows[rows.length - 1].ts),
+        from: formatShortDate(xMin),
+        to: formatShortDate(xMax),
       });
     }
+
+    const rawCountryTitle = T.history_countries_title || 'VPN countries';
+    const chartCountryTitle = /vpn/i.test(rawCountryTitle) ? rawCountryTitle : `${rawCountryTitle} (${T.map_vpn || 'VPN'})`;
 
     els.historyCharts.textContent = '';
     els.historyCharts.append(
@@ -1060,6 +1248,8 @@
         id: 'servers',
         title: T.history_servers_title || 'Working servers',
         points: serverPts,
+        xMinFixed: xMin,
+        xMaxFixed: xMax,
         ariaLabel: T.history_aria_servers || 'Working VPN servers over time',
       }),
       renderChartCard({
@@ -1069,12 +1259,16 @@
         suffix: '%',
         minFixed: 0,
         maxFixed: 100,
+        xMinFixed: xMin,
+        xMaxFixed: xMax,
         ariaLabel: T.history_aria_survival || 'Share of servers still working after three hours',
       }),
       renderChartCard({
         id: 'countries',
-        title: T.history_countries_title || 'Countries',
+        title: chartCountryTitle,
         points: countryPts,
+        xMinFixed: xMin,
+        xMaxFixed: xMax,
         ariaLabel: T.history_aria_countries || 'Countries with working VPN servers over time',
       }),
     );
@@ -1096,7 +1290,9 @@
 
   function renderWorks(works) {
     if (!els.worksTable || !els.worksRows || !els.worksEmpty) return;
-    if (!works || works.rows.length === 0) {
+    const hasRows = Boolean(works && works.rows.length > 0);
+    if (els.worksSection) els.worksSection.classList.toggle('is-empty', !hasRows);
+    if (!hasRows) {
       els.worksEmpty.hidden = false;
       if (els.worksIntro) els.worksIntro.hidden = true;
       els.worksTable.hidden = true;
@@ -1150,15 +1346,23 @@
 
     const fresh = freshRes ? freshRes.data : null;
     const proxies = (proxiesRes ? proxiesRes.data : null) || (fresh ? fresh.proxies : null);
-    const usedMirror = (freshRes && freshRes.mirrorIndex > 0) || (proxiesRes && proxiesRes.mirrorIndex > 0);
+    const mirrorIndex = freshRes ? freshRes.mirrorIndex : (proxiesRes ? proxiesRes.mirrorIndex : 0);
+    const usedMirror = mirrorIndex > 0;
 
     if (!fresh && !proxies) {
+      if (els.copyMain) els.copyMain.hidden = true;
       if (els.status) {
         els.status.textContent = T.error_load || 'Could not load the live summary right now.';
         els.status.classList.add('is-error');
       }
       return;
     }
+
+    state.activeBase = BASES[Math.min(mirrorIndex, BASES.length - 1)] || RAW_BASE;
+    for (const btn of document.querySelectorAll('[data-copy-rel]')) {
+      btn.dataset.copyUrl = state.activeBase + btn.dataset.copyRel;
+    }
+    if (els.copyMain) els.copyMain.hidden = !fresh;
 
     const serverCountries = fresh ? fresh.countries : {};
     const proxyCountries = proxies ? proxies.countries : {};
@@ -1181,16 +1385,24 @@
     state.maxServers = state.rows.reduce((m, r) => Math.max(m, r.servers), 1);
     state.maxProxies = state.rows.reduce((m, r) => Math.max(m, r.proxies), 1);
 
-    const serverCountryCount = Object.values(serverCountries).filter(v => v > 0).length;
+    const vpnCountryCount = Object.values(serverCountries).filter(v => v > 0).length;
+    const proxyCountryCount = Object.values(proxyCountries).filter(v => v > 0).length;
     if (els.stats) els.stats.hidden = false;
     setDrum(els.statServers, fresh ? fresh.published : 0);
-    setDrum(els.statCountries, serverCountryCount || codes.size);
+    setDrum(els.statCountries, codes.size);
+    if (els.statCountriesSub) {
+      const subTpl = T.stat_countries_sub || `{vpn} ${T.map_vpn || 'VPN'} · {proxies} ${T.map_proxies || 'Proxies'}`;
+      setParts(els.statCountriesSub, fmt(subTpl, {
+        vpn: fmtNum(vpnCountryCount),
+        proxies: fmtNum(proxyCountryCount),
+      }));
+    }
     setDrum(els.statProxies, proxies ? proxies.published : 0);
     if (els.statProxiesSub && proxies && proxies.kinds) {
-      els.statProxiesSub.textContent = fmt(T.stat_proxies_sub || '{http} HTTP · {socks5} SOCKS5', {
+      setParts(els.statProxiesSub, fmt(T.stat_proxies_sub || '{http} HTTP · {socks5} SOCKS5', {
         http: fmtNum(proxies.kinds.http),
         socks5: fmtNum(proxies.kinds.socks5),
-      });
+      }));
     }
 
     const statusParts = [];

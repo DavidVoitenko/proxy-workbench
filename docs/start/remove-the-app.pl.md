@@ -3,8 +3,8 @@ layout: guide
 lang: pl
 title: "Usuń aplikację"
 description: "Jeden przycisk przywraca komputerowi jego ustawienia. Potem usuń program."
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # Usuń aplikację

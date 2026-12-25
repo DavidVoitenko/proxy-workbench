@@ -3,8 +3,8 @@ layout: guide
 lang: es
 title: "Desinstalar la aplicación"
 description: "Un botón devuelve al ordenador sus propios ajustes. Después puede borrar el programa."
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # Desinstalar la aplicación

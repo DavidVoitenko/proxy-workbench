@@ -4,7 +4,7 @@ lang: en
 title: "It does not work: what now"
 description: "Find the message the app shows you and see what to press."
 entrance: both
-order: 30
+order: 1
 ---
 
 # It does not work: what now

@@ -4,7 +4,7 @@ lang: zh-CN
 title: "PlayStation：PS5 和 PS4 通过 VPN 连接"
 description: "在 PlayStation 网络设置中填写 Android 手机或电脑显示的地址和端口。"
 entrance: open
-order: 18.1
+order: 17
 ---
 
 # PlayStation：PS5 和 PS4 通过 VPN 连接

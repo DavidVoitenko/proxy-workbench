@@ -4,7 +4,7 @@ lang: az
 title: "İşləmir: indi nə etməli"
 description: "Tətbiqin göstərdiyi mesajı tapın və hansı düyməyə basacağınızı öyrənin."
 entrance: both
-order: 30
+order: 1
 ---
 
 # İşləmir: indi nə etməli

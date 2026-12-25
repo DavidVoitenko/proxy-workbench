@@ -4,7 +4,7 @@ lang: it
 title: "Estensione per browser con un solo pulsante"
 description: "Carica l’estensione in Chrome, Edge, Brave, Opera o Firefox per instradare solo questo browser tramite proxy gratuiti verificati, un tuo proxy o il gateway locale."
 entrance: open
-order: 3.5
+order: 12
 ---
 
 # Estensione per browser con un solo pulsante

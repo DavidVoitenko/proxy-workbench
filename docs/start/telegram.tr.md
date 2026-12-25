@@ -4,7 +4,7 @@ lang: tr
 title: "Telegram'ı yeniden açın"
 description: "Uygulama çalışırken Telegram mesajlarını sunucu ve hesap olmadan etkinleştirin."
 entrance: open
-order: 6
+order: 7
 ---
 
 # Telegram'ı yeniden açın
@@ -23,7 +23,7 @@ Bilgisayarda sunucu gerekmez. Uygulama Telegram'ı kendi sitesinin kullandığı
 4. Telegram, `127.0.0.1` adresli proxy sunucusu hakkında küçük bir pencere gösterir. Bu sizin bilgisayarınızdır. **Proxy'ye bağlan** düğmesine basın.
 5. Birkaç saniye içinde sohbetleriniz güncellenmeye başlar.
 
-<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram açık ve Telegram'da aç düğmesi görünüyor" width="440">
+<img src="../assets/screenshots/open/telegram-on.tr.webp" alt="Telegram açık ve Telegram'da aç düğmesi görünüyor" width="440">
 
 **Bilmeniz gereken bir şey var.** Proxy Workbench sizden Telegram hesabınızın kodunu veya parolasını istemez.
 

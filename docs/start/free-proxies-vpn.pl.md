@@ -4,7 +4,7 @@ lang: pl
 title: "Darmowy VPN przez darmowe proxy"
 description: "Aplikacja znajdzie darmowe proxy, sprawdzi je na wybranych stronach i połączy przez działające."
 entrance: open
-order: 8
+order: 11
 ---
 
 # Darmowy VPN przez darmowe proxy

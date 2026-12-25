@@ -4,7 +4,7 @@ lang: it
 title: "Scegli un paese"
 description: "Scegli un server gratuito nel paese che ti serve, dal computer o da un telefono Android."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Scegli un paese
@@ -25,7 +25,7 @@ Alcuni siti si aprono solo per chi arriva da certi paesi. Scegline uno: l’app 
 
 La freccia accanto a un paese apre la relativa pagina: fino a 50 server trovati, ciascuno con la velocità e l’ora dell’ultimo controllo. Seleziona un server per passare a quello, la stella per provarlo per primo o il cerchio barrato per non usarlo mai più. **Trova altri server qui** non interrompe la connessione.
 
-<img src="../assets/screenshots/open/countries.webp" alt="Elenco dei paesi e velocità di ciascuno" width="440">
+<img src="../assets/screenshots/open/countries.it.webp" alt="Elenco dei paesi e velocità di ciascuno" width="440">
 
 ## Su un telefono Android
 

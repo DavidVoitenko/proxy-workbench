@@ -4,7 +4,7 @@ lang: fr
 title: "Xbox avec un VPN : point d’accès, câble ou routeur"
 description: "La Xbox n’a pas de réglage de proxy. Solutions possibles : un point d’accès Windows, un câble relié à un ordinateur ou un routeur."
 entrance: open
-order: 18.3
+order: 19
 ---
 
 # Xbox avec un VPN : point d’accès, câble ou routeur

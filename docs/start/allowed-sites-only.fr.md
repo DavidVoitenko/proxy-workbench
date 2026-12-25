@@ -3,8 +3,8 @@ layout: guide
 lang: fr
 title: "Seuls les sites autorisés s’ouvrent"
 description: "Vérifiez si votre réseau ne laisse passer que certains sites et découvrez ce que vous pouvez essayer."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Seuls les sites autorisés s’ouvrent

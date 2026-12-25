@@ -4,7 +4,7 @@ lang: zh-CN
 title: "恢复 Telegram"
 description: "应用运行时，无需服务器或账户即可恢复 Telegram 消息。"
 entrance: open
-order: 6
+order: 7
 ---
 
 # 恢复 Telegram
@@ -24,7 +24,7 @@ order: 6
 5. 几秒后，聊天内容就会开始更新。
 
 
-<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram 已开启，显示“在 Telegram 中打开”按钮" width="440">
+<img src="../assets/screenshots/open/telegram-on.zh-CN.webp" alt="Telegram 已开启，显示“在 Telegram 中打开”按钮" width="440">
 
 **请留意。** Proxy Workbench 绝不会向您索要 Telegram 账户的验证码或密码。
 

@@ -4,7 +4,7 @@ lang: fr
 title: "Android TV, Google TV, boîtiers TV, Apple TV, Samsung et LG"
 description: "Installez l’application sur Android TV, Google TV ou Fire TV et découvrez les solutions pour Apple TV, Samsung et LG."
 entrance: open
-order: 18.4
+order: 20
 ---
 
 # Android TV, Google TV, boîtiers TV, Apple TV, Samsung et LG
