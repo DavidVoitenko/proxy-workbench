@@ -307,7 +307,8 @@ def ai_services(service):
     return dict(all=ai.ALL, services=[dict(
         id=preset.preset_id, name=preset.access.name, site=preset.access.site, source=preset.access.outside_source,
         terms=preset.access.terms_ru and dict(ru=preset.access.terms_ru, en=preset.access.terms_en))
-        for preset in ai.services()], notes=[dict(id=name, ru=ru, en=en) for name, (ru, en) in ai.NOTES.items()])
+        for preset in ai.services()], notes=[dict(id=name, ru=ru, en=en) for name, (ru, en) in ai.NOTES.items()],
+        opens=service.opens.view())
 
 
 @action('stop')
@@ -543,12 +544,13 @@ def public_risks(service):
 @job('public.collect', consent=(bool, False), restore=(bool, False))
 async def public_collect(service, job, consent, restore):
     """Servers the person removed stay away, and `removed` tells how many. `restore` brings them back."""
-    from ..nodes import public_nodes
+    from ..nodes import opens as opens_mod, public_nodes
     agreed(consent)
     away = frozenset() if restore else await blocking(service_countries._banned_keys, service)
     if restore:
         service.private.forget('banned')
-    found = await public_nodes.collect(service.fetch(partial=True), consent=True, exclude=away)
+    with opens_mod.with_opens(service.opens):
+        found = await public_nodes.collect(service.fetch(partial=True), consent=True, exclude=away)
     # A list that did not answer today must not take away its servers from yesterday.
     saved = await blocking(service.store.save_public, found.nodes, replace=found.complete, restore=restore)
     removed = found.removed + await blocking(service.store.removed, found.nodes)    # Also during the download.

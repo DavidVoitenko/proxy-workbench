@@ -26300,6 +26300,17 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock .ob-pick:hover { border-color: var(--pw-accent); }
 #page-unblock .ob-pick:active { transform: scale(.98); }
 #page-unblock .ob-pick[aria-pressed="true"] { border-color: var(--pw-accent); background: var(--pw-accent-soft); box-shadow: inset 0 0 0 1px var(--pw-accent); }
+#page-unblock .ob-pick.ob-pick-has-opens { border-radius: 18px; padding: 10px 16px 10px 12px; text-align: left; }
+#page-unblock .ob-pick.ob-pick-refused { border-color: var(--pw-amber); }
+#page-unblock .ob-pick-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#page-unblock .ob-pick-opens { font-size: 12.5px; font-weight: 500; line-height: 1.25; color: var(--pw-muted); }
+#page-unblock .ob-pick.ob-pick-refused .ob-pick-opens { color: var(--pw-amber); }
+#page-unblock .ob-ai-country {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px;
+  padding: 12px 14px; border: 1px solid var(--pw-amber); border-radius: 16px;
+  background: var(--pw-amber-soft); font-size: 15px; line-height: 1.4;
+}
+#page-unblock .ob-ai-country-text { margin: 0; flex: 1 1 200px; min-width: 0; }
 #ob-ai > :is(.ob-go, .ob-quiet) { width: 100%; }
 #page-unblock #ob-ai-result { font-size: 16.5px; gap: 10px; }
 #page-unblock #ob-ai-result li.ob-ai-row {
