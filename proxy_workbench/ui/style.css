@@ -26505,6 +26505,27 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 @keyframes ob-uncover { from { clip-path: circle(12% at 50% 50%); opacity: .2; } to { clip-path: circle(75% at 50% 50%); opacity: 1; } }
 #ob-phone-get { display: flex; flex-direction: column; gap: 8px; }
 
+/* Install Android app over USB cable */
+.ob-cable-card { width: 100%; display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--pw-border); border-radius: 16px; background: var(--pw-surface-soft, var(--ob-tile)); box-sizing: border-box; }
+.ob-cable-card[hidden] { display: none; }
+.ob-cable-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; flex-wrap: wrap; }
+.ob-cable-head b { font-size: 16px; font-weight: 640; color: var(--ink); }
+.ob-cable-status { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; padding: 12px 14px; border: 1px solid var(--pw-border); border-radius: 12px; background: var(--ob-tile); box-sizing: border-box; }
+.ob-cable-status p { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--ink); }
+.ob-cable-status[data-state="ready"], .ob-cable-status[data-state="done"], .ob-cable-status[data-state="already_installed"] { border-color: var(--pw-accent); background: var(--pw-accent-soft); }
+.ob-cable-status[data-state="failed"], .ob-cable-status[data-state="android_too_old"], .ob-cable-status[data-state="no_adb"] { border-color: var(--pw-amber, #c98a1c); background: var(--pw-amber-soft, rgb(201 138 28 / 12%)); }
+.ob-cable-status[data-state="unauthorized"], .ob-cable-status[data-state="multiple_phones"], .ob-cable-status[data-state="installing"] { border-color: var(--pw-accent); }
+.ob-cable-steps { width: 100%; }
+.ob-cable-steps li { display: flex; flex-direction: column; gap: 4px; }
+.ob-cable-steps li b { font-size: 15px; font-weight: 620; color: var(--ink); }
+.ob-cable-steps li small { font-size: 13.5px; line-height: 1.45; color: var(--pw-muted); overflow-wrap: anywhere; }
+.ob-cable-steps li.ob-cable-current::before { background: var(--pw-accent); color: #fff; }
+.ob-cable-steps li.ob-cable-current b { color: var(--pw-accent); }
+.ob-cable-steps li.ob-cable-done::before { content: "✓"; font-size: 15px; background: var(--pw-accent-soft); color: var(--pw-accent); }
+.ob-cable-steps li.ob-cable-done b { color: var(--pw-muted); }
+.ob-cable-reminder { margin: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--pw-accent); background: var(--pw-accent-soft); font-size: 14px; line-height: 1.45; color: var(--ink); }
+.ob-cable-reminder[hidden], #ob-cable-adb-link[hidden], #ob-cable-file-hint[hidden] { display: none; }
+
 /* Mobile & narrow viewports (768, 390, 320px — zero overflow!) */
 @media (max-width: 767px) {
   #page-unblock { padding-bottom: 104px; }

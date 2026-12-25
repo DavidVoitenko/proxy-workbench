@@ -82,9 +82,30 @@ Look at what the phone says.
 - **“App not installed as package conflicts with an existing package.”** The phone already has a Workbench VPN from another place. Remove it and install the file from our page.
 - **A Samsung phone does not let you install or update.** Its protection Auto Blocker is in the way. Open **Settings**, then **Security and privacy**, then **Auto Blocker**. Turn it off, install the app, and turn it on again.
 - **The phone says that this source may not install apps.** Tap **Settings** in that message and allow the browser to install. Afterwards take the permission back.
+- **The phone makes you wait or blocks an app from outside the store.** You can [install on the phone by cable](#by-cable) from Proxy Workbench on a computer over USB.
 - **Out of space.** Free at least 200 MB.
 
 Nothing helped? [Write to us](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): the phone model, the Android version and the words on the screen.
+
+<a id="by-cable"></a>
+
+## Install on the phone by cable
+
+From 2027 Android makes people wait a day before installing an app from outside the store. When a computer installs the app over USB, that wait does not apply.
+
+In Proxy Workbench on your computer, open **All ways and settings → Phone and other devices → Android phone**, then press **Install on the phone by cable**. The card watches the phone and shows which step you are on.
+
+1. **Connect the phone with the cable.** Use a USB cable that carries data, not only power.
+2. **Turn on USB debugging.**
+   - **Android:** **Settings → About phone** → tap **Build number** 7 times → go back to **Settings → System → Developer options** → turn on **USB debugging**.
+   - **Samsung:** **Settings → About phone → Software information** → tap **Build number** 7 times, then **Developer options → USB debugging** (turn off **Auto Blocker** in **Security and privacy** if Samsung blocks the install).
+   - **Xiaomi:** **Settings → About phone** → tap **OS version** 7 times, then **Additional settings → Developer options** → turn on **USB debugging** and **Install via USB**.
+3. **Allow this computer on the phone.** Unlock the screen and tap **Allow** when the phone asks about USB debugging.
+4. **Press Install.** The program asks the phone for its processor kind, downloads the matching release APK only after you press the button, and checks both SHA-256 and the signing certificate of the project.
+
+If the computer does not have Android Platform Tools (`adb`), the card shows the official Google link ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). The program never downloads `adb` silently.
+
+The phone needs Android 10 or later. If the same or a newer version is already installed, the card says so. A copy signed by someone else is never removed automatically. After the app installs and opens on the phone, turn **USB debugging** off again in **Developer options**.
 
 ## If it did not work
 

@@ -10,8 +10,8 @@ from contextlib import suppress
 
 from ..nodes.model import UnblockError
 from .files import _place
-from .jobs import action, blocking
-from .tools import Tool
+from .jobs import action, blocking, job
+from .tools import Tool, through
 
 
 def _upstream(service):
@@ -137,3 +137,58 @@ async def come_back(service):
         proxy = await blocking(_make, service, saved, None, place, saved.get('accepted') is True)
         if 'wifi' not in service.tools:
             await _keep(service, proxy, wait=True)
+
+
+# Install Workbench VPN on an Android phone by cable --------------------------
+
+def _clear_cable_confirm(service):
+    service._cable_confirm = None
+    with service.confirm._lock:
+        service.confirm._plans.pop('cable', None)
+
+
+@action('cable.status')
+def cable_status(service):
+    """Inspect a connected USB Android phone without downloading anything."""
+    from proxy_workbench.vpn.devices import cable_install
+
+    result = cable_install.probe()
+    if result.state != 'ready' or result.plan is None:
+        _clear_cable_confirm(service)
+        return result.public()
+    signature = result.plan.signature
+    cached = getattr(service, '_cable_confirm', None)
+    token = None
+    if cached and cached[0] == signature:
+        with service.confirm._lock:
+            saved = service.confirm._plans.get('cable')
+            if saved is not None and saved[0] == cached[1] and service.confirm._clock() < saved[1]:
+                token = cached[1]
+    if token is None:
+        token = service.confirm.issue('cable', result.plan)
+        service._cable_confirm = (signature, token)
+    return dict(result.public(), confirm=token)
+
+
+@job('cable.install', key='cable', confirm=(str, None))
+async def cable_install_job(service, job, confirm):
+    """Download, verify and install the matching release APK on the confirmed USB phone."""
+    from proxy_workbench.vpn.devices import cable_install
+    from ..sharing import handoff
+
+    plan = service.confirm.take('cable', confirm)
+    service._cable_confirm = None
+    job.progress(1, 4)
+    if job.stopped():
+        raise UnblockError('cancelled')
+    sources = handoff.mirrors(plan.version)
+    found = await handoff.download(plan.apk_name, sources, handoff.fetcher(through(service)))
+    if job.stopped():
+        raise UnblockError('cancelled')
+    apk_bytes = await blocking(found.item.read)
+    job.progress(2, 4)
+    await blocking(cable_install.verify_apk_bytes, apk_bytes, abi=plan.abi)
+    if job.stopped():
+        raise UnblockError('cancelled')
+    return await blocking(cable_install.install_apk, plan, apk_bytes,
+                          progress=lambda done: job.progress(done, 4))
