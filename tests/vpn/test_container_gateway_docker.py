@@ -161,8 +161,10 @@ def dns_server():
             qend = min(len(data), idx + 5)
             question = data[12:qend]
             # Standard response, recursion available, 1 answer (A TARGET, TTL 0 so the core does not cache it)
-            header = tid + b"\x81\x80" + b"\x00\x01\x00\x01\x00\x00\x00\x00"
-            answer = b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x00\x00\x04" + target_bytes
+            # Only a question about IPv4 has an answer. With the same address twice the core opens two connections at once.
+            known = question[-4:-2] == b"\x00\x01"
+            header = tid + b"\x81\x80" + b"\x00\x01" + (b"\x00\x01" if known else b"\x00\x00") + b"\x00\x00\x00\x00"
+            answer = b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x00\x00\x04" + target_bytes if known else b""
             s.sendto(header + question + answer, src)
 
 tcp = TcpEcho((TARGET, 7001), TcpEchoHandler)

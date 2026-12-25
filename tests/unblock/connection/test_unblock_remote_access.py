@@ -773,6 +773,13 @@ class GatewayRealServiceTests(unittest.TestCase):
             svc = Service(data, extra=extra, timing=self.timing, control=False)
             svc.tick = .05
             svc.guard.known = ()
+            make = svc.session
+
+            def session(settings):
+                found = make(settings)      # It has taken `route_addresses` at its import. Without a network it would only wait.
+                found._route = lambda: ['10.0.0.2']
+                return found
+            svc.session = session
             services.append(svc)
             return svc
 
