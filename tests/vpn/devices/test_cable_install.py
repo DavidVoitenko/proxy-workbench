@@ -64,7 +64,8 @@ def _build_base_zip(abi: str = 'arm64-v8a', include_lib: bool = True) -> tuple[b
 def _sign_zip(raw: bytes, eocd: int, key, cert, *, alg_id: int = 0x0101,
               include_v2: bool = True, include_v3: bool = True,
               strip_attr: bool = False, extra_signer: bool = False,
-              min_sdk: int = 24, max_sdk: int = 0x7fffffff) -> tuple[bytes, str]:
+              min_sdk: int = 24, max_sdk: int = 0x7fffffff,
+              extra_pairs: tuple[tuple[int, bytes], ...] = ()) -> tuple[bytes, str]:
     _, _, _, _, cd_size, cd_offset, _ = struct.unpack_from('<4H2LH', raw, eocd + 4)
     before_cd = raw[:cd_offset]
     cd = raw[cd_offset:eocd]
@@ -113,6 +114,7 @@ def _sign_zip(raw: bytes, eocd: int, key, cert, *, alg_id: int = 0x0101,
             if extra_signer:
                 s = s + s
             pairs.append((cable_install._SIG_V3_ID, _lp(s)))
+        pairs.extend(extra_pairs)
         body = b''.join(struct.pack('<QI', len(val) + 4, pid) + val for pid, val in pairs)
         block_size = len(body) + 24
         return struct.pack('<Q', block_size) + body + struct.pack('<Q', block_size) + b'APK Sig Block 42'
@@ -266,6 +268,18 @@ class ApkVerifyTests(unittest.TestCase):
         with self.assertRaisesRegex(UnblockError, 'invalid_apk'):
             cable_install.verify_apk_bytes(signed_no_lib, abi='arm64-v8a', expected_cert_sha256=cert_sha)
 
+    def test_v31_block_rejected(self):
+        raw, eocd = _build_base_zip('arm64-v8a')
+        foreign_signed, _ = _sign_zip(raw, eocd, self.ec_key, self.ec_cert,
+                                      alg_id=0x0201, include_v2=False, include_v3=True, min_sdk=33)
+        sig_off, cd_off, _ = cable_install._find_zip_sections(foreign_signed)
+        foreign_v3 = cable_install._parse_sig_block_pairs(foreign_signed, sig_off, cd_off)[cable_install._SIG_V3_ID]
+        signed, cert_sha = _sign_zip(raw, eocd, self.rsa_key, self.rsa_cert,
+                                     include_v2=True, include_v3=True,
+                                     extra_pairs=((cable_install._SIG_V31_ID, foreign_v3),))
+        with self.assertRaisesRegex(UnblockError, 'apk_signature_failed'):
+            cable_install.verify_apk_bytes(signed, abi='arm64-v8a', expected_cert_sha256=cert_sha)
+
 
 @unittest.skipUnless(os.name == 'posix', 'fake adb uses a POSIX executable')
 class CableProbeAndInstallTests(unittest.TestCase):
@@ -310,6 +324,34 @@ class CableProbeAndInstallTests(unittest.TestCase):
         result = cable_install.probe(version='4.1.1', find=lambda: None)
         self.assertEqual(result.state, 'no_adb')
         self.assertEqual(result.download_url, cable_install.PLATFORM_TOOLS_URL)
+
+    def test_find_adb_in_downloads_requires_safe_permissions(self):
+        folder = self.home / 'fake-home' / 'Downloads' / 'platform-tools'
+        folder.mkdir(parents=True)
+        folder.chmod(0o755)
+        adb = folder / 'adb-test-pwb'
+        adb.write_text('#!/bin/sh\nexit 0\n')
+        adb.chmod(0o755)
+        env = {'HOME': str(self.home / 'fake-home'), 'PATH': ''}
+        with patch.dict(os.environ, env, clear=True), \
+                patch.object(cable_install, '_adb_filename', return_value='adb-test-pwb'):
+            self.assertEqual(cable_install.find_adb(), adb.resolve())
+
+            adb.chmod(0o757)
+            self.assertIsNone(cable_install.find_adb())
+            adb.chmod(0o755)
+
+            folder.chmod(0o777)
+            self.assertIsNone(cable_install.find_adb())
+            folder.chmod(0o755)
+
+            with patch.object(os, 'geteuid', return_value=adb.lstat().st_uid + 1):
+                self.assertIsNone(cable_install.find_adb())
+
+            real_adb = self.home / 'real-adb-test-pwb'
+            adb.rename(real_adb)
+            adb.symlink_to(real_adb)
+            self.assertIsNone(cable_install.find_adb())
 
     def test_old_adb_and_version_mismatch(self):
         self.set_state(version_bad=True)

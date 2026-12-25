@@ -11012,7 +11012,7 @@
     'workspace.unblock.cable.s4Title': "Clique em “Instalar”",
     'workspace.unblock.cable.fileHint': "Vai baixar {file} (versão {version}) e verificar o SHA-256 e a assinatura.",
     'workspace.unblock.cable.turnOff': "Quando terminar, desative a “Depuração USB” novamente em Opções do desenvolvedor.",
-    'workspace.unblock.cable.state.no_adb': "Este computador precisa do Android Platform Tools (adb) para instalar por USB. Instale do Google e clique em “Verificar novamente”.",
+    'workspace.unblock.cable.state.no_adb': "Este computador precisa do Android Platform Tools (adb) para instalar por USB. Baixe o arquivo do Google, extraia em Downloads e clique em “Verificar novamente”.",
     'workspace.unblock.cable.state.no_phone': "Nenhum celular encontrado via USB ainda. Conecte o cabo e ative a depuração USB.",
     'workspace.unblock.cable.state.unauthorized': "Celular encontrado. Desbloqueie e toque em “Permitir” no aviso de depuração USB.",
     'workspace.unblock.cable.state.multiple_phones': "Há mais de um celular conectado ({count}). Deixe só um conectado.",

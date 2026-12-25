@@ -56,6 +56,7 @@ _HIDDEN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 _SIG_BLOCK_MAGIC = b'APK Sig Block 42'
 _SIG_V2_ID = 0x7109871a
 _SIG_V3_ID = 0xf05368c0
+_SIG_V31_ID = 0x1b93ad61
 _STRIPPING_ATTR_ID = 0x3ba06f8c
 _CHUNK_SIZE = 1024 * 1024
 _MAX_APK = mobile_kit.MAX_APK
@@ -418,6 +419,9 @@ def verify_apk_bytes(raw: bytes, *, abi: str, expected_cert_sha256: str | None =
         raise UnblockError('invalid_apk') from None
 
     pairs = _parse_sig_block_pairs(data, sig_offset, cd_offset)
+    # Releases do not rotate signing keys; refuse v3.1 so Android 13+ cannot prefer a foreign signer.
+    if _SIG_V31_ID in pairs:
+        raise UnblockError('apk_signature_failed')
     has_v2 = _SIG_V2_ID in pairs
     has_v3 = _SIG_V3_ID in pairs
     if not has_v2 and not has_v3:
@@ -445,32 +449,42 @@ def _adb_filename() -> str:
 def find_adb() -> Path | None:
     """Locate a local platform-tools adb executable without downloading anything."""
     name = _adb_filename()
-    folders: list[Path] = []
+    folders: list[tuple[Path, bool]] = []
     for var in ('ANDROID_HOME', 'ANDROID_SDK_ROOT'):
         value = os.environ.get(var)
         if value:
-            folders.append(Path(value) / 'platform-tools')
+            folders.append((Path(value) / 'platform-tools', False))
     default_sdk = {'darwin': '~/Library/Android/sdk',
                    'win32': r'~\AppData\Local\Android\Sdk'}.get(sys.platform, '~/Android/Sdk')
-    folders.append(Path(os.path.expanduser(default_sdk)) / 'platform-tools')
+    folders.append((Path(os.path.expanduser(default_sdk)) / 'platform-tools', False))
     if os.name == 'posix':
-        folders.extend([Path('/opt/homebrew/bin'), Path('/usr/local/bin')])
+        folders.extend([(Path('/opt/homebrew/bin'), False), (Path('/usr/local/bin'), False)])
     for entry in os.get_exec_path():
         if entry and os.path.isabs(entry):
-            folders.append(Path(entry))
+            folders.append((Path(entry), False))
+    folders.append((Path(os.path.expanduser('~/Downloads')) / 'platform-tools', True))
 
     seen: set[str] = set()
-    for folder in folders:
+    for folder, is_downloads in folders:
         candidate = folder / name
         key = str(candidate)
         if key in seen or not folder.is_absolute():
             continue
         seen.add(key)
+        if is_downloads and candidate.is_symlink():
+            continue
         try:
             real = candidate.resolve(strict=True)
             info = real.lstat()
+            parent_info = real.parent.lstat() if is_downloads else None
         except OSError:
             continue
+        if is_downloads and os.name == 'posix':
+            uid = os.geteuid()
+            if (info.st_uid != uid or (info.st_mode & stat.S_IWOTH)
+                    or parent_info is None or parent_info.st_uid != uid
+                    or (parent_info.st_mode & stat.S_IWOTH)):
+                continue
         if stat.S_ISREG(info.st_mode) and os.access(real, os.X_OK):
             return real
     return None

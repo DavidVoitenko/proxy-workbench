@@ -137,11 +137,85 @@ public final class SupportReportTest {
         Lang.use(name -> null);
     }
 
+    private static Throwable stack(Throwable error, String... frames) {
+        StackTraceElement[] trace = new StackTraceElement[frames.length];
+        for (int i = 0; i < frames.length; i++) {
+            String f = frames[i];
+            int dot = f.lastIndexOf('.');
+            trace[i] = new StackTraceElement(f.substring(0, dot), f.substring(dot + 1), "X.java", i == 0 ? 120 : 20 + i);
+        }
+        error.setStackTrace(trace);
+        return error;
+    }
+
+    private static void crashFrames() {
+        // Real Trace.of output with java.io, java.net and android.app classes and >10 frames.
+        Throwable root = stack(new java.net.SocketTimeoutException("timed out 203.0.113.9"),
+            "java.io.FileInputStream.open", "android.view.View.layout",
+            "org.proxyworkbench.vpn.screens.HomeScreen.build",
+            "org.proxyworkbench.vpn.screens.HomeScreen.step1",
+            "org.proxyworkbench.vpn.screens.HomeScreen.step2",
+            "org.proxyworkbench.vpn.screens.HomeScreen.step3",
+            "org.proxyworkbench.vpn.screens.HomeScreen.step4",
+            "org.proxyworkbench.vpn.screens.HomeScreen.step5",
+            "org.proxyworkbench.vpn.screens.HomeScreen.step6",
+            "org.proxyworkbench.vpn.screens.HomeScreen.step7",
+            "org.proxyworkbench.vpn.screens.HomeScreen.step8",
+            "org.proxyworkbench.vpn.screens.HomeScreen.step9");
+        Throwable top = stack(new java.io.IOException("read failed https://secret.example.org 203.0.113.9", root),
+            "org.proxyworkbench.vpn.screens.HomeScreen.build", "android.view.View.layout");
+        String javaTrace = "Workbench VPN 4.2.0\nAndroid 14 (34), Google Pixel\n" + Trace.of(top, "main");
+        SupportReport.Input in = new SupportReport.Input();
+        in.appVersion = "4.2.0";
+        in.androidRelease = "14";
+        in.crashText = javaTrace;
+        String report = SupportReport.build(in);
+        expect(report.contains("thread main"), report);
+        expect(report.contains("java.io.IOException:"), report);
+        expect(report.contains("caused by java.net.SocketTimeoutException:"), report);
+        expect(report.contains("  screens.HomeScreen.build:120"), report);
+        expect(report.contains("  android.view.View.layout:21"), report);
+        expect(report.contains("  java.io.FileInputStream.open:120"), report);
+        expect(report.contains("  screens.HomeScreen.step9:31"), "line past old limit 10 lost: " + report);
+        expect(!report.contains("secret.example.org") && !report.contains("203.0.113.9"), "secret leaked: " + report);
+
+        // android.app.* exception class name preserved too.
+        in.crashText = "caused by android.app.BackgroundServiceStartNotAllowedException: denied";
+        report = SupportReport.build(in);
+        expect(report.contains("caused by android.app.BackgroundServiceStartNotAllowedException: denied"), report);
+
+        // Fake domain line is still scrubbed.
+        in.crashText = "  secret.example.org";
+        report = SupportReport.build(in);
+        expect(!report.contains("secret.example.org") && report.contains("Crash:\n[site]"), report);
+
+        // Real Trace.core output.
+        String goRaw = "panic: runtime error: boom\n\ngoroutine 1 [running]:\n"
+            + "workbench.local/personal-vpn.(*session).run(0xc000012, \"secret.example.org\")\n"
+            + "\t/build/engine/session.go:149 +0x1c4\n"
+            + "main.run()\n"
+            + "\t/build/engine/main.go:33 +0x20\n";
+        in.crashText = "Workbench VPN 4.2.0\nAndroid 14 (34), Google Pixel\n" + Trace.core(2, goRaw);
+        report = SupportReport.build(in);
+        expect(report.contains("  workbench.local/personal-vpn.(*session).run"), report);
+        expect(report.contains("    session.go:149"), report);
+        expect(report.contains("  main.run"), report);
+        expect(report.contains("    main.go:33"), report);
+        expect(!report.contains("secret.example.org"), "go secret leaked: " + report);
+
+        // Real Trace.ended native crash output.
+        in.crashText = Trace.ended(false, 11, "\u0001libhwui.so\u0002android::uirenderer::RenderNode::draw\u0003");
+        report = SupportReport.build(in);
+        expect(report.contains("  libhwui.so"), report);
+        expect(report.contains("  android::uirenderer::RenderNode::draw"), report);
+    }
+
     public static void main(String[] args) throws Exception {
         contacts();
         mailto();
         mailTexts();
         sanitizing();
+        crashFrames();
         sentences();
         System.out.println("SupportReport OK");
     }

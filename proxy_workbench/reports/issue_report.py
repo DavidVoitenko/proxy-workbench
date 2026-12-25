@@ -101,9 +101,9 @@ _ALLOWED_DIAG_CODES = (
     'ok', 'dns_poisoned', 'ip_blocked', 'sni_blocked', 'throttled', 'tls_intercepted', 'block_page',
     'quic_blocked', 'whitelist_only', 'site_refused', 'site_rate_limited', 'offline', 'unknown',
 )
-_ROOT = Path(__file__).resolve().parents[2]
-_CATALOG_FILES = {'en': _ROOT / 'frontend' / 'app' / 'en.mjs', 'ru': _ROOT / 'frontend' / 'app' / 'ru.mjs'}
-_UNBLOCK_JS = _ROOT / 'proxy_workbench' / 'ui' / 'unblock.js'
+_PACKAGE = Path(__file__).resolve().parents[1]
+_APP_JS = _PACKAGE / 'ui' / 'app.js'
+_UNBLOCK_JS = _PACKAGE / 'ui' / 'unblock.js'
 
 #: Plain sentences for closed codes outside diagnostics.CODES.
 _EXTRA_CODES = {
@@ -191,15 +191,21 @@ def _unblock_code_map():
 
 @lru_cache(maxsize=2)
 def _unblock_sentences(lang):
-    """Read `workspace.unblock.err.*` strings from the built-in en/ru source catalogs."""
-    path = _CATALOG_FILES.get(lang)
-    if not path:
+    """Read `workspace.unblock.err.*` strings from the shipped `ui/app.js` en/ru catalogs."""
+    if lang not in ('en', 'ru'):
         return {}
     try:
-        text = path.read_text(encoding='utf-8')
+        text = _APP_JS.read_text(encoding='utf-8')
     except OSError:
         return {}
-    return dict(re.findall(r"'workspace\.unblock\.err\.([A-Za-z0-9_]+)':\s*\"((?:\\.|[^\"])*)\"", text))
+    _, sep, rest = text.partition('const messages = {')
+    if not sep:
+        return {}
+    messages = rest.split('\n};', 1)[0]
+    match = re.search(rf'^  {lang}: \{{\n(.*?)^  \}},?$', messages, re.M | re.S)
+    if not match:
+        return {}
+    return dict(re.findall(r"'workspace\.unblock\.err\.([A-Za-z0-9_]+)':\s*\"((?:\\.|[^\"])*)\"", match.group(1)))
 
 
 def _clean_sentence(text):

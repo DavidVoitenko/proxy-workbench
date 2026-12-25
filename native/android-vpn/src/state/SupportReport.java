@@ -5,6 +5,7 @@ import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.proxyworkbench.vpn.check.SelfCheck;
 import org.proxyworkbench.vpn.search.AutoWay;
@@ -17,7 +18,7 @@ import org.proxyworkbench.vpn.search.NetState;
 public final class SupportReport {
     public static final int MAX_MAILTO = 1800;
     static final String SHORTENED = "[shortened; full report is copied]";
-    private static final int MAX_CRASH_LINES = 10;
+    private static final int MAX_CRASH_LINES = 32;
     private static final Pattern VERSION = Pattern.compile("[0-9A-Za-z._-]{1,24}");
     private static final Pattern RELEASE = Pattern.compile("[0-9.]{1,12}");
     private static final Pattern URL = Pattern.compile("(?i)(?:https?|wss?|socks[45][ah]?|vless|vmess|trojan|ss|ssr|hysteria2?|hy2|tuic|anytls|tg)://\\S+");
@@ -26,6 +27,13 @@ public final class SupportReport {
     private static final Pattern EMAIL = Pattern.compile("(?i)\\b[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}\\b");
     private static final Pattern DOMAIN = Pattern.compile("(?i)\\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?:com|org|net|io|ru|me|dev|app|info|biz|test|example|invalid|local|onion|xyz|co|de|fr|uk|us|ir|cn|ua|kz|by|uz)\\b");
     private static final Pattern SECRET = Pattern.compile("\\b(?:sk-|ghp_|gho_|github_pat_|AIza)[A-Za-z0-9_-]{8,}\\b|\\b[A-Za-z0-9+/_-]{32,}={0,2}\\b");
+    private static final Pattern THREAD_LINE = Pattern.compile("^thread [\\w -]{1,40}$");
+    private static final Pattern JAVA_FRAME = Pattern.compile("^  (?:[a-z][a-z0-9_]*\\.)*[A-Z][A-Za-z0-9_$]*\\.[A-Za-z_$<][A-Za-z0-9_$<>]*(?::-?[0-9]{1,6})?$");
+    private static final Pattern NATIVE_FRAME = Pattern.compile("^  (?:(?:android|art|skia|std)::[\\w:~<>]{3,}|_ZN?[\\w]{6,}|lib[\\w.+-]{2,40}\\.so|(?:Gr|Sk|egl|gl|vk)[A-Z]\\w+(?:::~?\\w+)?)$");
+    private static final Pattern GO_PLACE = Pattern.compile("^    [A-Za-z0-9_.-]+\\.(?:go|s):[0-9]{1,6}$");
+    private static final Pattern GO_CALL_MOD = Pattern.compile("^  (?:workbench\\.local|github\\.com|golang\\.org|google\\.golang\\.org|gvisor\\.dev|gopkg\\.in|gitlab\\.com|gitlab\\.torproject\\.org|filippo\\.io|go\\.[a-z0-9-]+)(?:/[\\w.-]+)+\\.(?:\\(\\*?[A-Za-z_][\\w]*\\)\\.)?[A-Za-z0-9_.\\u00b7\\[\\]*-]+$");
+    private static final Pattern GO_CALL_STD = Pattern.compile("^  [a-z][a-z0-9_-]*(?:/[a-z0-9_.-]+)*\\.(?:\\(\\*?[A-Za-z_][\\w]*\\)\\.)?[A-Za-z_][\\w.\\u00b7\\[\\]*]*$");
+    private static final Pattern EXCEPTION_LINE = Pattern.compile("^(caused by )?((?:android|androidx|java|javax|dalvik|libcore|com\\.android|org\\.proxyworkbench|org\\.json|org\\.xml|kotlin|kotlinx)(?:\\.[a-z][a-z0-9_]*)*\\.[A-Z][A-Za-z0-9_$]*)(?:: (.*))?$");
 
     private SupportReport() { }
 
@@ -115,7 +123,27 @@ public final class SupportReport {
     }
 
     static String scrubCrashLine(String line) {
-        String text = stripSensitive(line);
+        String clean = line == null ? "" : line.replace('\r', ' ').replace('\n', ' ');
+        if (clean.trim().isEmpty()) return "";
+        if (clean.length() <= 160 && (
+                THREAD_LINE.matcher(clean).matches()
+                || JAVA_FRAME.matcher(clean).matches()
+                || NATIVE_FRAME.matcher(clean).matches()
+                || GO_PLACE.matcher(clean).matches()
+                || GO_CALL_MOD.matcher(clean).matches()
+                || (GO_CALL_STD.matcher(clean).matches() && !DOMAIN.matcher(clean).find()))) {
+            return clean;
+        }
+        String trimmed = clean.trim();
+        Matcher exc = EXCEPTION_LINE.matcher(trimmed);
+        if (exc.matches()) {
+            String head = (exc.group(1) == null ? "" : exc.group(1)) + exc.group(2);
+            String msg = exc.group(3);
+            if (msg == null || msg.trim().isEmpty()) return head;
+            String safe = Trace.message(stripSensitive(msg));
+            return safe.isEmpty() ? head : head + ": " + safe;
+        }
+        String text = stripSensitive(clean);
         return text.isEmpty() ? "" : Trace.message(text);
     }
 

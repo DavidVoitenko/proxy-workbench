@@ -10227,7 +10227,7 @@ export default {
     'workspace.unblock.cable.s4Title': "Нажмите «Установить»",
     'workspace.unblock.cable.fileHint': "Скачается {file} (версия {version}), проверятся SHA-256 и подпись.",
     'workspace.unblock.cable.turnOff': "Когда закончите, снова выключите отладку по USB в разделе «Для разработчиков».",
-    'workspace.unblock.cable.state.no_adb': "Для установки по кабелю на этом компьютере нужны Android Platform Tools (adb). Установите их с сайта Google и нажмите «Проверить снова».",
+    'workspace.unblock.cable.state.no_adb': "Для установки по кабелю на этом компьютере нужны Android Platform Tools (adb). Скачайте архив с сайта Google, распакуйте его в «Загрузки» (Downloads) и нажмите «Проверить снова».",
     'workspace.unblock.cable.state.no_phone': "Телефон по USB пока не найден. Подключите кабель и включите отладку по USB.",
     'workspace.unblock.cable.state.unauthorized': "Телефон найден. Разблокируйте его и нажмите «Разрешить» в окне отладки по USB.",
     'workspace.unblock.cable.state.multiple_phones': "Подключено больше одного телефона ({count}). Оставьте подключённым только один.",
