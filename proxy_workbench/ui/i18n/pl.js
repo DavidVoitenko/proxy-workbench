@@ -9933,6 +9933,7 @@
     'workspace.unblock.undo.heard': "Przywracanie ustawień…",
     'workspace.unblock.devices.sub': "Telewizor, konsola",
     'workspace.unblock.programs.linux': "Działa z programem, którego plik wybierzesz. Nie działa z Snap, Flatpak ani AppImage. Po aktualizacji uruchom program ponownie. Bez opcji „Cały komputer” rozpoznawane są tylko programy Twojego użytkownika. Nierozpoznany program łączy się przez VPN: Twój adres pozostaje ukryty.",
+    'workspace.unblock.programs.linuxOnly': "Działa z programem, którego plik wybierzesz. Nie działa z Snap, Flatpak ani AppImage. Po aktualizacji uruchom program ponownie. Nierozpoznany program łączy się bezpośrednio, a strony widzą Twój adres.",
     'workspace.unblock.programs.starter': "Ten plik tylko uruchamia program. Wybierz sam program, zwykle w /usr/lib lub /opt.",
     'alltools.devices.title': "Telewizor i konsola",
     'alltools.undo.title': "Usuń wszystko z tego komputera",

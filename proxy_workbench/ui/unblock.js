@@ -5779,6 +5779,7 @@
     el('programs-more').hidden = !listed.length || paused;
     el('programs-add').hidden = systemOff;
     el('programs-linux').hidden = systemOff || !String(view?.core?.platform || '').startsWith('linux');
+    write(el('programs-linux'), label(only ? 'programs.linuxOnly' : 'programs.linux'));
     const emptyOnly = only && !listed.length && !paused;
     const needDev = only && !paused && !(running() ? session().device : options().device);
     el('programs-device').hidden = !needDev;

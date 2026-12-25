@@ -9933,6 +9933,7 @@
     'workspace.unblock.undo.heard': "Ayarlar geri yükleniyor…",
     'workspace.unblock.devices.sub': "TV, oyun konsolu",
     'workspace.unblock.programs.linux': "Seçtiğiniz program dosyası için çalışır. Snap, Flatpak ve AppImage ile çalışmaz. Güncellemeden sonra programı yeniden başlatın. “Tüm bilgisayar” seçeneği kapalıyken yalnızca kendi kullanıcı hesabınızdaki programlar tanınır. Tanınmayan bir program VPN üzerinden bağlanır: adresiniz gizli kalır.",
+    'workspace.unblock.programs.linuxOnly': "Seçtiğiniz program dosyası için çalışır. Snap, Flatpak ve AppImage ile çalışmaz. Güncellemeden sonra programı yeniden başlatın. Tanınmayan bir program doğrudan bağlanır ve siteler adresinizi görür.",
     'workspace.unblock.programs.starter': "Bu dosya yalnızca programı başlatır. Programın kendisini seçin; genellikle /usr/lib veya /opt içindedir.",
     'alltools.devices.title': "TV ve oyun konsolu",
     'alltools.undo.title': "Bu bilgisayardaki her şeyi kaldırın",

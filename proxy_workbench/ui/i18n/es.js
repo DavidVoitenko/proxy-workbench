@@ -9933,6 +9933,7 @@
     'workspace.unblock.undo.heard': "Restableciendo la configuración…",
     'workspace.unblock.devices.sub': "Televisor, consola",
     'workspace.unblock.programs.linux': "Funciona con el programa cuyo archivo ha elegido. No funciona con Snap, Flatpak ni AppImage. Reinicie el programa después de actualizarlo. Sin «Todo el ordenador», solo se reconocen los programas de su usuario. Los programas que no se reconocen pasan por la VPN: su dirección sigue oculta.",
+    'workspace.unblock.programs.linuxOnly': "Funciona con el programa cuyo archivo ha elegido. No funciona con Snap, Flatpak ni AppImage. Reinicie el programa después de actualizarlo. Un programa que no se reconoce se conecta directamente, y los sitios ven su dirección.",
     'workspace.unblock.programs.starter': "Este archivo solo inicia el programa. Elija el programa, normalmente en /usr/lib o /opt.",
     'alltools.devices.title': "Televisor y consola",
     'alltools.undo.title': "Quitar todo de este ordenador",

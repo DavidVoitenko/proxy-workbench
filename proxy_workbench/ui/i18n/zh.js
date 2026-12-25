@@ -9933,6 +9933,7 @@
     'workspace.unblock.undo.heard': "正在恢复设置…",
     'workspace.unblock.devices.sub': "电视、游戏机",
     'workspace.unblock.programs.linux': "仅适用于您选定其独立程序文件的程序。不适用于 Snap、Flatpak 和 AppImage。程序更新后请重新启动。未选择“整台电脑”时，只能识别您自己账户下的程序。无法识别的程序会通过 VPN 连接，您的地址仍会隐藏。",
+    'workspace.unblock.programs.linuxOnly': "仅适用于您选定其独立程序文件的程序。不适用于 Snap、Flatpak 和 AppImage。程序更新后请重新启动。无法识别的程序会直接连接，网站能看到您的地址。",
     'workspace.unblock.programs.starter': "此文件只负责启动程序。请选择程序本身，通常位于 /usr/lib 或 /opt。",
     'alltools.devices.title': "电视和游戏机",
     'alltools.undo.title': "从此电脑移除所有内容",

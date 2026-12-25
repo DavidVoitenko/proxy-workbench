@@ -9933,6 +9933,7 @@
     'workspace.unblock.undo.heard': "Rétablissement des réglages…",
     'workspace.unblock.devices.sub': "Téléviseur, console",
     'workspace.unblock.programs.linux': "Fonctionne avec le programme dont vous avez sélectionné le fichier. Ne fonctionne pas avec Snap, Flatpak ni AppImage. Redémarrez le programme après une mise à jour. Sans l’option « Tout l’ordinateur », seuls les programmes de votre compte sont reconnus. Un programme non reconnu passe par le VPN : votre adresse reste masquée.",
+    'workspace.unblock.programs.linuxOnly': "Fonctionne avec le programme dont vous avez sélectionné le fichier. Ne fonctionne pas avec Snap, Flatpak ni AppImage. Redémarrez le programme après une mise à jour. Un programme non reconnu se connecte directement, et les sites voient votre adresse.",
     'workspace.unblock.programs.starter': "Ce fichier ne fait que lancer le programme. Choisissez le programme lui-même, généralement dans /usr/lib ou /opt.",
     'alltools.devices.title': "Télé et console",
     'alltools.undo.title': "Tout retirer de cet ordinateur",

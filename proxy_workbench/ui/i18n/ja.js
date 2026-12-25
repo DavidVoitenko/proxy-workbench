@@ -9933,6 +9933,7 @@
     'workspace.unblock.undo.heard': "設定を元に戻しています…",
     'workspace.unblock.devices.sub': "テレビ、ゲーム機",
     'workspace.unblock.programs.linux': "選択したプログラム本体のファイルに対して動作します。Snap、Flatpak、AppImageには対応していません。プログラムを更新した後は再起動してください。「パソコン全体」を選択していない場合は、自分のユーザーのプログラムだけが認識されます。認識されないプログラムはVPN経由で通信するため、アドレスは隠れたままです。",
+    'workspace.unblock.programs.linuxOnly': "選択したプログラム本体のファイルに対して動作します。Snap、Flatpak、AppImageには対応していません。プログラムを更新した後は再起動してください。認識されないプログラムは直接接続し、サイトにアドレスが見えます。",
     'workspace.unblock.programs.starter': "このファイルはプログラムを起動するだけです。通常は /usr/lib または /opt にあるプログラム本体を選択してください。",
     'alltools.devices.title': "テレビとゲーム機",
     'alltools.undo.title': "このパソコンからすべて削除",

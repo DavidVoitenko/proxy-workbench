@@ -9933,6 +9933,7 @@
     'workspace.unblock.undo.heard': "Ripristino delle impostazioni…",
     'workspace.unblock.devices.sub': "Televisore, console",
     'workspace.unblock.programs.linux': "Funziona con il programma di cui hai selezionato il file eseguibile. Non funziona con Snap, Flatpak e AppImage. Riavvia il programma dopo un aggiornamento. Senza «Tutto il computer» vengono riconosciuti solo i programmi del tuo utente. I programmi non riconosciuti passano attraverso la VPN: il tuo indirizzo resta nascosto.",
+    'workspace.unblock.programs.linuxOnly': "Funziona con il programma di cui hai selezionato il file eseguibile. Non funziona con Snap, Flatpak e AppImage. Riavvia il programma dopo un aggiornamento. Un programma non riconosciuto si collega direttamente e i siti vedono il tuo indirizzo.",
     'workspace.unblock.programs.starter': "Questo file serve solo ad avviare il programma. Scegli il programma vero e proprio, di solito in /usr/lib o /opt.",
     'alltools.devices.title': "TV e console",
     'alltools.undo.title': "Rimuovi tutto da questo computer",

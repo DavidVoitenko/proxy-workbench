@@ -78,6 +78,8 @@ class ExtraTests(Browser):
         self.assertEqual(self.last('save_options'), dict(action='save_options', apps_mode='only'))
         # One-line explanation and empty-list notice + TUN requirement notice.
         expect(self.page.locator('#ob-programs-hint')).to_contain_text('including its DNS')
+        # A program that is not recognised is not on the list then, and must not be promised a hidden address.
+        self.assertNotIn('stays hidden', self.page.locator('#ob-programs-linux').inner_text())
         expect(self.page.locator('#ob-programs-wait')).to_contain_text('Add at least one program')
         expect(self.page.locator('#ob-programs-device')).to_contain_text('Whole computer, every program (VPN)')
         expect(self.page.locator('#ob-programs-turn-device')).to_be_visible()
