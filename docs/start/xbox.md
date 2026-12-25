@@ -36,6 +36,8 @@ On some Windows versions, Mobile hotspot shares the physical Wi-Fi or Ethernet a
 
 This is the most reliable way for Xbox, and the computer can stay off. You need [your own server](i-have-a-key.md). In Proxy Workbench open **All ways and settings → Connect a phone, a TV, a console or a router** → **Router** and save a file for WireGuard or OpenClash. See [a TV, a console or a router](tv-console-router.md) and [router setup](../phone/other-devices.md#router).
 
+If you have an always-on Linux computer connected to the router by Ethernet cable with Docker, you can also use [VPN for the whole home](home-gateway.md): point Xbox's IP, Gateway and DNS to that container without changing the router. For online play and voice chat over UDP, your own server is still better than a free server.
+
 ## How to see that it works
 
 Run Test network connection in Xbox Network settings, then open the store or a video app. If the store or service sees the VPN country and not your regular address, traffic goes through the VPN.

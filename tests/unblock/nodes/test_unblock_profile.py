@@ -1425,8 +1425,27 @@ class GatewayProfileTests(unittest.TestCase):
         self.assertNotIn('fake-ip-range', config['dns'])
         self.assertTrue(all(item.endswith('#Open') for item in config['dns']['nameserver']))
         policy = config['dns']['nameserver-policy']
-        self.assertTrue(any('+.sberbank.ru' in key for key in policy))
-        self.assertTrue(any('+.gosuslugi.ru' in key for key in policy))
+        self.assertIn('+.sberbank.ru', policy)
+        self.assertIn('+.gosuslugi.ru', policy)
+        raw = profile.encode(config)
+
+        def check_keys(obj):
+            if isinstance(obj, dict):
+                for key, value in obj.items():
+                    self.assertLessEqual(len(key), 1024, f'YAML key too long ({len(key)}): {key[:80]}')
+                    check_keys(value)
+            elif isinstance(obj, list):
+                for item in obj:
+                    check_keys(item)
+
+        check_keys(json.loads(raw))
+        try:
+            import yaml
+        except ImportError:
+            pass
+        else:
+            parsed = yaml.safe_load(raw)
+            self.assertIn('+.sberbank.ru', parsed['dns']['nameserver-policy'])
 
         # Allowed console goes through Open, unauthorized device and public IP rejected.
         self.assertEqual(send(config, 'site.example', source='192.168.1.50'), 'Open')

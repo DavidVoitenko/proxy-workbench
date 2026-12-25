@@ -251,6 +251,8 @@ class Options:
     mode: str = 'rule'
     desync_port: int | None = None
     direct_apps: tuple = ()
+    gateway: bool = False
+    fail_open: bool = False
 
 
 def _build(nodes, options, *, mixed_port, control_port, secret, password):
@@ -961,6 +963,29 @@ class SessionTests(SessionCase):
         self.wait(lambda: session.state()['state'] == 'no_node')
         self.assertFalse(session.serving())
         self.assertNotIn('PUT proxies/Open REJECT', self.calls())
+
+    def test_gateway_fail_open_keeps_direct_connections_across_rescans_and_dead_reload(self):
+        opts = Options(tun=True, gateway=True, fail_open=True)
+        with mock.patch.object(runtime, '_privileged', return_value=True), \
+                mock.patch.object(runtime, '_near_dns', return_value=()), \
+                mock.patch.object(runtime, '_past_the_adapter', lambda _on: None):
+            self.health(a=1, tun='up')
+            session = self.session(kill_switch=False, timing=replace(FAST, rescan=(.08,)))
+            port = session.start([node('a')], opts)['port']
+            self.wait(lambda: session.state()['state'] == 'on')
+            self.health(tun='up')
+            self.wait(lambda: session.state()['state'] == 'no_node')
+            self.assertEqual(request(port), 'DIRECT')
+            sock = self.hold(port)
+            self.wait(lambda: session._scans >= 3)
+            self.assertFalse(self.closed(sock, .05))
+            session.reload([node('c')], opts)
+            self.assertEqual(request(port), 'DIRECT')
+            self.assertFalse(self.closed(sock, .05))
+            self.health(c=1, tun='up')
+            self.wait(lambda: session.state()['state'] == 'on' and self.current(session) == 'c')
+            self.assertTrue(self.closed(sock))
+            self.assertEqual(request(port), 'c')
 
     def pid(self):
         return int(next(line for line in reversed(self.calls()) if line.startswith('START')).split()[1])

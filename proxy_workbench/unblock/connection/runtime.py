@@ -801,15 +801,19 @@ class Session(Guests, Ruled):
             self._forget()
             if self._chosen not in {node.key for node in live}:
                 self._chosen = None
+        stay_direct = (keep is None and self._state == 'no_node' and self._fail_open(options)
+                       and 'DIRECT' in groups[OPEN].members)
         if keep or self.closes:
             core.controller.select(OPEN, keep or REJECT)
+        elif stay_direct:
+            core.controller.select(OPEN, 'DIRECT')
         if past - {*getattr(options, 'direct_apps', ())}:
             core.controller.close_rule('direct-apps')   # Or a program would go on past the connection for hours.
         if some and getattr(self._loaded, 'mode', None) == 'all':
             core.controller.close_past(OPEN)            # The same for every page that went directly until now.
         # Who has left the list may have left it because nobody may use him any more.
         welcome = before is not None and (finish or before.key in {node.key for node in pool})
-        self._leave(core, keep, welcome and self._state == 'on' and not self._failed)
+        self._leave(core, 'DIRECT' if stay_direct else keep, welcome and self._state == 'on' and not self._failed)
 
     def _leave(self, core, keep, finish):
         """Close what does not go through `keep`. With `finish` it has some seconds to end by itself."""
@@ -1255,13 +1259,20 @@ class Session(Guests, Ruled):
         elif after is None and broken:
             controller.close_connections(OPEN, only=frozenset(broken))
 
+    def _fail_open(self, options=None):
+        options = self._options if options is None else options
+        return not self.closes and bool(getattr(options, 'gateway', False) and getattr(options, 'fail_open', False))
+
     def _lost(self, code='no_working_node'):
         """No node answers, or none of those may be used. With the kill switch the core refuses instead of trying."""
         if self.closes:
             self._core.controller.select(OPEN, REJECT)
-        elif getattr(self._options, 'gateway', False) and getattr(self._options, 'fail_open', False):
+            self._core.controller.close_connections(OPEN)
+        elif self._fail_open():
             self._core.controller.select(OPEN, 'DIRECT')
-        self._core.controller.close_connections(OPEN)
+            self._core.controller.close_connections(OPEN, keep='DIRECT')
+        else:
+            self._core.controller.close_connections(OPEN)
         pauses = self.timing.rescan
         self._next = time.monotonic() + pauses[min(self._scans, len(pauses) - 1)]
         self._scans += 1
