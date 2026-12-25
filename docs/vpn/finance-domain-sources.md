@@ -55,3 +55,34 @@ These are banks, banking brands and entry portals, not a count of independent in
 | PL | ING Bank Śląski | `ing.pl`, `ingbank.pl` | [Bank website](https://www.ing.pl/indywidualni/bankowosc-internetowa-mojeing/bezpieczenstwo/bezpieczne-bankowanie); [Registry](https://rdap.dns.pl/domain/ingbank.pl) |
 | PL | mBank | `mbank.pl` | [Bank website](https://www.mbank.pl/komunikaty/klienci-indywidualni/zmieniamy-wyglad-strony-logowania-do-serwisu-transakcyjnego/) |
 | PL | PKO Bank Polski | `pkobp.pl`, `ipko.pl` | [Bank website](https://www.pkobp.pl/klient-indywidualny/bankowosc-elektroniczna/bezpieczenstwo/bezpieczne-logowanie-do-banku-online); [Registry](https://rdap.dns.pl/domain/ipko.pl) |
+
+## Payment services
+
+These names are part of `finance` as well. A payment service often locks an account that is opened from another country with every server, so the proxy gateway keeps them off public proxies, and a VPN through a stranger's server leaves them out.
+
+| Service | Suffix | Page |
+|---|---|---|
+| PayPal, short links | `paypal.me` | [Website](https://www.paypal.me/) |
+| Wise, earlier name | `transferwise.com` | [Website](https://wise.com/) |
+| Payoneer | `payoneer.com` | [Website](https://www.payoneer.com/) |
+| Skrill, Neteller, paysafecard | `skrill.com`, `neteller.com`, `paysafecard.com` | [Skrill](https://www.skrill.com/), [Neteller](https://www.neteller.com/), [paysafecard](https://www.paysafecard.com/) |
+| Klarna | `klarna.com` | [Website](https://www.klarna.com/) |
+| Square, Cash App, Venmo, Zelle | `squareup.com`, `cash.app`, `venmo.com`, `zellepay.com` | [Square](https://squareup.com/), [Cash App](https://cash.app/), [Venmo](https://venmo.com/), [Zelle](https://www.zellepay.com/) |
+| American Express | `americanexpress.com` | [Website](https://www.americanexpress.com/) |
+| Western Union, MoneyGram, Remitly, WorldRemit | `westernunion.com`, `moneygram.com`, `remitly.com`, `worldremit.com` | [Western Union](https://www.westernunion.com/), [MoneyGram](https://www.moneygram.com/), [Remitly](https://www.remitly.com/), [WorldRemit](https://www.worldremit.com/) |
+| Payments for shops | `adyen.com`, `mollie.com`, `paddle.com`, `gocardless.com`, `sumup.com`, `braintreegateway.com`, `authorize.net` | [Adyen](https://www.adyen.com/), [Mollie](https://www.mollie.com/), [Paddle](https://www.paddle.com/), [GoCardless](https://gocardless.com/), [SumUp](https://www.sumup.com/), [Braintree](https://www.braintreegateway.com/), [Authorize.net](https://www.authorize.net/) |
+| Payments in one region | `liqpay.ua`, `wayforpay.com`, `portmone.com.ua`, `przelewy24.pl`, `payu.com`, `iyzico.com`, `papara.com`, `razorpay.com`, `paytm.com`, `alipay.com`, `mercadopago.com`, `mercadopago.com.ar`, `mercadopago.com.br`, `mercadopago.com.mx` | The suffix is the address of the service |
+
+## Accounts of sellers
+
+These names are the list `SELLERS` beside the policy. Only a VPN through a stranger's server leaves them out: the [gateway for the home](../start/home-gateway.md) and the [Android app](../start/phone-android.md). The proxy gateway still opens them, because looking at prices there is an ordinary use and nobody signs in with it. Of Amazon and Shopify only the part for sellers is listed.
+
+| Service | Suffix | Page |
+|---|---|---|
+| eBay | `ebay.com`, `ebay.co.uk`, `ebay.de`, `ebay.fr`, `ebay.it`, `ebay.es`, `ebay.at`, `ebay.ch`, `ebay.nl`, `ebay.be`, `ebay.ie`, `ebay.pl`, `ebay.ca`, `ebay.com.au` | [Website](https://www.ebay.com/) |
+| Etsy, Depop, Poshmark, Mercari, Vinted, Allegro | `etsy.com`, `depop.com`, `poshmark.com`, `mercari.com`, `vinted.com`, `allegro.pl` | [Etsy](https://www.etsy.com/), [Depop](https://www.depop.com/), [Poshmark](https://poshmark.com/), [Mercari](https://www.mercari.com/), [Vinted](https://www.vinted.com/), [Allegro](https://allegro.pl/) |
+| Amazon Seller Central | `sellercentral.amazon.com`, `sellercentral-europe.amazon.com`, `sellercentral.amazon.co.uk`, `sellercentral.amazon.de`, `sellercentral.amazon.fr`, `sellercentral.amazon.it`, `sellercentral.amazon.es`, `sellercentral.amazon.nl`, `sellercentral.amazon.pl`, `sellercentral.amazon.se`, `sellercentral.amazon.com.tr`, `sellercentral.amazon.co.jp`, `sellercentral.amazon.ca`, `sellercentral.amazon.com.mx`, `sellercentral.amazon.com.br`, `sellercentral.amazon.com.au`, `sellercentral.amazon.in`, `sellercentral.amazon.ae`, `sellercentral.amazon.sa`, `sellercentral.amazon.sg` | [Website](https://sellercentral.amazon.com/) |
+| Kindle Direct Publishing | `kdp.amazon.com` | [Website](https://kdp.amazon.com/) |
+| Walmart Seller Center | `seller.walmart.com` | [Website](https://seller.walmart.com/) |
+| Shopify, the part of the owner | `admin.shopify.com`, `accounts.shopify.com` | [Website](https://admin.shopify.com/) |
+| Upwork, Fiverr, Freelancer, PeoplePerHour, Guru | `upwork.com`, `fiverr.com`, `freelancer.com`, `peopleperhour.com`, `guru.com` | [Upwork](https://www.upwork.com/), [Fiverr](https://www.fiverr.com/), [Freelancer](https://www.freelancer.com/), [PeoplePerHour](https://www.peopleperhour.com/), [Guru](https://www.guru.com/) |

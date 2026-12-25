@@ -227,7 +227,7 @@ This is for a Linux computer that stays on at home and connects to the router wi
 
 When you leave home or want normal internet back, switch **Configure IP** and **Configure DNS** back to **Automatic**. If no VPN server answers, IPv4 traffic stops instead of leaving directly (with IPv6 turned off in the router, nothing leaves directly).
 
-<div class="caution" role="note"><p>With <code>PW_VPN_STRANGERS='yes'</code>, strangers run the servers and see which sites you open (banks and state services from our list go directly unless address hiding is on). Do not type passwords or open your bank through free servers.</p></div>
+<div class="caution" role="note"><p>With <code>PW_VPN_STRANGERS='yes'</code>, strangers run the servers and see which sites you open (banks, payment services, seller accounts and state services from our list go directly unless address hiding is on). Do not type passwords or open your bank through free servers.</p></div>
 
 More details: [VPN for the whole home: console, TV, iPhone](home-gateway.md).
 

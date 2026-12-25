@@ -4,6 +4,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Android: что ломалось из-за VPN, чинится одним ответом.** Android Auto, чаты RCS, звонки по Wi-Fi, а на чужом сервере и банки, платежи и кабинеты продавцов (PayPal, Wise, eBay, Etsy, Amazon Seller, Upwork, Fiverr) теперь могут идти мимо VPN. В режиме «Только заблокированные» это происходит само, в режиме «Все сайты» приложение один раз спросит, а с более строгой защитой только объяснит. На главной появилась кнопка «Раздать VPN на телевизор», в списке приложений есть все программы телефона, а при смене списка подключение больше не пропускает трафик напрямую. Домашний шлюз тоже ведёт кабинеты продавцов мимо чужих серверов. [Подробнее](docs/phone/phone-extras.ru.md#android-auto-сообщения-и-звонки-по-wi-fi)
+
+- **Android: what a VPN used to break is repaired with one answer.** Android Auto, RCS chats, Wi-Fi calls, and on a stranger’s server also banks, payments and seller accounts (PayPal, Wise, eBay, Etsy, Amazon Seller, Upwork, Fiverr) can now go past the VPN. With “Only blocked ones” that happens by itself, with “All sites” the app asks once, and with stronger protection it only explains. The main page has the button “Give the VPN to a TV”, the list of apps has every app of the phone, and a change of that list no longer lets traffic out directly. The gateway for the home sends seller accounts past strangers’ servers too. [More](docs/phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+
 ## [4.2.0] — 2026-12-25
 
 **Больше устройств, больше ясности и починка того, что тихо не работало.**

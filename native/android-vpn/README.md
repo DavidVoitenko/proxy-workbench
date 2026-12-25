@@ -99,6 +99,12 @@ subscription replaces its nodes and keeps those added by hand.
   the network changes that they were silent, so the next connection does not wait 2.5 seconds for them.
 * The same page adds sites for the nodes and keeps up to 50 apps
   outside the VPN. Banks and government services often refuse to work with one.
+* Android Auto, the messages and calls of the phone itself, and on a stranger's server the sites of banks, payments and
+  sellers' accounts can go past the VPN by the rules of `state/Passing.java`: by themselves only with **Only blocked sites**,
+  offered once with all sites, and only explained in a stronger mode. `PassingStore` keeps the answers, `session/AndroidApps.java`
+  finds the apps, `release/direct_sites.py` writes the sites from `proxy_workbench/vpn/sensitive.py` into the APK, and
+  `sparing` in `engine/sites.go` holds the line for the sites. A stronger choice opens the interface again at once
+  (`TunnelService.settle`). The new interface is there before the old one closes, so no app goes out in between.
 * QUIC (UDP 443) is closed by default. Browsers then use TCP, where the app can
   hide the name and notice a block. When you allow it, the core reads the name in the first
   packet, so a listed site goes through the node also from a browser with its own DNS.

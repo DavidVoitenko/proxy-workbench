@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">Goes past the VPN. Through a VPN it does not start.</string>
+    <string name="past_car_off">Goes through the VPN. In the car it may not start.</string>
+    <string name="past_phone">SMS, RCS chats and Wi-Fi calls</string>
+    <string name="past_phone_on">The phone’s own messages and calls go past the VPN. Otherwise some do not arrive.</string>
+    <string name="past_phone_off">The phone’s own messages and calls go through the VPN. Some may not arrive.</string>
+    <string name="past_sites">Banks, payments and seller accounts</string>
+    <string name="past_sites_on">They go past other people’s servers and see your usual address, so the account is not locked because of a new country. Your own server still carries them.</string>
+    <string name="past_sites_off">Now they go through other people’s servers too. PayPal, eBay and others may lock an account that is opened from a new country each time. Turn this on, and they see your usual address.</string>
+    <string name="past_sites_hide">“Always hide my address” is on, so these sites go through the server too.</string>
+    <string name="past_strict">You chose that nothing goes past the VPN.</string>
+    <string name="past_ask">You chose that nothing goes past the VPN. Make an exception? These services will see your usual address.</string>
+    <string name="past_allow">Let past the VPN</string>
+    <string name="past_keep">No, keep it in the VPN</string>
+    <string name="past_row">This app belongs to “%1$s” at the top of this page. Change it there.</string>
+    <string name="past_offer">This often breaks with a VPN on</string>
+    <string name="past_offer_more">Let it go past the VPN? These services will then see your usual address. You can change this later under “More”.</string>
+    <string name="apps_system">Show system apps</string>
+    <string name="apps_system_hint">Parts of the phone that have no icon of their own</string>
+    <string name="apps_none_more">Apps of a work profile or a second space have a VPN setting of their own, so they are not in this list.</string>
+    <string name="home_share">Give the VPN to a TV</string>
+    <string name="home_share_on">The VPN is shared</string>
+</resources>

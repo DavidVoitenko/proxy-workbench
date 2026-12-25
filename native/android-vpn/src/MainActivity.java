@@ -668,7 +668,7 @@ public final class MainActivity extends Activity {
     private VpnRequest openRequest() {
         try {
             VpnRequest request = VpnRequest.open(store.identity(), store.state.packages(), store.state.only, getPackageName(),
-                android.os.Process.myUid(), new AndroidApps(this), SystemClock.elapsedRealtime());
+                android.os.Process.myUid(), new AndroidApps(this), SystemClock.elapsedRealtime()).passing(PassingStore.apps(this, store.state));
             request.confirmOpen(OpenStore.load(this).identity());
             return request;
         } catch (Exception stale) {

@@ -1476,7 +1476,7 @@ class GatewayProfileTests(unittest.TestCase):
 
     def test_gateway_dns_rules_direct_devices_and_sealed(self):
         from proxy_workbench.vpn import sensitive
-        direct_list = (*sensitive._GROUPS['finance'], *sensitive._GROUPS['government'])
+        direct_list = sensitive.past_strangers()
         opts = Options(tun=True, gateway=True, platform='linux', mode='except',
                        direct_domains=direct_list, gateway_devices=('192.168.1.50',),
                        direct_devices=('192.168.1.70',), near_dns=('192.168.1.1',))
@@ -1520,6 +1520,10 @@ class GatewayProfileTests(unittest.TestCase):
         # Banks and state services route DIRECT in except mode.
         self.assertEqual(send(config, 'sberbank.ru', source='192.168.1.50'), 'DIRECT')
         self.assertEqual(send(config, 'gosuslugi.ru', source='192.168.1.50'), 'DIRECT')
+        # So do payments and the accounts of sellers, but not the shop beside them.
+        for name in ('www.paypal.com', 'www.ebay.com', 'sellercentral.amazon.com'):
+            self.assertEqual(send(config, name, source='192.168.1.50'), 'DIRECT', name)
+        self.assertEqual(send(config, 'www.amazon.com', source='192.168.1.50'), 'Open')
 
         # mode='all' (e.g. hide_address) keeps banks/state services inside Open.
         hidden = make([node('trojan', 'a')], Options(tun=True, gateway=True, platform='linux', mode='all',

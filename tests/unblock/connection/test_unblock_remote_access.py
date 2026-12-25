@@ -419,7 +419,7 @@ class Container(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 container_vpn.gateway_settings(bad)
         self.assertEqual(container_vpn.stranger_direct_domains(),
-                         (*sensitive._GROUPS['finance'], *sensitive._GROUPS['government']))
+                         (*sensitive._GROUPS['finance'], *sensitive._GROUPS['government'], *sensitive.SELLERS))
 
     def test_steps_page_prints_real_numbers_and_all_devices(self):
         env = {'PW_NET_ADDRESS': '192.168.50.250', 'PW_NET_SUBNET': '192.168.50.0/24', 'PW_NET_ROUTER': '192.168.50.1'}

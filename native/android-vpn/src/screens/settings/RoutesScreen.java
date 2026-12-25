@@ -8,6 +8,7 @@ import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
+import org.proxyworkbench.vpn.state.Passing;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 
@@ -31,6 +32,7 @@ public final class RoutesScreen extends Screen {
             if (app.top() == this) page.post(this::redrawHere); // it also takes all sites through the server
             return true;
         });
+        PassingLine.add(this, p, page, Passing.Who.SITES);
         // The app can close the internet only while it runs itself.
         if (Model.alwaysHide(app) && !TunnelService.lockdown()) p.row(page, "power", Parts.AZURE, t("routes_lock"), t("routes_lock_hint"), "", () -> app.open(new AutoScreen()));
 

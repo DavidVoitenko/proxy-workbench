@@ -36,7 +36,7 @@ If you do not have an always-on wired Linux computer, this guide will not fit yo
 
 You run one container on that Linux computer and change only **IP**, **Gateway** and **DNS** on the device. Nothing is installed on the console or TV, and the router stays as it is.
 
-> **Honest limits:** free servers belong to strangers, and their owners see which sites your home opens (banks and state services from our list go directly unless you turn on address hiding). Free servers work for the store, video and downloads, **not** for online games with friends: they are slow for online play and often do not pass UDP. For online play or daily home use, [your own server](i-have-a-key.md) is better.
+> **Honest limits:** free servers belong to strangers, and their owners see which sites your home opens (banks, payment services, seller accounts and state services [from our list](../vpn/finance-domain-sources.md) go directly unless you turn on address hiding). Free servers work for the store, video and downloads, **not** for online games with friends: they are slow for online play and often do not pass UDP. For online play or daily home use, [your own server](i-have-a-key.md) is better.
 
 ## Setup
 

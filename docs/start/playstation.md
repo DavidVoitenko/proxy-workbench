@@ -20,7 +20,7 @@ You cannot install a VPN app on PlayStation, but its network settings accept a p
 ## From an Android phone
 
 1. Connect **Workbench VPN** on the phone through a server. Direct bypass mode cannot share. How to install the app: [Android](phone-android.md).
-2. Open **More → Share the VPN** and tap **Turn on sharing**. Keep this page open: the **Address** and **Port** stand right below the steps (the port is usually `8899`).
+2. On the main page tap **Give the VPN to a TV** (or open **More → Share the VPN**) and tap **Turn on sharing**. Keep this page open: the **Address** and **Port** stand right below the steps (the port is usually `8899`).
 3. Connect the PlayStation to the same Wi-Fi, to the phone hotspot, or with a LAN cable to the same home router.
 4. Open the proxy settings on the console:
    - On PS5 go to Settings → Network → Settings → Set Up Internet Connection. Highlight your Wi-Fi or LAN network, press the Options button on the DualSense controller, choose Advanced Settings, and open Proxy Server.

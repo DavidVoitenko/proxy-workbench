@@ -81,6 +81,7 @@ public final class Shield {
         if ((level == Level.TWO || level == Level.SEALED) && !app.state().everything && !Model.everything(app, true)) return;
         memory(app).edit().putString("level", level.name()).apply();
         once = false;
+        TunnelService.settle(); // what has gone past the VPN by itself comes back before the new way is found
         renew(app);
     }
 

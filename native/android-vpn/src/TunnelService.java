@@ -158,6 +158,9 @@ public final class TunnelService extends VpnService {
     /** New keys or rules for a running open session. False when it had to end, because it would have gone on without its key. */
     public static boolean update(OpenNodes nodes) { return live == null || !live.request.open || live.update(nodes); }
 
+    /** Another mode or answer counts for what goes past the VPN by itself, although the servers are the same. */
+    public static void settle() { if (live != null && live.request.open && live.unsettled()) live.update(live.nodes); }
+
     public static Recovery<?> controls(Vault reviewed) {
         return live != null && live.account != null && reviewed != null && MessageDigest.isEqual(
             live.account.identity(), reviewed.identity()) ? live : null;
@@ -761,7 +764,7 @@ public final class TunnelService extends VpnService {
             VpnRequest request;
             try {
                 request = VpnRequest.open(saved.identity(), saved.state.packages(), saved.state.only, getPackageName(),
-                    android.os.Process.myUid(), new AndroidApps(this), SystemClock.elapsedRealtime());
+                    android.os.Process.myUid(), new AndroidApps(this), SystemClock.elapsedRealtime()).passing(PassingStore.apps(this, saved.state));
             } catch (IllegalArgumentException invalid) {
                 stopped = new String[]{"note_not_started", saved.state.only ? "apps_only_none" : "note_check_apps"};
                 return null;
@@ -867,6 +870,7 @@ public final class TunnelService extends VpnService {
             else builder.addRoute("0.0.0.0", 0).addRoute("::", 0);
             // Android calls every VPN metered, and then photos and updates wait for Wi-Fi that is there already.
             if (request.open) builder.setMetered(false);
+            if (isLockdownEnabled()) request.keepInside();
             Connection next = new Connection(account, nodes == null ? null : nodes.state, selection, request);
             // Subscribe before the final check. Callbacks are delivered on main.
             try {
@@ -900,6 +904,11 @@ public final class TunnelService extends VpnService {
         }
     }
 
+    private static void close(ParcelFileDescriptor descriptor) {
+        try { if (descriptor != null) descriptor.close(); }
+        catch (IOException ignored) { }
+    }
+
     private void closeTunnel() {
         resetBeside();
         if (live == connection) live = null;
@@ -912,10 +921,8 @@ public final class TunnelService extends VpnService {
             firstWait = null;
         }
         rotate.stop();
-        if (tun != null) {
-            try { tun.close(); } catch (IOException ignored) { }
-            tun = null;
-        }
+        close(tun);
+        tun = null;
     }
 
     /** The session ends without the person, who learns the reason from the page or from warn(). */
@@ -998,6 +1005,7 @@ public final class TunnelService extends VpnService {
         final AndroidApps apps = new AndroidApps(TunnelService.this);
         private boolean watchingApps;
         private boolean switching;
+        private boolean sparing; // the core of now leaves banks and accounts of sellers out
         private final Set<Network> wifiLinks = new HashSet<>();
         private final BroadcastReceiver changedApp = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
@@ -1071,14 +1079,42 @@ public final class TunnelService extends VpnService {
             this.request = request;
         }
 
-        // One turn of the main looper: AutoRun keeps its search or watch through the change of tunnel.
+        // One turn of the main looper: AutoRun keeps its search or watch through the change of tunnel. The old interface stays
+        // until Android has moved every app to the new one, see Builder.establish(). It leads nowhere meanwhile. Closed first, it
+        // would let the apps and their questions about names out directly for a moment.
         void restart(VpnRequest next) {
+            ParcelFileDescriptor before = tun;
+            tun = null;
             closeTunnel();
             active = -1;
             exit = null;
             health = Health.OFF;
-            establish(next, false);
+            try { establish(next, false); }
+            finally { TunnelService.close(before); }
         }
+
+        /**
+         * Android fixes the apps outside when the interface opens. When another mode or answer changes what goes past the VPN by
+         * itself, the interface opens again, so a stronger choice holds at once. False when nothing had to change.
+         */
+        private boolean reopened() {
+            if (!moved()) return false;
+            try {
+                OpenStore saved = OpenStore.load(TunnelService.this);
+                Set<String> past = PassingStore.apps(TunnelService.this, saved.state);
+                if (saved.state.only) return false; // chosen for the next connection
+                VpnRequest next = VpnRequest.open(saved.identity(), saved.state.packages(), false, getPackageName(),
+                    android.os.Process.myUid(), new AndroidApps(TunnelService.this), SystemClock.elapsedRealtime()).passing(past);
+                next.confirmOpen(saved.identity());
+                restart(next);
+                return true;
+            } catch (Exception unreadable) { return false; }
+        }
+
+        /** Other apps have to go past the VPN than those that Android knows. */
+        private boolean moved() { return !request.split && !nodes.only && !PassingStore.apps(TunnelService.this, nodes).equals(request.passing()); }
+
+        boolean unsettled() { return moved() || sparing != !PassingStore.sites(TunnelService.this, nodes).isEmpty(); }
 
         void watch() {
             if (request.split && !request.open) {
@@ -1186,6 +1222,7 @@ public final class TunnelService extends VpnService {
                 return false;
             }
             nodes = next;
+            if (reopened()) return live != null;
             memory(TunnelService.this).edit().putString("last", kind(next)).apply();
             worked = false;
             exit = null;
@@ -1237,6 +1274,7 @@ public final class TunnelService extends VpnService {
             Safety.begins();
             exit = null;
             asked = network;
+            sparing = nodes != null && !PassingStore.sites(TunnelService.this, nodes).isEmpty();
             // One executor. CoreSession kills and waits for the previous
             // child before the next child can receive this same TUN.
             session = nodes != null

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">Идёт мимо VPN. Через VPN он не запускается.</string>
+    <string name="past_car_off">Идёт через VPN. В машине может не запуститься.</string>
+    <string name="past_phone">SMS, чаты RCS и звонки по Wi-Fi</string>
+    <string name="past_phone_on">Сообщения и звонки самого телефона идут мимо VPN. Иначе часть из них не доходит.</string>
+    <string name="past_phone_off">Сообщения и звонки самого телефона идут через VPN. Часть из них может не дойти.</string>
+    <string name="past_sites">Банки, платежи и кабинеты продавцов</string>
+    <string name="past_sites_on">Они идут мимо чужих серверов и видят ваш обычный адрес, поэтому аккаунт не заблокируют из-за новой страны. Через ваш собственный сервер они идут как раньше.</string>
+    <string name="past_sites_off">Сейчас они тоже идут через чужие серверы. PayPal, eBay и другие могут заблокировать аккаунт, если его каждый раз открывают из новой страны. Включите, и они увидят ваш обычный адрес.</string>
+    <string name="past_sites_hide">Включено «Всегда скрывать мой адрес», поэтому эти сайты тоже идут через сервер.</string>
+    <string name="past_strict">Вы выбрали, что мимо VPN не идёт ничего.</string>
+    <string name="past_ask">Вы выбрали, что мимо VPN не идёт ничего. Сделать исключение? Эти сервисы увидят ваш обычный адрес.</string>
+    <string name="past_allow">Пустить мимо VPN</string>
+    <string name="past_keep">Нет, оставить через VPN</string>
+    <string name="past_row">Это приложение относится к строке «%1$s» вверху страницы. Измените её там.</string>
+    <string name="past_offer">С включённым VPN это часто ломается</string>
+    <string name="past_offer_more">Пустить это мимо VPN? Тогда эти сервисы увидят ваш обычный адрес. Изменить решение можно в разделе «Ещё».</string>
+    <string name="apps_system">Показать системные</string>
+    <string name="apps_system_hint">Части телефона, у которых нет своего значка</string>
+    <string name="apps_none_more">У приложений рабочего профиля и второго пространства своя настройка VPN, поэтому в этом списке их нет.</string>
+    <string name="home_share">Раздать VPN на телевизор</string>
+    <string name="home_share_on">VPN раздаётся</string>
+</resources>

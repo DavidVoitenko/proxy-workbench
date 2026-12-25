@@ -59,7 +59,7 @@ A second mode of the container (`PW_VPN_MODE=gateway`) gives it its own IPv4 add
 - **Why TUN + gVisor instead of TPROXY:** `/dev/net/tun` is present on standard 64-bit Linux kernels (for example Raspberry Pi OS, Debian, Ubuntu, TrueNAS), needs no `xt_TPROXY` or `nft_tproxy` kernel modules and no `iptables`/`nft`/`ip` userspace tools in `python:3.12-slim`, and handles TCP and UDP cleanly while reusing the existing TUN profile builder.
 - **Fail closed by default:** in closed mode, the `nf_tables` guard (`forward` policy `DROP`, port 53 `input` allowlist) loads right at startup before keys or subscriptions are fetched (leaving only the brief second or so of container and Python startup) and stays in place on exit. Together with the Mihomo `Open` selector, it keeps **IPv4** device traffic blocked whenever no VPN server responds. Set `PW_VPN_WHEN_DOWN=direct` to let devices go directly instead.
 - **IPv6 bypasses the gateway:** the container network is IPv4-only. If the router announces IPv6 addresses and IPv6 DNS, devices (especially Windows and Android) keep using the router over IPv6 past the container and its `nf_tables` guard. Turn IPv6 off on the router first (most TVs, consoles and phones have no IPv6 toggle) or in the device's network adapter properties (Windows).
-- **Banks and state services:** when using free servers of strangers (`PW_VPN_STRANGERS=yes`), destinations from the shared `finance` and `government` lists in `proxy_workbench/vpn/sensitive.py` go directly (with direct DNS policy) unless `PW_VPN_HIDE_ADDRESS=yes` is set.
+- **Banks, payments, seller accounts and state services:** when using free servers of strangers (`PW_VPN_STRANGERS=yes`), destinations from the shared lists `finance`, `government` and `SELLERS` in `proxy_workbench/vpn/sensitive.py` ([names](../vpn/finance-domain-sources.md)) go directly (with direct DNS policy) unless `PW_VPN_HIDE_ADDRESS=yes` is set.
 - **UDP for consoles:** `PW_VPN_UDP=yes` checks servers with the existing game/call probe (`calls.server`). If none passes UDP, one plain sentence is logged and regular TCP traffic keeps working.
 - **Logs and steps:** logs say when the gateway starts, connects to a country, changes server, or has no working server, without site addresses or keys. Print real numbers and setup steps for PlayStation 5/4, Xbox, Switch, Apple TV, TV, iPhone, Android and Windows anytime:
 
@@ -79,7 +79,7 @@ A second mode of the container (`PW_VPN_MODE=gateway`) gives it its own IPv4 add
 | `PW_VPN_DEVICES` | empty | Optional private IPs/CIDRs allowed to use the gateway. When set, only devices in `PW_VPN_DEVICES` (and `PW_VPN_DIRECT_DEVICES`) are served; when empty, all private networks are allowed (never public addresses) |
 | `PW_VPN_DIRECT_DEVICES` | empty | Optional private IPs/CIDRs routed directly through the gateway. Setting it alone (with `PW_VPN_DEVICES` empty) does not lock out other devices in the home network |
 | `PW_VPN_UDP` | empty | `yes` prefers servers that pass UDP |
-| `PW_VPN_HIDE_ADDRESS` | empty | `yes` routes banks/state services through the server too when using strangers' servers |
+| `PW_VPN_HIDE_ADDRESS` | empty | `yes` routes banks, payments, seller accounts and state services through the server too when using strangers' servers |
 | `PROXY_WORKBENCH_LANG` | `en` | `en` (default) or `ru` to switch logs and setup steps to Russian |
 
 The existing `compose.vpn.yml` proxy mode is unchanged.
