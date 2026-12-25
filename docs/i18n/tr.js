@@ -4953,7 +4953,7 @@
     'workspace.unblock.cable.s4Title': "“Yükle” düğmesine basın",
     'workspace.unblock.cable.fileHint': "{file} (sürüm {version}) indirilecek ve SHA-256 ile imzası kontrol edilecek.",
     'workspace.unblock.cable.turnOff': "İşiniz bitince Geliştirici seçenekleri bölümünde USB hata ayıklamayı tekrar kapatın.",
-    'workspace.unblock.cable.state.no_adb': "USB üzerinden kurmak için bu bilgisayarda Android Platform Tools (adb) gerekir. Google’dan yükleyip “Tekrar denetle”ye basın.",
+    'workspace.unblock.cable.state.no_adb': "USB üzerinden kurmak için bu bilgisayarda Android Platform Tools (adb) gerekir. Google’dan arşivi indirip İndirilenler (Downloads) klasörüne çıkarın ve “Tekrar denetle”ye basın.",
     'workspace.unblock.cable.state.no_phone': "USB üzerinden henüz telefon bulunamadı. Kabloyu bağlayın ve USB hata ayıklamayı açın.",
     'workspace.unblock.cable.state.unauthorized': "Telefon bulundu. Kilidini açın ve USB hata ayıklama uyarısında İzin ver’e dokunun.",
     'workspace.unblock.cable.state.multiple_phones': "Birden fazla telefon bağlı ({count}). Yalnızca bir telefonu takılı bırakın.",

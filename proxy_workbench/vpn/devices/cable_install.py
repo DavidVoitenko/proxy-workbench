@@ -462,7 +462,10 @@ def find_adb() -> Path | None:
     for entry in os.get_exec_path():
         if entry and os.path.isabs(entry):
             folders.append((Path(entry), False))
-    folders.append((Path(os.path.expanduser('~/Downloads')) / 'platform-tools', True))
+    downloads = Path(os.path.expanduser('~/Downloads'))
+    system = {'darwin': 'darwin', 'win32': 'windows'}.get(sys.platform, 'linux')
+    # "Extract all" of Windows makes a folder with the name of the archive around it.
+    folders += [(downloads / 'platform-tools', True), (downloads / f'platform-tools-latest-{system}' / 'platform-tools', True)]
 
     seen: set[str] = set()
     for folder, is_downloads in folders:

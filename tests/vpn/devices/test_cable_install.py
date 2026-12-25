@@ -336,6 +336,13 @@ class CableProbeAndInstallTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True), \
                 patch.object(cable_install, '_adb_filename', return_value='adb-test-pwb'):
             self.assertEqual(cable_install.find_adb(), adb.resolve())
+            # Windows puts what it extracts into a folder with the name of the archive.
+            system = {'darwin': 'darwin', 'win32': 'windows'}.get(sys.platform, 'linux')
+            around = folder.parent / f'platform-tools-latest-{system}'
+            around.mkdir()
+            folder.rename(around / 'platform-tools')
+            self.assertEqual(cable_install.find_adb(), (around / 'platform-tools' / 'adb-test-pwb').resolve())
+            (around / 'platform-tools').rename(folder)
 
             adb.chmod(0o757)
             self.assertIsNone(cable_install.find_adb())

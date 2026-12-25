@@ -4953,7 +4953,7 @@
     'workspace.unblock.cable.s4Title': "点击“安装”",
     'workspace.unblock.cable.fileHint': "将下载 {file}（版本 {version}），并核验其 SHA-256 和签名。",
     'workspace.unblock.cable.turnOff': "完成后，请在开发者选项中重新关闭 USB 调试。",
-    'workspace.unblock.cable.state.no_adb': "通过 USB 安装需要此电脑上有 Android Platform Tools（adb）。请从 Google 安装后点击“重新检查”。",
+    'workspace.unblock.cable.state.no_adb': "通过 USB 安装需要此电脑上有 Android Platform Tools（adb）。请从 Google 下载压缩包，解压到“下载”（Downloads）文件夹，然后点击“重新检查”。",
     'workspace.unblock.cable.state.no_phone': "暂未通过 USB 检测到手机。请连接数据线并开启 USB 调试。",
     'workspace.unblock.cable.state.unauthorized': "已检测到手机。请解锁并在 USB 调试提示上点击“允许”。",
     'workspace.unblock.cable.state.multiple_phones': "连接了多部手机（{count}）。请只保留一部手机。",

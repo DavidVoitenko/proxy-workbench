@@ -4953,7 +4953,7 @@
     'workspace.unblock.cable.s4Title': "Pulse «Instalar»",
     'workspace.unblock.cable.fileHint': "Se descargará {file} (versión {version}) y se comprobarán su SHA-256 y su firma.",
     'workspace.unblock.cable.turnOff': "Cuando termine, desactive la depuración por USB en Opciones para desarrolladores.",
-    'workspace.unblock.cable.state.no_adb': "Este ordenador necesita Android Platform Tools (adb) para instalar por USB. Instálelas desde Google y pulse «Revisar de nuevo».",
+    'workspace.unblock.cable.state.no_adb': "Este ordenador necesita Android Platform Tools (adb) para instalar por USB. Descargue el archivo de Google, descomprímalo en Descargas (Downloads) y pulse «Revisar de nuevo».",
     'workspace.unblock.cable.state.no_phone': "Aún no se encuentra ningún teléfono por USB. Conecte el cable y active la depuración por USB.",
     'workspace.unblock.cable.state.unauthorized': "Teléfono encontrado. Desbloquéelo y toque «Permitir» en el aviso de depuración por USB.",
     'workspace.unblock.cable.state.multiple_phones': "Hay más de un teléfono conectado ({count}). Deje conectado solo uno.",

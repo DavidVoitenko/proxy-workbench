@@ -4953,7 +4953,7 @@
     'workspace.unblock.cable.s4Title': "「インストール」を押す",
     'workspace.unblock.cable.fileHint': "{file}（バージョン {version}）をダウンロードし、SHA-256 と署名を確認します。",
     'workspace.unblock.cable.turnOff': "終わったら、開発者向けオプションで「USB デバッグ」をもう一度オフにしてください。",
-    'workspace.unblock.cable.state.no_adb': "USB 経由でインストールするには、このパソコンに Android Platform Tools（adb）が必要です。Google からインストールして「再確認」を押してください。",
+    'workspace.unblock.cable.state.no_adb': "USB 経由でインストールするには、このパソコンに Android Platform Tools（adb）が必要です。Google からアーカイブをダウンロードして Downloads（ダウンロード）フォルダに展開し、「再確認」を押してください。",
     'workspace.unblock.cable.state.no_phone': "USB で接続されたスマホがまだ見つかりません。ケーブルをつなぎ、USB デバッグをオンにしてください。",
     'workspace.unblock.cable.state.unauthorized': "スマホが見つかりました。ロックを解除し、USB デバッグの確認画面で「許可」をタップしてください。",
     'workspace.unblock.cable.state.multiple_phones': "複数のスマホが接続されています（{count} 台）。1 台だけつないだ状態にしてください。",

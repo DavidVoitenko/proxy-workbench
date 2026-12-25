@@ -4953,7 +4953,7 @@
     'workspace.unblock.cable.s4Title': "Premi «Installa»",
     'workspace.unblock.cable.fileHint': "Scaricherà {file} (versione {version}) e controllerà SHA-256 e firma.",
     'workspace.unblock.cable.turnOff': "Quando hai finito, disattiva il debug USB nelle Opzioni sviluppatore.",
-    'workspace.unblock.cable.state.no_adb': "Questo computer ha bisogno di Android Platform Tools (adb) per installare via USB. Installalo da Google e premi «Ricontrolla».",
+    'workspace.unblock.cable.state.no_adb': "Questo computer ha bisogno di Android Platform Tools (adb) per installare via USB. Scarica l’archivio da Google, estrailo in Download (Downloads) e premi «Ricontrolla».",
     'workspace.unblock.cable.state.no_phone': "Nessun telefono trovato via USB. Collega il cavo e attiva il debug USB.",
     'workspace.unblock.cable.state.unauthorized': "Telefono trovato. Sbloccalo e tocca «Consenti» nella richiesta del debug USB.",
     'workspace.unblock.cable.state.multiple_phones': "È collegato più di un telefono ({count}). Lasciane collegato solo uno.",
