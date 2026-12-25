@@ -645,7 +645,7 @@ Keys and subscriptions are stored in the app’s data folder, readable only by y
 
 ### Other apps on the phone do not get into our VPN
 
-Some VPN apps keep a proxy without a password on the phone, and every other app there can use it. Workbench VPN has no such door: sites go only through the tunnel of Android. **Share VPN** listens on the address of the phone in the Wi-Fi, refuses the phone itself and lets in only the devices you have allowed. A [test](https://github.com/DavidVoitenko/proxy-workbench/blob/main/tests/android/test_android_doors.py) checks every new version: a new door without a guard does not pass. That a VPN is on cannot be hidden, Android tells it to apps.
+Some VPN apps keep a proxy without a password on the phone, and every other app there can use it. Workbench VPN has no such door: sites go only through the tunnel of Android. **Share the VPN** listens on the address of the phone in the Wi-Fi, refuses the phone itself and lets in only the devices you have allowed. A [test](https://github.com/DavidVoitenko/proxy-workbench/blob/main/tests/android/test_android_doors.py) checks every new version: a new door without a guard does not pass. That a VPN is on cannot be hidden, Android tells it to apps.
 
 ### Other new connections
 
