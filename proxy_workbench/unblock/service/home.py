@@ -11,7 +11,7 @@ import ipaddress
 import threading
 import time
 
-from ..connection.runtime_spare import ours
+from ..connection.runtime_apart import ours
 from ..nodes.model import UnblockError
 from . import rules
 from .jobs import action, blocking
@@ -52,7 +52,7 @@ def _order(item):
 
 
 class Home:
-    """`Service.home`. `gate` is the wall of the gateway, see `runtime_spare`; it also knows whom it has refused."""
+    """`Service.home`. `gate` is the wall of the gateway, see `runtime_apart`; it also knows whom it has refused."""
 
     def __init__(self, service, folder, *, gate=None, kids=False, ads=False):
         self._service, self.gate, self.kids, self.ads = service, gate, bool(kids), bool(ads)

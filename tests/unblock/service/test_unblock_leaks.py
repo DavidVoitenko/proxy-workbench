@@ -1,4 +1,5 @@
 """What a leak review has found: ways past a promise that nobody saw. Each class is one finding with its sisters."""
+from dataclasses import replace
 from pathlib import Path
 import os
 import socket
@@ -93,6 +94,53 @@ class WithoutServerTests(Bare):
         self.ok('save_options', shield='two')
         until(self.closed)
         self.assertEqual(self.opened, [])
+
+
+class QuickChangeTests(SessionCase):
+    """A spare server takes over in a moment. Until then and after it nothing gets past what was promised."""
+
+    REFUSED = ('[TCP] dial Open (match Match/) 127.0.0.1:5000 --> visited.example:443 error: '
+               'a.test:443 connect error: dial tcp 192.0.2.1:443: connect: connection refused')
+
+    def change(self, options, good, table):
+        """Break the server in use, and return what the core was told from that moment on."""
+        self.health(a=1, b=30, c=60)
+        session = self.session(kill_switch=False, timing=runtime.Timing(
+            tick=.02, probe=3600, retry=.02, timeout=1, rescan=(.05,), restart=(.15,), hesitate=.1))
+        session.rule = SimpleNamespace(back=lambda: False, past=lambda: options.mode != 'all',
+                                       server=lambda row, route=(), pairs=False: row.name in good)
+        session.start([node('a'), node('b'), node('c')], options)
+        self.wait(lambda: self.current(session) == 'a' and session._heard
+                  and all(row['code'] != 'not_checked' for row in session.state()['nodes']))
+        before = len(self.calls())
+        self.health(logs=self.REFUSED, **table)
+        return session, lambda: [line for line in self.calls()[before:] if not line.startswith('DELETE connections')]
+
+    def test_the_programs_and_the_rules_stay_as_they_are(self):
+        """Only the way out changes. With "only these programs" the same ones go through the new server, and no other."""
+        for options in (Options(mode='all'), Options(mode='blocked', apps=('browser',)), Options(mode='except', direct_apps=('game',))):
+            with self.subTest(options.mode):
+                session, told = self.change(options, {'a', 'b', 'c'}, dict(a='error', b=30, c=60))
+                self.wait(lambda: self.current(session) == 'b')
+                self.assertEqual(request(session.port), 'b')
+                self.assertFalse([line for line in told() if 'configs' in line], 'the document of the core is the same')
+                self.assertLessEqual({line for line in told() if line.startswith('PUT')}, {'PUT proxies/Open b', 'PUT proxies/Open Auto'})
+                session.stop()
+
+    def test_nothing_opens_between_two_servers_or_without_one(self):
+        for good, table in (({'a', 'b', 'c'}, dict(a='error', b='error', c='error')),      # Everybody has gone.
+                            ({'a'}, dict(a='error', b=30, c=60)),                          # The others show the address.
+                            ({'a'}, dict(a='slow', b=30, c=60, traffic='asked'))):
+            with self.subTest(good=good, table=table):
+                session, told = self.change(Options(mode='all'), good, table)
+                # The usual requests of an hour, in a second.
+                session.timing, session._next = replace(session.timing, probe=.05, timeout=.2), 0.0
+                self.wait(lambda: session.state()['state'] == 'no_node', 20)
+                self.assertEqual(request(session.port), '')
+                self.assertTrue(session.serving(), 'the settings of the system stay on this port')
+                self.assertFalse([line for line in told() if line.endswith(('Open DIRECT', 'Open b', 'Open c')) and good == {'a'}
+                                  or line.endswith('Open DIRECT')])
+                session.stop()
 
 
 class NightTests(together.Watched, auto.Case):

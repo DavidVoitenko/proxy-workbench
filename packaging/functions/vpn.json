@@ -4438,5 +4438,65 @@
   "where": "Сайт → Серверы → Отчёт",
   "guide": "docs/vpn/server-lists.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "vpn-43-spare",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Запасной сервер наготове",
+  "en": "A spare server at hand",
+  "what_ru": "Сервер замолчал: программа примерно за две секунды переходит на запасной, который заранее проверен.",
+  "what_en": "When the server falls silent, the app changes in about two seconds to a spare one that is known to work.",
+  "where": "Работает само",
+  "guide": "docs/vpn/internet-connection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-43-must-memory",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Начинать с серверов, где сайт уже открывался",
+  "en": "Begin with the servers that have opened the site",
+  "what_ru": "Для нужных сайтов программа помнит удачные серверы и пробует их первыми. Список лежит только на вашем компьютере.",
+  "what_en": "For the sites you need the app remembers the servers that worked and tries them first. The list stays on your computer.",
+  "where": "Работает само, когда указаны сайты, которые должны открываться",
+  "guide": "docs/vpn/connection-rules.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-43-strange-on",
+  "group": "Доверенные сети",
+  "level": "simple",
+  "ru": "Включать VPN в чужих сетях",
+  "en": "Turn the VPN on in unfamiliar networks",
+  "what_ru": "В кафе, гостинице или аэропорту VPN на ноутбуке включается сам, и компьютер об этом сообщает.",
+  "what_en": "In a café, a hotel or an airport the VPN on a laptop turns itself on, and the computer says so.",
+  "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Чужие сети",
+  "guide": "docs/vpn/internet-connection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-43-strange-mine",
+  "group": "Доверенные сети",
+  "level": "simple",
+  "ru": "Отметить свою сеть",
+  "en": "Mark a network as mine",
+  "what_ru": "Одна кнопка дома или на работе, и в этой сети VPN сам не включается.",
+  "what_en": "One button at home or at work, and the VPN does not turn itself on in this network.",
+  "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Чужие сети → Это моя сеть",
+  "guide": "docs/vpn/internet-connection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-43-strange-off",
+  "group": "Доверенные сети",
+  "level": "simple",
+  "ru": "Снова выключать VPN дома",
+  "en": "Turn the VPN off again at home",
+  "what_ru": "VPN, который включился сам, выключится в вашей сети. Включённый вами останется.",
+  "what_en": "A VPN that has turned itself on ends in your own network. One that you turned on stays.",
+  "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Чужие сети → В моих сетях снова выключать",
+  "guide": "docs/vpn/internet-connection.ru.md",
+  "guide_ok": true
  }
 ]

@@ -13,6 +13,10 @@ The tracker itself makes no network requests. A separate, explicitly
 started [USB diagnostic port](#run-a-private-https-port-per-usb-modem)
 can carry an authenticated client's HTTPS traffic.
 
+For the VPN on the page **Internet** there is a simpler choice without a policy file: [turn the VPN on in
+unfamiliar networks](../vpn/internet-connection.md#turn-the-vpn-on-in-unfamiliar-networks). It has a list of its own,
+kept in the same way, and it does not change the rules on this page.
+
 ## Desktop settings
 
 With the optional VPN preview enabled, open **Sources → Trusted networks**.

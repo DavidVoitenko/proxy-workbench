@@ -897,6 +897,7 @@ class Auto(Double, Steps, FarWays):
         if not nodes:
             raise UnblockError('no_nodes')
         last = self._memory().get('node')
+        before = service.opened.order(self._settings['must_open'])
         checks = {entry.node.key: entry.check for entry, _ in service.entries()}
         stars = service.private.get('stars', {})
         if only == 'public':
@@ -905,11 +906,13 @@ class Auto(Double, Steps, FarWays):
             nodes.sort(key=lambda node: (
                 node.key[:16] not in stars,
                 node.key[:16] != last,
+                before.get(node.key[:16], len(before)),
                 spread.hash_key(seed, node.key),
             ))
         else:
-            nodes.sort(key=lambda node: (node.key[:16] not in stars, node.key[:16] != last))
-        head = [node for node in nodes if node.key[:16] == last or node.key[:16] in stars
+            nodes.sort(key=lambda node: (node.key[:16] not in stars, node.key[:16] != last,
+                                         before.get(node.key[:16], len(before))))
+        head = [node for node in nodes if node.key[:16] == last or node.key[:16] in stars or node.key[:16] in before
                 or (checks.get(node.key) or {}).get('ok')][:12]
         if self._anew and only == 'public':
             head = []                           # They have worked, and in one country only. All have the same chance now.

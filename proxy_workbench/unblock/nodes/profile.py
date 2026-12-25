@@ -703,6 +703,12 @@ def _no_core_check(route, options):
 
 
 def _groups(route, options):
+    """The main group and the automatic one below it.
+
+    No kind of group asks two servers for one connection: each of them picks one member and calls only that one, and
+    `tcp-concurrent` races the addresses of one server. So "the first answer wins" cannot be built here. A quick change
+    is the work of `runtime_apart`, which tells this group whom to take.
+    """
     exits, groups = list(route.exits), []
     kind = None if _no_core_check(route, options) else STRATEGIES[options.strategy]
     if kind and exits:

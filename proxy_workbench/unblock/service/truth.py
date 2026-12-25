@@ -215,11 +215,13 @@ class Truth:
         """Whether a question through the port goes through the server. By a list of sites it would go directly."""
         return settings['mode'] != 'blocked' and not settings.get('without_server')
 
-    def came_back(self, partly):
+    def came_back(self, partly, notice=True):
         """After a restart. A person who had the whole computer on hears that only the browser is protected."""
         self.partly = partly and self._service.connection.session is not None
         if self.partly:
             self._service.event('only_browser')
+            if not notice:                      # Somebody else says it in his own words.
+                return
             language = getattr(self._service, 'language', None)
             self._service.loop.submit(blocking(_notice, 'noticePartly', language and language()))
 

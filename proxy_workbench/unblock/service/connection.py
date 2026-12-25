@@ -26,7 +26,7 @@ OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
                auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], apps_mode='direct',
                block_ads=False, avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='',
-               own_place='', checked_only=False)
+               own_place='', checked_only=False, strange_on=False, home_off=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -113,7 +113,7 @@ class Connection:
     def _extra(self, nodes=()):
         """The options that the owner of this service adds. The wall of the home gateway lets nothing of a device past while no
         server works. A card that refuses everything would also refuse our own search for the next server. With devices that
-        go directly it stays, and the search goes their way, see `runtime_spare`.
+        go directly it stays, and the search goes their way, see `runtime_apart`.
         """
         extra = self._service.extra
         if extra.get('gateway') and not (extra.get('fail_open') or extra.get('direct_when_down')) and [

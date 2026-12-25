@@ -1,5 +1,5 @@
 ---
-title: "All 1,258 functions"
+title: "All 1,263 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,258 functions"
 
 [Русский](functions.ru.md)
 
-1258 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
+1263 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -138,6 +138,7 @@ title: "All 1,258 functions"
 - [Switch to a personal server when available](../vpn/connection-control.md). If a new key opens your required sites, the app can use it in place of a public server.
 - [Connect only the browser with the extension](../start/extension.md). One button in Chrome, Edge, Brave, Opera or Firefox: a checked free proxy, your own proxy or your gateway. For a computer on which programs cannot be installed. A ready archive is on the website.
 - [Go on when a server falls silent](../start/connect.md). Notices the silence and changes to another server of the list in about four seconds.
+- [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about two seconds to a spare one that is known to work.
 
 **Rules of the connection**
 
@@ -159,6 +160,7 @@ title: "All 1,258 functions"
 - [Check for partial protection after restart](../vpn/connection-truth.md). A notification warns when only the browser reconnected and whole-computer protection still needs approval.
 - [Send only the marked programs through the VPN](../start/whole-computer.md). On Windows and Linux the programs of your list use the VPN, and all others go directly.
 - [Stop only the marked programs when the connection drops](../start/whole-computer.md). When no server works, the programs of the list lose the connection and the rest of the internet goes on.
+- [Begin with the servers that have opened the site](../vpn/connection-rules.md). For the sites you need the app remembers the servers that worked and tries them first. The list stays on your computer.
 
 **Invitations of devices**
 
@@ -227,6 +229,12 @@ title: "All 1,258 functions"
 - [Send keys to a chosen app](../phone/phones-from-the-computer.md). The app prepares a QR code, link or file and flags incompatible servers.
 - [Install the Android app by cable](../start/phone-android.md). A card leads through four steps, picks the file for the processor of the phone and installs the app.
 - [Check the file before the installation by cable](../start/phone-android.md). The app compares the SHA-256 and the signature of the project. It does not install a file signed by somebody else.
+
+**Trusted networks**
+
+- [Turn the VPN on in unfamiliar networks](../vpn/internet-connection.md). In a café, a hotel or an airport the VPN on a laptop turns itself on, and the computer says so.
+- [Mark a network as mine](../vpn/internet-connection.md). One button at home or at work, and the VPN does not turn itself on in this network.
+- [Turn the VPN off again at home](../vpn/internet-connection.md). A VPN that has turned itself on ends in your own network. One that you turned on stays.
 
 <a id="simple-proxies"></a>
 

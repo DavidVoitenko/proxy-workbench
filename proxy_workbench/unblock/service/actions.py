@@ -21,7 +21,8 @@ from . import (
     auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
     files as service_files, guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
-    shield as service_shield, sites as service_sites, truth as service_truth, undo as service_undo,
+    shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
+    undo as service_undo,
 )
 from ..nodes.model import MAX_NAME, UnblockError
 from .jobs import action, answer, blocking, job
@@ -141,6 +142,7 @@ def remove(service, ids, subscription, confirmed):
     for name in ('names', 'promised', 'seen'):
         if values := service.private.get(name, {}):
             service.private.set(**{name: {ident: value for ident, value in values.items() if ident in kept}})
+    service.opened.drop(ids or ())
     if ids and service.private.get('selected') in ids:
         service.private.forget('selected')
     service.guard.parted()
@@ -211,7 +213,8 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
                  hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
                  direct_apps=(list, None), apps_mode=(str, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None),
-                 shield=(str, None), entry_country=(str, None), own_place=(str, None), checked_only=(bool, None))
+                 shield=(str, None), entry_country=(str, None), own_place=(str, None), checked_only=(bool, None),
+                 strange_on=(bool, None), home_off=(bool, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), loyal=(bool, False),

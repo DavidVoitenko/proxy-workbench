@@ -230,7 +230,8 @@
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
     recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open',
-    serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open', onlyBrowser: 'only_browser', pastStopped: 'past_stopped'
+    serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open', onlyBrowser: 'only_browser', pastStopped: 'past_stopped',
+    networkOn: 'network_turned_on', networkOff: 'network_turned_off', networkStrange: 'network_strange'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -4421,6 +4422,7 @@
     // Sent only when the person sets it: until then the service turns it on together with the whole computer.
     delete result.kill_switch;
     if (typeof saved.tell_lost === 'boolean') result.tell_lost = saved.tell_lost;
+    for (const name of ['strange_on', 'home_off']) if (typeof saved[name] === 'boolean') result[name] = saved[name];
     return result;
   }
   // While connected, `start` replaces the settings of the running session.
@@ -4476,6 +4478,9 @@
     el('must').hidden = !known;
     write(el('must-now'), sites.length ? siteNames(sites) : label('must.any'));
     if (known && !mustDirty && document.activeElement !== el('must-list')) el('must-list').value = sites.join('\n');
+    const before = Number(view?.saved?.opened) || 0;
+    el('must-known').hidden = !sites.length || !before;
+    write(el('must-known'), before ? label('must.known', {count: before}) : '');
     // Each site with its own answer while the connection is being made, and what is left of it after a failure.
     const checks = list(session().checks), show = checks.length && (['starting', 'checking'].includes(session().phase) || checks.some(item => item.ok === false));
     el('must-checks').hidden = !show;
@@ -5847,6 +5852,52 @@
     adsAsked = view?.options?.block_ads !== true;
     return work('ads', () => task('ads.block', {enabled: adsAsked}));
   }
+
+  // ---- Networks that are not the person's -------------------------------------------
+
+  let networksAsked = {};                 // What was ticked a moment ago, until the state knows it.
+  function renderNetworks() {
+    const saved = options(), now = view?.networks, known = Boolean(now) && 'strange_on' in saved;
+    el('networks').hidden = !known;
+    if (!known) return;
+    const on = networksAsked.strange_on ?? saved.strange_on, rows = list(now.marked);
+    el('networks-on').checked = on;
+    el('networks-home').checked = networksAsked.home_off ?? saved.home_off;
+    el('networks-more').hidden = !on;
+    const here = {mine: 'networks.hereMine', strange: now.waits ? 'networks.hereWaits' : 'networks.hereStrange', unclear: 'networks.hereUnclear'}[now.here];
+    write(el('networks-here'), here ? label(here) : '');
+    el('networks-mine').hidden = now.here !== 'strange';
+    el('networks-mine').disabled = working.has('networks');
+    const signature = JSON.stringify([lang, rows]), box = el('networks-list');
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    box.hidden = !rows.length;
+    box.replaceChildren(...rows.map(item => {
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(item.day || '') ? new Date(item.day + 'T12:00').toLocaleDateString(lang, {dateStyle: 'medium'}) : '';
+      const row = node('li'), name = node('b', '', label('networks.row', {number: item.number ?? '', date: day}));
+      const remove = button('networks.forget', () => work('networks', () => task('networks.forget', {id: item.id})), 'button light compact');
+      remove.setAttribute('aria-label', label('networks.forget') + ': ' + name.textContent);
+      if (item.here) name.append(' ', badge('subtle', label('networks.now')));
+      row.append(name, remove);
+      return row;
+    }));
+  }
+  function saveNetworks(field, value) {
+    networksAsked[field] = value;
+    return work('networks', async () => {
+      try {
+        await act('save_options', {[field]: value});
+        if (field === 'strange_on' && value) await task('networks.look');
+      } finally { networksAsked = {}; }
+    });
+  }
+  const markNetwork = () => work('networks', async () => {
+    try { await task('networks.mine'); } catch (error) {
+      const key = {network_unclear: 'networks.hereUnclear', sign_in_first: 'networks.signIn'}[error.code];
+      if (!key) throw error;
+      notice('networks', {key, tone: 'bad'});
+    }
+  });
 
   // ---- Countries that the automatic choice leaves out ------------------------------
 
@@ -7965,6 +8016,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderJobs();
     renderRoutes();
     renderRules();
+    renderNetworks();
     renderAvoid();
     renderKeys();
     renderTools();
@@ -8080,6 +8132,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     render();
   });
   el('autostart').addEventListener('change', toggleAutostart);
+  el('networks-on').addEventListener('change', () => saveNetworks('strange_on', el('networks-on').checked));
+  el('networks-home').addEventListener('change', () => saveNetworks('home_off', el('networks-home').checked));
+  click('networks-mine', markNetwork);
   click('tip-autostart', async () => {
     el('autostart').checked = true;
     await toggleAutostart();
@@ -8176,7 +8231,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
   el('avoid-find').addEventListener('input', renderAvoid);
   el('routes-form').addEventListener('input', event => {
-    if (event.target?.name === 'ob-apps-mode') return;
+    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks')) return;     // Saved at once.
     routesDirty = true;
     notice('routes');
     showDomainFields();

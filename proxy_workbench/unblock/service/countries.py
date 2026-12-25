@@ -139,8 +139,10 @@ def seen(service, places):
 
 
 def kept(service):
-    """Public servers that stay in the list when other ones come: those that work here, and the favourites."""
-    stars = service.private.get('stars', {})
+    """Public servers that stay in the list when other ones come: those that work here, the favourites, and those that
+    have opened the sites that the person needs.
+    """
+    stars = {*service.private.get('stars', {}), *service.opened.order()}
     return [entry.node for entry, public in service.entries() if 'public' in entry.groups and (
         public['id'] in stars or entry.check and entry.check['ok'])]
 

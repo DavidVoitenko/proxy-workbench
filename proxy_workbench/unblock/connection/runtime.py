@@ -23,7 +23,8 @@ from . import pins
 from ..nodes.model import UnblockError, port as _port, unique
 from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, proven, sealed as _sealed
 from .runtime_guests import Guests
-from .runtime_spare import SPARE, SPARE_PLAIN, Spare
+from .runtime_apart import SPARE, SPARE_PLAIN, Apart
+from .runtime_spare import Spare
 from ..service.promise import CLOSED
 from .system_switch import SystemProxy, _Manager        # noqa: F401  (`_Manager` is a part of this module for its users)
 
@@ -44,7 +45,9 @@ class Timing:
     timeout: float = 5.0
     failures: int = 3               # Failures in a row that condemn the current node.
     hush: int = 2                   # Seconds without a byte from the servers, after some have come, before somebody asks.
-    hesitate: float = 1.0           # What a server in doubt gets to answer, or three times its usual delay.
+    hesitate: float = .6            # What a server in doubt gets to answer, or three times its usual delay.
+    loyal: float = 1.0              # The same for one that was chosen by name, or that keeps the address for the sites.
+    spare: float = 60.0             # Between two questions to the server that would take over.
     rescan: tuple = (5, 10, 20, 40, 60)
     restart: tuple = (.5, 1, 2, 4, 8, 15, 30)
     stable: float = 60.0            # A core that lived this long starts the pauses over.
@@ -119,7 +122,7 @@ def _route(options):
         ident for pair in getattr(options, 'pairs', ()) for ident in pair.split(':'))
 
 
-class Session(Guests, Spare, Ruled):
+class Session(Guests, Apart, Spare, Ruled):
     """One local port that leads through the best working node.
 
     `port` 0 or a busy port selects a free one. Without `password` the port is
@@ -165,14 +168,15 @@ class Session(Guests, Spare, Ruled):
         self._traffic, self._base, self._closer = Traffic(), Traffic(), None
         self._failed = self._restarts = self._crashes = self._scans = self._mute = 0
         self._next, self._signal, self._sweep_now, self._seek = 0.0, None, False, False
-        self._hurry, self._heard, self._vain, self._vains = False, 0.0, float('-inf'), 0       # See `_doubt`.
+        self._ear = threading.Event()   # Something for the supervisor while it waits for an answer.
+        self._forget_doubts()
         self._leaving = []              # (time, core, connections) that may still end on a server we have left
         self._cut = False               # There is no network, while the port is held without a core.
         self._target = None             # What the main group was pointed at last: a server, or the automatic group.
         self._locked = False            # What the process of the administrator was told about the lock.
         self._walled = False            # The port is held without a core: nothing gets in, whatever happens to a core.
         self._loaded = None             # The options as the running document has them, see `Ruled.strict`.
-        self._spared, self._spare_at = False, None      # See `runtime_spare`.
+        self._spared, self._spare_at = False, None      # See `runtime_apart`.
         self._instance = secrets.token_hex(16)
 
     # -- public ------------------------------------------------------------
@@ -460,7 +464,9 @@ class Session(Guests, Spare, Ruled):
 
     def _remember(self, rows):
         with self._lock:
+            now, rows = time.monotonic(), tuple(rows)
             self._health.update((row.node.key, row) for row in rows)
+            self._told.update((row.node.key, now) for row in rows if row.ok)
 
     def _refuse(self, nodes, silent=False):
         """Mark nodes the core does not take. The session goes on without them and does not try them again."""
@@ -473,6 +479,7 @@ class Session(Guests, Spare, Ruled):
     def _forget(self):
         keys = {node.key for node in self._pool}
         self._health = {key: row for key, row in self._health.items() if key in keys}
+        self._told = {key: at for key, at in self._told.items() if key in keys}
         self._refused = {key: node for key, node in self._refused.items() if key in keys}
 
     @property
@@ -900,40 +907,6 @@ class Session(Guests, Spare, Ruled):
             self._state, self._code = 'off', None
         self._first.set()
 
-    def _meter(self, core, closer):
-        quiet, busy = 0, False
-        for row in core.controller.traffic(closer):
-            with self._lock:
-                if core is self._core:
-                    self._traffic = row
-            # Nothing comes back all of a sudden. Either everybody has what they wanted, or they all wait for a server that
-            # has fallen silent. One small question tells, and it is asked once for each silence, or again when bytes leave.
-            quiet = 0 if row.down else quiet + 1 if row.up or quiet or busy else 0
-            busy = bool(row.down)
-            if row.down:
-                self._heard, self._vains = time.monotonic(), 0
-            if quiet == self.timing.hush or quiet > self.timing.hush and row.up:
-                self._doubt(core)
-
-    def _overhear(self, core, closer):
-        """Connections that cannot be opened. The text names sites, so only its beginning and its end are looked at."""
-        failed = []
-        for text in core.controller.warnings(closer):
-            if not text.startswith(f'[TCP] dial {OPEN} '):
-                continue
-            now = time.monotonic()
-            failed = [at for at in failed if now - at < 5] + [now]
-            if (len(failed) > 1 or text.endswith(('timeout', 'deadline exceeded'))) and now - self._heard > 1:
-                self._doubt(core)
-
-    def _doubt(self, core):
-        """Ask at once instead of at the next usual time. A dead site looks like a dead server, so the questions become rare
-        while the server answers them."""
-        pause = min(10 * 2 ** min(max(self._vains - 1, 0), 5), 300)
-        if core is self._core and self._state == 'on' and not self._hurry and time.monotonic() - self._vain > pause:
-            self._hurry = True
-            self._kick.set()
-
     # -- supervision -------------------------------------------------------
 
     def _network(self):
@@ -1065,8 +1038,10 @@ class Session(Guests, Spare, Ruled):
             return self._sweep()
         if self._state == 'on' and self._hurry:
             return self._race(core)
-        if self._state == 'on' and time.monotonic() >= self._next:
-            self._probe(core)
+        if self._state == 'on':
+            self._keep_warm(core)
+            if time.monotonic() >= self._next:
+                self._probe(core)
         return None
 
     def _renew_dns(self, core):
@@ -1165,10 +1140,13 @@ class Session(Guests, Spare, Ruled):
         non_empty = [key for key in wg_keys if key]
         return len(non_empty) != len(set(non_empty))
 
-    def _test(self, core, named, found, stopped=None, *, parallel=64):
+    def _test(self, core, named, found, stopped=None, *, parallel=64, hold=None):
+        """`hold` waits before the question to a node, or raises InterruptedError when there is no need for it any more."""
         expected = expected_status(self._url)
 
         def work(name):
+            if hold is not None:
+                hold(name)
             try:
                 delay = core.controller.delay(name, self._url, self.timing.timeout, expected)
                 return Result(named[name], delay)
@@ -1269,6 +1247,7 @@ class Session(Guests, Spare, Ruled):
             self._route_to(target, broken=self._named.keys() - working.keys())
             self._failed, self._scans, self._mute, self._seek = 0, 0, 0, False
             self._next = time.monotonic() + self.timing.probe
+            self._warm_at = max(self._warm_at, time.monotonic() + self.timing.spare)    # They were all asked just now.
             if self._state != 'on':
                 self._enter('on')
                 self._event('node_found', self._node(self._current))
@@ -1342,78 +1321,6 @@ class Session(Guests, Spare, Ruled):
                 self._apply(self._pool, chosen, self._options)
                 self._remember(working)
                 self._sweep_now = again
-
-    def _race(self, core):
-        """Programs may be waiting for a silent server. It gets a short time to answer, then the others are asked, and the
-        first of them takes over. When nobody answers it is the network, and the usual probe goes on from here."""
-        self._hurry, epoch, name = False, self._epoch, self._current
-        node = self._node(name)
-        if node is None:
-            return
-        usual = self._health.get(node.key)
-        patience = min(max(3 * (usual.delay or 0) / 1000 if usual else 0, self.timing.hesitate), self.timing.timeout)
-        try:
-            delay = core.controller.delay(OPEN, self._url, patience, expected_status(self._url))
-        except UnblockError as exc:
-            if exc.code == 'controller_unavailable':
-                raise
-            delay = None
-        if delay is not None:
-            self._vain, self._vains = time.monotonic(), self._vains + 1
-            with self._op:
-                if not self._stop.is_set() and epoch == self._epoch:
-                    self._passed(core, delay)
-            return
-        others = {key: row for key, row in self._named.items() if key != name}
-        own = next((row for row in self._live if row.key == self._chosen), None)
-        if others and not (own and getattr(self._options, 'strategy', 'auto') == 'manual'):
-            rows, over, sealed = [Result(node, code='timeout')], threading.Event(), self._sealed_keys(self._named)
-            others = dict(sorted(others.items(), key=lambda item: not (
-                (health := self._health.get(item[1].key)) and health.ok)))
-
-            def found(row):
-                rows.append(row)
-                self._remember([row])
-                if row.ok and self.permitted(row.node, self._options) and not over.is_set():
-                    over.set()
-                    self._remember(rows[:1])
-                    self._event('node_failed', node)
-                    self._choose(rows, epoch, complete=True)
-                    self._vains = 0
-
-            self._test(core, others, found, lambda: self._stop.is_set() or epoch != self._epoch or over.is_set(),
-                       parallel=1 if sealed else 64)
-            if over.is_set():
-                return
-        self._vain, self._vains = time.monotonic(), self._vains + 1
-        self._next = min(self._next, time.monotonic())
-
-    def _probe(self, core):
-        """One control request on the way the traffic takes."""
-        if self._current is None:
-            return
-        epoch, delay = self._epoch, None
-        try:
-            delay = core.controller.delay(OPEN, self._url, self.timing.timeout, expected_status(self._url))
-        except UnblockError as exc:
-            if exc.code == 'controller_unavailable':
-                raise
-        with self._op:                      # A reload holds it as long as the core runs an undecided configuration.
-            if self._stop.is_set() or epoch != self._epoch or self._current is None:
-                return
-            if delay is not None:
-                return self._passed(core, delay)
-            self._failed += 1
-            self._next = time.monotonic() + self.timing.retry
-            if self._failed == 1:           # The owner of the session can look at the network meanwhile.
-                self._event('probe_failed', self._node(self._current))
-            if self._failed < self.timing.failures:
-                return
-            self._event('node_failed', self._node(self._current))
-            if dead := self._node(self._current):
-                self._remember([Result(dead, code='timeout')])
-            self._failed, self._seek = 0, True          # The first other node that answers takes over.
-        self._sweep()
 
     def _passed(self, core, delay):
         after = core.controller.current(OPEN)

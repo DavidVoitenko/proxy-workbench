@@ -15,7 +15,7 @@ from proxy_workbench.unblock.nodes.model import UnblockError
 
 
 class Gate:
-    """The wall in its two forms, see `runtime_spare`: open for everybody of the home, or only for those who go directly.
+    """The wall in its two forms, see `runtime_apart`: open for everybody of the home, or only for those who go directly.
 
     Called with True or False. It returns the seconds until no question for a name of the others is on its way any more.
     """
