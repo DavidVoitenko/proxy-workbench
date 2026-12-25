@@ -305,6 +305,32 @@ class NotaryKeyBuild(unittest.TestCase):
         return Path(out)
 
 
+class DiskImage(unittest.TestCase):
+    """GitHub's machines answer "Resource busy" now and then. One such moment must not cost a release."""
+
+    def make(self, busy):
+        tries = []
+
+        def run(argv, **_):
+            if argv[0] == 'hdiutil':
+                tries.append(argv)
+                if len(tries) <= busy:
+                    raise build.BuildError('command failed with code 1: hdiutil create')
+        with tempfile.TemporaryDirectory() as folder, patch.object(build, 'run', run), patch.object(build.time, 'sleep') as pause:
+            try:
+                build.make_dmg(Path(folder, 'App.app'), Path(folder, 'App.dmg'))
+            finally:
+                self.tries, self.pauses = len(tries), pause.call_count
+
+    @unittest.skipIf(os.name == 'nt', 'the image is made on a Mac, and links need rights on Windows')
+    def test_a_busy_image_is_tried_again_but_not_for_ever(self):
+        self.make(2)
+        self.assertEqual((self.tries, self.pauses), (3, 2))
+        with self.assertRaises(build.BuildError):
+            self.make(99)
+        self.assertEqual((self.tries, self.pauses), (build.IMAGE_ATTEMPTS, build.IMAGE_ATTEMPTS - 1))
+
+
 class NotaryWorkflow(unittest.TestCase):
     def test_secrets_reach_only_the_two_steps_that_need_them(self):
         prepare, _ = step('Check signing configuration and import a configured PKCS#12 identity')

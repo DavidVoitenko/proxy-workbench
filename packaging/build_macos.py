@@ -57,6 +57,8 @@ NOTARY_KEY_ENV = ('MACOS_NOTARY_KEY_FILE', 'MACOS_NOTARY_KEY_ID', 'MACOS_NOTARY_
 NOTARY_TIMEOUT = '2h'
 STAPLE_ATTEMPTS = 4
 STAPLE_WAIT_S = 15
+IMAGE_ATTEMPTS = 5
+IMAGE_WAIT_S = 10
 
 
 class BuildError(Exception):
@@ -301,8 +303,15 @@ def make_dmg(bundle, out, *, volume_name=APP_NAME):
         staging = Path(temporary)
         run(['ditto', bundle, staging / bundle.name])
         (staging / 'Applications').symlink_to('/Applications')
-        run(['hdiutil', 'create', '-volname', volume_name, '-srcfolder', staging,
-             '-ov', '-format', 'UDZO', out])
+        for attempt in range(1, IMAGE_ATTEMPTS + 1):
+            try:
+                run(['hdiutil', 'create', '-volname', volume_name, '-srcfolder', staging,
+                     '-ov', '-format', 'UDZO', out])
+                break
+            except BuildError:              # "Resource busy": the system still looks at the new volume (release 4.2.0).
+                if attempt == IMAGE_ATTEMPTS:
+                    raise
+                time.sleep(IMAGE_WAIT_S)
     return Path(out)
 
 
