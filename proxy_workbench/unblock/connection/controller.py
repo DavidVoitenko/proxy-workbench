@@ -32,6 +32,7 @@ import tempfile
 import threading
 import time
 from types import SimpleNamespace
+from typing import NamedTuple
 from urllib.parse import urlencode, urlsplit
 
 from proxy_workbench.network import pace
@@ -54,6 +55,8 @@ _GEOIP = frozenset({'country.mmdb', 'geoip.metadb', 'geoip.db'})
 _BAD_PROXY = re.compile(r'proxy (\d{1,5}): ')
 _ID = re.compile(r'[0-9a-f-]{36}')
 _ADDRESS = re.compile(r'\S+:\d+')
+#: A refusal by one of the lists is about a site, and nobody else has to know of it.
+_LISTED = re.compile(r'RuleSet[(,](?:refused|kids)\)')
 _DIAL = re.compile(r'\[TCP\] dial (\S+) \(match InUser/(\S+)\) .*? error: (.*)', re.S)
 
 # Checked in this order: a TLS message may also contain the word "timeout".
@@ -101,6 +104,25 @@ class Group:
     kind: str
     members: tuple
     now: str | None                 # None for load balancing, where every connection picks its own node.
+
+
+class Visit(NamedTuple):
+    """Who has opened a connection and what carries it. The site is left out on purpose."""
+    source: str
+    way: str                            # the last outbound: a server, DIRECT or REJECT
+    id: str = ''
+    chain: tuple = ()
+
+
+def _visit(text):
+    """The same from a line of the core about a new connection: `[TCP] 10.0.0.2:50000 --> site:443 match Rule using Open[Server]`."""
+    head, arrow, rest = text.partition(' --> ')
+    middle, using, way = rest.rpartition(' using ')
+    source = head[6:].rpartition(':')[0].strip('[]')
+    if head[:6] not in ('[TCP] ', '[UDP] ') or not (arrow and using and source and way):
+        return None
+    way = way[:-1].partition('[')[2] if way.endswith(']') else way
+    return None if way == 'REJECT' and _LISTED.search(middle) else Visit(source, way)
 
 
 def _count(value):
@@ -287,6 +309,16 @@ class Controller:
                               str(about.get('destinationPort')), row['chains'][0]))
         return found
 
+    def visits(self):
+        """The open connections as `Visit`, those of the core itself left out."""
+        found = []
+        for row in self._object('/connections').get('connections') or []:
+            about = row.get('metadata') if type(row) is dict else None
+            chain = tuple(row.get('chains') or ()) if type(about) is dict else ()
+            if chain and about.get('type') != 'Inner' and about.get('sourceIP') and _ID.fullmatch(str(row.get('id'))):
+                found.append(Visit(str(about['sourceIP']), chain[0], row['id'], chain))
+        return found
+
     def close_all(self):
         self._done('DELETE', '/connections')
 
@@ -360,6 +392,12 @@ class Controller:
         for row in self._lines('/logs?level=warning', stop or Closer()):
             if type(row.get('payload')) is str:
                 yield row['payload']
+
+    def arrivals(self, stop=None):
+        """A `Visit` for each new connection. Its line names the site too, and that part goes no further than `_visit`."""
+        for row in self._lines('/logs?level=info', stop or Closer()):
+            if type(row.get('payload')) is str and (found := _visit(row['payload'])) is not None:
+                yield found
 
 
 class Closer:

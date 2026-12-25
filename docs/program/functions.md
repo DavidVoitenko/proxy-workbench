@@ -1,5 +1,5 @@
 ---
-title: "All 1,241 functions"
+title: "All 1,247 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,241 functions"
 
 [Русский](functions.ru.md)
 
-1241 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
+1247 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -42,6 +42,11 @@ title: "All 1,241 functions"
 - [Get the numbers for a console, a TV and a phone](../start/home-gateway.md). One command prints the addresses for your network and the steps for PlayStation, Xbox, Switch, Apple TV, iPhone, Android and Windows.
 - [Choose what happens at home when the VPN drops](../start/home-gateway.md). By default the devices stay offline, or you let them go directly.
 - [Change the server of the whole home when it drops](../start/home-gateway.md). When the server falls silent, the gateway changes to another one. Nothing has to be changed on the devices.
+- [Keep the TV online when the VPN of the home drops](../start/home-gateway.md). While no server works the chosen devices go directly, and all others stay closed.
+- [Switch on kids mode for devices of the home](../start/home-gateway.md). Sites for adults from a public list are closed for the chosen devices. It is a help and not a guarantee.
+- [See fewer ads on the TV and other devices of the home](../start/home-gateway.md). The gateway refuses the names of ads and trackers for all devices at once.
+- [See which way each device of the home went](../start/home-gateway.md). A command lists the addresses of the last ten minutes: through the VPN, directly or refused. It holds no sites.
+- [Check on the device itself whether it uses the VPN of the home](../start/home-gateway.md). A page on the address of the container names the country or says what is missing.
 
 **Access for others**
 
@@ -921,6 +926,7 @@ title: "All 1,241 functions"
 - [Let only your own devices use the VPN of the home](../start/home-gateway.md). You list the addresses of the devices that may use the gateway. It refuses the others.
 - [Let a chosen device of the home go directly](../start/home-gateway.md). The device uses the gateway and still goes online without the VPN.
 - [Prefer servers that carry games and voice for the home](../start/home-gateway.md). The gateway first takes servers that carry UDP.
+- [Take the quickest server for games](../start/home-gateway.md). Of the servers that carry UDP the gateway keeps the one with the lowest delay.
 
 **Access for others**
 

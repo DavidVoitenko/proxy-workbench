@@ -12,11 +12,16 @@ In gateway mode (`PW_VPN_MODE=gateway`):
 * `PW_VPN_WHEN_DOWN` - `closed` (default: fail closed) or `direct` (devices go directly when no server works);
 * `PW_VPN_DEVICES` - optional private IP/CIDR list allowed to use the gateway (empty = whole private network);
 * `PW_VPN_DIRECT_DEVICES` - optional private IP/CIDR list routed directly through the gateway;
-* `PW_VPN_UDP=yes` - prefer servers that pass UDP for games and voice;
+* `PW_VPN_DIRECT_WHEN_DOWN` - optional private IP/CIDR list that goes directly only while no server works;
+* `PW_VPN_KIDS` - optional private IP/CIDR list for which sites for adults are refused;
+* `PW_VPN_BLOCK_ADS=yes` - refuse ads and trackers for all devices;
+* `PW_VPN_UDP=yes` - prefer servers that pass UDP for games and voice, the quickest of them first;
 * `PW_VPN_HIDE_ADDRESS=yes` - keep address hiding even for banks/state services on strangers' servers;
 * `PW_VPN_DNS` - optional DNS upstreams (plain or encrypted) for gateway mode;
 * `PW_VPN_TEST_URL` - optional HTTP/HTTPS connectivity check URL;
 * `PW_NET_ADDRESS`, `PW_NET_SUBNET`, `PW_NET_ROUTER` - home network address, subnet and router for the steps page.
+
+`devices` as an argument tells which way each device went, `steps` what to enter on a device, see `home_devices`.
 
 The core is downloaded once into the data folder and its checksum is compared before it runs.
 """
@@ -39,14 +44,22 @@ from proxy_workbench.base import paths
 from proxy_workbench.base.i18n import tr, utf8_output
 from proxy_workbench.unblock.nodes import profile
 from proxy_workbench.unblock.nodes.model import UnblockError
+from proxy_workbench.unblock.service.home import Home
 from proxy_workbench.unblock.service.service import Service
 from proxy_workbench.unblock.terminal import cli
-from proxy_workbench.vpn import sensitive
+from proxy_workbench.vpn import home_devices, home_page, sensitive
 
 
 PORT = 7890
+#: The page about a device is on the gateway's own address, where a browser looks without being told a port.
+PAGE_PORT = 80
 _YES = ('yes', 'true', '1', 'да')
 _EXAMPLE_NET = ('192.168.1.250', '192.168.1.0/24', '192.168.1.1')
+
+
+#: The lists of devices, as the core knows them and as the person writes them.
+_LISTS = dict(devices='PW_VPN_DEVICES', direct_devices='PW_VPN_DIRECT_DEVICES', direct_when_down='PW_VPN_DIRECT_WHEN_DOWN',
+              kid_devices='PW_VPN_KIDS')
 
 
 def _split_list(raw):
@@ -89,18 +102,14 @@ def gateway_settings(env):
         raise ValueError(tr(
             'PW_VPN_WHEN_DOWN может быть closed (по умолчанию) или direct.',
             'PW_VPN_WHEN_DOWN must be closed (default) or direct.'))
-    try:
-        devices = profile._private_cidrs(_split_list(env.get('PW_VPN_DEVICES', '')))
-    except UnblockError:
-        raise ValueError(tr(
-            'PW_VPN_DEVICES принимает только адреса или подсети домашней сети, не публичные адреса.',
-            'PW_VPN_DEVICES accepts only home network addresses or subnets, never public addresses.')) from None
-    try:
-        direct_devices = profile._private_cidrs(_split_list(env.get('PW_VPN_DIRECT_DEVICES', '')))
-    except UnblockError:
-        raise ValueError(tr(
-            'PW_VPN_DIRECT_DEVICES принимает только адреса или подсети домашней сети, не публичные адреса.',
-            'PW_VPN_DIRECT_DEVICES accepts only home network addresses or subnets, never public addresses.')) from None
+    lists = {}
+    for name, variable in _LISTS.items():
+        try:
+            lists[name] = profile._private_cidrs(_split_list(env.get(variable, '')))
+        except UnblockError:
+            raise ValueError(tr(
+                f'{variable} принимает только адреса или подсети домашней сети, не публичные адреса.',
+                f'{variable} accepts only home network addresses or subnets, never public addresses.')) from None
     dns_list = _split_list(env.get('PW_VPN_DNS', ''))
     for item in dns_list:
         try:
@@ -116,8 +125,8 @@ def gateway_settings(env):
             'PW_VPN_TEST_URL must be an http:// or https:// URL.'))
     return dict(
         when_down=when_down,
-        devices=devices,
-        direct_devices=direct_devices,
+        **lists,
+        block_ads=_is_yes(env, 'PW_VPN_BLOCK_ADS'),
         udp=_is_yes(env, 'PW_VPN_UDP'),
         hide_address=_is_yes(env, 'PW_VPN_HIDE_ADDRESS'),
         dns=dns_list,
@@ -277,6 +286,7 @@ def steps_text(env=None):
             '8. Windows: Параметры → Сеть и Интернет → Wi-Fi/Ethernet → ваша сеть →',
             '   Назначение IP (Вручную, IPv4) и Назначение DNS-сервера (Вручную).',
             '',
+            f'Проверить: откройте в браузере устройства http://{gw}, страница скажет, идёт ли оно через VPN. Для приставки есть команда devices.',
             'Если роутер раздаёт IPv6, отключите IPv6 в роутере или на устройстве (в Windows в свойствах адаптера), иначе часть трафика пойдёт мимо VPN.',
             'Чтобы вернуть обычный интернет: переключите IP и DNS обратно на «Автоматически».',
             'Контейнер должен работать всё время, пока устройство подключено через него.',
@@ -307,6 +317,7 @@ def steps_text(env=None):
             '8. Windows: Settings → Network & internet → Wi-Fi/Ethernet → your network →',
             '   IP assignment (Manual, IPv4) and DNS server assignment (Manual).',
             '',
+            f'To check: open http://{gw} in the browser of the device, the page says whether it goes through the VPN. For a console there is the command devices.',
             'If your router gives out IPv6, turn IPv6 off in the router or on the device (Windows: adapter properties), or some traffic will go past the VPN.',
             'To go back to normal internet: switch IP and DNS back to Automatic.',
             'The container must stay running while devices use it.',
@@ -358,7 +369,7 @@ def _gateway_wall(when_down, allowed_sources):
     from proxy_workbench.unblock.connection import elevated_linux
     wall = elevated_linux.GatewayFilter()
     try:
-        wall.load(allowed_sources)
+        wall.load(allowed_sources, pages=allowed_sources, notes=True)
         return wall
     except OSError as exc:
         if when_down == 'closed':
@@ -371,28 +382,59 @@ def _gateway_wall(when_down, allowed_sources):
 _DOWN_PHASES = ('blocked', 'reconnecting', 'stopped')
 
 
+def _options_of(env):
+    """The lists of devices as options of the profile. Raises UnblockError."""
+    found = {name: profile._private_cidrs(_split_list(env.get(variable, ''))) for name, variable in _LISTS.items()}
+    return profile.Options(tun=True, gateway=True, fail_open=_when_down(env) == 'direct', gateway_devices=found.pop('devices'),
+                           **found)
+
+
+def _when_down(env):
+    return 'direct' if env.get('PW_VPN_WHEN_DOWN', '').strip().lower() == 'direct' else 'closed'
+
+
 def _wall_args(env):
     """Best-effort (when_down, allowed_sources) for loading the wall before settings or network steps."""
-    when_down = 'direct' if env.get('PW_VPN_WHEN_DOWN', '').strip().lower() == 'direct' else 'closed'
     try:
-        devices = profile._private_cidrs(_split_list(env.get('PW_VPN_DEVICES', '')))
-        direct_devices = profile._private_cidrs(_split_list(env.get('PW_VPN_DIRECT_DEVICES', '')))
+        return _when_down(env), profile.gateway_allowed_sources(_options_of(env))
     except UnblockError:
-        return when_down, ()
-    sources = profile.gateway_allowed_sources(profile.Options(
-        tun=True, gateway=True, gateway_devices=devices, direct_devices=direct_devices))
-    return when_down, sources
+        return _when_down(env), ()
+
+
+def _tell_lists(settings, few):
+    """What the lists mean together, so that nobody finds it out only when the VPN drops."""
+    wanted = settings['direct_when_down']
+    if settings['when_down'] == 'direct':
+        if wanted:
+            _log(tr('PW_VPN_WHEN_DOWN=direct уже пускает напрямую всех, PW_VPN_DIRECT_WHEN_DOWN ничего не добавляет.',
+                    'PW_VPN_WHEN_DOWN=direct lets everybody go directly already, PW_VPN_DIRECT_WHEN_DOWN adds nothing.'))
+    elif wanted != profile.without(wanted, settings['devices']):
+        _log(tr('Устройство стоит и в PW_VPN_DEVICES, и в PW_VPN_DIRECT_WHEN_DOWN. Оно останется закрытым, пока сервера нет. '
+                'Чтобы пускать его напрямую, уберите его из PW_VPN_DEVICES.',
+                'A device is in PW_VPN_DEVICES and in PW_VPN_DIRECT_WHEN_DOWN. It stays closed while no server works. '
+                'To let it go directly, take it out of PW_VPN_DEVICES.'))
+    if few:
+        _log(tr('Пока нет рабочего сервера, эти устройства идут напрямую, без VPN: ',
+                'While no server works these devices go directly, without the VPN: ') + ', '.join(few))
+    if settings['kid_devices']:
+        _log(tr('Детский режим для устройств: ', 'Kids mode for the devices: ') + ', '.join(settings['kid_devices']) + tr(
+            '. Пока списка сайтов нет, они закрыты.', '. They are closed until the list of sites is here.'))
 
 
 def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_event=None, poll_interval=0.5,
-                 retry_pauses=(5, 10, 20, 40, 60)):
+                 retry_pauses=(5, 10, 20, 40, 60), page_port=None):
     """Run the container in home-gateway mode with fail-closed nf_tables guard and human logs."""
     # Load the wall before anything else so the container never forwards traffic before or during startup.
     wall_when_down, allowed_sources = _wall_args(env)
     wall = (wall_factory(wall_when_down, allowed_sources) if wall_factory is not None
             else _gateway_wall(wall_when_down, allowed_sources))
     settings = gateway_settings(env)
+    few = profile.past_a_closed_gateway(_options_of(env))
+    gate = home_devices.Gate(wall, allowed_sources, few) if wall is not None else None
+    if gate is not None and few:
+        gate.begin()                            # No server works yet, and these few may go directly from the start.
     _log(steps_text(env))
+    _tell_lists(settings, few)
     _log(tr(
         'Запуск VPN для устройств дома. Компьютер с контейнером должен быть подключён к роутеру по кабелю (macvlan).',
         'Starting the VPN for the devices of the home. The computer running this container needs a cable to the router (macvlan).'))
@@ -419,6 +461,10 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
         direct_devices=settings['direct_devices'],
         fail_open=(when_down == 'direct'),
     )
+    if few:
+        extra['direct_when_down'] = profile.without(settings['direct_when_down'], settings['devices'])
+    if settings['kid_devices']:
+        extra['kid_devices'] = settings['kid_devices']
     if settings['dns']:
         extra['gateway_dns'] = settings['dns']
     if settings['test_url']:
@@ -435,8 +481,16 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
             except (ValueError, OSError):
                 pass
 
-    service = service_factory(data, extra=extra, control=True)
+    service, page = service_factory(data, extra=extra, control=True), None
     try:
+        service.home = Home(service, Path(data) / 'unblock', gate=gate, kids=settings['kid_devices'],
+                            ads=settings['block_ads'])
+        if page_port is not None:
+            page = home_page.serve(service.home.view, dict(settings, banks=not own_nodes and not settings['hide_address']),
+                                   allowed_sources, network_info(env)['address'], page_port)
+            if page is None:
+                _log(tr(f'Порт {page_port} занят, поэтому страницы о VPN для устройств не будет.',
+                        f'Port {page_port} is taken, so there is no page about the VPN for the devices.'))
         state = service.act(dict(action='state'))
         if not state['ok']:
             raise ValueError(state.get('code', 'start_failed'))
@@ -490,9 +544,8 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
         connected_once = False
         last_phase = None
         last_id = None
-        udp_checked = set()
-        udp_warned = set()
-        udp_job = None
+        games = home_devices.Games(service, _log) if settings['udp'] else None
+        lists = home_devices.Lists(service, _log, settings)
         retry_step = 0
         retry_at = None
 
@@ -511,37 +564,20 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
                         connected_once = True
                         _log(tr(f'Подключено: {country}', f'Connected to {country}') if country
                              else tr('Подключено.', 'Connected.'))
-                    elif current_id != last_id:
+                    elif current_id != last_id and not (games is not None and games.trying):
                         _log(tr(f'Сервер сменился: {country}', f'Server changed: {country}') if country
                              else tr('Сервер сменился.', 'Server changed.'))
-                    last_id = current_id
-                    if settings['udp'] and current_id not in udp_checked:
-                        calls = (state.get('truth') or {}).get('calls')
-                        if udp_job is not None:
-                            if udp_job.state != 'running':
-                                if udp_job.state == 'failed' and udp_job.code == 'no_calls_server' and current_id not in udp_warned:
-                                    udp_warned.add(current_id)
-                                    _log(tr(
-                                        'Сервер для UDP не нашёлся, но обычные соединения по TCP работают.',
-                                        'No server with UDP was found, but regular TCP connections still work.'))
-                                udp_checked.add(current_id)
-                                udp_job = None
-                        elif calls == 'blocked':
-                            res = service.act(dict(action='calls.server'))
-                            if res.get('ok') and res.get('job'):
-                                udp_job = service.jobs.get(res['job'])
-                            else:
-                                udp_checked.add(current_id)
-                                if current_id not in udp_warned:
-                                    udp_warned.add(current_id)
-                                    _log(tr(
-                                        'Сервер для UDP не нашёлся, но обычные соединения по TCP работают.',
-                                        'No server with UDP was found, but regular TCP connections still work.'))
+                    if games is None or not games.trying:       # They come and go while the quickest one is looked for.
+                        last_id = current_id
+                    lists.tick()
+                    if games is not None:
+                        games.tick(current_id, state.get('truth') or {})
                 elif phase in _DOWN_PHASES and last_phase not in _DOWN_PHASES:
                     if when_down == 'closed':
                         _log(tr(
                             'Нет рабочего сервера. Трафик устройств закрыт.',
-                            'No working server. Device traffic is blocked.'))
+                            'No working server. Device traffic is blocked.') + (tr(
+                                ' Напрямую идут только: ', ' Only these go directly: ') + ', '.join(few) if few else ''))
                     else:
                         _log(tr(
                             'Нет рабочего сервера. Устройства выходят напрямую.',
@@ -562,6 +598,8 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
             stopped.wait(poll_interval)
         return 0
     finally:
+        if page is not None:
+            page.close()
         try:
             service.act(dict(action='stop'))
         finally:
@@ -587,19 +625,40 @@ def working_folder(data):
         pass
 
 
+def _print_devices(data, env):
+    try:
+        if mode_of(env) != 'gateway':
+            raise ValueError(tr('Список устройств есть только у шлюза для дома (compose.gateway.yml).',
+                                'Only the gateway for the home has a list of devices (compose.gateway.yml).'))
+        settings, view = gateway_settings(env), home_devices.ask(data)
+        if view is None:
+            raise ValueError(tr('Программа в контейнере ещё не отвечает. Повторите через минуту.',
+                                'The program in the container does not answer yet. Try again in a minute.'))
+    except ValueError as exc:
+        print(exc, file=sys.stderr, flush=True)
+        return 1
+    print(home_devices.devices_text(view, settings, network_info(env)['address']), flush=True)
+    return 0
+
+
 def main(env=None, argv=None):
     utf8_output()
     env = os.environ if env is None else env
     args = sys.argv[1:] if argv is None else list(argv)
     if args == ['steps']:
         print(steps_text(env), flush=True)
+        if env.get('PW_VPN_MODE', '').strip().lower() == 'gateway' and (
+                now := home_devices.now_text(home_devices.ask(paths.default_data()))):
+            print('\n' + now, flush=True)
         return 0
     data = paths.default_data()
+    if args == ['devices']:
+        return _print_devices(data, env)
     if sys.platform == 'linux':
         working_folder(data)
     try:
         if mode_of(env) == 'gateway':
-            return _run_gateway(data, env)
+            return _run_gateway(data, env, page_port=PAGE_PORT)
         command(env, True)                      # The password first: nothing else is of use without it.
         words = command(env, _prepare(data, env))
     except ValueError as exc:

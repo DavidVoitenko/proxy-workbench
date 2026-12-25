@@ -33,10 +33,13 @@ from .model import CLOSED, MAX_NAME, Node, UnblockError, host, port, unique
 
 
 OPEN, AUTO, DESYNC, STOPPED = 'Open', 'Auto', 'Desync', 'Stopped'
+#: The way of those who may go directly while no server works, and the same for ports without encryption. `Session` turns
+#: both. Until then they lead where everybody goes, and a new document begins like that too.
+SPARE, SPARE_PLAIN = 'Spare', 'Spare-Plain'
 LOOPBACK = '127.0.0.1'
 MAX_TARGETS = 200_000
 #: Names the core or this module already uses for something else.
-RESERVED = frozenset({OPEN, AUTO, DESYNC, STOPPED, 'DIRECT', 'REJECT', 'REJECT-DROP', 'COMPATIBLE', 'PASS',
+RESERVED = frozenset({OPEN, AUTO, DESYNC, STOPPED, SPARE, SPARE_PLAIN, 'DIRECT', 'REJECT', 'REJECT-DROP', 'COMPATIBLE', 'PASS',
                       'PASS-RULE', 'GLOBAL'})
 DEFAULT_DNS = ('https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'https://9.9.9.9/dns-query')
 
@@ -68,6 +71,9 @@ ROUTE_PROBES = ('192.0.2.0/24', '2001:db8::/32')
 MACOS_IPV6 = ('64:ff9b::/32', '100::/8', '200::/7', '400::/6', '800::/5', '1000::/4', '2000::/3', '4000::/2',
               '8000::/1')
 DEVICE = 'pwbopen0'                 # The adapter on Linux and Windows. macOS numbers its own.
+#: The address that the core gives the adapter. A device of the home reaches it only when the gateway is its router, and
+#: finds it by this name only when the gateway answers its questions for names. `vpn/home_page.py` asks both.
+INSIDE, INSIDE_NAME = '198.18.0.1', 'workbench-vpn.home.arpa'
 #: Ways past every node. A group with protected traffic never keeps one of them.
 DIRECT = frozenset({'DIRECT', 'PASS', 'COMPATIBLE'})
 #: Country domains that do not follow from the two-letter code.
@@ -140,6 +146,9 @@ class Options:
     direct_devices: tuple = ()          # private IPs/CIDRs routed DIRECT through the gateway
     fail_open: bool = False             # in gateway mode, route DIRECT when no server works (default fail closed)
     gateway_dns: tuple = ()             # optional DNS upstreams for gateway mode (plain/encrypted)
+    direct_when_down: tuple = ()        # private IPs/CIDRs that go directly while no server works, see `spared`
+    kid_devices: tuple = ()             # private IPs/CIDRs for which `kid_domains` are refused, or everything without a list
+    kid_domains: tuple = ()             # patterns of the core: sites for adults
 
     def __post_init__(self):
         for item in fields(self):
@@ -186,14 +195,15 @@ class Options:
                 raise UnblockError('invalid_app')
         # A long list becomes a part of the document as it is, also in the process of the administrator.
         _patterns(self.refused_domains)
+        _patterns(self.kid_domains)
         if targets(self.needed_domains)[1]:
             raise UnblockError('invalid_domain')
         if self.fail_open and not self.gateway:
             raise UnblockError('invalid_option', 'fail_open')
-        if self.gateway and not self.tun:
+        if self.gateway and not self.tun or not self.gateway and (self.direct_when_down or self.kid_devices):
             raise UnblockError('invalid_option', 'gateway')
-        _private_cidrs(self.gateway_devices)
-        _private_cidrs(self.direct_devices)
+        for value in (self.gateway_devices, self.direct_devices, self.direct_when_down, self.kid_devices):
+            _private_cidrs(value)
         for value in self.gateway_dns:
             resolver(value, plain=True)
 
@@ -261,7 +271,7 @@ def resolver(value, plain=False):
     return found._replace(path='')
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def _patterns(values):
     if len(values) > MAX_TARGETS:
         raise UnblockError('too_many_domains')
@@ -291,11 +301,37 @@ def _private_cidrs(values):
 
 
 def gateway_allowed_sources(options):
-    """Private source CIDRs allowed to use the container gateway."""
+    """Private source CIDRs allowed to use the container gateway. Who is named in any of the lists belongs to them."""
     if options.gateway_devices:
-        return tuple(dict.fromkeys((*_private_cidrs(options.gateway_devices),
-                                    *_private_cidrs(options.direct_devices))))
+        return _private_cidrs((*options.gateway_devices, *options.direct_devices, *options.direct_when_down,
+                               *options.kid_devices))
     return PRIVATE_UNICAST
+
+
+def without(networks, others):
+    """These networks without the addresses of the others."""
+    left = [ipaddress.ip_network(item) for item in networks]
+    for gone in map(ipaddress.ip_network, others):
+        left = [part for item in left for part in (
+            [item] if item.version != gone.version or not item.overlaps(gone) else
+            () if item.subnet_of(gone) else sorted(item.address_exclude(gone)))]
+    return tuple(map(str, left))
+
+
+def spared(options):
+    """Devices of a closed gateway that go directly while no server works. Who is in the list of the VPN too stays closed."""
+    if not options.gateway or options.fail_open:
+        return ()
+    return without(_private_cidrs(options.direct_when_down), _private_cidrs(options.gateway_devices))
+
+
+def past_a_closed_gateway(options):
+    """Everybody whom a closed gateway serves although no server works: with `spared` also who always goes directly.
+
+    Without `spared` nobody, and the gateway keeps no way open for names either.
+    """
+    found = spared(options)
+    return tuple(dict.fromkeys((*_private_cidrs(options.direct_devices), *found))) if found else ()
 
 
 def _network(text):
@@ -683,6 +719,10 @@ def _groups(route, options):
             auto['strategy'] = 'consistent-hashing'     # one site keeps one exit, so logins survive
         groups.append(auto)
         exits.insert(0, AUTO)
+    if past_a_closed_gateway(options):
+        groups.append({'name': SPARE, 'type': 'select', 'proxies': [OPEN, 'DIRECT']})
+        if _guarded(route, options):
+            groups.append({'name': SPARE_PLAIN, 'type': 'select', 'proxies': ['REJECT', 'DIRECT']})
     return [{'name': OPEN, 'type': 'select', 'proxies': exits or [DESYNC], 'empty-fallback': 'REJECT'}, *groups]
 
 
@@ -723,6 +763,13 @@ class _Rules:
         keep = ''.join(f'(NOT,(({rule}))),' for rule, _ in self._conditions('needed', names=needed))
         self.lines.append(f'AND,({keep}(RULE-SET,refused)),REJECT' if keep else 'RULE-SET,refused,REJECT')
 
+    def kids(self, devices, patterns):
+        """These names are closed for these devices. Without a list nobody knows what to close, so everything is."""
+        if patterns:
+            self.sets['kids'] = dict(type='inline', behavior='domain', payload=list(patterns))
+        self.lines += [f'AND,((SRC-IP-CIDR,{item}),(RULE-SET,kids)),REJECT' if patterns else f'SRC-IP-CIDR,{item},REJECT'
+                       for item in devices]
+
     def direct(self, name, udp=True, whose='', **match):
         """With `udp` off nobody's datagrams go there, or only not those of `whose`, a further condition."""
         for rule, tail in self._conditions(name, **match):
@@ -743,6 +790,12 @@ class _Rules:
                 self.lines.append(f'AND,((NETWORK,TCP),(DST-PORT,{ports}){this}),{STOPPED}')
             self.lines.append(f'AND,((DST-PORT,{ports}){this}),REJECT' if this else f'DST-PORT,{ports},REJECT')
         self.lines += [f'{rule},{OPEN}{tail}', f'{rule},REJECT{tail}']
+
+    def spare(self, source):
+        """The same for who may go directly while no server works."""
+        if self.guard_plain:
+            self.lines.append(f"AND,((DST-PORT,{'/'.join(map(str, PLAIN_PORTS))}),(SRC-IP-CIDR,{source})),{SPARE_PLAIN}")
+        self.lines += [f'SRC-IP-CIDR,{source},{SPARE}', f'SRC-IP-CIDR,{source},REJECT']
 
 
 #: What enters by our own port, not by the card.
@@ -799,11 +852,13 @@ def _rules(route, options):
     elif options.block_quic:
         add(f'AND,((NETWORK,UDP),(DST-PORT,443){mine}),REJECT' if only_apps
             else 'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT')
+    if options.gateway:                         # Both lists first: they are for the devices that go directly too.
+        rules.kids(_private_cidrs(options.kid_devices), options.kid_domains)
+    if options.refused_domains:
+        rules.refuse(options.refused_domains, targets(options.needed_domains)[0])
     if options.gateway and options.direct_devices:
         for item in _private_cidrs(options.direct_devices):
             add(f'SRC-IP-CIDR,{item},DIRECT')
-    if options.refused_domains:
-        rules.refuse(options.refused_domains, targets(options.needed_domains)[0])
     if options.lan and options.mode != 'all':
         # Other names go to the node, whatever the lists say, and are resolved behind it.
         rules.through(f'AND,((NOT,((IP-CIDR,0.0.0.0/0,no-resolve))),(NOT,((IP-CIDR6,::/0,no-resolve))){outside})')
@@ -828,12 +883,18 @@ def _rules(route, options):
             rules.lines += [f'GEOIP,{code.upper()},DIRECT' for code in options.direct_countries]
     else:
         rules.direct('direct', apps=options.direct_apps)
+    if past_a_closed_gateway(options):
+        # The container itself looks for the next server, and with the adapter in place its questions come from there.
+        for item in (TUN_NETWORKS[0], *spared(options)):
+            rules.spare(item)
     rules.tunnel()
     return rules
 
 
 def _dns(options):
-    through = '#' + OPEN if options.dns_upstream_via_proxy else ''
+    # The core does not tell who asks for a name. While its questions go directly only those may ask who go directly
+    # themselves, and that is up to the wall of the gateway, see `Session.gate`.
+    through = '#' + (SPARE if past_a_closed_gateway(options) else OPEN) if options.dns_upstream_via_proxy else ''
     encrypted = [resolver(value) for value in options.dns]
     chosen = [resolver(value, plain=True) for value in options.direct_dns]
     if options.gateway:
@@ -983,10 +1044,12 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         'ipv6': True,
         'find-process-mode': 'strict' if options.apps or options.direct_apps or options.local_apps else 'off',
         'geo-auto-update': False, 'profile': {'store-selected': False, 'store-fake-ip': False},
-        'hosts': {'+.localhost': LOOPBACK, **_hosts(nodes, options)},
+        'hosts': {'+.localhost': LOOPBACK, **({INSIDE_NAME: INSIDE} if options.gateway else {}), **_hosts(nodes, options)},
         # Finds the site name when a program connects to an address it resolved itself.
-        'sniffer': {'enable': options.mode != 'all' or bool(options.refused_domains), 'parse-pure-ip': True,
-                    'force-dns-mapping': False, 'override-destination': False,
+        # Two sites can share an address, and then the last question about it has named the wrong one. For a child's device
+        # the name in the connection itself counts.
+        'sniffer': {'enable': options.mode != 'all' or bool(options.refused_domains or options.kid_devices),
+                    'parse-pure-ip': True, 'force-dns-mapping': bool(options.kid_devices), 'override-destination': False,
                     'sniff': {'TLS': {'ports': [443, 8443]}, 'HTTP': {'ports': [80, 8080]},
                               'QUIC': {'ports': [443]}}},
         'dns': _dns(options), 'tun': _tun(options),

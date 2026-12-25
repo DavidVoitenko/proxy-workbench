@@ -17,6 +17,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import socket
@@ -35,6 +36,12 @@ GW_OUT_IP = '198.51.100.2'
 CONSOLE_IP = '10.88.0.50'
 BLOCKED_IP = '10.88.0.60'
 DIRECT_IP = '10.88.0.70'
+TV_IP = '10.88.0.80'            # goes directly, but only while no server works
+KID_IP = '10.88.0.90'           # in kids mode
+#: The only site on the list of the test. Every name below echo.test leads to the outside server.
+ADULT = 'adult.echo.test'
+#: `profile.INSIDE` and its name. Written out: the computer that runs this has none of the libraries of the program.
+INSIDE, INSIDE_NAME = '198.18.0.1', 'workbench-vpn.home.arpa'
 OUTSIDE_IP = '198.51.100.10'
 TARGET_IP = '203.0.113.10'
 EXIT1_IP = '198.51.100.21'
@@ -153,13 +160,15 @@ def dns_server():
             data, src = s.recvfrom(2048)
             if len(data) < 12:
                 continue
-            bump("dns", src[0])
             tid = data[:2]
             idx = 12
             while idx < len(data) and data[idx] != 0:
                 idx += 1 + data[idx]
             qend = min(len(data), idx + 5)
             question = data[12:qend]
+            # Only the questions of the devices of this test count, not one of the gateway itself while it looks for a server.
+            if b"\x04echo\x04test\x00" in question.lower():
+                bump("dns", src[0])
             # Standard response, recursion available, 1 answer (A TARGET, TTL 0 so the core does not cache it)
             # Only a question about IPv4 has an answer. With the same address twice the core opens two connections at once.
             known = question[-4:-2] == b"\x00\x01"
@@ -202,6 +211,9 @@ from proxy_workbench.vpn import distribution
 data = pathlib.Path("/app/gateway")
 distribution.install(data, archive=pathlib.Path("/core.gz"))
 assert distribution.status(data)["ok"]
+# The list for kids mode comes from the internet, and here is none. A fresh one is not asked for again.
+(data / "unblock").mkdir(mode=0o700, exist_ok=True)
+(data / "unblock" / "kids.txt").write_text("+.adult.echo.test\n", encoding="ascii")
 '''
 
 _NETWORK_SCRIPT = r'''
@@ -268,22 +280,50 @@ def udp_ok():
         s.sendto(b"ping-udp", (target, 7002))
         return s.recvfrom(64)[0] == b"ping-udp"
 
-def dns_ok():
+def dns_ok(name=os.urandom(4).hex() + ".echo.test", wanted=target):
     tid = os.urandom(2)
-    label = os.urandom(4).hex().encode("ascii")
-    q = tid + b"\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00" + bytes([len(label)]) + label + b"\x04echo\x04test\x00" + b"\x00\x01\x00\x01"
+    q = tid + b"\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00" + b"".join(
+        bytes([len(part)]) + part.encode("ascii") for part in name.split(".")) + b"\x00\x00\x01\x00\x01"
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.settimeout(timeout)
         s.sendto(q, (dns_ip, 53))
         data = s.recvfrom(512)[0]
-        return data[:2] == tid and data[-4:] == socket.inet_aton(target)
+        return data[:2] == tid and data[-4:] == socket.inet_aton(wanted)
 
-fn = {"tcp": tcp_ok, "udp": udp_ok, "dns": dns_ok}[mode]
+def site_ok(name):
+    with socket.create_connection((target, 80), timeout=timeout) as s:
+        s.settimeout(timeout)
+        s.sendall(b"GET /generate_204 HTTP/1.1\r\nHost: " + name.encode("ascii") + b"\r\nConnection: close\r\n\r\n")
+        return b" 204 " in s.recv(256)
+
+# "site=NAME" opens that site, "name=NAME=ADDRESS" asks where the name leads.
+mode, *more = mode.split("=")
+fn = {"tcp": tcp_ok, "udp": udp_ok, "dns": dns_ok, "name": dns_ok, "site": site_ok}[mode]
 try:
-    ok = bool(fn())
+    ok = bool(fn(*more))
 except OSError:
     ok = False
 print(json.dumps({"ok": ok}))
+'''
+
+
+_PAGE_SCRIPT = r'''
+import http.client, json, sys
+
+gateway, inside, name = sys.argv[1:4]
+
+def get(address, path, host):
+    connection = http.client.HTTPConnection(address, 80, timeout=5)
+    connection.request("GET", path, headers={"Host": host})
+    reply = connection.getresponse()
+    return [reply.status, reply.read().decode("utf-8", "replace")]
+
+try:
+    first = get(gateway, "/", gateway)
+    pictures = [get(inside, "/router.gif", inside)[0], get(inside, "/names.gif", name)[0]]
+    print(json.dumps({"first": first, "pictures": pictures, "then": get(gateway, "/", gateway)}))
+except OSError as error:
+    print(json.dumps({"error": type(error).__name__}))
 '''
 
 
@@ -322,6 +362,8 @@ class NetlinkHelperTests(unittest.TestCase):
         self.assertIn(r'b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x00\x00\x04"', _OUTSIDE_SERVER_SCRIPT)
         self.assertNotIn(r'\x00\x00\x00\x3c', _OUTSIDE_SERVER_SCRIPT)
         self.assertIn('os.urandom(4).hex()', _CLIENT_PROBE_SCRIPT)
+        for script in (_OUTSIDE_SERVER_SCRIPT, _CORE_SCRIPT, _CLIENT_PROBE_SCRIPT, _PAGE_SCRIPT):
+            compile(script, 'script', 'exec')       # A typo would otherwise be found only by a computer of GitHub.
         source = Path(__file__).read_text(encoding='utf-8')
         self.assertIn('net.ipv4.conf.all.send_redirects=0', source)
         self.assertIn('net.ipv4.conf.default.send_redirects=0', source)
@@ -341,7 +383,7 @@ class GatewayDockerAcceptance(unittest.TestCase):
         self._passed = False
         self.names = {
             key: f'pwb-gw-{key}-{self.suffix}'
-            for key in ('outside', 'exit1', 'exit2', 'gateway', 'console', 'blocked', 'direct')
+            for key in ('outside', 'exit1', 'exit2', 'gateway', 'console', 'blocked', 'direct', 'tv', 'kid')
         }
         self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory(prefix='pwb-gw-test-')))
         self.addCleanup(self._cleanup)
@@ -373,6 +415,8 @@ class GatewayDockerAcceptance(unittest.TestCase):
         status = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench', 'unblock', 'status', '--json'],
                       check=False)
         print('\n--- the program in the gateway', status.stdout[:6000], status.stderr[:1000], sep='\n', flush=True)
+        seen = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench.vpn.container', 'devices'], check=False)
+        print('\n--- the devices', seen.stdout, seen.stderr[:1000], sep='\n', flush=True)
         core = _run(['docker', 'exec', self.names['gateway'], 'python', '-c', _CORE_LOG_SCRIPT], check=False)
         print('\n--- the core in the gateway', core.stdout[-16000:], core.stderr[-600:], sep='\n', flush=True)
         print('\n--- counted outside', _run(['docker', 'exec', self.names['outside'], 'cat', '/tmp/counters.json'], check=False).stdout, flush=True)
@@ -501,6 +545,8 @@ class GatewayDockerAcceptance(unittest.TestCase):
             '-e', f'PW_VPN_KEY={ss_keys}',
             '-e', f'PW_VPN_DEVICES={CONSOLE_IP}',
             '-e', f'PW_VPN_DIRECT_DEVICES={DIRECT_IP}',
+            '-e', f'PW_VPN_DIRECT_WHEN_DOWN={TV_IP}',
+            '-e', f'PW_VPN_KIDS={KID_IP}',
             '-e', f'PW_VPN_DNS=udp://{TARGET_IP}:{DNS_PORT}',
             '-e', f'PW_VPN_TEST_URL=http://{TARGET_IP}:{HTTP_PORT}/generate_204',
             '-e', 'PW_VPN_WHEN_DOWN=closed',
@@ -511,7 +557,7 @@ class GatewayDockerAcceptance(unittest.TestCase):
         _run(['docker', 'network', 'connect', '--ip', GW_OUT_IP, self.out_net, self.names['gateway']])
         _run(['docker', 'start', self.names['gateway']])
 
-        for key, ip in (('console', CONSOLE_IP), ('blocked', BLOCKED_IP), ('direct', DIRECT_IP)):
+        for key, ip in (('console', CONSOLE_IP), ('blocked', BLOCKED_IP), ('direct', DIRECT_IP), ('tv', TV_IP), ('kid', KID_IP)):
             _run([
                 'docker', 'run', '-d', '--name', self.names[key],
                 '--network', self.home_net, '--ip', ip,
@@ -519,6 +565,26 @@ class GatewayDockerAcceptance(unittest.TestCase):
                 '--entrypoint', 'python', self.image, '-c', _ROUTE_EXEC_SCRIPT,
                 GW_HOME_IP, 'python', '-c', 'import threading; threading.Event().wait()',
             ])
+
+    def _devices(self) -> dict[str, list[str]]:
+        """What `devices` prints: {address: [through the VPN, directly, refused, ...]}, with '-' for never."""
+        text = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench.vpn.container', 'devices']).stdout
+        print(text, flush=True)
+        rows = [re.split(r'\s{3,}', line.strip()) for line in text.splitlines()]
+        return {row[0]: row[1:] for row in rows if re.fullmatch(r'[\d.]+', row[0])}
+
+    def _page(self, container: str) -> dict:
+        return json.loads(_run(['docker', 'exec', self.names[container], 'python', '-c', _PAGE_SCRIPT,
+                                GW_HOME_IP, INSIDE, INSIDE_NAME]).stdout)
+
+    def _until_open(self, container: str, seconds: float) -> bool:
+        """Whether TCP, UDP and names all work for this device within that time."""
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if all(self._probe(container, mode, timeout=2.5) for mode in ('tcp', 'udp', 'dns')):
+                return True
+            time.sleep(0.5)
+        return False
 
     def _wait_healthy(self, timeout: float = 90.0):
         deadline = time.monotonic() + timeout
@@ -576,6 +642,37 @@ class GatewayDockerAcceptance(unittest.TestCase):
         gw_direct_udp_before = after_direct['udp'].get(GW_OUT_IP, 0)
         gw_direct_dns_before = after_direct['dns'].get(GW_OUT_IP, 0)
 
+        # 3a. The TV has the direct way only for the worst case. Now it goes through the VPN like the console.
+        before_tv = self._counters()
+        for mode in ('tcp', 'udp', 'dns'):
+            self.assertTrue(self._probe('tv', mode), f'tv {mode} failed')
+        after_tv = self._counters()
+        for kind in ('tcp', 'udp', 'dns'):
+            self.assertGreater(after_tv[kind].get(active_exit, 0), before_tv[kind].get(active_exit, 0), after_tv)
+            self.assertEqual(after_tv[kind].get(GW_OUT_IP, 0), before_tv[kind].get(GW_OUT_IP, 0), f'tv went past the VPN: {after_tv}')
+
+        # 3b. Kids mode closes the listed site for one device, and nothing else for anybody.
+        self.assertFalse(self._probe('kid', f'site={ADULT}'), 'the listed site opened for the kid')
+        self.assertFalse(self._probe('kid', f'site=www.{ADULT}'), 'a name below the listed site opened for the kid')
+        self.assertTrue(self._probe('kid', 'site=fine.echo.test'), 'another site did not open for the kid')
+        self.assertTrue(self._probe('console', f'site={ADULT}'), 'the list for the kid counted for the console')
+
+        # 3c. The list of devices, and the page that each device can open about itself.
+        devices = self._devices()
+        for ip, column in ((CONSOLE_IP, 0), (TV_IP, 0), (KID_IP, 0), (DIRECT_IP, 1), (BLOCKED_IP, 2)):
+            self.assertIn(ip, devices)
+            self.assertRegex(devices[ip][column], 'ago', (ip, devices[ip]))
+        self.assertEqual(devices[BLOCKED_IP][:2], ['-', '-'])
+        self.assertEqual(devices[CONSOLE_IP][1], '-')
+        self.assertEqual(devices[DIRECT_IP][0], '-')
+        page = self._page('console')
+        self.assertEqual(page.get('pictures'), [200, 200], page)
+        self.assertIn('Checking this device', page['first'][1])
+        self.assertIn('This device goes through the VPN', page['then'][1])
+        self.assertIn('goes directly, past the VPN', self._page('direct')['then'][1])
+        self.assertIn('error', self._page('blocked'))
+        self.assertTrue(self._probe('console', f'name={INSIDE_NAME}={INSIDE}'), 'the page has no name')
+
         # 4. Failover: stop active exit, measure seconds until other exit carries console TCP/UDP/DNS.
         active_name = 'exit1' if active_exit == EXIT1_IP else 'exit2'
         other_name = 'exit2' if active_name == 'exit1' else 'exit1'
@@ -612,6 +709,27 @@ class GatewayDockerAcceptance(unittest.TestCase):
             self.assertFalse(self._probe('console', mode, timeout=2.0), f'console {mode} succeeded with no exits')
         after_down = self._counters()
         self.assertEqual(after_down, before_down, 'console leaked packets with all exits stopped')
+
+        # 5a. The TV goes directly now, and that opens nothing for the console: not even a name.
+        self.assertTrue(self._until_open('tv', 60.0), f'the tv does not go directly: {self._counters()}')
+        after_tv = self._counters()
+        for kind in ('tcp', 'udp', 'dns'):
+            self.assertGreater(after_tv[kind].get(GW_OUT_IP, 0), after_down[kind].get(GW_OUT_IP, 0), after_tv)
+        for mode in ('tcp', 'udp', 'dns'):
+            self.assertFalse(self._probe('console', mode, timeout=2.0), f'console {mode} succeeded beside the direct tv')
+        self.assertEqual(self._counters(), after_tv, 'console leaked packets while the tv goes directly')
+        self.assertIn('No server works now', self._page('console')['first'][1])
+
+        # 5b. A server is back: both go through it, and nobody directly.
+        _run(['docker', 'start', self.names[active_name]])
+        self.assertTrue(self._until_open('console', 90.0), f'the console did not come back: {self._counters()}')
+        before_back = self._counters()
+        for mode in ('tcp', 'udp', 'dns'):
+            self.assertTrue(self._probe('tv', mode), f'tv {mode} failed after the return')
+        after_back = self._counters()
+        for kind in ('tcp', 'udp', 'dns'):
+            self.assertGreater(after_back[kind].get(active_exit, 0), before_back[kind].get(active_exit, 0), after_back)
+            self.assertEqual(after_back[kind].get(GW_OUT_IP, 0), before_back[kind].get(GW_OUT_IP, 0), f'tv stayed direct: {after_back}')
 
         # 6. Steps command prints real numbers and all supported devices.
         steps = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench.vpn.container', 'steps']).stdout

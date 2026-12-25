@@ -15,12 +15,18 @@
 #   PW_VPN_WHEN_DOWN closed (default: block traffic if no server works) or direct (let devices go directly)
 #   PW_VPN_DEVICES   optional comma-separated list of home IPs/CIDRs allowed to use the gateway
 #   PW_VPN_DIRECT_DEVICES optional list of home IPs/CIDRs routed directly through the gateway
-#   PW_VPN_UDP       yes = prefer servers that carry UDP (games and voice)
+#   PW_VPN_DIRECT_WHEN_DOWN optional list of home IPs/CIDRs that go directly only while no server works (e.g. the TV)
+#   PW_VPN_KIDS      optional list of home IPs/CIDRs for which sites for adults are refused (a help, not a guarantee)
+#   PW_VPN_BLOCK_ADS yes = refuse ads and trackers for all devices
+#   PW_VPN_UDP       yes = prefer servers that carry UDP (games and voice), the quickest of them first
 #   PW_VPN_HIDE_ADDRESS yes = route banks/state services through the server too when using strangers' servers
 #   PROXY_WORKBENCH_LANG ru or en
 #
 # Print setup steps for PlayStation, Xbox, Switch, Apple TV, iPhone, Android and Windows:
 #   docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container steps
+# See which way each device went in the last 10 minutes:
+#   docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container devices
+# Or open http://PW_NET_ADDRESS in the browser of a device: the page says whether it goes through the VPN.
 
 services:
   vpn:
@@ -58,6 +64,9 @@ services:
       PW_VPN_WHEN_DOWN: ${PW_VPN_WHEN_DOWN:-closed}
       PW_VPN_DEVICES: ${PW_VPN_DEVICES:-}
       PW_VPN_DIRECT_DEVICES: ${PW_VPN_DIRECT_DEVICES:-}
+      PW_VPN_DIRECT_WHEN_DOWN: ${PW_VPN_DIRECT_WHEN_DOWN:-}
+      PW_VPN_KIDS: ${PW_VPN_KIDS:-}
+      PW_VPN_BLOCK_ADS: ${PW_VPN_BLOCK_ADS:-}
       PW_VPN_UDP: ${PW_VPN_UDP:-}
       PW_VPN_HIDE_ADDRESS: ${PW_VPN_HIDE_ADDRESS:-}
       PROXY_WORKBENCH_LANG: ${PROXY_WORKBENCH_LANG:-}

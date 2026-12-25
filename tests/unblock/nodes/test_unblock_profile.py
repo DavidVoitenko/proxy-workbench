@@ -1134,6 +1134,58 @@ class LiveTest(Live):
                 self.assertEqual(checked.returncode, 0, checked.stdout[-400:])
                 self.assertNotRegex(checked.stdout.decode(), 'level=(warn|error|fatal)')
 
+    def home(self, nodes, options, device):
+        """The document of the home gateway without its adapter. Every connection of this test is one of `device`."""
+        from proxy_workbench.unblock.connection.controller import Controller
+        control = self.free_port()
+
+        def change(config):
+            config['tun'], config['dns']['listen'] = {'enable': False}, '127.0.0.1:%d' % self.free_port()
+            config['rules'] = [rule.replace(device, '127.0.0.1/32') for rule in config['rules']]
+        self.start(nodes, options, change, control_port=control, secret='s')
+        return Controller(control, 's')
+
+    def test_the_core_turns_the_way_of_a_device_that_may_go_directly(self):
+        from proxy_workbench.unblock.connection.controller import Closer
+        tunnel, origin, names = self.add(Socks('tunnel')), self.add(Server('origin')), self.add(Names())
+        controller = self.home([tunnel.node()], Options(
+            tun=True, gateway=True, platform='linux', direct_when_down=('192.168.1.80',), gateway_dns=(names.url,),
+            test_url='http://check.example/generate_204', local_apps=('x',)), '192.168.1.80/32')
+        self.assertEqual(controller.groups()['Spare'].members, ('Open', 'DIRECT'))
+        found, closer = [], Closer()
+
+        def listen():
+            for visit in controller.arrivals(closer):
+                found.append(tuple(visit[:2]))
+        thread = threading.Thread(target=listen, daemon=True)
+        thread.start()
+        self.addCleanup(closer.set)
+        # The core tells only what comes after somebody listens.
+        self.until(lambda: self.get('site.example', origin.port) == 'tunnel site.example' and found)
+        controller.select('Spare', 'DIRECT')
+        self.assertEqual(self.get('site.example', origin.port), 'origin ')
+        self.until(lambda: found[-1] == ('127.0.0.1', 'DIRECT'))
+        controller.select('Open', 'tunnel')
+        controller.select('Spare', 'Open')
+        self.assertEqual(self.get('site.example', origin.port), 'tunnel site.example')
+        self.until(lambda: found[-1] == ('127.0.0.1', 'tunnel'))
+        self.assertEqual({*found}, {('127.0.0.1', 'DIRECT'), ('127.0.0.1', 'tunnel')})
+
+    def test_the_core_closes_the_sites_for_adults_for_one_device(self):
+        tunnel, names = self.add(Socks('tunnel')), self.add(Names())
+        options = dict(tun=True, gateway=True, platform='linux', gateway_dns=(names.url,), kid_devices=('192.168.1.60',),
+                       local_apps=('x',), test_url='http://check.example/generate_204')
+        self.home([tunnel.node()], Options(**options, kid_domains=('+.adult.example',)), '192.168.1.60/32')
+        self.assertIsNone(self.get('www.adult.example'))
+        self.assertEqual(self.get('fine.example'), 'tunnel fine.example')
+        for name in ('www.adult.example', 'fine.example'):      # By an address, as after a question to somebody else.
+            peer, stream, _ = self.connect('198.51.100.9' if name[0] == 'w' else '198.51.100.10', 443)
+            peer.sendall(client_hello(name))
+            stream.read()
+        self.assertEqual({host for host, port in tunnel.seen if port == 443}, {'198.51.100.10'})
+        self.home([tunnel.node()], Options(**options), '192.168.1.60/32')
+        self.assertIsNone(self.get('fine.example'))             # Without the list nothing is open.
+
     def test_another_node_takes_over_and_nothing_falls_back_to_a_direct_connection(self):
         first, second, origin = self.add(Socks('first')), self.add(Socks('second')), self.add(Server('origin'))
         names = self.add(Names())
@@ -1535,6 +1587,56 @@ class GatewayProfileTests(unittest.TestCase):
         open_group2 = by_name(opened)[profile.OPEN]['proxies']
         self.assertIn('DIRECT', open_group2)
         self.assertIn('REJECT', open_group2)
+
+    def test_who_may_go_directly_while_no_server_works(self):
+        opts = Options(tun=True, gateway=True, platform='linux', gateway_devices=('192.168.1.50', '192.168.1.96/28'),
+                       direct_devices=('192.168.1.70',), direct_when_down=('192.168.1.80', '192.168.1.100', '192.168.1.50'))
+        # In both lists: closed. And who is named anywhere may use the gateway.
+        self.assertEqual(profile.spared(opts), ('192.168.1.80/32',))
+        self.assertEqual(profile.past_a_closed_gateway(opts), ('192.168.1.70/32', '192.168.1.80/32'))
+        self.assertIn('192.168.1.80/32', profile.gateway_allowed_sources(opts))
+        self.assertEqual(profile.without(('10.0.0.0/30',), ('10.0.0.1/32',)), ('10.0.0.0/32', '10.0.0.2/31'))
+        config = make([node('trojan', 'a')], opts)
+        for source, way in (('192.168.1.80', 'Spare'), ('192.168.1.100', 'Open'), ('192.168.1.50', 'Open'),
+                            ('192.168.1.70', 'DIRECT'), ('192.168.1.99', 'Open'), ('192.168.1.10', 'REJECT'),
+                            ('198.18.0.1', 'Spare')):
+            self.assertEqual(send(config, 'site.example', source=source), way, source)
+        self.assertEqual(by_name(config)['Spare']['proxies'], ['Open', 'DIRECT'])
+        self.assertTrue(all(item.endswith('#Spare') for item in config['dns']['nameserver']))
+        self.assertNotIn('DIRECT', by_name(profile.sealed(config))[profile.OPEN]['proxies'])
+        self.assertNotIn('Spare-Plain', by_name(config))
+        # What a stranger could read stays closed as long as he carries it, and opens with the direct way.
+        strange = make([node('trojan', 'a', source='public')], Options(
+            tun=True, gateway=True, platform='linux', allow_public=True, direct_when_down=('192.168.1.80',)))
+        self.assertEqual(by_name(strange)['Spare-Plain']['proxies'], ['REJECT', 'DIRECT'])
+        self.assertEqual(send(strange, 'site.example', port=80, source='192.168.1.80'), 'Spare-Plain')
+        self.assertEqual(send(strange, 'site.example', port=80, source='192.168.1.50'), 'REJECT')
+        # Nothing of it without the list, when everybody goes directly, or when everybody in it is in the other list too.
+        for more in (dict(), dict(direct_when_down=('192.168.1.80',), fail_open=True),
+                     dict(direct_when_down=('192.168.1.80',), gateway_devices=('192.168.1.0/24',))):
+            config = make([node('trojan', 'a')], Options(tun=True, gateway=True, platform='linux', **more))
+            self.assertNotIn('Spare', by_name(config))
+            self.assertTrue(all(item.endswith('#Open') for item in config['dns']['nameserver']))
+        self.assertEqual(refusal(Options, tun=True, direct_when_down=('192.168.1.80',)), ('invalid_option', 'gateway'))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, direct_when_down=('8.8.8.8',)), ('invalid_address', None))
+
+    def test_kids_and_ads_count_for_every_device_of_theirs(self):
+        base = dict(tun=True, gateway=True, platform='linux', direct_devices=('192.168.1.60', '192.168.1.70'),
+                    kid_devices=('192.168.1.60', '192.168.1.61'))
+        config = make([node('trojan', 'a')], Options(**base, kid_domains=('+.adult.example',), refused_domains=('ads.example',)))
+        for source, site, way in (
+                ('192.168.1.60', 'www.adult.example', 'REJECT'), ('192.168.1.61', 'adult.example', 'REJECT'),
+                ('192.168.1.60', 'site.example', 'DIRECT'), ('192.168.1.61', 'site.example', 'Open'),
+                ('192.168.1.50', 'adult.example', 'Open'), ('192.168.1.70', 'adult.example', 'DIRECT'),
+                ('192.168.1.50', 'ads.example', 'REJECT'), ('192.168.1.70', 'ads.example', 'REJECT')):
+            self.assertEqual(send(config, site, source=source), way, (source, site))
+        self.assertTrue(config['sniffer']['enable'] and config['sniffer']['force-dns-mapping'])
+        closed = make([node('trojan', 'a')], Options(**base))
+        for source, way in (('192.168.1.60', 'REJECT'), ('192.168.1.61', 'REJECT'), ('192.168.1.50', 'Open')):
+            self.assertEqual(send(closed, 'site.example', source=source), way)
+        self.assertEqual(refusal(Options, tun=True, kid_devices=('192.168.1.60',)), ('invalid_option', 'gateway'))
+        self.assertEqual(config['hosts'][profile.INSIDE_NAME], profile.INSIDE)
+        self.assertNotIn(profile.INSIDE_NAME, make([node('trojan', 'a')])['hosts'])
 
 
 if __name__ == '__main__':

@@ -18,6 +18,8 @@ The signs of services such as YouTube or ChatGPT are drawn after Simple Icons (C
 
 The lists of servers and networks inside every package come from other people, under the MIT and the BSD-3-Clause license. Their owners stand in [seed_servers.json](proxy_workbench/unblock/seed_servers.json) and [whitelist_data.json](proxy_workbench/unblock/whitelist_data.json), and the app shows them with the terms. The networks of hosting companies in the second file come from [IPtoASN](https://iptoasn.com), which is in the public domain.
 
+Two lists of names are not in any package. The program downloads them only when somebody switches them on, and keeps them on that computer. Ads and trackers: the unified list of [Steven Black](https://github.com/StevenBlack/hosts) in the [Hostlists Registry of AdGuard](https://github.com/AdguardTeam/HostlistsRegistry). Sites for adults, for the kids mode of the [VPN for the whole home](docs/start/home-gateway.md#kids-mode): the list `porn-only` of the same project. Steven Black gives both under the MIT license, and the [table of sources](https://github.com/StevenBlack/hosts#sources-of-hosts-data-unified-in-this-variant) of his project names the authors of the parts and their licenses.
+
 Since 4.0.0 the Windows, macOS and Linux downloads also carry one separate program of other authors.
 
 ## Mihomo 1.19.35

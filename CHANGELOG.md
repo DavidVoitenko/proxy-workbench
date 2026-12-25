@@ -4,6 +4,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **VPN на весь дом: свои правила для каждого устройства.** При обрыве VPN телевизор может идти напрямую, пока остальные закрыты. Детским устройствам закрыты сайты для взрослых, а на телевизоре меньше рекламы. Для игр выбирается сервер с самой маленькой задержкой. Идёт ли приставка через VPN, показывают команда `devices` и страница на адресе контейнера. [По шагам](docs/start/home-gateway.ru.md)
+
+- **VPN for the whole home: rules for each device.** When the VPN drops, the TV can go directly while all others stay closed. Sites for adults are closed on the devices of the children, and there are fewer ads on the TV. For games the server with the lowest delay is chosen. The command `devices` and a page on the address of the container show whether the console goes through the VPN. [Step by step](docs/start/home-gateway.md)
+
 ## [4.2.0] — 2026-12-25
 
 **Больше устройств, больше ясности и починка того, что тихо не работало.**

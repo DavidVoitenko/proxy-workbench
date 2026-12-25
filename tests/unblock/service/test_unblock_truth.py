@@ -410,6 +410,28 @@ class MeasuredTests(base.Case):
             self.assertEqual(self.view()['current']['name'], 'Three')
             until(lambda: self.truth()['calls'] == 'pass')
 
+    def test_the_quickest_server_for_games(self):
+        base.Session.alive = {'One', 'Two', 'Three'}
+        self.truths.passes = lambda node: node.name != 'One'
+        delays, asked = dict(Two=80, Three=30), []
+
+        def probe(_port, **_more):
+            asked.append(self.sessions[-1].state()['current']['name'])
+            return dict(ok=True, delay_ms=delays[asked[-1]], loss_pct=0, spread_ms=1, level='good', sent=10, got=10)
+        with mock.patch.object(service_truth.service_loss, 'probe_loss', probe), mock.patch.object(service_truth, 'ROUNDS', (60, 60)):
+            self.connect('One', 'Two', 'Three')
+            self.assertEqual(self.job('calls.server', quickest=True)['state'], 'done')
+            self.assertEqual((sorted(asked), self.view()['current']['name']), (['Three', 'Two'], 'Three'))
+            delays.update(Two=20)
+            self.assertEqual(self.job('calls.server', quickest=True)['state'], 'done')     # The present one is asked again too.
+            self.assertEqual(self.view()['current']['name'], 'Two')
+
+            async def talking():
+                return True
+            with mock.patch.object(self.service.truth, 'talking', talking):
+                self.assertEqual(self.job('calls.server', quickest=True)['code'], 'busy')
+        self.assertEqual(len(asked), 4)
+
     def test_no_server_for_calls_leaves_the_present_one(self):
         self.truths.passes = False
         self.connect('One', 'Two')

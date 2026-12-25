@@ -153,6 +153,7 @@ class Service:
         self.language = lambda: i18n.LANG   # The desktop application knows which one the page speaks.
         #: One download of Tor and one registration at WARP at a time, whether a search needs it or a quiet hour.
         self.fetching, self.registering = asyncio.Lock(), asyncio.Lock()
+        self.home = None                # the devices of the home behind this computer, see `home`; only in the container
 
     # Life
 
@@ -745,6 +746,8 @@ class Service:
                           on_event=self._session_event, timing=self._timing,
                           device=False if self.extra.get('gateway') else None)
         session.waits = lambda: self.auto.waits
+        if self.home is not None:
+            session.gate, session.seen = self.home.gate, self.home.arrived
         return session
 
     def _session_event(self, row):
@@ -874,6 +877,8 @@ class Service:
                 await self.truth.tick()
                 await self.proxies.tick()
                 await self.many.tick()
+                if self.home is not None:
+                    self.home.tick()
                 if time.monotonic() >= due:
                     due = time.monotonic() + 600
                     await self._renew_subscriptions()

@@ -4332,6 +4332,78 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-43-home-spare",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Оставить телевизору интернет, когда дома пропал VPN",
+  "en": "Keep the TV online when the VPN of the home drops",
+  "what_ru": "Пока нет рабочего сервера, выбранные устройства идут напрямую, а все остальные закрыты.",
+  "what_en": "While no server works the chosen devices go directly, and all others stay closed.",
+  "where": "Настройка PW_VPN_DIRECT_WHEN_DOWN",
+  "guide": "docs/start/home-gateway.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-43-home-kids",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Включить детский режим для устройств дома",
+  "en": "Switch on kids mode for devices of the home",
+  "what_ru": "Выбранным устройствам закрыты сайты для взрослых из открытого списка. Это помощь, а не гарантия.",
+  "what_en": "Sites for adults from a public list are closed for the chosen devices. It is a help and not a guarantee.",
+  "where": "Настройка PW_VPN_KIDS",
+  "guide": "docs/start/home-gateway.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-43-home-ads",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Уменьшить рекламу на телевизоре и других устройствах дома",
+  "en": "See fewer ads on the TV and other devices of the home",
+  "what_ru": "Шлюз не открывает адреса рекламы и слежки сразу для всех устройств.",
+  "what_en": "The gateway refuses the names of ads and trackers for all devices at once.",
+  "where": "Настройка PW_VPN_BLOCK_ADS",
+  "guide": "docs/start/home-gateway.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-43-home-devices",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Узнать, каким путём шло каждое устройство дома",
+  "en": "See which way each device of the home went",
+  "what_ru": "Команда показывает адреса за последние десять минут: через VPN, напрямую или с отказом. Сайтов в списке нет.",
+  "what_en": "A command lists the addresses of the last ten minutes: through the VPN, directly or refused. It holds no sites.",
+  "where": "python -m proxy_workbench.vpn.container devices",
+  "guide": "docs/start/home-gateway.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-43-home-page",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Проверить с самого устройства, идёт ли оно через домашний VPN",
+  "en": "Check on the device itself whether it uses the VPN of the home",
+  "what_ru": "Страница на адресе контейнера называет страну или говорит, чего не хватает.",
+  "what_en": "A page on the address of the container names the country or says what is missing.",
+  "where": "Адрес контейнера в браузере устройства",
+  "guide": "docs/start/home-gateway.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-43-home-quick",
+  "group": "Домашние устройства",
+  "level": "expert",
+  "ru": "Выбрать для игр самый быстрый сервер",
+  "en": "Take the quickest server for games",
+  "what_ru": "Из серверов, которые пропускают UDP, шлюз оставляет тот, у которого самая маленькая задержка.",
+  "what_en": "Of the servers that carry UDP the gateway keeps the one with the lowest delay.",
+  "where": "Настройка PW_VPN_UDP",
+  "guide": "docs/start/home-gateway.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-42-cable-install",
   "group": "Телефоны",
   "level": "simple",

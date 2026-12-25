@@ -24,6 +24,7 @@ from .jobs import blocking, code_of, job
 MOST = 50                           # programs
 FRESH = 7 * 24 * 3600               # the list of names is asked for again after a week
 LATER = 6 * 3600                    # and after a failure not at once
+SOON = 60                           # Without any list yet, the next try is near.
 _LARGEST = 16 * 1024 * 1024
 #: The application and the checks of a connection need these, whatever a list says.
 NEEDED = ('github.com', 'api.github.com', 'raw.githubusercontent.com', 'release-assets.githubusercontent.com',
@@ -220,12 +221,24 @@ def left_out(service, public):
 
 # Ads and trackers ---------------------------------------------------------------
 
-class Names:
-    """The downloaded list in the folder of the service: patterns of the core, one a line."""
+#: Sites for adults, one of the lists that Steven Black puts together and renews (MIT).
+KIDS = 'https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn-only/hosts'
 
-    def __init__(self, folder):
-        self.path = Path(folder) / 'ads.txt'
+
+class Names:
+    """A downloaded list in the folder of the service: patterns of the core, one a line.
+
+    `below`: whoever is on the list is meant with every name below his own.
+    """
+
+    def __init__(self, folder, name='ads', url=None, below=False):
+        self.path, self._url, self.below = Path(folder) / f'{name}.txt', url, below
         self._seen, self._rows, self.retry = None, (), 0.0
+
+    @property
+    def url(self):
+        from proxy_workbench.proxies.sources.filter_presets import catalog
+        return self._url or catalog()['unified']['url']
 
     def _stamp(self):
         try:
@@ -257,7 +270,7 @@ class Names:
         name = None
         try:
             self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            fd, name = tempfile.mkstemp(dir=self.path.parent, prefix='.ads')
+            fd, name = tempfile.mkstemp(dir=self.path.parent, prefix='.' + self.path.stem)
             with os.fdopen(fd, 'w', encoding='ascii', newline='\n') as stream:
                 stream.write('\n'.join(rows) + '\n')
             patiently(lambda: os.replace(name, self.path))
@@ -275,7 +288,7 @@ def checked(rows):
     return Options(refused_domains=rows).refused_domains
 
 
-def compiled(raw):
+def compiled(raw, below=False):
     """Patterns of the core for a published list. `*.name` there does not cover the name itself."""
     from proxy_workbench.proxies.sources import domain_blocklist as lists
     try:
@@ -284,17 +297,21 @@ def compiled(raw):
         raise UnblockError('source_invalid') from None
     rows = found.patterns()
     alone = {row for row in rows if not row.startswith('*.')}
-    below = {row[2:] for row in rows if row.startswith('*.')}
-    return checked([('+.' + name if name in below else name) for name in sorted(alone)]
-                   + ['.' + name for name in sorted(below - alone)])
+    wide = {row[2:] for row in rows if row.startswith('*.')}
+    if below:
+        names = alone | wide
+        above = {name for name in names if not any(name[place + 1:] in names for place, sign in enumerate(name) if sign == '.')}
+        return checked(['+.' + name for name in sorted(above)])
+    return checked([('+.' + name if name in wide else name) for name in sorted(alone)]
+                   + ['.' + name for name in sorted(wide - alone)])
 
 
-async def load(service):
+async def load(service, names=None):
     """Download the list, never past a connection that is on. The old one stays until the new one is whole."""
-    from proxy_workbench.proxies.sources.filter_presets import catalog
-    raw = await service.fetch(strict=True)(catalog()['unified']['url'])
-    rows = await blocking(compiled, raw)
-    await blocking(service.names.save, rows)
+    names = names or service.names
+    raw = await service.fetch(strict=True)(names.url)
+    rows = await blocking(compiled, raw, names.below)
+    await blocking(names.save, rows)
     return len(rows)
 
 
@@ -313,6 +330,11 @@ async def ads_block(service, job, enabled):
 
 # The connection -----------------------------------------------------------------
 
+def _no_ads(service):
+    """The gateway of a home is told so from outside, everybody else by the switch."""
+    return service.home.ads if service.home is not None else service.options()['block_ads']
+
+
 def given(service, settings=None):
     """The part of `profile.Options` that comes from here, for a connection with these settings."""
     from proxy_workbench.proxies.checks.ai_services import services
@@ -323,11 +345,13 @@ def given(service, settings=None):
             result.update(mode='blocked', apps=tuple(options['direct_apps']), domains=(), direct_domains=direct)
         else:
             result['direct_apps'] = tuple(options['direct_apps'])
-    if options['block_ads'] and (rows := service.names.rows()):
+    if _no_ads(service) and (rows := service.names.rows()):
         names = ('must_open', 'domains', 'direct_domains')
         listed = [*(site for source in (options, settings or {}) for name in names for site in source.get(name) or ()),
                   *(preset.access.site for preset in services())]
         result.update(refused_domains=rows, needed_domains=_names([*NEEDED, *listed]))
+    if service.home is not None and service.home.kids:
+        result['kid_domains'] = service.home.names.rows()       # Without any the devices of the children stay closed.
     return result
 
 
@@ -338,20 +362,23 @@ def _names(values):
 
 async def follow(service):
     """Once a second: a changed choice reaches a running connection, and an old list is renewed."""
-    options, names, connection = service.options(), service.names, service.connection
-    if options['block_ads'] and connection.view()['phase'] == 'connected' and time.monotonic() >= names.retry:
-        age = names.age()
-        if age is None or age >= FRESH:
-            names.retry = time.monotonic() + LATER
-            service.loop.submit(_renew(service))
-    await connection.follow(given)
+    connection, wanted = service.connection, [service.names] if _no_ads(service) else []
+    await connection.follow(given)              # First: it reads the lists in a thread of its own.
+    if service.home is not None and service.home.kids:
+        wanted.append(service.home.names)
+    for names in wanted:
+        if time.monotonic() >= names.retry and connection.view()['phase'] == 'connected':
+            age = names.age() if names.rows() else None     # A damaged list is none.
+            if age is None or age >= FRESH:
+                names.retry = time.monotonic() + (SOON if age is None else LATER)
+                service.loop.submit(_renew(service, names))
     service.exit.tick(service)
 
 
-async def _renew(service):
+async def _renew(service, names):
     """In silence: with the old list everything goes on as before."""
     try:
-        await load(service)
+        await load(service, names)
     except asyncio.CancelledError:
         raise
     except Exception as exc:
