@@ -237,6 +237,7 @@ iphone.title: "iPhone, üç yol"
 iphone.free: "**[Özünüzdə heç nə olmadan](@start_iphone).** Kompüter pulsuz serverlər tapıb telefona siyahı verir. Kompüter açıqdırsa və hər ikisi eyni Wi-Fi şəbəkəsindədirsə, siyahı özü yenilənir."
 iphone.wifi: "**[Heç bir tətbiq olmadan](@start_iphone).** iPhone eyni Wi-Fi üzərindən kompüter vasitəsilə internetə çıxır."
 iphone.own: "**[Öz proxy-nizlə](@start_iphone).** Kompüterdən bir kod aldıqdan sonra telefon kompütersiz işləyir."
+iphone.note: "Kompüteriniz yoxdur? [Server siyahımızın ünvanını](@start_iphone_alone) App Store-dakı pulsuz tətbiqə yapışdırın."
 
 ai.title: "AI xidmətləri"
 ai.check: "**[Həqiqi yoxlama](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney və Mistral: hər biri ünvanınızı və ölkənizi qəbul edirmi?"

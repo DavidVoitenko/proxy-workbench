@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [Hech qanday ilovasiz](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone o‘sha Wi-Fi orqali kompyuteringizdan internetga chiqadi.
 - [O‘z proksingiz bilan](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. Kompyuterdan bitta kod olgach, telefon usiz ishlaydi.
 
+Kompyuteringiz yo‘qmi? [Serverlar ro‘yxatimiz manzilini](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup> App Store’dagi bepul ilovaga joylang.
+
 </details>
 
 <details>

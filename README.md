@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [Without any app](https://proxyworkbench.com/start/phone-iphone.html). The iPhone goes online through your computer over the same Wi-Fi.
 - [With your own proxy](https://proxyworkbench.com/start/phone-iphone.html). After one code from your computer the phone works without it.
 
+No computer? [Paste the address of our server list](https://proxyworkbench.com/start/iphone-without-computer.html) into a free app from the App Store.
+
 </details>
 
 <details>

@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [Sem aplicativo](https://proxyworkbench.com/start/phone-iphone.pt.html). O iPhone acessa a internet pelo computador, na mesma rede Wi-Fi.
 - [Com seu próprio proxy](https://proxyworkbench.com/start/phone-iphone.pt.html). Depois de ler um código no computador, o celular funciona sem ele.
 
+Sem computador? [Cole o endereço da nossa lista de servidores](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup> em um aplicativo grátis da App Store.
+
 </details>
 
 <details>

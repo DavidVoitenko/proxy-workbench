@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [Қолданбасыз](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone сол Wi-Fi арқылы компьютеріңізбен интернетке шығады.
 - [Өз проксиіңізбен](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. Компьютерден бір код алған соң, телефон онсыз жұмыс істейді.
 
+Компьютеріңіз жоқ па? [Серверлер тізіміміздің мекенжайын](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup> App Store-дағы тегін қолданбаға қойыңыз.
+
 </details>
 
 <details>

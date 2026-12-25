@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [Совсем без приложений](https://proxyworkbench.com/start/phone-iphone.ru.html). iPhone выходит в интернет через ваш компьютер по тому же Wi-Fi.
 - [Со своим прокси](https://proxyworkbench.com/start/phone-iphone.ru.html). После одного кода с компьютера телефон работает без него.
 
+Нет компьютера? [Вставьте адрес нашего списка серверов](https://proxyworkbench.com/start/iphone-without-computer.ru.html) в бесплатное приложение из App Store.
+
 </details>
 
 <details>

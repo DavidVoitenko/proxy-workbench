@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [အက်ပ်မလိုဘဲ](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone သည် တူညီသော Wi-Fi မှတစ်ဆင့် ကွန်ပျူတာကို အသုံးပြုပြီး အင်တာနက်ချိတ်ဆက်သည်။
 - [ကိုယ်ပိုင် ပရောက်စီဖြင့်](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. ကွန်ပျူတာမှ ကုဒ်တစ်ခုရပြီးနောက် ဖုန်းကို ကွန်ပျူတာမပါဘဲ သုံးနိုင်သည်။
 
+ကွန်ပျူတာ မရှိဘူးလား။ [ကျွန်ုပ်တို့၏ ဆာဗာစာရင်းလိပ်စာ](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup>ကို App Store မှ အခမဲ့အက်ပ်တစ်ခုတွင် ကူးထည့်ပါ။
+
 </details>
 
 <details>

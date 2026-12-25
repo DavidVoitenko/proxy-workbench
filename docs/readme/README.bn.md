@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [কোনো অ্যাপ ছাড়াই](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>। একই Wi-Fi দিয়ে iPhone কম্পিউটারের মাধ্যমে ইন্টারনেটে যায়।
 - [নিজের প্রক্সি দিয়ে](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>। কম্পিউটার থেকে একটি কোড দিলেই ফোনটি কম্পিউটার ছাড়া কাজ করে।
 
+কম্পিউটার নেই? [আমাদের সার্ভার তালিকার ঠিকানা](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup> App Store-এর একটি বিনামূল্যের অ্যাপে বসান।
+
 </details>
 
 <details>

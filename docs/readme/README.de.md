@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [Ohne App](https://proxyworkbench.com/start/phone-iphone.de.html). Das iPhone geht über Ihren Computer und dasselbe WLAN ins Internet.
 - [Mit Ihrem eigenen Proxy](https://proxyworkbench.com/start/phone-iphone.de.html). Nach einem Code von Ihrem Computer funktioniert das Telefon ohne ihn.
 
+Kein Computer? Fügen Sie [die Adresse unserer Serverliste](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup> in eine kostenlose App aus dem App Store ein.
+
 </details>
 
 <details>

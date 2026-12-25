@@ -235,6 +235,8 @@ links:
     default: docs/start/phone-android.md
   start_iphone:
     default: docs/start/phone-iphone.md
+  start_iphone_alone:
+    default: docs/start/iphone-without-computer.md
   start_ai:
     default: docs/start/ai-services.md
   start_telegram:

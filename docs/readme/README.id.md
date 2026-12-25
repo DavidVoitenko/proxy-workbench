@@ -255,6 +255,8 @@ Linux · `sha256sum 'FILE'`
 - [Tanpa aplikasi apa pun](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone terhubung ke internet lewat komputer Anda melalui Wi-Fi yang sama.
 - [Dengan proxy sendiri](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. Setelah satu kali memasukkan kode dari komputer, ponsel dapat berfungsi tanpa komputer.
 
+Tidak punya komputer? [Tempelkan alamat daftar server kami](https://proxyworkbench.com/start/iphone-without-computer.html)<sup>EN</sup> ke aplikasi gratis dari App Store.
+
 </details>
 
 <details>

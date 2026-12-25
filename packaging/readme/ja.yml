@@ -244,6 +244,7 @@ iphone.title: "iPhone、3 つの接続方法"
 iphone.free: "**[自分のものを使わない](@start_iphone)。** パソコンが無料サーバーを探し、スマホに一覧を渡します。パソコンの電源が入っていて、両方が同じ Wi-Fi に接続している間、一覧は自動で更新されます。"
 iphone.wifi: "**[アプリを使わない](@start_iphone)。** iPhone を同じ Wi-Fi のパソコンにつないでインターネットを使います。"
 iphone.own: "**[自分のプロキシを使う](@start_iphone)。** パソコンに表示されたコードを一度読み取れば、その後はパソコンなしで使えます。"
+iphone.note: "パソコンをお持ちでないですか？ [サーバー一覧のアドレス](@start_iphone_alone)を App Store の無料アプリに貼り付けてください。"
 
 ai.title: "AI サービス"
 ai.check: "**[実際にチェック](@start_ai)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney、Mistral が、お使いのアドレスや国から使えるか調べます。"

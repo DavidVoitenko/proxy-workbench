@@ -243,6 +243,7 @@ iphone.title: "iPhone, three ways"
 iphone.free: "**[Without anything of your own](@start_iphone).** The computer finds free servers and gives the phone a list. The list renews itself while the computer is on and both are in the same Wi-Fi."
 iphone.wifi: "**[Without any app](@start_iphone).** The iPhone goes online through your computer over the same Wi-Fi."
 iphone.own: "**[With your own proxy](@start_iphone).** After one code from your computer the phone works without it."
+iphone.note: "No computer? [Paste the address of our server list](@start_iphone_alone) into a free app from the App Store."
 
 ai.title: "AI services"
 ai.check: "**[A real check](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral: does each one let your address and country in?"
