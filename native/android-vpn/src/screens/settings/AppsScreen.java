@@ -2,6 +2,7 @@
 package org.proxyworkbench.vpn.screens.settings;
 
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.drawable.Drawable;
@@ -19,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.proxyworkbench.vpn.MainActivity;
+import org.proxyworkbench.vpn.PassingStore;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.screens.Screen;
@@ -26,6 +28,7 @@ import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.session.AndroidApps;
 import org.proxyworkbench.vpn.session.VpnRequest;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Passing;
 import org.proxyworkbench.vpn.state.Problem;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
@@ -36,21 +39,36 @@ public final class AppsScreen extends Screen {
 
     private static final class App {
         final String name;
-        final ResolveInfo info;
-        App(String name, ResolveInfo info) {
+        final ResolveInfo start;       // its place on the start screen, or null
+        final ApplicationInfo rest;    // of an app without one, or null
+        App(String name, ResolveInfo start, ApplicationInfo rest) {
             this.name = name;
-            this.info = info;
+            this.start = start;
+            this.rest = rest;
+        }
+        /** A part of the phone that nobody opens. Such rows would bury the others. */
+        boolean system() { return rest != null && (rest.flags & ApplicationInfo.FLAG_SYSTEM) != 0; }
+        Drawable icon(PackageManager manager) { return start != null ? start.loadIcon(manager) : rest.loadIcon(manager); }
+    }
+
+    private static final class Found {
+        final Map<String, App> apps;
+        final Map<Passing.Who, Set<String>> parts;
+        Found(Map<String, App> apps, Map<Passing.Who, Set<String>> parts) {
+            this.apps = apps;
+            this.parts = parts;
         }
     }
 
     private Map<String, App> apps;                              // by package
+    private Map<Passing.Who, Set<String>> parts;                // of the phone, see PassingLine
     private final Map<String, Drawable> iconCache = new LinkedHashMap<String, Drawable>(16, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Drawable> eldest) { return size() > MAX_ICONS; }
     };
     private final Set<String> outside = new LinkedHashSet<>(), inside = new LinkedHashSet<>();
     private final java.util.concurrent.ExecutorService iconLoader = java.util.concurrent.Executors.newSingleThreadExecutor();
     private String query = "";
-    private boolean only, failed, locked;
+    private boolean only, failed, locked, system;
     private LinearLayout list;
     private Parts lastParts;
     private int shown, iconGen;
@@ -84,12 +102,23 @@ public final class AppsScreen extends Screen {
         Parts.Flow ways = p.chips(page); // most people switch their bank off and need no other choice
         p.chip(ways, null, t("apps_except"), !only, () -> choose(false));
         p.chip(ways, null, t("apps_only"), only, () -> choose(true));
+        if (!only) {
+            LinearLayout group = null;
+            for (Passing.Who who : parts.keySet()) PassingLine.add(this, p, group == null ? group = p.group(page) : group, who);
+        }
         Parts.Field search = p.new Field(page, "search", t("apps_search"), t("apps_search"), false);
         search.edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         search.search();
         search.edit.setText(query);
         if (list != null) list.removeCallbacks(filterTick);
         lastParts = p;
+        LinearLayout more = p.bare(p.group(page), null);
+        p.text(more, t("apps_system"), t("apps_system_hint"));
+        p.toggle(more, system, on -> {
+            system = on;
+            fill(p);
+            return true;
+        });
         list = p.column(page);
         fill(p);
         search.edit.addTextChangedListener(new TextWatcher() {
@@ -127,11 +156,15 @@ public final class AppsScreen extends Screen {
         list.removeAllViews();
         List<String> found = new ArrayList<>();
         String wanted = query.toLowerCase(Locale.getDefault());
-        for (Map.Entry<String, App> row : apps.entrySet())
-            if (row.getValue().name.toLowerCase(Locale.getDefault()).contains(wanted) || row.getKey().contains(wanted)) found.add(row.getKey());
+        for (Map.Entry<String, App> row : apps.entrySet()) {
+            // Whoever types a name looks for one app and does not know whether Android counts it to the system.
+            if (wanted.isEmpty() && !system && row.getValue().system() && !selected().contains(row.getKey())) continue;
+            if (row.getValue().name.toLowerCase(Locale.getDefault()).contains(wanted) || row.getKey().toLowerCase(Locale.ROOT).contains(wanted)) found.add(row.getKey());
+        }
         if (found.isEmpty()) {
             p.art(list, "empty", 156);
             p.lead(list, t("apps_none"), true);
+            p.note(list, t("apps_none_more"));
             return;
         }
         found.sort((a, b) -> Boolean.compare(selected().contains(b), selected().contains(a)));
@@ -160,12 +193,11 @@ public final class AppsScreen extends Screen {
         icon.setImageDrawable(cached != null ? cached : p.line("apps", 24, ui.muted()));
         icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(icon, new LinearLayout.LayoutParams(p.dp(Parts.TILE), p.dp(Parts.TILE)));
-        if (cached == null && found.info != null && !iconLoader.isShutdown()) {
+        if (cached == null && (found.start != null || found.rest != null) && !iconLoader.isShutdown()) {
             int gen = iconGen;
             PackageManager manager = app.getApplicationContext().getPackageManager();
-            ResolveInfo info = found.info;
             iconLoader.execute(() -> {
-                Drawable loaded = info.loadIcon(manager);
+                Drawable loaded = found.icon(manager);
                 icon.post(() -> {
                     if (gen != iconGen || !icon.isAttachedToWindow()) return;
                     iconCache.put(name, loaded);
@@ -174,11 +206,16 @@ public final class AppsScreen extends Screen {
             });
         }
         Set<String> chosen = selected();
-        boolean through = only == chosen.contains(name);
-        LinearLayout text = p.text(row, Lang.quoted(found.name), through || locked ? "" : t("apps_direct"));
+        Passing.Who by = past(name);
+        boolean through = only == chosen.contains(name) && by == null;
+        LinearLayout text = p.text(row, Lang.quoted(found.name), !through && !locked ? t("apps_direct") : found.system() ? Lang.quoted(name) : "");
         Parts.Toggle[] toggle = new Parts.Toggle[1];
         toggle[0] = p.toggle(row, through, on -> {
             boolean add = on == only;
+            if (by != null) {
+                app.notice(t("past_row", PassingLine.title(by)));
+                return false;
+            }
             if (add && chosen.size() >= VpnRequest.APART) {
                 app.notice(t("apps_limit", VpnRequest.APART));
                 return false;
@@ -205,6 +242,14 @@ public final class AppsScreen extends Screen {
         });
     }
 
+    /** The line above the list that sends this app past the VPN now, or null. */
+    private Passing.Who past(String name) {
+        if (only || selected().contains(name)) return null;
+        for (Map.Entry<Passing.Who, Set<String>> part : parts.entrySet())
+            if (part.getValue().contains(name) && PassingStore.place(app, app.state(), part.getKey()) == Passing.Place.PAST) return part.getKey();
+        return null;
+    }
+
     private boolean available(String name) {
         try {
             return VpnRequest.open(new byte[0], name, only, app.getPackageName(), android.os.Process.myUid(),
@@ -224,23 +269,30 @@ public final class AppsScreen extends Screen {
             PackageManager manager = owner.getPackageManager();
             List<Object[]> rows = new ArrayList<>();
             Set<String> known = new LinkedHashSet<>();
-            // The manifest asks Android for the apps of the start screen only.
             // Most apps of a television are only on the start screen of televisions.
             List<ResolveInfo> found = new ArrayList<>(manager.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0));
             found.addAll(manager.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0));
             for (ResolveInfo info : found) {
                 String name = info.activityInfo.packageName;
-                if (!name.equals(owner.getPackageName()) && known.add(name)) rows.add(new Object[]{name, String.valueOf(info.loadLabel(manager)), info});
+                if (!name.equals(owner.getPackageName()) && known.add(name)) rows.add(new Object[]{name, String.valueOf(info.loadLabel(manager)), info, null});
             }
-            for (String name : saved) if (known.add(name)) rows.add(new Object[]{name, name, null}); // no longer installed
+            // Android Auto, keyboards, clocks and many others have no place there, and people looked for them here in vain.
+            for (ApplicationInfo rest : manager.getInstalledApplications(0)) {
+                boolean online = manager.checkPermission(android.Manifest.permission.INTERNET, rest.packageName) == PackageManager.PERMISSION_GRANTED;
+                if (!online && (rest.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue; // cannot reach any network
+                if (!rest.packageName.equals(owner.getPackageName()) && known.add(rest.packageName))
+                    rows.add(new Object[]{rest.packageName, String.valueOf(rest.loadLabel(manager)), null, rest});
+            }
+            for (String name : saved) if (known.add(name)) rows.add(new Object[]{name, name, null, null}); // no longer installed
             Collator order = Collator.getInstance();
             rows.sort((a, b) -> order.compare((String) a[1], (String) b[1]));
             Map<String, App> result = new LinkedHashMap<>();
-            for (Object[] row : rows) result.put((String) row[0], new App((String) row[1], (ResolveInfo) row[2]));
-            return result;
-        }, null, new Look.Answer<Map<String, App>>() {
-            @Override public void done(Map<String, App> found) {
-                apps = found;
+            for (Object[] row : rows) result.put((String) row[0], new App((String) row[1], (ResolveInfo) row[2], (ApplicationInfo) row[3]));
+            return new Found(result, PassingStore.look(owner));
+        }, null, new Look.Answer<Found>() {
+            @Override public void done(Found found) {
+                apps = found.apps;
+                parts = found.parts;
                 redraw();
             }
             @Override public void failed(String code) {

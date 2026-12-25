@@ -44,12 +44,15 @@ var plainOpen, recheck atomic.Bool
 var (
 	errPlain = errors.New("not encrypted")
 	errBad   = errors.New("this server has shown false certificates")
+	errSpare = errors.New("this site does not go through a stranger")
 )
 
 // sentry stands in the relay. One process has one session, so there is one of them.
 type sentry struct {
 	strangers       map[int]bool
-	notice          []string // two lines for the browser in the language of the person
+	spared          map[string]bool // see sparing
+	kept            []string        // sites of the person, whose own lists decide
+	notice          []string        // two lines for the browser in the language of the person
 	stopped, raised atomic.Int32
 	pages           atomic.Int32 // of `stopped`: a person was going to read them in a browser
 	mark            string       // proves that an answer comes from here
@@ -71,7 +74,10 @@ func (r openRequest) sentry() *sentry {
 	var noise [16]byte
 	rand.Read(noise[:])
 	g := &sentry{strangers: map[int]bool{}, bad: map[int]bool{}, secure: map[string]trial{}, sent: map[string]trial{},
-		notice: r.Notice, mark: hex.EncodeToString(noise[:])}
+		notice: r.Notice, mark: hex.EncodeToString(noise[:]), spared: map[string]bool{}, kept: slices.Concat(r.Domains, r.Direct)}
+	for _, name := range r.Spared {
+		g.spared[name] = true
+	}
 	for _, at := range r.Strangers {
 		g.strangers[at] = true
 	}
@@ -125,6 +131,21 @@ func (g *sentry) closes(at int, m *C.Metadata) bool {
 	return g.strange(at) && !plainOpen.Load() && slices.Contains(plainPorts, m.DstPort)
 }
 
+// spares tells whether this connection has to go past the server, because the server belongs to a stranger and the site is a
+// bank or the like. What the core itself asks carries no account.
+func (g *sentry) spares(at int, m *C.Metadata) bool {
+	if !g.strange(at) || len(g.spared) == 0 || m.Type == C.INNER {
+		return false
+	}
+	host := strings.ToLower(strings.TrimSuffix(m.RuleHost(), "."))
+	for rest := host; rest != ""; _, rest, _ = strings.Cut(rest, ".") {
+		if g.spared[rest] {
+			return !slices.ContainsFunc(g.kept, func(site string) bool { return under(host, site) })
+		}
+	}
+	return false
+}
+
 // refusing is the name under which the counters of the core see such a connection.
 var refusing = outbound.NewReject()
 
@@ -134,6 +155,9 @@ func (g *sentry) dial(ctx context.Context, r relay, m *C.Metadata) (C.Conn, erro
 	at := r.current()
 	if g.banned(at) {
 		return nil, errBad
+	}
+	if g.spares(at, m) { // the group has moved to a stranger since the rules were asked
+		return past{outbound.NewDirect()}.DialContext(ctx, m)
 	}
 	if g.closes(at, m) {
 		return g.answer(r, m), nil
@@ -147,6 +171,10 @@ func (g *sentry) dial(ctx context.Context, r relay, m *C.Metadata) (C.Conn, erro
 		if g.banned(used) {
 			conn.Close()
 			return nil, errBad
+		}
+		if g.spares(used, m) {
+			conn.Close()
+			return past{outbound.NewDirect()}.DialContext(ctx, m)
 		}
 		if g.closes(used, m) {
 			conn.Close()
@@ -164,6 +192,9 @@ func (g *sentry) listen(ctx context.Context, r relay, m *C.Metadata) (C.PacketCo
 	if g.banned(at) {
 		return nil, errBad
 	}
+	if g.spares(at, m) {
+		return nil, errSpare
+	}
 	if g.closes(at, m) {
 		g.stopped.Add(1)
 		return refusing.ListenPacketContext(ctx, m)
@@ -174,7 +205,7 @@ func (g *sentry) listen(ctx context.Context, r relay, m *C.Metadata) (C.PacketCo
 	}
 	for _, name := range conn.Chains() {
 		used := position(name)
-		if g.banned(used) || g.closes(used, m) {
+		if g.banned(used) || g.spares(used, m) || g.closes(used, m) {
 			conn.Close()
 			return nil, errPlain
 		}

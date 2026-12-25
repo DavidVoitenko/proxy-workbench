@@ -1,5 +1,5 @@
 ---
-title: "All 1,249 functions"
+title: "All 1,256 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,249 functions"
 
 [Русский](functions.ru.md)
 
-1249 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
+1256 functions of version 4.2.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -645,6 +645,11 @@ title: "All 1,249 functions"
 - [Keep selected apps outside the VPN](../phone/personal-vpn-android.md). Sends up to 50 chosen apps, such as banks, directly past VPN while others use the server.
 - [Send only selected apps through VPN](../phone/personal-vpn-android.md). Sends up to 50 chosen apps through the VPN while all other apps connect directly.
 - [Keep printer, TV, and home devices reachable](../phone/phone-networks.md). Sends home-network traffic past the VPN so your printer, TV, and other home devices stay reachable.
+- [Let Android Auto past the VPN](../phone/phone-extras.md). Android Auto does not start in a VPN. One line lets it past, and the other apps stay protected.
+- [Keep RCS chats and Wi-Fi calls while the VPN is on](../phone/phone-extras.md). The messages and calls of the phone itself go past the VPN and arrive. Browsers and messengers stay in it.
+- [Decide once what goes past the VPN](../phone/phone-extras.md). After connecting, the main page asks about it once. A stronger protection takes everything back into the VPN at once.
+- [Keep the bank and PayPal off strangers’ servers](../phone/phone-extras.md). Banks, payments, eBay, Etsy, Amazon Seller, Upwork and Fiverr go past strangers’ servers, so that a new country does not lock the account.
+- [Find any app of the phone in the list](../phone/phone-extras.md). The list also has apps without an icon, and the search finds system apps by name.
 
 **Checks of the connection**
 
@@ -726,6 +731,7 @@ title: "All 1,249 functions"
 **Devices at home**
 
 - [Share the VPN with a TV, console, computer or another phone](../start/tv-console-router.md). Shows a QR code for another phone, and the address and port for a TV, a console or a computer. You allow each device for one session.
+- [Give the VPN to a TV right from the main page](../start/tv-console-router.md). The button appears while you are connected through a server and shows when sharing is on.
 
 <a id="simple-system"></a>
 
@@ -1666,6 +1672,7 @@ title: "All 1,249 functions"
 - [Turn fast QUIC mode on or off](../phone/phone-networks.md). Switches a mode where video starts sooner, though sites without a server may open less often.
 - [Block ads and tracking over VPN](../phone/phone-extras.md). Blocks apps using VPN from reaching a built-in list of ad and tracking addresses without downloads.
 - [Set required sites for server choice](../phone/phone-extras.md). Lets you list up to four sites so only a server opening all of them is chosen.
+- [Change the list of apps without a leak](../phone/phone-extras.md). The new connection takes the apps over from the old one, so nothing goes out directly in between.
 
 **Checks of the connection**
 

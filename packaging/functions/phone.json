@@ -1966,5 +1966,89 @@
   "where": "Прокси → Найти",
   "guide": "",
   "guide_ok": false
+ },
+ {
+  "id": "phone-43-past-car",
+  "group": "Правила сайтов и приложений",
+  "level": "simple",
+  "ru": "Пустить Android Auto мимо VPN",
+  "en": "Let Android Auto past the VPN",
+  "what_ru": "Android Auto не запускается через VPN. Одна строка пускает его мимо, остальные приложения остаются под защитой.",
+  "what_en": "Android Auto does not start in a VPN. One line lets it past, and the other apps stay protected.",
+  "where": "Ещё → Какие приложения через VPN → Android Auto",
+  "guide": "docs/phone/phone-extras.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-43-past-calls",
+  "group": "Правила сайтов и приложений",
+  "level": "simple",
+  "ru": "Сохранить чаты RCS и звонки по Wi-Fi при включённом VPN",
+  "en": "Keep RCS chats and Wi-Fi calls while the VPN is on",
+  "what_ru": "Сообщения и звонки самого телефона идут мимо VPN, поэтому доходят. Браузеры и мессенджеры остаются в VPN.",
+  "what_en": "The messages and calls of the phone itself go past the VPN and arrive. Browsers and messengers stay in it.",
+  "where": "Ещё → Какие приложения через VPN → SMS, чаты RCS и звонки по Wi-Fi",
+  "guide": "docs/phone/phone-extras.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-43-past-ask",
+  "group": "Правила сайтов и приложений",
+  "level": "simple",
+  "ru": "Один раз решить, что пускать мимо VPN",
+  "en": "Decide once what goes past the VPN",
+  "what_ru": "После подключения главная страница спрашивает об этом один раз. Более строгая защита сразу возвращает всё в VPN.",
+  "what_en": "After connecting, the main page asks about it once. A stronger protection takes everything back into the VPN at once.",
+  "where": "Главная страница → Пустить мимо VPN",
+  "guide": "docs/phone/phone-extras.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-43-past-sites",
+  "group": "Правила сайтов и приложений",
+  "level": "simple",
+  "ru": "Не входить в банк и PayPal через чужой сервер",
+  "en": "Keep the bank and PayPal off strangers’ servers",
+  "what_ru": "Банки, платежи, eBay, Etsy, Amazon Seller, Upwork и Fiverr идут мимо чужих серверов, чтобы аккаунт не заблокировали из-за новой страны.",
+  "what_en": "Banks, payments, eBay, Etsy, Amazon Seller, Upwork and Fiverr go past strangers’ servers, so that a new country does not lock the account.",
+  "where": "Ещё → Для опытных → Какие сайты через VPN → Банки, платежи и кабинеты продавцов",
+  "guide": "docs/phone/phone-extras.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-43-all-apps",
+  "group": "Правила сайтов и приложений",
+  "level": "simple",
+  "ru": "Найти в списке любое приложение телефона",
+  "en": "Find any app of the phone in the list",
+  "what_ru": "В списке есть и приложения без значка, а поиск находит системные по имени.",
+  "what_en": "The list also has apps without an icon, and the search finds system apps by name.",
+  "where": "Ещё → Какие приложения через VPN → Показать системные",
+  "guide": "docs/phone/phone-extras.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-43-share-button",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Раздать VPN на телевизор прямо с главной страницы",
+  "en": "Give the VPN to a TV right from the main page",
+  "what_ru": "Кнопка появляется, когда вы подключены через сервер, и показывает, что раздача включена.",
+  "what_en": "The button appears while you are connected through a server and shows when sharing is on.",
+  "where": "Главная страница → Раздать VPN на телевизор",
+  "guide": "docs/start/tv-console-router.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-43-no-gap",
+  "group": "Правила сайтов и приложений",
+  "level": "expert",
+  "ru": "Сменить список приложений без утечки",
+  "en": "Change the list of apps without a leak",
+  "what_ru": "Новое подключение принимает приложения у старого, поэтому между ними ничего не уходит напрямую.",
+  "what_en": "The new connection takes the apps over from the old one, so nothing goes out directly in between.",
+  "where": "Ещё → Какие приложения через VPN → Переподключить сейчас",
+  "guide": "docs/phone/phone-extras.ru.md",
+  "guide_ok": true
  }
 ]

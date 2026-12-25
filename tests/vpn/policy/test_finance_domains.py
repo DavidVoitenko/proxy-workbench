@@ -1,4 +1,6 @@
 """Offline regression checks for the built-in finance suffix floor."""
+from pathlib import Path
+import re
 import unittest
 
 from proxy_workbench.base import route_policy
@@ -27,6 +29,10 @@ aliorbank.pl bankmillennium.pl pekao.com.pl pekao24.pl erste.pl centrum24.pl ing
 """.split()
 
 
+PAYMENTS = 'payoneer.com skrill.com neteller.com klarna.com squareup.com cash.app venmo.com westernunion.com paypal.me'.split()
+SOURCES = Path(__file__).resolve().parents[3] / 'docs/vpn/finance-domain-sources.md'
+
+
 class FinanceDomains(unittest.TestCase):
     def test_existing_finance_floor_and_unique_entries(self):
         for name in ORIGINAL_FINANCE:
@@ -36,7 +42,7 @@ class FinanceDomains(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
 
     def test_new_names_match_only_at_label_boundaries(self):
-        for name in ADDITIONS:
+        for name in (*ADDITIONS, *PAYMENTS):
             with self.subTest(name=name):
                 self.assertEqual(sensitive.BUILTIN.get(name), 'finance')
                 self.assertTrue(route_policy.requires_personal_exit(name))
@@ -56,3 +62,24 @@ class FinanceDomains(unittest.TestCase):
                      'login.ingbank.pl', 'bancoposta.poste.it'):
             with self.subTest(name=name):
                 self.assertTrue(route_policy.requires_personal_exit(name))
+
+    def test_the_list_for_a_vpn_of_strangers(self):
+        names = sensitive.past_strangers()
+        self.assertEqual(len(names), len(set(names)))
+        for name in names:
+            with self.subTest(name=name):
+                self.assertEqual(sensitive._name(name), name)      # the phone takes the same names without cleaning them
+        for name in ('paypal.com', 'wise.com', 'stripe.com', 'ebay.com', 'etsy.com', 'sellercentral.amazon.com', 'upwork.com',
+                     'fiverr.com', 'gov.uk', 'chase.com'):
+            self.assertIn(name, names)
+        # The whole shop, mail and the sign-in of Google are used far too often to show the usual address there without a word.
+        self.assertFalse({'amazon.com', 'google.com', 'gmail.com', 'accounts.google.com'} & set(names))
+
+    def test_the_proxy_gateway_still_opens_the_shops(self):
+        for name in sensitive.SELLERS:
+            with self.subTest(name=name):
+                self.assertFalse(route_policy.requires_personal_exit(name))
+
+    def test_every_payment_service_and_seller_has_its_line_in_the_sources(self):
+        named = set(re.findall(r'`([\w.-]+)`', SOURCES.read_text(encoding='utf-8')))
+        self.assertLessEqual(set(sensitive.SELLERS) | set(PAYMENTS), named)

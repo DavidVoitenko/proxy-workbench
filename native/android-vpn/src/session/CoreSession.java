@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import org.json.JSONObject;
+import org.proxyworkbench.vpn.PassingStore;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.check.Safety;
@@ -241,6 +242,8 @@ public final class CoreSession implements Runnable {
             if (ReserveKeeper.metered(context)) base.put("TaskMetered", true);
         }
         if (Shield.sealed(context)) base.put("Sealed", true);
+        List<String> spared = PassingStore.sites(context, open);
+        if (!spared.isEmpty()) base.put("Spared", spared);
         int form = open.mode == OpenNodes.Mode.ALONE ? Where.learned(context, false, false).form : 0;
         if (form > 0) base.put("Form", (long) form);
         if (open.hide && !open.tor()) sure(base);

@@ -23,7 +23,10 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- Since Android 12 an app with it may replace itself, and only itself, without a question. See AutoUpdate. -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
-    <!-- Resolve user-entered launcher apps on Android 11+. No package enumeration. -->
+    <!-- Which apps the page "Which apps use the VPN" can show since Android 11. The names stay on the phone, and only those that
+         the person has chosen are saved. The first two rows are the apps with a sign on the start screen of a phone and of a
+         television. Android Auto, the calls of the phone and many others have none. The last row finds every app that answers
+         any call of Android, so QUERY_ALL_PACKAGES, which also counts as a permission, is not needed. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN"/>
@@ -32,6 +35,9 @@
         <intent>
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+        </intent>
+        <intent>
+            <action android:name="*"/>
         </intent>
     </queries>
     <application android:allowBackup="false" android:extractNativeLibs="true"

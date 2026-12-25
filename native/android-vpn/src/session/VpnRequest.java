@@ -4,7 +4,9 @@ package org.proxyworkbench.vpn.session;
 import java.security.MessageDigest;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -23,6 +25,7 @@ public final class VpnRequest {
     private final byte[] pool;
     private final long created;
     private final Map<String, Installed> apps = new LinkedHashMap<>();
+    private final Set<String> passing = new LinkedHashSet<>(); // see passing(names)
     private boolean confirmed, consumed;
 
     public interface Lookup { Installed find(String name) throws Exception; }
@@ -86,6 +89,23 @@ public final class VpnRequest {
         return request;
     }
 
+    /**
+     * Apps that go past the VPN by the rules of Passing, beside those that the person has chosen. In a list of allowed apps they
+     * have no place: everything else is outside there. None of them may stop a start, because the person has not named them.
+     */
+    public VpnRequest passing(Set<String> names) {
+        if (!open || confirmed) throw new IllegalStateException();
+        if (!split) for (String name : names)
+            if (!owner.equals(name) && !apps.containsKey(name) && NAME.matcher(name).matches()) passing.add(name);
+        return this;
+    }
+
+    /** Android closes everything outside the VPN now, so there these apps would have no way at all. */
+    public void keepInside() { passing.clear(); }
+
+    /** What goes past the VPN by itself. */
+    public Set<String> passing() { return Collections.unmodifiableSet(passing); }
+
     private static String[] parse(boolean split, String input, int most) {
         if (!split && input.isEmpty()) return new String[0];
         if (!split || input.length() > 256 * most) throw new IllegalArgumentException();
@@ -100,9 +120,14 @@ public final class VpnRequest {
     }
 
     public Iterable<String> packageNames() { return Collections.unmodifiableSet(apps.keySet()); }
-    public String names() { return String.join("\n", apps.keySet()); }
+    public String names() {
+        Set<String> all = new LinkedHashSet<>(apps.keySet());
+        all.addAll(passing);
+        return String.join("\n", all);
+    }
     public boolean includes(String name) { return apps.containsKey(name); }
-    public int count() { return apps.size(); }
+    /** Every app that the words "outside the VPN" or "only these apps" are about. */
+    public int count() { return apps.size() + passing.size(); }
 
     public void checkApps(Lookup lookup) throws Exception {
         if (!split) return; // An app outside the VPN gives it no access when replaced.
@@ -144,6 +169,10 @@ public final class VpnRequest {
         } else {
             exclude.add(owner);
             for (String name : apps.keySet()) exclude.add(name);
+            for (String name : passing) {
+                try { exclude.add(name); }
+                catch (Exception gone) { /* removed a moment ago, and then it needs no way */ }
+            }
         }
     }
 }

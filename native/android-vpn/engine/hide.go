@@ -420,7 +420,7 @@ func (r openRequest) harmless(at int, found *exit, here []*exit) bool {
 // strict makes the promise whole, whatever else a request says.
 func (r openRequest) strict() openRequest {
 	if r.Hide {
-		r.Everything, r.Direct = true, nil
+		r.Everything, r.Direct, r.Spared = true, nil, nil
 	}
 	return r
 }

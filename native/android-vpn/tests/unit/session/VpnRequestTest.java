@@ -169,6 +169,35 @@ public final class VpnRequestTest {
         expect(excluded.isEmpty());
     }
 
+    private static java.util.Set<String> set(String... names) { return new java.util.LinkedHashSet<>(Arrays.asList(names)); }
+
+    /** What goes past the VPN by itself stands beside the choice of the person, and never decides whether the VPN starts. */
+    private static void passing() throws Exception {
+        List<String> allowed = new ArrayList<>(), excluded = new ArrayList<>();
+        String car = "org.example.car", gone = "org.example.gone";
+        VpnRequest request = VpnRequest.open(POOL, A, false, OWN, 10001, INSTALLED, 0).passing(set(car, A, OWN, gone, "no name"));
+        expect(request.passing().equals(set(car, gone)) && request.count() == 3 && request.names().equals(A + "\n" + car + "\n" + gone));
+        request.confirmOpen(POOL);
+        refuse(() -> request.passing(set(B)));
+        request.configure(POOL, 1, INSTALLED, allowed::add, name -> {
+            if (name.equals(gone)) throw new Exception(); // Android knows it no longer
+            excluded.add(name);
+        });
+        expect(allowed.isEmpty() && excluded.equals(Arrays.asList(OWN, A, car)));
+
+        // Android closes everything outside: the choice of the person stays as it is, and nothing is added to it.
+        VpnRequest locked = VpnRequest.open(POOL, A, false, OWN, 10001, INSTALLED, 0).passing(set(car));
+        locked.confirmOpen(POOL);
+        locked.keepInside();
+        excluded.clear();
+        locked.configure(POOL, 1, INSTALLED, allowed::add, excluded::add);
+        expect(excluded.equals(Arrays.asList(OWN, A)) && locked.count() == 1);
+
+        VpnRequest only = VpnRequest.open(POOL, A, true, OWN, 10001, INSTALLED, 0).passing(set(car));
+        expect(only.passing().isEmpty() && only.count() == 1);
+        refuse(() -> review(false, "", INSTALLED).passing(set(car))); // the private pool carries everything
+    }
+
     /** Only devices of the same network stay outside, also with an address that hides an IPv4 one inside IPv6. */
     private static void routes() throws Exception {
         List<String> routes = new ArrayList<>();
@@ -199,6 +228,7 @@ public final class VpnRequestTest {
         consent();
         openMode();
         onlyApps();
+        passing();
         startFailures();
         System.out.println("VPN app selection and one-use consent OK");
     }

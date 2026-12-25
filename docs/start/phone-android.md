@@ -37,8 +37,9 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **What opens through this server.** Tap **More**, then **What opens**. The app checks YouTube, Telegram, Instagram, AI services and others. Tap one that did not open, and it looks for a server that opens it.
 - **Protection.** Tap **More**, then **Protection**. Choose **Standard** (one server), **Sealed** (a server with Cloudflare WARP behind it, so the server owner does not see your sites and Cloudflare does not see your address) or **Double** (two servers in two countries). [More about it](../vpn/double-protection.md)
 - **Networks where only approved sites open.** Tap **More**, then **Closed networks**. You see whether this is such a network and whether the reserve of servers is ready. [More about it](allowed-sites-only.md)
-- **Share with a TV or console.** Tap **More**, then **Share the VPN** to lend the phone VPN over Wi-Fi or your hotspot to a PlayStation, Switch or TV with a proxy menu. [More about it](tv-console-router.md)
-- **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list.
+- **Give the VPN to a TV or console.** While you are connected through a server, tap **Give the VPN to a TV** on the main page (or **More**, then **Share the VPN**) to lend the phone VPN over Wi-Fi or your hotspot to a PlayStation, Switch or TV with a proxy menu. [More about it](tv-console-router.md)
+- **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list. All apps of the phone are there, and the search finds them by name.
+- **Android Auto, messages, Wi-Fi calls and payments.** They often break with a VPN on. After connecting, the main page asks once whether to let them past the VPN: tap **Let past the VPN**. With **Only blocked ones** they go past it by themselves. [What exactly and when](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
 - **Games and calls.** Tap **More**, then **Games and calls**. You see the server response time and lost packets for calls and games, can search for a server with lower delay and fewer losses, and let only a chosen game use the VPN. A VPN seldom lowers ping; it helps when a game or its servers are blocked.
 - **Your own proxy.** Tap **More**, then **My own server or proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
 - **ChatGPT and other AI services.** Tap **More**, then **For AI services**. Choose the ones you need, and the app looks for a server that they accept. [More about it](ai-services.md)
@@ -113,6 +114,9 @@ The phone needs Android 10 or later. If the same or a newer version is already i
 - **“Couldn’t connect yet”.** Tap **Try again**. If the button **Choose another network** is there, try that.
 - **One site does not open.** Tap **More**, then **A site does not open?** Type its address.
 - **Another VPN is on.** Android allows only one. Turn the other one off.
+- **Android Auto does not start, or RCS chats and Wi-Fi calls do not arrive.** Tap **More**, then **Which apps use the VPN**, and turn off **Android Auto** or **SMS, RCS chats and Wi-Fi calls** above the list. [More about it](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **PayPal, eBay or a bank asks for more proof or locks the account.** Do not sign in there through a free server. Turn on [**Banks, payments and seller accounts**](../phone/phone-extras.md#banks-payments-and-seller-accounts), and these sites go past it.
+- **An app is missing from the list.** Turn on **Show system apps** above it or type the name. [More about it](../phone/phone-extras.md#an-app-is-not-in-the-list)
 - **Only a few sites open, such as banks.** Read [Only approved sites open](allowed-sites-only.md).
 
 ## For experienced people

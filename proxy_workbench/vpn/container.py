@@ -16,7 +16,7 @@ In gateway mode (`PW_VPN_MODE=gateway`):
 * `PW_VPN_KIDS` - optional private IP/CIDR list for which sites for adults are refused;
 * `PW_VPN_BLOCK_ADS=yes` - refuse ads and trackers for all devices;
 * `PW_VPN_UDP=yes` - prefer servers that pass UDP for games and voice, the quickest of them first;
-* `PW_VPN_HIDE_ADDRESS=yes` - keep address hiding even for banks/state services on strangers' servers;
+* `PW_VPN_HIDE_ADDRESS=yes` - keep address hiding even for banks, payments, seller accounts and state services on strangers' servers;
 * `PW_VPN_DNS` - optional DNS upstreams (plain or encrypted) for gateway mode;
 * `PW_VPN_TEST_URL` - optional HTTP/HTTPS connectivity check URL;
 * `PW_NET_ADDRESS`, `PW_NET_SUBNET`, `PW_NET_ROUTER` - home network address, subnet and router for the steps page.
@@ -83,8 +83,8 @@ def mode_of(env):
 
 
 def stranger_direct_domains():
-    """Banks and state services from the single shared policy list in proxy_workbench.vpn.sensitive."""
-    return (*sensitive._GROUPS['finance'], *sensitive._GROUPS['government'])
+    """Banks, payments, accounts of sellers and state services, from the one list in proxy_workbench.vpn.sensitive."""
+    return sensitive.past_strangers()
 
 
 def gateway_settings(env):

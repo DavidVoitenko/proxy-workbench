@@ -96,7 +96,41 @@ in. The app does not sign in, and the service may still restrict an account.
 **More → Which apps use the VPN** shows your apps with a switch. Turn off up to 50 of them, for example
 banks and government apps that refuse to work with a VPN. The choice counts when you leave the page.
 Choose **Only the chosen ones** to send up to 50 selected apps through the VPN and all others directly. If the VPN is running, tap
-**Reconnect now** to apply your changes: for a few seconds sites see your address, unless Android blocks connections without the VPN.
+**Reconnect now** to apply your changes: pages do not open for a few seconds. The new connection takes over from the old one, so
+your apps do not go out directly in between.
+
+The page has every app that can use the internet. **Show system apps** above the list adds the parts of the phone, and the
+search looks among them too. Android shows an app only those others that it names beforehand in its manifest (`<queries>`). The
+earlier versions named only apps with an icon on the start screen. Now every app is named that answers any call of Android. That needs
+no `QUERY_ALL_PACKAGES`, and the names stay on the phone.
+
+### What goes past the VPN by itself
+
+Android Auto refuses to start when its connection is a VPN. RCS, calls over Wi-Fi and voicemail expect the network and the usual
+address of the phone. Payment services and the accounts of sellers are locked when somebody comes from another country with every
+free server. Each of the three has a line with a switch, and what happens without an answer depends on the mode:
+
+| Mode | Android Auto, messages and calls | Banks, payments and seller accounts, on a stranger’s server |
+| --- | --- | --- |
+| **Only blocked ones** | past the VPN | past the server |
+| **All sites** | in the VPN, the main page offers it once | through the server, offered in the same question |
+| **Sealed**, **Double** | in the VPN, an exception only after a question | through the server, an exception only after a question |
+| **Always hide my address** | in the VPN, an exception only after a question | always through the server |
+| **Block connections without VPN** | always in the VPN: Android closes what is outside | as in the mode above, because the core sends them out itself |
+
+The reasons: in the first mode most traffic shows the address of the phone anyway, so nothing is lost. In the second one the app has
+said that sites see the server, so it may offer an exception and not make it in silence. The others were chosen in order to hide the
+address, so the app only explains there. A yes from a weaker mode waits in a stronger one, and a stronger choice takes back at once
+what went past.
+
+The apps are found by their role (the default app for SMS and for calls, when it came with the phone) and by the names of known
+services: Android Auto, the telephony, Google Messages, Carrier Services, services for Wi-Fi calls and voicemail. A browser, a messenger
+or the services of Google are never among them. The names are in `src/state/Passing.java`. The sites are
+[the list of the computer](../vpn/finance-domain-sources.md), which the build puts into the app. While a stranger’s server is in use the core
+sends them out directly over TCP and refuses UDP to them. It looks at the server again right before each connection, so a
+change of the server in that moment does not send one through a stranger. Names in **Always through the server** are left out.
+
+[What Android itself sends past every VPN](phone-extras.md#what-android-sends-past-every-vpn) is on the page with the extras.
 
 ### Double protection: two servers in a row
 
@@ -413,7 +447,8 @@ server, so connect first. Free proxies often stop within hours. Then search agai
 ### Your own network
 
 **Hotspot.** Android sends the devices that use this phone as a hotspot past every VPN app. The main page says so while you
-share your internet. To let those devices use the VPN, tap **Share the VPN** there or in **More** and turn on sharing.
+share your internet. To let those devices use the VPN, tap **Share the VPN** there or in **More** and turn on sharing. Without a
+hotspot the main page has the button **Give the VPN to a TV** for devices in the same Wi-Fi.
 [How to connect a device](../start/tv-console-router.md#from-an-android-phone). The cast button inside a video does not
 help: the TV loads the video itself. Mirror the whole screen instead.
 
@@ -514,6 +549,7 @@ Android tells a file from a download only since version 13. Before it, the line 
 | Start after a restart | To bring the VPN back if it was on, or to tell that it is off. Android gives it without a question |
 | Installing apps | Only for updates of this app. Android 10 and 11 ask every time |
 | Updating without a question | Since Android 12, for this app alone. Android gives it without a question |
+| The names of your apps (no permission) | Only for the page **Which apps use the VPN**. They stay on the phone, and only your choice is saved |
 
 Keys are encrypted with a key of Android Keystore that never leaves the phone.
 They are not part of a backup. Screenshots, recordings and the list of recent
@@ -672,7 +708,14 @@ phone, and every control has a name for TalkBack.
 **Только заблокированные**: остальные откроются напрямую и увидят ваш адрес. Банки и государственные приложения,
 которые не работают с VPN, выключите в **Ещё → Какие приложения через VPN**, их может быть до 50.
 Выберите **Только выбранные**, чтобы направить через VPN до 50 приложений, а остальные напрямую. Если VPN уже работает, нажмите
-**Переподключить сейчас**: на пару секунд сайты увидят ваш адрес, если Android не закрывает соединения без VPN.
+**Переподключить сейчас**: несколько секунд страницы открываться не будут. Новое подключение принимает приложения у старого,
+поэтому напрямую они в это время не выходят. В списке есть все приложения, которым доступен интернет, а **Показать системные**
+добавляет части самого телефона.
+
+Android Auto, сообщения и звонки самого телефона, банки, платежи и кабинеты продавцов могут идти мимо VPN. Когда это
+происходит само, когда приложение только предлагает и почему, рассказано на странице
+[«Что ещё он умеет»](phone-extras.ru.md#android-auto-сообщения-и-звонки-по-wi-fi). Там же
+[что Android отправляет мимо любого VPN](phone-extras.ru.md#что-android-отправляет-мимо-любого-vpn).
 
 ### Двойная защита
 
