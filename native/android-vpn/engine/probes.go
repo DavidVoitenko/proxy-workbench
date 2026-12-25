@@ -40,7 +40,7 @@ import (
 const (
 	// Bytes in both directions that show a connection outlived the 16-20 KiB freeze.
 	enough    = 40 << 10
-	maxHeader = 24 << 10
+	maxHeader = 64 << 10 // as on the desktop: the page of gemini.google.com comes with 27 KiB of headers
 	padding   = 4096
 )
 

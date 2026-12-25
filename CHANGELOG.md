@@ -9,6 +9,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Прокси, которые подменяют сайты, больше не попадают в список.** Некоторые бесплатные прокси честно открывали страницы для проверки, а для Википедии, Steam и других сайтов показывали поддельный сертификат. Теперь список на сайте и поиск на телефоне сверяют сертификаты ещё четырёх известных сайтов и такие прокси отбрасывают.
 - **Проверка на компьютере тоже отбрасывает прокси с поддельными сертификатами.** У прошедших прокси она сверяет сертификаты двух случайных известных сайтов без открытия страниц, отбрасывает публичные прокси с поддельным сертификатом и показывает предупреждение для своих прокси (`--no-check-certificates` отключает).
 - **Связь не теряется при смене серверов.** Если проверка попадала ровно в тот миг, когда программа меняла список серверов, она могла на секунду забыть текущий сервер.
+- **Телефон правильно проверяет Gemini.** Страница Google присылает очень длинный заголовок, и приложение для Android всегда отвечало, что Gemini не открывается.
 - **Кнопка «Скопировать» на странице «Шлюз» видна и в светлой теме.** Раньше надпись была белой на белом.
 - **Включённый переключатель снова зелёный.** В тёмной теме на странице «Интернет» он выглядел выключенным, а в светлой внутри него стояла лишняя стрелка.
 - **Android: понятно, почему файл не ставится.** Старому телефону страница загрузки сразу говорит, что нужен Android 10. В инструкции есть ответ на каждое сообщение телефона при установке.
@@ -23,6 +24,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Proxies that forge websites no longer get into the list.** Some free proxies opened the test pages truly and showed a false certificate for Wikipedia, Steam and other sites. The list on the website and the search on the phone now compare the certificates of four more well-known sites and drop such proxies.
 - **The desktop check now also drops proxies with false certificates.** For passing proxies it checks the certificates of two randomly chosen well-known sites without opening pages, drops forging public proxies, and warns on own proxies (`--no-check-certificates` switches it off).
 - **The connection is not lost when the servers change.** When a look at the servers came in the very moment in which the app replaced their list, it could forget the present one for a second.
+- **The phone checks Gemini correctly.** The page of Google sends a very long header, and the Android app always said that Gemini does not open.
 - **The Copy button on the Gateway page is visible in the light theme too.** Its label was white on white.
 - **A switch that is on is green again.** On the page Internet it looked switched off in the dark theme, and in the light one it had a stray arrow inside.
 - **Android: it is clear why the file does not install.** The download page tells an old phone at once that Android 10 is needed. The guide has an answer to every message of the phone during the installation.
