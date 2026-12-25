@@ -475,6 +475,10 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Muammolar</b></summary>
 
 - [ishlamayapti](https://proxyworkbench.com/start/it-does-not-work.uz.html)
+- [ulangan, lekin hech narsa ochilmaydi](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [VPN’ni o‘chirish](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [VPN obunasini bekor qilish](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [proksi, VPN, Tor yoki DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [sayt ochilmayapti](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
 - [bu server yaxshimi?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [faqat ayrim saytlar ochilyapti](https://proxyworkbench.com/start/allowed-sites-only.uz.html)

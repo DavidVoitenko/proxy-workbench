@@ -475,6 +475,10 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Sorun</b></summary>
 
 - [çalışmıyor](https://proxyworkbench.com/start/it-does-not-work.tr.html)
+- [bağlı ama hiçbir şey açılmıyor](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [bir VPN’i kapatmak](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [VPN aboneliğini iptal etmek](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [proxy, VPN, Tor mu, DNS mi?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [site açılmıyor](https://proxyworkbench.com/start/site-does-not-open.tr.html)
 - [bu sunucu iyi mi?](https://proxyworkbench.com/start/check-connection.tr.html)
 - [yalnızca birkaç site açılıyor](https://proxyworkbench.com/start/allowed-sites-only.tr.html)

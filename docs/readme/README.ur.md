@@ -485,6 +485,10 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>مسئلہ</b></summary>
 
 - [یہ کام نہیں کرتا](https://proxyworkbench.com/start/it-does-not-work.ur.html)
+- [کنیکٹ ہے مگر کچھ نہیں کھلتا](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [VPN بند کرنا](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [VPN سبسکرپشن منسوخ کرنا](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [پراکسی، VPN، Tor یا DNS؟](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [ویب سائٹ نہیں کھلتی](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
 - [کیا یہ سرور ٹھیک ہے؟](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [صرف چند ویب سائٹس کھلتی ہیں](https://proxyworkbench.com/start/allowed-sites-only.ur.html)

@@ -63,6 +63,9 @@ When you keep your address hidden or use double protection, the direct network c
 ## If it did not work
 
 - **The system does not let you open the app.** See [how to open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+- **Connected, but nothing opens.** [Five reasons in order](connected-but-nothing-opens.md).
+- **Another VPN gets in the way.** [Turn it off or remove it](turn-off-vpn.md).
+- **Charged for a VPN?** [How to cancel](cancel-vpn-subscription.md).
 - **Too few proxies.** See [Find free proxies that work](find-free-proxies.md).
 - **The app on the phone does not work.** See [Android](phone-android.md#if-it-did-not-work) or [iPhone](phone-iphone.md#if-it-did-not-work).
 

@@ -475,6 +475,10 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Problemas</b></summary>
 
 - [no funciona](https://proxyworkbench.com/start/it-does-not-work.es.html)
+- [conectado, pero no se abre nada](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [desactivar una VPN](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [cancelar una suscripción de VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [¿proxy, VPN, Tor o DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [no se abre un sitio](https://proxyworkbench.com/start/site-does-not-open.es.html)
 - [¿es bueno este servidor?](https://proxyworkbench.com/start/check-connection.es.html)
 - [solo se abren unos pocos sitios](https://proxyworkbench.com/start/allowed-sites-only.es.html)
