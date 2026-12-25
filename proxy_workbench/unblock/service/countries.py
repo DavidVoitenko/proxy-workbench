@@ -570,6 +570,7 @@ def ban(service, id):
                       id in {row['id'] for row in service.connection.session.state()['nodes']})
     service.private.merge('banned', **{node.key: int(time.time())})
     service.private.merge('stars', **{id: None})
+    service.opened.drop([id])
     if in_store:
         with suppress(UnblockError):
             service.store.remove(id)

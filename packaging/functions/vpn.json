@@ -4445,8 +4445,8 @@
   "level": "simple",
   "ru": "Запасной сервер наготове",
   "en": "A spare server at hand",
-  "what_ru": "Сервер замолчал: программа примерно за две секунды переходит на запасной, который заранее проверен.",
-  "what_en": "When the server falls silent, the app changes in about two seconds to a spare one that is known to work.",
+  "what_ru": "Сервер замолчал: программа примерно за три секунды переходит на запасной, который заранее проверен.",
+  "what_en": "When the server falls silent, the app changes in about three seconds to a spare one that is known to work.",
   "where": "Работает само",
   "guide": "docs/vpn/internet-connection.ru.md",
   "guide_ok": true

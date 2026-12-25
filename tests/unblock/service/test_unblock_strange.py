@@ -5,11 +5,14 @@ The routers are imaginary. Nothing here reads the network of this computer or tu
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 import json
 import os
 from pathlib import Path
 import struct
 import tempfile
+import threading
 from types import SimpleNamespace
 import time
 import unittest
@@ -271,6 +274,72 @@ class DecisionTests(Case):
         self.rounds()
         self.assertEqual(self.told('noticeStrangeAsk'), 1)
 
+    def test_a_network_without_a_router_is_watched_as_long_as_any_other(self):
+        """The sign-in of the hotel, or the other VPN, may take longer than the time between two looks at the router."""
+        for wait in ('portal', 'other_vpn'):
+            with self.subTest(wait):
+                self.own()
+                self.on()
+                self.portal, self.truths.other_vpn = wait == 'portal', wait == 'other_vpn'
+                self.go(None, 'unclear')
+                time.sleep(.05)                         # Longer than `AGAIN`.
+                self.rounds(12)
+                self.assertEqual(self.view()['phase'], 'stopped')
+                self.portal = self.truths.other_vpn = False
+                self.phase('connected')
+                self.ok('save_options', strange_on=False)
+                until(lambda: not self.service.strange._running)
+                self.ok('stop')
+                self.phase('stopped')
+                self.at = HOME
+
+    def blank(self, *answers):
+        """The system does not know the router for the next looks, and then it does again."""
+        left, real = list(answers), router.snapshot
+        return mock.patch.object(router, 'snapshot', lambda seq=0: left.pop(0) if left else real(seq))
+
+    def test_a_look_of_the_page_that_sees_no_router_turns_nothing_on_at_home(self):
+        self.own()
+        self.on()
+        for blanks in (1, service_strange.BLANK, 2 * service_strange.BLANK):
+            with self.subTest(blanks), self.blank(*[None] * blanks):
+                self.assertEqual(self.ok('networks.look')['here'], 'mine')
+                self.rounds()
+                self.assertTrue(self.off())
+
+    def test_a_look_of_the_page_that_sees_no_router_keeps_the_word_of_the_person(self):
+        self.own()
+        for blanks in (1, 30):                          # A moment, and until the network counts as one without a router.
+            with self.subTest(blanks), self.blank(*[None] * blanks):
+                self.at = CAFE
+                self.ok('save_options', strange_on=True)
+                self.ok('networks.look')                # As the page does right after the tick.
+                self.settled('strange')
+                self.rounds()
+                self.assertTrue(self.off())
+                self.assertTrue(self.ok('state')['networks']['waits'])
+                self.ok('save_options', strange_on=False)
+                until(lambda: not self.service.strange._running)
+
+    def test_a_network_is_not_marked_while_its_router_is_not_seen(self):
+        self.own()
+        self.on()
+        self.go(CAFE)
+        self.phase('connected')
+        with mock.patch.object(router, 'snapshot', lambda seq=0: None):
+            self.assertEqual(self.act('networks.mine')['code'], 'network_unclear')
+        self.assertEqual(len(self.ok('state')['networks']['marked']), 1)
+
+    def test_a_mark_that_is_taken_away_counts_at_once_also_without_a_look_at_the_router(self):
+        self.own()
+        self.on()
+        row, = self.ok('networks.look')['marked']
+        with mock.patch.object(router, 'snapshot', lambda seq=0: None):
+            left = self.ok('networks.forget', id=row['id'])
+        self.assertEqual((left['here'], left['waits'], left['marked']), ('strange', True, []))
+        self.rounds()
+        self.assertTrue(self.off())
+
     def test_without_a_network_nothing_happens(self):
         self.own()
         self.on()
@@ -427,6 +496,18 @@ class ListTests(Case):
         if os.name == 'posix':
             self.assertEqual((self.data / 'unblock' / 'networks.json').stat().st_mode & 0o77, 0)
 
+    def test_two_first_looks_at_once_name_the_network_the_same_way(self):
+        """The page looks in the moment in which the watch begins, and there is no list yet."""
+        real, gate = trusted.TrustPolicy.new, threading.Barrier(2, timeout=.3)
+
+        def new():
+            with suppress(threading.BrokenBarrierError):
+                gate.wait()                             # Without a lock both are here at the same time.
+            return real()
+        with mock.patch.object(trusted.TrustPolicy, 'new', new), ThreadPoolExecutor(2) as pool:
+            signs = {found.sign for found in pool.map(lambda _: self.service.strange.read('one'), range(2))}
+        self.assertEqual(len(signs), 1)
+
     def test_a_damaged_list_knows_no_network(self):
         self.ok('networks.mine')
         path = self.data / 'unblock' / 'networks.json'
@@ -465,6 +546,17 @@ class RouterTests(unittest.TestCase):
                               (None, False), (('192.168.1.1', 'ff:ff:ff:ff:ff:ff'), False)):
             with self.subTest(known), mock.patch.object(router, '_known', lambda: known):
                 self.assertEqual(router.snapshot() is not None, wanted)
+
+    def test_an_address_that_a_protocol_prescribes_is_no_sign_of_a_network(self):
+        """The office, the hotel and the airport can all have a pair of routers with exactly this address."""
+        for mac in ('00:00:5e:00:01:01', '00:00:5E:00:01:FF', '00:00:0c:07:ac:01', '00:00:0c:9f:f0:01', '00:07:b4:00:01:01',
+                    '52:54:00:12:35:02', '52:55:0a:00:02:02'):
+            with self.subTest(mac), mock.patch.object(router, '_known', lambda: ('10.1.0.1', mac)):
+                self.assertIsNone(router.snapshot())
+                with self.assertRaises(trusted.VpnError):       # The rules of the gateway take it for no sign either.
+                    trusted.parse_event(dict(type='snapshot', seq=0, observed_at=time.time(), medium='ethernet', anchors=[mac]))
+        with mock.patch.object(router, '_known', lambda: ('10.1.0.1', '00:00:5e:12:01:01')):
+            self.assertIsNotNone(router.snapshot())     # An ordinary address of the same maker.
 
     def test_the_system_of_this_computer_is_asked_without_a_failure(self):
         with mock.patch('proxy_workbench.unblock.servers.portmap.default_gateways', lambda: {4: '192.0.2.1'}):

@@ -188,7 +188,9 @@ class Service:
         if self._want_control and (self.folder / 'volunteer.json').exists():
             self.loop.submit(self._volunteer())
         self.uploads.sweep()
+        self.opened.clean()
         if self._want_control:
+            self.loop.submit(self.opened.keep())
             from .devices import come_back
             self.loop.submit(come_back(self))
             self.loop.submit(self._look_at_dns())

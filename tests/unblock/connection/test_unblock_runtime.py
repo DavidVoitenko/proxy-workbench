@@ -79,6 +79,8 @@ def now(name):
         return name
     if found['type'] == 'select':
         return chosen.get(name, found['proxies'][0])
+    if found['type'] == 'fallback':     # The first of the list that has not failed its last test.
+        return next((n for n in found['proxies'] if tested.get(n, 1)), found['proxies'][0])
     alive = [n for n in found['proxies'] if tested.get(n)]
     return min(alive, key=tested.get) if alive else found['proxies'][0]
 
@@ -294,7 +296,8 @@ def _build(nodes, options, *, mixed_port, control_port, secret, password):
     groups = [{'name': 'Open', 'type': 'select', 'proxies': [*names, 'DIRECT'] if nodes else ['Desync']}]
     if options.strategy != 'manual' and len(names) > 1:
         groups[0]['proxies'].insert(0, 'Auto')
-        groups.append({'name': 'Auto', 'type': 'url-test', 'proxies': [*names, 'DIRECT']})
+        kind = 'fallback' if options.strategy == 'fallback' else 'url-test'
+        groups.append({'name': 'Auto', 'type': kind, 'proxies': [*names, 'DIRECT']})
     mode = 'rule' if options.mode in ('all', 'blocked', 'except') else options.mode
     return {'mixed-port': mixed_port, 'mode': mode, 'proxies': [node.outbound() for node in nodes],
             'proxy-groups': groups, 'external-controller': f'0.0.0.0:{control_port}', 'secret': secret,
@@ -920,7 +923,7 @@ class SessionTests(SessionCase):
     def begun(self, table, *names, timing=None, options=None, rule=None):
         """A session on the first of these servers. The usual request comes every hour, so a change has another reason."""
         self.health(**table)
-        session = self.session(timing=replace(FAST, probe=3600, hesitate=.2, **(timing or {})))
+        session = self.session(timing=replace(FAST, **{'probe': 3600, 'hesitate': .2, **(timing or {})}))
         session.rule = rule
         session.start([node(name) for name in names], options or Options())
         self.wait(lambda: self.current(session) == names[0]
@@ -1034,6 +1037,98 @@ class SessionTests(SessionCase):
         session.look()
         self.wait(lambda: self.current(session) == 'c')
         self.assertNotIn('PUT proxies/Open b', self.calls())
+
+    def test_the_own_server_takes_over_from_a_stranger_as_soon_as_it_works(self):
+        """Strangers only help out. A moment without an answer must not leave the traffic with one of them for hours."""
+        own, fast, slow = node('own'), *(Node.build(dict(type='ss', server=f'{name}.test', port=443, cipher='aes-128-gcm',
+                                                         password='secret-of-node'), name, 'public') for name in ('fast', 'slow'))
+        table = dict(own=40, fast=1, slow=30)
+        self.health(**table)
+        with mock.patch.object(pins, 'look', lambda nodes: tuple(nodes)), mock.patch.object(pins, 'table', lambda nodes: {
+                f'{name}.test': ('192.0.2.7',) for name in ('fast', 'slow')}):
+            session = self.session(timing=replace(FAST, probe=3600, hesitate=.1, spare=.2))
+            session.start([own, fast, slow], Options(strategy='fallback'))
+            self.wait(lambda: self.current(session) == 'own' and session._heard and session._target == 'Auto')
+            self.health(**table | dict(own='error', logs=self.REFUSED))
+            self.wait(lambda: self.current(session) == 'fast')
+            sock = self.hold(session.port)
+            self.health(**table)                    # It was only a moment.
+            self.wait(lambda: self.current(session) == 'own')
+            self.assertEqual(request(session.port), 'own')
+            self.assertFalse(self.closed(sock, .1), 'an open page may end on the server that still works')
+            in_order = lambda: session._core.controller.proxy('Open').get('now') == 'Auto'     # noqa: E731
+            self.wait(in_order)                     # From here on the core keeps the order by itself again.
+            # Another document names one server as well, for example after a new rule for a site.
+            session.adjust()
+            self.assertFalse(in_order())
+            self.wait(in_order)
+            # It is dead for longer: the group names the stranger meanwhile, and gets the traffic back for that very reason.
+            self.health(**table | dict(own='error', logs=self.REFUSED))
+            self.wait(lambda: self.current(session) == 'fast' and in_order())
+            self.health(**table)
+            session._core.controller.delay('own', URL)      # What the core does by itself once a minute.
+            session._next = 0.0
+            self.wait(lambda: self.current(session) == 'own')
+
+    def test_an_own_server_is_asked_before_the_strangers(self):
+        """The quickest answer would nearly always be that of a stranger."""
+        strangers = [Node.build(dict(type='ss', server=f'{name}.test', port=443, cipher='aes-128-gcm', password='secret-of-node'),
+                                name, 'public') for name in ('fast', 'slow')]
+        table = dict(own=5, other=60, fast=1, slow=2)
+        self.health(**table)
+        with mock.patch.object(pins, 'look', lambda nodes: tuple(nodes)), mock.patch.object(pins, 'table', lambda nodes: {
+                f'{name}.test': ('192.0.2.7',) for name in ('fast', 'slow')}):
+            session = self.session(timing=replace(FAST, probe=3600, hesitate=1))
+            session.start([node('own'), node('other'), *strangers], Options(strategy='fallback'))
+            self.wait(lambda: self.current(session) == 'own' and session._heard)
+            before = len(self.asked())
+            self.health(**table | dict(own='error', logs=self.REFUSED.replace('connection refused', 'EOF')))
+            self.wait(lambda: self.current(session) not in ('own', None))
+            self.assertEqual(self.current(session), 'other')
+            self.assertFalse({'fast', 'slow'} & {*self.asked()[before:before + 2]})
+
+    def test_a_server_that_fails_again_soon_waits_longer_for_its_return(self):
+        session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'), timing=dict(spare=.2))
+        pauses = []
+        for _ in range(3):
+            self.health(a='error', b=30, logs=self.REFUSED)
+            self.wait(lambda: self.current(session) == 'b')
+            pauses.append(session._away)
+            self.health(a=1, b=30)
+            self.wait(lambda: self.current(session) == 'a')
+        self.assertEqual([round(pause / .2) for pause in pauses], [1, 2, 4])
+
+    def test_a_lost_packet_does_not_cost_the_server(self):
+        """The system repeats a lost first packet after one second. The answer comes then, and nothing changes."""
+        self.assertGreater(runtime.Timing().hesitate, 1.2)
+        session = self.begun(dict(a=1, b=30), 'a', 'b', timing=dict(timeout=5))
+        session.timing = replace(session.timing, hesitate=runtime.Timing().hesitate)
+        before = self.asked().count('Open')
+        self.health(a=1100, b=30, traffic='asked')
+        self.wait(lambda: self.asked().count('Open') > before)
+        self.wait(lambda: session._hinted > 0)
+        self.assertEqual(self.current(session), 'a')
+        self.assertNotIn('node_failed', self.names(session))
+
+    def test_devices_of_a_gateway_are_heard_as_well(self):
+        """Those that may go directly without a server have a group of their own, and the core names it in its log."""
+        line = self.REFUSED.replace('dial Open (match Match/)', 'dial Spare (match SrcIPCIDR/192.168.1.5/32)')
+        session = self.begun(dict(a=1, b=30), 'a', 'b')
+        self.health(a='error', b=30, logs=line)
+        self.wait(lambda: self.current(session) == 'b')
+        # While they go directly, a refusal is that of the site and says nothing about any server.
+        core, session._turned_away = SimpleNamespace(controller=SimpleNamespace(warnings=lambda stop: [line])), float('-inf')
+        for spared in (True, False):
+            with mock.patch.object(session, '_doubt') as doubt, mock.patch.object(session, '_spared', spared):
+                session._overhear(core, None)
+            self.assertEqual((doubt.called, session._turned_away > 0), (not spared, not spared))
+
+    def test_the_server_in_use_keeps_its_time_when_all_others_refuse(self):
+        """Else "nobody answers" is noted, and a real failure in the next seconds is not looked at."""
+        session = self.begun(dict(a=1, b=30), 'a', 'b', timing=dict(hesitate=2, timeout=5))
+        self.health(a=1200, b='error', traffic='asked')
+        self.wait(lambda: session._hinted > 0)
+        self.assertEqual((session._health[node('a').key].delay, session._vain), (1200, float('-inf')))
 
     def test_the_first_server_of_a_chain_never_takes_over(self):
         """It answers, and that says only that the network is fine. The way stays for the exit to come back."""

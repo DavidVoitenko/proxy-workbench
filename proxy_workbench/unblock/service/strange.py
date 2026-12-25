@@ -22,6 +22,7 @@ import asyncio
 from contextlib import suppress
 from dataclasses import dataclass, field
 import re
+import threading
 import time
 
 from proxy_workbench.network.trusted import networks as trusted, router
@@ -59,6 +60,7 @@ class Strange:
     def __init__(self, service):
         self._service, self.path = service, service.folder / 'networks.json'
         self._policy = None                     # The list of the person, read once: only this process writes it.
+        self._lock = threading.RLock()          # The page looks while the watch does. Two new lists would have two salts.
         self._running = self._calling = False
         self._fresh = False                     # What the person did a moment ago belongs to the network that is found next.
         self._at = None                         # The sign of the network of the last attempts and notices.
@@ -73,12 +75,13 @@ class Strange:
 
     @property
     def policy(self):
-        if self._policy is None:
-            try:
-                self._policy = trusted.TrustPolicy(load_private(self.path))
-            except (UnblockError, VpnError):    # No file, or a damaged one: no network is known.
-                self._policy = trusted.TrustPolicy.new()
-        return self._policy
+        with self._lock:
+            if self._policy is None:
+                try:
+                    self._policy = trusted.TrustPolicy(load_private(self.path))
+                except (UnblockError, VpnError):    # No file, or a damaged one: no network is known.
+                    self._policy = trusted.TrustPolicy.new()
+            return self._policy
 
     def _keep(self, policy):
         save_private(self.path, trusted._strict_json(policy.dumps()))
@@ -96,15 +99,16 @@ class Strange:
             raise UnblockError('network_unclear')
         if place.mine:
             return
-        used = {row['label'].split(' ')[0] for row in self.policy.summary()}
-        number = next(number for number in range(1, trusted.MAX_NETWORKS + 2) if str(number) not in used)
-        try:
-            self._keep(self.policy.with_network(place.snapshot, label=f'{number} {time.strftime("%Y-%m-%d")}'))
-        except VpnError as exc:
-            raise UnblockError('limit_reached' if exc.code == 'too_many_networks' else 'network_unclear') from None
+        with self._lock:
+            used = {row['label'].split(' ')[0] for row in self.policy.summary()}
+            number = next(number for number in range(1, trusted.MAX_NETWORKS + 2) if str(number) not in used)
+            try:
+                self._keep(self.policy.with_network(place.snapshot, label=f'{number} {time.strftime("%Y-%m-%d")}'))
+            except VpnError as exc:
+                raise UnblockError('limit_reached' if exc.code == 'too_many_networks' else 'network_unclear') from None
 
     def forget(self, ident):
-        with suppress(VpnError):                # It is gone already.
+        with self._lock, suppress(VpnError):    # It is gone already.
             self._keep(self.policy.without(ident))
 
     # Life
@@ -161,33 +165,57 @@ class Strange:
 
     async def step(self):
         """One look. Something happens only in a network that two looks in a row have seen."""
-        service, now, wall = self._service, time.monotonic(), time.time()
-        name, slept = await blocking(service.network), abs(wall - self._looked) > max(SLEPT, 5 * self.look)
-        self._looked = wall
-        if slept or name != self._name:
-            self._name, self._last, self.place, self._due, self._blank = name, None, None, now, 0
+        name, now = await blocking(self._service.network), time.monotonic()
+        self._travel(name)
         if not name:
             return                              # No network at all.
         if now >= self._due:
-            found, before = await blocking(self.read, name), self._last
-            if found.snapshot is None:          # The system forgets its neighbours now and then. That is no other network.
-                self._blank += 1
-                if self.place is not None or self._blank < BLANK:
+            found = await blocking(self.read, name)
+            if found.snapshot is not None or self.place is None:
+                if not self._twice(found):
                     return
-            self._last = found
-            if found != before:
-                return
+                if found != self.place:
+                    await blocking(self._arrive, found)
+            # Else the system has forgotten its neighbours for a moment, or this network has no router to see at all. What was
+            # found out about it stays, and so do the waits for another VPN, for a sign-in page and for the next attempt.
             self._due = now + AGAIN
-            if found != self.place:
-                await blocking(self._arrive, found)
         if self.place is not None:
             await self._decide(now)
 
+    def _travel(self, name):
+        """With other addresses or after a sleep nobody knows where the computer is, whatever was found out before."""
+        wall, before = time.time(), self._looked
+        self._looked = wall
+        if name != self._name or abs(wall - before) > max(SLEPT, 5 * self.look):
+            self._name, self._last, self.place, self._due, self._blank = name, None, None, 0.0, 0
+
+    def _twice(self, found):
+        """Whether the last look has seen the same. To see no router takes more looks: right after the arrival nobody knows it."""
+        before, self._last = self._last, found
+        self._blank = self._blank + 1 if found.snapshot is None else 0
+        return found == before and (found.snapshot is not None or self._blank >= BLANK)
+
+    def known(self):
+        """What the last looks have found out about this very network, for a moment in which the system tells nothing."""
+        place = self.place
+        if place is None or place.snapshot is None:
+            return None
+        return Place(place.sign, self.policy.match(place.snapshot)[0] is not None, place.snapshot)     # The list may be another.
+
     def _arrive(self, place):
+        with self._lock:
+            self._settle(place)
+
+    def _settle(self, place):
         if not self.path.exists():              # Its salt has to be the same after a restart, or no note fits any more.
             with suppress(UnblockError):
                 self._keep(self.policy)
-        self.place = place
+        before, self.place = self.place, place
+        if before is not None and before.snapshot is None and place.snapshot is not None:
+            # The computer has not moved, its router has only become visible. What was decided here still counts.
+            self._at = place.sign
+            if self._service.private.get('strange_off') == before.sign:
+                self._note(strange_off=None if place.mine else place.sign)
         if place.sign != self._at:              # Else the computer has only slept, or got one more address.
             self._at, self._tries, self._after, self._told = place.sign, 0, 0.0, set()
         if self._fresh:
@@ -307,9 +335,17 @@ class Strange:
 
 
 async def _now(service):
-    """The network of this moment, also while nobody watches. A person looks at it, so one look is enough."""
-    strange, place = service.strange, await blocking(service.strange.read)
-    await blocking(strange._arrive, place)
+    """The network of this moment, also while nobody watches. A person looks at it, so one look at a router is enough. No
+    router is no answer yet: the system forgets it now and then, and a home must not become an unfamiliar network by that.
+    """
+    strange, name = service.strange, await blocking(service.network)
+    strange._travel(name)
+    for left in reversed(range(BLANK)):
+        place = await blocking(strange.read, name)
+        if place.snapshot is not None or not left:
+            break
+        await asyncio.sleep(min(1.0, strange.look))
+    await blocking(strange._arrive, place.snapshot is None and strange.known() or place)
     return place
 
 

@@ -15,13 +15,13 @@ import time
 
 from .controller import UNVERIFIED_PENALTY_MS, Result, expected_status, reason
 from ..nodes.model import UnblockError
-from ..nodes.profile import proven
+from ..nodes.profile import AUTO, OPEN, SPARE, proven
 
 
-OPEN = 'Open'
 FIRST = 3                           # Spare servers that are asked before all the others.
 UNUSED = 600.0                      # Seconds without a byte after which nobody needs a spare server.
 HINT = 10.0                         # Between two questions because of a first sign, which is often none.
+RECENT = 60.0                       # A second change within this time says more about the line here than about the servers.
 
 
 class Question:
@@ -64,6 +64,9 @@ class Spare:
         self._told = {}                                 # Node key -> when that server answered last.
         self._warming, self._warm_at = False, 0.0
         self._turned_away = float('-inf')               # When a machine has refused a connection: the network works then.
+        self._changed = float('-inf')                   # The last quick change.
+        self._home = None                               # (epoch, node): the first server of an order, which answers again.
+        self._homing, self._home_at, self._away, self._came_home = False, 0.0, 0.0, float('-inf')     # See `_look_home`.
 
     # Signs
 
@@ -92,7 +95,8 @@ class Spare:
         """Connections that cannot be opened. The text names sites, so only its beginning and its end are looked at."""
         failed = []
         for text in core.controller.warnings(closer):
-            if not text.startswith(f'[TCP] dial {OPEN} '):
+            # `SPARE` is the way of some devices of a home gateway, to the servers as well unless they go directly now.
+            if not (text.startswith(f'[TCP] dial {OPEN} ') or text.startswith(f'[TCP] dial {SPARE} ') and not self._spared):
                 continue
             now = time.monotonic()
             failed = [at for at in failed if now - at < 5] + [now]
@@ -121,8 +125,7 @@ class Spare:
         """{name: node} of the exits beside this one, the best first: who may take over, who has answered, who stands on
         another machine, who is quick. Where strangers only help out, the servers of the person come before them.
         """
-        here, options, exits = self._node(name), self._options, self._groups[OPEN].members
-        helped = getattr(options, 'strategy', 'auto') == 'fallback'
+        here, options, exits, helped = self._node(name), self._options, self._groups[OPEN].members, self._ordered()
 
         def order(item):
             row, node = self._health.get(item[1].key), item[1]
@@ -135,6 +138,71 @@ class Spare:
         """Whether the person wants this one server and no other."""
         return getattr(self._options, 'strategy', 'auto') == 'manual' and any(
             node.key == self._chosen for node in self._live)
+
+    def _ordered(self):
+        """Whether the first servers of the list carry the traffic whenever they work: "the first working one, in order", and
+        the servers of the person before the strangers who only help out.
+        """
+        return getattr(self._options, 'strategy', 'auto') == 'fallback'
+
+    def _look_home(self, core):
+        """Back to the order after a quick change, or after a new document. `OPEN` names one server then and not the group,
+        so the core cannot go back by itself, and a stranger would keep what he was given for a moment.
+
+        The first one has to give a new answer before. One that is left again soon after its return waits longer each time.
+        """
+        now = time.monotonic()
+        if self._homing or now < self._home_at or not self._ordered() or AUTO not in self._groups or (
+                any(node.key == self._chosen for node in self._live) or self._sealed_keys()):
+            return
+        self._home_at = now + self.timing.spare
+        if core.controller.proxy(OPEN).get('now') == AUTO:
+            return
+        core.controller.release(AUTO)
+        first, order, epoch = core.controller.current(AUTO), self._groups[AUTO].members, self._epoch
+        node = self._node(first)
+        if node is None or self._current not in order or order.index(first) > order.index(self._current):
+            return
+        if first == self._current:
+            return self._return_home(epoch, node)
+
+        def ask():
+            try:
+                if self._ask_one(core, first, node, epoch):
+                    self._home = epoch, node
+                    self._kick.set()
+                elif epoch == self._epoch and core.controller.current(AUTO) != first:
+                    self._home_at = 0.0         # It is dead, and the group names the next one of the order now.
+            except UnblockError:                # The core has gone meanwhile.
+                pass
+            finally:
+                self._homing = False
+        self._homing = True
+        threading.Thread(target=ask, name='unblock-home', daemon=True).start()
+
+    def _return_home(self, epoch, node):
+        """The order counts again. Open connections have some seconds to end, because the server that is left works."""
+        with self._op:
+            if self._stop.is_set() or epoch != self._epoch or self._state != 'on' or not self.permitted(node, self._options):
+                return
+            # Inside the group the core changes by itself, so everybody there has to be allowed.
+            whole = all(self.permitted(other, self._options) for other in self._named.values())
+            moved = node.name != self._current
+            self._route_to(AUTO if whole and self._core.controller.current(AUTO) == node.name else node.name)
+            if moved:
+                self._came_home = time.monotonic()
+
+    def _ask_one(self, core, name, node, epoch):
+        """Whether this server answers now. An answer about other servers than those of now is none."""
+        code = delay = None
+        try:
+            delay = core.controller.delay(name, self._url, self.timing.timeout, expected_status(self._url))
+        except UnblockError as exc:
+            code = 'timeout' if exc.code == 'timeout' else 'unknown'
+        if epoch != self._epoch or self._stop.is_set() or not core.alive():
+            return None
+        self._remember([Result(node, delay, code)])
+        return code is None
 
     def _keep_warm(self, core):
         """Ask the best spare server now and then, beside everything else. It costs a few kilobytes, and nothing while nobody
@@ -153,15 +221,7 @@ class Spare:
         def ask():
             try:
                 for name, node in rows:
-                    code = delay = None
-                    try:
-                        delay = core.controller.delay(name, self._url, self.timing.timeout, expected_status(self._url))
-                    except UnblockError as exc:
-                        code = 'timeout' if exc.code == 'timeout' else 'unknown'
-                    if epoch != self._epoch or self._stop.is_set() or not core.alive():
-                        return                  # It says nothing about the servers of now.
-                    self._remember([Result(node, delay, code)])
-                    if code is None:
+                    if self._ask_one(core, name, node, epoch) is not False:
                         return
             finally:
                 self._warming = False
@@ -192,10 +252,9 @@ class Spare:
             return
         usual, sealed = self._health.get(node.key), self._sealed_keys()
         usual = (usual.delay or 0) / 1000 if usual else 0
-        # Who was chosen by name, or keeps one address for the sites, is not left because of one slow second.
         pinned = any(row.key == self._chosen for row in self._live)
-        loyal = pinned or getattr(self._options, 'strategy', 'auto') == 'fallback'
-        floor = self.timing.hesitate / 2 if sure is None else self.timing.loyal if loyal else self.timing.hesitate
+        # Who has just been taken without a question is no loss, so he gets less.
+        floor = self.timing.hesitate * (.5 if sure is None else 2 if time.monotonic() - self._changed < RECENT else 1)
         patience = min(max(3 * usual, floor), self.timing.timeout)
         others = {} if self._manual() else self._others(name)
         alone = others and not sealed           # Nobody else is asked beside a server whose key he has as well.
@@ -216,10 +275,12 @@ class Spare:
                 return self._take_over([Result(node, code='timeout'), row], epoch)
         if others:
             rows, over, go = [Result(node, code='timeout')], threading.Event(), threading.Event()
-            first, unproven = [*others][:FIRST], []
+            # The best ones are enough most of the time. While servers of the person are among them, no stranger is.
+            best = next(iter(others.values())).source
+            first, unproven = [key for key, row in others.items() if not self._ordered() or row.source == best][:FIRST], []
 
             def hold(name):
-                if name not in first:           # The best ones are enough most of the time.
+                if name not in first:
                     go.wait(self.timing.hesitate)
                     if over.is_set() or self._stop.is_set() or epoch != self._epoch or mine.delay is not None:
                         raise InterruptedError
@@ -244,7 +305,8 @@ class Spare:
             go.set()
             if over.is_set():
                 return
-            if mine.over.is_set() and mine.answer() is not None:
+            # The others may all have refused in no time. The one in use still has its time then.
+            if mine.wait(patience) and mine.answer() is not None:
                 return self._calm(core, mine.delay, sure, epoch)
             if unproven and epoch == self._epoch and not self._stop.is_set():
                 # The network is fine and this server is not, but the others have yet to show that they keep a promise.
@@ -275,6 +337,10 @@ class Spare:
         """The traffic goes to the one that is left of `rows`. The first of them is the server that has failed."""
         self._remember(rows[:1])
         self._event('node_failed', rows[0].node)
+        self._changed = now = time.monotonic()
+        self._away = min(2 * self._away, 30 * self.timing.spare) if now - self._came_home < 10 * self.timing.spare else (
+            self.timing.spare)
+        self._home_at = now + self._away
         self._choose(rows, epoch, complete=True)
         self._vains, self._warm_at = 0, 0.0     # Another spare one is needed now.
         if not asked:                           # Its last answer is some seconds old, so it has to give a new one at once.

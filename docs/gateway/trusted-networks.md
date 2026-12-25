@@ -871,7 +871,7 @@ observation to recover. Unset the variable and restart to disable watching.
 | `seq` | Increases strictly for each observer. Restart the tracker when the observer restarts. |
 | `observed_at` | Wall-clock seconds. Must be no more than 30 s old and no more than 5 s in the future. |
 | `medium` | `wifi`, `ethernet`, `cellular`, `none`, `unknown` |
-| `anchors` | Up to 8 unicast MAC addresses (`:` or `-`). These are the BSSID for Wi-Fi or the gateway MAC for Ethernet. |
+| `anchors` | Up to 8 unicast MAC addresses (`:` or `-`). These are the BSSID for Wi-Fi or the gateway MAC for Ethernet. Addresses that a protocol prescribes for a pair of routers (VRRP, CARP, HSRP, GLBP) or for the router of a virtual machine are refused, because they are the same in many places. |
 | `captive` | `no`, `yes`, `unknown` |
 | `online` | `true`, `false`, `null` |
 

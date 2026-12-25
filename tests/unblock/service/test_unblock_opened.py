@@ -1,6 +1,7 @@
 """The memory of the servers that opened a needed site: what it keeps, what it forgets, and where a search begins."""
 from __future__ import annotations
 
+import asyncio
 import json
 from types import SimpleNamespace
 import time
@@ -124,6 +125,58 @@ class SearchTests(auto.Case):
         self.assertIn(nodes['C'].key[:16], json.dumps(self.service.private.get('opened')))
         self.assertNotIn('needed.test', json.dumps(self.ok('state').get('events')))
         self.ok('save_options', must_open=[])
+        self.assertIsNone(self.service.private.get('opened'))
+
+    def old(self, days):
+        """A server that opened the site so many days ago, as the file has it."""
+        self.ok('save_options', must_open=['needed.test'])
+        self.service.private.set(opened={'needed.test': {'a' * 16: int(time.time()) - days * 86400}})
+
+    def on_the_disk(self):
+        return json.loads((self.data / 'unblock' / 'service.json').read_text('utf-8')).get('opened')
+
+    def test_what_has_grown_old_leaves_the_file_with_the_next_start(self):
+        for days, left in ((13, True), (15, False), (90, False)):
+            with self.subTest(days):
+                self.old(days)
+                self.assertTrue(self.on_the_disk())
+                self.service.close()
+                self.service = self.make()
+                self.ok('state')
+                self.assertEqual(bool(self.on_the_disk()), left)
+
+    def test_what_has_grown_old_leaves_the_file_of_a_running_application(self):
+        """Nobody searches, saves or looks at the page for weeks."""
+        self.service.close()
+        self.service = self.make(control=True)
+        self.service._listen, pause = lambda: None, asyncio.sleep
+        with mock.patch.object(service_opened.asyncio, 'sleep', lambda seconds: pause(.01 if seconds == 3600 else seconds)):
+            self.service.open()
+            self.old(15)
+            until(lambda: self.on_the_disk() is None)
+
+    def test_a_deleted_subscription_takes_its_servers_out_of_the_memory(self):
+        async def fetch(url):
+            return link('Theirs').encode()
+        self.ok('add', text=link('Mine', 444))
+        ident = self.service.store.add_subscription('https://provider.test/list')
+        self.service.fetch = lambda **_: fetch
+        self.assertEqual(self.job('refresh', id=ident)['state'], 'done')
+        self.ok('save_options', must_open=['needed.test'])
+        nodes = {node.name: node for node in self.service.usable(False)}
+        reserved = auto.stranger('Reserved', 445)
+        self.service.store.save_public([reserved])
+        self.service.reserve.save([reserved], time.time())
+        self.service.opened.learn([(node, {'needed.test': None}) for node in (*nodes.values(), reserved)])
+        self.ok('remove', subscription=ident)
+        self.assertEqual({*self.service.private.get('opened')['needed.test']}, {nodes['Mine'].key[:16], reserved.key[:16]})
+
+    def test_a_server_that_is_never_to_be_used_again_is_forgotten(self):
+        node = auto.stranger('Public', 444)
+        self.service.store.save_public([node])
+        self.ok('save_options', must_open=['needed.test'], allow_public=True)
+        self.service.opened.learn([(node, {'needed.test': None})])
+        self.ok('countries.ban', id=node.key[:16])
         self.assertIsNone(self.service.private.get('opened'))
 
     def test_a_deleted_key_is_forgotten(self):
