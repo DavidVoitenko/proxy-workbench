@@ -30,6 +30,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **iPhone без компьютера одним нажатием.** Ссылка **Hiddify** на странице серверов сама добавляет список страны, а Hiddify обновляет его каждые шесть часов. [По шагам](docs/start/iphone-without-computer.ru.md)
 - **Каждую ночь программу проверяют на настоящих серверах.** Так мы раньше узнаём, если что-то перестало работать.
 - **Сайт понятнее и полнее.** Каждая страница переработана для телефона, планшета и компьютера.
+- **Готовые прокси для Squid и таблица Markdown.** Примеры [squid.py](examples/converters/squid.py) и [markdown.py](examples/converters/markdown.py) сделали помощники проекта. Описание для Grafana и расширения для браузера тоже дополнили они.
 - **Мелочи в программе.** Кнопка «Скопировать» на странице «Шлюз» видна в светлой теме, включённый переключатель снова зелёный, подсказки «Для ИИ-сервисов» переведены на все языки, длинные подписи не заходят на поля.
 
 **More devices, more clarity, and repairs of what quietly did not work.**
@@ -56,6 +57,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **An iPhone without a computer, with one tap.** The link **Hiddify** on the servers page adds the list of a country by itself, and Hiddify renews it every six hours. [Step by step](docs/start/iphone-without-computer.md)
 - **The app is tried with real servers every night.** So we learn sooner when something has stopped working.
 - **The website is clearer and more complete.** Every page was reworked for phones, tablets and computers.
+- **Proxies for Squid and a Markdown table.** Helpers of the project made the examples [squid.py](examples/converters/squid.py) and [markdown.py](examples/converters/markdown.py). They also added to the notes about Grafana and the browser extension.
 - **Small things in the app.** The Copy button on the Gateway page is visible in the light theme, a switch that is on is green again, the notes under “For AI services” speak every language of the app, long captions no longer lie over their fields.
 
 ## [4.1.1] — 2026-12-25
