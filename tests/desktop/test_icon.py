@@ -70,9 +70,10 @@ class Icon(unittest.TestCase):
         self.assertEqual(shapes(text('docs/_includes/mark.html')), small)
         page = text('proxy_workbench/ui/index.html')
         self.assertEqual(shapes(page[page.index('class="brand-icon"'):page.index('<b>Workbench</b>')]), small)
-        for path in ('docs/_layouts/base.html', 'proxy_workbench/ui/index.html'):
-            links = re.findall(r'<link rel="icon" href="data:image/svg\+xml,([^"]+)"', text(path))
-            self.assertEqual([shapes(unquote(link)) for link in links], [small], path)
+        links = re.findall(r'<link rel="icon" href="data:image/svg\+xml,([^"]+)"', page)
+        self.assertEqual([shapes(unquote(link)) for link in links], [small])
+        self.assertIn("'/assets/favicon.svg'", text('docs/_layouts/base.html'))
+        self.assertEqual(shapes(text('docs/assets/favicon.svg')), small)
 
     def test_the_phone_has_the_sign_in_three_forms(self):
         paths = lambda name: re.findall(r'android:pathData="([^"]+)"', text(f'native/android-vpn/res/drawable/{name}.xml'))
