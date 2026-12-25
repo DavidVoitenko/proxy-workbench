@@ -59,4 +59,4 @@ can confirm completion only when no `Transfer-Encoding` overrides it.
 With concurrent downloads, each `speed.bytes` counts its own body data up to
 its reserved limit. Unused bytes return to the shared budget.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

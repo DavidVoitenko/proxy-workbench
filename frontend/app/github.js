@@ -117,7 +117,7 @@ const aboutProject = (() => {
   $('gh-copy-text').onclick = () => copyProjectText($('gh-message').textContent);
   $('gh-problem-open').onclick = () => {
     dialog.close();
-    reportProblem('general');
+    reportProblem('general', {pressed: 'about'});
   };
   $('gh-about-back').onclick = () => open('home');
   $('gh-about-close').onclick = () => dialog.close();
@@ -142,38 +142,84 @@ const aboutProject = (() => {
 
 /** One quiet link for a failure. `codes` are the closed codes of the application, never a text of a server. */
 function problemLink(area, ...codes) {
-  const link = projectNode('button', 'gh-problem-link', uiLabel('issue.title'));
+  const link = projectNode('button', 'gh-problem-link', projectWords('writeUs'));
   link.addEventListener('click', () => reportProblem(area, ...codes));
   return link;
 }
-/** Shows the whole text first. Only the link in the dialog opens GitHub, and only the person sends the form. */
-async function reportProblem(area, ...codes) {
+function validContacts(candidate) {
+  const base = typeof PROJECT_CONTACTS === 'object' && PROJECT_CONTACTS ? PROJECT_CONTACTS : {};
+  const tg = typeof candidate?.telegram === 'string' && candidate.telegram.startsWith('https://t.me/') ? candidate.telegram : base.telegram;
+  const gh = typeof candidate?.github_discussions === 'string' && candidate.github_discussions.startsWith('https://github.com/')
+    ? candidate.github_discussions : base.github_discussions;
+  return {telegram: tg, github_discussions: gh};
+}
+function fullProblemText() {
+  const note = $('gh-problem-note')?.value.trim() || '';
+  const body = $('gh-problem-text')?.textContent || '';
+  return note ? note + '\n\n' + body : body;
+}
+async function copyProblemWithStatus(messageKey) {
+  const status = $('gh-problem-status');
+  try {
+    await navigator.clipboard.writeText(fullProblemText());
+    if (status) {
+      status.textContent = projectWords(messageKey);
+      status.hidden = false;
+    }
+    toast(t('results.copied'));
+  } catch {
+    if (status) {
+      status.textContent = t('toast.copyFailed');
+      status.hidden = false;
+    }
+    toast(t('toast.copyFailed'), true);
+  }
+}
+/** Shows the whole text first. Nothing is sent by the app itself: every button only copies text or opens a plain link. */
+async function reportProblem(area, ...args) {
+  const opts = args.length && typeof args[args.length - 1] === 'object' && args[args.length - 1] !== null && !Array.isArray(args[args.length - 1])
+    ? args.pop() : {};
+  const pressed = typeof opts.pressed === 'string' ? opts.pressed : '';
+  const codes = args;
   const dialog = $('gh-problem');
-  const open = $('gh-problem-form'), text = $('gh-problem-text');
+  const open = $('gh-problem-form'), telegram = $('gh-problem-telegram'), text = $('gh-problem-text');
+  const note = $('gh-problem-note'), status = $('gh-problem-status');
   const clean = [...new Set(codes)].filter(code => /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(code || '')).slice(0, 6);
   if (codes.length && !clean.length) clean.push('unknown_error');
+  if (note) note.value = '';
+  if (status) { status.textContent = ''; status.hidden = true; }
   text.textContent = t('diag.loading');
   open.removeAttribute('href');
+  if (telegram) telegram.removeAttribute('href');
   $('gh-problem-copy').disabled = true;
   if (!dialog.open) dialog.showModal();
+  const payload = {area, codes: clean, lang: lang === 'ru' ? 'ru' : 'en'};
+  if (pressed) payload.pressed = pressed;
+  let links = validContacts(null);
   try {
-    const reply = await askProject('problem', {area, codes: clean});
-    if (!reply?.ok || !String(reply.url).startsWith(GITHUB_PROJECT + '/issues/new?')) throw new Error();
+    const reply = await askProject('problem', payload);
+    if (!reply?.ok || typeof reply.text !== 'string') throw new Error();
     text.textContent = reply.text;
-    open.href = reply.url;
+    links = validContacts(reply.contacts);
   } catch {
     // The service is gone. What the page itself knows is enough for a report.
-    text.textContent = ['Proxy Workbench ' + PRODUCT_VERSION, 'Place: ' + area, ...(clean.length ? ['Code: ' + clean.join(', ')] : [])].join('\n');
-    open.href = GITHUB_PROJECT + '/issues/new?template=bug_report.yml&version=' + PRODUCT_VERSION + '&logs=' + encodeURIComponent(text.textContent);
+    text.textContent = ['Proxy Workbench ' + PRODUCT_VERSION, 'Place: ' + area,
+      ...(pressed ? ['Pressed: ' + pressed] : []),
+      ...(clean.length ? ['Code: ' + clean.join(', ')] : [])].join('\n');
   }
+  if (telegram && links.telegram) telegram.href = links.telegram;
+  if (links.github_discussions) open.href = links.github_discussions;
   $('gh-problem-copy').disabled = false;
+  if (note) note.focus({preventScroll: true});
 }
 if ($('gh-problem')) {
   const dialog = $('gh-problem');
   $('gh-problem-close').onclick = () => dialog.close();
-  $('gh-problem-copy').onclick = () => copyProjectText($('gh-problem-text').textContent);
-  $('gh-problem-form').addEventListener('click', () => dialog.close());
+  $('gh-problem-copy').onclick = () => copyProblemWithStatus('copiedLater');
+  $('gh-problem-telegram')?.addEventListener('click', () => { copyProblemWithStatus('pasteTelegram'); });
+  $('gh-problem-form').addEventListener('click', () => { copyProblemWithStatus('pasteGithub'); });
 }
+$('help-write-us')?.addEventListener('click', () => reportProblem('help', {pressed: 'help'}));
 
 // ---- One invitation, once ----------------------------------------------------------
 
@@ -267,7 +313,7 @@ if ($('gh-problem')) {
   });
   document.addEventListener('pwb:mode', () => { if (found.childElementCount) setTimeout(place); });
   document.addEventListener('pwb:tab', hide);
-  document.addEventListener('pwb:language', () => { if (failure) failure.link.textContent = uiLabel('issue.title'); });
+  document.addEventListener('pwb:language', () => { if (failure) failure.link.textContent = projectWords('writeUs'); });
 
   // ---- One line after an update --------------------------------------------------
 

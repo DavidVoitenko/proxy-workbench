@@ -89,4 +89,4 @@ If the key hides the site name, the check stops. Add `--reveal-name` only if you
 - **The check does not go through this device**. Check that the computer uses this device for internet access before comparing IPs again.
 - **No address answered.** Check the saved key and try again with another key for the CDN.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

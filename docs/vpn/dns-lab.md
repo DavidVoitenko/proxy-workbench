@@ -982,4 +982,4 @@ selection report.
 
 Run `python -m unittest tests.network.dns.test_dns_lab_reliability` to reproduce failures over local sockets. Use `faults={'a.lab.test': {'tc_udp', 'short_tcp'}}` to force a UDP retry followed by a TCP length prefix and DNS header with the body missing. `short_tcp` closes the stream, `stall_tcp` keeps it open, `drop_tcp` sends nothing and `refuse_tcp` returns a complete DNS refusal. With `tcp=False` the fixture reserves the TCP port without listening. Depending on the OS, connection attempts time out or receive a refusal.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -101,4 +101,4 @@ proxy-workbench import commit --collection work --input config.json --import-for
 - **Нет адресов.** Проверьте ссылку и **Формат данных** через **Предпросмотр**.
 - **Размер файла для импорта ограничен 20 МиБ.** Разбейте файл на части поменьше. Оставьте строку заголовков в каждой таблице и добавляйте части в режиме **Дополнить**.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

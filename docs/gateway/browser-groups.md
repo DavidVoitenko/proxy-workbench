@@ -91,6 +91,6 @@ this port, so the extension shows **Unknown**. Export never queries an IP servic
 HTTP-порты. Страна относится к адресу прокси. IP выхода у ротирующей группы
 может меняться, поэтому без подтверждённого измерения он остаётся неизвестным.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

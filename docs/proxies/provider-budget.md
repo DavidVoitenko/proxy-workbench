@@ -418,4 +418,4 @@ traffic. For example, raising a 1 GB allowance to 1.1 GB after a crash makes
 only 100 MB available for the rest of the period. Restoring an older copy of
 the private store can also restore earlier counters.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

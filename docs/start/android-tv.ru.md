@@ -58,4 +58,4 @@ order: 20
 - **На Samsung, LG или Apple TV нет пункта прокси.** Для обычных домашних моделей Tizen, webOS и tvOS это нормально. Используйте роутер, повтор всего экрана или кабель HDMI.
 - **Телевизор остался без интернета после остановки раздачи.** Выключите ручной прокси в настройках сети телевизора.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

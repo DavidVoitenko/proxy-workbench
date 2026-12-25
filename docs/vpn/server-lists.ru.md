@@ -116,4 +116,4 @@
 
 Прежде чем добавить список, проверьте, что его обновляли в последние три дня, что в нём есть серверы, которых нет у других, что это не входы Cloudflare WARP и что через несколько из них открывается страница.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

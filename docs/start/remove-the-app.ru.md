@@ -40,4 +40,4 @@ Proxy Workbench больше не нужен? Сначала дайте ему �
 - **Программу вы уже удалили.** Установите её снова, сделайте шаги с 1 по 3 и удалите ещё раз.
 - **Telegram не подключается.** Его прокси всё ещё включён: сделайте шаг 5.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

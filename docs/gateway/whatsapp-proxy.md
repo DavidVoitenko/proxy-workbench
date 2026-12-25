@@ -138,4 +138,4 @@ synthetic bytes in both directions through TCP 443 (TLS 1.3) and TCP 587
 with local fixtures on ports 5222 and 443 respectively. Stopping removed
 the container and released both ports.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

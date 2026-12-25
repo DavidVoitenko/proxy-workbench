@@ -50,4 +50,4 @@ order: 6
 - **Так бывает часто.** Эти сервисы блокируют много бесплатных адресов. [Свой прокси](own-proxy.ru.md) работает ровнее, и адрес не меняется.
 - **Вам удобнее терминал.** С пакетом Python `proxy-workbench unblock check` проверяет отсюда (и показывает те же счётчики и подсказки по странам, если сохранён свежий `opens.json`), а `proxy-workbench unblock up --auto --for chatgpt --system-proxy` находит способ и подключает браузер. Для всех сервисов напишите `ai`. После установщика Windows команда называется `proxy-workbench-cli`.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

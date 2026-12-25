@@ -83,4 +83,4 @@ The file also fits other programs on Mihomo, the core that this app uses. There 
 
 The file opens your server. Do not give it to strangers. It works until you change the key on the server. More formats: [router profiles](../gateway/router-profile.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

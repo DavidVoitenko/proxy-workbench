@@ -1012,4 +1012,4 @@ clocks, accepts only `type: snapshot` and rejects `advance` and `jump`.
 Exit codes: 0 means the command ran, so read the JSON for the decision. 2
 means invalid arguments. 3 means an invalid, unreadable or refused input.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

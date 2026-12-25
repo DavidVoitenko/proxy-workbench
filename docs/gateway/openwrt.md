@@ -287,4 +287,4 @@ For IPK firmware, stop the service before upgrading both packages with
 opkg. Check the configuration, process status and health after the change.
 The APK upgrade hooks and restart checks above are specific to apk.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

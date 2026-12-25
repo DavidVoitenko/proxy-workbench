@@ -59,4 +59,4 @@ from the report and logs an aggregate warning without identifiers. Other
 addresses remain eligible for review. A database without the observation
 schema produces an empty report and a warning.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

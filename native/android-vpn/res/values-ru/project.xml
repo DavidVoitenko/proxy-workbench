@@ -33,4 +33,17 @@
     <string name="crash_github">Сообщить на GitHub</string>
     <string name="report_form">Короткая форма на GitHub</string>
     <string name="report_form_hint">Ответы на выбор, писать не нужно</string>
+    <string name="write_title">Написать нам</string>
+    <string name="write_button">Не получилось? Напишите нам</string>
+    <string name="write_question">Что вы хотели открыть и что произошло?</string>
+    <string name="write_no_secrets">Не пишите пароли, адреса и ссылки на серверы.</string>
+    <string name="write_preview_title">Текст, который скопируется</string>
+    <string name="write_preview_hint">Здесь нет адресов, сайтов, ссылок на серверы и имён. Само приложение ничего не отправляет.</string>
+    <string name="write_telegram">Скопировать и открыть Telegram</string>
+    <string name="write_github">Скопировать и открыть GitHub</string>
+    <string name="write_copy_only">Только скопировать</string>
+    <string name="write_paste_chat">Скопировано. Вставьте текст в чат.</string>
+    <string name="write_paste_github">Скопировано. Вставьте текст в обсуждение на GitHub.</string>
+    <string name="write_copied_later">Скопировано. Можно вставить и отправить позже.</string>
+    <string name="write_blocked_note">Если Telegram и GitHub здесь заблокированы, нажмите «Только скопировать» и сохраните текст на потом.</string>
 </resources>

@@ -121,4 +121,4 @@ The phone needs Android 10 or later. If the same or a newer version is already i
 - **Your own server.** The field in **More → My own server or proxy** takes its links too, such as `vless://…`. [Your own server](i-have-a-key.md)
 - **Your servers from the computer.** On the computer, press **All ways and settings**, then **Connect a phone, a TV, a console or a router**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own server or proxy → Scan a QR code**.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

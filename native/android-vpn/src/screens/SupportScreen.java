@@ -16,6 +16,7 @@ final class SupportScreen extends Screen {
         p.head(title(), false, true);
         android.widget.LinearLayout list = p.group(page);
         p.row(list, "check", Parts.GREEN, t("health_title"), t("health_support_hint"), "", () -> app.open(new HealthScreen()));
+        p.row(list, "mail", Parts.AZURE, t("write_button"), () -> app.open(new WriteScreen(null, "help")));
         if (!Crash.text(app).isEmpty()) p.row(list, "report", Parts.RED, t("crash_title"), t("crash_show"), "", () -> Crash.show(app));
         p.row(list, "lock", Parts.AMBER, t("risk_title"), () -> app.open(new RiskScreen()));
         p.row(list, "inbox", Parts.BLUE, t("receive_title"), () -> app.open(new ReceiveScreen(null)));

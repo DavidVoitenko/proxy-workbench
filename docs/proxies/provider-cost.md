@@ -350,4 +350,4 @@ input file paths.
 | `invalid_bill_*` / `duplicate_bill_provider` / `invalid_trial_period` / `invalid_declared_rate` | Invalid timestamps, period order, identity, exclusivity flag, byte count, USD amount, or duplicate provider order. |
 | `cannot_read_or_write` | Local filesystem read or write error. |
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

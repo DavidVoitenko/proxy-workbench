@@ -1304,4 +1304,4 @@ Send the encrypted vault passphrase as a separate second line in the same
 pipe and close the sender. Use the data path reported by this image's
 `--print-paths`. Do not reuse the echo key as the vault passphrase.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

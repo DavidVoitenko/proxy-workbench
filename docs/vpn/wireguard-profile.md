@@ -284,4 +284,4 @@ proxy-workbench wireguard-profile --conf ./private/client.conf \
 
 `parse(data)` возвращает `WireGuardProfile`. Ключи, адреса, DNS, адрес сервера и маршруты не попадают в `repr`. `audit(data)` и `audit_file(path)` возвращают отчёт, описанный выше. Ошибки бросают `WireGuardProfileError` с полями `code` и `reasons`. Интерфейс описан в шапке модуля `proxy_workbench/vpn/wireguard/profile.py`.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

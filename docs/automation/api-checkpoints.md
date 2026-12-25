@@ -52,4 +52,4 @@ A pause during a streamed response can leave the downloaded prefix charged even 
 
 For example, if list A was committed and list B was rolled back, resuming an unchanged job downloads B again. Once the queue is fixed, resuming the checks skips both downloads and all previously committed verdicts. The worker cannot guarantee a single network request for work interrupted before commit.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

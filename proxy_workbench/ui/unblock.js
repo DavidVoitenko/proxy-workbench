@@ -8367,7 +8367,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('report-copy', () => reportText && copy('report', reportText.text));
   click('problem', () => {
     const {code, reason} = session(), codes = [...safeCodes(auto().code), ...safeCodes(code, ...String(reason || '').split(/[\s,]+/)), ...safeCodes(...String(notices.get('main')?.code || '').split(/[\s,·]+/))];
-    reportProblem('main', ...(codes.length ? codes : ['unknown_error']));
+    reportProblem('main', ...(codes.length ? codes : ['unknown_error']), {pressed: 'connect'});
   });
   click('report-qr', () => {
     const image = el('report-image'), svg = reportText?.qr?.svg;

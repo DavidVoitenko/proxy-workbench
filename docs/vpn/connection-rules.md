@@ -101,4 +101,4 @@ The chain lasts for this session. To use it in programs that follow the system p
 - **Choose the second server**. Pick two different servers. If **Double protection with two servers you choose** is missing, [add a second server](../start/i-have-a-key.md).
 - **These two servers do not work together. Choose another pair.** Replace one of the servers and press **Save**.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

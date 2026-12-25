@@ -87,4 +87,4 @@ Try `proxy-workbench pool status Eu`, `proxy-workbench profile show Fa` and `pro
 
 **Only supply names you are comfortable publishing.** They appear in the generated script and can enter shell history. Keep credentials, proxy addresses and private labels out of the list. The generator rejects shell syntax and common credential patterns, but cannot recognize every secret. It never searches your data folder. Pressing Tab does not run Workbench, read the database or send your command line to a helper.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

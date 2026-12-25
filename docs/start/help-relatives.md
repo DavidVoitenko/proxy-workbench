@@ -46,4 +46,4 @@ On an Android phone, tap **More**, then **My own server or proxy**, and paste it
 - **It is slow.** Every page passes through your connection twice, in and out.
 - **You both live where sites are blocked.** Sharing will not help. If you have a server that works, [pass it on](without-internet.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

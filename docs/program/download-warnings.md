@@ -211,4 +211,4 @@ Exit **1** with `packet_written: true` means the new private packet is ready. Ke
 
 Exit **2** indicates an error such as incomplete release contents, a checksum mismatch, inconsistent results, a follow-up analysis no later than the original or an existing output file. The command makes no requests, initiates no scans and sends nothing. Verify report authenticity, build origin and signatures separately.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

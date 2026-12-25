@@ -55,4 +55,4 @@ For another method, replace `local` in step 4. You can also leave out `--method 
 - **Another program changed these settings later.** Check which app now controls DNS before you turn protection back on.
 - **The previous settings were not put back.** Press **Put the previous settings back**.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

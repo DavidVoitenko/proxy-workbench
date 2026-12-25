@@ -83,4 +83,4 @@ These checks do not sign you in or change the connection.
 - **There is nothing to tell yet. First check your keys.** Under **All ways and settings**, open **My servers** and press **Check all** on the network you want to describe.
 - **A VPN is on, so the check would be wrong. Turn it off and try again.** When it is safe to disconnect, repeat the site check on your own network before preparing the report.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

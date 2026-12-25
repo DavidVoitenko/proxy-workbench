@@ -39,4 +39,4 @@ for an empty selection. The worker sends no requests, leaves the current
 publication untouched and charges no additional budget. A resumed job
 retains costs it incurred before the interruption.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

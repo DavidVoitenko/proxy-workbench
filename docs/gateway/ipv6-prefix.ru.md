@@ -31,4 +31,4 @@ proxy-workbench ipv6-prefix entry --folder ./my-server --session shop
 
 В Windows PowerShell `<` не работает. Выполните команду `ssh` из `cmd` или сначала скопируйте файл через `scp`.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -47,4 +47,4 @@ order: 10
 - **SOCKS4.** Этот старый вид для VPN не подходит. Попросите у продавца SOCKS5.
 - **Сайт не принимает адрес.** Тем же прокси пользуется много людей. Попросите другой адрес.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

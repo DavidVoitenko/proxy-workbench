@@ -167,4 +167,4 @@ PROXY_WORKBENCH_TEST_SING_BOX_SHA256="<SHA-256>" \
 python3 -m unittest -v tests.project.test_country323 tests.vpn.test_country323_live
 ```
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

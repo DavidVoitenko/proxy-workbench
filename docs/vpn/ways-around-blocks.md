@@ -111,4 +111,4 @@ TURN relays UDP traffic for the key you chose. It adds a copy to the list and le
 - **Name lookups of this kind do not get through this network. Try another network or another way.** If calls work, try TURN.
 - **The call server did not accept this. Check its address, the user and the password.** Keep the login and password out of the TURN address.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

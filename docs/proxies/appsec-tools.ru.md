@@ -140,4 +140,4 @@ ZAP 2.17.1 и mitmproxy 12.3.2 запускались с созданными ф
 
 Burp Suite не запускался: при первом запуске пользователь должен сам принять лицензию. Его настройки составлены по [документации PortSwigger](https://portswigger.net/burp/documentation/desktop/settings/network/connections) и файлам, которые сохранил сам Burp. Проверьте правило в окне, как описано выше. HAR из mitmproxy с числовым адресом IPv6 не разбирается: mitmproxy пишет такие адреса без скобок.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

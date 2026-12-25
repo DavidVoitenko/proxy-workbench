@@ -105,4 +105,4 @@ The execution log retains recognized progress counts, job IDs, profile digests, 
 
 If a problem persists, open **How it works → Report a problem**. Review the draft, remove any private details and describe what you tried. Do not copy raw log files, credentials or private addresses into a public report.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

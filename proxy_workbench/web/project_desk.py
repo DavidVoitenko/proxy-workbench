@@ -179,11 +179,13 @@ def handler(app, payload):
             return worked(app.data, kind, mark)
     if action == 'close' and fields == {'what'} and payload['what'] in ('invite', 'update'):
         return close(app.data, payload['what'])
-    if action == 'problem' and fields == {'area', 'codes'}:
+    if action == 'problem' and {'area', 'codes'} <= fields <= {'area', 'codes', 'pressed', 'lang'}:
         from proxy_workbench.reports import issue_report
 
         try:
-            return dict(ok=True, **issue_report.problem(app, payload['area'], payload['codes']))
+            return dict(ok=True, **issue_report.problem(
+                app, payload['area'], payload['codes'],
+                pressed=payload.get('pressed'), lang=payload.get('lang', 'en')))
         except ValueError:
             return refused
     return refused

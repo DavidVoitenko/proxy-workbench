@@ -41,4 +41,4 @@ The comparison panel keeps the selection and rates in memory until you close
 or refresh it, change profiles, or leave **Sources**. Saving a report creates
 a separate, unencrypted copy on your computer.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

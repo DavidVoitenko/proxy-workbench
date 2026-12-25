@@ -47,4 +47,4 @@ When no dialog is available, or with `--no-browser`, the startup message gives t
 
 A second desktop launch first contacts the running application through its local control channel. If it has to use the saved browser address, Workbench checks the data-folder lock and the running interface’s public launch identifier. If verification fails, wait for the other instance to finish starting or close it before retrying. Changing ports does not bypass the data-folder lock.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

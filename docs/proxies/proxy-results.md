@@ -103,4 +103,4 @@ The table shows how many addresses were considered, checked, matched and exporte
 - **Choose two different export reports.** Pick another date or report number under **After**.
 - **The scope or settings differ. Only the original counts are shown.** Choose reports for the same scope and settings to see the difference.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

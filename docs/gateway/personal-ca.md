@@ -141,4 +141,4 @@ explicit revocation. For `pem_pin_mismatch` or `ca_changed`, obtain an
 independent fingerprint again. For `unsafe_storage` or `invalid_approval`,
 have the owner review file permissions and integrity before proceeding.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

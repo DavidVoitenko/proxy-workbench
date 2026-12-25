@@ -54,4 +54,4 @@ macOS без вопросов принимает скачанную програ
 
 Имена файлов и порядок публикации описаны в [английской версии](auto-update.md#for-a-release).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

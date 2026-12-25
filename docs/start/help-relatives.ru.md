@@ -46,4 +46,4 @@ order: 33
 - **Медленно.** Каждая страница проходит через ваш интернет дважды, туда и обратно.
 - **Вы оба живёте там, где сайты заблокированы.** Так помочь не получится. Если у вас есть рабочий сервер, [передайте его](without-internet.ru.md).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

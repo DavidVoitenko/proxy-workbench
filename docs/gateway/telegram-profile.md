@@ -716,4 +716,4 @@ or file paths. Batch, encrypted-file, SOCKS5 link and MTProto exports include th
 Exit 0 means the preview succeeded or the requested file was saved.
 Exit 2 returns a fixed error on stderr.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

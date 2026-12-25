@@ -137,4 +137,4 @@ Never print the proxy URL. For Compose use its documented login `workbench` and 
 
 [All guides](../pages/free-proxy-guides.md) · [Privacy and responsible use](../privacy.md)
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

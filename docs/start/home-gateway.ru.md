@@ -46,4 +46,4 @@ Docker на Windows и Mac не умеет выдавать контейнеру
 
 Технические настройки (`PW_VPN_DEVICES`, `PW_VPN_DIRECT_DEVICES`, `PW_VPN_WHEN_DOWN=direct`, `PW_VPN_UDP=yes` и устройство внутри): [Docker](../automation/docker.ru.md#home-gateway).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

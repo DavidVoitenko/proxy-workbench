@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import os
 import re
@@ -14,7 +15,7 @@ DESTINATION = ROOT.parent / 'proxy_workbench' / 'ui'
 BUNDLES = {'app': 'js', 'personal': 'js', 'providers': 'js', 'vpn-preview': 'js',
            'index': 'html', 'style': 'css'}
 INCLUDE = {
-    'js': re.compile(r'^ *(?:// @include ([a-z0-9-]+\.js)|// @catalog (en|ru))$'),
+    'js': re.compile(r'^ *(?:// @include ([a-z0-9-]+\.js)|// @catalog (en|ru)|// @(contacts))$'),
     'html': re.compile(r'^ *<!-- @include ([a-z0-9-]+\.html) -->$'),
     'css': re.compile(r'^ */\* @include ([a-z0-9-]+\.css) \*/$'),
 }
@@ -39,9 +40,14 @@ def assemble(directory):
     for line in read(directory / entry).splitlines(keepends=True):
         match = include.fullmatch(line.rstrip('\n'))
         if not match:
-            if line.lstrip().startswith(('// @include', '// @catalog', '<!-- @include', '/* @include')):
+            if line.lstrip().startswith(('// @include', '// @catalog', '// @contacts', '<!-- @include', '/* @include')):
                 raise ValueError(f'invalid directive in {directory.name}/{entry}')
             parts.append(line)
+            continue
+        if extension == 'js' and match[3] == 'contacts':
+            # Single source of truth shared with backend, Android and tests.
+            data = json.loads(read(ROOT.parent / 'proxy_workbench' / 'data' / 'contacts.json'))
+            parts.append(f'const PROJECT_CONTACTS = Object.freeze({json.dumps(data, ensure_ascii=True)});\n')
             continue
         filename = match[1]
         language = match[2] if extension == 'js' else None

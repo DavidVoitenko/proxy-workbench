@@ -342,4 +342,4 @@ is required.
 - `offline_kit` does not verify OS code signatures (`Developer ID` / `Authenticode`) or Apple notarization (`code_signature_verified: false`, `notarization_verified: false`). Use [`verify_release.py`](../../packaging/verify_release.py) with the complete original release. For signed updates, `python -m proxy_workbench.update_preflight` needs a separately trusted publisher key.
 - Creation and verification make no downloads and collect no workspace files. The bilingual guides include license notices for Proxy Workbench and mihomo.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

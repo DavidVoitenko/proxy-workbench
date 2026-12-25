@@ -836,6 +836,6 @@ Use a copy of your own exported list and accounts you are authorized to use. Thi
 
 **For integrations.** Use `{scheme}://{host}:{port}` in an [export template](../proxies/export-templates.md) for addresses without credentials. Including login details requires explicit confirmation and produces a readable plaintext file. The [Workbench API](api.md) checks an existing collection with `POST /v1/checks/check`. Use an API key scoped to that collection and a fresh `Idempotency-Key` for each new job. Poll `GET /v1/jobs/{id}?progress=true` for progress. This job does not check entries from **My proxies**.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -71,6 +71,6 @@ The local `group-ports.json` stores profile settings, identifiers for selected e
 
 Пустое поле лимита разрешает неограниченный трафик. Ноль запрещает передачу. Суммируются байты в обоих направлениях. При исчерпании лимита шлюз вернёт HTTP 429 или откажет в соединении SOCKS5. Суточный и месячный лимиты обновляются по UTC. Смена периода или лимита сохраняет расход за текущий период. Расход сохраняется при просмотре состояния и штатной остановке. После сбоя прежний резерв считается израсходованным до окончания периода. Новый период резервируется перед первой передачей, в том числе по уже открытому соединению. Простой и чтение состояния не тратят новый резерв.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

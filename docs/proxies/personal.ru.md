@@ -496,4 +496,4 @@ Desktop хранит даты только в памяти. Они исчеза�
 проверка не перенесёт накопленные результаты в новое хранилище.
 Откройте его заново и ознакомьтесь с остатком перед продолжением.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

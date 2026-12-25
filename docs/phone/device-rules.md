@@ -120,4 +120,4 @@ All clients using this port share the same rules and counters. Workbench does no
 
 For more details, see [client formats](../vpn/vpn-devices.md), [grant issuance and revocation rules](../vpn/vpn-grants.md), and [local subscription terms](../vpn/vpn-subscription.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

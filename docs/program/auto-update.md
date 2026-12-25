@@ -63,4 +63,4 @@ A new version tells the waiting old one that it is up. It answers `HEAD /` on th
 
 The release job publishes `SHA256SUMS` last. Until it is there, the app waits and asks again an hour later. To take a release back, make an earlier one the latest: copies that have not installed it yet drop it at the next check.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

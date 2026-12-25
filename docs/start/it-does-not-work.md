@@ -56,9 +56,9 @@ When you keep your address hidden or use double protection, the direct network c
 
 ## Ask people
 
-1. On a computer, turn on **Advanced mode**, open **How it works** and press **Report a problem**. On an Android phone, copy the report as described above and go to step 3.
-2. Describe what you did and press **Copy report**. Everyone can read what you post, so leave out your links, passwords and server addresses.
-3. Post it in the [project discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions). You can write in any language. You need a free GitHub account, and that site is in English.
+1. On a computer, press **It did not work? Write to us** on the error card, in the connection check or in **How it works**. On an Android phone, tap **It did not work? Write to us** on the **Couldn’t connect yet** card or in **More**.
+2. Write what you wanted to open and what happened. Leave out passwords, keys and private addresses. Read the ready text below your note.
+3. Choose **Copy and open Telegram** (no GitHub account needed) or **Copy and open GitHub**, then paste the text into the chat or a new discussion. If both are blocked right now, choose **Only copy** and send it later. Nothing is sent by the app itself.
 
 ## If it did not work
 
@@ -66,4 +66,4 @@ When you keep your address hidden or use double protection, the direct network c
 - **Too few proxies.** See [Find free proxies that work](find-free-proxies.md).
 - **The app on the phone does not work.** See [Android](phone-android.md#if-it-did-not-work) or [iPhone](phone-iphone.md#if-it-did-not-work).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

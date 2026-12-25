@@ -73,4 +73,4 @@
 - **E_LIMIT_QUEUE** при запросе `acquire`. Подождите столько секунд, сколько указано в `retry_after_s`. Если свободных прокси по-прежнему нет, проверьте состояние пула и пополните его.
 - **E_STATE_NOT_FOUND** при продлении. Сверьте идентификаторы пула и аренды, а также ключ API. Если срок истёк, запросите прокси заново.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

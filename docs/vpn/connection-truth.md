@@ -90,4 +90,4 @@ With a wrong date every site and most servers look broken. If several well-known
 reason, the page says so, shows what the clock says and offers **Open date and time**. The search goes on after you
 have corrected it.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

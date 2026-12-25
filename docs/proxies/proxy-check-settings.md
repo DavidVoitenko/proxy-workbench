@@ -87,4 +87,4 @@ When you finish, press **Close protected port**.
 - **HEAD does not return the required response body. Check the method and content rules.** Use `GET` to check text on a page.
 - **To get a new password, close this port and open another one.** Press **Close protected port** and repeat the steps in **VPN setup**. Update the port and password in your program.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -153,4 +153,4 @@ action cannot give a service retry a fresh budget.
   Respect the API delay. An HTTP 429 in a saved service response prevents
   this action entirely.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
