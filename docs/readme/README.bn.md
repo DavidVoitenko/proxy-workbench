@@ -475,6 +475,10 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>সমস্যা</b></summary>
 
 - [কাজ করছে না](https://proxyworkbench.com/start/it-does-not-work.bn.html)
+- [সংযুক্ত, কিন্তু কিছু খোলে না](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [VPN বন্ধ করা](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [VPN সাবস্ক্রিপশন বাতিল করা](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [প্রক্সি, VPN, Tor নাকি DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [একটি সাইট খুলছে না](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
 - [এই সার্ভারটি ভালো কি না](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [শুধু কয়েকটি সাইট খুলছে](https://proxyworkbench.com/start/allowed-sites-only.bn.html)

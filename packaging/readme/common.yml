@@ -277,6 +277,14 @@ links:
     default: docs/start/help-relatives.md
   start_trouble:
     default: docs/start/it-does-not-work.md
+  start_nothing:
+    default: docs/start/connected-but-nothing-opens.md
+  start_off:
+    default: docs/start/turn-off-vpn.md
+  start_cancel:
+    default: docs/start/cancel-vpn-subscription.md
+  start_which:
+    default: docs/start/vpn-proxy-tor-dns.md
   start_move:
     default: docs/start/new-computer.md
   start_remove:

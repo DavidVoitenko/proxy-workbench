@@ -475,6 +475,10 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>遇到问题</b></summary>
 
 - [应用无法使用](https://proxyworkbench.com/start/it-does-not-work.zh-CN.html)
+- [已连接但什么都打不开](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [关闭 VPN](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [取消 VPN 订阅](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [代理、VPN、Tor 还是 DNS？](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [网站打不开](https://proxyworkbench.com/start/site-does-not-open.zh-CN.html)
 - [这台服务器好不好用？](https://proxyworkbench.com/start/check-connection.zh-CN.html)
 - [只能打开少数网站](https://proxyworkbench.com/start/allowed-sites-only.zh-CN.html)

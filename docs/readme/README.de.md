@@ -475,6 +475,10 @@ Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Probleme</b></summary>
 
 - [es funktioniert nicht](https://proxyworkbench.com/start/it-does-not-work.de.html)
+- [verbunden, aber nichts öffnet sich](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [ein VPN ausschalten](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [ein VPN-Abo kündigen](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [Proxy, VPN, Tor oder DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [eine Website geht nicht auf](https://proxyworkbench.com/start/site-does-not-open.de.html)
 - [taugt dieser Server etwas?](https://proxyworkbench.com/start/check-connection.de.html)
 - [nur wenige Websites gehen auf](https://proxyworkbench.com/start/allowed-sites-only.de.html)

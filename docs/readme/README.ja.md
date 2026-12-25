@@ -475,6 +475,10 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>困ったとき</b></summary>
 
 - [動かない](https://proxyworkbench.com/start/it-does-not-work.ja.html)
+- [接続中なのに何も開かない](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [VPNをオフにする](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [VPNの定期購入を解約する](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [プロキシ、VPN、Tor、DNSのどれ？](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [サイトが開かない](https://proxyworkbench.com/start/site-does-not-open.ja.html)
 - [このサーバーは使える？](https://proxyworkbench.com/start/check-connection.ja.html)
 - [一部のサイトしか開かない](https://proxyworkbench.com/start/allowed-sites-only.ja.html)

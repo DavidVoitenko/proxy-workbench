@@ -475,6 +475,10 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Masalah</b></summary>
 
 - [aplikasi tidak berfungsi](https://proxyworkbench.com/start/it-does-not-work.id.html)
+- [tersambung, tetapi tidak ada yang terbuka](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [mematikan VPN](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [membatalkan langganan VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [proxy, VPN, Tor, atau DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [situs tidak terbuka](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
 - [apakah server ini bagus?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [hanya beberapa situs yang terbuka](https://proxyworkbench.com/start/allowed-sites-only.id.html)

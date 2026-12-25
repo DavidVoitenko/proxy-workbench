@@ -475,6 +475,10 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>दिक्कत</b></summary>
 
 - [ऐप नहीं चलता](https://proxyworkbench.com/start/it-does-not-work.hi.html)
+- [कनेक्ट है, पर कुछ नहीं खुलता](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [VPN बंद करें](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [VPN सदस्यता रद्द करें](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [प्रॉक्सी, VPN, Tor या DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [साइट नहीं खुलती](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
 - [क्या यह सर्वर ठीक है?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [कुछ ही साइटें खुलती हैं](https://proxyworkbench.com/start/allowed-sites-only.hi.html)

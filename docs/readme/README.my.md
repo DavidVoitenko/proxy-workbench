@@ -475,6 +475,10 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ပြဿနာ</b></summary>
 
 - [အလုပ်မလုပ်ပါ](https://proxyworkbench.com/start/it-does-not-work.my.html)
+- [ချိတ်ဆက်ထားသော်လည်း ဘာမှမပွင့်](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
+- [VPN ကို ပိတ်ရန်](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
+- [VPN စာရင်းသွင်းမှုကို ပယ်ဖျက်ရန်](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
+- [ပရောက်စီ၊ VPN၊ Tor သို့မဟုတ် DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [ဝဘ်ဆိုက်မဖွင့်ပါ](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
 - [ဒီဆာဗာကောင်းသလား](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [ဝဘ်ဆိုက်အနည်းငယ်သာ ဖွင့်ရသည်](https://proxyworkbench.com/start/allowed-sites-only.my.html)

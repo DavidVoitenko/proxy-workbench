@@ -475,6 +475,10 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/question-dark.svg"><img src="docs/assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Trouble</b></summary>
 
 - [it does not work](https://proxyworkbench.com/start/it-does-not-work.html)
+- [connected, but nothing opens](https://proxyworkbench.com/start/connected-but-nothing-opens.html)
+- [turn off a VPN](https://proxyworkbench.com/start/turn-off-vpn.html)
+- [cancel a VPN subscription](https://proxyworkbench.com/start/cancel-vpn-subscription.html)
+- [proxy, VPN, Tor or DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)
 - [a site does not open](https://proxyworkbench.com/start/site-does-not-open.html)
 - [is this server any good?](https://proxyworkbench.com/start/check-connection.html)
 - [only a few sites open](https://proxyworkbench.com/start/allowed-sites-only.html)
