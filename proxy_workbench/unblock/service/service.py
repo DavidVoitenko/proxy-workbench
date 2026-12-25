@@ -772,10 +772,21 @@ class Service:
                           password=listen.get('password'), kill_switch=False,      # The rule decides, see `Ruled`.
                           on_event=self._session_event, timing=self._timing,
                           device=False if self.extra.get('gateway') else None)
-        session.waits = lambda: self.auto.waits
+        session.waits, session.prefers = lambda: self.auto.waits, self._prefers
         if self.home is not None:
             session.gate, session.seen = self.home.gate, self.home.arrived
         return session
+
+    def _prefers(self, node):
+        """Whether the person wants this server rather than another one that works: his own, a favourite, or the first of
+        an order that he has chosen. Among servers of strangers the order is ours, and whoever carries the traffic keeps it:
+        a site that sees another address every minute asks for the password again.
+        """
+        with suppress(UnblockError):
+            ident = node.key[:16]
+            return (node.source == 'personal' or ident in self.private.get('stars', {})
+                    or ident == self.private.get('selected') or self.options()['strategy'] == 'fallback')
+        return False
 
     def _session_event(self, row):
         if row['event'] in ('offline', 'online', 'network_changed', 'woke', 'core_stopped', 'core_restarted'):

@@ -41,7 +41,8 @@ from proxy_workbench.unblock.service import (
 from proxy_workbench.proxies.export import antidetect
 from proxy_workbench.gateway.rotation import automatic as rotation, mobile as rotation_mobile, modem as rotation_modem
 from proxy_workbench.network.dns import system as system_dns, system_apply as system_dns_apply
-from proxy_workbench.unblock.nodes.model import UnblockError
+from proxy_workbench.unblock.nodes.links import parse_link
+from proxy_workbench.unblock.nodes.model import Node, UnblockError
 
 
 LIVE = os.environ.get('PROXY_WORKBENCH_TEST_CORE_DATA')
@@ -309,6 +310,21 @@ class Case(unittest.TestCase):
 
     def ident(self, name):
         return next(row['id'] for row in self.ok('state')['nodes'] if row['name'] == name)
+
+
+class PreferenceTests(Case):
+    def test_only_what_the_person_has_chosen_gets_the_traffic_back(self):
+        own = Node('Own', parse_link(link('Own')).options, 'personal')
+        stranger = Node('Stranger', parse_link(link('Stranger')).options, 'public')
+        self.assertEqual([self.service._prefers(node) for node in (own, stranger)], [True, False])
+        self.service.private.set(stars={stranger.key[:16]: 1})
+        self.assertTrue(self.service._prefers(stranger), 'a favourite')
+        self.service.private.set(stars={}, selected=stranger.key[:16])
+        self.assertTrue(self.service._prefers(stranger), 'chosen by hand')
+        self.service.private.set(selected='')
+        self.assertFalse(self.service._prefers(stranger))
+        with mock.patch.object(self.service, 'options', lambda: dict(strategy='fallback')):
+            self.assertTrue(self.service._prefers(stranger), 'the first of an order of his own')
 
 
 class JobTests(unittest.TestCase):

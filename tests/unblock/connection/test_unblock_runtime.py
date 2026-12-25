@@ -1176,6 +1176,18 @@ class SessionTests(SessionCase):
             self.wait(lambda: self.current(session) == 'a')
         self.assertEqual([round(pause / .2) for pause in pauses], [1, 2, 4])
 
+    def test_a_server_that_nobody_prefers_does_not_get_the_traffic_back(self):
+        session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'), timing=dict(spare=.1))
+        session.prefers = lambda node: node.name == 'b'
+        self.health(a='error', b=30, logs=self.REFUSED)
+        self.wait(lambda: self.current(session) == 'b')
+        self.health(a=1, b=30)
+        turns, look = [], session._look_home
+        session._look_home = lambda core: turns.append(self.current(session)) or look(core)
+        self.wait(lambda: len(turns) > 12)
+        time.sleep(.5)                          # Several turns after which it would have gone back.
+        self.assertEqual({*turns, self.current(session)}, {'b'})
+
     def test_a_lost_packet_does_not_cost_the_server(self):
         """The system repeats a lost first packet after one second. The answer comes then, and nothing changes."""
         self.assertGreater(runtime.Timing().hesitate, 1.2)

@@ -145,6 +145,11 @@ class Spare:
         """
         return getattr(self._options, 'strategy', 'auto') == 'fallback'
 
+    @staticmethod
+    def prefers(node):
+        """Whether this server gets the traffic back from another one that works as well. The owner of the session knows."""
+        return True
+
     def _look_home(self, core):
         """Back to the order after a quick change, or after a new document. `OPEN` names one server then and not the group,
         so the core cannot go back by itself, and a stranger would keep what he was given for a moment.
@@ -165,6 +170,8 @@ class Spare:
             return
         if first == self._current:
             return self._return_home(epoch, node)
+        if not self.prefers(node):
+            return                          # Both work, and a way back would only show the sites another address.
 
         def ask():
             try:
