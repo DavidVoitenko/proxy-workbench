@@ -545,6 +545,8 @@ jobs:
         shell: bash
         run: |
           umask 077
+          # The test devices talk past their own network, as at home. The firewall of Docker must not look at that.
+          sudo sysctl --quiet --write net.bridge.bridge-nf-call-iptables=0 || true
           curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
             --max-time 120 --retry 2 --output "$RUNNER_TEMP/mihomo.gz" \
             "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-${{ matrix.arch }}-v1.19.35.gz"

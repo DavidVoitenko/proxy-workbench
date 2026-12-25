@@ -192,6 +192,25 @@ with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 0) as s:
 os.execvp(cmd[0], cmd)
 '''
 
+_CORE_SCRIPT = r'''
+import os, shutil, sys
+
+os.mkdir("/app/gateway/vpn-core", 0o700)
+path = "/app/gateway/vpn-core/" + sys.argv[1]
+shutil.copyfile("/mihomo", path)
+os.chmod(path, 0o555)
+'''
+
+_NETWORK_SCRIPT = r'''
+import pathlib, socket
+
+print("interfaces", socket.if_nameindex())
+for name in ("route", "fib_trie"):
+    print(name, pathlib.Path("/proc/net", name).read_text()[:2500], sep="\n")
+for name in ("ip_forward", "conf/all/rp_filter", "conf/eth0/rp_filter"):
+    print(name, pathlib.Path("/proc/sys/net/ipv4", name).read_text().strip())
+'''
+
 _CLIENT_PROBE_SCRIPT = r'''
 import json, socket, struct, sys, time
 
@@ -270,6 +289,8 @@ class GatewayDockerAcceptance(unittest.TestCase):
         self.suffix = secrets.token_hex(4)
         self.home_net = f'pwb-gw-home-{self.suffix}'
         self.out_net = f'pwb-gw-out-{self.suffix}'
+        self.volume = f'pwb-gw-data-{self.suffix}'
+        self._passed = False
         self.names = {
             key: f'pwb-gw-{key}-{self.suffix}'
             for key in ('outside', 'exit1', 'exit2', 'gateway', 'console', 'blocked', 'direct')
@@ -278,19 +299,31 @@ class GatewayDockerAcceptance(unittest.TestCase):
         self.addCleanup(self._cleanup)
         self._prepare_mihomo()
         self.password = secrets.token_urlsafe(16)
-        self.exit_configs = {}
-        self.gw_data = self.tmp / 'gateway-data'
-        self.gw_data.mkdir(mode=0o700)
-        core_dir = self.gw_data / 'vpn-core'
-        core_dir.mkdir(mode=0o700)
-        shutil.copy2(self.mihomo_bin, core_dir / self.mihomo_name)
-        (core_dir / self.mihomo_name).chmod(0o555)
+        # A volume like in compose.gateway.yml: the container has no right to read the files of another user.
+        _run([
+            'docker', 'run', '--rm', '--user', '0:0', '--network', 'none', '--cap-drop', 'ALL',
+            '-v', f'{self.volume}:/app/gateway', '-v', f'{self.mihomo_bin}:/mihomo:ro',
+            '--entrypoint', 'python', self.image, '-c', _CORE_SCRIPT, self.mihomo_name,
+        ])
 
     def _cleanup(self):
+        if not self._passed:
+            self._report()
         for name in reversed(list(self.names.values())):
             _run(['docker', 'rm', '-f', name], check=False, timeout=30)
+        _run(['docker', 'volume', 'rm', '-f', self.volume], check=False, timeout=30)
         for net in (self.home_net, self.out_net):
             _run(['docker', 'network', 'rm', net], check=False, timeout=30)
+
+    def _report(self):
+        """What the containers saw, for a failure on a computer that nobody can look at. No key is among it."""
+        for key, name in self.names.items():
+            state = _run(['docker', 'inspect', '--format', '{{.State.Status}} {{.State.ExitCode}}', name], check=False)
+            logs = _run(['docker', 'logs', '--tail', '60', name], check=False)
+            print(f'\n--- {key}: {state.stdout.strip() or "absent"}', logs.stdout, logs.stderr, sep='\n', flush=True)
+        for key in ('gateway', 'console'):
+            res = _run(['docker', 'exec', self.names[key], 'python', '-c', _NETWORK_SCRIPT], check=False)
+            print(f'\n--- network of {key}', res.stdout, res.stderr, sep='\n', flush=True)
 
     def _prepare_mihomo(self):
         archive = os.environ.get('PWB_MIHOMO_ARCHIVE')
@@ -330,6 +363,7 @@ class GatewayDockerAcceptance(unittest.TestCase):
             'rules': ['MATCH,DIRECT'],
         }
         path.write_text(json.dumps(config), encoding='utf-8')
+        path.chmod(0o644)               # Root without its capabilities reads only what everybody may read.
         return path
 
     def _counters(self) -> dict[str, dict[str, int]]:
@@ -351,7 +385,7 @@ class GatewayDockerAcceptance(unittest.TestCase):
         _run([
             'docker', 'run', '-d', '--name', self.names['outside'],
             '--network', self.out_net, '--ip', OUTSIDE_IP,
-            '--cap-drop', 'ALL', '--cap-add', 'NET_ADMIN',
+            '--user', '0:0', '--cap-drop', 'ALL', '--cap-add', 'NET_ADMIN',
             '-e', f'TARGET_IP={TARGET_IP}',
             '--entrypoint', 'python', self.image, '-c', _OUTSIDE_SERVER_SCRIPT,
         ])
@@ -367,7 +401,7 @@ class GatewayDockerAcceptance(unittest.TestCase):
             _run([
                 'docker', 'run', '-d', '--name', self.names[key],
                 '--network', self.out_net, '--ip', ip,
-                '--cap-drop', 'ALL', '--cap-add', 'NET_ADMIN',
+                '--user', '0:0', '--cap-drop', 'ALL', '--cap-add', 'NET_ADMIN',
                 '-v', f'{self.mihomo_bin}:/mihomo:ro',
                 '-v', f'{cfg}:/config.json:ro',
                 '--entrypoint', 'python', self.image, '-c', _ROUTE_EXEC_SCRIPT,
@@ -386,7 +420,7 @@ class GatewayDockerAcceptance(unittest.TestCase):
             '--sysctl', 'net.ipv4.ip_forward=1',
             '--sysctl', 'net.ipv4.ip_unprivileged_port_start=53',
             '--tmpfs', '/tmp:rw,nosuid,nodev,size=128m',
-            '-v', f'{self.gw_data}:/app/gateway',
+            '-v', f'{self.volume}:/app/gateway',
             '-e', 'PROXY_WORKBENCH_DATA=/app/gateway',
             '-e', 'PW_VPN_MODE=gateway',
             '-e', f'PW_NET_ADDRESS={GW_HOME_IP}',
@@ -409,7 +443,7 @@ class GatewayDockerAcceptance(unittest.TestCase):
             _run([
                 'docker', 'run', '-d', '--name', self.names[key],
                 '--network', self.home_net, '--ip', ip,
-                '--cap-drop', 'ALL', '--cap-add', 'NET_ADMIN',
+                '--user', '0:0', '--cap-drop', 'ALL', '--cap-add', 'NET_ADMIN',
                 '--entrypoint', 'python', self.image, '-c', _ROUTE_EXEC_SCRIPT,
                 GW_HOME_IP, 'python', '-c', 'import threading; threading.Event().wait()',
             ])
@@ -422,8 +456,7 @@ class GatewayDockerAcceptance(unittest.TestCase):
             if res.returncode == 0:
                 return
             time.sleep(0.5)
-        logs = _run(['docker', 'logs', self.names['gateway']], check=False).stdout
-        raise AssertionError(f'gateway did not become healthy in {timeout}s\nlogs:\n{logs}')
+        raise AssertionError(f'gateway did not become healthy in {timeout}s')
 
     def test_gateway_routes_failover_fail_closed_and_steps(self):
         self._start_topology()
@@ -506,6 +539,7 @@ class GatewayDockerAcceptance(unittest.TestCase):
         steps = _run(['docker', 'exec', self.names['gateway'], 'python', '-m', 'proxy_workbench.vpn.container', 'steps']).stdout
         for marker in (GW_HOME_IP, '255.255.255.0', 'PlayStation', 'Xbox', 'Switch', 'Apple TV', 'iPhone', 'Android', 'Windows'):
             self.assertIn(marker, steps)
+        self._passed = True
 
 
 if __name__ == '__main__':
