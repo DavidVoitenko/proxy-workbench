@@ -445,16 +445,36 @@ class _Measurement(tuple):
     cert_forged = False
 
 
-async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None):
+async def _check_cert_forgery(store, access, endpoint, config, limiter, address, *, latency_ms=None) -> bool:
+    """Check witness sites once for a passing private HTTPS check."""
+    if ('_manual_ca' in config or 'ipv6_pin' in config['targets'][0]
+            or not config['targets'][0]['url'].lower().startswith('https://')
+            or config.get('check_certificates') is False
+            or private_client is not _REAL_PRIVATE_CLIENT):
+        return False
+    if access.mode != vaults.MODE_NONE:
+        with store.resolve(access.id, access_revision=access.access_revision) as resolved:
+            creds = vaults.transport_credentials(access, resolved, scheme=endpoint.scheme)
+    else:
+        creds = None
+    return await engine.check_cert_forgery(
+        endpoint.canonical, config, limiter,
+        credentials=creds, connect_address=address, latency_ms=latency_ms)
+
+
+async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None,
+                    check_certificates=False):
     if 'reference_pair' in config['targets'][0]:
         from . import pair as personal_pair
-        return await personal_pair.measure(store, access, endpoint, config, limiter, rules)
+        return await personal_pair.measure(store, access, endpoint, config, limiter, rules,
+                                           check_certificates=check_certificates)
     return await _single(store, access, endpoint, config, limiter, rules,
-                         countries=countries, exit_observer=exit_observer)
+                         countries=countries, exit_observer=exit_observer,
+                         check_certificates=check_certificates)
 
 
 async def _single(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None,
-                  address=None, share_address=False):
+                  address=None, share_address=False, check_certificates=False):
     country = family = None
     target = config['targets'][0]
     bound = '_manual_ca' in config
@@ -576,16 +596,10 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
                 require_current_ca(config)
             if local_failure:
                 return _network_down(limiter)
-            if (not bound and 'ipv6_pin' not in target
-                    and target['url'].lower().startswith('https://')
-                    and config.get('check_certificates') is not False
-                    and private_client is _REAL_PRIVATE_CLIENT
+            if (check_certificates and not bound and 'ipv6_pin' not in target
                     and _outcome(sample, access.mode, target, tcp_failure)[0] == 'passed'):
-                creds = (vaults.transport_credentials(access, resolved, scheme=endpoint.scheme)
-                         if access.mode != vaults.MODE_NONE else None)
-                cert_forged = await engine.check_cert_forgery(
-                    endpoint.canonical, config, limiter,
-                    credentials=creds, connect_address=address)
+                cert_forged = await _check_cert_forgery(
+                    store, access, endpoint, config, limiter, address, latency_ms=sample.get('ms'))
             # Preserve the last completed evidence during an outage, even
             # when the reference service gave no explicit Retry-After.
             refusal = sample.get('proxy_status') or sample.get('status')

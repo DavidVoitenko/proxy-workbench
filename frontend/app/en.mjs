@@ -532,6 +532,8 @@ export default {
     'check.connectTimeoutHint': 'Dead addresses fail sooner; the full request still gets the main timeout.',
     'check.failFast': 'Stop early when a proxy can no longer pass',
     'check.checkCertificates': 'Check certificates of other sites',
+    'results.certNotCompared': 'Certificates not compared',
+    'results.certNotComparedHint': 'This SOCKS4 proxy does not accept site names, so the app could not check its certificates.',
     'check.failFastHint': 'Skips the remaining attempts once the success threshold is out of reach. Much faster on big lists.',
     'sort.stability': 'Stability: lowest jitter first',
     'results.byStability': 'By stability',

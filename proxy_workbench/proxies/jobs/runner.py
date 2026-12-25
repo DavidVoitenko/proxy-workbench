@@ -1158,6 +1158,7 @@ class JobRunner:
                                                                 timed_rules=rate.timed_rules)
                             proxytool._stamp_evidence(row, outcome)
                         return row
+                    named_probe._uses_http_checker = True
                     probe = named_probe
                 scanner = self.scan or proxytool.scan
                 # Read the current rules at execution, including after a
@@ -1180,7 +1181,7 @@ class JobRunner:
                               progress=False, run_state=state)
                 if private_find and governed:
                     kwargs['site_guard'] = mcp_robots.SearchGuard(workbench.data, job, raw)
-                if private_find or filters.get('no_sources') or governed or limits.get('max_requests') is not None:
+                if private_find or governed or limits.get('max_requests') is not None:
                     kwargs['check_certificates'] = False
                 if previous_cost:
                     kwargs['include_finished'] = True

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
+import json
+from pathlib import Path
 import sqlite3
 import threading
 import time
@@ -10,6 +12,20 @@ import time
 from . import history as personal_history
 from ..checks import engine
 from proxy_workbench.base import secrets as vaults
+
+
+def _scan_check_certificates(data_dir):
+    """Read the saved Scan certificate switch without importing the web layer."""
+    settings_path = Path(data_dir) / 'gui-settings.json'
+    try:
+        if settings_path.is_symlink() or not settings_path.is_file():
+            return True
+        raw = json.loads(settings_path.read_text(encoding='utf-8'))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return True
+    if isinstance(raw, dict) and raw.get('check_certificates') is False:
+        return False
+    return True
 
 
 class PersonalChecksMixin:
@@ -153,6 +169,8 @@ class PersonalChecksMixin:
             raise PersonalError('check_plan_storage')
         try:
             task, config, minutes = personal_profiles.validate(body)
+            if 'check_certificates' not in body and not _scan_check_certificates(self.path.parent):
+                config['check_certificates'] = False
             if manual:
                 from . import check as personal_check
                 task = personal_check.bind_manual_ca(self.path.parent, task, config)
@@ -421,7 +439,7 @@ class PersonalChecksMixin:
                             options['exit_observer'] = quality.observe
                     endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
                     measurement = await personal_check.check_one(
-                        store, access, endpoint, config, limiter, rules, **options)
+                        store, access, endpoint, config, limiter, rules, check_certificates=True, **options)
                     status, latency, country, observation, transferred, family = measurement
                     # A trace locates the TCP deadline but cannot distinguish
                     # a lost route from a dead proxy. Keep the raw lesson and

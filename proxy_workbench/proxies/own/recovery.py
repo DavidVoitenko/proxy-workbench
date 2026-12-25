@@ -166,7 +166,8 @@ class Remaining:
             raise PersonalError('check_cooldown')
         if (body.get('confirm') is not True or body.get('retry_quarantined', False) is not self.retry or
                 set(body) - {'token', 'confirm', 'retry_quarantined', 'target', 'expected_status',
-                             'reference', 'reference_pair', 'ipv6_pin', 'contains', 'interval_min', 'exit_lookup'}):
+                             'reference', 'reference_pair', 'ipv6_pin', 'contains', 'interval_min', 'exit_lookup',
+                             'check_certificates'}):
             raise PersonalError('invalid_request')
         if _manual_spec(desk, body) != self.spec:
             raise PersonalError('check_profile_changed')
@@ -388,7 +389,8 @@ class Saved:
             raise PersonalError('check_cooldown')
         if (body.get('confirm') is not True or body.get('retry_quarantined', False) is not self.retry or
                 set(body) - {'token', 'confirm', 'retry_quarantined', 'target', 'expected_status',
-                             'reference', 'reference_pair', 'ipv6_pin', 'contains', 'interval_min', 'exit_lookup'}):
+                             'reference', 'reference_pair', 'ipv6_pin', 'contains', 'interval_min', 'exit_lookup',
+                             'check_certificates'}):
             raise PersonalError('invalid_request')
         self.spec = _manual_spec(desk, body)
         if not self.matches(self.spec):

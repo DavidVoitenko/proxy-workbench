@@ -165,7 +165,7 @@ function renderDetails(row) {
     <div class="reputation-card-grid">
       <div class="rep-stat-col">
         <span class="rep-stat-label">${esc(t('details.cleanliness'))}</span>
-        <div class="rep-stat-val">${reputationBadge(row)}</div>
+        <div class="rep-stat-val">${reputationBadge(row)}${certCheckBadge(row)}</div>
       </div>
       <div class="rep-stat-col">
         <span class="rep-stat-label">DNSBL / Denylist</span>

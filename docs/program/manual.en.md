@@ -312,7 +312,7 @@ From here on the manual uses the names of the advanced mode: **Scan** for **Chec
 3. Start the check. Open **Results → Fresh** and expand one response. Confirm that the service responded as expected. A successful connection alone is insufficient.
 4. Copy a match or export it. Free proxies often die within minutes: search again right before you need them. If the list is short, review failures and the country filter before adding more work.
 
-For public proxies that pass an HTTPS target, the program also checks the TLS certificates of two randomly chosen sites from Wikipedia, Mozilla, GitHub and Steam (handshake only, no page is opened) and drops those that show a false certificate. Own and bought proxies stay in the list with a warning because a company filter may be in place; turn this check off in **Scan** settings or with `--no-check-certificates`.
+For proxies in the public collection (including a list pasted under **Sources**) that pass an HTTPS target, the program also checks the TLS certificates of two randomly chosen sites from Wikipedia, Mozilla, GitHub and Steam (handshake only, no page is opened) and drops those that show a false certificate. A separate saved collection in **Scan** is not checked by default; `--check-certificates` checks it and drops forging proxies there too. Own and bought proxies stay in the list with a warning in **My proxies** and in the `test` command because a company filter may be in place. Turn this check off in **Scan** settings (this also turns it off in **My proxies**) or with `--no-check-certificates`.
 
 For a local, credential-free list in the CLI, replace the filename and URL with your own. The command creates a separate data folder.
 

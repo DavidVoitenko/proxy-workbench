@@ -63,8 +63,8 @@ layout: base
           <section id="android">
             <h2>{{ p.android.heading }}</h2>
             <div>
-              {%- if p.android.old %}{% assign old_phone = p.android.old | replace: "{version}", "<span></span>" %}{% include link.html path="start/tv-console-router" %}
-              <div class="caution" id="android-old" role="note" hidden><p>{{ old_phone }} <a href="{{ url }}">{{ p.android.old_link }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p></div>
+              {%- if p.android.old %}{% assign old_phone = p.android.old | replace: "{version}", "<span></span>" %}{% include link.html path="start/tv-console-router" %}{% assign old_hash = "" %}{% if lang == "en" or lang == "ru" or url_foreign %}{% assign old_hash = "#old-phone" %}{% endif %}
+              <div class="caution" id="android-old" role="note" hidden><p>{{ old_phone }} <a href="{{ url }}{{ old_hash }}">{{ p.android.old_link }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p></div>
               {%- endif %}
               <p class="actions"><a class="button" id="android-main" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }} <small>{{ p.android.most | default: "Most phones" }} · <span dir="ltr">.apk</span></small></a></p>
               <p>{{ p.android.permission }}</p>

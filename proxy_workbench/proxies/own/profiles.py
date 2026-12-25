@@ -99,6 +99,11 @@ def change(desk, action, body):
         raise PersonalError('invalid_metadata')
     fields = {k: body[k] for k in ('target', 'expected_status', 'contains', 'interval_min', 'exit_lookup', 'reference')
               if k in body}
+    if 'check_certificates' in body:
+        if type(body['check_certificates']) is not bool:
+            raise PersonalError('invalid_target')
+        if body['check_certificates'] is False:
+            fields['check_certificates'] = False
     try:
         if 'ipv6_pin' in body:
             from . import check_ipv6 as personal_check_ipv6

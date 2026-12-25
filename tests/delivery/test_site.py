@@ -271,6 +271,13 @@ class SiteSources(unittest.TestCase):
         oldest = int(re.search(r'minSdkVersion="(\d+)"', (ROOT / 'native/android-vpn/AndroidManifest.xml').read_text(encoding='utf-8'))[1])
         self.assertEqual(oldest, 29)                    # Android 10
         self.assertIn('version < 10', page)
+        self.assertIn('lang == "en" or lang == "ru" or url_foreign', page)
+        self.assertIn('#old-phone', page)
+        for guide_name in ('start/tv-console-router.md', 'start/tv-console-router.ru.md'):
+            self.assertEqual((DOCS / guide_name).read_text(encoding='utf-8').count('<a id="old-phone"></a>'), 1, guide_name)
+        de_guide = (DOCS / 'start/phone-android.de.md').read_text(encoding='utf-8')
+        self.assertIn('Auf einem Samsung-Handy lässt sich die App nicht installieren oder aktualisieren.', de_guide)
+        self.assertNotIn('Ein Samsung-Handy lässt sich nicht installieren', de_guide)
         for code, words in self.languages.items():
             with self.subTest(code):
                 android = words['download']['android']

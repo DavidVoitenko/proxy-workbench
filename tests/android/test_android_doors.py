@@ -11,9 +11,11 @@ import unittest
 PHONE = Path(__file__).resolve().parents[2] / 'native' / 'android-vpn'
 #: file: (how often it listens, the line that keeps strangers out)
 DOORS = {
-    # Sharing with other devices. It listens on the address in the Wi-Fi only, and not for the phone itself.
-    'engine/beside.go': (2, '!besideAllowLoopback && peer == h.host'),
+    # Sharing with other devices (2 TCP listeners on the Wi-Fi/hotspot address, plus 1 ephemeral UDP bind probe closed at once to refuse every own IPv4 of the phone).
+    'engine/beside.go': (3, '!besideAllowLoopback && (peer == host || isOwnIPv4(peerIP))'),
     'engine/beside_udp.go': (1, '!fromIP.Is4() || fromIP != a.peerIP'),
+    # The loopback SOCKS5 door for tor, guarded by a random secret of this run.
+    'engine/tor.go': (1, 'subtle.ConstantTimeCompare([]byte(word), []byte(w.secret)) != 1'),
     # The check over the cable, one site and one client, with a new password of 32 random bytes each time.
     'src/usb/UsbProxy.java': (1, 'service.refusal(input, from.getOutputStream(), password)'),
     # The page with files for a device beside the phone. It gives out these files and opens nothing.
@@ -21,7 +23,11 @@ DOORS = {
     # The channel to our own engine, not a port. Another application is refused by its number.
     'src/session/CoreProcess.java': (1, 'peer.getPeerCredentials().getUid() != android.os.Process.myUid()'),
 }
-LISTENS = {'.go': r'\bnet\.Listen(?:Packet|TCP|UDP|Config)?\(|\bListenConfig\{', '.java': r'\bnew (?:Local)?ServerSocket\(|\bnew DatagramSocket\('}
+LISTENS = {
+    '.go': r'\b(?:net|tls|http|pt|quic|unix|syscall)\.(?:Listen\w*|Serve\w*)\(|\bListenConfig\{',
+    '.java': r'\bnew (?:Local|SSL)?ServerSocket\(|\bnew (?:Datagram|Multicast)Socket\('
+             r'|\b(?:ServerSocket|AsynchronousServerSocket|Datagram)Channel\.open\(|\bcreateServerSocket\(',
+}
 
 
 class Doors(unittest.TestCase):
@@ -49,6 +55,20 @@ class Doors(unittest.TestCase):
                 self.assertNotRegex(path.read_text(encoding='utf-8'),
                                     r'"(?:mixed-port|socks-port|redir-port|tproxy-port|external-controller|listeners)"'
                                     r'|\bReCreate(?:Mixed|HTTP|Socks|Redir|TProxy)\b', path.name)
+
+    def test_listener_patterns_catch_library_and_channel_doors(self):
+        go = re.compile(LISTENS['.go'])
+        for call in ('pt.ListenSocks("tcp4", "127.0.0.1:0")', 'tls.Listen("tcp", ":0", cfg)',
+                     'http.ListenAndServe(":0", nil)', 'net.ListenUnix("unix", addr)',
+                     'net.ListenUDP("udp4", addr)', 'quic.ListenAddr(":0", tlsCfg, nil)',
+                     'net.ListenConfig{'):
+            self.assertIsNotNone(go.search(call), call)
+        self.assertIsNone(go.search('node.ListenPacketContext(ctx, m)'))
+
+        java = re.compile(LISTENS['.java'])
+        for call in ('new SSLServerSocket(', 'new MulticastSocket(', 'ServerSocketChannel.open(',
+                     'AsynchronousServerSocketChannel.open(', 'DatagramChannel.open(', 'createServerSocket('):
+            self.assertIsNotNone(java.search(call), call)
 
 
 if __name__ == '__main__':
