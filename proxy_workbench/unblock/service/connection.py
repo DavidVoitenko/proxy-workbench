@@ -115,7 +115,7 @@ class Connection:
         server works. A card that refuses everything would also refuse our own search for the next server.
         """
         extra = self._service.extra
-        if extra.get('gateway') and [node.key for node in nodes] == [CLOSED.key]:
+        if extra.get('gateway') and not extra.get('fail_open') and [node.key for node in nodes] == [CLOSED.key]:
             return {name: value for name, value in extra.items() if name in ('platform', 'test_url')}
         return extra
 
