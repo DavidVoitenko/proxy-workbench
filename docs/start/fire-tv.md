@@ -4,7 +4,7 @@ lang: en
 title: "Fire TV Stick: install our VPN app"
 description: "Put Workbench VPN on a Fire TV with Fire OS 8 or newer, use it with the remote and remove it."
 entrance: open
-order: 20
+order: 20.6
 ---
 
 # Fire TV Stick: install our VPN app

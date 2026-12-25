@@ -4,7 +4,7 @@ lang: en
 title: "Samsung and LG TVs through a VPN"
 description: "No VPN app of ours installs on Tizen or webOS. Use a home gateway, or a computer or phone beside the TV."
 entrance: open
-order: 20
+order: 20.3
 ---
 
 # Samsung and LG TVs through a VPN

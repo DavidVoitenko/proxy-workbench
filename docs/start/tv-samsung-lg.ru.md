@@ -4,7 +4,7 @@ lang: ru
 title: "Телевизоры Samsung и LG через VPN"
 description: "Наше приложение не ставится на Tizen и webOS. Помогут домашний шлюз, компьютер или телефон рядом с телевизором."
 entrance: open
-order: 20
+order: 20.3
 ---
 
 # Телевизоры Samsung и LG через VPN

@@ -4,7 +4,7 @@ lang: ru
 title: "Fire TV Stick: как поставить наше VPN-приложение"
 description: "Как поставить Workbench VPN на Fire TV с Fire OS 8 или новее, управлять им с пульта и удалить."
 entrance: open
-order: 20
+order: 20.6
 ---
 
 # Fire TV Stick: как поставить наше VPN-приложение

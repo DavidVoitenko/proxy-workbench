@@ -247,6 +247,17 @@ class SiteSources(unittest.TestCase):
             self.assertEqual(home.count(f'id="{anchor}"'), 1, anchor)
         self.assertIn('== "iphone" %} id="phones"', home)
 
+    def test_no_two_guides_share_a_place(self):
+        """"Back" and "Next" and the translation of a guide are found by its entrance and its number."""
+        places = {}
+        for path in sorted((ROOT / 'docs/start').glob('*.md')):
+            head = path.read_text(encoding='utf-8').split('---', 2)[1]
+            found = dict(re.findall(r'^(lang|entrance|order): *(.+?) *$', head, re.M))
+            if found.get('order'):
+                places.setdefault((found['lang'], found['entrance'], float(found['order'])), []).append(path.name)
+        self.assertTrue(places)
+        self.assertEqual({place: names for place, names in places.items() if len(names) > 1}, {})
+
     def test_download_page_warns_first_and_names_real_files(self):
         page = (DOCS / '_layouts/download.html').read_text(encoding='utf-8')
         before = page[:page.index('{{ files }}')]

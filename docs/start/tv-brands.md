@@ -4,7 +4,7 @@ lang: en
 title: "Which way fits my TV"
 description: "Find your TV brand and the system inside it, then take the way that works for that system."
 entrance: open
-order: 16
+order: 16.5
 ---
 
 # Which way fits my TV
