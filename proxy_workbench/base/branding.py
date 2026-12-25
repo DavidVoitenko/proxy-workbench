@@ -13,7 +13,7 @@ import re
 
 PRODUCT_NAME = "Proxy Workbench"
 PRODUCT_ID = "ProxyWorkbench"
-PRODUCT_VERSION = "4.1.1"
+PRODUCT_VERSION = "4.2.0"
 DEFAULT_REQUEST_PROFILE = "workbench"
 PROJECT_URL = "https://github.com/DavidVoitenko/proxy-workbench"
 CONTACTS_PATH = Path(__file__).resolve().parents[1] / "data" / "contacts.json"

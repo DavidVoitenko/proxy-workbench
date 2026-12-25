@@ -24,7 +24,7 @@ Open **Results → Fresh** and expand a response. Check its time and target befo
 With Python 3.11+, Git and pipx available:
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.1
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.2.0
 proxy-workbench --version
 proxy-workbench run --help
 ```

@@ -312,7 +312,7 @@ def ai_services(service):
         id=preset.preset_id, name=preset.access.name, site=preset.access.site, source=preset.access.outside_source,
         terms=preset.access.terms_ru and dict(ru=preset.access.terms_ru, en=preset.access.terms_en))
         for preset in ai.services()], notes=[dict(id=name, ru=ru, en=en) for name, (ru, en) in ai.NOTES.items()],
-        opens=service.opens.view())
+        opens=service.opens.view() if service else None)     # The page on the website asks without a service.
 
 
 @action('stop')

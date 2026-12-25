@@ -14,7 +14,6 @@
 | **为 Windows 和 Mac 提供签名应用** | 安装时不再出现系统警告 | 为 Windows 和 Mac 提供签名安装程序，并支持 WinGet、Microsoft Store 和 Homebrew。 |
 | **Google Play 和 F-Droid** | 一步安装和更新 Android 应用 | 将 Workbench VPN 发布到 Google Play 和 F-Droid。 |
 | **通过手机让游戏机联机和语音** | 不用路由器，也能在游戏机上联机和语音聊天 | 装有本应用的第二部手机已经可以使用 UDP、通话和游戏。游戏机只支持 HTTP 代理，因此为它们转发 UDP 仍待实现。 |
-| **只让这些应用通过 VPN** | 浏览器走 VPN，银行应用和游戏直接联网 | 像 Android 上一样，在电脑上用一个开关切换。 |
 | **各地的可用情况地图** | 提前了解哪种方式适用于你的运营商 | 用户自愿提交报告，不提供地址或姓名，结果按国家汇总。 |
 | **家庭服务器** | 亲友共用一台服务器，他们不用设置任何东西 | 通过链接邀请，设置使用限额；旧地址关闭后可以换新地址。 |
 | **独立安全审查** | 信任不只建立在我们的承诺上 | 请外部机构审查 VPN 和 Android 应用，并公开审查报告。 |
@@ -23,7 +22,7 @@
 
 这些都是计划，不是承诺：目前没有日期，先后顺序也可能调整。 [投票选出优先事项](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [提出你的想法](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [认领一项小任务](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## 4.1 版本已有功能
+## 4.2 版本已有功能
 
 电脑和 Android 上都能一键连接 VPN，也支持用遥控器操作 Android TV。提供“封闭”和双重防护，电脑和手机上都有免费代理；iPhone、游戏机、电视和路由器可以通过电脑连接。手机可以用二维码共享 VPN，在陌生 Wi-Fi 下自动连接，还能换个图标并加锁隐藏应用；换新手机时只需一个代码。当前服务器停止响应后，手机约三秒就会切换到另一台。应用会按用途选择服务器，例如视频、通话、游戏或 AI。GitHub 每三小时检查一次服务器和免费代理列表。[查看应用的全部功能](../readme/README.zh-CN.md#everything)
 
