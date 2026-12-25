@@ -4,7 +4,7 @@ lang: pt
 title: "Escolha um país"
 description: "Escolha um servidor gratuito no país que você precisa, no computador ou em um celular Android."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Escolha um país
@@ -25,7 +25,7 @@ Alguns sites só abrem para visitantes de determinados países. Escolha um, e o 
 
 A seta ao lado de um país abre a página dele: até 50 servidores encontrados, cada um com a velocidade e o horário da última verificação. Pressione um servidor para trocar para ele, a estrela para que seja testado primeiro ou o círculo cortado para nunca mais usá-lo. **Buscar mais servidores aqui** não interrompe sua conexão.
 
-<img src="../assets/screenshots/open/countries.webp" alt="Lista de países e a velocidade de cada um" width="440">
+<img src="../assets/screenshots/open/countries.pt.webp" alt="Lista de países e a velocidade de cada um" width="440">
 
 ## No celular Android
 

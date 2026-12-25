@@ -10,7 +10,7 @@
 
 Native clients, optional dependencies and system services have separate installation guides.
 
-**The 4.1.1 installers have no publisher signature.** [Check SHA-256](program/download-warnings.md#if-your-system-warns-about-a-download) before opening a file. Back up your workspace before installing.
+**The 4.1.1 installers have no publisher signature.** [Check SHA-256](program/download-warnings.md#if-your-system-warns-about-a-download) ([RU](program/download-warnings.ru.md)) before opening a file. Back up your workspace before installing.
 
 - **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.zip)
 - **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.zip)
@@ -25,10 +25,10 @@ Native clients, optional dependencies and system services have separate installa
 | Открыть сайты · Open blocked sites | [Четыре вопроса](start/choose.ru.md) · [Одна кнопка](start/connect.ru.md) · [Four questions](start/choose.md) · [One button](start/connect.md) |
 | Расширение для браузера · Browser extension | [Одна кнопка в браузере](start/extension.ru.md) · [One button in the browser](start/extension.md) |
 | Живой список серверов и прокси · Live checked list | [Страница с картой](https://proxyworkbench.com/servers.ru.html) · [Live page with map](https://proxyworkbench.com/servers.html) · [Файлы по странам · Files on GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) |
-| Телефон · Phone | [Android](start/phone-android.ru.md) · [iPhone](start/phone-iphone.ru.md) · [Android, English](start/phone-android.md) · [iPhone, English](start/phone-iphone.md) |
+| Телефон · Phone | [Android](start/phone-android.ru.md) · [iPhone](start/phone-iphone.ru.md) · [iPhone без компьютера](start/iphone-without-computer.ru.md) · [Android, English](start/phone-android.md) · [iPhone, English](start/phone-iphone.md) · [iPhone without a computer](start/iphone-without-computer.md) |
 | Свой прокси · Own proxy | [Подключиться](start/own-proxy.ru.md) · [Connect](start/own-proxy.md) |
 | Для опытных · For experienced people | [Свой сервер](start/i-have-a-key.ru.md) · [Настроить новый](start/own-server.ru.md) · [Your own server](start/i-have-a-key.md) · [Set up a new one](start/own-server.md) |
-| Free proxy how-tos | [Python](automation/python-requests-rotating-proxy.md) · [Scrapy](automation/scrapy-rotating-proxies.md) · [Playwright](automation/playwright-rotating-proxy.md) · [n8n](automation/n8n-rotating-proxy.md) · [Android](phone/free-proxies-android-clash.md) · [All](pages/free-proxy-guides.md) |
+| Free proxy how-tos | [Python](automation/python-requests-rotating-proxy.md) · [Scrapy](automation/scrapy-rotating-proxies.md) · [Playwright](automation/playwright-rotating-proxy.md) · [n8n](automation/n8n-rotating-proxy.md) · [Android](phone/free-proxies-android-clash.md) · [Why they fail](proxies/free-proxies-not-working.md) ([RU](proxies/free-proxies-not-working.ru.md)) · [All](pages/free-proxy-guides.md) |
 | Два сервера вместо одного · Two servers instead of one | [Двойная защита](vpn/double-protection.ru.md) · [Double protection](vpn/double-protection.md) |
 | Все инструменты · All tools | [Страница «Инструменты»](program/all-tools.ru.md) · [The Tools page](program/all-tools.md) |
 | Обновления · Updates | [Как это работает](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md) |
@@ -38,6 +38,7 @@ Native clients, optional dependencies and system services have separate installa
 | Насколько это безопасно? · How safe is it? | [Кто что видит и чего не делать](start/is-it-safe.ru.md) · [Who sees what and what to avoid](start/is-it-safe.md) |
 | Лицензии · Licenses | [Что можно делать с программой и её кодом](program/licences.ru.md) · [What you may do with the program and its code](program/licences.md) |
 | Условия использования · Terms of use | [Кто за что отвечает, если ваш сервер в списке](terms.ru.md) · [Who answers for what, your server in our list](terms.md) |
+| Конфиденциальность · Privacy | [Коротко](privacy.ru.md) · [In short](privacy.md) · [Технический справочник](privacy-technical.ru.md) · [Technical reference](privacy-technical.md) |
 | Интернет на компьютере · Internet on a computer | [Настройки подключения](vpn/internet-connection.ru.md) · [Connection settings](vpn/internet-connection.md) |
 | Первый запуск · First check | [Русский](program/manual.ru.md#check) · [English](program/manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](proxies/personal.ru.md) · [My proxies](proxies/personal.md) · [Много своих прокси](proxies/own-proxies.ru.md) · [Many own proxies](proxies/own-proxies.md) |

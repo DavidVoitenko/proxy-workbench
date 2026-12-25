@@ -3,8 +3,8 @@ layout: guide
 lang: it
 title: "Un sito o un’app di messaggistica non si apre"
 description: "Scrivi l’indirizzo, scopri cosa impedisce di aprirlo e trova il pulsante che può aiutarti."
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # Un sito o un’app di messaggistica non si apre

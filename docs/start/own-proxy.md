@@ -4,7 +4,7 @@ lang: en
 title: "Connect through my own proxy"
 description: "Paste what the seller sent. The app checks the proxy on your sites and connects."
 entrance: open
-order: 4
+order: 10
 ---
 
 # Connect through my own proxy

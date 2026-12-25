@@ -3,8 +3,8 @@ layout: guide
 lang: en
 title: "How safe is it?"
 description: "Who sees which sites you open, what is fine through a stranger’s server and what is not, and what to do if you have already typed a password."
-entrance: both
-order: 15.5
+entrance: open
+order: 4
 ---
 
 # How safe is it?

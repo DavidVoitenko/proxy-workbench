@@ -146,7 +146,7 @@
 - **Личный порт.** В [Desktop](../gateway/wireguard-port.md#open-one-port-in-desktop) доступен отдельный порт WireGuard. Для ограниченного шлюза назначьте [выход на каждую доверенную сеть](../gateway/trusted-networks.md#choose-a-private-exit-for-each-trusted-network). Для своего Python-клиента на Mac можно [привязать одно соединение](../gateway/app-routes.md#отдельное-соединение-своего-клиента-на-mac).
 - **Устройства.** Сохраните [измерения HomeProxy](../gateway/router-profile.md#choose-the-best-measured-nodes) вместе с файлом ссылок. Для подписки укажите [версию ядра](../vpn/vpn-subscription.md#require-a-compatible-core-on-an-activated-device). В DNS Lab [региональная запись](../vpn/dns-lab.md#run-a-regional-dns-selection) выбирает профиль из предварительно согласованных.
 - **Локальная работа.** Доступны [закрытый архив портов](../automation/export-events.md#private-archive-of-local-group-ports), [сверка своей страницы через Crawl4AI](../automation/change-monitor.md#crawl4ai), [установка одного профиля проверки](asset-catalog.md#install-one-verified-profile-offline) и [CLI помощника Rust](vpn-helper.md#keep-the-helper-running-while-a-local-owner-is-present) со встроенным примером.
-- **Обновление.** Включите [проверку каталога GitHub](update-preflight.md#daily-github-checks) вместо локальной. Для сопровождающего доступны [присоединение подписанного каталога](update-preflight.md#attach-a-reviewed-catalog-to-a-stable-release), [контроль Windows в PR](ci-checks.md), [автономная сборка ZIP](windows-embedded.md) и [сверка готовых отчётов об угрозах](../program/download-warnings.md#сверка-готовых-отчётов-перед-выпуском).
+- **Обновление.** Включите [проверку каталога GitHub](update-preflight.md#daily-github-checks) вместо локальной. Для сопровождающего доступны [присоединение подписанного каталога](update-preflight.md#attach-a-reviewed-catalog-to-a-stable-release), [контроль Windows в PR](ci-checks.md), [автономная сборка ZIP](windows-embedded.md) и [сверка готовых отчётов об угрозах](../program/download-warnings.ru.md#сверка-готовых-отчётов-перед-выпуском).
 
 | Задача | Как выполнить |
 | --- | --- |
@@ -163,7 +163,7 @@
 | [Посмотреть остаток лимита MCP](../automation/mcp-status.md#share-one-agent-budget-across-restarts) | Запустите `mcp-status --budget-status` с абсолютным путём к файлу. Просмотр не расходует лимит и не запускает сервер. |
 
 
-- [Сверка файлов 3.1.0](../program/download-warnings.md#локальная-сверка-sha-256) работает без запуска установщиков. Полную папку можно сверить командой `python3 packaging/check_download.py --all ./downloads docs/checksums-v3.1.0.txt`.
+- [Сверка файлов 3.1.0](../program/download-warnings.ru.md#локальная-сверка-sha-256) работает без запуска установщиков. Полную папку можно сверить командой `python3 packaging/check_download.py --all ./downloads docs/checksums-v3.1.0.txt`.
 - Для [экспорта рабочего пространства](../automation/workspace-plan.md#экспорт-из-тома-compose) сначала штатно остановите API. В Compose при остановке используется SIGINT, чтобы приложение успело закрыть SQLite. Сохраните том.
 - [Правила Kyverno](../gateway/workload-proxy.ru.md) теперь используют JSON Patch по индексу контейнера. Пересоберите правила первой версии перед строгой проверкой. [Импорт DNS-фильтра](../vpn/domain-blocklist.md#import-and-refresh-a-local-file-in-adguard-home) позволяет обновить правила из проверенного локального файла.
 

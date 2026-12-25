@@ -1,3 +1,7 @@
+---
+title: "All 1,218 functions"
+---
+
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
 
 # All functions
@@ -966,11 +970,11 @@
 
 **Subscriptions of devices**
 
-- [Create a local client subscription](../development/vpn-preview.ru.md). An app on this computer can fetch a profile from a link valid for one minute to one day.
+- [Create a local client subscription](../development/vpn-preview.ru.md) (in Russian). An app on this computer can fetch a profile from a link valid for one minute to one day.
 - [Replace an interrupted subscription after sleep](../vpn/keys-and-subscriptions.md). Review saved settings and issue a new local link to replace the closed one.
 - [Name a device in the subscription list](../phone/device-invite.md). A private name helps the owner distinguish different devices' links.
-- [Change an active subscription's lifetime](../development/vpn-preview.ru.md). Reset the validity period without replacing the link.
-- [Revoke one or all subscriptions](../development/vpn-preview.ru.md). Future downloads stop while users keep profiles they already received.
+- [Change an active subscription's lifetime](../development/vpn-preview.ru.md) (in Russian). Reset the validity period without replacing the link.
+- [Revoke one or all subscriptions](../development/vpn-preview.ru.md) (in Russian). Future downloads stop while users keep profiles they already received.
 - [Review subscription downloads and refusals](../vpn/vpn-grants.md). The log shows successful device requests and denied attempts.
 - [Find devices with no recent refresh](../vpn/vpn-grants.md). The report identifies subscriptions without a recent successful download.
 - [Shorten several link lifetimes together](../vpn/vpn-grants.md). Select several devices and set an earlier common expiry time.
@@ -1012,7 +1016,7 @@
 - [Print an invitation guide](../phone/device-invite.md). Choose the recipient's language and platform and save the guide through the print dialog.
 - [Add your screenshots to a guide](../phone/device-invite.md). Attach screenshots to the printed guide or show them on the recipient's phone.
 - [Replace a lost device](../phone/device-replacement.md). The owner revokes the old link and issues an invitation retaining the remaining time and limits.
-- [Test HTTPS connectivity from a phone](../development/vpn-preview.ru.md). A temporary link tests access to the server without granting a profile.
+- [Test HTTPS connectivity from a phone](../development/vpn-preview.ru.md) (in Russian). A temporary link tests access to the server without granting a profile.
 - [Compare port reachability from a phone](../vpn/vpn-share-tls.md). Test up to three ports on one server over multiple attempts.
 - [Save phone connectivity test history](../vpn/vpn-share-tls.md). Save a JSON report with an optional local receipt for future verification.
 - [Compare saved HTTPS tests](../vpn/vpn-share-tls.md). Saved reports show where port connectivity was gained or lost.
@@ -1053,11 +1057,11 @@
 **VPN profiles**
 
 - [Check readiness for VPN setup](../development/vpn-readiness.md). The report shows component status, available checks and missing evidence.
-- [Validate a personal VPN configuration](../development/vpn-preview.ru.md). Check the configuration of selected personal proxies without starting a system tunnel.
-- [Rank and shortlist tested exits](../development/vpn-preview.ru.md). Keep a chosen number of top-performing exits from comparable checks.
-- [Check compatibility with profile formats](../development/vpn-preview.ru.md). See which personal proxies each format supports before saving.
-- [Save a VPN profile for a device](../development/vpn-preview.ru.md). Create a Clash profile, a sing-box fragment or a link list from selected proxies.
-- [Open a password-protected personal port](../development/vpn-preview.ru.md). A local app can use the selected personal proxy through a private port with a temporary password.
+- [Validate a personal VPN configuration](../development/vpn-preview.ru.md) (in Russian). Check the configuration of selected personal proxies without starting a system tunnel.
+- [Rank and shortlist tested exits](../development/vpn-preview.ru.md) (in Russian). Keep a chosen number of top-performing exits from comparable checks.
+- [Check compatibility with profile formats](../development/vpn-preview.ru.md) (in Russian). See which personal proxies each format supports before saving.
+- [Save a VPN profile for a device](../development/vpn-preview.ru.md) (in Russian). Create a Clash profile, a sing-box fragment or a link list from selected proxies.
+- [Open a password-protected personal port](../development/vpn-preview.ru.md) (in Russian). A local app can use the selected personal proxy through a private port with a temporary password.
 - [Export a route through two HTTPS proxies](../vpn/vpn-devices.md). Save a Mihomo profile that routes one HTTPS service you own on port 443 through two proxies in a specified order.
 - [Restrict a device profile to selected sites](../phone/device-rules.md). The Clash or sing-box profile permits only approved destinations.
 - [Assign different exit countries to websites](../gateway/country-routes.md). Pin each domain to a verified exit in the desired country.
@@ -1066,9 +1070,9 @@
 - [Save and reopen a routing draft](../gateway/country-routes.md). A saved draft lets you return to your routes and exceptions later.
 - [Build an app-based VPN profile](../gateway/app-routes.md). A Mihomo profile can specify allowed program names and rules for other apps.
 - [Test application rules on a Mac](../gateway/app-routes.md). The test checks whether the installed Mihomo can distinguish applications on this Mac.
-- [Save a default-route TUN profile](../development/vpn-preview.ru.md). Prepare a profile for the selected system that routes traffic through a personal HTTPS proxy.
-- [Route selected addresses through a tunnel](../development/vpn-preview.ru.md). Include specific IPv4 destinations and DNS interception settings in a TUN profile.
-- [Enable TCP over IPv6 in a profile](../development/vpn-preview.ru.md). Use a verified HTTPS proxy for TCP connections to IPv6 addresses.
+- [Save a default-route TUN profile](../development/vpn-preview.ru.md) (in Russian). Prepare a profile for the selected system that routes traffic through a personal HTTPS proxy.
+- [Route selected addresses through a tunnel](../development/vpn-preview.ru.md) (in Russian). Include specific IPv4 destinations and DNS interception settings in a TUN profile.
+- [Enable TCP over IPv6 in a profile](../development/vpn-preview.ru.md) (in Russian). Use a verified HTTPS proxy for TCP connections to IPv6 addresses.
 
 **Your own server**
 
@@ -1138,7 +1142,7 @@
 - [Send a subscription URL to a phone](../phone/phones-from-the-computer.md). A compatible phone app can refresh servers directly from the provider.
 - [Send a group of servers to a phone](../phone/phones-from-the-computer.md). Send personal servers, tested public addresses, proxies or the reserve for restricted networks.
 - [Test an Android mobile proxy over USB](../phone/personal-vpn-android.md). Test your HTTPS service through a phone using temporary USB port forwarding.
-- [Transfer an encrypted server list to Android](../development/vpn-preview.ru.md). Transfer selected tested Trojan servers to Workbench VPN in a password-protected file.
+- [Transfer an encrypted server list to Android](../development/vpn-preview.ru.md) (in Russian). Transfer selected tested Trojan servers to Workbench VPN in a password-protected file.
 
 <a id="expert-proxies"></a>
 

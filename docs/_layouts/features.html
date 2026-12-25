@@ -7,11 +7,43 @@ from the strings of the README. The filter is made of radio buttons and CSS, the
 {%- endcomment -%}
 {%- include setup.html -%}
 {%- assign p = t.features -%}
+{%- assign extra_open = "|find.connect|auto.server|export.clients|" -%}
+{%- assign extra_proxies = "|vpn.proxy|android.proxies|android.own|" -%}
+{%- assign has_en_feature = false -%}
+{%- unless lang == "en" -%}
+  {%- assign own_suffix = "." | append: lang | append: ".html" -%}
+  {%- for part in front.parts -%}
+    {%- for key in part.lines -%}
+      {%- assign raw_line = f[key] | default: "" -%}
+      {%- if raw_line contains ".html" -%}
+        {%- assign lparts = raw_line | split: "](" -%}
+        {%- for lp in lparts offset: 1 -%}
+          {%- assign lurl = lp | split: ")" | first | split: "#" | first | split: "?" | first -%}
+          {%- assign ltail5 = lurl | slice: -5, 5 -%}
+          {%- if ltail5 == ".html" -%}
+            {%- assign own_len = own_suffix | size -%}
+            {%- assign lstart = lurl.size | minus: own_len -%}
+            {%- assign ltail = "" -%}
+            {%- if lstart >= 0 -%}{%- assign ltail = lurl | slice: lstart, own_len -%}{%- endif -%}
+            {%- unless ltail == own_suffix or lurl contains "://" -%}
+              {%- assign has_en_feature = true -%}
+              {%- break -%}
+            {%- endunless -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
+      {%- if has_en_feature -%}{%- break -%}{%- endif -%}
+    {%- endfor -%}
+    {%- if has_en_feature -%}{%- break -%}{%- endif -%}
+  {%- endfor -%}
+{%- endunless -%}
+{%- include link.html path="guides" -%}{%- assign guides_url = url -%}
 <main class="all-page" data-cable-home>
   <i class="all-in" data-cable="down" aria-hidden="true"></i>
   <section class="opening site-wrap">
     <h1>{{ f["features.title"] }}</h1>
     <p class="lead">{{ p.lead }}</p>
+    {%- if has_en_feature %}<p class="small en-note">{{ f["guides.english"] }}</p>{% endif %}
   </section>
   <div class="filter site-wrap" id="list">
     <input class="site-hidden" type="radio" name="job" id="job-all" autocomplete="off" checked>
@@ -19,30 +51,72 @@ from the strings of the README. The filter is made of radio buttons and CSS, the
     <input class="site-hidden" type="radio" name="job" id="job-proxies" autocomplete="off">
     <div class="filter-bar plate" role="group" aria-label="{{ p.filter }}">
       <i class="all-out" data-cable="down" aria-hidden="true"></i>
-      <label for="job-all">{{ p.all }}</label>
-      <label for="job-open">{{ t.jobs.open }}</label>
-      <label for="job-proxies">{{ t.jobs.proxies }}</label>
-      <input class="slot" type="search" id="find" placeholder="{{ p.search }}" aria-label="{{ p.search }}" autocomplete="off" hidden>
+      <div class="filter-keys">
+        <label for="job-all">{{ p.all }}</label>
+        <label for="job-open">{{ t.jobs.open }}</label>
+        <label for="job-proxies">{{ t.jobs.proxies }}</label>
+      </div>
+      <div class="search-slot" id="search-slot" hidden>
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input class="slot" type="search" id="features-find" placeholder="{{ p.search }}" aria-label="{{ p.search }}" autocomplete="off">
+        <button type="button" class="search-clear" id="find-clear" aria-label="{{ p.clear | default: 'Clear search' }}" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
     </div>
     <nav class="themes" aria-label="{{ f["features.title"] | escape }}">
       <ul>
+        {%- assign nav_level = false -%}
         {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}
-        <li><a href="#{{ part.id }}"><i class="lamp" aria-hidden="true"></i><span>{{ f[title] }}</span> <small>{{ part.lines.size }}</small></a></li>
+        {%- if part.expert and nav_level != true %}{% assign nav_level = true %}
+        <li class="themes-tier is-expert" data-tier="expert" aria-hidden="true">{{ f["expert.title"] }}</li>
+        {%- elsif forloop.first %}
+        <li class="themes-tier is-basic" data-tier="basic" aria-hidden="true">{{ f["easy.title"] }}</li>
+        {%- endif %}
+        {%- assign part_open = true %}{% if 'find proof address export auto' contains part.id %}{% assign part_open = false %}{% endif %}
+        {%- assign part_proxies = false %}{% if 'find proof address export auto comfort' contains part.id %}{% assign part_proxies = true %}{% endif %}
+        {%- assign grp_open = part_open %}{% assign grp_proxies = part_proxies %}
+        {%- for key in part.lines %}{% capture ktoken %}|{{ key }}|{% endcapture %}{% if extra_open contains ktoken %}{% assign grp_open = true %}{% endif %}{% if extra_proxies contains ktoken %}{% assign grp_proxies = true %}{% endif %}{% endfor %}
+        {%- assign grp_cls = "" -%}
+        {%- if grp_open -%}{%- assign grp_cls = "has-open" -%}{%- endif -%}
+        {%- if grp_proxies -%}{%- assign grp_cls = grp_cls | append: " has-proxies" | strip -%}{%- endif %}
+        <li class="{{ grp_cls }}" data-tier="{% if part.expert %}expert{% else %}basic{% endif %}"><a href="#{{ part.id }}"><i class="lamp" aria-hidden="true"></i><span>{{ f[title] }}</span> <small data-full="{{ part.lines.size }}">{{ part.lines.size }}</small></a></li>
         {%- endfor %}
       </ul>
     </nav>
-    <p id="found" role="status" class="site-hidden" data-found="{{ p.found }}" data-none="{{ p.none }}"></p>
+    <p id="found" class="found-bar" role="status" aria-live="polite" hidden
+       data-found="{{ p.found }}"
+       data-showing="{{ p.showing | default: 'Functions shown:' }}"
+       data-none="{{ p.none }}"
+       data-none-here="{{ p.none_here | default: 'Nothing in this tab. Found across all functions:' }}"
+       data-none-hint="{{ p.none_hint | default: 'Try another word, look in all groups, or open the guides.' }}"
+       data-show-all="{{ p.show_all | default: 'Show all' }}"
+       data-guides-label="{{ t.nav.guides }}"
+       data-guides-url="{{ guides_url }}"></p>
+    <div id="empty-state" class="empty-state plate" hidden></div>
+    {%- assign level = false -%}
     {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}{% capture note %}{{ part.id }}.note{% endcapture %}
     {%- if part.expert and level != true %}{% assign level = true %}
-    <h2 class="level" id="experts">{{ f["expert.title"] }}</h2>
+    <h2 class="level is-expert" id="experts" data-tier="expert">{{ f["expert.title"] }}</h2>
     {%- elsif forloop.first %}
-    <h2 class="level">{{ f["easy.title"] }}</h2>
+    <h2 class="level is-basic" data-tier="basic">{{ f["easy.title"] }}</h2>
     {%- endif %}
-    <section class="group plate{% unless 'find proof address export auto' contains part.id %} has-open{% endunless %}{% if 'find proof address export auto comfort' contains part.id %} has-proxies{% endif %}" id="{{ part.id }}">
-      <h2>{{ f[title] }} <small aria-hidden="true">{{ part.lines.size }}</small></h2>
+    {%- assign part_open = true %}{% if 'find proof address export auto' contains part.id %}{% assign part_open = false %}{% endif %}
+    {%- assign part_proxies = false %}{% if 'find proof address export auto comfort' contains part.id %}{% assign part_proxies = true %}{% endif %}
+    {%- assign grp_open = part_open %}{% assign grp_proxies = part_proxies %}
+    {%- for key in part.lines %}{% capture ktoken %}|{{ key }}|{% endcapture %}{% if extra_open contains ktoken %}{% assign grp_open = true %}{% endif %}{% if extra_proxies contains ktoken %}{% assign grp_proxies = true %}{% endif %}{% endfor %}
+    {%- assign grp_cls = "" -%}
+    {%- if grp_open -%}{%- assign grp_cls = "has-open" -%}{%- endif -%}
+    {%- if grp_proxies -%}{%- assign grp_cls = grp_cls | append: " has-proxies" | strip -%}{%- endif %}
+    <section class="group plate{% if grp_cls != '' %} {{ grp_cls }}{% endif %}" id="{{ part.id }}" data-tier="{% if part.expert %}expert{% else %}basic{% endif %}">
+      <h2><span class="group-title">{{ f[title] }}</span> <small aria-hidden="true" data-full="{{ part.lines.size }}">{{ part.lines.size }}</small></h2>
       <ul class="functions">
         {%- for key in part.lines %}
-        <li id="{{ key | replace: '.', '-' }}">{% include line.html key=key %}</li>
+        {%- capture ktoken %}|{{ key }}|{% endcapture %}
+        {%- assign li_open = part_open %}{% if extra_open contains ktoken %}{% assign li_open = true %}{% endif %}
+        {%- assign li_proxies = part_proxies %}{% if extra_proxies contains ktoken %}{% assign li_proxies = true %}{% endif %}
+        {%- assign li_cls = "" -%}
+        {%- if li_open -%}{%- assign li_cls = "has-open" -%}{%- endif -%}
+        {%- if li_proxies -%}{%- assign li_cls = li_cls | append: " has-proxies" | strip -%}{%- endif %}
+        <li id="{{ key | replace: '.', '-' }}" class="{{ li_cls }}" data-key="{{ key }}" data-group="{{ part.id }}">{% include line.html key=key %}</li>
         {%- endfor %}
       </ul>
       {% if part.note %}<p class="small">{% include line.html key=note %}</p>{% endif %}
@@ -51,40 +125,422 @@ from the strings of the README. The filter is made of radio buttons and CSS, the
   </div>
   <script>
     (() => {
-      const find = document.getElementById('find'), found = document.getElementById('found');
-      const groups = [...document.querySelectorAll('.group')], rows = [...document.querySelectorAll('.functions > li')];
-      const update = () => {
-        const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
-        for (const row of rows) row.classList.toggle('miss', !words.every(word => row.textContent.toLowerCase().includes(word)));
-        for (const group of groups) group.classList.toggle('miss', !group.querySelector('li:not(.miss)'));
-        // A theme that is not shown has no key at the side, and a level without themes has no title.
-        for (const group of groups) document.querySelector(`.themes a[href="#${group.id}"]`).parentElement.hidden = !group.offsetParent;
-        for (const level of document.querySelectorAll('.filter > .level')) {
-          let next = level.nextElementSibling, any = false;
-          for (; next && !next.matches('.level'); next = next.nextElementSibling) any ||= next.matches('.group') && !next.matches('.miss');
-          level.classList.toggle('miss', !any);
-        }
-        const left = rows.filter(row => row.offsetParent).length;
-        found.textContent = left ? found.dataset.found + ' ' + left : found.dataset.none;
-        found.classList.toggle('site-hidden', !words.length);
+      const slot = document.getElementById('search-slot');
+      const find = document.getElementById('features-find');
+      const clearBtn = document.getElementById('find-clear');
+      const found = document.getElementById('found');
+      const empty = document.getElementById('empty-state');
+      const filter = document.querySelector('.filter');
+      const groups = [...document.querySelectorAll('.group')];
+      const rows = [...document.querySelectorAll('.functions > li')];
+      const themeLinks = [...document.querySelectorAll('.themes a')];
+      const themeMap = new Map(themeLinks.map(link => [link.hash.slice(1), link]));
+      const levels = [...document.querySelectorAll('.filter > .level')];
+      const tierLabels = [...document.querySelectorAll('.themes .themes-tier')];
+      const lang = (document.documentElement.lang || 'en').toLowerCase().split('-')[0];
+
+      const norm = s => (s || '').toLowerCase().replace(/ё/g, 'е').replace(/[-‐‑‒–—]+/g, ' ').trim();
+      const squash = s => (s || '').toLowerCase().replace(/ё/g, 'е').replace(/[-‐‑‒–—\s]+/g, '');
+      const tokenize = s => {
+        const cleaned = (s || '').toLowerCase().replace(/ё/g, 'е');
+        const spaced = cleaned.replace(/[-‐‑‒–—]+/g, ' ');
+        const joined = cleaned.replace(/[-‐‑‒–—]+/g, '');
+        const a = spaced.match(/[\p{L}\p{N}]+/gu) || [];
+        const b = joined.match(/[\p{L}\p{N}]+/gu) || [];
+        return [...new Set([...a, ...b])];
       };
-      find.hidden = false;
-      find.addEventListener('input', update);
-      document.querySelector('.filter').addEventListener('change', update);
-      // The lamp beside the theme that is being read.
-      const links = new Map([...document.querySelectorAll('.themes a')].map(link => [link.hash.slice(1), link]));
-      const near = new IntersectionObserver(entries => {
-        for (const { target, isIntersecting } of entries) if (isIntersecting) {
-          for (const link of links.values()) link.querySelector('.lamp').classList.remove('is-on');
-          const link = links.get(target.id), row = link.closest('ul');
-          link.querySelector('.lamp').classList.add('is-on');
-          if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: row.scrollLeft + link.getBoundingClientRect().left - row.getBoundingClientRect().left - 16 });
+      const hasComplexScript = s => /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u1000-\u109f]/.test(s);
+
+      // Compact synonym map: key/group IDs (with ".") or target word tokens.
+      const COMMON = {
+        youtube: ['android.opens', 'video', 'blocked', 'vpn.button', 'видео', 'сайт'],
+        yt: ['android.opens', 'video', 'vpn.button'],
+        netflix: ['vpn.country', 'vpn.avoid', 'android.countries', 'vpn.button', 'android.opens', 'video', 'страна'],
+        instagram: ['android.opens', 'vpn.button', 'vpn.telegram', 'sites'],
+        tiktok: ['android.opens', 'vpn.button', 'video'],
+        discord: ['vpn.whole', 'vpn.programs', 'android.apps', 'android.task', 'vpn.button', 'calls'],
+        telegram: ['vpn.telegram', 'android.opens'],
+        tg: ['vpn.telegram', 'android.opens'],
+        chatgpt: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+        openai: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+        claude: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+        gemini: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+        gpt: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+        wifi: ['wi-fi', 'wifi', 'android.autonet', 'iphone.wifi', 'people.offline', 'address.lan'],
+        wi: ['wi-fi', 'wifi', 'android.autonet', 'iphone.wifi'],
+        ios: ['iphone', 'iphone.free', 'iphone.wifi', 'iphone.own', 'people.qr'],
+        ipad: ['iphone', 'iphone.free', 'iphone.wifi', 'iphone.own', 'people.qr'],
+        iphone: ['iphone', 'iphone.free', 'iphone.wifi', 'iphone.own', 'people.qr'],
+        apple: ['iphone', 'iphone.free', 'iphone.wifi', 'iphone.own', 'fine.tray'],
+        android: ['android', 'android.button', 'android.tv'],
+        tv: ['vpn.devices', 'android.tv', 'smart', 'television', 'телевизор'],
+        ps4: ['vpn.devices', 'console', 'приставка'],
+        ps5: ['vpn.devices', 'console', 'приставка'],
+        playstation: ['vpn.devices', 'console', 'приставка'],
+        xbox: ['vpn.devices', 'console', 'приставка'],
+        switch: ['vpn.devices', 'console', 'приставка'],
+        nintendo: ['vpn.devices', 'console', 'приставка'],
+        router: ['vpn.devices', 'proof.router'],
+        vpn: ['vpn', 'vpn.button', 'find.connect', 'android.button', 'iphone.free'],
+        tor: ['ways.tor'],
+        warp: ['ways.warp'],
+        cloudflare: ['ways.warp'],
+        chrome: ['vpn.extension', 'auto.more'],
+        firefox: ['vpn.extension', 'auto.more'],
+        edge: ['vpn.extension', 'auto.more'],
+        brave: ['vpn.extension'],
+        opera: ['vpn.extension'],
+        ssh: ['auto.server', 'ways.setup'],
+        linux: ['auto.server', 'ways.setup'],
+        docker: ['auto.docker'],
+        api: ['auto.api'],
+        mcp: ['auto.mcp'],
+        n8n: ['auto.n8n'],
+        cli: ['auto.cli', 'proof.schedule'],
+        vless: ['ways.own'],
+        vmess: ['ways.own'],
+        trojan: ['ways.own'],
+        shadowsocks: ['ways.own'],
+        wireguard: ['ways.own'],
+        hysteria: ['ways.own'],
+        killswitch: ['vpn.offline', 'vpn.notice'],
+        kill: ['vpn.offline'],
+        splittunnel: ['vpn.whole', 'vpn.sites', 'vpn.programs', 'android.apps'],
+        psiphon: ['ways.psiphon']
+      };
+      const SYN = {
+        en: {
+          television: ['vpn.devices', 'android.tv'],
+          smarttv: ['vpn.devices', 'android.tv'],
+          console: ['vpn.devices'],
+          slow: ['vpn.check', 'find.speed', 'ways.tor', 'speed', 'slower', 'response'],
+          slower: ['vpn.check', 'find.speed', 'ways.tor', 'speed'],
+          fast: ['vpn.check', 'find.speed', 'speed'],
+          speed: ['vpn.check', 'find.speed', 'ways.tor', 'response'],
+          password: ['find.reasons', 'people.files', 'comfort.move', 'address.one', 'address.lan', 'vpn.guard', 'android.guard'],
+          login: ['address.one', 'address.lan', 'find.reasons'],
+          split: ['vpn.whole', 'vpn.sites', 'vpn.programs', 'android.apps'],
+          tunnel: ['vpn.whole', 'vpn.sites', 'vpn.programs', 'android.apps', 'vpn.sealed'],
+          adblock: ['vpn.ads', 'android.ads'],
+          ads: ['vpn.ads', 'android.ads', 'trackers'],
+          ad: ['vpn.ads', 'android.ads'],
+          tracker: ['vpn.ads', 'android.ads'],
+          trackers: ['vpn.ads', 'android.ads'],
+          game: ['android.task', 'vpn.devices', 'games'],
+          gaming: ['android.task', 'vpn.devices', 'games'],
+          phone: ['android', 'iphone', 'android.button', 'iphone.free'],
+          mobile: ['android', 'iphone', 'address.mobile'],
+          bank: ['vpn.sites', 'android.apps', 'vpn.guard', 'android.guard'],
+          safe: ['vpn.guard', 'vpn.sealed', 'vpn.double', 'android.guard', 'android.sealed', 'android.double', 'comfort.stored'],
+          privacy: ['comfort', 'vpn.guard', 'vpn.hide', 'comfort.account', 'comfort.stored'],
+          uninstall: ['comfort.remove'],
+          delete: ['comfort.remove', 'android.quiet'],
+          remove: ['comfort.remove'],
+          backup: ['comfort.move', 'android.move'],
+          transfer: ['comfort.move', 'android.move', 'people.offline'],
+          extension: ['vpn.extension', 'auto.more'],
+          ai: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+          free: ['vpn.button', 'find.lists', 'android.proxies', 'iphone.free'],
+          countries: ['vpn.country', 'vpn.avoid', 'android.countries', 'find.country'],
+          country: ['vpn.country', 'vpn.avoid', 'android.countries', 'find.country'],
+          dns: ['fine.dns', 'fine.bypass', 'vpn.why'],
+          proxy: ['find', 'vpn.proxy', 'android.proxies', 'android.own', 'address.one'],
+          proxies: ['find', 'android.proxies', 'proof', 'address']
+        },
+        ru: {
+          ютуб: ['android.opens', 'vpn.button', 'vpn.country', 'видео'],
+          ютюб: ['android.opens', 'vpn.button', 'видео'],
+          инстаграм: ['android.opens', 'vpn.button'],
+          инста: ['android.opens', 'vpn.button'],
+          телеграм: ['vpn.telegram', 'android.opens'],
+          телега: ['vpn.telegram', 'android.opens'],
+          тг: ['vpn.telegram', 'android.opens'],
+          тикток: ['android.opens', 'vpn.button'],
+          дискорд: ['vpn.whole', 'vpn.programs', 'android.apps', 'android.task'],
+          нетфликс: ['vpn.country', 'vpn.avoid', 'android.countries', 'vpn.button'],
+          чатгпт: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+          гпт: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+          нейросет: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+          нейросеть: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+          нейросети: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+          ии: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+          айфон: ['iphone', 'iphone.free', 'iphone.wifi', 'iphone.own', 'people.qr'],
+          айпад: ['iphone', 'iphone.free', 'iphone.wifi', 'iphone.own', 'people.qr'],
+          иос: ['iphone', 'iphone.free', 'iphone.wifi', 'iphone.own'],
+          андроид: ['android', 'android.button', 'android.tv'],
+          вайфай: ['android.autonet', 'iphone.wifi', 'people.offline', 'address.lan'],
+          впн: ['vpn', 'vpn.button', 'find.connect', 'android.button', 'iphone.free'],
+          телевизор: ['vpn.devices', 'android.tv'],
+          телек: ['vpn.devices', 'android.tv'],
+          тв: ['vpn.devices', 'android.tv'],
+          приставк: ['vpn.devices', 'android.tv'],
+          приставка: ['vpn.devices', 'android.tv'],
+          роутер: ['vpn.devices', 'proof.router'],
+          парол: ['find.reasons', 'people.files', 'comfort.move', 'address.one', 'address.lan', 'vpn.guard', 'android.guard'],
+          пароль: ['find.reasons', 'people.files', 'comfort.move', 'address.one', 'address.lan', 'vpn.guard', 'android.guard'],
+          пароли: ['find.reasons', 'people.files', 'comfort.move', 'address.one', 'address.lan', 'vpn.guard', 'android.guard'],
+          логин: ['address.one', 'address.lan', 'find.reasons'],
+          медлен: ['vpn.check', 'find.speed', 'ways.tor', 'скорость', 'медленнее'],
+          медленно: ['vpn.check', 'find.speed', 'ways.tor', 'скорость', 'медленнее'],
+          тормоз: ['vpn.check', 'find.speed', 'ways.tor'],
+          скорост: ['vpn.check', 'find.speed', 'ways.tor'],
+          быстр: ['vpn.check', 'find.speed'],
+          игр: ['android.task', 'vpn.devices'],
+          игра: ['android.task', 'vpn.devices'],
+          игры: ['android.task', 'vpn.devices'],
+          реклам: ['vpn.ads', 'android.ads'],
+          реклама: ['vpn.ads', 'android.ads'],
+          банк: ['vpn.sites', 'android.apps', 'vpn.guard', 'android.guard'],
+          удалит: ['comfort.remove', 'android.quiet'],
+          перенест: ['comfort.move', 'android.move', 'people.offline'],
+          безопасн: ['vpn.guard', 'vpn.sealed', 'vpn.double', 'android.guard', 'android.sealed', 'android.double', 'comfort.stored'],
+          телефон: ['android', 'iphone', 'android.button', 'iphone.free', 'address.mobile'],
+          расширен: ['vpn.extension', 'auto.more'],
+          киллсвитч: ['vpn.guard', 'android.guard', 'vpn.next'],
+          прокси: ['find', 'vpn.proxy', 'android.proxies', 'android.own', 'address.one'],
+          стран: ['vpn.country', 'vpn.avoid', 'android.countries', 'find.country'],
+          приложен: ['android', 'android.apps', 'vpn.programs']
+        },
+        uk: {
+          ютуб: ['android.opens', 'vpn.button'],
+          айфон: ['iphone', 'iphone.free', 'iphone.wifi', 'iphone.own', 'people.qr'],
+          айпад: ['iphone', 'iphone.free', 'iphone.wifi', 'iphone.own', 'people.qr'],
+          андроїд: ['android', 'android.button', 'android.tv'],
+          телевізор: ['vpn.devices', 'android.tv'],
+          парол: ['find.reasons', 'people.files', 'comfort.move', 'address.one', 'address.lan'],
+          пароль: ['find.reasons', 'people.files', 'comfort.move', 'address.one', 'address.lan'],
+          повільн: ['vpn.check', 'find.speed', 'ways.tor'],
+          повільно: ['vpn.check', 'find.speed', 'ways.tor'],
+          вайфай: ['android.autonet', 'iphone.wifi', 'people.offline', 'address.lan'],
+          впн: ['vpn', 'vpn.button', 'find.connect', 'android.button', 'iphone.free'],
+          реклам: ['vpn.ads', 'android.ads'],
+          телеграм: ['vpn.telegram', 'android.opens'],
+          нейромереж: ['ai', 'ai.check', 'ai.connect', 'android.ai'],
+          видалит: ['comfort.remove', 'android.quiet'],
+          телефон: ['android', 'iphone', 'android.button', 'iphone.free']
         }
-      }, { rootMargin: '-28% 0px -66% 0px' });
+      };
+      const localSyn = Object.assign({}, COMMON, SYN[lang] || {}, lang === 'en' ? {} : {});
+      const phraseSyn = {
+        'kill switch': 'killswitch',
+        'split tunnel': 'splittunnel',
+        'split tunneling': 'splittunnel',
+        'wi fi': 'wifi',
+        'smart tv': 'tv',
+        'ad block': 'adblock',
+        'chat gpt': 'chatgpt',
+        'open ai': 'openai',
+        'килл свитч': 'киллсвитч',
+        'чат гпт': 'чатгпт',
+        'вай фай': 'вайфай'
+      };
+
+      const rowMeta = rows.map(row => {
+        const group = row.closest('.group');
+        const headingEl = group.querySelector('h2 .group-title') || group.querySelector('h2');
+        const raw = `${headingEl ? headingEl.textContent : ''} ${row.textContent}`;
+        const key = row.dataset.key || '';
+        const grp = row.dataset.group || '';
+        const tokens = tokenize(raw);
+        const normText = norm(raw);
+        const sqText = squash(raw);
+        return { row, group, key, grp, tokens, normText, sqText };
+      });
+
+      const matchSyn = (meta, term) => {
+        const targets = localSyn[term];
+        if (!targets) return false;
+        return targets.some(t => t === meta.key || t === meta.grp || meta.tokens.includes(t));
+      };
+
+      const rowMatches = (meta, terms) => terms.every(rawTerm => {
+        const term = norm(rawTerm);
+        const sq = squash(rawTerm);
+        if (!sq) return true;
+        if (hasComplexScript(term)) {
+          return meta.normText.includes(term) || meta.sqText.includes(sq) || matchSyn(meta, sq);
+        }
+        // Check synonym map (exact or stem key for longer words).
+        if (matchSyn(meta, sq) || matchSyn(meta, term)) return true;
+        if (sq.length >= 4) {
+          for (const synKey of Object.keys(localSyn)) {
+            if (synKey.length >= 4 && (sq.startsWith(synKey) || synKey.startsWith(sq))) {
+              if (Math.min(sq.length, synKey.length) >= 4 && matchSyn(meta, synKey)) return true;
+            }
+          }
+        }
+        // Short words (<4 chars): whole token only, no false substring hits (e.g. ads != reads).
+        if (sq.length < 4) {
+          return meta.tokens.some(tok => tok === sq || tok === term);
+        }
+        // Longer words (>=4 chars): word-start match + gentle stem fallback for Russian/English inflections.
+        const stem = sq.length >= 6 ? sq.slice(0, sq.length - 2) : sq.slice(0, sq.length - 1);
+        return meta.tokens.some(tok => {
+          if (tok === sq || tok.startsWith(sq)) return true;
+          if (stem.length >= 4 && tok.startsWith(stem)) return true;
+          return false;
+        });
+      });
+
+      const parseTerms = raw => {
+        const cleaned = norm(raw);
+        if (!cleaned) return [];
+        const parts = cleaned.split(/\s+/).filter(Boolean);
+        const out = [];
+        for (let i = 0; i < parts.length; i++) {
+          const pair = parts[i + 1] ? `${parts[i]} ${parts[i + 1]}` : '';
+          if (pair && phraseSyn[pair]) {
+            out.push(phraseSyn[pair]);
+            i++;
+          } else {
+            out.push(parts[i]);
+          }
+        }
+        return out;
+      };
+
+      const activeTab = () => {
+        if (document.getElementById('job-open').checked) return 'open';
+        if (document.getElementById('job-proxies').checked) return 'proxies';
+        return 'all';
+      };
+      const rowInTab = (row, tab) => tab === 'all' || (tab === 'open' ? row.classList.contains('has-open') : row.classList.contains('has-proxies'));
+
+      const setLamp = id => {
+        for (const link of themeLinks) link.querySelector('.lamp').classList.toggle('is-on', link.hash.slice(1) === id);
+      };
+      const lightFirstVisible = () => {
+        const first = groups.find(g => g.offsetParent !== null);
+        if (first) setLamp(first.id);
+      };
+
+      const update = () => {
+        const tab = activeTab();
+        const terms = parseTerms(find.value);
+        const searching = terms.length > 0;
+        clearBtn.hidden = !find.value.length;
+
+        let matchAllTabs = 0;
+        let visibleCount = 0;
+        for (const meta of rowMeta) {
+          const hit = !searching || rowMatches(meta, terms);
+          meta.row.classList.toggle('miss', !hit);
+          if (hit) matchAllTabs++;
+          if (hit && rowInTab(meta.row, tab)) visibleCount++;
+        }
+
+        for (const group of groups) {
+          const visibleRows = [...group.querySelectorAll('.functions > li')].filter(li => !li.classList.contains('miss') && rowInTab(li, tab));
+          group.classList.toggle('miss', visibleRows.length === 0);
+          const countEl = group.querySelector('h2 small');
+          if (countEl) countEl.textContent = visibleRows.length;
+          const tLink = themeMap.get(group.id);
+          if (tLink) {
+            tLink.parentElement.hidden = visibleRows.length === 0;
+            const tCount = tLink.querySelector('small');
+            if (tCount) tCount.textContent = visibleRows.length;
+          }
+          // Balance odd visible row count inside each group so 2-column grid has no right-side hole.
+          group.querySelectorAll('.functions > li.is-span').forEach(li => li.classList.remove('is-span'));
+          if (visibleRows.length > 0 && visibleRows.length % 2 === 1) {
+            visibleRows[visibleRows.length - 1].classList.add('is-span');
+          }
+        }
+
+        for (const tier of ['basic', 'expert']) {
+          const anyTier = groups.some(g => g.dataset.tier === tier && !g.classList.contains('miss'));
+          for (const h of levels) if (h.dataset.tier === tier) h.classList.toggle('miss', !anyTier);
+          for (const lbl of tierLabels) if (lbl.dataset.tier === tier) lbl.hidden = !anyTier;
+        }
+
+        const showStatus = searching || tab !== 'all';
+        found.hidden = !showStatus;
+        if (visibleCount > 0) {
+          empty.hidden = true;
+          empty.dataset.stateKey = '';
+          empty.replaceChildren();
+          found.textContent = `${searching ? found.dataset.found : found.dataset.showing} ${visibleCount}`;
+        } else {
+          const inOtherTabs = searching && tab !== 'all' && matchAllTabs > 0;
+          const msgText = inOtherTabs
+            ? `${found.dataset.noneHere} ${matchAllTabs}`
+            : `${found.dataset.none} ${found.dataset.noneHint}`;
+          found.textContent = msgText;
+          empty.hidden = false;
+          const stateKey = `${inOtherTabs ? 'other' : 'none'}|${msgText}`;
+          if (empty.dataset.stateKey !== stateKey) {
+            empty.dataset.stateKey = stateKey;
+            const p = document.createElement('p');
+            p.textContent = msgText;
+            const acts = document.createElement('div');
+            acts.className = 'actions';
+            const resetBtn = document.createElement('button');
+            resetBtn.type = 'button';
+            resetBtn.className = 'button';
+            resetBtn.textContent = found.dataset.showAll;
+            resetBtn.addEventListener('click', () => {
+              if (!inOtherTabs) find.value = '';
+              document.getElementById('job-all').checked = true;
+              update();
+              find.focus();
+            });
+            acts.append(resetBtn);
+            if (found.dataset.guidesUrl) {
+              const guidesLink = document.createElement('a');
+              guidesLink.className = 'button quiet';
+              guidesLink.href = found.dataset.guidesUrl;
+              guidesLink.textContent = found.dataset.guidesLabel;
+              acts.append(guidesLink);
+            }
+            empty.replaceChildren(p, acts);
+          }
+        }
+
+        if (!themeLinks.some(l => l.querySelector('.lamp').classList.contains('is-on') && !l.parentElement.hidden)) {
+          lightFirstVisible();
+        }
+      };
+
+      slot.hidden = false;
+      find.addEventListener('input', update);
+      clearBtn.addEventListener('click', () => {
+        find.value = '';
+        update();
+        find.focus();
+      });
+      for (const radio of filter.querySelectorAll('input[name="job"]')) {
+        radio.addEventListener('change', update);
+      }
+      for (const link of themeLinks) {
+        link.addEventListener('click', () => setLamp(link.hash.slice(1)));
+      }
+
+      // Light the lamp beside the visible theme on load and while scrolling.
+      lightFirstVisible();
+      const near = new IntersectionObserver(entries => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
+          const link = themeMap.get(target.id);
+          if (!link || link.parentElement.hidden) continue;
+          setLamp(target.id);
+          const row = link.closest('ul');
+          if (row && row.scrollWidth > row.clientWidth && getComputedStyle(row).display === 'flex') {
+            row.scrollTo({ left: row.scrollLeft + link.getBoundingClientRect().left - row.getBoundingClientRect().left - 16 });
+          }
+        }
+      }, { rootMargin: '-22% 0px -68% 0px' });
       for (const group of groups) near.observe(group);
     })();
   </script>
-  <section class="site-wrap block">
-    <div class="card"><h2>{{ p.map_heading }}</h2><p>{{ p.map_text }}</p><p>{% include link.html path="functions" %}<a class="button quiet" href="{{ url }}">{{ p.map }}</a></p></div>
+  <section class="site-wrap block features-end">
+    <div class="card">
+      <h2>{{ p.map_heading }}</h2>
+      <p>{{ p.map_text }}</p>
+      <div class="caution features-caution"><p>{% include line.html key="intro.free" %}</p></div>
+      <div class="actions">
+        {% include link.html path="download" %}<a class="button" href="{{ url }}">{{ t.open.download }}</a>
+        {% include link.html path="functions" %}<a class="button quiet" href="{{ url }}">{{ p.map }}</a>
+      </div>
+    </div>
   </section>
 </main>

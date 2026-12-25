@@ -14,11 +14,11 @@
 
 <h1>Ücretsiz VPN ve ücretsiz proxy’ler</h1>
 
-**Engellenen siteleri tek düğmeyle açın**<br>Bir uygulama onları bulup sizin için kontrol eder. Hesap gerekmez, kaynak kodu açıktır.<br>Windows, macOS, Linux ve Android. iPhone bilgisayar üzerinden bağlanır.
+**Engellenen siteleri tek düğmeyle açın**<br>Tek uygulama çalışan sunucuları ve proxy’leri bulur, cihazınızda kontrol eder. Hesap gerekmez, kaynak kodu açıktır.<br>Windows, macOS, Linux ve Android. iPhone için kılavuz var.
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android için indirin" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows için indirin" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac için dosyayı seçin" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux için indirin" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/phone-iphone.tr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone’u adım adım bağlayın" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.tr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV veya Google TV’li televizyonlarda kendi uygulamamız" width="16.2%"></picture></a>
 
-<sub>Windows ve Mac, dosyanın yayıncı imzası henüz olmadığı için uyarı verebilir: [nasıl kontrol edip açacağınızı öğrenin](#check-the-file).<br>Android: [Adım adım kurulum](https://proxyworkbench.com/start/phone-android.tr.html)</sub>
+<sub>Windows ve Mac, henüz yayıncı imzası olmadığı için dosya hakkında uyarı verebilir: [nasıl kontrol edip açacağınızı öğrenin](#check-the-file).<br>Android: [Adım adım kurulum](https://proxyworkbench.com/start/phone-android.tr.html)</sub>
 
 [Tarayıcıda deneyin](https://proxyworkbench.com/demo.html?lang=tr) · [Güvenli mi?](#know) · [Tüm yapabildikleri](#everything) · [Kılavuzlar](#guides)
 
@@ -38,11 +38,11 @@
 
 <p align="center"><a href="https://proxyworkbench.com/start/phone-android.tr.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.tr.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.tr.webp" width="210"><img src="../assets/readme/tr/vpn.webp" alt="«Bağlan» düğmesine bir kez dokununca uygulama sunucuyu kendi bulur ve telefon bağlanır" width="100%"></picture></a></p>
 
-1. Uygulamayı açın. Bilgisayarda **İnternet**’i seçin.
-2. **Bağlan**’a basın ve ücretsiz sunucuları kullanmayı kabul edin.
-3. **Bağlandınız** yazısını bekleyin; telefonda **Bağlandı** yazar. Sonra siteyi açın.
+1. Uygulamayı açın (bilgisayarda **İnternet** sekmesini seçin).
+2. **Bağlan**’a basın (telefonda önce **Başla**’ya dokunun), ücretsiz sunucuları kabul edin ve VPN iznini onaylayın.
+3. **Bağlandı** yazısını bekleyin (bilgisayarda **Bağlandınız** yazar), sonra sitenizi açın.
 
-**[Adım adım bağlantı kılavuzu](https://proxyworkbench.com/start/connect.tr.html)**<br><sub>Android telefonda aynı düğme. 4.1 sürümünün gerçek ekranı, arama kısaltılmıştır.</sub>
+**[Adım adım bağlantı kılavuzu](https://proxyworkbench.com/start/connect.tr.html)**<br><sub>Android telefonda aynı düğme. Android’de 4.1.1 sürümünün gerçek kaydı, arama kısaltılmıştır.</sub>
 
 <a id="free-proxies"></a>
 
@@ -50,11 +50,11 @@
 
 **Kendi programınız veya betiğiniz için proxy mi gerekiyor?** Siteyi yazıp **Bulun**’a basın. Siteyi açan proxy’leri alır ve tek düğmeyle kopyalarsınız.
 
-<a href="https://proxyworkbench.com/start/find-free-proxies.tr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/tr/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/tr/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/tr/proxies-dark.webp"><img src="../assets/readme/tr/proxies-light.webp" alt="Uygulama çalışan proxy’leri bulmuş ve Kopyala düğmesini gösteriyor" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.tr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/tr/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/tr/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/tr/proxies-dark.webp"><img src="../assets/readme/tr/proxies-light.webp" alt="Uygulama çalışan proxy’leri buldu ve “Tümünü kopyala” düğmesi görünüyor" width="100%"></picture></a>
 
 1. **Test**’i seçin ve proxy’lerin açması gereken siteyi yazın ya da alanı boş bırakın.
 2. **Bulun**’a basın ve ilk sonuçlar gelene kadar bekleyin.
-3. **Kopyala**’ya basın ve proxy’leri programınıza yapıştırın.
+3. **Tümünü kopyala**’ya basın ve programınıza yapıştırın.
 
 **[Proxy bulma kılavuzu](https://proxyworkbench.com/start/find-free-proxies.tr.html)**<br><sub>Örnek verilerle uygulama.</sub>
 
@@ -70,9 +70,9 @@ Ev internetinde uygulama 4–5 saniyede çalışan 20 proxy buldu (kendi ölçü
 
 | Bağ&shy;lantı yönte&shy;mi | Ne için uygun |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br>**Ücretsiz, başkasının sunucusu veya proxy’si**<br><sub>Ücretsiz</sub> | Oturum açmadan siteler ve videolar<br>**Asla:** parolalar ve banka<br><sub>Site&shy;lerinizi kim görür?: sahibi, tanımadığınız biri</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br>**Ücretsiz, başkasının sunucusu veya proxy’si**<br><sub>Ücretsiz</sub> | Oturum açmadan siteler ve videolar<br>**Asla:** Parolalar ve banka<br><sub>Site&shy;lerinizi kim görür?: sahibi, tanımadığınız biri</sub> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br>**Satın aldığınız proxy**<br><sub>Ücretli, fiyatı satıcı belirler</sub> | Günlük kullanım<br>**Asla:** HTTPS şifrelemesi olmayan sitelerde parola girmek<br><sub>Site&shy;lerinizi kim görür?: satıcı ve internet sağlayıcınız</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br>**Kiralamış olduğunuz sunucu**<br><sub>Ücretli, sunucu kirası</sub> | E-posta, sitelere giriş, günlük kullanım<br>**Asla:** sunucunun anahtarını tanımadığınız kişilere vermek<br><sub>Site&shy;lerinizi kim görür?: yalnızca sunucuyu kiraladığınız şirket</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br>**Kiralamış olduğunuz sunucu**<br><sub>Ücretli, sunucu kirası</sub> | E-posta, sitelere giriş, günlük kullanım<br>**Asla:** Sunucu anahtarını yabancılarla paylaşmak<br><sub>Site&shy;lerinizi kim görür?: yalnızca sunucuyu kiraladığınız şirket</sub> |
 
 Adresiniz her zaman gizlenmez. Ekranda **Açık, sunucusuz** yazdığında uygulama siteleri sunucu kullanmadan açar ve siteler gerçek adresinizi görür. [Adresimi her zaman gizle](https://proxyworkbench.com/start/connect.tr.html) bu yöntemi kapatır. [Kimin neyi gördüğünü tüm ayrıntılarıyla öğrenin](https://proxyworkbench.com/start/is-it-safe.tr.html)
 
@@ -81,7 +81,7 @@ Adresiniz her zaman gizlenmez. Ekranda **Açık, sunucusuz** yazdığında uygul
 
 - Her ağda çalışan bir yol yoktur. Uygulama birkaçını dener, bazen hiçbiri işe yaramaz.
 - Ağınız yalnızca birkaç izinli siteyi açıyorsa uygulama da başka bir uygulama da işe yaramayabilir.
-- Ücretsiz sunucu veya proxy sahibi, HTTPS olmayan sayfaları okuyup değiştirebilir.
+- Şifreleme olmadan açılan her sayfa (`https://` olmadan, örneğin ücretsiz bir proxy üzerinden veya standart olmayan bir bağlantı noktasında) sunucu sahibi tarafından okunabilir ve değiştirilebilir.
 - VPN ve engellenen sitelerle ilgili yasalar ülkeden ülkeye değişir.
 
 Hesap yok, kullanım istatistiği yok, hata raporu yok. [Uygulamanın bağlandığı ve sakladığı bilgiler](../privacy.md)<sup>EN</sup>
@@ -125,7 +125,7 @@ Linux · `sha256sum 'FILE'`
 | Sistem | İndir |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 10 veya sonrası<br><sub>ARM64, çoğu telefon</sub> | [Workbench VPN’i indirin (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) · [Adım adım kurulum](https://proxyworkbench.com/start/phone-android.tr.html) · [Televizyon, eski telefon, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [Bilgisayar üzerinden: adım adım üç yöntem](https://proxyworkbench.com/start/phone-iphone.tr.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [Bilgisayarla veya bilgisayarsız, adım adım](https://proxyworkbench.com/start/phone-iphone.tr.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Windows**<br><sub>x64, çoğu bilgisayar</sub> | [Yükleyici](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe) · [Taşınabilir ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Apple işlemcili<br><sub>M1 ve sonrası</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Intel işlemcili | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.zip) |
@@ -170,7 +170,7 @@ Linux · `sha256sum 'FILE'`
 | VPN sunucusu olmadan Telegram’ı yeniden kullanın | ✓ | – |
 | Bulunmak istemediğiniz ülkeleri devre dışı bırakın | ✓ | – |
 | Proxy’lerin ihtiyacınız olan siteyi açıp açmadığını kontrol edin | ✓ | – |
-| Uygulamayı kaldırmadan önce tüm ayarları sıfırlayın | ✓ | – |
+| Proxy hızını ve kara listeleri görün | ✓ | – |
 
 </details>
 
@@ -179,38 +179,38 @@ Linux · `sha256sum 'FILE'`
 
 - [Tek düğme](https://proxyworkbench.com/start/connect.tr.html). Uygulama çalışan bir yol arar: sunucusuz, ücretsiz sunucular üzerinden veya kontrol edilmiş ücretsiz proxy’lerle.
 - [Ülke](https://proxyworkbench.com/start/choose-country.tr.html). En hızlı ülkeyi veya ücretsiz listelerdeki herhangi bir ülkeyi seçin. Uygulama orada sunucu arar ve sitelerin gerçekten o ülkeden göründüğünü kontrol eder.
-- Bulunmak istemediğiniz, örneğin kendi ülkeniz gibi ülkeleri [devre dışı bırakın](../vpn/internet-connection.md)<sup>EN</sup>.
+- [Ülkeleri hariç tutun](../vpn/internet-connection.md)<sup>EN</sup>. Görünmek istemediğiniz ülkeleri seçin, örneğin kendi ülkenizi.
 - [Hız ve temiz adres](https://proxyworkbench.com/start/check-connection.tr.html). Tek düğmeyle hızı, sitelerin adresi nasıl gördüğünü ve VPN dışına veri çıkıp çıkmadığını öğrenin.
 - [Kendi proxy’niz](https://proxyworkbench.com/start/own-proxy.tr.html). Satıcının gönderdiği satırı yapıştırın ve **Denetleyin ve bağlanın** düğmesine basın.
 - [Sunucu çalışmazsa](https://proxyworkbench.com/start/connect.tr.html), uygulama çalışan bir sonrakine geçer. Size ait sunucuların hiçbiri yanıt vermezse başka birinin sunucusunu kullanmadan önce sorar.
 - [Tüm bilgisayar veya tarayıcı](https://proxyworkbench.com/start/whole-computer.tr.html). Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.
-- [Oyun konsolu, televizyon veya yönlendirici](https://proxyworkbench.com/start/tv-console-router.tr.html). Telefon veya bilgisayar PlayStation, Switch, Apple TV, Samsung, LG ya da Xbox’ı bağlamanıza yardımcı olur; bilgisayar yönlendirici için dosya hazırlar.
+- [Konsol, televizyon ve yönlendirici](https://proxyworkbench.com/start/tv-console-router.tr.html). Telefondan veya bilgisayardan PlayStation ve Switch’e paylaşın; Xbox için Windows erişim noktası veya kablo; Apple TV, Samsung ve LG için yönlendirici, ekran yansıtma veya HDMI kullanın.
 - [Hangi siteler](https://proxyworkbench.com/start/whole-computer.tr.html). Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.
-- [VPN dışında kalan programlar](https://proxyworkbench.com/start/one-program.tr.html). Programın kendi dosyasını seçin: Snap, Flatpak ve AppImage bu şekilde çalışmaz. macOS 27 yüklü Mac’te bunun yerine siteleri listeleyin.
+- [VPN dışında kalan programlar](https://proxyworkbench.com/start/one-program.tr.html). Programın dosyasını seçin (Linux’ta Snap, Flatpak ve AppImage desteklenmez; macOS 27’de bunun yerine sitelerini yazın).
 - [Reklamları ve izleyicileri engelleyin](../vpn/internet-connection.md)<sup>EN</sup>. Başlangıçta kapalıdır. Videoların içindeki reklamlar kalabilir.
 - [Adresimi her zaman gizle](https://proxyworkbench.com/start/connect.tr.html). Uygulama sunucusuz yolları atlar. **Tüm bilgisayar** kapalıysa tarayıcıdaki aramalar ve bazı programlar yine VPN’i atlayabilir.
-- [Yabancı sunuculara karşı koruma](../vpn/strangers-servers.md)<sup>EN</sup>. Sertifikayı değiştiren veya sayfayı bozan ücretsiz sunucu devre dışı bırakılır; şifresiz sayfalar bu sunucudan geçmez.
-- [Mühürlü koruma](../vpn/double-protection.md)<sup>EN</sup>. Arkasında Cloudflare WARP bulunan bir sunucu kullanır: sunucu sahibi hangi sitelere girdiğinizi, Cloudflare ise adresinizi göremez.
+- [Yabancı sunuculara karşı koruma](../vpn/strangers-servers.md)<sup>EN</sup>. Sertifikayı değiştiren veya sayfayı bozan ücretsiz VPN sunucusu devre dışı bırakılır; standart şifresiz (`http://`) bağlantı noktaları varsayılan olarak engellenir.
+- [Mühürlü koruma](../vpn/double-protection.md)<sup>EN</sup>. Bir sunucu ve arkasında Cloudflare WARP (Cloudflare’ın ücretsiz VPN katmanı): sunucu sahibi hangi sitelere girdiğinizi, Cloudflare ise adresinizi göremez.
 - [Çift koruma](../vpn/double-protection.md)<sup>EN</sup>. İki ülkede art arda iki sunucu kullanılır: aradaki hiç kimse hem sizi hem sitelerinizi bilemez. Daha yavaştır.
 - [Bağlantı kesilince çevrimdışı kal](https://proxyworkbench.com/start/whole-computer.tr.html). Başlangıçta kapalıdır. Tarayıcıdaki siteler VPN’i atlayıp açılmak yerine VPN’i bekler. Tüm programlar için **Tüm bilgisayar** seçeneğini de açın.
 - Sayfa kapalıyken de bağlantı kesildiğinde [bildirim alın](../vpn/internet-connection.md)<sup>EN</sup>.
 - [Yeniden başlatınca yeniden bağlanır](https://proxyworkbench.com/start/connect.tr.html) seçeneği için **Bilgisayar açıldığında bağlanın** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.
 - [Telegram](https://proxyworkbench.com/start/telegram.tr.html). Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.
 - [Bir site neden açılmıyor?](https://proxyworkbench.com/start/site-does-not-open.tr.html). Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.
-- [Tarayıcı eklentisi](https://proxyworkbench.com/start/extension.tr.html). Program yükleyemediğinizde Chrome, Edge, Brave, Opera veya Firefox için tek düğme. Hazır ZIP dosyası projenin sitesinde var, tarayıcı mağazalarında henüz yok.
+- [Tarayıcı eklentisi](https://proxyworkbench.com/start/extension.tr.html). Program kuramadığınızda Chrome, Edge, Brave, Opera veya Firefox için tek düğme. Arşiv sitededir (Firefox’ta her yeniden başlatmadan sonra tekrar yüklemek gerekir).
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy’ler</b>&nbsp;·&nbsp;8</summary>
 
-- [Ücretsiz listeler](https://proxyworkbench.com/start/find-free-proxies.tr.html). **Bulun** hızlı başlangıç için seçilen 14 listeyi okur. **Diğer ayarlar** altında **Etkin tüm kaynaklar**’ı işaretlerseniz 113 listenin tümünü okur. Kendi listenizi de ekleyebilirsiniz.
+- [Ücretsiz listeler](https://proxyworkbench.com/start/find-free-proxies.tr.html). **Bulun** düğmesi 14 hızlı listeyi kontrol eder. 113 listenin tamamını taramak için **Diğer ayarlar** bölümünü açıp **Etkin tüm kaynaklar** seçeneğini işaretleyin. Kendi listenizi de ekleyebilirsiniz.
 - [Kendi proxy’lerinizi farklı biçimlerde ekleyin](https://proxyworkbench.com/start/own-proxy.tr.html). Bir satır, tablo, satıcı mesajı veya bağlantı yapıştırın.
 - [Ücretsiz proxy’ler üzerinden VPN](https://proxyworkbench.com/start/free-proxies-vpn.tr.html). Uygulama, siteleriniz proxy üzerinden açıldığında bağlanır.
 - [Sitelerinizde kontrol](https://proxyworkbench.com/start/check-my-list.tr.html). Gerçek istekler, istediğiniz sıklıkta ve beklediğiniz yanıtla.
 - Her aramada çalışan proxy’lerin [yanıt süresini](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> görün.
 - [Ülke](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> bilgisi, **Kaynaklar** sayfasındaki ülke veritabanını bir kez ücretsiz indirdikten sonra gelir.
-- [Hız ve kara listeler](https://proxyworkbench.com/start/check-connection.tr.html) için **Hızı ve adres temizliğini kontrol edin** düğmesini kullanın. Aramadan önce **Yalnızca hızlı** veya **Yalnızca temiz**’i de seçebilirsiniz.
+- [Hız ve kara listeler](https://proxyworkbench.com/start/check-connection.tr.html): **Hızı ve adres temizliğini kontrol edin** düğmesine basın. Dilerseniz aramadan önce **Yalnızca hızlı** veya **Yalnızca temiz** seçeneğini işaretleyin.
 - [Nedenler](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. Her başarısızlık açıklanır: yanıt yok, parola yanlış, site reddetti ve diğerleri.
 
 </details>
@@ -225,11 +225,11 @@ Linux · `sha256sum 'FILE'`
 - [Yapay zekâ hizmetleri](https://proxyworkbench.com/start/ai-services.tr.html). Uygulama ChatGPT, Claude, Gemini ve diğerlerinin kabul ettiği bir sunucu arar.
 - [Ücretsiz proxy’ler](https://proxyworkbench.com/start/find-free-proxies.tr.html). Ülkeye göre şu anda çalışan en fazla 30 proxy. Kopyalayın veya birine bağlanın.
 - [VPN’i hangi uygulamalar kullanıyor?](https://proxyworkbench.com/start/phone-android.tr.html). Banka ve diğer uygulamaları VPN dışında bırakın.
-- [Kendi proxy’niz](https://proxyworkbench.com/start/phone-android.tr.html). Satıcının gönderdiği satırı yapıştırın veya kodu tarayın.
-- [Mühürlü koruma](../vpn/double-protection.md)<sup>EN</sup>. Arkasında Cloudflare WARP bulunan bir sunucu kullanır: sunucu sahibi hangi sitelere girdiğinizi, Cloudflare ise adresinizi göremez.
-- [Çift koruma](https://proxyworkbench.com/start/phone-android.tr.html). İki ülkede iki sunucu: ilki sizi bilir, siteleri bilmez; ikincisi tersini bilir.
+- [Kendi proxy’niz](https://proxyworkbench.com/start/own-proxy.tr.html). Satıcının gönderdiği satırı yapıştırın veya kodu tarayın.
+- [Mühürlü koruma](../vpn/double-protection.md)<sup>EN</sup>. Bir sunucu ve arkasında Cloudflare WARP (Cloudflare’ın ücretsiz VPN katmanı): sunucu sahibi hangi sitelere girdiğinizi, Cloudflare ise adresinizi göremez.
+- [Çift koruma](../vpn/double-protection.md)<sup>EN</sup>. İki ülkede iki sunucu: ilki sizi bilir, siteleri bilmez; ikincisi tersini bilir.
 - [Yabancı sunuculara karşı koruma](../vpn/strangers-servers.md)<sup>EN</sup>. Bağlıyken uygulama tanınmış sitelerin sertifikalarını kontrol eder ve sahtesini gösteren sunucuyu devre dışı bırakır.
-- [Bir site açılmıyor mu?](https://proxyworkbench.com/start/phone-android.tr.html) Telefon nedeni kendi bulur.
+- [Bir site açılmıyor mu?](https://proxyworkbench.com/start/site-does-not-open.tr.html) Telefon nedeni kendi bulur.
 - [Her şey yolunda mı](https://proxyworkbench.com/start/it-does-not-work.tr.html). Tek dokunuşla telefonu, ağı ve uygulamayı kontrol eder, önce neyi düzeltmeniz gerektiğini gösterir ve kişisel bilgi içermeyen bir raporu kopyalar.
 - [Kapalı ağlar](https://proxyworkbench.com/start/allowed-sites-only.tr.html). Yalnızca izin verilen siteler açıldığında bunu fark eder ve o gün için 100’e kadar sunucuyu yedekte tutar.
 - [Mutlaka açılması gereken siteler](../phone/phone-extras.md)<sup>EN</sup>. En fazla dört site yazın; uygulama hepsini açan sunucuyu kullanır.
@@ -240,7 +240,7 @@ Linux · `sha256sum 'FILE'`
 - [Duraklatma ve hızlı denetimler](https://proxyworkbench.com/start/phone-android.tr.html). 5, 15 veya 60 dakika duraklatın, bir saat sonra kapanmasını ayarlayın; bildirim düğmelerini ve ana ekran aracını kullanın.
 - [Belirli aralıklarla yeni adres](https://proxyworkbench.com/start/phone-android.tr.html). Bağlantıyı kesmeden her 10, 30 veya 60 dakikada bir başka çalışan sunucuya geçer.
 - [Tanımadığınız Wi-Fi ağlarında otomatik](https://proxyworkbench.com/start/phone-android.tr.html). İsterseniz VPN bilinmeyen ağlarda açılır, evde kapanır.
-- [Dikkat çekmeyen uygulama](https://proxyworkbench.com/start/phone-android.tr.html). Farklı bir simge ve ad, telefonunuzun parmak iziyle ya da ekran kilidi koduyla açma ve “Her şeyi sil” düğmesi sunar.
+- [Dikkat çekmeyen uygulama](https://proxyworkbench.com/start/phone-android.tr.html). Farklı bir simge ve ad, telefonunuzun parmak izi veya PIN kilidi ve “Her şeyi sil” düğmesi.
 - [Başka telefona aktarın](https://proxyworkbench.com/start/phone-android.tr.html). Kendi sunucularınız, yıldızlarınız ve ayarlarınız tek bir kodla taşınır.
 - [Hızlı ayarlara düğme ekleyin](../phone/phone-extras.md)<sup>EN</sup>. VPN’i tek dokunuşla açıp kapatın.
 - [Android TV ve Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Kumandayla aynı uygulama.
@@ -254,6 +254,8 @@ Linux · `sha256sum 'FILE'`
 - [Kendinize ait bir şey olmadan](https://proxyworkbench.com/start/phone-iphone.tr.html). Bilgisayar ücretsiz sunucuları bulur ve telefona bir liste verir. Bilgisayar açıkken ve ikisi aynı Wi-Fi ağındayken liste kendini yeniler.
 - [Uygulama olmadan](https://proxyworkbench.com/start/phone-iphone.tr.html). iPhone, aynı Wi-Fi üzerinden bilgisayarınızla internete çıkar.
 - [Kendi proxy’nizle](https://proxyworkbench.com/start/phone-iphone.tr.html). Bilgisayarınızdaki bir kodu taradıktan sonra telefon bilgisayar olmadan çalışır.
+
+Bilgisayarınız yok mu? [Sunucu listemizin adresini](https://proxyworkbench.com/start/iphone-without-computer.tr.html) App Store’dan ücretsiz bir uygulamaya yapıştırın.
 
 </details>
 
@@ -324,7 +326,7 @@ Başlamak için bunlara ihtiyacınız yok.
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN ayrıntıları</b>&nbsp;·&nbsp;5</summary>
 
 - [Mutlaka açılması gereken siteler](https://proxyworkbench.com/start/connect.tr.html). En çok sekiz site yazın. Uygulama, hepsini açan bir yol üzerinden bağlanır.
-- [Saatin yanındaki menü](https://proxyworkbench.com/start/connect.tr.html) Mac’te bulunur. Windows’ta önce **Gelişmiş mod**, ardından **Nasıl çalışır → Arka plan katmanı → Sistem tepsisi simgesini göster** seçeneklerini açıp **Uygula** düğmesine basın.
+- [Saatin yanındaki menü](../program/platform-tray.md)<sup>EN</sup>. Mac’te kendiliğinden bulunur. Windows’ta **Arayüz → Gelişmiş** seçeneğine geçin, **Nasıl çalışır → Arka plan katmanı → Sistem tepsisi simgesini göster** yolunu açıp **Uygula** düğmesine basın.
 - [Sunucusuz site açma](https://proxyworkbench.com/start/site-does-not-open.tr.html). Uygulama site adını parçalara ayırıp yollar; bazı engeller bu adı fark etmez.
 - [Şifreli DNS](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Uygulama site adreslerini korumalı bir kanaldan sorar. Orada yanıt alamazsa eskisi gibi ağınıza sorar.
 - [Başka bir adres](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Başka bir sunucu seçin veya modeminiz, mobil proxy'niz ya da bulut sunucunuz için yeni bir adres alın.
@@ -335,7 +337,7 @@ Başlamak için bunlara ihtiyacınız yok.
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy kontrolleri ayrıntıları</b>&nbsp;·&nbsp;7</summary>
 
 - [Kendi proxy’lerinizden çok sayıda ekleyin](../proxies/own-proxies.md)<sup>EN</sup>. Satıcının listesini yapıştırın. Adres birkaç dakikada bir değişebilir; her tarayıcı profiline ayrı liste eklenebilir.
-- [Proxy’nin sizi ele verip vermediğini öğrenin](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. **Gelişmiş modda** proxy’nin kendi adresinizi siteye iletip iletmediğini görün.
+- [Proxy sizi ele veriyor mu?](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> Proxy’nin sitelere gerçek adresinizi gösterip göstermediğini görmek için **Arayüz → Gelişmiş** seçeneğine geçin.
 - [Sahte sertifikalar](https://proxyworkbench.com/start/free-proxies-vpn.tr.html). Kontrol edilen sitenin sertifikasını değiştirdiği anlaşılan proxy devre dışı bırakılır.
 - [Geçmiş](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. Önceki kontroller saklanır; hangi proxy’lerin dayandığını görebilirsiniz.
 - [Zamanlama](../automation/schedule-cli.md)<sup>EN</sup>. Uygu&shy;lama, ev sunucusunda da belirlediğiniz saatlerde yeniden kontrol eder.
@@ -375,7 +377,7 @@ Başlamak için bunlara ihtiyacınız yok.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Topluluk düğümleri: `n8n-nodes-proxy-workbench`.
 - [Docker](../automation/docker.md)<sup>EN</sup>. Sunucu veya NAS üzerinde kontroller, API ve gateway.
 - [Ekransız Linux sunucusu](../vpn/linux-server.md)<sup>EN</sup>. SSH üzerinden tüm sunucu için VPN ve sistemle birlikte başlatma.
-- Chrome ve Firefox için [tarayıcı eklentisi](../automation/browser-extension.md)<sup>EN</sup>. [Home Assistant](../automation/home-assistant.md)<sup>EN</sup>, [Grafana](../gateway/group-metrics.md)<sup>EN</sup> ve [Crawlee](../automation/crawlee.md)<sup>EN</sup> için de hazır dosyalar var.
+- [Entegrasyonlar](../automation/home-assistant.md)<sup>EN</sup>. Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> ve [tarayıcı eklentisi](../automation/browser-extension.md)<sup>EN</sup> için hazır dosyalar.
 - [Komut satırı](../program/guide.md)<sup>EN</sup>. Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.
 
 </details>
@@ -397,7 +399,7 @@ Adresler aynı; uygulama bu listeleri de okur. Fark, kontrolün nasıl yapıldı
 **Her proxy hakkında öğrenecekleriniz**
 
 - **Her aramada:** sitenizi açıp açmadığı, yanıt hızı ve çalışmadığında nedeni.
-- **Bir düğme daha:** **Hızı ve adres temizliğini kontrol edin** ile hız (Mbit/sn) ve adresin kara listelerde olup olmadığını görün.
+- **Bir düğme daha,** **Hızı ve adres temizliğini kontrol edin:** hız (Mbit/sn) ve adresin kara listelerde olup olmadığı.
 - **Bir kez ücretsiz indirdikten sonra:** her proxy’nin ülkesi. **Ülke veritabanı**, **Kaynaklar** sayfasındadır.
 - **Gelişmiş modda:** proxy’nin kendi adresinizi iletip iletmediği ve herkese açık spam listelerinde (DNSBL) bulunup bulunmadığı.
 
@@ -418,7 +420,7 @@ Ya da `127.0.0.1:8899` adresini girin; uygulama arkasındaki proxy’leri deği�
 
 </details>
 
-[Her işlev, her satırda bir tane](../program/functions.md)<sup>EN</sup>
+[Her işlev, her satırda bir tane](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -554,7 +556,7 @@ flowchart LR
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-paper-dark.svg"><img src="../assets/readme/signs/chapter-paper-light.svg" width="48" alt=""></picture><br>Lisans</h2>
 
-Program kodu: [AGPL-3.0](../../LICENSE). Android uygulamasının tamamı: içinde Mihomo motoru bulunan [GPL-3.0](../../native/android-vpn/LICENSE). [Tüm parçalar ve lisansları](../../THIRD_PARTY_NOTICES.md) · [Ad ve logo](../../TRADEMARKS.md)
+Program kodu: [AGPL-3.0](../../LICENSE). Android uygulamasının tamamı: [GPL-3.0](../../native/android-vpn/LICENSE), içinde Mihomo motoru bulunur. [Tüm parçalar ve lisansları](../../THIRD_PARTY_NOTICES.md) · [Ad ve logo](../../TRADEMARKS.md)
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=s%C3%BCr%C3%BCm&amp;color=0f9d6b" alt="sürüm" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=indirme&amp;color=0f9d6b" alt="indirme" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=lisans&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="lisans" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

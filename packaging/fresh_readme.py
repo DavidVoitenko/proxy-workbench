@@ -479,7 +479,7 @@ def render_readme(
         '## How to use',
         '',
         '- **Proxy Workbench**: reads this list first when you press Connect or Find, then checks servers again from your own network.',
-        '- **Hiddify**: add a new profile or subscription and paste the raw or jsDelivr link for `fresh.txt` or a country file such as `servers/DE.txt`.',
+        '- **Hiddify**: add a new profile or subscription and paste the raw or jsDelivr link for `fresh.txt` or a country file such as `servers/DE.txt`. While it is open, it renews the list every 6 hours.',
         '- **v2rayN**: open Subscriptions, add a new item, paste the link, and update the subscription.',
         '- **Clash (Mihomo, FlClash, Clash Verge)**: open Proxy Workbench, let it check the list on your network, and export a Clash file.',
         '- **curl (for proxies)**: test a line from `proxies/http.txt` or `proxies/socks5.txt`:',

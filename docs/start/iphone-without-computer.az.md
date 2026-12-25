@@ -1,0 +1,50 @@
+---
+layout: guide
+lang: az
+title: "iPhone-da kompütersiz pulsuz VPN"
+description: "iPhone və ya iPad-də bloklanmış saytları açmaq üçün açıq server siyahımızı App Store-dakı pulsuz tətbiqə bir toxunuşla əlavə edin."
+entrance: open
+order: 14
+---
+
+# iPhone-da kompütersiz pulsuz VPN
+
+Kompüteriniz olmadıqda iPhone və ya iPad-də bloklanmış saytlar belə açılır. Bu pulsuzdur. Sizə App Store-dan pulsuz tətbiq və hər 3 saatdan bir yoxlanılan açıq server siyahımızın ünvanı lazımdır. Tətbiqi başqaları hazırlayır və bu layihə ona nəzarət etmir.
+
+Bu serverləri tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görürlər. Onlar vasitəsilə parol daxil etməyin və bankınızı açmayın.
+
+## Hiddify ilə quraşdırma
+
+1. [App Store](https://apps.apple.com/app/id6596777532)-dan **Hiddify Proxy & VPN** tətbiqini quraşdırın (tərtibatçı: Holistic Resilience). Pulsuzdur, iOS və ya iPadOS 15.5 və sonrakı versiya lazımdır.
+2. Hiddify tətbiqini açın. İlk açılışda **Region** bölməsində hazırda olduğunuz ölkəni, orada yoxdursa **Digər** (Other) bəndini seçin və **Başla** (Start) düyməsinə toxunun.
+3. iPhone-da [serverlər səhifəsini](https://proxyworkbench.com/servers.az.html) açın və **Ölkələr** cədvəlinə qədər aşağı sürüşdürün. Öz ölkənizdən başqa istənilən ölkənin sətrində **Hiddify** keçidinə toxunun və tətbiqin açılmasına icazə verin.
+4. Hiddify **Profil əlavə edilsin?** (Add profile?) deyə soruşur. **OK** düyməsinə toxunun və siyahı əlavə olunanadək gözləyin.
+5. Böyük dairəvi **Qoşulmaq üçün toxunun** (Tap to connect) düyməsinə basın. Hiddify ən sürətli serveri özü seçir.
+6. iPhone VPN konfiqurasiyası barədə soruşur: **Allow** düyməsinə toxunun, sonra iPhone-un passcode kodunu daxil edin. Bunu yalnız bir dəfə edirsiniz.
+7. **Qoşuldu** (Connected) yazısını gözləyin və əvvəllər açılmayan saytı açın.
+
+VPN-i söndürmək üçün həmin böyük düyməyə toxunun. Pulsuz serverlər uzun müddət işləmir. Saytlar açılmamağa başlasa, profil kartındakı iki oxlu düyməyə toxunun, Hiddify yeni siyahını götürəcək.
+
+## Hiddify App Store-unuzda yoxdursa
+
+Tətbiqin mövcudluğu Apple hesabınızın ölkəsindən asılıdır. Hiddify yoxdursa, **Karing** tətbiqindən istifadə edin (tərtibatçı: Supernova Nebula LLC, pulsuz, iOS və ya iPadOS 15.0 və sonrakı versiya).
+
+1. App Store-dan [Karing](https://apps.apple.com/app/id6472431552) tətbiqini quraşdırın. Sonra [serverlər səhifəsini](https://proxyworkbench.com/servers.az.html) açın və istədiyiniz ölkənin sətrində **Kopyalayın** düyməsinə toxunun.
+2. Karing tətbiqini açın və **Accept & Continue** düyməsinə toxunun. Dilinizi seçin və yuxarı sağdakı **Next** düyməsinə toxunun. **Country Or Region** bölməsində hazırda olduğunuz yeri seçin. Sonra başqa heç nəyi dəyişmədən **Next**, son ekranda isə **Done** düyməsinə toxunun. Siyahı əlavə etmə menyusu özü açılır.
+3. **Import From Clipboard** düyməsinə toxunun və iPhone soruşarsa, yapışdırmağa icazə verin.
+4. **Add Profile Link** ekranında ünvan artıq yazılıb. **Remark** sahəsi boşdursa, ora istənilən ad yazın. Yuxarı sağdakı təsdiq işarəsinə toxunun, **Added successfully** yazısını gözləyin və **Ok** düyməsinə toxunun.
+5. Əsas ekrana keçmək üçün yuxarı soldakı oxa, sonra aşağıdakı qırmızı qalxanlı dairəvi düyməyə toxunun. iPhone VPN konfiqurasiyası barədə soruşur: **Allow** düyməsinə toxunun və iPhone-un passcode kodunu daxil edin.
+6. Qalxan yaşıl olanda əvvəllər açılmayan saytı açın.
+
+VPN-i söndürmək üçün həmin qalxana toxunun. Karing siyahını hər 12 saatdan bir özü yeniləyir.
+
+## İşləmədi
+
+- **Serverlər səhifəsindəki Hiddify keçidi heç nə açmır.** Həmin sətirdə **Kopyalayın** düyməsinə toxunun. Sonra Hiddify-da yuxarı sağdakı **+** işarəsinə və **Mübadilə buferi** (Clipboard) bəndinə toxunun. iPhone yapışdırmağa icazə soruşarsa, icazə verin.
+- **Tətbiq profil əlavə etməyin alınmadığını bildirir.** Serverlər səhifəsində **Kopyalayın** düyməsinin yanında eyni siyahını başqa ünvanda saxlayan **güzgü** keçidi var. Barmağınızı onun üzərində saxlayın, keçidi kopyalayın və əsas keçidin əvəzinə tətbiqə onu əlavə edin.
+- **Qoşulma bitmir, yaxud əvvəl işləyirdi və dayandı.** Siyahınızdakı pulsuz serverlər artıq bağlanmış ola bilər, ona görə yeni siyahı götürün. Hiddify-da profil kartındakı iki oxlu düyməyə toxunun. Karing-də **My Profiles** bölməsini açın və oxlu bulud işarəsinə toxunun. Dəyişiklik olmadı? Başqa ölkənin keçidini kopyalayın və eyni qaydada əlavə edin. Karing-də bunun üçün **Remark** sahəsinə başqa ad yazın.
+- **Qoşulub, amma sayt açılmır.** Başqa serveri özünüz seçin. Hiddify-da böyük düymənin altındakı server kartına toxunun. Karing-də ən aşağıdakı server sətrinə toxunun.
+- **App Store-unuzda nə Hiddify, nə də Karing var.** Mövcudluq Apple hesabınızın ölkəsindən asılıdır. Kompüterdən istifadə imkanınız varsa, ümumiyyətlə tətbiqsiz üsul da daxil olmaqla [kompüterlə üç üsulu](phone-iphone.md) sınayın.
+- **Tətbiq pul istəyir.** Həm Hiddify Proxy & VPN, həm də Karing pulsuzdur. App Store-da tərtibatçının adını yoxlayın (Hiddify üçün Holistic Resilience, Karing üçün Supernova Nebula LLC): oxşar saxta tətbiqlər olur.
+
+Nəsə işləmir? Süni intellektdən soruşun və ya [layihəyə yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -14,6 +14,8 @@ nav:
   download: "下载"
   language: "语言"
   here: "本页有简体中文版"
+  menu: "菜单"
+  close: "关闭"
 
 footer:
   about: "免费开源，采用 AGPL-3.0 许可证。当前版本 {version}。"
@@ -22,6 +24,8 @@ footer:
   privacy: "隐私"
   terms: "使用条款"
   press: "媒体资料"
+  architecture: "架构"
+  contribute: "参与贡献"
   changelog: "更新记录"
   ask: "提问"
   problem: "报告问题"
@@ -29,23 +33,33 @@ footer:
   star: "应用帮到您了吗？在 [GitHub](https://github.com/DavidVoitenko/proxy-workbench) 点个 Star，能让更多人找到它。"
 
 common:
-  foreign: "英文"
   guide: "分步说明"
-  see: "您会看到"
+
+notfound:
+  title: "找不到这个页面"
+  lead: "地址可能有误，或者页面已移动。大家通常在找这些："
 
 home:
   title: "一款应用，免费 VPN 和免费代理 · Proxy Workbench"
   description: "适用于 Windows、Mac、Linux 和 Android 的免费开源应用。一个按钮即可打开被屏蔽的网站，无需注册账号，还能查找并检测免费代理。"
-  try: "查看演示"
-  more: "搜索全部功能"
+  try: "试用演示"
+  download_for: "下载 {system} 版"
+  cancel: "取消"
+  get_lead: "免费，无需注册账号。选择适合您设备的文件。"
+  more_items: "再显示 {n} 项"
+  caution_short: "免费服务器由陌生人运营：请勿输入密码或登录网银"
+  cartridge_linux: "单个 AppImage 文件 · 或 Python 包"
+  cartridge_android: "Workbench VPN 应用 · Android 10+ 和 TV"
+  copy_curl: "复制 curl 命令"
+  copy_cli: "复制 proxy-workbench 命令"
   show:
-    note: "这个按钮只展示外观。真正的按钮在应用里。"
+    note: "点击看看连接过程。真正的 VPN 在应用里运行。"
     lists: "免费地址有几千个。能响应的没几个。"
     asked: "已测试代理"
     opened: "打开了网页"
-    kept: "列入最终列表"
-  phones:
-    heading: "在手机上"
+    kept: "列表中的可用代理"
+    vpn_pool: "VPN 服务器"
+    vpn_countries: "VPN 国家/地区"
   shot:
     alt: "“代理”页面：每个地址的响应速度、类型和国家/地区"
     caption: "通过检测的代理。图中是示例数据。"
@@ -70,23 +84,27 @@ home:
     more: "全部文档"
 
 open:
-  title: "免费 VPN：在电脑和手机上打开被屏蔽的网站 · Proxy Workbench"
+  title: "电脑和手机上的免费 VPN · Proxy Workbench"
   description: "按下一个按钮，应用就会寻找可用的方式。无需账号。也支持您自己的代理、手机、Telegram 和 AI 服务。"
   heading: "一个按钮的免费 VPN"
   lead: "按下**连接**，应用就会寻找能打开您所需网站的方式。当前方式失效时，它会自动换到下一个。无需账号，也无需自己的服务器。"
   download: "下载应用"
   steps:
-    heading: "使用过程"
+    heading: "三步连接"
     notes:
       - "免费服务器属于陌生人，服务器的主人能看到您打开了哪些网站。浏览网站和看视频没有问题，但最好不要通过它们输入密码或使用网上银行。"
       - "应用崩溃或停电以后，什么都打不开了？请重新启动应用，点击 **详细信息**，再点击 **恢复设置**。"
     more: "同样的步骤，详细到每一次点击，以及不成功时怎么办"
   ways:
     heading: "按您的情况选择"
+    tv_title: "电视、游戏机或路由器"
+    tv_text: "在 Android TV、Google TV 和 Fire TV 上，可以直接安装应用并用遥控器操作。PlayStation 和 Switch 可以共享手机或电脑的 VPN；Xbox 需要用 Windows 热点或网线连接；Apple TV、Samsung 和 LG 可以通过路由器、投屏或 HDMI 线连接。"
+    tv_cta_android: "Android TV 指南"
+    tv_cta_other: "电视、游戏机和路由器"
     items:
       - id: own
         title: "您买了代理"
-        text: "点击 **我有自己的代理**，粘贴卖家发来的那一行，再点击 **检查并连接**。应用会识别代理类型，并检查网站能否通过它打开。可以一次添加多个，应用会选择最快的。"
+        text: "点击**我有自己的代理**，粘贴卖家发来的那一行，再点击**检查并连接**。应用会自动识别代理类型，并检查能否通过它打开网站。可以一次粘贴多个代理，应用会挑选最快的。"
         path: start/own-proxy
       - id: ai
         title: "AI 服务不让您使用"
@@ -98,7 +116,7 @@ open:
         path: start/telegram
       - id: whole
         title: "所有程序，而不只是浏览器"
-        text: "只需一个开关：**整台电脑**。您也可以只选择部分网站，或让银行网站不经过 VPN。"
+        text: "只需一个开关：**整台电脑**。您也可以只让选定的网站走 VPN，或者让网银直接连接。"
         path: start/whole-computer
       - id: phone
         title: "要在手机上用"
@@ -117,11 +135,24 @@ open:
         title: "对方什么都下载不了"
         text: "无需互联网，通过 Wi-Fi 把应用传给对方，或用 U 盘带过去。可用的服务器也可以加上密码一起交给对方。"
         path: start/without-internet
+  cta:
+    own: "连接自己的代理"
+    ai: "设置 AI 服务"
+    telegram: "恢复 Telegram"
+    whole: "覆盖整台电脑"
+    phone_android: "Android 指南"
+    phone_download: "下载 Android 版"
+    phone_iphone: "iPhone 指南"
+    free_proxies: "使用免费代理"
+    allowlist: "检测网络"
+    offline: "离线分享"
+    links: "粘贴服务器链接"
+    own_server: "设置自己的服务器"
   experts:
     items:
       - id: links
         title: "您有自己的服务器"
-        text: "粘贴服务器链接：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard，或订阅链接。"
+        text: "粘贴服务器链接：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、AmneziaWG 或订阅链接。"
         path: start/i-have-a-key
       - id: own-server
         title: "您愿意花钱租一台小服务器"
@@ -129,14 +160,14 @@ open:
         path: start/own-server
   why:
     heading: "查明网站为什么打不开"
-    text: "输入网站的地址。应用会检查通往网站的每一步，并说出可能的原因。"
+    text: "在应用里输入网址，它会逐项检查通往网站的路径，并指出可能的原因。"
     found: "应用发现的情况"
     helps: "可以试试的办法"
     items:
       - found: "网络给出了这个网站的虚假地址"
-        helps: "通过受保护的通道查询地址。点一个按钮就能开启。"
+        helps: "加密 DNS：通过受保护的通道查询网站地址，一键开启"
       - found: "网络根据名称认出了网站，并切断了连接"
-        helps: "不用服务器直接打开，或使用任意可用的服务器"
+        helps: "不用服务器直接打开，或换用任意可用服务器"
       - found: "网络屏蔽了网站的地址"
         helps: "其他国家/地区的服务器"
       - found: "这里只能打开获准的网站"
@@ -175,12 +206,14 @@ open:
         price: "免费，速度慢"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
-        hides: "看不到，网站看到的是 Cloudflare 的地址，显示的位置和您大致相同"
+        hides: "看不到，网站看到的是您所在地区附近的 Cloudflare 地址"
         price: "免费"
-    note: "IP 地址是您网络连接的编号。它会显示您的运营商和大致所在城市，但不会显示您的街道或住址。"
+    note: "IP 地址是您网络连接的编号。通过它大致能看出您的运营商和所在城市，但看不到街道或住址。"
+    more: "详细了解安全性，以及已经输入密码该怎么办"
   stuck:
     heading: "还是不行？"
     text: "找到应用显示的那条提示，看看该点哪里。"
+    computer_prefix: "在电脑上："
     more: "不管用时怎么办"
     path: start/it-does-not-work
 
@@ -191,15 +224,16 @@ proxies:
   lead: "从 {sources} 个公开列表收集免费代理，或者粘贴您自己的代理。应用会通过它们向您的网站发送真实请求，留下能带回正确页面的代理。"
   download: "下载应用"
   demo: "试用在线演示"
+  live: "现在就需要可用代理？打开实时检测列表"
   steps:
     - id: collect
       title: "收集"
-      text: "公开列表已经选好了。您可以添加自己的列表，或者带用户名和密码的付费代理。支持 HTTP、HTTPS、SOCKS4 和 SOCKS5。"
+      text: "默认已勾选 14 个快速列表，在**更多设置**里打一个勾就能检查全部 {sources} 个。也可以添加您自己的列表，或带用户名和密码的付费代理。支持 HTTP、HTTPS、SOCKS4 和 SOCKS5。"
       shot: open/sources
       alt: "“来源”页面：公开列表分组显示，每组都有一个开关"
     - id: check
       title: "检测"
-      text: "填写网站，以及正确的回应是什么样子：状态码或页面上的文字。您会看到响应时间、国家和每次失败的原因。"
+      text: "输入要打开的网站，以及正确的响应长什么样：HTTP 状态码（例如 200）或页面上的文字。您会看到响应时间、国家/地区和每次失败的原因。"
       shot: open/proxy-details
       alt: "一个代理：所在国家、速度、是否隐藏您的地址，以及上次检测时间"
     - id: use
@@ -231,37 +265,47 @@ proxies:
   code:
     heading: "在终端里做同样的事"
     text: "找到五个能打开您网站的代理，然后停止。请把您网站的地址写在 `--url` 后面。这个命令随 Python 包一起安装。在 Windows 安装程序里，它叫 `proxy-workbench-cli`。"
-    api: "或者向正在运行的应用要一个检测过的代理："
+    api: "也可以向应用的本地 API（端口 8765）获取一个已检测的代理："
+    copy_cli: "复制 proxy-workbench 命令"
+    copy_curl: "复制 curl 命令"
     more: "命令行指南"
     path: guide
   limits:
     heading: "“通过检测”意味着什么"
     items:
-      - "结果只针对这个网站和这一刻。免费代理常常几小时内就失效，所以请重新检测。"
+      - "结果仅代表这个网站在此时此刻的情况。免费代理往往几分钟或几小时后就会失效，所以使用前请重新检测。"
       - "免费代理属于陌生人，对方能读取没有加密保护的流量。不要通过它发送密码，也不要在您收发邮件、使用网上银行的浏览器里使用它。"
       - "只检测您自己的网站，或者您获准测试的网站。"
-      - "代理不会让您匿名。"
+      - "代理不会让您匿名：代理所有者和您的网络运营商仍能看到您的地址和连接情况。"
   guides: "分步说明"
-  vpn: "只想打开被屏蔽的网站？请使用免费 VPN，只需一个按钮。"
+  vpn: "只想打开被屏蔽的网站？试试一键式免费 VPN。"
 
 features:
-  title: "全部功能：免费 VPN、免费代理、自动化 · Proxy Workbench"
+  title: "全部功能：VPN、代理和自动化 · Proxy Workbench"
   description: "Proxy Workbench 的全部功能：电脑和手机上的 VPN、AI 服务、免费和自有代理、统一的本地地址、导出、API、MCP 和 n8n。"
-  lead: "每一行是一项功能，并链接到对应的指南。"
+  lead: "Proxy Workbench 的所有功能，均附有使用指南链接。"
   filter: "显示"
   all: "全部"
   search: "搜索功能"
+  clear: "清空搜索"
+  showing: "当前显示功能："
   found: "找到的功能："
   none: "没有找到。"
-  map_heading: "每一项功能"
-  map_text: "完整功能清单直接取自程序代码，每项各占一行，并附有对应指南。"
-  map: "查看完整清单"
+  none_here: "此分类下没有结果。全部功能中共找到："
+  none_hint: "换个词试试，查看全部分类，或打开使用指南。"
+  show_all: "显示全部"
+  map_heading: "完整清单，超过 1,200 项"
+  map_text: "应用的全部设置、参数和细节，每行一项，方便开发者查阅。"
+  map: "打开完整清单"
 
 download:
   title: "下载 Proxy Workbench：Windows、Mac、Linux 和 Android 版"
-  description: "免费下载 Proxy Workbench {version}：Windows 安装程序，适用于 Apple 芯片和 Intel Mac 的 DMG，还有 Linux、Android 和 Docker。附文件核对方法。"
-  heading: "下载 Proxy Workbench {version}"
-  lead: "免费。在 Windows 和 Mac 上只需安装一个文件。负责 VPN 连接的开源程序 Mihomo 已经包含在里面。"
+  description: "免费下载 Proxy Workbench {version}：支持 Windows、Mac（Apple 芯片 M1+ 和 Intel）、Linux、Android 和 Docker，并提供 SHA-256 文件校验。"
+  heading: "下载 Proxy Workbench"
+  lead: "免费，无需注册账号。每个设备只需一个文件，运行 VPN 所需的一切都已内置。"
+  other_devices: "其他设备"
+  origin: "文件从 github.com 下载。"
+  copy_cmd: "复制命令"
   recommended: "适合这台设备"
   notice: "**{version} 的 Windows 版和 Mac 版没有发布者签名**，所以系统会显示警告。这是正常的。请先核对文件，再打开它。这两步本页都会帮您。"
   notice_link: "核对文件"
@@ -269,11 +313,11 @@ download:
     heading: "Windows"
     text: "适用于 64 位 Windows（x64），几乎所有电脑都是这种。不确定选哪个文件？请选安装程序。"
     installer: "安装程序"
-    portable: "便携版 ZIP"
+    portable: "便携版"
     portable_text: "ZIP 不需要安装，把它解压到一个单独的文件夹就行。"
   mac:
     heading: "Mac"
-    text: "不确定选哪个？打开苹果菜单，选择 **关于本机**。如果看到 **芯片：Apple M…**，请选第一个。如果看到 **处理器：Intel**，请选第二个。需要 macOS 11 或更高版本。"
+    text: "不确定选哪个？打开苹果菜单，选择**关于本机**。如果看到**芯片：Apple M…**，请选第一个文件；如果看到**处理器：Intel**，请选第二个。需要 macOS 11 或更高版本。"
     arm: "Apple 芯片（M1 及更新）"
     intel: "Intel"
   linux:
@@ -288,17 +332,22 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "单独的应用 Workbench VPN，按钮相同。适用于 ARM64 架构的 Android 10 及更高版本，也就是大多数手机。文件使用本项目的密钥签名。"
+    text: "独立应用 Workbench VPN，同样只需按一下按钮。适用于 Android 10 及更高版本，以及 Android TV、Google TV 和 Fire TV。文件使用本项目密钥签名。"
     permission: "Android 会问是否允许浏览器安装应用。请允许，安装完再收回这个权限。"
     apk: "下载 Android 版"
-    sum: "SHA-256"
+    most: "适用大多数手机"
+    tv_setup: "Android TV 使用指南"
+    other_summary: "旧手机、电视盒子或 Chromebook？"
+    other_text: "主文件适用于几乎所有手机。如果旧手机或电视盒子无法安装，请选择 ARMv7；Chromebook 和模拟器请选择 x86-64。"
     setup: "分步安装说明"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone 和 iPad"
-    text: "我们没有自己的 iPhone 应用。一切由您的电脑准备好，iPhone 只需扫描一个二维码。有三种方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。"
+    text: "我们没有推出 iPhone 应用。您可以配合电脑使用（扫一个二维码即可），也可以不用电脑，改用 App Store 里的免费应用。"
     setup: "怎样连接 iPhone"
     setup_path: start/phone-iphone
+    no_pc: "不用电脑"
+    for_computer: "下载电脑版"
   docker:
     heading: "服务器和 NAS"
     text: "Docker 会运行代理检测程序、API 和网关。它没有自己的窗口。"
@@ -311,7 +360,7 @@ download:
       text: "选择您下载的文件。本页会在您的设备上计算它的校验和（SHA-256），并与公布的校验和比较。文件不会发送到任何地方。如果浏览器拦下了这次下载，请选择保留文件，但先不要打开它。"
       choose: "选择下载好的文件"
       busy: "正在计算校验和…"
-      match: "校验和一致。文件送到您这里时没有变化，请继续第 2 步："
+      match: "校验和一致（{file}）。文件完好无损，请继续下面的第 2 步。"
       differs: "不要打开这个文件。它的校验和与 {version} 的任何一个文件都对不上。请删除它，重新下载。如果还是不一致，请在 GitHub 上问我们。"
       failed: "本页无法读取这个文件。请按下面的说明手动核对。"
       proof: "校验和一致，说明文件在送到您这里的途中没有被人改动。它不能证实发布者的身份。"
@@ -324,13 +373,15 @@ download:
       sums: "{version} 的校验和"
     open:
       title: "打开文件"
-      windows: "运行文件。在蓝色窗口中选择 **更多信息**，再选择 **仍要运行**。在安装程序中依次点击 **Next**（下一步）、**Install**（安装）和 **Finish**（完成）。应用会在浏览器里以网页的形式打开。以后可以在“开始”菜单里找到它。"
-      mac: "打开下载好的磁盘映像，把 Proxy Workbench 拖到 **应用程序**。从那里打开它。在警告窗口中点击 **完成**，不要点 **移到废纸篓**。然后打开 **系统设置 → 隐私与安全性**，向下滚动，选择 **仍要打开**。向您要密码的是 Mac 系统，应用看不到密码。"
+      windows: "运行文件。在蓝色窗口中点击**更多信息**，再点击**仍要运行**。安装界面为英文，依次点击 **Next**、**Install** 和 **Finish**。应用会在浏览器中以网页形式打开，以后可以在“开始”菜单里找到它。如果因为智能应用控制而没有**仍要运行**按钮，请查看下方链接。"
+      mac: "打开下载好的磁盘映像，把 Proxy Workbench 拖到**应用程序**。从那里打开它。在警告窗口中点击**完成**，不要点**移到废纸篓**。然后打开**系统设置 → 隐私与安全性**，向下滚动并点击**仍要打开**。请求密码的是 Mac 系统，应用看不到密码。"
+      android: "打开下载好的 .apk 文件。系统询问时，允许浏览器安装应用，装好 Workbench VPN 后再关闭该权限。如果手机提示文件是病毒，请立即停止。"
+      linux: "在 AppImage 文件属性中允许它作为程序运行，然后打开。应用会在浏览器中以网页形式打开。"
       more: "每一步的详细说明，以及系统仍然不让打开时怎么办"
       path: download-warnings
       anchor: if-your-system-warns-about-a-download
-  update: "第一次安装？请跳过这一步。要更新？请先保存一份您的数据："
-  update_more: "怎样保存"
+  update: "正在更新旧版本？请先备份整个数据文件夹（包含服务器、代理和设置）："
+  update_more: "如何备份数据文件夹"
   update_path: storage
   update_anchor: move-to-another-computer
   other: "其他文件"
@@ -340,13 +391,14 @@ download:
 
 try:
   title: "在线演示：在浏览器中试用应用 · Proxy Workbench"
-  description: "按“连接”、选择国家/地区、查找代理：这是 Proxy Workbench 的真实页面，数据是虚构的。无需安装，也不会真正连接。"
+  description: "点击“连接”、选择国家/地区、搜索代理：体验带示例数据的 Proxy Workbench 界面。无需安装，也不会建立真实连接。"
+  demo_en_note: "电脑版演示界面为英文；Android 应用和本网站已翻译为您的语言。"
 
 guides:
-  title: "指南：免费 VPN、手机、自己的代理、免费代理 · Proxy Workbench"
-  description: "简短的分步指南，每页解决一个需求：一键打开网站、连接手机、使用自己的代理、Telegram、AI 服务，以及查找免费代理。"
+  title: "VPN、手机和代理使用指南 · Proxy Workbench"
+  description: "简短的分步指南，按任务分类：一键打开网站、连接手机、使用自己的代理、Telegram、AI 服务和免费代理。"
   heading: "使用指南"
-  lead: "每页解决一个需求，最多七步。"
+  lead: "简短的分步指南，每页解决一个任务。"
   both: "出问题时"
   reference: "参考资料"
   reference_text: "篇幅较长的文档，适合已经在使用这款应用的人。"
@@ -372,7 +424,18 @@ guides:
   tutorials: "免费代理和测试工具"
 
 doc:
+  home: "首页"
+  crumb: "当前位置"
   contents: "本页内容"
   back: "全部指南"
+  prev: "上一页"
+  next: "下一页"
+  get: "下载 Proxy Workbench"
+  stuck: "还是不行"
+  top: "返回顶部"
+  table: "表格"
+  scroll: "横向滑动"
+  copy: "复制"
+  copied: "已复制"
   edit: "在 GitHub 上查看本页"
   ask: "有不明白的地方？欢迎提问"

@@ -25,7 +25,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 
 ![The app is connected: the large round button, the country and the speed](../assets/screenshots/open/connected.webp)
 
-**One thing to know.** When the app connects through a free proxy or in a way without a server, your internet provider still sees which sites you open.
+> **One thing to know.** When the app connects through a free proxy or in a way without a server, your internet provider still sees which sites you open.
 
 ## If it did not work
 
@@ -45,7 +45,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 - **Close the page.** The connection stays. To disconnect, open Proxy Workbench again. On a Mac, the menu next to the clock can do it too.
 - **Restart the computer.** Tick **Connect when the computer starts** in **All ways and settings → Choose which sites go through the connection**, and the app starts and connects again. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
 - **Name the sites that must open.** Press **All ways and settings**, then **Set which sites must open** and **Which sites must open?** Type up to eight and press **Save**. The app connects only through a way that opens all of them.
-- **Hide your address every time.** Some ways open a site without a server, and then the site sees your own address. Press **All ways and settings**, then **Choose which sites go through the connection**, tick **Always hide my address** and press **Save**. The app then skips these ways. Calls in the browser and some programs can still go past the VPN: turn on [**Entire computer**](whole-computer.md) too.
+- **Hide your address every time.** <a id="always-hide"></a>Some ways open a site without a server, and then the site sees your own address. Press **All ways and settings**, then **Choose which sites go through the connection**, tick **Always hide my address** and press **Save**. The app then skips these ways. Calls in the browser and some programs can still go past the VPN: turn on [**Entire computer**](whole-computer.md) too.
 
 ## For experienced people
 

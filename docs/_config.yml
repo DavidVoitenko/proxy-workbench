@@ -92,7 +92,6 @@ languages:
 russian_pages:
   - "gateway/app-routes-windows.md"
   - "gateway/app-routes.md"
-  - "development/ci-checks.md"
   - "gateway/corporate-ca.md"
   - "gateway/corporate-chain.md"
   - "gateway/corporate-pac.md"
@@ -105,15 +104,69 @@ russian_pages:
   - "proxies/quick-find.md"
   - "automation/run-stream-recovery.md"
   - "gateway/team-access.md"
-  - "development/vpn-platform-evidence.md"
   - "vpn/wireguard-profile.md"
-  - "gateway/workload-proxy.md"
+
+optional_front_matter:
+  remove_originals: true
 
 # Every Markdown page gets the common layout. A page that names its own layout keeps it.
-# The translations for GitHub. The site has pages of its own.
+# The translations for GitHub and internal papers stay off the site.
 exclude:
   - "readme"
   - "contributing"
+  - "README.md"
+  - "checksums-v3.1.0.txt"
+  - "checksums-v3.2.0.txt"
+  - "checksums-v3.3.0.txt"
+  - "development/acceptance-22.ru.md"
+  - "development/acceptance-31.ru.md"
+  - "development/acceptance-100.ru.md"
+  - "development/ci-checks.md"
+  - "development/code-layout.ru.md"
+  - "development/confirmed-3.2.0.ru.md"
+  - "development/implementation.ru.md"
+  - "development/api-results-performance.md"
+  - "development/api-soak.md"
+  - "development/asset-catalog.md"
+  - "development/glossary/zh.md"
+  - "development/integrated-workflows.ru.md"
+  - "development/local-explanation.md"
+  - "development/macos-intel.md"
+  - "development/macos-pkg.md"
+  - "development/network-lab.md"
+  - "development/oci-cache.md"
+  - "development/orphans.md"
+  - "development/personal-check-performance.md"
+  - "development/phone-roadmap.ru.md"
+  - "development/publication-timing.md"
+  - "development/retention-year.md"
+  - "development/roadmap-2.ru.md"
+  - "development/roadmap.ru.md"
+  - "development/source-assessment.md"
+  - "development/stage-inputs.md"
+  - "development/update-preflight.md"
+  - "development/vm-lab.md"
+  - "development/vm-launcher.md"
+  - "development/vpn-controller.md"
+  - "development/vpn-distribution.md"
+  - "development/vpn-foundation.md"
+  - "development/vpn-helper.md"
+  - "development/vpn-lab-desktop.md"
+  - "development/vpn-linux-status.md"
+  - "development/vpn-linux-tun.md"
+  - "development/vpn-macos-service.md"
+  - "development/vpn-macos-status.md"
+  - "development/vpn-platform-evidence.md"
+  - "development/vpn-readiness.md"
+  - "development/vpn-roadmap.ru.md"
+  - "development/vpn-windows-service.md"
+  - "development/vpn-windows-status.md"
+  - "development/windows-embedded.md"
+  - "development/windows-kit-recovery.md"
+  - "automation/run-load.md"
+  - "automation/run-overlap.md"
+  - "vpn/dns-lab.md"
+  - "program/accessibility.md"
 defaults:
   - scope:
       path: ""
@@ -158,32 +211,22 @@ defaults:
       path: "demo.html"
     values:
       sitemap: false
-  # Internal checklists stay on the site but out of the sitemap.
+  # Keep out of sitemap and search index until roadmap.html stops linking to vpn-preview.ru.html.
   - scope:
-      path: "development/acceptance-22.ru.md"
+      path: "development/vpn-preview.ru.md"
     values:
       sitemap: false
+      noindex: true
+  # Legacy README-style guides defer to the canonical manual pages.
   - scope:
-      path: "development/acceptance-31.ru.md"
+      path: "program/guide.md"
     values:
       sitemap: false
+      noindex: true
+      canonical_url: "/manual.en.html"
   - scope:
-      path: "development/acceptance-100.ru.md"
+      path: "program/guide.ru.md"
     values:
       sitemap: false
-  - scope:
-      path: "development/implementation.ru.md"
-    values:
-      sitemap: false
-  - scope:
-      path: "development/code-layout.ru.md"
-    values:
-      sitemap: false
-  - scope:
-      path: "development/confirmed-3.2.0.ru.md"
-    values:
-      sitemap: false
-  - scope:
-      path: "development/ci-checks.md"
-    values:
-      sitemap: false
+      noindex: true
+      canonical_url: "/manual.ru.html"

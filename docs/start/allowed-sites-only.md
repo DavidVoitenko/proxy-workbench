@@ -3,8 +3,8 @@ layout: guide
 lang: en
 title: "Only approved sites open"
 description: "Find out whether your network lets only some sites through, and what you can still try."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Only approved sites open

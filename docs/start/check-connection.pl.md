@@ -4,7 +4,7 @@ lang: pl
 title: "Sprawdź szybkość i adres"
 description: "Jednym przyciskiem sprawdzisz szybkość serwera, to, jak strony widzą jego adres, i czy coś omija VPN."
 entrance: open
-order: 15
+order: 13
 ---
 
 # Sprawdź szybkość i adres
@@ -21,7 +21,7 @@ Masz połączenie i chcesz sprawdzić, czy serwer jest dobry? Jeden przycisk odp
 2. Naciśnij **Szybkość i czystość**. Trzy karty wypełnią się po kolei, zwykle w mniej niż pół minuty.
 3. Wynik na karcie jest zły? Naciśnij na niej **Inny serwer**. Aplikacja przejdzie do następnego i ponowi sprawdzanie.
 
-<img src="../assets/screenshots/open/speed-check.webp" alt="Trzy karty: szybkość, czystość adresu i wycieki" width="440">
+<img src="../assets/screenshots/open/speed-check.pl.webp" alt="Trzy karty: szybkość, czystość adresu i wycieki" width="440">
 
 ## Na telefonie z Androidem
 

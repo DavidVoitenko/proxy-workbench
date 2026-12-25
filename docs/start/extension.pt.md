@@ -4,7 +4,7 @@ lang: pt
 title: "Extensão de navegador com um botão"
 description: "Carregue a extensão no Chrome, Edge, Brave, Opera ou Firefox para encaminhar somente este navegador por proxies grátis verificados, pelo seu proxy ou pelo gateway local."
 entrance: open
-order: 3.5
+order: 12
 ---
 
 # Extensão de navegador com um botão

@@ -7,11 +7,9 @@ description: Install the app, check your first list, use the local gateway and A
 
 # Start using Proxy Workbench
 
-[Install](#install) · [Open sites](#open) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
-
 [Version 4.1.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.1) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](../development/next.md#en)
 
-Native VPN clients require separate builds. Expand the details at the end of each section for advanced options.
+Expand the details at the end of each section for advanced options.
 
 [Feature map · RU](https://proxyworkbench.com/roadmap.html) · [Personal VPN](../vpn/vpn-personal.md) · [VPN feature status · RU](https://proxyworkbench.com/roadmap.html?list=tunnel)
 
@@ -19,8 +17,11 @@ Native VPN clients require separate builds. Expand the details at the end of eac
 
 ## Install Proxy Workbench
 
+The easiest way to pick the right file is on the [download page for your device](https://proxyworkbench.com/download.html).
+
 > **These installers are unsigned.** Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download). A checksum does not verify the publisher.
 
+- **Android 10+ (phones, tablets, Android TV)** · [APK (ARM64, most phones)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-x86_64.apk) · [Step-by-step guide](../start/phone-android.md)
 - **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.zip)
 - **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.zip)
 - **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-portable.zip)
@@ -74,7 +75,7 @@ Under **Sources**, [review the signed data set](../development/asset-catalog.md#
 
 For an approved set of sources, check profiles, GeoIP and a domain filter, use [`asset-catalog update-set --with-filter`](../development/asset-catalog.md#include-the-signed-domain-filter). Review all four components before approving the set.
 
-Before updating a [signed Windows portable kit](portable.md#recover-a-signed-windows-kit-after-a-failed-upgrade), use `backup` to save the package and profile separately. Use `restore` with the recorded digest and backup ID to recover into a new directory. Native Windows verification is pending.
+Before updating a [signed Windows portable kit](portable.md#recover-a-signed-windows-kit-after-a-failed-upgrade), use `backup` to save the package and profile separately. Use `restore` with the recorded digest and backup ID to recover into a new directory.
 
 To check several [files from one release](../development/signing.md#repeat-the-check-offline), repeat `--file PATH` in the offline command. Keep the files and `SHA256SUMS` in one folder. After restart, [check your workspace separately](../development/update-preflight.md#check-the-running-app-after-an-update). Counts cannot rule out replaced records. To verify one platform directory, use `--platform` once for each expected platform.
 
@@ -252,7 +253,7 @@ The app tries the ways in this order: your own servers, public servers if you al
 ### On a phone
 
 - **Android** has its own app, Workbench VPN, with the same button. It shares the VPN with [a TV, a console, a computer or another phone](../start/tv-console-router.md): another phone scans a QR code, the others take an address and a port. It turns the VPN on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. [Guide](../start/phone-android.md)
-- **iPhone:** on the computer press **All ways and settings → Connect a phone, a TV, a console or a router**, then **iPhone**. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. [Guide](../start/phone-iphone.md)
+- **iPhone:** on the computer press **All ways and settings → Connect a phone, a TV, a console or a router**, then **iPhone**. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. [Guide](../start/phone-iphone.md). No computer at hand? [Paste the address of our server list](../start/iphone-without-computer.md) into a free app from the App Store.
 
 ### With other people
 
@@ -1322,11 +1323,11 @@ Strangers run them. The owner sees which sites you open, and can read and change
 
 ### How do I filter by country offline?
 
-Choose a local DB-IP Country Lite CSV or its gzip file in the country database settings, or pass `--geoip-db` in the CLI. This format contains a first address, last address and country code. An unknown address cannot satisfy a country filter. The address you connect to and the IP seen by your service may be in different countries. [Issue 5](https://github.com/DavidVoitenko/proxy-workbench/issues/5)
+Choose a local DB-IP Country Lite CSV or its gzip file in the country database settings, or pass `--geoip-db` in the CLI. This format contains a first address, last address and country code. An unknown address cannot satisfy a country filter. The address you connect to and the IP seen by your service may be in different countries.
 
 ### Can I run this on a NAS without a desktop?
 
-Yes. For a VPN address that the devices of your home can use, take [compose.vpn.yml](../automation/docker.md#a-vpn-for-your-home): a password, your key and the address of the NAS. For checked proxies take [compose.yml](../automation/docker.md#checked-proxies-for-programs). Set different private credentials for the API and gateway and retain the data volume. For an existing export you can start only `api` and `gateway`. On an empty volume there are no results to serve yet. [Issue 4](https://github.com/DavidVoitenko/proxy-workbench/issues/4)
+Yes. For a VPN address that the devices of your home can use, take [compose.vpn.yml](../automation/docker.md#a-vpn-for-your-home): a password, your key and the address of the NAS. For checked proxies take [compose.yml](../automation/docker.md#checked-proxies-for-programs). Set different private credentials for the API and gateway and retain the data volume. For an existing export you can start only `api` and `gateway`. On an empty volume there are no results to serve yet.
 
 For a Linux server that you reach over SSH, see [a server without a screen](../vpn/linux-server.md): the kill switch keeps your SSH session, and `proxy-workbench unblock service` prints a systemd unit.
 
@@ -1357,7 +1358,7 @@ The Android app has the same choices under **More → Protection**.
 
 A new installation reads all 113 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
 
-Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](../development/source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
+Open **Sources → Suggest a source**. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](../development/source-proposal.md)
 
 Leave the repository field empty for the project’s GitHub page, or [choose a GitHub or Gitea repository](../development/source-proposal.md#send-a-proposal-to-a-different-repository). Opening the draft shares it with the selected host. Submit it yourself after review.
 
@@ -1369,7 +1370,7 @@ When something fails, **Report a problem** under the message shows a short text 
 
 ### Which changes are available in my version?
 
-Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases). The [development matrix](../development/implementation.ru.md) describes the checkout. The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.
+Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases) and [release history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md). The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.
 
 <details markdown="1">
 <summary>Additional settings</summary>
@@ -1479,7 +1480,7 @@ With the automatic choice your own servers and proxies always go first. Servers 
 
 ### Progress stalls when I measure speed
 
-Leave the speed URL blank for the first pass. Measure only a small selection against a file you own. In a source checkout, cap both the bytes and total download time, for example `--speedtest-bytes 5000000 --speedtest-timeout 12`. The timer covers the entire download, including slow, continuous transfers. [Speed limits](../proxies/speed-test.md) · [Issue 33](https://github.com/DavidVoitenko/proxy-workbench/issues/33)
+Leave the speed URL blank for the first pass. Measure only a small selection against a file you own. You can cap both the bytes and total download time, for example `--speedtest-bytes 5000000 --speedtest-timeout 12`. The timer covers the entire download, including slow, continuous transfers. [Speed limits](../proxies/speed-test.md)
 
 ### What is the line with the GitHub address in my files?
 
@@ -1487,7 +1488,7 @@ Pages for a phone, reports and files with comments can end with one line that sa
 
 ### How do I change the terminal language?
 
-Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately, and the menu of the application in the menu bar or the tray follows it. [Issue 2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
+Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately, and the menu of the application in the menu bar or the tray follows it.
 
 ### No fresh results appear
 

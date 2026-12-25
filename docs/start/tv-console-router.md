@@ -4,7 +4,7 @@ lang: en
 title: "A TV, a console or a router"
 description: "Bring the VPN to a television, a PlayStation, a Switch, an Xbox, an Apple TV or the whole home."
 entrance: open
-order: 18
+order: 16
 ---
 
 # A TV, a console or a router

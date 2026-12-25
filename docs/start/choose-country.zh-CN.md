@@ -4,7 +4,7 @@ lang: zh-CN
 title: "选择国家或地区"
 description: "在电脑或 Android 手机上，选择您需要的国家或地区，使用免费的服务器连接。"
 entrance: open
-order: 14
+order: 5
 ---
 # 选择国家或地区
 [English](choose-country.md)
@@ -20,7 +20,7 @@ order: 14
 
 点击国家旁边的箭头可打开该国页面，查看最多 50 台已找到的服务器、各自的速度和上次检查时间。点击服务器即可切换，点击星号可优先尝试，点击带叉的圆圈可让应用以后不再尝试该服务器。点击 <b>查找更多</b> 不会中断连接。
 
-<img src="../assets/screenshots/open/countries.webp" alt="国家和地区列表及各自的速度" width="440">
+<img src="../assets/screenshots/open/countries.zh-CN.webp" alt="国家和地区列表及各自的速度" width="440">
 ## 在 Android 手机上
 1. 打开 [Workbench VPN](phone-android.zh-CN.md)，点底部的 <b>国家</b>。
 2. 找到要用的国家或地区并点击。<b>尚未检查</b>列表中的国家也可以选择。

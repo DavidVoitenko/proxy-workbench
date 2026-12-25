@@ -4,7 +4,7 @@ lang: pl
 title: "Rozszerzenie do przeglądarki z jednym przyciskiem"
 description: "Załaduj rozszerzenie w Chrome, Edge, Brave, Operze lub Firefoxie, aby kierować przez sprawdzone darmowe proxy, własne proxy albo lokalną bramę tylko ruch tej przeglądarki."
 entrance: open
-order: 3.5
+order: 12
 ---
 
 # Rozszerzenie do przeglądarki z jednym przyciskiem

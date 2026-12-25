@@ -4,7 +4,7 @@ lang: it
 title: "Xbox tramite VPN: hotspot, cavo o router"
 description: "Xbox non ha un’impostazione proxy. Puoi usare un hotspot di Windows, un cavo dal computer o un router."
 entrance: open
-order: 18.3
+order: 19
 ---
 
 # Xbox tramite VPN: hotspot, cavo o router

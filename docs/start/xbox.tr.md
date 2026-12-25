@@ -4,7 +4,7 @@ lang: tr
 title: "VPN ile Xbox: erişim noktası, kablo veya yönlendirici"
 description: "Xbox'ta proxy ayarı yoktur. İşe yarayan yöntemler: Windows erişim noktası, bilgisayardan kablo veya yönlendirici."
 entrance: open
-order: 18.3
+order: 19
 ---
 
 # VPN ile Xbox: erişim noktası, kablo veya yönlendirici

@@ -3,8 +3,8 @@ layout: guide
 lang: de
 title: "Ein sicheres eigenes VPN: Was kaufen und wo?"
 description: "Welchen Server Sie nehmen, was er kostet, wie Sie bezahlen und was danach zu tun ist. Preise der Anbieter mit Datum und Links."
-entrance: open
-order: 7.5
+entrance: expert
+order: 29
 ---
 
 # Ein sicheres eigenes VPN: Was kaufen und wo?

@@ -38,6 +38,21 @@ NOTE = {
     'ja': 'これはデモです。実際の接続はなく、データは架空のものです。',
     'zh': '这是演示：没有真实连接，数据均为虚构。',
 }
+SITE_URL = 'https://proxyworkbench.com/'
+SITE = {
+    'en': 'To the website',
+    'ru': 'На сайт',
+    'uk': 'На сайт',
+    'pl': 'Na stronę',
+    'de': 'Zur Website',
+    'fr': 'Vers le site',
+    'es': 'Al sitio web',
+    'pt': 'Ao site',
+    'it': 'Al sito',
+    'tr': 'Web sitesine',
+    'ja': 'サイトへ',
+    'zh': '访问网站',
+}
 RELEASES = 'https://github.com/DavidVoitenko/proxy-workbench/releases/latest'
 NOTICES = 'https://github.com/DavidVoitenko/proxy-workbench/blob/main/THIRD_PARTY_NOTICES.md'
 ENTRY = re.compile(r"""^\s+(['"])([\w.-]+)\1:\s""")
@@ -45,17 +60,49 @@ ENTRY = re.compile(r"""^\s+(['"])([\w.-]+)\1:\s""")
 FIRST = '''@layer demo {
   /* The way to the advanced pages is out, they are not here. Everything that sticks to the top leaves room for the line of the demo. */
   html { scroll-padding-top: calc(var(--demo-bar, 0px) + var(--top-height, 54px) + 10px) !important; }
-  #workspace-mode, #open-tool-finder, #start-tab-field { display: none !important; }
-  @media (min-width: 768px) { aside.sidebar { top: var(--demo-bar, 0) !important; height: calc(100dvh - var(--demo-bar, 0px)) !important; min-height: 0 !important; } }
-  @media (max-width: 767px) { main > header { inset: var(--demo-bar, 0) auto auto !important; } }
+  #workspace-mode, #open-tool-finder, #start-tab-field, #shell-row-mode, #shell-row-start, #shell-menu a[href*="demo.html"] { display: none !important; }
+  @media (min-width: 768px) {
+    aside.sidebar { top: var(--demo-bar, 0px) !important; height: calc(100dvh - var(--demo-bar, 0px)) !important; min-height: 0 !important; }
+    main { min-height: calc(100dvh - var(--demo-bar, 0px)) !important; }
+    #details-dialog[open], #shell-filters[open] { top: calc(var(--demo-bar, 0px) + 12px) !important; max-height: calc(100vh - var(--demo-bar, 0px) - 24px) !important; }
+  }
+  @media (min-width: 1101px) {
+    main > header { top: var(--demo-bar, 0px) !important; }
+  }
+  @media (min-width: 768px) and (max-width: 1100px) {
+    main > header { top: -16px !important; }
+  }
+  @media (max-width: 767px) {
+    main > header { inset: var(--demo-bar, 0px) auto auto !important; }
+    main { padding-bottom: calc(var(--bar-height, 94px) + 28px) !important; }
+    #page-unblock { padding-bottom: calc(var(--bar-height, 94px) + 28px) !important; }
+    #page-unblock.ob-ready .ob-hero { padding-block: 4px 10px !important; }
+    #page-unblock #ob-pill { margin-bottom: 6px !important; }
+    #page-unblock.ob-ready #ob-connect { --pw-lens-size: clamp(236px, 68vw, 276px) !important; margin: -22px !important; }
+    .ob-hero[data-lens="connected"] #ob-connect { --pw-lens-size: clamp(220px, 64vw, 260px) !important; margin: -24px !important; }
+    #page-unblock.ob-ready #ob-note { margin: 0 0 8px !important; font-size: 16px !important; }
+    #page-unblock #ob-home { padding-bottom: 16px !important; }
+    #page-unblock .ob-home-links { flex-direction: row !important; flex-wrap: wrap !important; justify-content: center !important; gap: 4px 16px !important; margin-top: 4px !important; }
+    #page-unblock .ob-home-links .ob-link { min-height: 36px !important; padding: 4px 8px !important; }
+  }
+  @media (max-width: 767px) and (max-height: 750px) {
+    #page-unblock.ob-ready .ob-hero h2, #page-unblock #ob-headline { font-size: clamp(24px, 7.5vw, 31px) !important; line-height: 1.12 !important; }
+    #page-unblock.ob-ready #ob-connect { --pw-lens-size: clamp(192px, 58vw, 232px) !important; margin: -18px !important; }
+    .ob-hero[data-lens="connected"] #ob-connect { --pw-lens-size: clamp(184px, 54vw, 220px) !important; margin: -20px !important; }
+    #page-unblock.ob-ready #ob-note { font-size: 14.5px !important; margin-bottom: 6px !important; }
+    #page-unblock .ob-place { padding: 11px 14px !important; min-height: 68px !important; }
+  }
 }
 '''
 STYLE = '''
 /* The demo: a line that says what this is. */
-.demo-bar { position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .1rem 1rem;
+.demo-bar { position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .15rem 1rem;
   padding: .45rem 1rem; border-bottom: 1px solid rgb(217 161 28 / .45); background: #2a210b; color: #fde9b5; font: 500 .9375rem/1.35 system-ui, sans-serif; text-align: center; }
+.demo-bar-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .2rem .85rem; }
 .demo-bar a { flex: none; color: #fff3cf; font-weight: 700; white-space: nowrap; text-underline-offset: .2em; }
-@media (max-width: 767px) { .demo-bar { flex-wrap: nowrap; justify-content: space-between; padding: .35rem .75rem; font-size: .8125rem; text-align: left; } }
+.demo-bar a.demo-bar-site { font-weight: 500; opacity: .88; }
+.demo-bar [hidden] { display: none !important; }
+@media (max-width: 767px) { .demo-bar { justify-content: space-between; padding: .35rem .75rem; font-size: .8125rem; text-align: left; } }
 '''
 
 
@@ -73,6 +120,57 @@ def slim(text, words, groups):
         if entry is None or used(entry[2], words, groups):
             rows.append(row)
     return '\n'.join(rows) + '\n'
+
+
+def minify_css(text):
+    """Strip CSS comments (outside strings), trim lines, drop blank lines, and collapse horizontal spaces."""
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch in '"\'':
+            quote = ch
+            j = i + 1
+            while j < n and text[j] != quote:
+                if text[j] == '\\':
+                    j += 1
+                j += 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif ch == '/' and i + 1 < n and text[i + 1] == '*':
+            end = text.find('*/', i + 2)
+            i = n if end == -1 else end + 2
+        else:
+            out.append(ch)
+            i += 1
+    lines = []
+    for line in ''.join(out).splitlines():
+        stripped = line.strip()
+        if stripped:
+            lines.append(re.sub(r'[ \t]{2,}', ' ', stripped))
+    return '\n'.join(lines) + '\n'
+
+
+def minify_html(text):
+    """Strip HTML comments and surrounding line whitespace outside raw-text elements."""
+    text = re.sub(r'<!--[\s\S]*?-->', '', text)
+    out = []
+    raw_depth = 0
+    for line in text.splitlines():
+        low = line.lower()
+        if raw_depth == 0:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            out.append(stripped)
+        else:
+            out.append(line)
+        for m in re.finditer(r'<(/?)(pre|textarea|style|script)\b', low):
+            if m.group(1):
+                raw_depth = max(0, raw_depth - 1)
+            else:
+                raw_depth += 1
+    return '\n'.join(out) + '\n'
 
 
 def collect(app):
@@ -101,7 +199,8 @@ def collect(app):
 
     names = {path.stem: loads_own_texts(path.read_bytes())['nav']['download'] for path in (ROOT / 'docs/_data/site').glob('*.yml')}
     data = {
-        'note': NOTE, 'download': {code.split('-')[0]: name for code, name in sorted(names.items()) if code.split('-')[0] in NOTE}, 'places': PLACES,
+        'note': NOTE, 'download': {code.split('-')[0]: name for code, name in sorted(names.items()) if code.split('-')[0] in NOTE},
+        'site': SITE, 'siteUrl': SITE_URL, 'places': PLACES,
         'releases': RELEASES, 'codes': {name: share.qr_svg(text).replace('"', "'") for name, text in (('app', RELEASES), ('example', 'https://example.org/'))},
         'settings': gui.defaults(), 'ai': service_actions.ai_services(None),
         'catalog': {'revision': 0, 'published_at': None, 'total': 0, 'sets': [], 'access_groups': [], 'facets': {}, 'supports': {}, 'sources': []},
@@ -112,13 +211,29 @@ def collect(app):
     # The app writes this page itself. The website has no such file, the repository has the same texts.
     assert page.count('href="/licences.txt"') == 1
     page = page.replace('href="/licences.txt"', f'href="{NOTICES}"')
+    # Keep one level-1 heading per tab even when "More settings" disclosures are expanded.
+    for key in ('scan.title', 'results.title', 'gateway.heading', 'sources.title'):
+        old_h1 = f'<h1 data-i18n="{key}">'
+        assert page.count(old_h1) == 1, key
+        page = page.replace(old_h1, f'<h1 role="heading" aria-level="2" data-i18n="{key}">', 1)
     page = re.sub(r'<title>.*?</title>', '<title>Demo · Proxy Workbench</title>', page, count=1)
-    page = page.replace('</head>', f'<meta http-equiv="Content-Security-Policy" content="{policy}">\n'
-                        '<meta name="referrer" content="no-referrer">\n<script src="demo.js" defer></script>\n</head>', 1)
+    meta = (
+        '<meta name="description" content="Interactive browser demo of Proxy Workbench: try one-button free VPN, proxy checking, and local gateway with sample data.">\n'
+        '<meta name="robots" content="noindex">\n'
+        '<link rel="canonical" href="https://proxyworkbench.com/try.html">\n'
+        '<meta name="theme-color" content="#0b111a" media="(prefers-color-scheme: dark)">\n'
+        '<meta name="theme-color" content="#f5f7f6" media="(prefers-color-scheme: light)">\n'
+        f'<meta http-equiv="Content-Security-Policy" content="{policy}">\n'
+        '<meta name="referrer" content="no-referrer">\n'
+        '<script src="demo.js" defer></script>\n</head>'
+    )
+    page = page.replace('</head>', meta, 1)
 
     service = f'const DEMO = {json.dumps(data, ensure_ascii=False, separators=(",", ":"))};\n' + (HERE / 'service.js').read_text(encoding='utf-8')
-    code = '\n'.join([service, *(f'// ---- {name}.js\n{text}' for name, text in scripts.items())])
-    style = FIRST + (ui / 'style.css').read_text(encoding='utf-8') + STYLE
+    app_code = '\n'.join(f'// ---- {name}.js\n{text}' for name, text in scripts.items())
+    code = service + '\n' + app_code
+    style = minify_css(FIRST + (ui / 'style.css').read_text(encoding='utf-8') + STYLE)
+    page = minify_html(page)
     files = {'demo.html': page, 'demo.js': code, 'demo.css': style}
     # Addresses without a slash in front work on the website, in the app and from a folder.
     files = {name: re.sub(r'''(['"`(])/(art|i18n)/''', r'\1\2/', text) for name, text in files.items()}

@@ -4,7 +4,7 @@ lang: it
 title: "Non funziona: cosa fare"
 description: "Trova il messaggio che mostra l’app e scopri cosa premere."
 entrance: both
-order: 30
+order: 1
 ---
 
 # Non funziona: cosa fare

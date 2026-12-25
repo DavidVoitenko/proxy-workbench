@@ -4,7 +4,7 @@ lang: pl
 title: "Połącz się przez własne proxy"
 description: "Wklej wiadomość od sprzedawcy. Aplikacja sprawdzi proxy na wybranych stronach i połączy się."
 entrance: open
-order: 4
+order: 10
 ---
 
 # Połącz się przez własne proxy
@@ -23,7 +23,7 @@ Kupiłeś proxy i chcesz, żeby komputer lub telefon łączył się przez nie z 
 4. Naciśnij **Sprawdź i połącz**. Aplikacja rozpozna rodzaj proxy, sprawdzi, czy otwierają się przez nie strony, i połączy się.
 5. Gdy zobaczysz komunikat **Połączono**, sprawdź kraj. Jeśli sprzedawca podał jeden kraj, a strony widzą inny, aplikacja Ci o tym powie.
 
-<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Wiadomość od sprzedawcy w polu, a pod nią przycisk Sprawdź i połącz" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.pl.webp" alt="Wiadomość od sprzedawcy w polu, a pod nią przycisk Sprawdź i połącz" width="440">
 
 ## Na telefonie
 

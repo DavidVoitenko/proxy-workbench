@@ -4,7 +4,7 @@ lang: es
 title: "PlayStation: PS5 y PS4 a través de una VPN"
 description: "Introduzca la dirección y el puerto de un teléfono Android o un ordenador en los ajustes de red de PlayStation."
 entrance: open
-order: 18.1
+order: 17
 ---
 
 # PlayStation: PS5 y PS4 a través de una VPN

@@ -1,7 +1,5 @@
 # Terms of use
 
-[Русский](terms.ru.md)
-
 Proxy Workbench and Workbench VPN are free programs with open code, not a VPN company. This page says what the project does and does not do, what is up to you, and where to write if something is wrong.
 
 ## In short
@@ -17,7 +15,7 @@ Proxy Workbench and Workbench VPN are free programs with open code, not a VPN co
 
 The programs run on your own device. The code is open: anybody can read it, build it and change it.
 
-One person, Davyd Voitenko, keeps the project in free time, together with volunteers who send changes. It sells nothing, has no paid plans, shows no advertising in the app and needs no account. A donation is a thank-you: it buys no service, no priority and no promise.
+One person, Davyd Voitenko, keeps the project in free time, together with volunteers who send changes. It sells nothing, shows no advertising in the app and needs no account. A donation is a thank-you: it buys no service, no priority and no promise.
 
 There is no contract for a service here. We try to help, but nobody has to keep the app, a list or a server working, answer a question or release a new version.
 

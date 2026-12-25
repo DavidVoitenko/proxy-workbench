@@ -4,7 +4,7 @@ lang: vi
 title: "Chọn quốc gia"
 description: "Dùng máy chủ miễn phí tại quốc gia bạn cần trên máy tính hoặc điện thoại Android."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Chọn quốc gia

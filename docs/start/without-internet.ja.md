@@ -4,7 +4,7 @@ lang: ja
 title: "インターネットなしでアプリを渡す"
 description: "Wi-Fi、コード、USB メモリーを使って、身近な人にアプリとサーバーを渡します。"
 entrance: open
-order: 11
+order: 15
 ---
 
 # インターネットなしでアプリを渡す

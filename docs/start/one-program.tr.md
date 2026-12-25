@@ -4,7 +4,7 @@ lang: tr
 title: "VPN üzerinden tek program"
 description: "Bir programı VPN dışından ya da yalnızca tek bir programı VPN üzerinden internete bağlayın."
 entrance: open
-order: 17
+order: 9
 ---
 
 # VPN üzerinden tek program

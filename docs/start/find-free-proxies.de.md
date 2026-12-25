@@ -29,7 +29,7 @@ Das funktioniert am Computer und [auf einem Android-Handy](#auf-einem-android-ha
 4. Klicken Sie auf **Kopieren**. Die funktionierenden Adressen stehen jetzt einzeln in der Zwischenablage.
 5. Fügen Sie eine der Adressen oder, falls Ihr Programm Listen unterstützt, die ganze Liste in dessen Proxy-Einstellungen ein. Oder lassen Sie die App zwischen ihnen wechseln: [Eine Adresse für mein Programm](one-address.de.md).
 
-![Die App hat funktionierende Proxys gefunden](../assets/screenshots/open/quick-start-found.webp)
+![Die App hat funktionierende Proxys gefunden](../assets/screenshots/open/quick-start-found.de.webp)
 
 **Gut zu wissen.** Kostenlose Proxys werden von Fremden betrieben. Geben Sie darüber niemals Passwörter ein und öffnen Sie nicht Ihre Bank.
 

@@ -4,7 +4,7 @@ lang: de
 title: "Die App ohne Internet weitergeben"
 description: "Geben Sie jemandem in Ihrer Nähe die App und Ihre Server weiter: über WLAN, mit Codes oder per USB-Stick."
 entrance: open
-order: 11
+order: 15
 ---
 
 # Die App ohne Internet weitergeben

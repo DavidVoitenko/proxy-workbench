@@ -4,7 +4,7 @@ lang: de
 title: "Geschwindigkeit und Adresse prüfen"
 description: "Ein Knopf zeigt, wie schnell der Server ist, welche Adresse Websites sehen und ob etwas am VPN vorbeigeht."
 entrance: open
-order: 15
+order: 13
 ---
 
 # Geschwindigkeit und Adresse prüfen
@@ -21,7 +21,7 @@ Sie sind verbunden und möchten wissen, ob der Server gut ist? Ein Knopf beantwo
 2. Klicken Sie auf **Geschwindigkeit und Sauberkeit**. Drei Karten füllen sich nacheinander, meist in einer halben Minute.
 3. Ist eine Karte schlecht? Klicken Sie darin auf **Anderer Server**. Die App nimmt den nächsten Server und prüft erneut.
 
-<img src="../assets/screenshots/open/speed-check.webp" alt="Drei Karten: Geschwindigkeit, saubere Adresse und Lecks" width="440">
+<img src="../assets/screenshots/open/speed-check.de.webp" alt="Drei Karten: Geschwindigkeit, saubere Adresse und Lecks" width="440">
 
 ## Auf einem Android-Handy
 

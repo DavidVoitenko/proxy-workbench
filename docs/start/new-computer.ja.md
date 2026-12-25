@@ -3,8 +3,8 @@ layout: guide
 lang: ja
 title: "新しいパソコンに移す"
 description: "パスワード付きのファイルに、サーバー、プロキシ、設定をまとめて持ち出せます。"
-entrance: open
-order: 12
+entrance: both
+order: 4
 ---
 
 # 新しいパソコンに移す

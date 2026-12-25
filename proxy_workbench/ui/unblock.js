@@ -3391,7 +3391,7 @@
     sheets.get('country').parent = 'countries';
     sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
     sheets.get('how').parent = 'countries';
-    page.querySelectorAll('.ob-tiles button').forEach(createTile);
+    page.querySelectorAll('.ob-tiles button:not([role="switch"])').forEach(createTile);
     guard = createShieldPage({el, label, state: () => view, options, work, notice, running, busy: () => Boolean(flow) || auto().running === true, open: id => goTo(id, false, true),
       act: async (...request) => {
         const reply = await act(...request);
@@ -5540,8 +5540,8 @@
       });
       return pick;
     }));
-    const tongue = lang === 'ru' ? 'ru' : 'en', notes = list(aiServices?.notes).filter(item => item.id !== 'free' || !ownKeys().length);
-    el('ai-notes').replaceChildren(...(aiResult ? notes : []).map(item => node('p', 'hint', item[tongue] || item.en)));
+    const notes = list(aiServices?.notes).filter(item => item.id !== 'free' || !ownKeys().length);
+    el('ai-notes').replaceChildren(...(aiResult ? notes : []).map(item => node('p', 'hint', label(`ai.note.${item.id}`))));
     const place = aiResult?.country ? countryName(aiResult.country) : '';
     el('ai-result').replaceChildren(...(aiResult ? [node('li', 'ob-title', label(aiResult.through ? 'ai.through' : 'ai.from', {country: place || label('ai.somewhere')})),
       ...list(aiResult.checks).map(({site, ok, code, service}) => {

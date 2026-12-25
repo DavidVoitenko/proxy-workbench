@@ -3,8 +3,8 @@ layout: guide
 lang: tr
 title: "Güvenli, size ait VPN: neyi ve nereden almalısınız?"
 description: "Hangi sunucuyu seçmeli, ücreti ne kadar, nasıl ödemeli ve sonra ne yapmalısınız? Satıcı fiyatları tarih ve bağlantılarla birlikte."
-entrance: open
-order: 7.5
+entrance: expert
+order: 29
 ---
 
 # Güvenli, size ait VPN: neyi ve nereden almalısınız?

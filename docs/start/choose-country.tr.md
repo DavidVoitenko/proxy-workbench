@@ -4,7 +4,7 @@ lang: tr
 title: "Ülke seçin"
 description: "Bilgisayarda veya Android telefonda, ihtiyacınız olan ülkeden ücretsiz sunucu seçin."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Ülke seçin
@@ -25,7 +25,7 @@ Bazı siteler yalnızca belirli ülkelerden gelen ziyaretçilere açılır. Bir 
 
 Bir ülkenin yanındaki ok, o ülkenin sayfasını açar: bulunan en fazla 50 sunucu, her birinin hızı ve son denetim zamanı görünür. Bir sunucuya basarak ona geçin, yıldızına basarak önce denenmesini sağlayın veya üzeri çizili daireye basarak bir daha kullanılmamasını seçin. **Daha fazla sunucu bul** mevcut bağlantınızı kesmez.
 
-<img src="../assets/screenshots/open/countries.webp" alt="Ülkelerin ve her birinin hızının yer aldığı liste" width="440">
+<img src="../assets/screenshots/open/countries.tr.webp" alt="Ülkelerin ve her birinin hızının yer aldığı liste" width="440">
 
 ## Android telefonda
 

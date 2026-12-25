@@ -4,7 +4,7 @@ lang: tr
 title: "Uygulamayı internet olmadan paylaşın"
 description: "Uygulamayı ve sunucularınızı yakındaki birine Wi-Fi, kod veya USB bellekle verin."
 entrance: open
-order: 11
+order: 15
 ---
 
 # Uygulamayı internet olmadan paylaşın

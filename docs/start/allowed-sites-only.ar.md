@@ -3,8 +3,8 @@ layout: guide
 lang: ar
 title: "لا تفتح إلا المواقع المسموح بها"
 description: "اكتشف ما إذا كانت شبكتك لا تسمح إلا بفتح بعض المواقع، وما الذي يمكنك تجربته بعد ذلك."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # لا تفتح إلا المواقع المسموح بها

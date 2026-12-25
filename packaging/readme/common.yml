@@ -219,6 +219,12 @@ links:
     default: docs/start/choose.md
   start_connect:
     default: docs/start/connect.md
+  start_connect_hide:
+    default: docs/start/connect.md
+    en: "docs/start/connect.md#always-hide"
+    ru: "docs/start/connect.ru.md#always-hide"
+  tray:
+    default: docs/program/platform-tray.md
   start_extension:
     default: docs/start/extension.md
   start_whole:
@@ -233,8 +239,22 @@ links:
     default: docs/start/free-proxies-vpn.md
   start_android:
     default: docs/start/phone-android.md
+  start_android_move:
+    default: docs/start/phone-android.md
+    en: "docs/start/phone-android.md#move-to-another-phone"
+    ru: "docs/start/phone-android.ru.md#перенести-на-другой-телефон"
+  start_android_expert:
+    default: docs/start/phone-android.md
+    en: "docs/start/phone-android.md#for-experienced-people"
+    ru: "docs/start/phone-android.ru.md#для-опытных"
+  start_android_more:
+    default: docs/start/phone-android.md
+    en: "docs/start/phone-android.md#what-else-the-app-can-do"
+    ru: "docs/start/phone-android.ru.md#что-ещё-умеет-приложение"
   start_iphone:
     default: docs/start/phone-iphone.md
+  start_iphone_alone:
+    default: docs/start/iphone-without-computer.md
   start_ai:
     default: docs/start/ai-services.md
   start_telegram:

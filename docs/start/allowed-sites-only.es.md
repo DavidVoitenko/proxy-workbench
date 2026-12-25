@@ -3,8 +3,8 @@ layout: guide
 lang: es
 title: "Solo se abren los sitios permitidos"
 description: "Averigüe si su red solo permite algunos sitios y qué puede probar todavía."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Solo se abren los sitios permitidos

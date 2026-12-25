@@ -3,8 +3,8 @@ layout: guide
 lang: ja
 title: "自分専用の安全なVPN：購入先と選び方"
 description: "サーバーの選び方、料金、支払い方法、購入後の操作を紹介します。販売元の価格は確認日とリンク付きです。"
-entrance: open
-order: 7.5
+entrance: expert
+order: 29
 ---
 
 # 自分専用の安全なVPN：購入先と選び方

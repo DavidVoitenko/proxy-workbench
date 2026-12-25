@@ -3,8 +3,8 @@ layout: guide
 lang: es
 title: "No se abre un sitio o una aplicación de mensajería"
 description: "Escriba la dirección, averigüe qué lo impide y encuentre un botón que puede ayudar."
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # No se abre un sitio o una aplicación de mensajería

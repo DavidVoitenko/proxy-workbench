@@ -4,7 +4,7 @@ lang: es
 title: "Compruebe la velocidad y la dirección"
 description: "Con un botón verá la velocidad del servidor, qué dirección ven los sitios y si algo evita la VPN."
 entrance: open
-order: 15
+order: 13
 ---
 
 # Compruebe la velocidad y la dirección
@@ -21,7 +21,7 @@ order: 15
 2. Pulse **Velocidad y limpieza**. Aparecerán tres tarjetas una tras otra, normalmente en menos de medio minuto.
 3. ¿Sale mal una tarjeta? Pulse **Otro servidor** dentro de ella. La aplicación pasa al siguiente y vuelve a comprobarlo.
 
-<img src="../assets/screenshots/open/speed-check.webp" alt="Tres tarjetas: velocidad, dirección limpia y fugas" width="440">
+<img src="../assets/screenshots/open/speed-check.es.webp" alt="Tres tarjetas: velocidad, dirección limpia y fugas" width="440">
 
 ## En un teléfono Android
 

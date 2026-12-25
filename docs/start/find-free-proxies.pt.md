@@ -29,7 +29,7 @@ Isso funciona no computador e [em um celular Android](#em-um-celular-android).
 4. Pressione **Copiar**. Os endereços que funcionam ficam na área de transferência, um por linha.
 5. Cole um dos endereços, ou a lista inteira se o programa aceitar listas, nas configurações de proxy dele. Ou deixe o aplicativo alternar entre eles: [um endereço para o meu programa](one-address.pt.md).
 
-![O aplicativo encontrou proxies que funcionam](../assets/screenshots/open/quick-start-found.webp)
+![O aplicativo encontrou proxies que funcionam](../assets/screenshots/open/quick-start-found.pt.webp)
 
 **É bom saber.** Os proxies gratuitos são mantidos por desconhecidos. Nunca digite senhas nem acesse o banco por eles.
 

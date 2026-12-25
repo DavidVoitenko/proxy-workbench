@@ -3,8 +3,8 @@ layout: guide
 lang: ru
 title: "Удалить программу"
 description: "Одна кнопка вернёт компьютеру его настройки. Потом удалите программу."
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # Удалить программу

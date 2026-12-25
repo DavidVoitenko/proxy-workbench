@@ -4,7 +4,7 @@ lang: uz
 title: "Mamlakatni tanlang"
 description: "Kompyuter yoki Android telefonda kerakli mamlakatdan bepul server tanlang."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Mamlakatni tanlang

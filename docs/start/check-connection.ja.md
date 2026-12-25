@@ -4,7 +4,7 @@ lang: ja
 title: "速度と接続先を確認する"
 description: "ボタン1つでサーバーの速度、サイトから見えるアドレス、VPNを通らない通信がないかを確認できます。"
 entrance: open
-order: 15
+order: 13
 ---
 
 # 速度と接続先を確認する
@@ -21,7 +21,7 @@ order: 15
 2. <b>速度とアドレスの安全性</b>を押します。3つのカードが順に表示されます。通常は30秒ほどです。
 3. 結果がよくないカードで<b>別のサーバー</b>を押します。次のサーバーに切り替えて、もう一度確認します。
 
-<img src="../assets/screenshots/open/speed-check.webp" alt="速度、アドレスの安全性、漏れを示す3つのカード" width="440">
+<img src="../assets/screenshots/open/speed-check.ja.webp" alt="速度、アドレスの安全性、漏れを示す3つのカード" width="440">
 
 ## Androidスマホの場合
 

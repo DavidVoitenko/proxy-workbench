@@ -3,12 +3,16 @@
 // it answers every request of the pages from memory, with invented data, and nothing leaves the browser.
 // packaging/readme/demo/build.py puts it before the scripts of the app. DEMO comes from there too.
 (() => {
-  const asked = (new URLSearchParams(location.search).get('lang') || '').toLowerCase().split('-')[0];
+  const rawAsked = new URLSearchParams(location.search).get('lang');
+  const asked = (rawAsked || '').toLowerCase().split('-')[0];
+  const initialLang = rawAsked !== null && rawAsked.trim() !== ''
+    ? (Object.prototype.hasOwnProperty.call(DEMO.note, asked) ? asked : 'en')
+    : '';
   const light = matchMedia('(prefers-color-scheme: light)').matches;
 
   // The demo keeps nothing. In the app it has the same address as the app itself, so it must not touch what is saved there.
   const memory = new Map([['proxy-workbench-theme', light ? 'light' : 'dark'], ['proxy-workbench-start-guide-v1', '1'],
-    ['proxy-workbench-advanced-v1', 'no'], ['proxy-workbench-start-tab-v1', 'unblock'], ...(asked ? [['proxy-workbench-lang', asked]] : [])]);
+    ['proxy-workbench-advanced-v1', 'no'], ['proxy-workbench-start-tab-v1', 'unblock'], ...(initialLang ? [['proxy-workbench-lang', initialLang]] : [])]);
   const storage = {
     getItem: key => memory.get(String(key)) ?? null, setItem: (key, value) => { memory.set(String(key), String(value)); },
     removeItem: key => { memory.delete(String(key)); }, clear: () => memory.clear(), key: at => [...memory.keys()][at] ?? null,
@@ -369,11 +373,31 @@
 
   // ---- The line that says what this is ----------------------------------------
 
-  let bar = null;
-  const text = table => table[document.documentElement.lang.split('-')[0]] || table.en;
+  let bar = null, noteEl = null, linksEl = null, downloadLink = null, siteLink = null;
+  const framed = (() => { try { return window.self !== window.top; } catch { return true; } })();
+  const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+  const siteCode = code => code === 'zh' ? 'zh-CN' : code;
   function say() {
-    bar.firstChild.textContent = text(DEMO.note);
-    bar.lastChild.textContent = text(DEMO.download);
+    const code = document.documentElement.lang.split('-')[0];
+    const langKey = Object.prototype.hasOwnProperty.call(DEMO.note, code) ? code : 'en';
+    noteEl.textContent = DEMO.note[langKey] || DEMO.note.en;
+    downloadLink.textContent = DEMO.download[langKey] || DEMO.download.en;
+    siteLink.textContent = DEMO.site[langKey] || DEMO.site.en;
+    if (isHttp) {
+      downloadLink.href = langKey === 'en' ? '/download.html' : '/download.' + siteCode(langKey) + '.html';
+      downloadLink.target = '_top';
+      downloadLink.removeAttribute('rel');
+      siteLink.href = langKey === 'en' ? '/' : '/index.' + siteCode(langKey) + '.html';
+      siteLink.target = '_top';
+      siteLink.removeAttribute('rel');
+    } else {
+      downloadLink.href = DEMO.releases;
+      downloadLink.target = '_blank';
+      downloadLink.rel = 'noopener noreferrer';
+      siteLink.href = DEMO.siteUrl + (langKey === 'en' ? '' : 'index.' + siteCode(langKey) + '.html');
+      siteLink.target = '_blank';
+      siteLink.rel = 'noopener noreferrer';
+    }
   }
   function remind() {
     bar?.animate([{transform: 'none'}, {transform: 'translateY(4px)'}, {transform: 'none'}], {duration: 260, iterations: 2});
@@ -382,11 +406,19 @@
     bar = document.createElement('div');
     bar.className = 'demo-bar';
     bar.setAttribute('role', 'note');
-    const link = document.createElement('a');
-    link.href = DEMO.releases;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    bar.append(document.createElement('span'), link);
+    noteEl = document.createElement('span');
+    linksEl = document.createElement('span');
+    linksEl.className = 'demo-bar-links';
+    downloadLink = document.createElement('a');
+    siteLink = document.createElement('a');
+    siteLink.className = 'demo-bar-site';
+    if (framed) {
+      downloadLink.hidden = true;
+      siteLink.hidden = true;
+      linksEl.hidden = true;
+    }
+    linksEl.append(downloadLink, siteLink);
+    bar.append(noteEl, linksEl);
     document.body.prepend(bar);
     say();
     new ResizeObserver(() => document.documentElement.style.setProperty('--demo-bar', bar.offsetHeight + 'px')).observe(bar);

@@ -4,7 +4,7 @@ lang: en
 title: "ChatGPT and other AI services do not open"
 description: "Choose the services you need. The app looks for a way through which they really let you in, and connects."
 entrance: open
-order: 5
+order: 6
 ---
 
 # ChatGPT and other AI services do not open

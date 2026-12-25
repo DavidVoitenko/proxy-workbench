@@ -12,16 +12,23 @@ from proxy_workbench.workspace.yaml import loads_yaml
 ROOT = Path(__file__).resolve().parents[3]
 DOCS = ROOT / 'docs'
 STRING = r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\''
-#: Names on the screens of Windows, macOS, iOS, Android, Linux and Telegram, names of products, and numbers of an example.
+#: Names on the screens of Windows, macOS, iOS, Android, Linux and Telegram, of Hiddify 5.9 and Karing 1.2, of the page with
+#: the servers, names of products, and numbers of an example.
 ELSEWHERE = dict(
     en='''Settings|Network & internet|Proxy|Manual proxy setup|Use a proxy server|Quit Proxy Workbench|Yes|System Settings|Network
         |Details|Proxies|Web proxy (HTTP)|Secure web proxy (HTTPS)|OK|Personal Hotspot|Wi-Fi|Configure Proxy|Automatic|URL|Save
         |Off|Show Details|visit this website|Allow|Install|About phone|Workbench VPN|Android|iPhone|Debian|Ubuntu
-        |Block connections without VPN|Apps|Installed apps|Proxy Workbench|Uninstall|Applications|Advanced|Connection type|Disable proxy|Connect Proxy|Cloudflare WARP|Found 7 / 20|84 ms|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo''',
+        |Block connections without VPN|Apps|Installed apps|Proxy Workbench|Uninstall|Applications|Advanced|Connection type|Disable proxy|Connect Proxy|Cloudflare WARP|Found 7 / 20|84 ms|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo
+        |Hiddify Proxy & VPN|Region|Other|Start|+|Clipboard|Tap to connect|Connected|Karing|Accept & Continue|Next
+        |Country Or Region|Done|Import From Clipboard|Add Profile Link|Remark|Added successfully|Ok|My Profiles
+        |Countries|Copy link|mirror|Hiddify|Add profile?|Get started''',
     ru='''Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
-        |iPhone|Debian|Ubuntu|Блокировать соединения без VPN|Приложения|Установленные приложения|Proxy Workbench|Удалить|Программы|Продвинутые настройки|Тип соединения|Отключить прокси|Подключить прокси|Cloudflare WARP|Найдено 7 / 20|84 мс|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo|Удалите''')
+        |iPhone|Debian|Ubuntu|Блокировать соединения без VPN|Приложения|Установленные приложения|Proxy Workbench|Удалить|Программы|Продвинутые настройки|Тип соединения|Отключить прокси|Подключить прокси|Cloudflare WARP|Найдено 7 / 20|84 мс|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo|Удалите
+        |Hiddify Proxy & VPN|Регион|Другой|Начать|+|Буфер обмена|Нажмите для подключения|Подключено|Karing|Дальше
+        |Принять и продолжить|Страна или регион|Готово|Импорт из буфера обмена|Добавление подписки|Примечание
+        |Добавлено успешно|Ок|Профили|Страны|Копировать|зеркало|Hiddify|Добавить профиль?|OK''')
 
 
 def stars(line):

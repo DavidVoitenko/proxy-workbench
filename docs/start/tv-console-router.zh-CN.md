@@ -4,7 +4,7 @@ lang: zh-CN
 title: "电视、游戏机或路由器"
 description: "让电视、PlayStation、Switch、Xbox、Apple TV 或家里的所有设备通过 VPN 连接。"
 entrance: open
-order: 18
+order: 16
 ---
 
 # 电视、游戏机或路由器

@@ -4,7 +4,7 @@ lang: ja
 title: "自分のプロキシで接続する"
 description: "販売元から届いた情報を貼り付けると、アプリがプロキシを確認して接続します。"
 entrance: open
-order: 4
+order: 10
 ---
 
 # 自分のプロキシで接続する
@@ -23,7 +23,7 @@ order: 4
 4. <b>確認して接続</b>を押します。アプリがプロキシの種類を判別し、サイトが開くか確認してから接続します。
 5. <b>接続しました</b>と表示されたら、国を確認します。販売元のメッセージに書かれた国と、サイトから見える国が違う場合は、アプリが知らせます。
 
-<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="入力欄に販売元のメッセージがあり、その下に確認して接続ボタンが表示されている" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.ja.webp" alt="入力欄に販売元のメッセージがあり、その下に確認して接続ボタンが表示されている" width="440">
 
 ## スマホで
 

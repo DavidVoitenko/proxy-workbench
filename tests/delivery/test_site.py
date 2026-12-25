@@ -97,7 +97,7 @@ class SiteSources(unittest.TestCase):
                 self.assertEqual(shape(data), english)
                 for trail, text in texts(data):
                     self.assertTrue(isinstance(text, str) and text.strip(), trail)
-                    self.assertLessEqual(set(re.findall(r'\{\w+\}', text)), {'{version}', '{sources}'}, trail)
+                    self.assertLessEqual(set(re.findall(r'\{\w+\}', text)), {'{version}', '{sources}', '{n}', '{file}', '{system}'}, trail)
 
     def test_every_common_language_has_site_data_pages_and_readme(self):
         common = load(ROOT / 'packaging' / 'readme' / 'common.yml')

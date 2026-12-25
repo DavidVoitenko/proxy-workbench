@@ -1,7 +1,5 @@
 # Proxy Workbench: страница для прессы
 
-[English](press.md)
-
 Факты, проверенные числа, картинки, лицензии и контакты для журналистов, блогеров, авторов обзоров и редакторов каталогов.
 
 ## Описание в одну строку
@@ -19,14 +17,14 @@ Proxy Workbench: бесплатная программа с открытым к�
 | Поле | Значение |
 | --- | --- |
 | Название | Proxy Workbench (компьютер) и Workbench VPN (Android) |
-| Репозиторий | https://github.com/DavidVoitenko/proxy-workbench |
-| Сайт и инструкции | https://proxyworkbench.com/ |
-| Демо в браузере (без установки, примерные данные) | https://proxyworkbench.com/demo.html |
+| Репозиторий | [github.com/DavidVoitenko/proxy-workbench](https://github.com/DavidVoitenko/proxy-workbench) |
+| Сайт и инструкции | [proxyworkbench.com](https://proxyworkbench.com/index.ru.html) |
+| Демо в браузере (без установки, примерные данные) | [proxyworkbench.com/try.ru.html](https://proxyworkbench.com/try.ru.html) |
 | Платформы | Windows x64, macOS (Apple Silicon и Intel), Linux (x86_64 и ARM64), Android 10+ (ARM64, Android TV и Google TV), Docker, Python 3.11+ |
 | iPhone | Подключение через компьютер (три пошаговых способа) |
 | Устройство | Компьютер: Python, локальный веб-интерфейс, SQLite, ядро Mihomo. Android: Java и движок Go/Mihomo |
 | Учётная запись и статистика | Нет аккаунта, нет аналитики использования, нет отчётов о сбоях ([Конфиденциальность](privacy.ru.md)) |
-| Свои серверы или платные тарифы | Нет. Проект не держит своих серверов и не продаёт ключи |
+| Свои серверы | Нет. Приложение бесплатное, не держит своих серверов и не продаёт ключи |
 | Первый коммит | 24 сентября 2026 года |
 | Языки | 12 на компьютере, 24 на Android, на сайте и в расширении для браузера |
 | Текущая версия | 4.1.1 (подробности в [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
@@ -75,15 +73,15 @@ Proxy Workbench: бесплатная программа с открытым к�
 
 Подписывайте скриншоты с пометкой «примерные данные».
 
-| Файл | Описание |
-| --- | --- |
-| [assets/icon.png](assets/icon.png) | Иконка приложения, 256x256 PNG |
-| [assets/social-preview.png](assets/social-preview.png) | Карточка для соцсетей, 1280x640 PNG |
-| [assets/screenshots/open/connected.ru.webp](assets/screenshots/open/connected.ru.webp) ([EN](assets/screenshots/open/connected.webp)) | Компьютер, подключено (примерные данные) |
-| [assets/screenshots/open/android-on.ru.webp](assets/screenshots/open/android-on.ru.webp) ([EN](assets/screenshots/open/android-on.webp)) | Android, подключено (примерные данные) |
-| [assets/screenshots/open/android-countries.ru.webp](assets/screenshots/open/android-countries.ru.webp) ([EN](assets/screenshots/open/android-countries.webp)) | Android, список стран (примерные данные) |
-| [assets/screenshots/open/quick-start-found.ru.webp](assets/screenshots/open/quick-start-found.ru.webp) ([EN](assets/screenshots/open/quick-start-found.webp)) | Найденные рабочие прокси (примерные данные) |
-| [assets/screenshots/open/gateway.ru.webp](assets/screenshots/open/gateway.ru.webp) ([EN](assets/screenshots/open/gateway.webp)) | Локальный шлюз со сменой прокси (примерные данные) |
+| Превью | Файл | Описание |
+| --- | --- | --- |
+| <img src="assets/icon.png" alt="Иконка Proxy Workbench" width="72"> | [PNG 256×256](assets/icon.png) | Иконка приложения |
+| <img src="assets/social-preview.png" alt="Карточка для соцсетей" width="140"> | [PNG 1280×640](assets/social-preview.png) | Карточка для соцсетей |
+| <img src="assets/screenshots/open/connected.ru.webp" alt="Компьютер, подключено" width="140"> | [WebP](assets/screenshots/open/connected.ru.webp) · [EN](assets/screenshots/open/connected.webp) | Компьютер, подключено (примерные данные) |
+| <img src="assets/screenshots/open/android-on.ru.webp" alt="Android, подключено" width="72"> | [WebP](assets/screenshots/open/android-on.ru.webp) · [EN](assets/screenshots/open/android-on.webp) | Android, подключено (примерные данные) |
+| <img src="assets/screenshots/open/android-countries.ru.webp" alt="Android, список стран" width="72"> | [WebP](assets/screenshots/open/android-countries.ru.webp) · [EN](assets/screenshots/open/android-countries.webp) | Android, список стран (примерные данные) |
+| <img src="assets/screenshots/open/quick-start-found.ru.webp" alt="Найденные рабочие прокси" width="140"> | [WebP](assets/screenshots/open/quick-start-found.ru.webp) · [EN](assets/screenshots/open/quick-start-found.webp) | Найденные рабочие прокси (примерные данные) |
+| <img src="assets/screenshots/open/gateway.ru.webp" alt="Локальный шлюз" width="140"> | [WebP](assets/screenshots/open/gateway.ru.webp) · [EN](assets/screenshots/open/gateway.webp) | Локальный шлюз со сменой прокси (примерные данные) |
 
 ## Лицензия
 
@@ -106,8 +104,8 @@ Proxy Workbench: бесплатная программа с открытым к�
 
 Пять конкретных тем с проверяемыми данными прямо в репозитории:
 
-1. **64,6% против 1,53% за один час:** почему бесплатные VPN-ссылки отвечали в сорок с лишним раз чаще, чем бесплатные HTTP и SOCKS5 прокси на одном и том же сервере GitHub Actions (`fresh-servers.yml`).
-2. **Смена списка за 49 минут:** как за неполный час выпали 463 сервера и появились 489 новых, и как ветка `servers` из одного коммита не раздувает историю репозитория.
-3. **Почему флаг в названии сервера ничего не гарантирует:** сравнение 16 списков по странам (114 из 445 совпали) со списком с проверкой выхода (286 из 392 совпали) и проверка реального выхода самим движком.
-4. **Как домашний роутер превращает живые прокси в мёртвые:** почему агрессивная параллельность снизила результат с 187 до 89 из 191 и как ограничение темпа это исправляет.
-5. **Честный интерфейс для чужих серверов:** предупреждение о рисках до согласия, блокировка незащищённого трафика на бесплатных серверах, правило «без паролей и банков» и приоритет собственного сервера.
+- **64,6% против 1,53% за один час:** почему бесплатные VPN-ссылки отвечали в сорок с лишним раз чаще, чем бесплатные HTTP и SOCKS5 прокси на одном и том же сервере GitHub Actions (`fresh-servers.yml`).
+- **Смена списка за 49 минут:** как за неполный час выпали 463 сервера и появились 489 новых, и как ветка `servers` из одного коммита не раздувает историю репозитория.
+- **Почему флаг в названии сервера ничего не гарантирует:** сравнение 16 списков по странам (114 из 445 совпали) со списком с проверкой выхода (286 из 392 совпали) и проверка реального выхода самим движком.
+- **Как домашний роутер превращает живые прокси в мёртвые:** почему агрессивная параллельность снизила результат с 187 до 89 из 191 и как ограничение темпа это исправляет.
+- **Честный интерфейс для чужих серверов:** предупреждение о рисках до согласия, блокировка незащищённого трафика на бесплатных серверах, правило «без паролей и банков» и приоритет собственного сервера.

@@ -4,7 +4,7 @@ lang: fr
 title: "Télé, console ou routeur"
 description: "Utilisez le VPN sur un téléviseur, une PlayStation, une Switch, une Xbox, une Apple TV ou dans toute la maison."
 entrance: open
-order: 18
+order: 16
 ---
 
 # Télé, console ou routeur

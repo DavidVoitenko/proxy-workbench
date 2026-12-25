@@ -4,7 +4,7 @@ lang: en
 title: "Bring Telegram back"
 description: "Turn on Telegram messages without a server and without an account while the app is running."
 entrance: open
-order: 6
+order: 7
 ---
 
 # Bring Telegram back

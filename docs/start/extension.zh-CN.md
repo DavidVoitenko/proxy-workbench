@@ -4,7 +4,7 @@ lang: zh-CN
 title: "一键连接的浏览器扩展程序"
 description: "在 Chrome、Edge、Brave、Opera 或 Firefox 中加载扩展程序，只让此浏览器通过已检测的免费代理、自己的代理或本地网关连接。"
 entrance: open
-order: 3.5
+order: 12
 ---
 
 # 一键连接的浏览器扩展程序

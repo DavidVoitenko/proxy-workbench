@@ -4,7 +4,7 @@ lang: zh-CN
 title: "通过免费代理使用免费 VPN"
 description: "应用会查找免费代理，在您指定的网站上检查，然后通过可用的代理连接。"
 entrance: open
-order: 8
+order: 11
 ---
 
 # 通过免费代理使用免费 VPN

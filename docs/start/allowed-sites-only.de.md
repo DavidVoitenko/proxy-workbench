@@ -3,8 +3,8 @@ layout: guide
 lang: de
 title: "Es öffnen sich nur erlaubte Websites"
 description: "Finden Sie heraus, ob Ihr Netz nur bestimmte Websites durchlässt und was Sie noch versuchen können."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Es öffnen sich nur erlaubte Websites

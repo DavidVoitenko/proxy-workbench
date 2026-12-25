@@ -3,8 +3,8 @@ layout: guide
 lang: pl
 title: "Własny bezpieczny VPN: co i gdzie kupić"
 description: "Jaki serwer wybrać, ile kosztuje, jak zapłacić i co potem nacisnąć. Ceny sprzedawców z datą i odnośnikami."
-entrance: open
-order: 7.5
+entrance: expert
+order: 29
 ---
 
 # Własny bezpieczny VPN: co i gdzie kupić

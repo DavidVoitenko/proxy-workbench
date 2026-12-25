@@ -4,7 +4,7 @@ lang: en
 title: "A free VPN through free proxies"
 description: "The app finds free proxies, checks them on your sites and connects through one that works."
 entrance: open
-order: 8
+order: 11
 ---
 
 # A free VPN through free proxies

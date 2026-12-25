@@ -4,7 +4,7 @@ lang: hi
 title: "देश चुनें"
 description: "कंप्यूटर या Android फ़ोन पर अपनी पसंद के देश में मुफ़्त सर्वर पाएँ।"
 entrance: open
-order: 14
+order: 5
 ---
 
 # देश चुनें

@@ -6,23 +6,42 @@ layout: base
 {%- assign raw_base = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers" -%}
 {%- assign cdn_base = "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers" -%}
 {%- assign branch_url = repo | append: "/tree/servers" -%}
-<main class="live-page" data-cable-home data-lang="{{ lang }}" data-fresh-url="{{ raw_base }}/fresh.txt" data-works-url="{{ '/works.json' | relative_url }}">
+{%- assign links_intro = p.links_intro | default: "Copy a link into your app, or use the mirror if GitHub does not open." -%}
+{%- assign use_vpn_title = p.use_vpn_title | default: "Hiddify, v2rayN and other VPN apps" -%}
+{%- assign use_vpn_text = p.use_vpn_text | default: "Add a subscription, paste the copied link for all servers or one country, and update. For Clash, export a profile from Proxy Workbench." -%}
+{%- assign curl_desc = p.use_curl_text | replace: "`proxies/http.txt`", "proxies/http.txt" | replace: "`proxies/socks5.txt`", "proxies/socks5.txt" | replace: "proxies/http.txt", "`proxies/http.txt`" | replace: "proxies/socks5.txt", "`proxies/socks5.txt`" -%}
+{%- assign http_desc = p.link_http_desc | replace: "`http://`", "http://" | replace: "http://", "`http://`" -%}
+{%- assign socks5_desc = p.link_socks5_desc | replace: "`socks5://`", "socks5://" | replace: "socks5://", "`socks5://`" -%}
+{%- assign branch_desc = p.link_branch_desc | replace: "`servers/DE.txt`", "servers/DE.txt" | replace: "servers/DE.txt", "`servers/DE.txt`" -%}
+{%- assign link_open_gh = p.link_open_github | default: "Open folder on GitHub" -%}
+{%- assign link_branch_title = p.link_branch_title | default: "Country files on GitHub" -%}
+{%- assign noscript_links_label = p.noscript_links | default: "Jump to direct links" -%}
+{%- assign map_swipe_hint = p.map_swipe_hint | default: "Swipe map to pan" -%}
+{%- assign cap_note = p.cap_note | default: "Up to 100 fastest VPN servers are kept per country." -%}
+<main class="live-page" data-cable-home data-lang="{{ lang }}" data-fresh-url="{{ raw_base }}/fresh.txt" data-works-url="{{ '/works.json' | relative_url }}" data-hiddify-guide="{% include link.html path="start/iphone-without-computer" %}{{ url }}">
   <div class="live-cable-top site-wrap" aria-hidden="true"><i class="live-cable-in" data-cable="down"></i></div>
   <section class="opening site-wrap live-opening">
     <div class="live-words">
-    <h1>{{ p.heading }}</h1>
-    <p class="lead">{{ p.lead }}</p>
-    <p class="actions">
-      {% include link.html path="download" %}<a class="button" href="{{ url }}">{{ p.btn_download }}</a>
-      <button class="button quiet" type="button" id="copy-main-list" data-copy-url="{{ raw_base }}/fresh.txt" hidden>{{ p.btn_copy }}</button>
-      <a class="button quiet" href="{{ repo }}"><svg class="live-star" width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg>{{ p.btn_star }}</a>
-    </p>
-    <p class="live-status" id="live-status" role="status" aria-live="polite" hidden>{{ p.loading }}</p>
-    <noscript>
-      <div class="caution live-noscript" role="note">
-        <p>{{ p.noscript_text }} <a href="{{ branch_url }}">{{ p.link_branch }}</a></p>
+      <h1>{{ p.heading }}</h1>
+      <p class="lead">{{ p.lead }}</p>
+      <p class="actions">
+        {% include link.html path="download" %}<a class="button" href="{{ url }}">{{ p.btn_download }}</a>
+        <button class="button quiet" type="button" id="copy-main-list" data-copy-rel="fresh.txt" data-copy-url="{{ raw_base }}/fresh.txt" hidden>{{ p.btn_copy }}</button>
+      </p>
+      <p class="live-status" id="live-status" role="status" aria-live="polite" hidden>{{ p.loading }}</p>
+      <span class="site-hidden" id="copy-announce" role="status" aria-live="polite"></span>
+      <div class="caution live-hero-caution" role="note">
+        <p>{{ p.caution_text }}</p>
       </div>
-    </noscript>
+      <noscript>
+        <div class="plate live-noscript" role="note">
+          <p>{{ p.noscript_text }}</p>
+          <p class="live-noscript-links">
+            <a href="#links">{{ noscript_links_label }}</a>
+            <a href="{{ branch_url }}">{{ link_open_gh }}</a>
+          </p>
+        </div>
+      </noscript>
     </div>
     <div class="live-stats" id="live-stats" hidden>
       <div class="card live-stat">
@@ -32,11 +51,12 @@ layout: base
       <div class="card live-stat">
         <span class="live-stat-value" id="stat-countries">-</span>
         <span class="live-stat-label">{{ p.stat_countries }}</span>
+        <span class="live-stat-sub small" id="stat-countries-sub"></span>
       </div>
       <div class="card live-stat">
         <span class="live-stat-value" id="stat-proxies">-</span>
         <span class="live-stat-label">{{ p.stat_proxies }}</span>
-        <span class="live-stat-sub small" id="stat-proxies-sub"></span>
+        <span class="live-stat-sub small" id="stat-proxies-sub" dir="ltr"></span>
       </div>
     </div>
   </section>
@@ -54,21 +74,26 @@ layout: base
       <i class="live-cable-side" data-cable="left" aria-hidden="true"></i>
       <i class="live-map-plug" aria-hidden="true"><i data-cable="down"></i></i>
       <div class="live-map-stage">
-        <div class="well live-map-frame">
-          <svg id="world-map" viewBox="0 0 1000 440" role="img" aria-label="{{ p.map_aria }}" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="live-map-viewport">
+          <div class="well live-map-frame">
+            <svg id="world-map" viewBox="0 0 1000 440" role="img" aria-label="{{ p.map_aria }}" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
         </div>
         <div class="map-tip" id="map-tip" role="tooltip" hidden></div>
       </div>
-      <div class="live-map-legend" aria-hidden="true">
-        <span>{{ p.map_legend_low }}</span>
-        <span class="legend-dots">
-          <i class="legend-dot l0"></i>
-          <i class="legend-dot l1"></i>
-          <i class="legend-dot l2"></i>
-          <i class="legend-dot l3"></i>
-          <i class="legend-dot l4"></i>
-        </span>
-        <span>{{ p.map_legend_high }}</span>
+      <div class="live-map-foot">
+        <span class="live-map-swipe" aria-hidden="true">{{ map_swipe_hint }}</span>
+        <div class="live-map-legend" aria-hidden="true">
+          <span>{{ p.map_legend_low }}</span>
+          <span class="legend-dots">
+            <i class="legend-dot l0"></i>
+            <i class="legend-dot l1"></i>
+            <i class="legend-dot l2"></i>
+            <i class="legend-dot l3"></i>
+            <i class="legend-dot l4"></i>
+          </span>
+          <span>{{ p.map_legend_high }}</span>
+        </div>
       </div>
     </div>
   </section>
@@ -89,14 +114,17 @@ layout: base
             <option value="proxies">{{ p.sort_proxies }}</option>
           </select>
         </label>
-        <div class="live-sort-keys well" role="group" aria-label="{{ p.sort_label }}" hidden>
+        <div class="live-sort-keys well" role="group" aria-label="{{ p.sort_label }}">
           <button type="button" class="station" data-sort="servers" aria-pressed="true">{{ p.sort_servers }}</button>
           <button type="button" class="station" data-sort="name" aria-pressed="false">{{ p.sort_name }}</button>
           <button type="button" class="station" data-sort="proxies" aria-pressed="false">{{ p.sort_proxies }}</button>
         </div>
         <button type="button" class="station live-chip" id="clear-country-filter" hidden>{{ p.clear_filter }}</button>
       </div>
-      <p class="small live-found" id="country-found" role="status" aria-live="polite" hidden></p>
+      <div class="live-table-meta">
+        <p class="small live-found" id="country-found" role="status" aria-live="polite" hidden></p>
+        <p class="small live-cap-note" id="country-cap-note" hidden>{{ cap_note }}</p>
+      </div>
       <table class="stacking live-table">
         <thead>
           <tr>
@@ -109,8 +137,138 @@ layout: base
         </thead>
         <tbody id="country-rows"></tbody>
       </table>
-      <p class="small" id="country-empty" hidden>{{ p.no_matches }}</p>
+      <p class="small live-empty-note" id="country-empty" hidden>{{ p.no_matches }}</p>
+      <div class="live-more-wrap" id="country-more-wrap" hidden>
+        <button type="button" class="station live-more-btn" id="show-all-countries"></button>
+      </div>
     </div>
+  </section>
+
+  <section class="site-wrap block" id="how-to-use" aria-labelledby="use-title">
+    <h2 id="use-title">{{ p.use_heading }}</h2>
+    <ul class="rows">
+      <li><b>{{ p.use_app_title }}</b><span>{{ p.use_app_text }}</span></li>
+      <li><b>{{ use_vpn_title }}</b><span>{{ use_vpn_text }}</span></li>
+      <li>
+        <b>{{ p.use_curl_title }}</b>
+        <span>
+          {% include text.html s=curl_desc %}
+          <span class="live-code-box">
+            <pre tabindex="0"><code id="curl-code">curl -x http://HOST:PORT https://example.com/
+curl -x socks5h://HOST:PORT https://example.com/</code></pre>
+            <button type="button" class="live-mini-copy live-code-copy" data-copy-target="curl-code" hidden>{{ p.copy_url }}</button>
+          </span>
+        </span>
+      </li>
+    </ul>
+  </section>
+
+  <section class="site-wrap block" id="links" aria-labelledby="links-title">
+    <h2 id="links-title">{{ p.links_heading }}</h2>
+    <p class="lead">{{ links_intro }}</p>
+    <ul class="rows live-links-list">
+      <li>
+        <b>{{ p.link_fresh_txt }}</b>
+        <span>
+          {{ p.link_fresh_desc }}
+          <span class="live-link-actions">
+            <button type="button" class="live-mini-copy" data-copy-rel="fresh.txt" data-copy-url="{{ raw_base }}/fresh.txt" hidden>{{ p.copy_url }}</button>
+            <span class="live-link-alt">
+              <a class="live-app" href="hiddify://import/{{ raw_base }}/fresh.txt">{{ p.hiddify_open | default: "Add to Hiddify" }}</a>
+              <a href="{{ raw_base }}/fresh.txt"><code>fresh.txt</code></a>
+              <a href="{{ cdn_base }}/fresh.txt">{{ p.link_mirror }}</a>
+            </span>
+          </span>
+        </span>
+      </li>
+      <li id="links-proxies">
+        <b>{{ p.link_proxies_txt }}</b>
+        <span>
+          {{ p.link_proxies_desc }}
+          <span class="live-link-actions">
+            <button type="button" class="live-mini-copy" data-copy-rel="proxies.txt" data-copy-url="{{ raw_base }}/proxies.txt" hidden>{{ p.copy_url }}</button>
+            <span class="live-link-alt">
+              <a href="{{ raw_base }}/proxies.txt"><code>proxies.txt</code></a>
+              <a href="{{ cdn_base }}/proxies.txt">{{ p.link_mirror }}</a>
+            </span>
+          </span>
+        </span>
+      </li>
+      <li>
+        <b>{{ p.link_http_txt }}</b>
+        <span>
+          {% include text.html s=http_desc %}
+          <span class="live-link-actions">
+            <button type="button" class="live-mini-copy" data-copy-rel="proxies/http.txt" data-copy-url="{{ raw_base }}/proxies/http.txt" hidden>{{ p.copy_url }}</button>
+            <span class="live-link-alt">
+              <a href="{{ raw_base }}/proxies/http.txt"><code>proxies/http.txt</code></a>
+              <a href="{{ cdn_base }}/proxies/http.txt">{{ p.link_mirror }}</a>
+            </span>
+          </span>
+        </span>
+      </li>
+      <li>
+        <b>{{ p.link_socks5_txt }}</b>
+        <span>
+          {% include text.html s=socks5_desc %}
+          <span class="live-link-actions">
+            <button type="button" class="live-mini-copy" data-copy-rel="proxies/socks5.txt" data-copy-url="{{ raw_base }}/proxies/socks5.txt" hidden>{{ p.copy_url }}</button>
+            <span class="live-link-alt">
+              <a href="{{ raw_base }}/proxies/socks5.txt"><code>proxies/socks5.txt</code></a>
+              <a href="{{ cdn_base }}/proxies/socks5.txt">{{ p.link_mirror }}</a>
+            </span>
+          </span>
+        </span>
+      </li>
+      <li>
+        <b>{{ p.link_fresh_json }}</b>
+        <span>
+          {{ p.link_fresh_json_desc }}
+          <span class="live-link-actions">
+            <button type="button" class="live-mini-copy" data-copy-rel="fresh.json" data-copy-url="{{ raw_base }}/fresh.json" hidden>{{ p.copy_url }}</button>
+            <span class="live-link-alt">
+              <a href="{{ raw_base }}/fresh.json"><code>fresh.json</code></a>
+              <a href="{{ cdn_base }}/fresh.json">{{ p.link_mirror }}</a>
+            </span>
+          </span>
+        </span>
+      </li>
+      <li>
+        <b>{{ p.link_proxies_json }}</b>
+        <span>
+          {{ p.link_proxies_json_desc }}
+          <span class="live-link-actions">
+            <button type="button" class="live-mini-copy" data-copy-rel="proxies.json" data-copy-url="{{ raw_base }}/proxies.json" hidden>{{ p.copy_url }}</button>
+            <span class="live-link-alt">
+              <a href="{{ raw_base }}/proxies.json"><code>proxies.json</code></a>
+              <a href="{{ cdn_base }}/proxies.json">{{ p.link_mirror }}</a>
+            </span>
+          </span>
+        </span>
+      </li>
+      <li>
+        <b>{{ p.link_history_json }}</b>
+        <span>
+          {{ p.link_history_json_desc }}
+          <span class="live-link-actions">
+            <button type="button" class="live-mini-copy" data-copy-rel="history.json" data-copy-url="{{ raw_base }}/history.json" hidden>{{ p.copy_url }}</button>
+            <span class="live-link-alt">
+              <a href="{{ raw_base }}/history.json"><code>history.json</code></a>
+              <a href="{{ cdn_base }}/history.json">{{ p.link_mirror }}</a>
+            </span>
+          </span>
+        </span>
+      </li>
+      <li>
+        <b>{{ link_branch_title }}</b>
+        <span>
+          {% include text.html s=branch_desc %}
+          <span class="live-link-actions">
+            <a href="{{ branch_url }}">{{ link_open_gh }}</a>
+          </span>
+        </span>
+      </li>
+    </ul>
   </section>
 
   <section class="site-wrap block" id="history-section" aria-labelledby="history-title" hidden>
@@ -133,10 +291,18 @@ layout: base
     </table>
   </section>
 
-  <section class="site-wrap block" id="works-section" aria-labelledby="works-title">
-    <h2 id="works-title">{{ p.works_heading }}</h2>
-    <p class="small" id="works-empty">{{ p.works_empty }}</p>
-    <p class="small" id="works-intro" hidden>{{ p.works_intro }}</p>
+  <section class="site-wrap block live-works-section is-empty" id="works-section" aria-labelledby="works-title">
+    <div class="live-works-strip">
+      <div class="live-works-copy">
+        <h2 id="works-title">{{ p.works_heading }}</h2>
+        <p class="small live-works-empty" id="works-empty">{{ p.works_empty }}</p>
+        <p class="small" id="works-intro" hidden>{{ p.works_intro }}</p>
+        <p class="small live-works-public">{{ p.works_public_note }}</p>
+      </div>
+      <p class="actions live-works-actions">
+        <a class="button quiet" href="{{ repo }}/issues/new?template=where-it-works.yml">{{ p.works_form_btn }}</a>
+      </p>
+    </div>
     <table class="stacking live-table live-works-table" id="works-table" hidden>
       <thead>
         <tr>
@@ -149,125 +315,8 @@ layout: base
       <tbody id="works-rows"></tbody>
     </table>
     <p class="small live-works-meta" id="works-meta" hidden></p>
-    <p class="actions live-works-actions">
-      <a class="button quiet" href="{{ repo }}/issues/new?template=where-it-works.yml">{{ p.works_form_btn }}</a>
-    </p>
-    <p class="small live-works-public">{{ p.works_public_note }}</p>
   </section>
 
-  <section class="site-wrap block" id="links" aria-labelledby="links-title">
-    <h2 id="links-title">{{ p.links_heading }}</h2>
-    <p class="lead">{{ p.links_lead }}</p>
-    <ul class="rows live-links-list">
-      <li>
-        <b>{{ p.link_fresh_txt }}</b>
-        <span>
-          {{ p.link_fresh_desc }}
-          <span class="live-link-actions">
-            <a href="{{ raw_base }}/fresh.txt">fresh.txt ({{ p.link_raw }})</a>
-            <a href="{{ cdn_base }}/fresh.txt">{{ p.link_mirror }}</a>
-            <button type="button" class="live-mini-copy" data-copy-url="{{ raw_base }}/fresh.txt" hidden>{{ p.copy_url }}</button>
-          </span>
-        </span>
-      </li>
-      <li>
-        <b>{{ p.link_proxies_txt }}</b>
-        <span>
-          {{ p.link_proxies_desc }}
-          <span class="live-link-actions">
-            <a href="{{ raw_base }}/proxies.txt">proxies.txt ({{ p.link_raw }})</a>
-            <a href="{{ cdn_base }}/proxies.txt">{{ p.link_mirror }}</a>
-            <button type="button" class="live-mini-copy" data-copy-url="{{ raw_base }}/proxies.txt" hidden>{{ p.copy_url }}</button>
-          </span>
-        </span>
-      </li>
-      <li>
-        <b>{{ p.link_http_txt }}</b>
-        <span>
-          {{ p.link_http_desc }}
-          <span class="live-link-actions">
-            <a href="{{ raw_base }}/proxies/http.txt">proxies/http.txt ({{ p.link_raw }})</a>
-            <a href="{{ cdn_base }}/proxies/http.txt">{{ p.link_mirror }}</a>
-            <button type="button" class="live-mini-copy" data-copy-url="{{ raw_base }}/proxies/http.txt" hidden>{{ p.copy_url }}</button>
-          </span>
-        </span>
-      </li>
-      <li>
-        <b>{{ p.link_socks5_txt }}</b>
-        <span>
-          {{ p.link_socks5_desc }}
-          <span class="live-link-actions">
-            <a href="{{ raw_base }}/proxies/socks5.txt">proxies/socks5.txt ({{ p.link_raw }})</a>
-            <a href="{{ cdn_base }}/proxies/socks5.txt">{{ p.link_mirror }}</a>
-            <button type="button" class="live-mini-copy" data-copy-url="{{ raw_base }}/proxies/socks5.txt" hidden>{{ p.copy_url }}</button>
-          </span>
-        </span>
-      </li>
-      <li>
-        <b>{{ p.link_fresh_json }}</b>
-        <span>
-          {{ p.link_fresh_json_desc }}
-          <span class="live-link-actions">
-            <a href="{{ raw_base }}/fresh.json">fresh.json ({{ p.link_raw }})</a>
-            <a href="{{ cdn_base }}/fresh.json">{{ p.link_mirror }}</a>
-          </span>
-        </span>
-      </li>
-      <li>
-        <b>{{ p.link_proxies_json }}</b>
-        <span>
-          {{ p.link_proxies_json_desc }}
-          <span class="live-link-actions">
-            <a href="{{ raw_base }}/proxies.json">proxies.json ({{ p.link_raw }})</a>
-            <a href="{{ cdn_base }}/proxies.json">{{ p.link_mirror }}</a>
-          </span>
-        </span>
-      </li>
-      <li>
-        <b>{{ p.link_history_json }}</b>
-        <span>
-          {{ p.link_history_json_desc }}
-          <span class="live-link-actions">
-            <a href="{{ raw_base }}/history.json">history.json ({{ p.link_raw }})</a>
-            <a href="{{ cdn_base }}/history.json">{{ p.link_mirror }}</a>
-          </span>
-        </span>
-      </li>
-      <li>
-        <b>{{ p.link_branch }}</b>
-        <span>
-          {{ p.link_branch_desc }}
-          <span class="live-link-actions">
-            <a href="{{ branch_url }}">github.com/.../tree/servers</a>
-          </span>
-        </span>
-      </li>
-    </ul>
-  </section>
-
-  <section class="site-wrap block" id="how-to-use" aria-labelledby="use-title">
-    <h2 id="use-title">{{ p.use_heading }}</h2>
-    <ul class="rows">
-      <li><b>{{ p.use_app_title }}</b><span>{{ p.use_app_text }}</span></li>
-      <li><b>{{ p.use_hiddify_title }}</b><span>{{ p.use_hiddify_text }}</span></li>
-      <li><b>{{ p.use_v2rayn_title }}</b><span>{{ p.use_v2rayn_text }}</span></li>
-      <li><b>{{ p.use_clash_title }}</b><span>{{ p.use_clash_text }}</span></li>
-      <li>
-        <b>{{ p.use_curl_title }}</b>
-        <span>
-          {{ p.use_curl_text }}
-          <pre tabindex="0"><code>curl -x http://HOST:PORT https://example.com/
-curl -x socks5h://HOST:PORT https://example.com/</code></pre>
-        </span>
-      </li>
-    </ul>
-  </section>
-
-  <section class="site-wrap block" aria-label="{{ p.caution_text }}">
-    <div class="caution" role="note">
-      <p>{{ p.caution_text }}</p>
-      <p>{{ p.yours_before }}{% include link.html path="terms" %}<a href="{{ url }}#your-server">{{ p.yours_link }}</a>{{ p.yours_after }}</p>
-    </div>
-  </section>
+  <p class="site-wrap small live-removal-note">{{ p.yours_before }}{% include link.html path="terms" %}<a href="{{ url }}#your-server">{{ p.yours_link }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{{ p.yours_after }}</p>
 </main>
 <script id="servers-i18n" type="application/json">{{ p | jsonify }}</script>

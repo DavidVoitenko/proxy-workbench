@@ -4,7 +4,7 @@ lang: en
 title: "Check the speed and the address"
 description: "One button shows how fast the server is, how sites see its address and whether anything goes past the VPN."
 entrance: open
-order: 15
+order: 13
 ---
 
 # Check the speed and the address

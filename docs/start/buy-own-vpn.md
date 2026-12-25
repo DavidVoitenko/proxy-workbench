@@ -3,8 +3,8 @@ layout: guide
 lang: en
 title: "A safe VPN of your own: what to buy and where"
 description: "Which server to take, what it costs, how to pay and what to press after that. Prices of the sellers with a date and links."
-entrance: open
-order: 7.5
+entrance: expert
+order: 29
 ---
 
 # A safe VPN of your own: what to buy and where

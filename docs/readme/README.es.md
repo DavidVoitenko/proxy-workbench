@@ -14,11 +14,11 @@
 
 <h1>VPN gratis y proxies gratis</h1>
 
-**Abrir sitios bloqueados con un botón**<br>Una app los encuentra y los comprueba por usted. Sin cuenta y con el código abierto.<br>Windows, macOS, Linux y Android. El iPhone se conecta a través de un ordenador.
+**Abrir sitios bloqueados con un botón**<br>Una aplicación encuentra servidores y proxies activos y los comprueba en su dispositivo. Sin cuenta y con el código abierto.<br>Windows, macOS, Linux y Android. Para el iPhone hay una guía.
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Descargar para Android" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Descargar para Windows" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Elija el archivo para Mac" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Descargar para Linux" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/phone-iphone.es.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="Conectar un iPhone, paso a paso" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.es.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Nuestra aplicación para Android TV y Google TV" width="16.2%"></picture></a>
 
-<sub>Windows y Mac pueden advertirle de que el archivo no tiene aún la firma del editor: [cómo comprobarlo y abrirlo](#check-the-file).<br>Android: [Cómo instalarlo, paso a paso](https://proxyworkbench.com/start/phone-android.es.html)</sub>
+<sub>Windows y Mac pueden advertirle de que el archivo aún no tiene firma del editor: [cómo comprobarlo y abrirlo](#check-the-file).<br>Android: [Cómo instalarlo, paso a paso](https://proxyworkbench.com/start/phone-android.es.html)</sub>
 
 [Pruébelo en el navegador](https://proxyworkbench.com/demo.html?lang=es) · [¿Es seguro?](#know) · [Todo lo que puede hacer](#everything) · [Guías](#guides)
 
@@ -38,11 +38,11 @@
 
 <p align="center"><a href="https://proxyworkbench.com/start/phone-android.es.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.es.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.es.webp" width="210"><img src="../assets/readme/es/vpn.webp" alt="Un toque en «Conectar»: la aplicación encuentra un servidor por sí sola y el teléfono queda conectado" width="100%"></picture></a></p>
 
-1. Abra la aplicación. En un ordenador, elija **Internet**.
-2. Pulse **Conectar** y acepte usar servidores gratuitos.
-3. Espere a que aparezca **Está conectado** o, en el teléfono, **Conectado**, y abra el sitio.
+1. Abra la aplicación (en el ordenador, pestaña **Internet**).
+2. Pulse **Conectar** (en el teléfono, primero **Empezar**), acepte los servidores gratuitos y permita la VPN.
+3. Espere a que aparezca **Conectado** (en el ordenador, **Está conectado**) y abra su sitio.
 
-**[Cómo conectarse paso a paso](https://proxyworkbench.com/start/connect.es.html)**<br><sub>El mismo botón en un teléfono Android. La pantalla real de la versión 4.1, la búsqueda está acortada.</sub>
+**[Cómo conectarse paso a paso](https://proxyworkbench.com/start/connect.es.html)**<br><sub>El mismo botón en un teléfono Android. Grabación real de la versión 4.1.1 en Android, con la búsqueda acortada.</sub>
 
 <a id="free-proxies"></a>
 
@@ -50,11 +50,11 @@
 
 **¿Necesita proxies para su programa o script?** Escriba el sitio y pulse **Buscar**. Verá los proxies que lo abren y podrá copiarlos con un solo botón.
 
-<a href="https://proxyworkbench.com/start/find-free-proxies.es.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/es/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/es/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/es/proxies-dark.webp"><img src="../assets/readme/es/proxies-light.webp" alt="La aplicación ha encontrado proxies que funcionan y muestra el botón Copiar" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.es.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/es/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/es/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/es/proxies-dark.webp"><img src="../assets/readme/es/proxies-light.webp" alt="La aplicación ha encontrado proxies activos y muestra el botón Copiar todos" width="100%"></picture></a>
 
 1. Elija **Prueba** y escriba el sitio que deben abrir los proxies, o deje el campo vacío.
 2. Pulse **Buscar** y espere a que aparezcan los primeros.
-3. Pulse **Copiar** y péguelos en su programa.
+3. Pulse **Copiar todos** y péguelos en su programa.
 
 **[Cómo encontrar proxies paso a paso](https://proxyworkbench.com/start/find-free-proxies.es.html)**<br><sub>La aplicación con datos de ejemplo.</sub>
 
@@ -70,9 +70,9 @@ Con una conexión doméstica, la app encontró 20 proxies activos en 4 o 5 segun
 
 | Forma de conec&shy;tarse | Adecua&shy;do para |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br>**Un servidor o proxy gratis de otra persona**<br><sub>Gratis</sub> | Sitios y vídeos sin iniciar sesión<br>**Nunca:** contraseñas y datos bancarios<br><sub>Quién ve los sitios que visita: su dueño, una persona desconocida</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br>**Un proxy que ha comprado**<br><sub>De pago, el vendedor pone el precio</sub> | El uso diario<br>**Nunca:** contraseñas en sitios sin cifrado (HTTPS)<br><sub>Quién ve los sitios que visita: el vendedor y su proveedor de internet</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br>**Un servidor que alquila**<br><sub>De pago, por alquilar el servidor</sub> | Correo, iniciar sesión en sitios y uso diario<br>**Nunca:** dar la clave a otras personas<br><sub>Quién ve los sitios que visita: solo la empresa que se lo alquila</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br>**Un servidor o proxy gratis de otra persona**<br><sub>Gratis</sub> | Sitios y vídeos sin iniciar sesión<br>**Nunca:** Contraseñas y banco<br><sub>Quién ve los sitios que visita: su dueño, una persona desconocida</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br>**Un proxy que ha comprado**<br><sub>De pago, el vendedor pone el precio</sub> | El uso diario<br>**Nunca:** Contraseñas en sitios sin cifrado (HTTPS)<br><sub>Quién ve los sitios que visita: el vendedor y su proveedor de internet</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br>**Un servidor que alquila**<br><sub>De pago, por alquilar el servidor</sub> | Correo, iniciar sesión en sitios y uso diario<br>**Nunca:** Compartir la clave del servidor con desconocidos<br><sub>Quién ve los sitios que visita: solo la empresa que se lo alquila</sub> |
 
 Su dirección no siempre queda oculta. Cuando la pantalla muestra **Activado, sin servidor**, la app abre sitios sin servidor y estos ven su dirección real. [Ocultar siempre mi dirección](https://proxyworkbench.com/start/connect.es.html) desactiva esta opción. [Quién ve qué, en detalle](https://proxyworkbench.com/start/is-it-safe.es.html)
 
@@ -81,7 +81,7 @@ Su dirección no siempre queda oculta. Cuando la pantalla muestra **Activado, si
 
 - No hay una solución que funcione en todas las redes. La aplicación prueba varias y, a veces, ninguna sirve.
 - Si su red solo abre unos pocos sitios autorizados, puede que la app no le sirva, igual que cualquier otra.
-- El propietario de un servidor o proxy gratuito puede leer y modificar páginas sin HTTPS.
+- Si abre una página sin cifrar (sin `https://`, por ejemplo a través de un proxy gratuito o en un puerto no estándar), el dueño del servidor puede leerla y modificarla.
 - Las leyes sobre las VPN y los sitios bloqueados cambian según el país.
 
 Sin cuenta, sin estadísticas de uso ni informes de fallos. [A qué se conecta la app y qué guarda](../privacy.md)<sup>EN</sup>
@@ -125,7 +125,7 @@ Linux · `sha256sum 'FILE'`
 | Sistema | Descarga |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 10 o posterior<br><sub>ARM64, la mayoría de los teléfonos</sub> | [Descargar Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) · [Cómo instalarlo, paso a paso](https://proxyworkbench.com/start/phone-android.es.html) · [Televisor, teléfono antiguo, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [Desde un ordenador: tres métodos, paso a paso](https://proxyworkbench.com/start/phone-iphone.es.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [Con ordenador o sin él, paso a paso](https://proxyworkbench.com/start/phone-iphone.es.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Windows**<br><sub>x64, casi cualquier PC</sub> | [Instalador](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe) · [ZIP portátil](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, chip de Apple<br><sub>M1 y posteriores</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, procesador Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.zip) |
@@ -179,38 +179,38 @@ Linux · `sha256sum 'FILE'`
 
 - [Un botón](https://proxyworkbench.com/start/connect.es.html). La aplicación busca por sí sola una opción: sin servidor, mediante servidores gratuitos o proxies gratis comprobados.
 - [País](https://proxyworkbench.com/start/choose-country.es.html). El más rápido o cualquier país de las listas gratuitas: la aplicación busca allí un servidor y comprueba que los sitios detecten ese país.
-- [Excluir países](../vpn/internet-connection.md)<sup>EN</sup> donde no quiera aparecer, por ejemplo, el suyo.
+- [Excluir países](../vpn/internet-connection.md)<sup>EN</sup>. Elija los países en los que no quiere aparecer, por ejemplo el suyo.
 - [Velocidad y una dirección limpia](https://proxyworkbench.com/start/check-connection.es.html). Con un botón puede ver la velocidad, qué dirección ven los sitios y si algo pasa fuera de la VPN.
 - [Su propio proxy](https://proxyworkbench.com/start/own-proxy.es.html). Pegue la línea del vendedor y pulse **Compruebe y conecte**.
 - [Si un servidor deja de funcionar](https://proxyworkbench.com/start/connect.es.html), la aplicación pasa al siguiente que funcione. Si no responde ninguno de sus servidores, le pregunta antes de usar el de otra persona.
 - [Todo el ordenador o el navegador](https://proxyworkbench.com/start/whole-computer.es.html). Con un interruptor, todos los programas usan la VPN. Si no lo activa, la VPN protege el navegador y la mayoría de los programas.
-- [Una consola, un televisor o un router](https://proxyworkbench.com/start/tv-console-router.es.html). El teléfono o el ordenador ayuda a conectar una PlayStation, Switch, Apple TV, Samsung, LG o Xbox. En el ordenador puede preparar un archivo para el router.
+- [Consola, televisor o router](https://proxyworkbench.com/start/tv-console-router.es.html). Comparta la VPN desde el teléfono o el ordenador con PlayStation y Switch; con Xbox, mediante punto de acceso de Windows o cable; con Apple TV, Samsung y LG, mediante router, duplicación de pantalla o HDMI.
 - [Qué sitios](https://proxyworkbench.com/start/whole-computer.es.html). Todos, solo los de su lista o todos salvo esos, como el banco.
-- [Programas sin VPN](https://proxyworkbench.com/start/one-program.es.html). Elija el archivo del programa. Este método no funciona con Snap, Flatpak ni AppImage. En un Mac con macOS 27, indique los sitios en su lugar.
+- [Programas sin VPN](https://proxyworkbench.com/start/one-program.es.html). Elija el archivo del programa (en Linux no se admiten Snap, Flatpak ni AppImage; en macOS 27 indique los sitios en su lugar).
 - [Bloquear anuncios y rastreadores](../vpn/internet-connection.md)<sup>EN</sup>. Al principio está desactivado. Puede que sigan apareciendo anuncios dentro de los vídeos.
 - [Ocultar siempre mi dirección](https://proxyworkbench.com/start/connect.es.html). La aplicación descarta las opciones sin servidor. Si no activa **Todo el ordenador**, las llamadas del navegador y de algunos programas aún pueden saltarse la VPN.
-- [Protección frente a servidores ajenos](../vpn/strangers-servers.md)<sup>EN</sup>. Se descarta cualquier servidor gratuito que cambie un certificado o modifique una página; las páginas sin cifrar no pasan por él.
-- [Protección sellada](../vpn/double-protection.md)<sup>EN</sup>. Un servidor con Cloudflare WARP detrás: el dueño del servidor no ve los sitios que visita y Cloudflare no ve su dirección.
+- [Protección frente a servidores ajenos](../vpn/strangers-servers.md)<sup>EN</sup>. Si un servidor VPN gratuito cambia un certificado o modifica una página, se descarta; los puertos sin cifrar habituales (`http://`) están bloqueados por defecto.
+- [Protección sellada](../vpn/double-protection.md)<sup>EN</sup>. Un servidor seguido de Cloudflare WARP (la capa VPN gratuita de Cloudflare): el dueño del servidor no ve los sitios que visita y Cloudflare no ve su dirección.
 - [Doble protección](../vpn/double-protection.md)<sup>EN</sup>. Dos servidores seguidos, en dos países: nadie en el camino sabe quién es usted y qué sitios visita. La conexión va más lenta.
 - [Quedarse sin conexión si se corta](https://proxyworkbench.com/start/whole-computer.es.html). Al principio está desactivado. Así, los sitios del navegador esperan a la VPN en vez de abrirse sin ella. Para todos los programas, active también **Todo el ordenador**.
 - [Un aviso si se pierde la conexión](../vpn/internet-connection.md)<sup>EN</sup>, incluso con la página cerrada.
 - [Conectarse de nuevo al reiniciar](https://proxyworkbench.com/start/connect.es.html) si marca **Conectar al encender el ordenador**. Si está activado **Todo el ordenador**, pulse usted **Conectar**: el sistema pide permiso cada vez.
 - [Telegram](https://proxyworkbench.com/start/telegram.es.html). Recupere los mensajes sin servidor ni cuenta en ningún otro sitio.
 - [Por qué no se abre un sitio](https://proxyworkbench.com/start/site-does-not-open.es.html). Escriba la dirección y verá el motivo explicado con claridad y un botón que puede ayudarle.
-- [Extensión para el navegador](https://proxyworkbench.com/start/extension.es.html). Un botón para Chrome, Edge, Brave, Opera o Firefox cuando no puede instalar programas. Hay un archivo ZIP listo en la web del proyecto, pero aún no está en las tiendas de navegadores.
+- [Extensión para el navegador](https://proxyworkbench.com/start/extension.es.html). Un botón para Chrome, Edge, Brave, Opera o Firefox sin instalar programas. El archivo está en el sitio web (en Firefox hay que volver a cargarla tras cada reinicio).
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxies</b>&nbsp;·&nbsp;8</summary>
 
-- [Listas gratis](https://proxyworkbench.com/start/find-free-proxies.es.html). **Buscar** consulta 14 listas seleccionadas para empezar enseguida. Marque **Todas las fuentes activas** en **Más ajustes** para consultar las 113. También puede añadir las suyas.
+- [Listas gratis](https://proxyworkbench.com/start/find-free-proxies.es.html). **Buscar** consulta 14 listas rápidas. Abra **Más ajustes** y marque **Todas las fuentes activas** para revisar las 113. También puede añadir las suyas.
 - [Sus proxies, escritos de cualquier forma](https://proxyworkbench.com/start/own-proxy.es.html). Pegue una línea, una tabla, un mensaje del proveedor o un enlace.
 - [Conectar a una VPN mediante proxies gratuitos](https://proxyworkbench.com/start/free-proxies-vpn.es.html). La aplicación se conecta solo si sus sitios se abren a través del proxy.
 - [Comprobar sus sitios](https://proxyworkbench.com/start/check-my-list.es.html). Haga solicitudes reales tantas veces como quiera y compruebe que la respuesta sea la esperada.
 - [Tiempo de respuesta](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> de cada proxy que funciona, en cada búsqueda.
 - [País](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> después de descargar gratis una vez la base de datos de países desde la página **Fuentes**.
-- [Velocidad y listas negras](https://proxyworkbench.com/start/check-connection.es.html) con el botón **Comprobar velocidad y limpieza**. También puede marcar **Solo rápidas** o **Solo limpias** antes de buscar.
+- [Velocidad y listas negras](https://proxyworkbench.com/start/check-connection.es.html) con el botón **Comprobar velocidad y limpieza**. Antes de buscar, también puede marcar **Solo rápidas** o **Solo limpias**.
 - [Motivos](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. Cada fallo se explica: no responde, la contraseña es incorrecta, el sitio lo rechaza y otros motivos.
 
 </details>
@@ -225,11 +225,11 @@ Linux · `sha256sum 'FILE'`
 - [Servicios de IA](https://proxyworkbench.com/start/ai-services.es.html). La aplicación busca un servidor que acepten ChatGPT, Claude, Gemini y otros servicios.
 - [Proxies gratis](https://proxyworkbench.com/start/find-free-proxies.es.html). Hasta 30 que funcionan en ese momento, por país. Cópielos o conéctese mediante uno.
 - [Qué aplicaciones usan la VPN](https://proxyworkbench.com/start/phone-android.es.html). Todas menos las que elija, como la del banco, o solo las que elija.
-- [Su propio proxy](https://proxyworkbench.com/start/phone-android.es.html). Pegue la línea del vendedor o escanee un código.
-- [Protección sellada](../vpn/double-protection.md)<sup>EN</sup>. Un servidor con Cloudflare WARP detrás: el dueño del servidor no ve los sitios que visita y Cloudflare no ve su dirección.
-- [Doble protección](https://proxyworkbench.com/start/phone-android.es.html). Dos servidores en dos países: el primero sabe quién es usted, pero no qué sitios visita; el segundo, al revés.
+- [Su propio proxy](https://proxyworkbench.com/start/own-proxy.es.html). Pegue la línea del vendedor o escanee un código.
+- [Protección sellada](../vpn/double-protection.md)<sup>EN</sup>. Un servidor seguido de Cloudflare WARP (la capa VPN gratuita de Cloudflare): el dueño del servidor no ve los sitios que visita y Cloudflare no ve su dirección.
+- [Doble protección](../vpn/double-protection.md)<sup>EN</sup>. Dos servidores en dos países: el primero sabe quién es usted, pero no qué sitios visita; el segundo, al revés.
 - [Protección contra servidores desconocidos](../vpn/strangers-servers.md)<sup>EN</sup>. Mientras esté conectado, la aplicación comprueba los certificados de sitios conocidos y descarta los servidores que los falsifican.
-- [¿No se abre un sitio?](https://proxyworkbench.com/start/phone-android.es.html) El teléfono encuentra el motivo por sí solo.
+- [¿No se abre un sitio?](https://proxyworkbench.com/start/site-does-not-open.es.html) El teléfono encuentra el motivo por sí solo.
 - [¿Todo está bien?](https://proxyworkbench.com/start/it-does-not-work.es.html). Con un toque comprueba el teléfono, la red y la aplicación, indica qué conviene arreglar primero y copia un informe privado.
 - [Redes cerradas](https://proxyworkbench.com/start/allowed-sites-only.es.html). Detecta cuándo solo se abren sitios autorizados y guarda una reserva de hasta 100 servidores para ese día.
 - [Sitios que deben abrirse](../phone/phone-extras.md)<sup>EN</sup>. Indique hasta cuatro y la aplicación usará solo un servidor que los abra todos.
@@ -240,7 +240,7 @@ Linux · `sha256sum 'FILE'`
 - [Pausa y controles rápidos](https://proxyworkbench.com/start/phone-android.es.html). Pausa de 5, 15 o 60 minutos, desconexión automática al cabo de una hora, botones en la notificación y un widget en la pantalla de inicio.
 - [Nueva dirección cada cierto tiempo](https://proxyworkbench.com/start/phone-android.es.html). Cambia a otro servidor activo cada 10, 30 o 60 minutos sin interrumpir la conexión.
 - [Automática en redes desconocidas](https://proxyworkbench.com/start/phone-android.es.html). La VPN se activa en redes desconocidas y, si quieres, se desactiva al llegar a casa.
-- [Una aplicación discreta](https://proxyworkbench.com/start/phone-android.es.html). Cambia el icono y el nombre, protege el acceso con la huella o el código del teléfono e incluye «Borrar todo».
+- [Una aplicación discreta](https://proxyworkbench.com/start/phone-android.es.html). Icono y nombre distintos, bloqueo con la huella o el PIN del teléfono y el botón «Borrar todo».
 - [Pasar a otro teléfono](https://proxyworkbench.com/start/phone-android.es.html). Tus servidores, favoritos y ajustes se transfieren con un solo código.
 - [Un botón en los ajustes rápidos](../phone/phone-extras.md)<sup>EN</sup>. Tóquelo para activar o desactivar la VPN.
 - [Android TV y Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. La misma aplicación, con el mando a distancia.
@@ -254,6 +254,8 @@ Linux · `sha256sum 'FILE'`
 - [Sin nada propio](https://proxyworkbench.com/start/phone-iphone.es.html). El ordenador encuentra servidores gratuitos y le da al teléfono una lista. Se actualiza sola mientras el ordenador está encendido y ambos están en la misma red Wi-Fi.
 - [Sin ninguna aplicación](https://proxyworkbench.com/start/phone-iphone.es.html). El iPhone se conecta a internet a través de su ordenador, por la misma red Wi-Fi.
 - [Con su propio proxy](https://proxyworkbench.com/start/phone-iphone.es.html). Tras escanear un código del ordenador, el teléfono funciona sin él.
+
+¿No tiene ordenador? [Pegue la dirección de nuestra lista de servidores](https://proxyworkbench.com/start/iphone-without-computer.es.html) en una aplicación gratuita de la App Store.
 
 </details>
 
@@ -324,7 +326,7 @@ No necesita nada de esto para empezar.
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>La VPN en detalle</b>&nbsp;·&nbsp;5</summary>
 
 - [Sitios que deben abrirse](https://proxyworkbench.com/start/connect.es.html). Indique hasta ocho y la aplicación se conecta solo mediante una opción que los abra todos.
-- [Menú junto al reloj](https://proxyworkbench.com/start/connect.es.html) en Mac. En Windows, active primero **Modo avanzado**; después, **Cómo funciona → La capa en segundo plano → Mostrar el icono de la bandeja del sistema**, y pulse **Aplicar**.
+- [Menú junto al reloj](../program/platform-tray.md)<sup>EN</sup>. Integrado en Mac. En Windows, cambie **Interfaz → Avanzado**, abra **Cómo funciona → La capa en segundo plano → Mostrar el icono de la bandeja del sistema** y pulse **Aplicar**.
 - [Abrir un sitio sin servidor](https://proxyworkbench.com/start/site-does-not-open.es.html). La aplicación envía el nombre del sitio por partes y algunos filtros no lo detectan.
 - [DNS cifrado](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. La aplicación busca las direcciones de los sitios por un canal protegido. Si nadie responde, se lo pregunta a su red como antes.
 - [Otra dirección](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Use otro servidor o solicite una dirección nueva para su módem, proxy móvil o servidor en la nube.
@@ -335,7 +337,7 @@ No necesita nada de esto para empezar.
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Comprobaciones detalladas de proxies</b>&nbsp;·&nbsp;7</summary>
 
 - [Muchos proxies propios](../proxies/own-proxies.md)<sup>EN</sup>. Pegue la lista completa del vendedor. La dirección puede cambiar cada pocos minutos y cada perfil del navegador puede tener la suya.
-- [Si un proxy revela su dirección](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. En **Modo avanzado** puede ver si un proxy envía su dirección al sitio.
+- [Si un proxy revela su dirección](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. Cambie **Interfaz → Avanzado** para ver si un proxy muestra su dirección real a los sitios.
 - [Certificados falsos](https://proxyworkbench.com/start/free-proxies-vpn.es.html). Se descarta un proxy si se detecta que sustituye el certificado de un sitio comprobado.
 - [Historial](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. Se guardan las comprobaciones anteriores para que vea qué proxies duran más.
 - [Programar comprobaciones](../automation/schedule-cli.md)<sup>EN</sup>. La aplicación vuelve a comprobarlos cuando quiera, también desde un servidor doméstico.
@@ -375,7 +377,7 @@ No necesita nada de esto para empezar.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Nodos comunitarios `n8n-nodes-proxy-workbench`.
 - [Docker](../automation/docker.md)<sup>EN</sup>. Comprobaciones, API y puerta de enlace en un servidor o NAS.
 - [Un servidor Linux sin pantalla](../vpn/linux-server.md)<sup>EN</sup>. Una VPN para todo el servidor a través de SSH, que se inicia junto con el sistema.
-- [Extensión para el navegador](../automation/browser-extension.md)<sup>EN</sup> para Chrome y Firefox. También hay archivos listos para [Home Assistant](../automation/home-assistant.md)<sup>EN</sup>, [Grafana](../gateway/group-metrics.md)<sup>EN</sup> y [Crawlee](../automation/crawlee.md)<sup>EN</sup>.
+- [Integraciones](../automation/home-assistant.md)<sup>EN</sup>. Archivos listos para Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> y [la extensión para el navegador](../automation/browser-extension.md)<sup>EN</sup>.
 - [Línea de comandos](../program/guide.md)<sup>EN</sup>. Casi todo funciona también en una terminal: `proxy-workbench --help` con el paquete de Python, `proxy-workbench-cli --help` con el instalador de Windows.
 
 </details>
@@ -418,7 +420,7 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 
 </details>
 
-[Todas las funciones, una por línea](../program/functions.md)<sup>EN</sup>
+[Todas las funciones, una por línea](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -554,7 +556,7 @@ flowchart LR
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-paper-dark.svg"><img src="../assets/readme/signs/chapter-paper-light.svg" width="48" alt=""></picture><br>Licencia</h2>
 
-Código del programa: [AGPL-3.0](../../LICENSE). La aplicación Android completa: [GPL-3.0](../../native/android-vpn/LICENSE), con el motor Mihomo integrado. [Todos los componentes y sus licencias](../../THIRD_PARTY_NOTICES.md) · [Nombre y logotipo](../../TRADEMARKS.md)
+Código del programa: [AGPL-3.0](../../LICENSE). La aplicación para Android al completo: [GPL-3.0](../../native/android-vpn/LICENSE), con el motor Mihomo integrado. [Todos los componentes y sus licencias](../../THIRD_PARTY_NOTICES.md) · [Nombre y logotipo](../../TRADEMARKS.md)
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=versi%C3%B3n&amp;color=0f9d6b" alt="versión" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=descargas&amp;color=0f9d6b" alt="descargas" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=licencia&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="licencia" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

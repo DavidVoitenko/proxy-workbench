@@ -23,7 +23,7 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken einen Knopf, und d
 4. Sobald **Sie sind verbunden** oder **Eingeschaltet, ohne Server** angezeigt wird, öffnen Sie die Website, die vorher nicht erreichbar war.
 5. Wenn Sie fertig sind, klicken Sie auf **Trennen**.
 
-![Die App ist verbunden: großer runder Knopf, Land und Geschwindigkeit](../assets/screenshots/open/connected.webp)
+![Die App ist verbunden: großer runder Knopf, Land und Geschwindigkeit](../assets/screenshots/open/connected.de.webp)
 
 **Gut zu wissen.** Wenn die App über einen kostenlosen Proxy oder ohne Server verbindet, sieht Ihr Internetanbieter weiterhin, welche Websites Sie öffnen.
 

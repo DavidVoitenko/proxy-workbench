@@ -3,8 +3,8 @@ layout: guide
 lang: ko
 title: "허용된 사이트만 열리는 경우"
 description: "네트워크에서 일부 사이트만 열리는지 확인하고, 계속 시도할 수 있는 방법을 알아보세요."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # 허용된 사이트만 열리는 경우

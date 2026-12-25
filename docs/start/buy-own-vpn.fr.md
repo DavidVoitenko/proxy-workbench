@@ -3,8 +3,8 @@ layout: guide
 lang: fr
 title: "Votre propre VPN sécurisé : quoi acheter et où"
 description: "Quel serveur choisir, combien il coûte, comment le payer et quoi faire ensuite. Prix et liens des hébergeurs, avec date de vérification."
-entrance: open
-order: 7.5
+entrance: expert
+order: 29
 ---
 
 # Votre propre VPN sécurisé : quoi acheter et où

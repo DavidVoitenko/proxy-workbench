@@ -4,7 +4,7 @@ lang: de
 title: "Ein Programm über das VPN leiten"
 description: "Leiten Sie ein Programm am VPN vorbei oder nur ein einzelnes Programm durch das VPN."
 entrance: open
-order: 17
+order: 9
 ---
 
 # Ein Programm über das VPN leiten

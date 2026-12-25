@@ -4,7 +4,7 @@ lang: ja
 title: "ワンクリックで使えるブラウザー拡張機能"
 description: "Chrome、Edge、Brave、Opera、Firefoxに拡張機能を読み込み、確認済みの無料プロキシ、自分のプロキシ、またはローカルゲートウェイ経由でブラウザーだけを接続します。"
 entrance: open
-order: 3.5
+order: 12
 ---
 
 # ワンクリックで使えるブラウザー拡張機能

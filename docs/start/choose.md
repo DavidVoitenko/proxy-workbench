@@ -18,10 +18,14 @@ Pick the line that sounds like you. Every page has a few short steps.
 ## 1. I want sites to open
 
 - **On this computer:** [press one button](connect.md).
-- **In the browser only, without installing:** [browser extension](extension.md).
 - **On an Android phone:** [the same button on the phone](phone-android.md).
-- **On an iPhone:** [three ways](phone-iphone.md).
+- **On an iPhone:** [three ways with a computer](phone-iphone.md) or [without a computer](iphone-without-computer.md).
 - **Through a proxy I bought:** [connect through my own proxy](own-proxy.md).
+
+<details markdown="1">
+<summary>More cases</summary>
+
+- **In the browser only, without installing:** [browser extension](extension.md).
 - **ChatGPT and other AI services:** [find an address that they accept](ai-services.md).
 - **Telegram:** [bring the messages back](telegram.md).
 - **For every program, or only for some sites:** [choose what goes through the VPN](whole-computer.md).
@@ -32,13 +36,21 @@ Pick the line that sounds like you. Every page has a few short steps.
 - **Is it safe?** [Who sees what](is-it-safe.md).
 - **Live list of checked servers:** [servers working now with a map](https://proxyworkbench.com/servers.html).
 
+</details>
+
 ## 2. I need proxies, not a VPN
 
 - **Free ones:** [find free proxies that work](find-free-proxies.md).
 - **I have a list:** [check my list](check-my-list.md).
 - **For a program:** [one address that changes proxies by itself](one-address.md).
+
+<details markdown="1">
+<summary>More cases</summary>
+
 - **For a script, an AI agent or n8n:** [connect it](api-mcp-n8n.md).
 - **As a free VPN:** [connect through free proxies](free-proxies-vpn.md).
+
+</details>
 
 ## 3. I want to give the app to somebody
 

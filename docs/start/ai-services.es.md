@@ -4,7 +4,7 @@ lang: es
 title: "No se abren ChatGPT ni otros servicios de IA"
 description: "Elija los servicios que necesita. La aplicación busca una forma de acceder a ellos y se conecta."
 entrance: open
-order: 5
+order: 6
 ---
 
 # No se abren ChatGPT ni otros servicios de IA
@@ -23,7 +23,7 @@ Un servicio de IA puede mostrar su página y aun así rechazar su país o su dir
 4. Pulse **Buscar una forma y conectar**. La aplicación prueba primero sus propios servidores y le pregunta antes de usar servidores de otras personas.
 5. Espere a que aparezca **Está conectado** o **Activado, sin servidor**, abra el servicio e inicie sesión como siempre.
 
-<img src="../assets/screenshots/open/ai-services.webp" alt="Lista de servicios de IA con el resultado de la comprobación" width="440">
+<img src="../assets/screenshots/open/ai-services.es.webp" alt="Lista de servicios de IA con el resultado de la comprobación" width="440">
 
 ## En un teléfono Android
 

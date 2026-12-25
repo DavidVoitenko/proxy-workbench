@@ -3,8 +3,8 @@ layout: guide
 lang: pt
 title: "Só abrem sites permitidos"
 description: "Descubra se a sua rede só deixa alguns sites passar e o que ainda dá para tentar."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Só abrem sites permitidos

@@ -23,7 +23,7 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 4. Quando aparecer **Você está conectado** ou **Ativado, sem servidor**, abra o site que não abria antes.
 5. Terminou? Pressione **Desconectar**.
 
-![O aplicativo está conectado: botão redondo grande, país e velocidade](../assets/screenshots/open/connected.webp)
+![O aplicativo está conectado: botão redondo grande, país e velocidade](../assets/screenshots/open/connected.pt.webp)
 
 **É bom saber.** Quando o aplicativo se conecta por um proxy gratuito ou por um caminho sem servidor, seu provedor de internet ainda vê quais sites você acessa.
 

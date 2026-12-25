@@ -4,7 +4,7 @@ lang: vi
 title: "Không hoạt động: giờ phải làm gì"
 description: "Tìm thông báo ứng dụng hiển thị và xem cần nhấn nút nào."
 entrance: both
-order: 30
+order: 1
 ---
 
 # Không hoạt động: giờ phải làm gì

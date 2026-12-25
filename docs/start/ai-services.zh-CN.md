@@ -4,7 +4,7 @@ lang: zh-CN
 title: "ChatGPT 等 AI 服务无法打开"
 description: "选择需要使用的服务。应用会寻找它们确实允许访问的线路，并连接到服务。"
 entrance: open
-order: 5
+order: 6
 ---
 
 # ChatGPT 等 AI 服务无法打开
@@ -24,7 +24,7 @@ AI 服务可能打开了页面，却仍然拒绝您所在的地区或当前地�
 5. 等到显示 **您已连接** 或 **已开启，不经过服务器**，然后打开服务并照常登录。
 
 
-<img src="../assets/screenshots/open/ai-services.webp" alt="显示检测结果的 AI 服务列表" width="440">
+<img src="../assets/screenshots/open/ai-services.zh-CN.webp" alt="显示检测结果的 AI 服务列表" width="440">
 
 ## 在 Android 手机上
 

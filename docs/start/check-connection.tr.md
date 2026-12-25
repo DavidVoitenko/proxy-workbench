@@ -4,7 +4,7 @@ lang: tr
 title: "Hızı ve adresi kontrol edin"
 description: "Tek bir düğmeyle sunucunun hızını, sitelerin adresini nasıl gördüğünü ve VPN dışına veri çıkıp çıkmadığını öğrenin."
 entrance: open
-order: 15
+order: 13
 ---
 
 # Hızı ve adresi kontrol edin
@@ -21,7 +21,7 @@ Bağlandınız ve sunucunun iyi çalışıp çalışmadığını mı merak ediyo
 2. **Hız ve adres temizliği**'e basın. Üç kart sırayla dolar. Genellikle yarım dakikadan kısa sürer.
 3. Bir karttaki sonuç kötü mü? O kartta **Başka sunucu**'ya basın. Uygulama sıradaki sunucuya geçip yeniden kontrol eder.
 
-<img src="../assets/screenshots/open/speed-check.webp" alt="Hız, temiz adres ve sızıntılar için üç kart" width="440">
+<img src="../assets/screenshots/open/speed-check.tr.webp" alt="Hız, temiz adres ve sızıntılar için üç kart" width="440">
 
 ## Android telefonda
 

@@ -4,7 +4,7 @@ lang: it
 title: "Scegli cosa passa dalla VPN"
 description: "Tutto il computer o solo il browser, tutti i siti o solo alcuni."
 entrance: open
-order: 7
+order: 8
 ---
 
 # Scegli cosa passa dalla VPN
@@ -23,7 +23,7 @@ All’inizio la VPN protegge il browser e la maggior parte dei programmi. Alcuni
 4. Il sistema ti chiede il permesso. Su Mac o Linux inserisci la password; su Windows premi **Sì**. La finestra è del sistema e l’app non vede la password.
 5. Aspetta che sotto l’interruttore compaia **Tutti i browser e le app**.
 
-![L’interruttore Tutto il computer è attivo, sotto si legge Tutti i browser e le app](../assets/screenshots/open/whole-computer.webp)
+![L’interruttore Tutto il computer è attivo, sotto si legge Tutti i browser e le app](../assets/screenshots/open/whole-computer.it.webp)
 
 Quando l’interruttore è attivo, l’app usa solo metodi tramite server. Disattivalo per far passare di nuovo dalla VPN solo il browser e la maggior parte dei programmi. Non viene installato niente nel sistema, quindi dopo aver riavviato l’app dovrai dare il permesso un’altra volta.
 

@@ -3,8 +3,8 @@ layout: guide
 lang: zh-CN
 title: "换一台电脑继续使用"
 description: "用一个带密码的文件，就能带上服务器、代理和设置。"
-entrance: open
-order: 12
+entrance: both
+order: 4
 ---
 
 # 换一台电脑继续使用

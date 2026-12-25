@@ -3,8 +3,8 @@ layout: guide
 lang: az
 title: "Yalnız icazə verilən saytlar açılır"
 description: "Şəbəkənizin yalnız bəzi saytlara girişə icazə verib-vermədiyini və nə edə biləcəyinizi öyrənin."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Yalnız icazə verilən saytlar açılır

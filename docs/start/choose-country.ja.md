@@ -4,7 +4,7 @@ lang: ja
 title: "国を選ぶ"
 description: "パソコンやAndroidスマホで、使いたい国の無料サーバーを選べます。"
 entrance: open
-order: 14
+order: 5
 ---
 
 # 国を選ぶ
@@ -25,7 +25,7 @@ order: 14
 
 国名の横にある矢印をタップすると、その国のページが開きます。見つかったサーバーが最大 50 台表示され、それぞれの速度と最終確認時刻がわかります。サーバーを押すと切り替わり、星印を押すとそのサーバーが先に試されます。斜線付きの丸を押すと、そのサーバーは今後使われません。<b>サーバーを追加で検索</b>を押しても、接続はそのままです。
 
-<img src="../assets/screenshots/open/countries.webp" alt="国の一覧と、それぞれの速度" width="440">
+<img src="../assets/screenshots/open/countries.ja.webp" alt="国の一覧と、それぞれの速度" width="440">
 
 ## Androidスマホの場合
 

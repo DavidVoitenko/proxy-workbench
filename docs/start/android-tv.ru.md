@@ -4,7 +4,7 @@ lang: ru
 title: "Android TV, Google TV, приставки, Apple TV, Samsung и LG"
 description: "Как поставить приложение на Android TV, Google TV и Fire TV и что делать с Apple TV, Samsung и LG."
 entrance: open
-order: 18.4
+order: 20
 ---
 
 # Android TV, Google TV, приставки, Apple TV, Samsung и LG

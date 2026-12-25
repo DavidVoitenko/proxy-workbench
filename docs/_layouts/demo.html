@@ -6,16 +6,102 @@ The demo is a page of its own, demo.html: packaging/readme/demo/build.py makes i
 and the app shows the same file. Here it stands under the common header in the language of the page.
 {%- endcomment -%}
 {%- include setup.html -%}
-<main class="stage">
-  <h1 class="site-hidden">{{ t.try.title | split: " · " | first }}</h1>
-  <iframe src="{{ '/demo.html' | relative_url }}?lang={{ lang }}" title="{{ t.try.title | split: " · " | first | escape }}"></iframe>
-  <noscript><figure class="site-wrap">{% assign text = f["open.alt"] %}{% include shot.html name="open/connected" alt=text width="1440" height="900" %}</figure></noscript>
+{%- assign desktop_langs = "en|ru|uk|de|es|fr|pt|it|pl|tr|ja" | split: "|" -%}
+{%- assign demo_fallback = false -%}
+{%- if desktop_langs contains lang -%}
+  {%- assign demo_lang = lang -%}
+{%- elsif lang == "zh-CN" -%}
+  {%- assign demo_lang = "zh" -%}
+{%- else -%}
+  {%- assign demo_lang = "en" -%}
+  {%- assign demo_fallback = true -%}
+{%- endif -%}
+{%- include link.html path="download" -%}{%- assign download_url = url -%}
+{%- include link.html path="guides" -%}{%- assign guides_url = url -%}
+{%- assign demo_title = t.try.title | split: " · " | first -%}
+<style>
+  .demo-notice {
+    border-bottom: 1px solid var(--joint);
+    background: var(--pw-warn-soft);
+    color: var(--pw-warn);
+    font-size: .9375rem;
+    line-height: 1.45;
+  }
+  .demo-notice p { margin: 0; padding-block: .65rem; max-width: none; }
+  .demo-noscript { padding-block: clamp(2rem, 5vw, 3.5rem); }
+  .demo-noscript .actions { margin-top: 1.5rem; }
+  .demo-noscript .caution { margin-top: 1.25rem; }
+  .stage iframe { display: block; width: 100%; height: calc(100dvh - var(--head, 4.6rem)); min-height: 30rem; border: 0; background: var(--pw-bg); }
+</style>
+<main class="stage" data-download="{{ download_url | escape }}">
+  <h1 class="site-hidden">{{ demo_title }}</h1>
+  {%- if demo_fallback %}
+  <div class="demo-notice" role="note">
+    <div class="site-wrap">
+      <p dir="auto">{{ t.try.demo_en_note | default: "The desktop demo is shown in English; the Android app and website are in your language." }}</p>
+    </div>
+  </div>
+  {%- endif %}
+  <iframe id="demo-frame" src="{{ '/demo.html' | relative_url }}?lang={{ demo_lang }}" dir="ltr" title="{{ demo_title | escape }}"></iframe>
+  <noscript>
+    <div class="site-wrap demo-noscript">
+      <figure>{% assign text = f["open.alt"] %}{% include shot.html name="open/connected" alt=text width="1440" height="900" %}</figure>
+      <div class="actions">
+        <a class="button" href="{{ download_url }}">{{ t.doc.get | default: "Download Proxy Workbench" }}</a>
+        <a class="button quiet" href="{{ guides_url }}">{{ t.nav.guides }}</a>
+      </div>
+      <div class="caution"><p>{{ t.open.steps.notes[0] }}</p></div>
+    </div>
+  </noscript>
 </main>
 <script>
-  // The demo takes exactly what the header leaves of the window.
+  // Size the demo frame precisely to the remaining viewport height and align the embedded bar/controls.
   (() => {
-    const fit = () => document.querySelector('.stage').style.setProperty('--head', document.getElementById('main').offsetTop + 'px');
+    const stage = document.querySelector('.stage');
+    const frame = document.getElementById('demo-frame');
+    if (!stage || !frame) return;
+    const downloadUrl = stage.dataset.download || '/download.html';
+    const fit = () => {
+      const top = Math.max(0, Math.round(frame.getBoundingClientRect().top + scrollY));
+      stage.style.setProperty('--head', top + 'px');
+    };
     fit();
-    addEventListener('resize', fit);
+    addEventListener('resize', fit, { passive: true });
+    if ('ResizeObserver' in globalThis) {
+      const ro = new ResizeObserver(fit);
+      const header = document.querySelector('.site-header');
+      const notice = stage.querySelector('.demo-notice');
+      if (header) ro.observe(header);
+      if (notice) ro.observe(notice);
+    }
+    if ('MutationObserver' in globalThis) {
+      const mo = new MutationObserver(fit);
+      mo.observe(document.body, { childList: true });
+    }
+
+    const patchFrame = () => {
+      try {
+        const doc = frame.contentDocument;
+        if (!doc || !doc.body) return;
+        const updateLink = () => {
+          const link = doc.querySelector('.demo-bar a');
+          if (!link) return false;
+          link.href = downloadUrl;
+          link.target = '_top';
+          link.removeAttribute('rel');
+          link.hidden = true;
+          return true;
+        };
+        if (!updateLink() && 'MutationObserver' in globalThis) {
+          const barWatch = new MutationObserver(() => {
+            if (updateLink()) barWatch.disconnect();
+          });
+          barWatch.observe(doc.body, { childList: true, subtree: true });
+          setTimeout(() => barWatch.disconnect(), 5000);
+        }
+      } catch {}
+    };
+    frame.addEventListener('load', patchFrame);
+    patchFrame();
   })();
 </script>

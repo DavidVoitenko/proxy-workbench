@@ -3,8 +3,8 @@ layout: guide
 lang: es
 title: "Cambiar de ordenador"
 description: "Un archivo con contraseña guarda sus servidores, proxies y ajustes."
-entrance: open
-order: 12
+entrance: both
+order: 4
 ---
 
 # Cambiar de ordenador

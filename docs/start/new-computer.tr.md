@@ -3,8 +3,8 @@ layout: guide
 lang: tr
 title: "Yeni bilgisayara geçin"
 description: "Parolalı tek bir dosya sunucularınızı, proxy'lerinizi ve ayarlarınızı yanınızda götürür."
-entrance: open
-order: 12
+entrance: both
+order: 4
 ---
 
 # Yeni bilgisayara geçin

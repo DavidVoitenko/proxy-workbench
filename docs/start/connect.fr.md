@@ -23,7 +23,7 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 4. Quand le message **Vous êtes connecté** ou **Activé, sans serveur** apparaît, ouvrez le site qui ne s’ouvrait pas.
 5. Quand vous avez fini, appuyez sur **Se déconnecter**.
 
-![L’application est connectée : le gros bouton rond, le pays et la vitesse](../assets/screenshots/open/connected.webp)
+![L’application est connectée : le gros bouton rond, le pays et la vitesse](../assets/screenshots/open/connected.fr.webp)
 
 **À savoir.** Quand l’application se connecte avec un proxy gratuit ou sans serveur, votre fournisseur internet voit toujours les sites que vous ouvrez.
 

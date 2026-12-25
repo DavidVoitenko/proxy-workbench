@@ -3,8 +3,8 @@ layout: guide
 lang: uz
 title: "Faqat ruxsat berilgan saytlar ochiladi"
 description: "Tarmog‘ingiz faqat ayrim saytlarga ruxsat beradimi va yana nimalarni sinab ko‘rishingiz mumkinligini bilib oling."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Faqat ruxsat berilgan saytlar ochiladi

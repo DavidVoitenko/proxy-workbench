@@ -4,7 +4,7 @@ lang: pl
 title: "Przywróć działanie Telegrama"
 description: "Włącz wiadomości w Telegramie bez serwera i konta, gdy aplikacja jest uruchomiona."
 entrance: open
-order: 6
+order: 7
 ---
 
 # Przywróć działanie Telegrama
@@ -23,7 +23,7 @@ Na komputerze nie potrzebujesz serwera. Aplikacja przekazuje połączenie Telegr
 4. Telegram pokaże małe okno dotyczące serwera proxy z adresem `127.0.0.1`. To Twój komputer. Naciśnij **Połącz proxy**.
 5. Po kilku sekundach czaty zaczną się aktualizować.
 
-<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram jest włączony. Widoczny jest przycisk Otwórz w Telegramie" width="440">
+<img src="../assets/screenshots/open/telegram-on.pl.webp" alt="Telegram jest włączony. Widoczny jest przycisk Otwórz w Telegramie" width="440">
 
 **Warto wiedzieć.** Proxy Workbench nigdy nie prosi o kod ani hasło do Twojego konta Telegram.
 

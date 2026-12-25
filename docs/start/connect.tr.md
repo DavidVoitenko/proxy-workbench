@@ -23,7 +23,7 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 4. **Bağlandınız** veya **Açık, sunucusuz** yazısını görünce daha önce açılmayan siteyi açın.
 5. İşiniz bittiğinde **Bağlantıyı kes** düğmesine basın.
 
-![Uygulama bağlı: büyük yuvarlak düğme, ülke ve hız](../assets/screenshots/open/connected.webp)
+![Uygulama bağlı: büyük yuvarlak düğme, ülke ve hız](../assets/screenshots/open/connected.tr.webp)
 
 **Bilmeniz gereken bir şey var.** Uygulama ücretsiz bir proxy üzerinden veya sunucusuz bir yolla bağlandığında internet sağlayıcınız hangi siteleri açtığınızı yine görür.
 

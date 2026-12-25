@@ -4,7 +4,7 @@ lang: fr
 title: "Me connecter avec mon proxy"
 description: "Collez le message du vendeur. L’application vérifie le proxy sur vos sites, puis se connecte."
 entrance: open
-order: 4
+order: 10
 ---
 
 # Me connecter avec mon proxy
@@ -23,7 +23,7 @@ Vous avez acheté un proxy et voulez que votre ordinateur ou votre téléphone s
 4. Appuyez sur **Vérifier et se connecter**. L’application reconnaît le type de proxy, vérifie que vos sites s’ouvrent et se connecte.
 5. Quand le message **Vous êtes connecté** apparaît, regardez le pays. Si le vendeur en a indiqué un et que les sites en voient un autre, l’application vous le signale.
 
-<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Le message du vendeur dans le champ, puis le bouton Vérifier et se connecter" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.fr.webp" alt="Le message du vendeur dans le champ, puis le bouton Vérifier et se connecter" width="440">
 
 ## Sur un téléphone
 

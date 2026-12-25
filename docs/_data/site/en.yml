@@ -13,11 +13,13 @@ jobs:
 nav:
   skip: "Skip to the content"
   main: "Main menu"
-  features: "All functions"
+  features: "All features"
   guides: "Guides"
   download: "Download"
   language: "Language"
   here: "This page is available in English"
+  menu: "Menu"
+  close: "Close"
 
 footer:
   about: "Free and open source, AGPL-3.0 license. Current version {version}."
@@ -26,6 +28,8 @@ footer:
   privacy: "Privacy"
   terms: "Terms of use"
   press: "Press"
+  architecture: "Architecture"
+  contribute: "Contribute"
   changelog: "Changes"
   ask: "Ask a question"
   problem: "Report a problem"
@@ -33,25 +37,35 @@ footer:
   star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
 
 common:
-  foreign: "in English"
   guide: "Step by step"
-  see: "You see"
+
+notfound:
+  title: "This page is not here"
+  lead: "The address is wrong or the page has moved. What people usually look for:"
 
 # The front page and the page of all functions take most of their texts from docs/_data/front.json,
 # which packaging/readme/build.py writes from the README strings. Change those there.
 home:
   title: "Free VPN and free proxies in one app · Proxy Workbench"
   description: "Free open-source app for Windows, Mac, Linux and Android. One button opens blocked sites, no account needed. It also finds and checks free proxies."
-  try: "See the demo"
-  more: "Search all functions"
+  try: "Try the demo"
+  download_for: "Download for {system}"
+  cancel: "Cancel"
+  get_lead: "Free, no account needed. Choose the file for your device."
+  more_items: "Show {n} more"
+  caution_short: "Strangers run the free servers: no passwords, no bank"
+  cartridge_linux: "Single-file AppImage · or Python package"
+  cartridge_android: "Workbench VPN app · Android 10+ and TV"
+  copy_curl: "Copy curl command"
+  copy_cli: "Copy proxy-workbench command"
   show:
-    note: "This button only shows how it looks. The real one is in the app."
+    note: "Press to preview how it connects. The real VPN runs in the app."
     lists: "Thousands of free addresses. Few of them answer."
     asked: "Proxies tried"
     opened: "Opened a page"
-    kept: "Made the ready list"
-  phones:
-    heading: "On your phone"
+    kept: "Working proxies kept"
+    vpn_pool: "VPN servers"
+    vpn_countries: "Countries with VPN"
   shot:
     alt: "The page Proxies: each address with how fast it answers, its kind and its country"
     caption: "Proxies that passed a check. This is sample data."
@@ -76,23 +90,27 @@ home:
     more: "All documentation"
 
 open:
-  title: "Free VPN: open blocked websites on a computer and a phone · Proxy Workbench"
+  title: "Free VPN for computer and phone · Proxy Workbench"
   description: "Press one button and the app looks for a way that works. No account. Also with your own proxy, on a phone, for Telegram and AI services."
   heading: "A free VPN with one button"
   lead: "Press **Connect**, and the app looks for a way that opens your sites. It moves to the next one when this one stops. You need no account and no server of your own."
   download: "Download the app"
   steps:
-    heading: "How it goes"
+    heading: "Connect in three steps"
     notes:
       - "Free servers belong to strangers, and the owner sees which sites you open. Sites and video are fine. Passwords and the bank are better without them."
       - "Nothing opens after a crash or a power cut? Start the app again, press **Details**, then **Restore the settings**."
     more: "The same with every click, and what to do if it fails"
   ways:
     heading: "For your case"
+    tv_title: "A TV, console or router"
+    tv_text: "On Android TV, Google TV and Fire TV the app installs right on the TV and works with the remote. Share VPN from a phone or computer to PlayStation and Switch; connect Xbox via a Windows hotspot or cable; use a router, screen mirroring or HDMI for Apple TV, Samsung and LG."
+    tv_cta_android: "Android TV guide"
+    tv_cta_other: "TV, console or router"
     items:
       - id: own
         title: "You have bought a proxy"
-        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of proxy and checks that sites open through it. You can paste several proxies at once — the app picks the fastest one."
         path: start/own-proxy
       - id: ai
         title: "An AI service does not let you in"
@@ -104,7 +122,7 @@ open:
         path: start/telegram
       - id: whole
         title: "Every program, not only the browser"
-        text: "One switch, **Entire computer**. You can also choose only some sites, or leave your bank outside."
+        text: "One switch: **Entire computer**. You can also route only selected sites through the VPN, or let your bank bypass it."
         path: start/whole-computer
       - id: phone
         title: "You need it on a phone"
@@ -123,11 +141,24 @@ open:
         title: "The other person cannot download anything"
         text: "Give them the app over Wi-Fi without internet, or carry it on a USB stick. Working servers can go along under a password."
         path: start/without-internet
+  cta:
+    own: "Connect your proxy"
+    ai: "Set up AI services"
+    telegram: "Unblock Telegram"
+    whole: "Cover the whole computer"
+    phone_android: "Android guide"
+    phone_download: "Download for Android"
+    phone_iphone: "iPhone guide"
+    free_proxies: "Use free proxies"
+    allowlist: "Check the network"
+    offline: "Share offline"
+    links: "Paste server link"
+    own_server: "Set up your server"
   experts:
     items:
       - id: links
         title: "You run a server"
-        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard, AmneziaWG or a subscription."
         path: start/i-have-a-key
       - id: own-server
         title: "You can pay for a small server"
@@ -135,14 +166,14 @@ open:
         path: start/own-server
   why:
     heading: "Find out why a site does not open"
-    text: "Type the address of the site. The app checks each step on the way to it and names the likely reason."
+    text: "Inside the app, type the address of the site: it checks each step on the way and names the likely reason."
     found: "What the app finds"
     helps: "What can help"
     items:
       - found: "The network gives a false address for the site"
-        helps: "Asking for the address over a protected channel. One button turns it on."
+        helps: "Encrypted DNS: looks up site addresses over a protected channel, turned on with one button"
       - found: "The network recognizes the site by its name and cuts the connection"
-        helps: "Opening it without a server, or any working server"
+        helps: "Opening without a server, or any working server"
       - found: "The network blocks the address of the site"
         helps: "A server in another country"
       - found: "Only approved sites open here"
@@ -161,11 +192,11 @@ open:
     items:
       - way: "Free servers and proxies"
         sees: "A stranger. With a free proxy, your provider too. Do not enter passwords or open your bank."
-        hides: "No, they see the server’s"
+        hides: "No, they see the server’s address"
         price: "Free"
       - way: "Your own proxy"
         sees: "The seller and your provider"
-        hides: "No, they see the server’s"
+        hides: "No, they see the server’s address"
         price: "What the seller asks"
       - way: "Without a server"
         sees: "Your provider, as before"
@@ -173,20 +204,22 @@ open:
         price: "Free"
       - way: "Your own server"
         sees: "You. The hosting company knows who rents it and sees where its traffic goes."
-        hides: "No, they see the server’s"
+        hides: "No, they see the server’s address"
         price: "Monthly rent"
       - way: "Tor"
         sees: "No single server sees both you and the site. Your provider may notice that you use Tor."
-        hides: "No, they see a Tor server’s"
+        hides: "No, they see a Tor server’s address"
         price: "Free, slow"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
-        hides: "No, they see a Cloudflare address for roughly the same place"
+        hides: "No, they see a Cloudflare address near your region"
         price: "Free"
     note: "An IP address is the number of your connection. It shows your provider and roughly your city, not your street or your home."
+    more: "Safety in full, and what to do if you already typed a password"
   stuck:
-    heading: "It does not work?"
+    heading: "Not working?"
     text: "Find the message the app shows you, and see what to press."
+    computer_prefix: "On a computer:"
     more: "What to do when it does not work"
     path: start/it-does-not-work
 
@@ -197,15 +230,16 @@ proxies:
   lead: "Collect free proxies from {sources} public lists or paste your own. The app sends real requests to your site through them and keeps the ones that bring back the right page."
   download: "Download the app"
   demo: "Try the demo"
+  live: "Need working proxies right now? Open the live checked list"
   steps:
     - id: collect
       title: "Collect"
-      text: "The public lists are already selected. Add your own list or paid proxies with a login and a password. HTTP, HTTPS, SOCKS4 and SOCKS5 are supported."
+      text: "14 fast lists are selected by default, and one tick under **More settings** checks all {sources}. Add your own list or paid proxies with a login and password. HTTP, HTTPS, SOCKS4 and SOCKS5 are supported."
       shot: open/sources
       alt: "The page Sources: the public lists in groups, each with a switch"
     - id: check
       title: "Check"
-      text: "Enter the site and what a correct answer looks like: a status code or words on the page. You see the response time, the country and the reason for every failure."
+      text: "Enter the site and what a valid response looks like: an HTTP status code (such as 200) or words on the page. You see the response time, the country and the reason for every failure."
       shot: open/proxy-details
       alt: "One proxy: its country and speed, whether it hides your address, and the time of the last check"
     - id: use
@@ -237,49 +271,59 @@ proxies:
   code:
     heading: "The same from a terminal"
     text: "Find five proxies that open your site and stop. Put the address of your site after `--url`. The command comes with the Python package. In the Windows installer it is called `proxy-workbench-cli`."
-    api: "Or ask the running app for one checked proxy:"
+    api: "Or ask the app’s local API (port 8765) for one checked proxy:"
+    copy_cli: "Copy proxy-workbench command"
+    copy_curl: "Copy curl command"
     more: "Command line guide"
     path: guide
   limits:
     heading: "What a passed check means"
     items:
-      - "It is about this site at this moment. Free proxies often stop working within hours, so repeat the check."
+      - "It applies only to this site at this moment. Free proxies often stop working within minutes or hours, so check them right before you use them."
       - "A free proxy belongs to a stranger who can read unprotected traffic. Do not send passwords through it, and keep it out of the browser you use for mail and banking."
       - "Check only sites that you own or are allowed to test."
-      - "A proxy does not make you anonymous."
+      - "A proxy does not make you anonymous: its owner and your internet provider still see your address and connection."
   guides: "Step by step"
-  vpn: "You only want blocked sites to open? Take the free VPN: it is one button."
+  vpn: "Just want to open blocked sites? Use the free VPN — it is one button."
 
 features:
-  title: "All functions: free VPN, free proxies, automation · Proxy Workbench"
+  title: "All features: VPN, proxies and automation · Proxy Workbench"
   description: "Everything Proxy Workbench can do, line by line: VPN on a computer and a phone, AI services, free and own proxies, one local address, export, API, MCP, n8n."
-  lead: "Every line is one function and leads to its guide."
+  lead: "Everything Proxy Workbench can do, with links to the guides."
   filter: "Show"
-  all: "Everything"
-  search: "Search the functions"
-  found: "Functions found:"
+  all: "All"
+  search: "Find a feature"
+  clear: "Clear search"
+  showing: "Features shown:"
+  found: "Features found:"
   none: "Nothing matches."
-  map_heading: "Every single function"
-  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  none_here: "Nothing in this tab. Found across all features:"
+  none_hint: "Try another word, look in all groups, or open the guides."
+  show_all: "Show all"
+  map_heading: "The full list, over 1,200 items"
+  map_text: "Every setting, flag and small detail of the app, one on a line. Useful for developers."
   map: "Open the full list"
 
 download:
   title: "Download Proxy Workbench for Windows, Mac, Linux and Android"
-  description: "Free download of Proxy Workbench {version}: installer for Windows, DMG for Apple Silicon and Intel Macs, Linux, Android, Docker. How to check the file."
-  heading: "Download Proxy Workbench {version}"
-  lead: "Free. On Windows and Mac you install one file. Mihomo, the open-source program that carries the VPN, is already inside."
+  description: "Free download of Proxy Workbench {version}: Windows, Mac (Apple chip M1+ and Intel), Linux, Android and Docker, with SHA-256 file check."
+  heading: "Download Proxy Workbench"
+  lead: "Free, no account needed. One file for your device — everything needed for the VPN is already inside."
+  other_devices: "Other devices"
+  origin: "Files download from github.com."
+  copy_cmd: "Copy command"
   recommended: "For this device"
   notice: "**The Windows and Mac builds of {version} have no publisher signature**, so your system will show a warning. That is expected. Check the file first, then open it: this page helps with both."
   notice_link: "Check the file"
   windows:
     heading: "Windows"
-    text: "For 64-bit Windows (x64), which is almost every PC. Not sure which file? Take the installer."
+    text: "For 64-bit Windows (x64), which is almost every PC. Not sure which file? Choose the installer."
     installer: "Installer"
-    portable: "Portable ZIP"
+    portable: "Portable"
     portable_text: "The ZIP needs no installation: unpack it into a folder of its own."
   mac:
     heading: "Mac"
-    text: "Not sure which one? Open the Apple menu and choose **About This Mac**. If you see **Chip: Apple M…**, take the first. If you see **Processor: Intel**, take the second. macOS 11 or newer."
+    text: "Not sure which one? Open the Apple menu and choose **About This Mac**. If you see **Chip: Apple M…**, choose the first file. If you see **Processor: Intel**, choose the second. macOS 11 or newer."
     arm: "Apple chip (M1 and newer)"
     intel: "Intel"
   linux:
@@ -294,17 +338,22 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer on ARM64, which means most phones. The file is signed with the key of this project."
+    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer, plus Android TV, Google TV and Fire TV. Signed with the project’s key."
     permission: "Android asks whether the browser may install apps. Allow it, and take the permission back afterwards."
     apk: "Download for Android"
-    sum: "SHA-256"
+    most: "Most phones"
+    tv_setup: "Android TV guide"
+    other_summary: "Older phone, TV box, Chromebook?"
+    other_text: "The main file fits almost every phone. If it does not install on an older phone or TV box, choose ARMv7. For Chromebooks and emulators, choose x86-64."
     setup: "How to install it, step by step"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone and iPad"
-    text: "There is no app of ours. Your computer prepares everything, and the iPhone scans one code. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy."
+    text: "There is no app of ours for iPhone. You can set it up with a computer (one QR code), or without a computer using a free App Store app."
     setup: "How to connect an iPhone"
     setup_path: start/phone-iphone
+    no_pc: "Without a computer"
+    for_computer: "Download for a computer"
   docker:
     heading: "Server and NAS"
     text: "Docker runs the proxy checker, the API and the gateway. It has no window of its own."
@@ -317,7 +366,7 @@ download:
       text: "Choose the file you downloaded. This page computes its checksum, SHA-256, on your device and compares it with the published one. The file is not sent anywhere. If the browser held the download back, choose to keep it, but do not open it yet."
       choose: "Choose the downloaded file"
       busy: "Computing the checksum…"
-      match: "The checksum matches. The file arrived unchanged, go on to step 2:"
+      match: "The checksum matches ({file}). The file arrived unchanged — continue to step 2 below."
       differs: "Do not open this file. Its checksum is not among the files of {version}. Delete it and download it again. If it differs again, ask us on GitHub."
       failed: "The page could not read this file. Check it by hand, as described below."
       proof: "A match shows that nobody changed the file on the way to you. It does not verify the publisher."
@@ -330,13 +379,15 @@ download:
       sums: "Checksums of {version}"
     open:
       title: "Open it"
-      windows: "Start the file. In the blue window choose **More info**, then **Run anyway**. In the installer press **Next**, **Install** and **Finish**. The app opens as a page in your browser. Later you find it in the Start menu."
+      windows: "Start the file. In the blue window choose **More info**, then **Run anyway**. In the installer press **Next**, **Install** and **Finish**. The app opens as a page in your browser. Later you find it in the Start menu. No **Run anyway** button because of Smart App Control? See the link below."
       mac: "Open the downloaded image and drag Proxy Workbench to **Applications**. Open it from there. In the warning press **Done**, not **Move to Trash**. Then open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. It is the Mac that asks for your password. The app does not see it."
+      android: "Open the downloaded .apk. When asked, allow the browser to install apps, install Workbench VPN, then turn that permission off again. If the phone calls the file a virus, stop."
+      linux: "Allow the AppImage to run in its file properties, then open it. The app opens as a page in your browser."
       more: "Every step in detail, and what to do if the system still does not let you"
       path: download-warnings
       anchor: if-your-system-warns-about-a-download
-  update: "Installing for the first time? Skip this. Updating? Save a copy of your data first:"
-  update_more: "how to do it"
+  update: "Updating an existing install? Copy your whole data folder first (servers, proxies and settings):"
+  update_more: "how to back up your data folder"
   update_path: storage
   update_anchor: move-to-another-computer
   other: "Other files"
@@ -346,13 +397,14 @@ download:
 
 try:
   title: "Demo: try the app in your browser · Proxy Workbench"
-  description: "Press Connect, choose a country, look for proxies: the real pages of Proxy Workbench with invented data. Nothing to install, nothing is really connected."
+  description: "Press Connect, pick a country, search proxies: the real Proxy Workbench interface with sample data. Nothing to install and no real connection is made."
+  demo_en_note: "The desktop demo is shown in English; the Android app and website are in your language."
 
 guides:
-  title: "Guides: free VPN, phone, own proxy, free proxies · Proxy Workbench"
-  description: "Short step-by-step guides, one wish per page: open sites with one button, connect a phone, use your own proxy, Telegram, AI services, find free proxies."
+  title: "Guides: free VPN, phone and proxies · Proxy Workbench"
+  description: "Short step-by-step guides by task: open sites with one button, connect a phone, use your own proxy, Telegram, AI services and free proxies."
   heading: "Guides"
-  lead: "One wish per page, at most seven steps."
+  lead: "Short step-by-step guides, one task on each page."
   both: "When something goes wrong"
   reference: "Reference"
   reference_text: "Longer documents for people who already use the app."
@@ -365,7 +417,7 @@ guides:
       path: api
     - title: "MCP for AI agents"
       path: mcp-status
-    - title: "n8n nodes"
+    - title: "Nodes for n8n"
       path: n8n
     - title: "Docker"
       path: docker
@@ -378,7 +430,18 @@ guides:
   tutorials: "Free proxies and test tools"
 
 doc:
+  home: "Home"
+  crumb: "Location"
   contents: "On this page"
   back: "All guides"
+  prev: "Previous"
+  next: "Next"
+  get: "Download Proxy Workbench"
+  stuck: "It did not help"
+  top: "Back to top"
+  table: "Table"
+  scroll: "Scroll sideways"
+  copy: "Copy"
+  copied: "Copied"
   edit: "This page on GitHub"
   ask: "Something unclear? Ask a question"

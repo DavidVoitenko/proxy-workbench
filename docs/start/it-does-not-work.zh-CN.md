@@ -4,7 +4,7 @@ lang: zh-CN
 title: "无法使用时怎么办"
 description: "找到应用显示的提示，再看看该点哪里。"
 entrance: both
-order: 30
+order: 1
 ---
 
 # 无法使用时怎么办

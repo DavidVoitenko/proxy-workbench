@@ -4,7 +4,7 @@ lang: ar
 title: "اختر بلدًا"
 description: "استخدم خادمًا مجانيًا في البلد الذي تحتاج إليه، على الكمبيوتر أو هاتف Android."
 entrance: open
-order: 14
+order: 5
 ---
 
 # اختر بلدًا

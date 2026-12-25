@@ -4,7 +4,7 @@ lang: ja
 title: "VPNを使うアプリを1つにする"
 description: "アプリを1つだけVPNの外にする方法と、1つだけVPNを通す方法を説明します。"
 entrance: open
-order: 17
+order: 9
 ---
 
 # VPNを使うアプリを1つにする

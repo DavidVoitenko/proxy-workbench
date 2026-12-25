@@ -12,13 +12,13 @@
 
 <a href="https://proxyworkbench.com/demo.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/bn/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/bn/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/bn/hero-dark.webp"><img src="../assets/readme/bn/hero-light.webp" alt="Internet পাতা: সংযুক্ত, দেশ ও বড় গোলাকার বোতাম দেখা যাচ্ছে" width="100%"></picture></a>
 
-<h1>ফ্রি VPN আর ফ্রি প্রক্সি</h1>
+<h1>বিনামূল্যের VPN ও প্রক্সি</h1>
 
-<b>একটি বোতামেই বন্ধ সাইট খুলুন</b><br>অ্যাপটি নিজেই সেগুলো খুঁজে বের করে যাচাই করে। কোনো অ্যাকাউন্ট লাগে না, সোর্স কোড উন্মুক্ত।<br>Windows, macOS, Linux ও Android। iPhone কম্পিউটারের মাধ্যমে সংযোগ করে।
+<b>একটি বোতামেই বন্ধ সাইট খুলুন</b><br>একটি অ্যাপেই চালু সার্ভার ও প্রক্সি খুঁজে আপনার ডিভাইসে যাচাই করা যায়। কোনো অ্যাকাউন্ট লাগে না, সোর্স কোড উন্মুক্ত।<br>Windows, macOS, Linux ও Android। iPhone-এর জন্য নির্দেশিকা আছে।
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android-এর জন্য ডাউনলোড" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows-এর জন্য ডাউনলোড" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac-এর ফাইল বেছে নিন" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux-এর জন্য ডাউনলোড" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/phone-iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="ধাপে ধাপে iPhone সংযোগ করুন" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV ও Google TV-তে আমাদের অ্যাপ" width="16.2%"></picture></a>
 
-<sub>Windows ও Mac ফাইলটি নিয়ে সতর্ক করতে পারে, কারণ এতে এখনো প্রকাশকের স্বাক্ষর নেই: [কীভাবে যাচাই করে খুলবেন](#check-the-file)।<br>Android: [ধাপে ধাপে ইনস্টল করার নিয়ম](https://proxyworkbench.com/start/phone-android.bn.html)</sub>
+<sub>প্রকাশকের স্বাক্ষর এখনো না থাকায় Windows ও Mac ফাইলটি নিয়ে সতর্ক করতে পারে: [কীভাবে যাচাই করে খুলবেন](#check-the-file)।<br>Android: [ধাপে ধাপে ইনস্টল করার নিয়ম](https://proxyworkbench.com/start/phone-android.bn.html)</sub>
 
 [ব্রাউজারে চেষ্টা করুন](https://proxyworkbench.com/demo.html) · [এটি কি নিরাপদ?](#know) · [যা যা করা যায়](#everything) · [নির্দেশিকা](#guides)
 
@@ -38,11 +38,11 @@
 
 <p align="center"><a href="https://proxyworkbench.com/start/phone-android.bn.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.bn.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.bn.webp" width="210"><img src="../assets/readme/bn/vpn.webp" alt="“সংযোগ করুন” বোতামে একবার চাপলে অ্যাপ নিজেই সার্ভার খুঁজে পায়, আর ফোন সংযুক্ত হয়ে যায়" width="100%"></picture></a></p>
 
-1. অ্যাপ খুলুন। কম্পিউটারে <b>Internet</b> বেছে নিন।
-2. কম্পিউটারে <b>Connect</b> বা ফোনে <b>সংযোগ করুন</b> চাপুন এবং বিনামূল্যের সার্ভারে সম্মতি দিন।
-3. কম্পিউটারে <b>You are connected</b> বা ফোনে <b>সংযুক্ত</b> লেখা না আসা পর্যন্ত অপেক্ষা করুন, তারপর সাইটটি খুলুন।
+1. অ্যাপটি খুলুন (কম্পিউটারে <b>Internet</b> বেছে নিন)।
+2. <b>Connect</b> চাপুন (ফোনে আগে <b>শুরু করুন</b> চাপুন), বিনামূল্যের সার্ভারে সম্মতি দিন এবং VPN-এর অনুমতি দিন।
+3. <b>সংযুক্ত</b> লেখা আসা পর্যন্ত অপেক্ষা করুন (কম্পিউটারে <b>You are connected</b>), তারপর আপনার সাইট খুলুন।
 
-<b>[ধাপে ধাপে সংযোগের নিয়ম](https://proxyworkbench.com/start/connect.html)</b><br><sub>Android ফোনেও একই বোতাম। ৪.১ সংস্করণের আসল স্ক্রিন, খোঁজার অংশ সংক্ষিপ্ত করা হয়েছে.</sub>
+<b>[ধাপে ধাপে সংযোগের নিয়ম](https://proxyworkbench.com/start/connect.html)</b><br><sub>Android ফোনেও একই বোতাম। Android-এ সংস্করণ 4.1.1-এর আসল রেকর্ডিং, খোঁজার অংশ ছোট করা হয়েছে.</sub>
 
 <a id="free-proxies"></a>
 
@@ -50,11 +50,11 @@
 
 <b>নিজের প্রোগ্রাম বা স্ক্রিপ্টের জন্য প্রক্সি দরকার?</b> সাইটের ঠিকানা লিখে <b>Find</b> চাপুন। যে প্রক্সিগুলো সাইটটি খুলতে পারে, সেগুলো পাবেন এবং এক বোতামেই কপি করতে পারবেন।
 
-<a href="https://proxyworkbench.com/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="অ্যাপটি চালু প্রক্সি খুঁজে পেয়েছে এবং Copy বোতাম দেখাচ্ছে" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="অ্যাপটি চালু প্রক্সি খুঁজে পেয়েছে এবং Copy all বোতাম দেখাচ্ছে" width="100%"></picture></a>
 
 1. <b>Check</b> বেছে নিয়ে প্রক্সিগুলো যে সাইট খুলবে তার ঠিকানা লিখুন, অথবা ঘরটি ফাঁকা রাখুন।
 2. <b>Find</b> চাপুন এবং প্রথম প্রক্সিগুলো আসা পর্যন্ত অপেক্ষা করুন।
-3. <b>Copy</b> চাপুন এবং সেগুলো আপনার প্রোগ্রামে বসান।
+3. <b>Copy all</b> চাপুন এবং সেগুলো আপনার প্রোগ্রামে পেস্ট করুন।
 
 <b>[ধাপে ধাপে প্রক্সি খোঁজার নিয়ম](https://proxyworkbench.com/start/find-free-proxies.html)</b><br><sub>উদাহরণ তথ্যসহ অ্যাপ।</sub>
 
@@ -71,8 +71,8 @@
 | সংযোগের উপায় | কাজে লাগে |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br><b>অপরিচিত কারও বিনামূল্যের সার্ভার বা প্রক্সি</b><br><sub>বিনামূল্যে</sub> | সাইন ইন না করেই সাইট ও ভিডিও<br><b>কখনো নয়:</b> পাসওয়ার্ড ও ব্যাংক<br><sub>আপনার সাইট কে দেখতে পায়: এর মালিক, একজন অপরিচিত</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>আপনার কেনা প্রক্সি</b><br><sub>টাকা লাগে, দাম বিক্রেতা ঠিক করেন</sub> | প্রতিদিনের ব্যবহার<br><b>কখনো নয়:</b> এনক্রিপশনহীন (HTTPS ছাড়া) সাইটে পাসওয়ার্ড<br><sub>আপনার সাইট কে দেখতে পায়: বিক্রেতা ও আপনার ইন্টারনেট সেবাদাতা</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>আপনার ভাড়া নেওয়া সার্ভার</b><br><sub>টাকা লাগে, সার্ভার ভাড়া</sub> | ইমেল, সাইটে সাইন ইন, প্রতিদিনের ব্যবহার<br><b>কখনো নয়:</b> এর চাবি অপরিচিতদের দেওয়া<br><sub>আপনার সাইট কে দেখতে পায়: শুধু যে কোম্পানি আপনাকে এটি ভাড়া দেয়</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>আপনার কেনা প্রক্সি</b><br><sub>টাকা লাগে, দাম বিক্রেতা ঠিক করেন</sub> | প্রতিদিনের ব্যবহার<br><b>কখনো নয়:</b> এনক্রিপশন ছাড়া (HTTPS) সাইটে পাসওয়ার্ড<br><sub>আপনার সাইট কে দেখতে পায়: বিক্রেতা ও আপনার ইন্টারনেট সেবাদাতা</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>আপনার ভাড়া নেওয়া সার্ভার</b><br><sub>টাকা লাগে, সার্ভার ভাড়া</sub> | ইমেল, সাইটে সাইন ইন, প্রতিদিনের ব্যবহার<br><b>কখনো নয়:</b> অপরিচিতদের কাছে সার্ভারের চাবি দেওয়া<br><sub>আপনার সাইট কে দেখতে পায়: শুধু যে কোম্পানি আপনাকে এটি ভাড়া দেয়</sub> |
 
 আপনার ঠিকানা সব সময় লুকানো থাকে না। কম্পিউটারে <b>On, without a server</b> বা ফোনে <b>চালু, সার্ভার ছাড়া</b> লেখা থাকলে সাইটগুলো আপনার আসল ঠিকানা দেখে। [Always hide my address](https://proxyworkbench.com/start/connect.html)<sup>EN</sup> (সব সময় আমার ঠিকানা লুকান) বেছে নিলে তা হবে না। [কে কী দেখতে পায়, পুরো বিবরণ](https://proxyworkbench.com/start/is-it-safe.html)<sup>EN</sup>
 
@@ -81,7 +81,7 @@
 
 - কোনো উপায়ই সব নেটওয়ার্কে কাজ করে না। অ্যাপটি কয়েকটি চেষ্টা করে, কখনো কোনোটিই কাজে আসে না।
 - আপনার নেটওয়ার্ক যদি কয়েকটি অনুমোদিত সাইট ছাড়া আর কিছুই খুলতে না পারে, অ্যাপও হয়তো সাহায্য করতে পারবে না, অন্য কোনো অ্যাপও নয়।
-- বিনামূল্যের সার্ভার বা প্রক্সির মালিক HTTPS ছাড়া খোলা পাতা পড়তে ও বদলাতে পারেন।
+- এনক্রিপশন ছাড়া (`https://` ছাড়া, যেমন বিনামূল্যের প্রক্সি দিয়ে বা ভিন্ন পোর্টে) খোলা যেকোনো পাতা সার্ভারের মালিক পড়তে ও বদলাতে পারেন।
 - VPN ও আটকে থাকা সাইট নিয়ে আইন দেশভেদে আলাদা।
 
 কোনো অ্যাকাউন্ট নেই, ব্যবহারের পরিসংখ্যান নেই, ত্রুটির প্রতিবেদনও নেই। [অ্যাপ কোথায় যোগাযোগ করে এবং কী সংরক্ষণ করে](../privacy.md)<sup>EN</sup>
@@ -125,7 +125,7 @@ Linux · `sha256sum 'FILE'`
 | সিস্টেম | ডাউনলোড |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> ১০ বা নতুন<br><sub>ARM64, বেশিরভাগ ফোন</sub> | [Workbench VPN (APK) ডাউনলোড করুন](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) · [ধাপে ধাপে ইনস্টল করার নিয়ম](https://proxyworkbench.com/start/phone-android.bn.html) · [টিভি, পুরোনো ফোন, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [কম্পিউটারের মাধ্যমে: ধাপে ধাপে তিনটি উপায়](https://proxyworkbench.com/start/phone-iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [কম্পিউটার দিয়ে বা ছাড়া, ধাপে ধাপে](https://proxyworkbench.com/start/phone-iphone.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows</b><br><sub>x64, প্রায় যেকোনো কম্পিউটার</sub> | [ইনস্টলার](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-setup.exe) · [ইনস্টল না করে চালানোর ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Apple চিপ<br><sub>M1 বা নতুন</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Intel প্রসেসর | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/proxy-workbench-4.1.1-macos-x86_64.zip) |
@@ -179,38 +179,38 @@ Linux · `sha256sum 'FILE'`
 
 - [একটি বোতাম](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>। অ্যাপ নিজেই উপায় খোঁজে: সার্ভার ছাড়া, বিনামূল্যের সার্ভার দিয়ে, অথবা যাচাই করা বিনামূল্যের প্রক্সি দিয়ে।
 - [দেশ](https://proxyworkbench.com/start/choose-country.bn.html)। সবচেয়ে দ্রুতটি বা বিনামূল্যের তালিকা থেকে যেকোনো দেশ বেছে নিন। অ্যাপ সেখানে সার্ভার খুঁজে দেখে, সাইটগুলো সত্যিই সেই দেশ দেখছে কি না।
-- [দেশ বাদ দিন](../vpn/internet-connection.md)<sup>EN</sup> যেসব দেশে থাকতে চান না, যেমন নিজের দেশ।
+- [দেশ বাদ দিন](../vpn/internet-connection.md)<sup>EN</sup>। যেসব দেশে থাকতে চান না, সেগুলো বেছে নিন — যেমন আপনার নিজের দেশ।
 - [গতি ও ঠিকানার পরিচ্ছন্নতা](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>। একটি বোতামেই গতি, সাইটগুলো ঠিকানাটি কীভাবে দেখছে এবং VPN এড়িয়ে কিছু যাচ্ছে কি না দেখা যায়।
 - [নিজের প্রক্সি](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>। বিক্রেতার দেওয়া লাইনটি বসিয়ে <b>Check and connect</b> চাপুন।
 - [সার্ভার সাড়া দেওয়া বন্ধ করলে](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, অ্যাপ পরের কাজ করা সার্ভারে চলে যায়। আপনার নিজের সার্ভারগুলোর কোনোটিই সাড়া না দিলে, অন্য কারও সার্ভার ব্যবহারের আগে অ্যাপ আপনাকে জিজ্ঞেস করে।
 - [পুরো কম্পিউটার, নাকি শুধু ব্রাউজার](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>। একটি সুইচ চালু করলে সব অ্যাপ VPN ব্যবহার করে। এটি বন্ধ থাকলে ব্রাউজার ও বেশিরভাগ অ্যাপ VPN ব্যবহার করে।
-- [গেম কনসোল, টিভি বা রাউটার](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>। ফোন বা কম্পিউটার PlayStation, Switch, Apple TV, Samsung, LG বা Xbox-কে সংযোগে সাহায্য করে; রাউটারের জন্য কম্পিউটার একটি ফাইল তৈরি করে।
+- [কনসোল, টিভি ও রাউটার](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>। ফোন বা কম্পিউটার থেকে PlayStation ও Switch-এ VPN শেয়ার করুন; Xbox-এ Windows হটস্পট বা কেবল ব্যবহার করুন; Apple TV, Samsung ও LG-তে রাউটার, স্ক্রিন মিররিং বা HDMI।
 - [কোন সাইটগুলো](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>। সব সাইট, শুধু আপনার তালিকার সাইট, অথবা ওই সাইটগুলো বাদে সব, যেমন আপনার ব্যাংকের সাইট বাদে।
-- [VPN ছাড়া অ্যাপ](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>। অ্যাপটির নিজের ফাইল বেছে নিন: Snap, Flatpak ও AppImage-এ এভাবে কাজ করে না। macOS 27-সহ Mac-এ অ্যাপের বদলে সাইটগুলোর তালিকা দিন।
+- [VPN ছাড়া প্রোগ্রাম](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>। প্রোগ্রামের ফাইলটি বেছে নিন (Linux-এ Snap, Flatpak ও AppImage সমর্থিত নয়; macOS 27-এ এর বদলে সাইটের তালিকা দিন)।
 - [বিজ্ঞাপন ও ট্র্যাকার আটকান](../vpn/internet-connection.md)<sup>EN</sup>। শুরুতে বন্ধ থাকে। ভিডিওর ভেতরের বিজ্ঞাপন দেখা যেতে পারে।
 - [সব সময় আমার ঠিকানা লুকান](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>। এতে সার্ভার ছাড়া চলার উপায়গুলো বাদ পড়ে। <b>Entire computer</b> চালু না থাকলে ব্রাউজারের কল ও কিছু অ্যাপ VPN এড়িয়ে চলতে পারে।
-- [অচেনা সার্ভার থেকে সুরক্ষা](../vpn/strangers-servers.md)<sup>EN</sup>। কোনো বিনামূল্যের সার্ভার সার্টিফিকেট বা পাতা বদলে দিলে সেটি সংযোগ বিচ্ছিন্ন হয়, আর এনক্রিপশনহীন পাতা সেই সার্ভার দিয়ে যায় না।
-- [সুরক্ষিত সুরক্ষা](../vpn/double-protection.md)<sup>EN</sup>। সার্ভারের পেছনে Cloudflare WARP: সার্ভারের মালিক আপনার সাইটগুলো দেখেন না, আর Cloudflare আপনার ঠিকানা দেখে না।
+- [অচেনা সার্ভার থেকে সুরক্ষা](../vpn/strangers-servers.md)<sup>EN</sup>। কোনো বিনামূল্যের VPN সার্ভার সার্টিফিকেট বা পাতা বদলে দিলে সেটি বাদ দেওয়া হয়, আর সাধারণ এনক্রিপশনহীন (`http://`) পোর্টগুলো শুরু থেকেই আটকানো থাকে।
+- [সুরক্ষিত সুরক্ষা](../vpn/double-protection.md)<sup>EN</sup>। একটি সার্ভার ও তার পেছনে Cloudflare WARP (Cloudflare-এর বিনামূল্যের VPN স্তর): সার্ভারের মালিক আপনার সাইটগুলো দেখতে পান না, আর Cloudflare আপনার ঠিকানা দেখতে পায় না।
 - [দ্বৈত সুরক্ষা](../vpn/double-protection.md)<sup>EN</sup>। দুই দেশে পরপর দুটি সার্ভার: পথে কেউ আপনার পরিচয় ও সাইট দুটোই জানতে পারে না। গতি কমে যায়।
 - [সংযোগ বিচ্ছিন্ন হলে অফলাইন থাকুন](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>। শুরুতে বন্ধ থাকে। সংযোগ কেটে গেলে ব্রাউজারের সাইট VPN এড়িয়ে না খুলে VPN ফেরার অপেক্ষায় থাকে। সব অ্যাপের জন্য <b>Entire computer</b>-ও চালু করুন।
 - [সংযোগ বিচ্ছিন্ন হলে বার্তা](../vpn/internet-connection.md)<sup>EN</sup>, পাতা বন্ধ থাকলেও।
 - [কম্পিউটার আবার চালু হলে সংযোগ করুন](https://proxyworkbench.com/start/connect.html)<sup>EN</sup> যদি <b>Connect when the computer starts</b> বেছে নেন। <b>Entire computer</b> চালু থাকলে নিজে <b>Connect</b> চাপুন: সিস্টেম প্রতিবার অনুমতি চাইবে।
 - [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>। সার্ভার বা কোথাও নতুন অ্যাকাউন্ট ছাড়াই বার্তা আবার আসে।
 - [কেন সাইট খুলছে না](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>। ঠিকানা লিখুন, সহজ ভাষায় কারণ জানুন এবং সাহায্য করতে পারে এমন বোতাম দেখুন।
-- [ব্রাউজার এক্সটেনশন](https://proxyworkbench.com/start/extension.html)<sup>EN</sup>। কম্পিউটারে প্রোগ্রাম ইনস্টল করা না গেলে Chrome, Edge, Brave, Opera বা Firefox-এর জন্য একটি বোতাম। প্রকল্পের ওয়েবসাইটে তৈরি ZIP ফাইল আছে, ব্রাউজারের স্টোরে এখনও নেই।
+- [ব্রাউজার এক্সটেনশন](https://proxyworkbench.com/start/extension.html)<sup>EN</sup>। অ্যাপ ইনস্টল না করেই Chrome, Edge, Brave, Opera বা Firefox-এ এক বোতামে ব্যবহার। আর্কাইভ সাইটেই আছে (Firefox-এ প্রতিবার রিস্টার্টের পর আবার লোড করতে হয়)।
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>প্রক্সি</b>&nbsp;·&nbsp;8</summary>
 
-- [বিনামূল্যের তালিকা](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>। দ্রুত শুরু করার জন্য বাছাই করা 14টি তালিকা <b>Find</b> পড়ে। <b>More settings</b>-এ <b>All enabled sources</b> বেছে নিলে সব 113টি পড়ে। নিজের তালিকাও যোগ করতে পারেন।
+- [বিনামূল্যের তালিকা](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>। <b>Find</b> দ্রুত শুরুর 14টি তালিকা যাচাই করে। সব 113টি যাচাই করতে <b>More settings</b> খুলে <b>All enabled sources</b>-এ টিক দিন। নিজের তালিকাও যোগ করতে পারেন।
 - [নিজের প্রক্সি যেকোনো রূপে](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>। একটি লাইন, সারণি, বিক্রেতার বার্তা বা লিংক বসান।
 - [বিনামূল্যের প্রক্সি দিয়ে VPN](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>। আপনার সাইট প্রক্সি দিয়ে খুললেই অ্যাপ সংযোগ করে।
 - [নিজের সাইটে পরীক্ষা](https://proxyworkbench.com/start/check-my-list.html)<sup>EN</sup>। সত্যিকারের অনুরোধ যতবার চান, প্রত্যাশিত উত্তরসহ।
 - প্রতিবার খোঁজার সময় কাজের প্রতিটি প্রক্সির [সাড়ার সময়](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> দেখুন।
 - [দেশ](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> দেখুন, <b>Sources</b> পাতায় দেশের তথ্যভান্ডার একবার বিনামূল্যে নামানোর পর।
-- [গতি ও কালো তালিকা](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup> দেখতে <b>Check speed and cleanliness</b> বোতাম চাপুন। অথবা খোঁজার আগে <b>Only fast</b> কিংবা <b>Only clean</b> বেছে নিন।
+- [গতি ও কালো তালিকা](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup> দেখতে <b>Check speed and cleanliness</b> বোতাম চাপুন। অথবা খোঁজার আগে <b>Only fast</b> বা <b>Only clean</b>-এ টিক দিন।
 - [কারণ](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>। প্রতিটি সমস্যার ব্যাখ্যা আছে: উত্তর নেই, ভুল পাসওয়ার্ড, সাইটের প্রত্যাখ্যান ইত্যাদি।
 
 </details>
@@ -225,11 +225,11 @@ Linux · `sha256sum 'FILE'`
 - [AI পরিষেবা](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>। ChatGPT, Claude, Gemini ও অন্যরা গ্রহণ করে এমন সার্ভার খোঁজে।
 - [বিনামূল্যের প্রক্সি](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>। দেশ অনুযায়ী এখন কাজ করছে এমন সর্বোচ্চ ৩০টি। কপি করুন বা একটি দিয়ে সংযোগ করুন।
 - [কোন অ্যাপ VPN ব্যবহার করবে](https://proxyworkbench.com/start/phone-android.bn.html)। বেছে নেওয়া অ্যাপগুলো ছাড়া সব, যেমন ব্যাংকের অ্যাপ; অথবা শুধু বেছে নেওয়াগুলো।
-- [নিজের প্রক্সি](https://proxyworkbench.com/start/phone-android.bn.html)। বিক্রেতার দেওয়া লাইনটি বসান বা কোড স্ক্যান করুন।
-- [সুরক্ষিত সুরক্ষা](../vpn/double-protection.md)<sup>EN</sup>। সার্ভারের পেছনে Cloudflare WARP: সার্ভারের মালিক আপনার সাইটগুলো দেখেন না, আর Cloudflare আপনার ঠিকানা দেখে না।
-- [দ্বৈত সুরক্ষা](https://proxyworkbench.com/start/phone-android.bn.html)। দুই দেশে দুটি সার্ভার: প্রথমটি আপনাকে চেনে, সাইটগুলোকে নয়; দ্বিতীয়টি সাইটগুলো চেনে, আপনাকে নয়।
+- [নিজের প্রক্সি](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>। বিক্রেতার দেওয়া লাইনটি বসান বা কোড স্ক্যান করুন।
+- [সুরক্ষিত সুরক্ষা](../vpn/double-protection.md)<sup>EN</sup>। একটি সার্ভার ও তার পেছনে Cloudflare WARP (Cloudflare-এর বিনামূল্যের VPN স্তর): সার্ভারের মালিক আপনার সাইটগুলো দেখতে পান না, আর Cloudflare আপনার ঠিকানা দেখতে পায় না।
+- [দ্বৈত সুরক্ষা](../vpn/double-protection.md)<sup>EN</sup>। দুই দেশে দুটি সার্ভার: প্রথমটি আপনাকে চেনে, সাইটগুলোকে নয়; দ্বিতীয়টি সাইটগুলো চেনে, আপনাকে নয়।
 - [অচেনা সার্ভার থেকে সুরক্ষা](../vpn/strangers-servers.md)<sup>EN</sup>। সংযুক্ত থাকা অবস্থায় অ্যাপ পরিচিত সাইটগুলোর সার্টিফিকেট বারবার পরীক্ষা করে। সার্ভার সেগুলোর ছদ্মবেশ নিলে সংযোগ বিচ্ছিন্ন করে।
-- [সাইট খুলছে না?](https://proxyworkbench.com/start/phone-android.bn.html) ফোন নিজেই কারণ খুঁজে বের করে।
+- [সাইট খুলছে না?](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup> ফোন নিজেই কারণ খুঁজে বের করে।
 - [সব ঠিক আছে তো](https://proxyworkbench.com/start/it-does-not-work.bn.html)। একবার চাপলেই ফোন, নেটওয়ার্ক ও অ্যাপ পরীক্ষা করে, আগে কী ঠিক করতে হবে দেখায় এবং ব্যক্তিগত তথ্য ছাড়া প্রতিবেদন কপি করে।
 - [বন্ধ নেটওয়ার্ক](https://proxyworkbench.com/start/allowed-sites-only.bn.html)। শুধু অনুমোদিত সাইট খুলছে কি না বুঝতে পারে এবং সেই সময়ের জন্য সর্বোচ্চ ১০০টি সার্ভার জমিয়ে রাখে।
 - [যে সাইটগুলো অবশ্যই খুলতে হবে](../phone/phone-extras.md)<sup>EN</sup>। সর্বোচ্চ চারটি সাইটের নাম দিন। অ্যাপ শুধু সেগুলো সব খোলে এমন সার্ভার নেবে।
@@ -240,7 +240,7 @@ Linux · `sha256sum 'FILE'`
 - [বিরতি ও দ্রুত নিয়ন্ত্রণ](https://proxyworkbench.com/start/phone-android.bn.html)। ৫, ১৫ বা ৬০ মিনিটের বিরতি, এক ঘণ্টা পর বন্ধ, বিজ্ঞপ্তির বোতাম ও হোম স্ক্রিনের উইজেট।
 - [নির্দিষ্ট সময় পর নতুন ঠিকানা](https://proxyworkbench.com/start/phone-android.bn.html)। সংযোগ না কেটেই প্রতি ১০, ৩০ বা ৬০ মিনিটে অন্য কাজের সার্ভারে যায়।
 - [অচেনা Wi-Fi-তে নিজে থেকে](https://proxyworkbench.com/start/phone-android.bn.html)। চাইলে অচেনা নেটওয়ার্কে VPN চালু হয়, আর বাড়িতে বন্ধ হয়।
-- [চোখে না পড়া অ্যাপ](https://proxyworkbench.com/start/phone-android.bn.html)। অন্য আইকন ও নাম, ফোনের আঙুলের ছাপ বা কোড দিয়ে খোলা, আর “সব মুছুন” বোতাম।
+- [চোখে না পড়া অ্যাপ](https://proxyworkbench.com/start/phone-android.bn.html)। অন্য আইকন ও নাম, ফোনের আঙুলের ছাপ বা PIN দিয়ে তালা এবং “সব মুছুন” বোতাম।
 - [অন্য ফোনে নিন](https://proxyworkbench.com/start/phone-android.bn.html)। নিজের সার্ভার, পছন্দের চিহ্ন ও সেটিংস এক কোডেই নিয়ে যান।
 - [দ্রুত সেটিংসে একটি বোতাম](../phone/phone-extras.md)<sup>EN</sup>। একবার চাপলেই VPN চালু বা বন্ধ হয়।
 - [Android TV ও Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>। একই অ্যাপ, রিমোট দিয়ে চালান।
@@ -254,6 +254,8 @@ Linux · `sha256sum 'FILE'`
 - [নিজের কিছু না থাকলে](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>। কম্পিউটার বিনামূল্যের সার্ভার খুঁজে ফোনকে একটি তালিকা দেয়। কম্পিউটার চালু থাকা অবস্থায় এবং দুটো একই Wi-Fi-তে থাকলে তালিকাটি নিজে থেকেই হালনাগাদ হয়।
 - [কোনো অ্যাপ ছাড়াই](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>। একই Wi-Fi দিয়ে iPhone কম্পিউটারের মাধ্যমে ইন্টারনেটে যায়।
 - [নিজের প্রক্সি দিয়ে](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>। কম্পিউটার থেকে একটি কোড দিলেই ফোনটি কম্পিউটার ছাড়া কাজ করে।
+
+কম্পিউটার নেই? [আমাদের সার্ভার তালিকার ঠিকানা](https://proxyworkbench.com/start/iphone-without-computer.bn.html) App Store-এর একটি বিনামূল্যের অ্যাপে বসান।
 
 </details>
 
@@ -324,7 +326,7 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN সম্পর্কে বিস্তারিত</b>&nbsp;·&nbsp;5</summary>
 
 - [যেসব সাইট খুলতেই হবে](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. সর্বোচ্চ আটটি সাইটের নাম দিন। অ্যাপটি এমন উপায়েই সংযোগ করবে, যাতে সব কটি সাইট খোলে।
-- Mac-এ [ঘড়ির পাশে মেনু](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>। Windows-এ আগে <b>Advanced mode</b> চালু করুন, তারপর <b>How it works → The background layer → Show the system tray icon</b> বেছে নিয়ে <b>Apply</b> চাপুন।
+- [ঘড়ির পাশে মেনু](../program/platform-tray.md)<sup>EN</sup>। Mac-এ আগে থেকেই আছে। Windows-এ <b>Interface → Advanced</b> চালু করে <b>How it works → The background layer → Show the system tray icon</b> খুলুন এবং <b>Apply</b> চাপুন।
 - [সার্ভার ছাড়া সাইট খোলা](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>. অ্যাপটি সাইটের নাম টুকরো করে পাঠায়, ফলে কিছু বাধা সেটি ধরতে পারে না।
 - [এনক্রিপ্ট করা DNS](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. অ্যাপটি সুরক্ষিত পথে সাইটের ঠিকানা জানতে চায়। সেখানে উত্তর না পেলে আগের মতো আপনার নেটওয়ার্ককে জিজ্ঞাসা করে।
 - [অন্য ঠিকানা](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. অন্য সার্ভার নিন, অথবা নিজের মডেম, মোবাইল প্রক্সি বা ক্লাউড সার্ভারের জন্য নতুন ঠিকানা নিন।
@@ -335,7 +337,7 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>প্রক্সি যাচাই সম্পর্কে বিস্তারিত</b>&nbsp;·&nbsp;7</summary>
 
 - [নিজের অনেক প্রক্সি](../proxies/own-proxies.md)<sup>EN</sup>. বিক্রেতার দেওয়া পুরো তালিকাটি পেস্ট করুন। ঠিকানা কয়েক মিনিট পরপর বদলাতে পারে, আর প্রতিটি ব্রাউজার প্রোফাইলে আলাদা প্রক্সি রাখা যায়।
-- [কোনো প্রক্সি আপনার পরিচয় ফাঁস করে কি না](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>। <b>Advanced mode</b>-এ দেখুন কোনো প্রক্সি আপনার নিজের ঠিকানা সাইটকে পাঠায় কি না।
+- [প্রক্সি আপনার পরিচয় ফাঁস করে কি না](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>। কোনো প্রক্সি সাইটগুলোকে আপনার আসল ঠিকানা দেখায় কি না তা জানতে <b>Interface → Advanced</b> চালু করুন।
 - [জাল সনদ](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>. যাচাই করা সাইটের সনদ বদলাতে গিয়ে ধরা পড়া প্রক্সি বাদ দেওয়া হয়।
 - [আগের ফল](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. আগের যাচাইগুলো থেকে যায়, তাই কোন প্রক্সিগুলো বেশিদিন টিকে থাকে তা দেখা যায়।
 - [সময় নির্ধারণ](../automation/schedule-cli.md)<sup>EN</sup>. আপনার ঠিক করা সময়ে অ্যাপটি আবার যাচাই করে, বাড়ির সার্ভারেও।
@@ -375,7 +377,7 @@ Linux · `sha256sum 'FILE'`
 - [n8n](../automation/n8n.md)<sup>EN</sup>. কমিউনিটির নোড `n8n-nodes-proxy-workbench`।
 - [Docker](../automation/docker.md)<sup>EN</sup>. সার্ভার বা NAS-এ যাচাই, API ও গেটওয়ে।
 - [পর্দা ছাড়া Linux সার্ভার](../vpn/linux-server.md)<sup>EN</sup>. SSH দিয়ে পুরো সার্ভারের VPN এবং সিস্টেম চালুর সঙ্গে অ্যাপ চালু করা।
-- Chrome ও Firefox-এর জন্য [ব্রাউজার এক্সটেনশন](../automation/browser-extension.md)<sup>EN</sup>। [Home Assistant](../automation/home-assistant.md)<sup>EN</sup>, [Grafana](../gateway/group-metrics.md)<sup>EN</sup> ও [Crawlee](../automation/crawlee.md)<sup>EN</sup>-র জন্যও তৈরি ফাইল আছে।
+- [সংযুক্তি](../automation/home-assistant.md)<sup>EN</sup>। Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> ও [ব্রাউজার এক্সটেনশনের](../automation/browser-extension.md)<sup>EN</sup> জন্য প্রস্তুত ফাইল।
 - [কমান্ড লাইন](../program/guide.md)<sup>EN</sup>. টার্মিনাল থেকেও প্রায় সব কাজ করা যায়: Python প্যাকেজে `proxy-workbench --help`, Windows ইনস্টলারে `proxy-workbench-cli --help`।
 
 </details>
@@ -397,7 +399,7 @@ Linux · `sha256sum 'FILE'`
 <b>প্রতিটি প্রক্সি সম্পর্কে যা জানতে পারবেন</b>
 
 - <b>প্রতিবার খুঁজলে:</b> এটি আপনার সাইট খোলে কি না, কত দ্রুত সাড়া দেয় এবং কাজ না করলে কেন।
-- <b>আরেকটি বোতাম দিয়ে,</b> <b>Check speed and cleanliness:</b> গতি Mbit/s-এ এবং ঠিকানাটি কালো তালিকায় আছে কি না।
+- <b>আরেকটি বোতামে,</b> <b>Check speed and cleanliness:</b> গতি Mbit/s-এ এবং ঠিকানাটি কালো তালিকায় আছে কি না।
 - <b>একবার বিনামূল্যে ডাউনলোডের পর:</b> প্রতিটি প্রক্সির দেশ। <b>Country database</b> আছে <b>Sources</b> পাতায়।
 - <b>Advanced mode-এ:</b> প্রক্সিটি আপনার নিজের ঠিকানা পাঠিয়ে দেয় কি না এবং উন্মুক্ত স্প্যাম তালিকায় (DNSBL) নাম আছে কি না।
 
@@ -418,7 +420,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[প্রতিটি সুবিধা, আলাদা এক লাইনে](../program/functions.md)<sup>EN</sup>
+[প্রতিটি সুবিধা, আলাদা এক লাইনে](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -554,7 +556,7 @@ flowchart LR
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-paper-dark.svg"><img src="../assets/readme/signs/chapter-paper-light.svg" width="48" alt=""></picture><br>লাইসেন্স</h2>
 
-প্রোগ্রামের কোড: [AGPL-3.0](../../LICENSE)। পুরো Android অ্যাপ: [GPL-3.0](../../native/android-vpn/LICENSE), এর মধ্যে Mihomo ইঞ্জিন রয়েছে। [সব অংশ ও তাদের লাইসেন্স](../../THIRD_PARTY_NOTICES.md) · [নাম ও লোগো](../../TRADEMARKS.md)
+প্রোগ্রামের কোড: [AGPL-3.0](../../LICENSE)। পুরো Android অ্যাপ: [GPL-3.0](../../native/android-vpn/LICENSE), ভেতরে Mihomo ইঞ্জিনসহ। [সব অংশ ও তাদের লাইসেন্স](../../THIRD_PARTY_NOTICES.md) · [নাম ও লোগো](../../TRADEMARKS.md)
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="সংস্করণ" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="বার ডাউনলোড" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="লাইসেন্স" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

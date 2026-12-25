@@ -4,7 +4,7 @@ lang: fr
 title: "Ça ne marche pas : que faire ?"
 description: "Retrouvez le message affiché par l’application et voyez sur quoi appuyer."
 entrance: both
-order: 30
+order: 1
 ---
 
 # Ça ne marche pas : que faire ?

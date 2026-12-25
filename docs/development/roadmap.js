@@ -20,6 +20,22 @@ const states = {
   deferred: ['Отложено', 'Для этих предложений нужен отдельный этап или внешние ресурсы. Сроков пока нет.'],
   limited: ['Вне планов', 'Исходный запрос выходит за рамки продукта. В описании указано, что поддерживается сейчас.'],
 };
+// Guides excluded from the built HTML site live on GitHub.
+const excludedGuides = {
+  'acceptance-100.ru.md': 'development/acceptance-100.ru.md',
+  'accessibility.md': 'program/accessibility.md',
+  'ci-checks.md': 'development/ci-checks.md',
+  'code-layout.ru.md': 'development/code-layout.ru.md',
+  'dns-lab.md': 'vpn/dns-lab.md',
+  'local-explanation.md': 'development/local-explanation.md',
+  'network-lab.md': 'development/network-lab.md',
+  'oci-cache.md': 'development/oci-cache.md',
+  'retention-year.md': 'development/retention-year.md',
+  'update-preflight.md': 'development/update-preflight.md',
+  'vpn-foundation.md': 'development/vpn-foundation.md',
+  'vpn-helper.md': 'development/vpn-helper.md',
+  'vpn-linux-tun.md': 'development/vpn-linux-tun.md',
+};
 
 const root = 'https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/';
 const byId = id => document.getElementById(id);
@@ -97,7 +113,7 @@ function refresh(typing = false) {
   if (focus) {
     const target = document.querySelector('[data-filter="' + focus + '"]');
     target?.focus({preventScroll: true});
-    if (target && matchMedia('(max-width: 1020px)').matches) {
+    if (target && matchMedia('(max-width: 64rem)').matches) {
       target.scrollIntoView({block: 'nearest', inline: 'nearest'});
     }
   }
@@ -126,11 +142,15 @@ function row(item) {
   }
   const refs = node('div', '', 'references');
   if (item.guide) {
-    // On the site only the guides of docs/start keep their folder.
-    const early = /^(ai-services|allowed-sites-only|check-connection|choose-country|extension|find-free-proxies|own-proxy|phone-android|phone-iphone|site-does-not-open|tv-console-router|without-internet)\./;
-    const guide = node('a', 'Инструкция');
-    guide.href = (early.test(item.guide) ? 'start/' : '') + item.guide.replace(/\.md$/, '.html');
-    refs.append(guide);
+    if (Object.hasOwn(excludedGuides, item.guide)) {
+      refs.append(link('Документ ↗', excludedGuides[item.guide]));
+    } else {
+      // On the site only the guides of docs/start keep their folder.
+      const early = /^(ai-services|allowed-sites-only|check-connection|choose-country|extension|find-free-proxies|own-proxy|phone-android|phone-iphone|site-does-not-open|tv-console-router|without-internet)\./;
+      const guide = node('a', 'Инструкция');
+      guide.href = (early.test(item.guide) ? 'start/' : '') + item.guide.replace(/\.md$/, '.html');
+      refs.append(guide);
+    }
   }
   refs.append(link(sources[code][0] + ' · ' + item.number + ' ↗', sources[code][1] + '#feature-' + item.id),
               button('Ссылка на пункт', event => copyLink(item.id, event.currentTarget)));
@@ -165,7 +185,7 @@ function draw() {
   }
   const built = count('verified') + count('review');
   byId('meaning').textContent = states[current.state]?.[1] ||
-      'Реализовано ' + built + ' из ' + group.length + '. В это число входят проверенные функции и те, для которых проверка ещё не завершена.';
+      'Готово ' + built + ' из ' + group.length + ': сделанные темы вместе с проверенными.';
   const lists = byId('lists');
   lists.replaceChildren(choice('list','','Все списки',roadmapItems.length));
   for (const [key,[title]] of Object.entries(sources)) {

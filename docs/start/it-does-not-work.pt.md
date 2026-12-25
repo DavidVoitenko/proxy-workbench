@@ -4,7 +4,7 @@ lang: pt
 title: "Não funciona: e agora?"
 description: "Encontre a mensagem que o aplicativo mostra e saiba o que tocar."
 entrance: both
-order: 30
+order: 1
 ---
 
 # Não funciona: e agora?

@@ -29,7 +29,7 @@ Esto funciona en un [ordenador y un teléfono Android](#en-un-teléfono-android)
 4. Pulse **Copiar**. Las direcciones que funcionan ya están en el portapapeles, una por línea.
 5. Pegue una de las direcciones, o la lista completa si su programa admite listas, en la configuración de proxy. O deje que la aplicación vaya cambiando entre ellas: [Una dirección para mi programa](one-address.es.md).
 
-![La aplicación ha encontrado proxies que funcionan](../assets/screenshots/open/quick-start-found.webp)
+![La aplicación ha encontrado proxies que funcionan](../assets/screenshots/open/quick-start-found.es.webp)
 
 ## En un teléfono Android
 
