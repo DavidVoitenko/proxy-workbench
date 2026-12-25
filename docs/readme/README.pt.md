@@ -450,6 +450,9 @@ Não sabe por onde começar? [Quatro perguntas levam à página certa](https://p
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.pt.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.pt.html)
 - [Android TV](https://proxyworkbench.com/start/android-tv.pt.html)
+- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
+- [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
+- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
 
 </details>
 

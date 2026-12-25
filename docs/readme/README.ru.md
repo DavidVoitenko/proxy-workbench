@@ -450,6 +450,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.ru.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.ru.html)
 - [Android TV](https://proxyworkbench.com/start/android-tv.ru.html)
+- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.ru.html)
+- [Fire TV](https://proxyworkbench.com/start/fire-tv.ru.html)
+- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.ru.html)
 
 </details>
 

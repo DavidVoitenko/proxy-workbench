@@ -303,6 +303,12 @@ links:
     default: docs/start/xbox.md
   start_androidtv:
     default: docs/start/android-tv.md
+  start_samsung:
+    default: docs/start/tv-samsung-lg.md
+  start_firetv:
+    default: docs/start/fire-tv.md
+  start_brands:
+    default: docs/start/tv-brands.md
   ownproxies:
     default: docs/proxies/own-proxies.md
   tools:
