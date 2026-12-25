@@ -398,6 +398,65 @@ class SiteSources(unittest.TestCase):
         self.assertIn('**For AI services**', self.languages['en']['opens']['note'])
         self.assertIn('**Для ИИ-сервисов**', self.languages['ru']['opens']['note'])
         self.assertIn('ещё', self.languages['ru']['opens']['more_many'])
+    def test_who_sees_texts_are_complete_and_clean(self):
+        en_ws = self.languages['en']['who_sees']
+        ru_ws = self.languages['ru']['who_sees']
+        self.assertEqual(shape(ru_ws), shape(en_ws))
+        for code, ws in (('en', en_ws), ('ru', ru_ws)):
+            with self.subTest(code=code):
+                for trail, value in texts(ws):
+                    self.assertTrue(isinstance(value, str) and value.strip(), trail)
+                    self.assertNotIn('!', value, trail)
+                    self.assertNotIn('—', value, trail)
+                joined = ' '.join(value.lower() for _, value in texts(ws))
+                if code == 'en':
+                    self.assertNotRegex(joined, r'\block\b')
+                else:
+                    self.assertNotRegex(joined, r'\b(?:замок|замк)')
+        self.assertIn('first knows your address and not the sites', en_ws['cases']['double']['summary'])
+        self.assertIn('second knows the sites and not your address', en_ws['cases']['double']['summary'])
+        self.assertIn('VPN', en_ws['cases']['double']['summary'])
+        self.assertIn('hides nothing from your internet provider', en_ws['cases']['noserver']['summary'])
+        self.assertIn('sign in', en_ws['footnote'])
+        self.assertIn('free proxy without encryption', en_ws['footnote'])
+        self.assertIn('первый знает ваш адрес, но не сайты', ru_ws['cases']['double']['summary'])
+        self.assertIn('второй знает сайты, но не ваш адрес', ru_ws['cases']['double']['summary'])
+        self.assertIn('VPN', ru_ws['cases']['double']['summary'])
+        self.assertIn('От провайдера он ничего не скрывает', ru_ws['cases']['noserver']['summary'])
+        self.assertIn('вошли в аккаунт', ru_ws['footnote'])
+        self.assertIn('бесплатный прокси без шифрования', ru_ws['footnote'])
+        inc = (DOCS / '_includes/who-sees.html').read_text(encoding='utf-8')
+        self.assertIn('site.data.site.en.who_sees', inc)
+
+    def test_who_sees_facts_and_structure(self):
+        inc = (DOCS / '_includes/who-sees.html').read_text(encoding='utf-8')
+        self.assertNotRegex(inc, OUTSIDE)
+        self.assertNotIn('<img', inc)
+        found = re.search(r'assign ws_specs = "([^"]+)"', inc)
+        self.assertIsNotNone(found)
+        specs = {}
+        for row in found[1].split(';'):
+            cid, p_bits, mode, s1_bits, s2_bits, site_bits = row.split('|')
+            specs[cid] = (p_bits, mode, s1_bits, s2_bits, site_bits)
+        expected = {
+            'direct':   ('1,1,0,1', 'none',   '0,0,0,0', '0,0,0,0', '1,1,1,1'),
+            'free':     ('1,0,0,0', 'single', '1,1,0,1', '0,0,0,0', '0,1,1,1'),
+            'own':      ('1,0,0,0', 'single', '1,1,0,1', '0,0,0,0', '0,1,1,1'),
+            'double':   ('1,0,0,0', 'double', '1,0,0,0', '0,1,0,1', '0,1,1,1'),
+            'noserver': ('1,1,0,1', 'none',   '0,0,0,0', '0,0,0,0', '1,1,1,1'),
+        }
+        self.assertEqual(specs, expected)
+        for marker in ('role="tablist"', 'role="tab"', 'role="tabpanel"', 'aria-live="polite"',
+                       'class="ws-fallback"', '<table class="ws-table">', '<caption>', 'ws-lamp'):
+            self.assertIn(marker, inc, marker)
+        site_css = (DOCS / 'site.css').read_text(encoding='utf-8')
+        for marker in ('.ws-fallback', 'html:not(.js) .ws-interactive', 'html.js .ws-fallback',
+                       '[dir="rtl"] .ws-svg', '@media (prefers-reduced-motion: reduce)'):
+            self.assertIn(marker, site_css, marker)
+        for md in ('docs/start/is-it-safe.md', 'docs/start/is-it-safe.ru.md'):
+            self.assertIn('<!-- who-sees -->', (ROOT / md).read_text(encoding='utf-8'), md)
+        self.assertIn("include who-sees.html", (DOCS / '_layouts/doc.html').read_text(encoding='utf-8'))
+        self.assertIn("include who-sees.html", (DOCS / '_layouts/features.html').read_text(encoding='utf-8'))
 
 
 class Page(HTMLParser):
@@ -760,6 +819,85 @@ class BuiltSite(unittest.TestCase):
             self.assertEqual(p4.locator('#opens-title').inner_text(), 'Where ChatGPT and other AI open')
             self.assertLessEqual(p4.evaluate('document.documentElement.scrollWidth'), 390, name)
             c4.close()
+    def test_who_sees_built_pages_and_facts(self):
+        class MatrixParser(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.stack = []
+                self.interactive = {}
+                self.fallback = {}
+                self.tabs = 0
+                self.panels = 0
+                self.fallback_rows = 0
+                self.has_live = False
+                self.has_lamp = False
+                self.has_verdict = False
+
+            def handle_starttag(self, tag, attrs):
+                d = dict(attrs)
+                cls = (d.get('class') or '').split()
+                if tag in {'div', 'table', 'section', 'article', 'ul', 'ol', 'li', 'dl', 'dd', 'span', 'tr', 'td', 'th', 'p', 'button'}:
+                    self.stack.append((tag, cls))
+                if d.get('role') == 'tab':
+                    self.tabs += 1
+                if d.get('role') == 'tabpanel':
+                    self.panels += 1
+                if d.get('role') == 'status' and d.get('aria-live') == 'polite':
+                    self.has_live = True
+                if 'ws-lamp' in cls:
+                    self.has_lamp = True
+                if 'ws-verdict' in cls:
+                    self.has_verdict = True
+                if tag == 'tr' and any('ws-fallback' in c for _, c in self.stack) and d.get('data-case'):
+                    self.fallback_rows += 1
+                if d.get('data-sees') and d.get('data-case') and d.get('data-actor') and d.get('data-item'):
+                    key = (d['data-case'], d['data-actor'], d['data-item'])
+                    if any('ws-panel' in c for _, c in self.stack):
+                        self.interactive[key] = d['data-sees']
+                    elif any('ws-fallback' in c for _, c in self.stack):
+                        self.fallback[key] = d['data-sees']
+
+            def handle_endtag(self, tag):
+                for idx in range(len(self.stack) - 1, -1, -1):
+                    if self.stack[idx][0] == tag:
+                        del self.stack[idx:]
+                        break
+
+        items = ('ip', 'sites', 'https', 'http')
+        expected = {}
+        cases = {
+            'direct':   {'provider': '1101', 'site': '1111'},
+            'free':     {'provider': '1000', 'server': '1101', 'site': '0111'},
+            'own':      {'provider': '1000', 'server': '1101', 'site': '0111'},
+            'double':   {'provider': '1000', 'server1': '1000', 'server2': '0101', 'site': '0111'},
+            'noserver': {'provider': '1101', 'site': '1111'},
+        }
+        for cid, actors in cases.items():
+            actors = {'you': '1111', **actors}
+            for actor, bits in actors.items():
+                for item, bit in zip(items, bits):
+                    expected[(cid, actor, item)] = 'yes' if bit == '1' else 'no'
+
+        targets = [name for name in ('start/is-it-safe.html', 'start/is-it-safe.ru.html',
+                                      'features.html', 'features.ru.html', 'features.ar.html')
+                   if (self.folder / name).is_file()]
+        self.assertTrue({'start/is-it-safe.html', 'start/is-it-safe.ru.html', 'features.html', 'features.ru.html'} <= set(targets), targets)
+        for name in targets:
+            with self.subTest(page=name):
+                raw = (self.folder / name).read_text(encoding='utf-8')
+                parser = MatrixParser()
+                parser.feed(raw)
+                self.assertEqual(parser.tabs, 5)
+                self.assertEqual(parser.panels, 5)
+                self.assertEqual(parser.fallback_rows, 5)
+                self.assertTrue(parser.has_live)
+                self.assertTrue(parser.has_lamp)
+                self.assertTrue(parser.has_verdict)
+                self.assertEqual(parser.interactive, expected)
+                self.assertEqual(parser.fallback, expected)
+                if name == 'features.ar.html':
+                    self.assertIn('lang="en"', raw)
+                    self.assertIn('Free server', raw)
 
 
 if __name__ == '__main__':

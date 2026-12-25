@@ -17,6 +17,8 @@ Strangers run the free servers and proxies. We do not know them and cannot vouch
 
 ## Who sees what
 
+<!-- who-sees -->
+
 | Way | Who sees which sites you open | Good for | Not for |
 | --- | --- | --- | --- |
 | **Free server** | Its owner, a stranger. The owner also sees your address. | Sites and videos without signing in | Passwords, your bank, work, documents, torrents |

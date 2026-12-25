@@ -192,4 +192,52 @@
     for (const entry of entries) entry.target.classList.toggle('is-away', !entry.isIntersecting);
   });
   for (const part of $$('main > section, .site-footer')) away.observe(part);
+
+  // ---- Who sees what: switch cases with click or arrow/Home/End keys.
+
+  for (const box of $$('.ws')) {
+    const tabs = $$('[role="tab"]', box);
+    const panels = $$('[role="tabpanel"]', box);
+    const summary = box.querySelector('[data-ws-summary]');
+    const stage = box.querySelector('.ws-stage');
+    if (!tabs.length || !panels.length) continue;
+
+    let pulseTimer = 0;
+    const choose = (tab, moveFocus, animate) => {
+      const next = tab.dataset.case;
+      if (!next) return;
+      box.dataset.case = next;
+      for (const item of tabs) {
+        const active = item === tab;
+        item.setAttribute('aria-selected', String(active));
+        item.tabIndex = active ? 0 : -1;
+      }
+      const targetId = tab.getAttribute('aria-controls');
+      for (const panel of panels) panel.hidden = panel.id !== targetId;
+      if (summary && tab.dataset.summary) summary.textContent = tab.dataset.summary;
+      if (animate && stage && !calm.matches) {
+        stage.classList.remove('is-switching');
+        void stage.getBoundingClientRect();
+        stage.classList.add('is-switching');
+        clearTimeout(pulseTimer);
+        pulseTimer = setTimeout(() => stage.classList.remove('is-switching'), 620);
+      }
+      if (moveFocus) tab.focus();
+    };
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => choose(tab, false, true));
+      tab.addEventListener('keydown', event => {
+        if (event.key === 'Home') { event.preventDefault(); choose(tabs[0], true, true); return; }
+        if (event.key === 'End') { event.preventDefault(); choose(tabs[tabs.length - 1], true, true); return; }
+        const rtl = getComputedStyle(box).direction === 'rtl';
+        const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+        const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+        const step = event.key === forward ? 1 : event.key === back ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        choose(tabs[(index + step + tabs.length) % tabs.length], true, true);
+      });
+    });
+  }
 })();
