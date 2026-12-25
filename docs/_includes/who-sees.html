@@ -1,0 +1,389 @@
+{%- comment -%}
+Interactive "Who sees what" instrument (pure HTML, CSS and inline SVG, no images, no libraries).
+Texts live in docs/_data/site/<lang>.yml under `who_sees`, falling back to English.
+Without JavaScript, `.ws-fallback` shows all five cases as a plain accessible table.
+Parameters: compact ("true" for smaller layout), heading ("h2" to show heading), id (unique prefix).
+{%- endcomment -%}
+{%- assign w = t.who_sees -%}
+{%- assign ws_en_fallback = false -%}
+{%- unless w -%}{%- assign w = site.data.site.en.who_sees -%}{%- assign ws_en_fallback = true -%}{%- endunless -%}
+{%- assign ws_id = include.id | default: "ws" -%}
+{%- assign ws_compact = false -%}
+{%- if include.compact == "true" or include.compact == true -%}{%- assign ws_compact = true -%}{%- endif -%}
+{%- assign ws_heading = include.heading | default: "" -%}
+{%- assign ws_items = "ip,sites,https,http" | split: "," -%}
+{%- comment -%}
+Single canonical truth table driving BOTH the interactive panels and the no-JS table:
+id|provider_bits|server_mode|s1_bits|s2_bits|site_bits   (bits order: ip,sites,https,http)
+{%- endcomment -%}
+{%- assign ws_specs = "direct|1,1,0,1|none|0,0,0,0|0,0,0,0|1,1,1,1;free|1,0,0,0|single|1,1,0,1|0,0,0,0|0,1,1,1;own|1,0,0,0|single|1,1,0,1|0,0,0,0|0,1,1,1;double|1,0,0,0|double|1,0,0,0|0,1,0,1|0,1,1,1;noserver|1,1,0,1|none|0,0,0,0|0,0,0,0|1,1,1,1" | split: ";" -%}
+{%- assign ws_default = "free" -%}
+{%- assign ws_default_data = w.cases[ws_default] -%}
+<div class="ws plate{% if ws_compact %} is-compact{% endif %}" id="{{ ws_id }}" data-case="{{ ws_default }}">
+  {%- if ws_heading == "h2" %}
+  <div class="ws-head"{% if ws_en_fallback %} lang="en" dir="ltr"{% endif %}>
+    <h2>{{ w.heading }}</h2>
+    <p class="ws-lead">{{ w.lead }}</p>
+  </div>
+  {%- else %}
+  <p class="ws-lead"{% if ws_en_fallback %} lang="en" dir="ltr"{% endif %}>{{ w.lead }}</p>
+  {%- endif %}
+
+  <div class="ws-interactive">
+    <div class="ws-controls well" role="tablist" aria-label="{{ w.tablist | escape }}"{% if ws_en_fallback %} lang="en"{% endif %}>
+      {%- for spec in ws_specs -%}
+        {%- assign parts = spec | split: "|" -%}
+        {%- assign cid = parts[0] -%}
+        {%- assign c = w.cases[cid] -%}
+        {%- assign is_active = false -%}
+        {%- if cid == ws_default -%}{%- assign is_active = true -%}{%- endif %}
+      <button type="button" class="ws-tab" role="tab" id="{{ ws_id }}-tab-{{ cid }}" aria-controls="{{ ws_id }}-panel-{{ cid }}" aria-selected="{% if is_active %}true{% else %}false{% endif %}" tabindex="{% if is_active %}0{% else %}-1{% endif %}" data-case="{{ cid }}" data-summary="{{ c.summary | escape }}">{% if ws_compact %}{{ c.short }}{% else %}{{ c.label }}{% endif %}</button>
+      {%- endfor %}
+    </div>
+
+    <div class="ws-stage well" aria-hidden="true">
+      <svg class="ws-svg" viewBox="0 0 800 124" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <defs>
+          <linearGradient id="{{ ws_id }}-cable-grad" gradientUnits="userSpaceOnUse" x1="0" y1="56" x2="0" y2="68">
+            <stop offset="0%" stop-color="#04301f"/>
+            <stop offset="28%" stop-color="#0c7a55"/>
+            <stop offset="46%" stop-color="#2eb884"/>
+            <stop offset="68%" stop-color="#0c7450"/>
+            <stop offset="100%" stop-color="#03271a"/>
+          </linearGradient>
+          <pattern id="{{ ws_id }}-braid" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+            <rect width="12" height="12" fill="none"/>
+            <path d="M0 0v12M6 0v12" stroke="rgb(0 0 0 / .24)" stroke-width="2"/>
+            <path d="M3 0v12M9 0v12" stroke="rgb(255 255 255 / .12)" stroke-width="1"/>
+          </pattern>
+          <linearGradient id="{{ ws_id }}-metal" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f4f1ea"/>
+            <stop offset="45%" stop-color="#d2ccc0"/>
+            <stop offset="100%" stop-color="#9e978a"/>
+          </linearGradient>
+          <radialGradient id="{{ ws_id }}-pulse-grad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#eafff5"/>
+            <stop offset="38%" stop-color="rgb(85 240 180 / .85)"/>
+            <stop offset="100%" stop-color="rgb(85 240 180 / 0)"/>
+          </radialGradient>
+        </defs>
+
+        <line class="ws-cable-shadow" x1="76" y1="68" x2="724" y2="68"/>
+        <rect class="ws-tunnel-outer" x="76" y="42" width="424" height="40" rx="20"/>
+        <rect class="ws-tunnel-inner" x="76" y="48" width="474" height="28" rx="14"/>
+        <line class="ws-cable-base" x1="76" y1="62" x2="724" y2="62" stroke="url(#{{ ws_id }}-cable-grad)"/>
+        <line class="ws-cable-braid" x1="76" y1="62" x2="724" y2="62" stroke="url(#{{ ws_id }}-braid)"/>
+        <ellipse class="ws-pulse" cx="140" cy="62" rx="26" ry="11" fill="url(#{{ ws_id }}-pulse-grad)"/>
+
+        <g class="ws-local-clamp" transform="translate(132 45)">
+          <rect x="0" y="0" width="22" height="34" rx="5" fill="url(#{{ ws_id }}-metal)"/>
+          <line x1="7" y1="8" x2="7" y2="26"/>
+          <line x1="15" y1="8" x2="15" y2="26"/>
+        </g>
+
+        <g class="ws-node ws-node-you" transform="translate(76 62)">
+          <circle class="ws-dial-outer" r="32"/>
+          <circle class="ws-dial-face" r="24"/>
+          <path class="ws-icon" d="M-10 -8h20a2 2 0 0 1 2 2v10h-24v-10a2 2 0 0 1 2-2zM-14 8h28"/>
+        </g>
+
+        <g class="ws-node ws-node-provider" transform="translate(276 62)">
+          <circle class="ws-dial-outer" r="32"/>
+          <circle class="ws-dial-face" r="24"/>
+          <path class="ws-icon" d="M-10 4h20v6h-20zM-6 -4a8 8 0 0 1 12 0M-2.5 0a3.5 3.5 0 0 1 5 0M0 7h.1"/>
+          <circle class="ws-prov-lamp" cx="22" cy="-22" r="7"/>
+        </g>
+
+        <g class="ws-server-zone" transform="translate(500 62)">
+          <g class="ws-box-none">
+            <rect x="-56" y="-26" width="112" height="52" rx="12"/>
+            <line x1="-14" y1="-10" x2="14" y2="10"/>
+            <line x1="14" y1="-10" x2="-14" y2="10"/>
+          </g>
+          <g class="ws-box-single">
+            <rect class="ws-srv-body" x="-52" y="-30" width="104" height="60" rx="12"/>
+            <rect class="ws-srv-slot" x="-38" y="-16" width="76" height="12" rx="3"/>
+            <rect class="ws-srv-slot" x="-38" y="4" width="76" height="12" rx="3"/>
+            <circle class="ws-srv-lamp" cx="-28" cy="-10" r="3.2"/>
+            <circle class="ws-srv-lamp" cx="-28" cy="10" r="3.2"/>
+            <line class="ws-srv-vent" x1="-14" y1="-10" x2="28" y2="-10"/>
+            <line class="ws-srv-vent" x1="-14" y1="10" x2="28" y2="10"/>
+            <circle class="ws-srv-status" cx="38" cy="-22" r="7"/>
+          </g>
+          <g class="ws-box-double">
+            <line class="ws-hop-bridge" x1="-18" y1="0" x2="18" y2="0"/>
+            <g transform="translate(-52 0)">
+              <rect class="ws-srv-body" x="-38" y="-28" width="76" height="56" rx="11"/>
+              <rect class="ws-srv-slot" x="-26" y="-14" width="52" height="11" rx="3"/>
+              <rect class="ws-srv-slot" x="-26" y="3" width="52" height="11" rx="3"/>
+              <circle class="ws-srv-lamp is-addr" cx="-16" cy="-8.5" r="3"/>
+              <circle class="ws-srv-lamp is-dim" cx="-16" cy="8.5" r="3"/>
+              <line class="ws-srv-vent" x1="-6" y1="-8.5" x2="18" y2="-8.5"/>
+              <line class="ws-srv-vent" x1="-6" y1="8.5" x2="18" y2="8.5"/>
+            </g>
+            <g transform="translate(52 0)">
+              <rect class="ws-srv-body" x="-38" y="-28" width="76" height="56" rx="11"/>
+              <rect class="ws-srv-slot" x="-26" y="-14" width="52" height="11" rx="3"/>
+              <rect class="ws-srv-slot" x="-26" y="3" width="52" height="11" rx="3"/>
+              <circle class="ws-srv-lamp is-dim" cx="-16" cy="-8.5" r="3"/>
+              <circle class="ws-srv-lamp is-site" cx="-16" cy="8.5" r="3"/>
+              <line class="ws-srv-vent" x1="-6" y1="-8.5" x2="18" y2="-8.5"/>
+              <line class="ws-srv-vent" x1="-6" y1="8.5" x2="18" y2="8.5"/>
+            </g>
+          </g>
+        </g>
+
+        <g class="ws-node ws-node-site" transform="translate(724 62)">
+          <circle class="ws-dial-outer" r="32"/>
+          <circle class="ws-dial-face" r="24"/>
+          <path class="ws-icon" d="M0 -13a13 13 0 1 0 0 26 13 13 0 0 0 0-26zM-13 0h26M0 -13c3.5 3.6 5.4 8 5.4 13s-1.9 9.4-5.4 13c-3.5-3.6-5.4-8-5.4-13s1.9-9.4 5.4-13z"/>
+          <circle class="ws-site-lamp" cx="22" cy="-22" r="7"/>
+        </g>
+      </svg>
+
+      <div class="ws-stage-labels"{% if ws_en_fallback %} lang="en"{% endif %}>
+        <span class="ws-lbl-you">{{ w.actor_short.you }}</span>
+        <span class="ws-lbl-provider">{{ w.actor_short.provider }}</span>
+        <span class="ws-lbl-server">{{ w.actor_short.server }}</span>
+        <span class="ws-lbl-double">{{ w.actor_short.server1 }} <span class="ws-dir-arrow" aria-hidden="true">&rarr;</span> {{ w.actor_short.server2 }}</span>
+        <span class="ws-lbl-site">{{ w.actor_short.site }}</span>
+      </div>
+    </div>
+
+    <div class="ws-meta"{% if ws_en_fallback %} lang="en"{% endif %}>
+      <p class="ws-summary" role="status" aria-live="polite" data-ws-summary{% if ws_en_fallback %} dir="ltr"{% endif %}>{{ ws_default_data.summary }}</p>
+      <ul class="ws-legend" aria-hidden="true">
+        <li><span class="ws-lamp is-sees"></span><span>{{ w.legend_sees }}</span></li>
+        <li><span class="ws-lamp is-blind"></span><span>{{ w.legend_blind }}</span></li>
+      </ul>
+    </div>
+
+    {%- for spec in ws_specs -%}
+      {%- assign parts = spec | split: "|" -%}
+      {%- assign cid = parts[0] -%}
+      {%- assign p_bits = parts[1] | split: "," -%}
+      {%- assign s_mode = parts[2] -%}
+      {%- assign s1_bits = parts[3] | split: "," -%}
+      {%- assign s2_bits = parts[4] | split: "," -%}
+      {%- assign t_bits = parts[5] | split: "," -%}
+      {%- assign c = w.cases[cid] -%}
+      {%- assign is_hidden = true -%}
+      {%- if cid == ws_default -%}{%- assign is_hidden = false -%}{%- endif %}
+    <div class="ws-panel" role="tabpanel" id="{{ ws_id }}-panel-{{ cid }}" aria-labelledby="{{ ws_id }}-tab-{{ cid }}" data-case="{{ cid }}"{% if is_hidden %} hidden{% endif %}>
+      <p class="site-hidden">{{ c.summary }}</p>
+      <div class="ws-grid">
+        <article class="ws-actor paper" data-actor="you"{% if ws_en_fallback %} lang="en" dir="ltr"{% endif %}>
+          <div class="ws-actor-head">
+            <h3>{{ w.actors.you }}</h3>
+            <span class="ws-role">{{ c.role_you }}</span>
+          </div>
+          <dl class="ws-list">
+            {%- for item in ws_items -%}
+              {%- assign note_key = "note_you_" | append: item %}
+            <div class="ws-row" data-case="{{ cid }}" data-actor="you" data-item="{{ item }}" data-sees="yes">
+              <dt>{{ w.items[item] }}</dt>
+              <dd>
+                <span class="ws-verdict is-sees"><span class="ws-lamp is-sees" aria-hidden="true"></span><b>{{ w.state.sees }}</b></span>
+                {%- unless ws_compact %}<span class="ws-note">{{ c[note_key] }}</span>{% endunless %}
+              </dd>
+            </div>
+            {%- endfor %}
+          </dl>
+        </article>
+
+        <article class="ws-actor paper" data-actor="provider"{% if ws_en_fallback %} lang="en" dir="ltr"{% endif %}>
+          <div class="ws-actor-head">
+            <h3>{{ w.actors.provider }}</h3>
+            <span class="ws-role">{{ c.role_provider }}</span>
+          </div>
+          <dl class="ws-list">
+            {%- for item in ws_items -%}
+              {%- assign idx = forloop.index0 -%}
+              {%- assign bit = p_bits[idx] -%}
+              {%- assign note_key = "note_provider_" | append: item -%}
+              {%- if bit == "1" -%}{%- assign sees_attr = "yes" -%}{%- assign cls = "is-sees" -%}{%- assign word = w.state.sees -%}{%- else -%}{%- assign sees_attr = "no" -%}{%- assign cls = "is-blind" -%}{%- assign word = w.state.blind -%}{%- endif %}
+            <div class="ws-row" data-case="{{ cid }}" data-actor="provider" data-item="{{ item }}" data-sees="{{ sees_attr }}">
+              <dt>{{ w.items[item] }}</dt>
+              <dd>
+                <span class="ws-verdict {{ cls }}"><span class="ws-lamp {{ cls }}" aria-hidden="true"></span><b>{{ word }}</b></span>
+                {%- unless ws_compact %}<span class="ws-note">{{ c[note_key] }}</span>{% endunless %}
+              </dd>
+            </div>
+            {%- endfor %}
+          </dl>
+        </article>
+
+        <article class="ws-actor paper{% if s_mode == 'none' %} is-none{% endif %}{% if s_mode == 'double' %} is-double{% endif %}" data-actor="server"{% if ws_en_fallback %} lang="en" dir="ltr"{% endif %}>
+          <div class="ws-actor-head">
+            <h3>{% if s_mode == "double" %}{{ w.actors.server_double }}{% else %}{{ w.actors.server }}{% endif %}</h3>
+            <span class="ws-role">{{ c.role_server }}</span>
+          </div>
+          {%- if s_mode == "none" %}
+          <p class="ws-none-msg"><span class="ws-lamp is-none" aria-hidden="true"></span><span><b>{{ w.state.no_server }}</b> {{ c.note_server }}</span></p>
+          {%- elsif s_mode == "double" %}
+          <dl class="ws-list">
+            {%- for item in ws_items -%}
+              {%- assign idx = forloop.index0 -%}
+              {%- assign b1 = s1_bits[idx] -%}
+              {%- assign b2 = s2_bits[idx] -%}
+              {%- assign n1_key = "note_server1_" | append: item -%}
+              {%- assign n2_key = "note_server2_" | append: item -%}
+              {%- if b1 == "1" -%}{%- assign a1 = "yes" -%}{%- assign c1 = "is-sees" -%}{%- assign w1 = w.state.sees -%}{%- else -%}{%- assign a1 = "no" -%}{%- assign c1 = "is-blind" -%}{%- assign w1 = w.state.blind -%}{%- endif -%}
+              {%- if b2 == "1" -%}{%- assign a2 = "yes" -%}{%- assign c2 = "is-sees" -%}{%- assign w2 = w.state.sees -%}{%- else -%}{%- assign a2 = "no" -%}{%- assign c2 = "is-blind" -%}{%- assign w2 = w.state.blind -%}{%- endif %}
+            <div class="ws-row is-split">
+              <dt>{{ w.items[item] }}</dt>
+              <dd class="ws-hops">
+                <span class="ws-hop" data-case="{{ cid }}" data-actor="server1" data-item="{{ item }}" data-sees="{{ a1 }}">
+                  <span class="ws-verdict {{ c1 }}"><span class="ws-lamp {{ c1 }}" aria-hidden="true"></span><span class="ws-hop-name">{{ w.actor_short.server1 }}:</span> <b>{{ w1 }}</b></span>
+                  {%- unless ws_compact %}<span class="ws-note">{{ c[n1_key] }}</span>{% endunless %}
+                </span>
+                <span class="ws-hop" data-case="{{ cid }}" data-actor="server2" data-item="{{ item }}" data-sees="{{ a2 }}">
+                  <span class="ws-verdict {{ c2 }}"><span class="ws-lamp {{ c2 }}" aria-hidden="true"></span><span class="ws-hop-name">{{ w.actor_short.server2 }}:</span> <b>{{ w2 }}</b></span>
+                  {%- unless ws_compact %}<span class="ws-note">{{ c[n2_key] }}</span>{% endunless %}
+                </span>
+              </dd>
+            </div>
+            {%- endfor %}
+          </dl>
+          {%- else %}
+          <dl class="ws-list">
+            {%- for item in ws_items -%}
+              {%- assign idx = forloop.index0 -%}
+              {%- assign bit = s1_bits[idx] -%}
+              {%- assign note_key = "note_server_" | append: item -%}
+              {%- if bit == "1" -%}{%- assign sees_attr = "yes" -%}{%- assign cls = "is-sees" -%}{%- assign word = w.state.sees -%}{%- else -%}{%- assign sees_attr = "no" -%}{%- assign cls = "is-blind" -%}{%- assign word = w.state.blind -%}{%- endif %}
+            <div class="ws-row" data-case="{{ cid }}" data-actor="server" data-item="{{ item }}" data-sees="{{ sees_attr }}">
+              <dt>{{ w.items[item] }}</dt>
+              <dd>
+                <span class="ws-verdict {{ cls }}"><span class="ws-lamp {{ cls }}" aria-hidden="true"></span><b>{{ word }}</b></span>
+                {%- unless ws_compact %}<span class="ws-note">{{ c[note_key] }}</span>{% endunless %}
+              </dd>
+            </div>
+            {%- endfor %}
+          </dl>
+          {%- endif %}
+        </article>
+
+        <article class="ws-actor paper" data-actor="site"{% if ws_en_fallback %} lang="en" dir="ltr"{% endif %}>
+          <div class="ws-actor-head">
+            <h3>{{ w.actors.site }}</h3>
+            <span class="ws-role">{{ c.role_site }}</span>
+          </div>
+          <dl class="ws-list">
+            {%- for item in ws_items -%}
+              {%- assign idx = forloop.index0 -%}
+              {%- assign bit = t_bits[idx] -%}
+              {%- assign note_key = "note_site_" | append: item -%}
+              {%- if bit == "1" -%}{%- assign sees_attr = "yes" -%}{%- assign cls = "is-sees" -%}{%- assign word = w.state.sees -%}{%- else -%}{%- assign sees_attr = "no" -%}{%- assign cls = "is-blind" -%}{%- assign word = w.state.blind -%}{%- endif %}
+            <div class="ws-row" data-case="{{ cid }}" data-actor="site" data-item="{{ item }}" data-sees="{{ sees_attr }}">
+              <dt>{{ w.items[item] }}</dt>
+              <dd>
+                <span class="ws-verdict {{ cls }}"><span class="ws-lamp {{ cls }}" aria-hidden="true"></span><b>{{ word }}</b></span>
+                {%- unless ws_compact %}<span class="ws-note">{{ c[note_key] }}</span>{% endunless %}
+              </dd>
+            </div>
+            {%- endfor %}
+          </dl>
+        </article>
+      </div>
+    </div>
+    {%- endfor %}
+  </div>
+
+  <div class="ws-fallback">
+    <table class="ws-table">
+      <caption>{{ w.table_caption }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ w.col_way }}</th>
+          <th scope="col">{{ w.actors.you }}</th>
+          <th scope="col">{{ w.actors.provider }}</th>
+          <th scope="col">{{ w.actors.server }}</th>
+          <th scope="col">{{ w.actors.site }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for spec in ws_specs -%}
+          {%- assign parts = spec | split: "|" -%}
+          {%- assign cid = parts[0] -%}
+          {%- assign p_bits = parts[1] | split: "," -%}
+          {%- assign s_mode = parts[2] -%}
+          {%- assign s1_bits = parts[3] | split: "," -%}
+          {%- assign s2_bits = parts[4] | split: "," -%}
+          {%- assign t_bits = parts[5] | split: "," -%}
+          {%- assign c = w.cases[cid] %}
+        <tr data-case="{{ cid }}">
+          <th scope="row">
+            <span class="ws-tbl-way">{{ c.label }}</span>
+            <span class="ws-tbl-sum">{{ c.summary }}</span>
+          </th>
+          <td data-label="{{ w.actors.you | escape }}">
+            <ul class="ws-tbl-list">
+              {%- for item in ws_items %}
+              <li data-case="{{ cid }}" data-actor="you" data-item="{{ item }}" data-sees="yes"><span class="ws-lamp is-sees" aria-hidden="true"></span><span>{{ w.items[item] }}: <b>{{ w.state.sees }}</b></span></li>
+              {%- endfor %}
+            </ul>
+          </td>
+          <td data-label="{{ w.actors.provider | escape }}">
+            <ul class="ws-tbl-list">
+              {%- for item in ws_items -%}
+                {%- assign idx = forloop.index0 -%}
+                {%- assign bit = p_bits[idx] -%}
+                {%- if bit == "1" -%}{%- assign sees_attr = "yes" -%}{%- assign cls = "is-sees" -%}{%- assign word = w.state.sees -%}{%- else -%}{%- assign sees_attr = "no" -%}{%- assign cls = "is-blind" -%}{%- assign word = w.state.blind -%}{%- endif %}
+              <li data-case="{{ cid }}" data-actor="provider" data-item="{{ item }}" data-sees="{{ sees_attr }}"><span class="ws-lamp {{ cls }}" aria-hidden="true"></span><span>{{ w.items[item] }}: <b>{{ word }}</b></span></li>
+              {%- endfor %}
+            </ul>
+          </td>
+          <td data-label="{{ w.actors.server | escape }}">
+            {%- if s_mode == "none" %}
+            <p class="ws-tbl-none"><span class="ws-lamp is-none" aria-hidden="true"></span><span><b>{{ w.state.no_server }}</b> {{ c.note_server }}</span></p>
+            {%- elsif s_mode == "double" %}
+            <ul class="ws-tbl-list">
+              {%- for item in ws_items -%}
+                {%- assign idx = forloop.index0 -%}
+                {%- assign b1 = s1_bits[idx] -%}
+                {%- assign b2 = s2_bits[idx] -%}
+                {%- if b1 == "1" -%}{%- assign a1 = "yes" -%}{%- assign c1 = "is-sees" -%}{%- assign w1 = w.state.sees -%}{%- else -%}{%- assign a1 = "no" -%}{%- assign c1 = "is-blind" -%}{%- assign w1 = w.state.blind -%}{%- endif -%}
+                {%- if b2 == "1" -%}{%- assign a2 = "yes" -%}{%- assign c2 = "is-sees" -%}{%- assign w2 = w.state.sees -%}{%- else -%}{%- assign a2 = "no" -%}{%- assign c2 = "is-blind" -%}{%- assign w2 = w.state.blind -%}{%- endif %}
+              <li>
+                <span class="ws-tbl-item">{{ w.items[item] }}</span>
+                <span class="ws-tbl-hop" data-case="{{ cid }}" data-actor="server1" data-item="{{ item }}" data-sees="{{ a1 }}"><span class="ws-lamp {{ c1 }}" aria-hidden="true"></span>{{ w.actor_short.server1 }}: <b>{{ w1 }}</b></span>
+                <span class="ws-tbl-hop" data-case="{{ cid }}" data-actor="server2" data-item="{{ item }}" data-sees="{{ a2 }}"><span class="ws-lamp {{ c2 }}" aria-hidden="true"></span>{{ w.actor_short.server2 }}: <b>{{ w2 }}</b></span>
+              </li>
+              {%- endfor %}
+            </ul>
+            {%- else %}
+            <ul class="ws-tbl-list">
+              {%- for item in ws_items -%}
+                {%- assign idx = forloop.index0 -%}
+                {%- assign bit = s1_bits[idx] -%}
+                {%- if bit == "1" -%}{%- assign sees_attr = "yes" -%}{%- assign cls = "is-sees" -%}{%- assign word = w.state.sees -%}{%- else -%}{%- assign sees_attr = "no" -%}{%- assign cls = "is-blind" -%}{%- assign word = w.state.blind -%}{%- endif %}
+              <li data-case="{{ cid }}" data-actor="server" data-item="{{ item }}" data-sees="{{ sees_attr }}"><span class="ws-lamp {{ cls }}" aria-hidden="true"></span><span>{{ w.items[item] }}: <b>{{ word }}</b></span></li>
+              {%- endfor %}
+            </ul>
+            {%- endif %}
+          </td>
+          <td data-label="{{ w.actors.site | escape }}">
+            <ul class="ws-tbl-list">
+              {%- for item in ws_items -%}
+                {%- assign idx = forloop.index0 -%}
+                {%- assign bit = t_bits[idx] -%}
+                {%- if bit == "1" -%}{%- assign sees_attr = "yes" -%}{%- assign cls = "is-sees" -%}{%- assign word = w.state.sees -%}{%- else -%}{%- assign sees_attr = "no" -%}{%- assign cls = "is-blind" -%}{%- assign word = w.state.blind -%}{%- endif %}
+              <li data-case="{{ cid }}" data-actor="site" data-item="{{ item }}" data-sees="{{ sees_attr }}"><span class="ws-lamp {{ cls }}" aria-hidden="true"></span><span>{{ w.items[item] }}: <b>{{ word }}</b></span></li>
+              {%- endfor %}
+            </ul>
+          </td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="ws-foot"{% if ws_en_fallback %} lang="en" dir="ltr"{% endif %}>
+    <p class="ws-footnote">{{ w.footnote }}</p>
+    {%- if ws_compact -%}
+      {%- include link.html path="start/is-it-safe" -%}
+      {%- unless url == "" %}<p class="ws-more"><a href="{{ url }}">{{ w.guide_link }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>{% endunless -%}
+    {%- endif %}
+  </div>
+</div>

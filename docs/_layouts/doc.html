@@ -59,6 +59,10 @@ so the line goes when nothing but names of languages is in it.
 {%- capture table_label -%}{{ t.doc.table | default: "Table" | escape }}{%- endcapture -%}
 {%- capture table_open -%}<div class="doc-table" tabindex="0" role="region" aria-label="{{ table_label }}"><table>{%- endcapture -%}
 {%- assign body = body | replace: '<table>', table_open | replace: '</table>', '</table></div>' | replace: '<img ', '<img decoding="async" ' -%}
+{%- if body contains '<!-- who-sees -->' -%}
+  {%- capture who_sees_html -%}{% include who-sees.html %}{%- endcapture -%}
+  {%- assign body = body | replace_first: '<!-- who-sees -->', who_sees_html -%}
+{%- endif -%}
 {%- assign folder = page.path | split: "/" | first -%}
 {%- assign is_guide = false -%}
 {%- if page.layout == "guide" or folder == "start" or folder == "proxies" or folder == "vpn" or folder == "gateway" or folder == "phone" or folder == "automation" -%}{%- assign is_guide = true -%}{%- endif -%}

@@ -18,6 +18,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Сайт стал понятнее и полнее.** Каждая страница переработана для телефона, планшета и компьютера, инструкция для iPhone без компьютера есть на 24 языках, снимки в главных инструкциях на 12.
 - **Подсказки на странице «Для нейросетей»** переведены на все языки программы.
 - **VPN на весь дом: приставка, телевизор, iPhone (`compose.gateway.yml`, `PW_VPN_MODE=gateway`).** Один контейнер Docker на Linux получает свой адрес в домашней сети (`macvlan` или `ipvlan`), ведёт TCP, UDP и DNS, закрывает трафик при обрыве, пускает банки и госсервисы напрямую на чужих серверах и печатает шаги для PlayStation, Xbox, Switch, Apple TV, iPhone, Android и Windows. [По шагам](docs/start/home-gateway.ru.md)
+- **Живая схема «Кто что видит» на сайте.** В инструкции [«Насколько это безопасно?»](docs/start/is-it-safe.ru.md) и на странице всех функций можно переключаться между пятью способами подключения и сразу видеть по лампам и подписям, что доступно вам, провайдеру, владельцам серверов и сайту. Без JavaScript показывается обычная таблица.
 
 **Repairs**
 
@@ -33,6 +34,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **The website is clearer and more complete.** Every page was reworked for phones, tablets and computers, the guide for an iPhone without a computer is in 24 languages, the pictures of the main guides in 12.
 - **The notes on the page For AI services** speak every language of the program.
 - **VPN for the whole home: console, TV, iPhone (`compose.gateway.yml`, `PW_VPN_MODE=gateway`).** One Linux Docker container gets its own home-network address (`macvlan` or `ipvlan`), carries TCP, UDP and DNS, fails closed when no server works, sends banks and state services directly on strangers' servers, and prints setup steps for PlayStation, Xbox, Switch, Apple TV, iPhone, Android and Windows. [Step by step](docs/start/home-gateway.md)
+- **Interactive "Who sees what" diagram on the website.** In [How safe is it?](docs/start/is-it-safe.md) and on the features page you can switch between five ways to connect and see with lamps and words what you, your provider, server owners and the site can see. Without JavaScript it shows a plain table.
 
 ## [4.1.1] — 2026-12-25
 
