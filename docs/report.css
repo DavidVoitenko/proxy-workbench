@@ -14,10 +14,11 @@
   font-weight: 760; line-height: 1.25; letter-spacing: -.03em;
 }
 .report-totals [data-count="forged"] { color: var(--pw-warn); }
-.report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-block: 1.25rem 3rem; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.25rem; margin-block: 1.25rem 3rem; }
 .report-grid .card:not([hidden]) { display: flex; flex-direction: column; }
 .report-grid .card h2 { font-size: clamp(1.45rem, 2.5vw, 2rem); margin-bottom: .6rem; }
 .report-grid .card p { margin: 0 0 1rem; }
+.report-grid svg { max-height: 17rem; }
 .report-grid dl { margin-top: auto; }
 .report-grid dl div:not([hidden]) { flex-basis: 5rem; }
 .report-grid dd { font-size: 1.75rem; }

@@ -33,13 +33,15 @@
   };
   const label = (svg, x, y, text, anchor = 'middle') => draw(svg, 'text', { x, y, 'text-anchor': anchor }, text);
 
-  function lifeChart(life) {
+  // `watched`: hours since the first row. Nobody can be seen to live longer than the robot has looked.
+  function lifeChart(life, watched) {
     if (!life || !count(life.sample, 12000) || !life.sample ||
         !Number.isFinite(life.median_h) || life.median_h < 0 || life.median_h > 300000) return;
-    const hours = [3, 24, 72];
+    const hours = [3, 24, 72].filter(h => h < watched || life[`over_${h}h`]);
     const sizes = hours.map(h => life[`over_${h}h`]);
-    if (!sizes.every((n, i) => count(n, i ? sizes[i - 1] : life.sample))) return;
+    if (!sizes.length || !sizes.every((n, i) => count(n, i ? sizes[i - 1] : life.sample))) return;
     const svg = document.querySelector('#life svg');
+    svg.setAttribute('viewBox', `0 0 360 ${22 + 50 * sizes.length}`);
     const words = sizes.map((n, i) => {
       const y = 24 + i * 50;
       const title = `${svg.dataset.prefix} ${hours[i]} ${svg.dataset.unit}`;
@@ -109,7 +111,7 @@
       put('forged', row.forged);
     }
     document.querySelector('.report-totals').hidden = !document.querySelector('.report-totals div:not([hidden])');
-    lifeChart(row.life);
+    lifeChart(row.life, (ts - timestamp(report.rows[0].t)) / 3600000);
     dailyChart(report.rows, now);
     for (const service of ['chatgpt', 'claude', 'gemini', 'copilot']) {
       if (count(row.opens?.[service], 250)) {
