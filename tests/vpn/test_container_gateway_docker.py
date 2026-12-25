@@ -539,10 +539,12 @@ class GatewayDockerAcceptance(unittest.TestCase):
         self.assertEqual(flag, 'True')
 
         # 1. Console traffic (TCP, UDP, DNS) must arrive at outside-server FROM an exit only.
+        before_console = self._counters()       # The check of the arrangement has knocked there too.
         self.assertTrue(self._probe('console', 'tcp'), 'console TCP echo failed')
         self.assertTrue(self._probe('console', 'udp'), 'console UDP echo failed')
         self.assertTrue(self._probe('console', 'dns'), 'console DNS lookup failed')
-        after_console = self._counters()
+        now = self._counters()
+        after_console = {kind: {ip: count - before_console[kind].get(ip, 0) for ip, count in now[kind].items()} for kind in now}
         active_exit = None
         for exit_ip in (EXIT1_IP, EXIT2_IP):
             if after_console['tcp'].get(exit_ip, 0) >= 1:
