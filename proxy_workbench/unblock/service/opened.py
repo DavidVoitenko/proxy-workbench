@@ -89,13 +89,19 @@ class Opened:
                 self._save({site: {ident: at for ident, at in row.items() if ident not in gone} for site, row in rows.items()})
 
     def order(self, sites=None):
-        """{id: place} for those that opened most of these sites, the latest first. Empty when nobody is known."""
+        """{id: place} for those that opened most of these sites, the latest first. Empty when nobody is known.
+
+        Equal ones share a place, and whoever sorts by it keeps his own order among them: the country where an AI service
+        opens, or the seed that gives every computer another server.
+        """
         count, last = {}, {}
         for site, row in self._rows().items():
             if sites is None or site in sites:
                 for ident, at in row.items():
                     count[ident], last[ident] = count.get(ident, 0) + 1, max(last.get(ident, 0), at)
-        return {ident: place for place, ident in enumerate(sorted(count, key=lambda ident: (-count[ident], -last[ident], ident)))}
+        found = {ident: (-count[ident], -(last[ident] // AGAIN)) for ident in count}
+        places = {value: place for place, value in enumerate(sorted({*found.values()}))}
+        return {ident: places[value] for ident, value in found.items()}
 
     def view(self):
         """For the page: how many servers are known for each site."""

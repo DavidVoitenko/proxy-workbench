@@ -42,6 +42,11 @@ class Memory(unittest.TestCase):
         self.assertEqual(self.order('mail.test'), [two.key[:16]])
         self.assertEqual(self.memory.view(), {'news.test': 3, 'mail.test': 1})
 
+    def test_equal_servers_share_a_place(self):
+        """A search meets several of them at once. The country and the seed of this computer decide between them."""
+        self.memory.learn([(server(number), {'news.test': None}) for number in (1, 2, 3)])
+        self.assertEqual({*self.memory.order().values()}, {0})
+
     def test_a_refusal_ends_it_and_silence_does_not(self):
         one = server(1)
         self.memory.learn([(one, {'news.test': None, 'mail.test': None})])

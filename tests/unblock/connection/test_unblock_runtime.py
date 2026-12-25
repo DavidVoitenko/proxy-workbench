@@ -1127,8 +1127,8 @@ class SessionTests(SessionCase):
         """Else "nobody answers" is noted, and a real failure in the next seconds is not looked at."""
         session = self.begun(dict(a=1, b=30), 'a', 'b', timing=dict(hesitate=2, timeout=5))
         self.health(a=1200, b='error', traffic='asked')
-        self.wait(lambda: session._hinted > 0)
-        self.assertEqual((session._health[node('a').key].delay, session._vain), (1200, float('-inf')))
+        self.wait(lambda: session._hinted > 0 and session._health[node('a').key].delay == 1200)
+        self.assertEqual(session._vain, float('-inf'))
 
     def test_the_first_server_of_a_chain_never_takes_over(self):
         """It answers, and that says only that the network is fine. The way stays for the exit to come back."""
