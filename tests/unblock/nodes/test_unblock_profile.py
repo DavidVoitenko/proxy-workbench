@@ -24,7 +24,7 @@ import time
 import unittest
 
 from proxy_workbench.unblock.nodes import profile, profile_singbox
-from proxy_workbench.unblock.nodes.model import FIELDS, Node, UnblockError
+from proxy_workbench.unblock.nodes.model import CLOSED, FIELDS, Node, UnblockError
 from proxy_workbench.unblock.nodes.profile import Options, build, encode
 from proxy_workbench.vpn.distribution import resolve_pinned
 
@@ -474,6 +474,13 @@ class MihomoTest(unittest.TestCase):
             self.assertTrue(config['ipv6'] and tun['inet6-address'])
             self.assertEqual(send(config, '2001:4860:4860::8888'), 'REJECT')
             self.assertEqual(send(config, '192.168.1.1', 53, 'udp'), 'REJECT')
+
+    def test_the_closed_state_exists_for_the_whole_computer_too(self):
+        # It is no program on this computer whose connections could come back, although its address is a local one.
+        for platform in ('linux', 'windows'):
+            config = profile.build([CLOSED], profile.Options(tun=True, platform=platform), mixed_port=7890)
+            self.assertEqual([row['port'] for row in config['proxies']], [1])
+            self.assertEqual(config['rules'][-1], 'MATCH,REJECT')
 
     def test_local_helpers_do_not_re_enter_the_tun(self):
         local = node('socks5', server='127.0.0.1', port=1080)
