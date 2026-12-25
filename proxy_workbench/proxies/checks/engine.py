@@ -247,10 +247,12 @@ from .probe_runtime import (
     _CheckRun as _CheckRun, _target_pause_message,
 )
 from .probe_transport import (
+    CERT_FORGERY_HOSTS as CERT_FORGERY_HOSTS,
     LOCAL_CONNECT_ERRNOS as LOCAL_CONNECT_ERRNOS, NETWORK_DOWN_ERRNOS as NETWORK_DOWN_ERRNOS,
     Transport as Transport, _LOCAL_RESOURCES as _LOCAL_RESOURCES, _network_down as _network_down,
     _probe_stage_of as _probe_stage_of, _tunnel_host_port as _tunnel_host_port, _ws_frame as _ws_frame,
-    _ws_frames as _ws_frames, local_os_error as local_os_error, local_resource as local_resource,
+    _ws_frames as _ws_frames, check_cert_forgery as check_cert_forgery,
+    local_os_error as local_os_error, local_resource as local_resource,
     proxy_client as proxy_client, reachable as reachable, request_timeout as request_timeout,
 )
 from .probe_http import (
@@ -1152,6 +1154,12 @@ def _dispatch(p, args, resources=None):
                     options['_batches'] = batches
                 scan_interrupted = False
                 scan_in_progress = True
+                cert_allowed = (
+                    getattr(args, 'check_certificates', None) is not False
+                    and not args.no_sources
+                    and getattr(args, 'check_bundle', None) is None
+                    and not hasattr(args, 'region_preset')
+                )
                 try:
                     await scan(db, config, workers=workers, **scan_selection,
                                probe=probe, on_progress=report_progress, screen=reputation_check,
@@ -1166,6 +1174,7 @@ def _dispatch(p, args, resources=None):
                                expensive_probe=expensive_probe,
                                job_store=scan_workbench.jobs() if scan_workbench else None,
                                job_id=current_job_id[0] or None,
+                               check_certificates=cert_allowed,
                                run_state=state, **options)
                 except (KeyboardInterrupt, asyncio.CancelledError):
                     scan_interrupted = True

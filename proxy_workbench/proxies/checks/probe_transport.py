@@ -4,8 +4,10 @@ from __future__ import annotations
 import contextlib
 import errno
 import hashlib
+import random
 import re
 import socket
+import ssl
 from urllib.parse import urlsplit
 
 import httpx
@@ -475,3 +477,126 @@ async def reachable(proxy, timeout):
         if local_os_error(exc) is not None:
             raise
         return False
+
+
+CERT_FORGERY_HOSTS = (
+    'www.wikipedia.org',
+    'www.mozilla.org',
+    'github.com',
+    'store.steampowered.com',
+)
+# OpenSSL X509_V_ERR_* codes for unknown issuer / untrusted chain / wrong hostname.
+# Deliberately excludes 9 (not yet valid) and 10 (expired) so clock skew or expiry
+# alone never condemns a proxy.
+_FORGED_CERT_VERIFY_CODES = frozenset({2, 7, 18, 19, 20, 21, 24, 27, 28, 62, 64})
+
+
+def _is_forged_cert_error(exc: BaseException) -> bool:
+    """True only when OpenSSL reports an untrusted issuer, invalid chain or wrong name."""
+    seen = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        if isinstance(cur, ssl.SSLCertVerificationError):
+            return getattr(cur, 'verify_code', None) in _FORGED_CERT_VERIFY_CODES
+        if cur.__cause__ is not None:
+            cur = cur.__cause__
+        elif not getattr(cur, '__suppress_context__', False):
+            cur = cur.__context__
+        else:
+            break
+    return False
+
+
+async def _witness_cert(proxy, host, timeout, *, ssl_context=None, credentials=None, connect_address=None) -> str:
+    """Open a tunnel and perform a TLS handshake only (no HTTP request).
+
+    Returns ``'forged'``, ``'ok'`` or ``'silent'``. SOCKS proxies keep remote
+    name resolution (``socks5h`` / ``socks4a``) so the extra hostnames are never
+    resolved through this device's DNS.
+    """
+    from .engine import TLS, asyncio, local_os_error
+    from proxy_workbench.gateway.server import open_tunnel
+
+    tunnel_proxy = proxy
+    if isinstance(proxy, str):
+        if proxy.startswith('socks5://'):
+            tunnel_proxy = 'socks5h://' + proxy[len('socks5://'):]
+        elif proxy.startswith('socks4://'):
+            tunnel_proxy = 'socks4a://' + proxy[len('socks4://'):]
+    ctx = ssl_context or TLS
+    writer = None
+    in_tls = False
+    try:
+        async with asyncio.timeout(timeout):
+            _, writer = await open_tunnel(tunnel_proxy, host, 443, ssl_context=ctx,
+                                          credentials=credentials, connect_address=connect_address)
+            in_tls = True
+            await writer.start_tls(ctx, server_hostname=host)
+            in_tls = False
+        return 'ok'
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        if local_os_error(exc) is not None:
+            raise
+        if _is_forged_cert_error(exc):
+            return 'forged'
+        return 'silent'
+    finally:
+        if writer is not None:
+            if in_tls and writer.transport is not None:
+                writer.transport.abort()
+            else:
+                writer.close()
+                with contextlib.suppress(Exception):
+                    await asyncio.wait_for(writer.wait_closed(), 0.2)
+
+
+async def check_cert_forgery(proxy, config, rate=None, *, sites=None,
+                             ssl_context=None, credentials=None, connect_address=None) -> bool:
+    """Return True if ``proxy`` presents a forged cert twice in a row for a site."""
+    from .engine import asyncio
+    from . import pipeline as chain
+
+    if rate is not None and hasattr(rate, 'check'):
+        rate.check()
+    overall_timeout = max(0.1, float((config or {}).get('timeout') or 8.0))
+    budget = chain.CURRENT_REQUEST_BUDGET.get()
+    if budget is not None:
+        if isinstance(budget, chain.RequestBudget):
+            budget.check_available()
+        remaining = budget.gate.remaining_s()
+        if remaining is not None:
+            if remaining <= 0:
+                return False
+            overall_timeout = min(overall_timeout, remaining)
+    step_timeout = min(overall_timeout, max(0.1, float((config or {}).get('connect_timeout') or overall_timeout)))
+    pool = tuple(sites or CERT_FORGERY_HOSTS)
+    if not pool:
+        return False
+    chosen = random.sample(pool, min(2, len(pool)))
+
+    async def probe_site(site: str) -> bool:
+        if await _witness_cert(proxy, site, step_timeout, ssl_context=ssl_context,
+                               credentials=credentials, connect_address=connect_address) != 'forged':
+            return False
+        return (await _witness_cert(proxy, site, step_timeout, ssl_context=ssl_context,
+                                    credentials=credentials, connect_address=connect_address)) == 'forged'
+
+    tasks = {asyncio.create_task(probe_site(site)) for site in chosen}
+    try:
+        async with asyncio.timeout(overall_timeout):
+            while tasks:
+                done, tasks = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                for task in done:
+                    if task.result():
+                        return True
+        return False
+    except TimeoutError:
+        return False
+    finally:
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)

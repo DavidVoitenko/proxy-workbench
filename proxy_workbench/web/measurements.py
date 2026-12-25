@@ -313,7 +313,9 @@ class MeasurementsMixin:
         async def _test():
             started = time.monotonic()
             try:
-                row = await asyncio.wait_for(core.check_proxy(proxy, config, core.Rate(0)), deadline_s)
+                rate = core.Rate(0)
+                rate.check_certificates_allowed = False
+                row = await asyncio.wait_for(core.check_proxy(proxy, config, rate), deadline_s)
             except asyncio.TimeoutError:
                 return dict(ok=False, latency_ms=None, status=None, error='E_LIMIT_BUDGET',
                             targets=target_names, profile=profile, timed_out=True,

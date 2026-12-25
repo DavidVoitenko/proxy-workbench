@@ -315,6 +315,9 @@ def private_client(endpoint, address, auth, config, *, target_context=None, targ
                              trust_env=False, follow_redirects=False, event_hooks=hooks)
 
 
+_REAL_PRIVATE_CLIENT = private_client
+
+
 def echo_facts(body, countries, *, observer=None):
     """Only an unambiguous HTTPS echo is evidence. Never persist its IP or body."""
     if len(body) > 4096:
@@ -439,6 +442,7 @@ class _Measurement(tuple):
     country_evidence = None
     lesson = None
     no_reply = False
+    cert_forged = False
 
 
 async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None, exit_observer=None):
@@ -539,6 +543,7 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
 
     reference = content_reference(config)
     encoding = None
+    cert_forged = False
 
     async def observe_encoding(response):
         # Record only a fixed category. The existing bounded reader still
@@ -571,6 +576,16 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
                 require_current_ca(config)
             if local_failure:
                 return _network_down(limiter)
+            if (not bound and 'ipv6_pin' not in target
+                    and target['url'].lower().startswith('https://')
+                    and config.get('check_certificates') is not False
+                    and private_client is _REAL_PRIVATE_CLIENT
+                    and _outcome(sample, access.mode, target, tcp_failure)[0] == 'passed'):
+                creds = (vaults.transport_credentials(access, resolved, scheme=endpoint.scheme)
+                         if access.mode != vaults.MODE_NONE else None)
+                cert_forged = await engine.check_cert_forgery(
+                    endpoint.canonical, config, limiter,
+                    credentials=creds, connect_address=address)
             # Preserve the last completed evidence during an outage, even
             # when the reference service gave no explicit Retry-After.
             refusal = sample.get('proxy_status') or sample.get('status')
@@ -629,6 +644,7 @@ async def _single(store, access, endpoint, config, limiter, rules, *, countries=
     measurement.country_evidence = evidence
     measurement.reference_status = sample.get('reference_status')
     measurement.reference_encoding = encoding
+    measurement.cert_forged = bool(cert_forged)
     # Only an actual HTTPS response through an HTTP proxy proves CONNECT.
     # A rejected proxy handshake does not have a target status.
     if (endpoint.scheme in ('http', 'https') and target['url'].lower().startswith('https://')

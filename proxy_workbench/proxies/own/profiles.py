@@ -42,6 +42,11 @@ def validate(body):
         raise PersonalError('invalid_echo')
     if type(minutes) is not int or not 0 <= minutes <= 10080:
         raise PersonalError('invalid_request')
+    if 'check_certificates' in body:
+        if type(body['check_certificates']) is not bool:
+            raise ValueError('invalid_target')
+        if body['check_certificates'] is False:
+            config['check_certificates'] = False
     config['exit_lookup'] = lookup
     return task, config, minutes
 

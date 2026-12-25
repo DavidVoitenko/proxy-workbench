@@ -238,6 +238,8 @@ class WorkerMixin:
                         'min_success', 'top', 'sort', 'min_anonymity', 'protocol', 'max_latency', 'want', 'watch', 'prefilter'):
                 command.extend(['--'+key.replace('_', '-'), str(eco_limits.get(key, settings[key]))])
             command.append('--fail-fast' if settings['fail_fast'] else '--no-fail-fast')
+            if not settings.get('check_certificates', True):
+                command.append('--no-check-certificates')
             if settings['detect_protocols']:
                 command.append('--detect-protocols')
             if settings['exclude_hosting']:

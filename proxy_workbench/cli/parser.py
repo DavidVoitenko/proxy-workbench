@@ -274,6 +274,11 @@ def parser(*, defaults=True):
                    help=tr('прекращать попытки, когда прокси уже не может пройти порог (по умолчанию)', 'stop the attempts once a proxy can no longer pass (default)'))
     p.add_argument('--no-fail-fast', dest='fail_fast', action='store_false',
                    help=tr('всегда выполнять все попытки', 'always run every attempt'))
+    p.add_argument('--check-certificates', dest='check_certificates', action='store_true', default=argparse.SUPPRESS,
+                   help=tr('проверять сертификаты двух известных сайтов у прошедших прокси (по умолчанию для публичных списков)',
+                           'check certificates of two well-known sites on passing proxies (on by default for public lists)'))
+    p.add_argument('--no-check-certificates', dest='check_certificates', action='store_false', default=argparse.SUPPRESS,
+                   help=tr('не проверять сертификаты других сайтов', 'do not check certificates of other sites'))
     p.add_argument('--workers', type=int, default=128, help=tr('одновременных проверок', 'parallel checks'))
     p.add_argument('--prefilter', type=int, default=512,
                    help=tr('сколько адресов одновременно проверять быстрым TCP-подключением до полной проверки; 0 — выключено',

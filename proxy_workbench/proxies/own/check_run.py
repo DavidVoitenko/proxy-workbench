@@ -491,7 +491,8 @@ class PersonalChecksMixin:
                                       reference_status=comparison,
                                       reference_parts=getattr(measurement, 'reference_parts', None),
                                       reference_encoding=getattr(measurement, 'reference_encoding', None),
-                                      https_connect=getattr(measurement, 'https_connect', None)))
+                                      https_connect=getattr(measurement, 'https_connect', None),
+                                      cert_forged=getattr(measurement, 'cert_forged', None)))
                     rows = [receipt]
                     if network:
                         no_reply = getattr(measurement, 'no_reply', status in ('timeout', 'dns_error'))

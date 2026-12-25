@@ -104,7 +104,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                max_per_host=1, more_ports=0, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
                _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None,
-               _scheduled_quarantine=False, site_guard=None, _recovery_run=None):
+               _scheduled_quarantine=False, site_guard=None, _recovery_run=None,
+               check_certificates=None):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``proxies/checks/pipeline.py`` — the same ``Pipeline``,
@@ -190,6 +191,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # same profile revision and the same access revision must be visible to the
     # GUI, the API and the gateway, or a consumer could mix two measurements.
     collection_id = ensure_collection(db, collection_id)
+    limiter.check_certificates_allowed = (
+        check_certificates is not False
+        and config.get('check_certificates') is not False
+        and max_requests is None
+        and site_guard is None
+        and (collection_id == schema.PUBLIC_COLLECTION_ID or config.get('check_certificates') is True)
+    )
     access = as_access(access)
     network_id = snapshot_network(config)
     # The same criterion the export uses, so a row the check narrows and a row

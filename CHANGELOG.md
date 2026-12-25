@@ -7,6 +7,7 @@ The format follows Keep a Changelog and semantic versioning.
 **Исправления**
 
 - **Прокси, которые подменяют сайты, больше не попадают в список.** Некоторые бесплатные прокси честно открывали страницы для проверки, а для Википедии, Steam и других сайтов показывали поддельный сертификат. Теперь список на сайте и поиск на телефоне сверяют сертификаты ещё четырёх известных сайтов и такие прокси отбрасывают.
+- **Проверка на компьютере тоже отбрасывает прокси с поддельными сертификатами.** У прошедших прокси она сверяет сертификаты двух случайных известных сайтов без открытия страниц, отбрасывает публичные прокси с поддельным сертификатом и показывает предупреждение для своих прокси (`--no-check-certificates` отключает).
 - **Кнопка «Скопировать» на странице «Шлюз» видна и в светлой теме.** Раньше надпись была белой на белом.
 - **Включённый переключатель снова зелёный.** В тёмной теме на странице «Интернет» он выглядел выключенным, а в светлой внутри него стояла лишняя стрелка.
 - **iPhone без компьютера одним нажатием.** На [странице серверов](https://proxyworkbench.com/servers.ru.html) ссылка **Hiddify** сама добавляет список страны в это приложение. [По шагам](docs/start/iphone-without-computer.ru.md)
@@ -17,6 +18,7 @@ The format follows Keep a Changelog and semantic versioning.
 **Repairs**
 
 - **Proxies that forge websites no longer get into the list.** Some free proxies opened the test pages truly and showed a false certificate for Wikipedia, Steam and other sites. The list on the website and the search on the phone now compare the certificates of four more well-known sites and drop such proxies.
+- **The desktop check now also drops proxies with false certificates.** For passing proxies it checks the certificates of two randomly chosen well-known sites without opening pages, drops forging public proxies, and warns on own proxies (`--no-check-certificates` switches it off).
 - **The Copy button on the Gateway page is visible in the light theme too.** Its label was white on white.
 - **A switch that is on is green again.** On the page Internet it looked switched off in the dark theme, and in the light one it had a stray arrow inside.
 - **An iPhone without a computer, with one tap.** On the [servers page](https://proxyworkbench.com/servers.html) the link **Hiddify** adds the list of a country to that app by itself. [Step by step](docs/start/iphone-without-computer.md)

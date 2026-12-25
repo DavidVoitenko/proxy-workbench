@@ -552,6 +552,7 @@ const messages = {
     'check.connectTimeout': 'Connect timeout, seconds',
     'check.connectTimeoutHint': 'Dead addresses fail sooner; the full request still gets the main timeout.',
     'check.failFast': 'Stop early when a proxy can no longer pass',
+    'check.checkCertificates': 'Check certificates of other sites',
     'check.failFastHint': 'Skips the remaining attempts once the success threshold is out of reach. Much faster on big lists.',
     'sort.stability': 'Stability: lowest jitter first',
     'results.byStability': 'By stability',
@@ -8113,6 +8114,8 @@ const messages = {
     'workspace.failure.TLS_ERROR.action': "Check the system clock and the certificate chain; a custom CA is available for a trusted scope.",
     'workspace.failure.TLS_CERT_INVALID.title': "TLS certificate did not validate",
     'workspace.failure.TLS_CERT_INVALID.action': "Check the server name against the certificate, the device clock, the validity dates and the chain of trust. Keep TLS verification enabled.",
+    'workspace.failure.TLS_CERT_FORGED.title': "Forges websites: shows a false certificate",
+    'workspace.failure.TLS_CERT_FORGED.action': "Do not use this proxy for sensitive sites: it replaces TLS certificates. For a personal or corporate proxy, check whether a company filter is in place.",
     'workspace.failure.HTTP_3XX.title': "Target answered with a redirect",
     'workspace.failure.HTTP_3XX.action': "Check the target URL: it redirects elsewhere or to a captcha page.",
     'workspace.failure.HTTP_4XX.title': "Target rejected the request",
@@ -11526,6 +11529,7 @@ const messages = {
     'check.connectTimeout': 'Таймаут подключения, секунд',
     'check.connectTimeoutHint': 'Мёртвые адреса отсеиваются быстрее; на весь запрос по-прежнему действует основной таймаут.',
     'check.failFast': 'Досрочно отбраковывать безнадёжные прокси',
+    'check.checkCertificates': 'Проверять сертификаты других сайтов',
     'check.failFastHint': 'Оставшиеся попытки пропускаются, когда порог успешности уже недостижим. Сильно ускоряет большие списки.',
     'sort.stability': 'Стабильность: минимальный разброс',
     'results.byStability': 'По стабильности',
@@ -19087,6 +19091,8 @@ const messages = {
     'workspace.failure.TLS_ERROR.action': "Проверьте системное время и цепочку сертификатов; для доверенного scope доступна своя CA.",
     'workspace.failure.TLS_CERT_INVALID.title': "Сертификат TLS не прошёл проверку",
     'workspace.failure.TLS_CERT_INVALID.action': "Сверьте имя сервера с сертификатом, проверьте часы устройства, срок действия сертификата и цепочку доверия. Оставьте проверку TLS включённой.",
+    'workspace.failure.TLS_CERT_FORGED.title': "Подменяет сайты: показывает поддельный сертификат",
+    'workspace.failure.TLS_CERT_FORGED.action': "Не используйте этот прокси для важных сайтов: он подменяет TLS-сертификаты. Для личного или корпоративного прокси проверьте, не стоит ли корпоративный фильтр.",
     'workspace.failure.HTTP_3XX.title': "Цель ответила перенаправлением",
     'workspace.failure.HTTP_3XX.action': "Проверьте адрес цели: он уводит в другое место или на страницу с капчей.",
     'workspace.failure.HTTP_4XX.title': "Цель отклонила запрос",
@@ -27252,6 +27258,7 @@ function getSettings({collectOnly=false}={}) {
   copy.protocol = val('protocol', 'all');
   copy.countries = val('countries');
   copy.fail_fast = checked('fail_fast');
+  copy.check_certificates = checked('check_certificates');
   // F02: the scope of a check is one collection id, empty for the public base.
   copy.collection = val('collection-scope', copy.collection || '');
   const zoneValues = zones();
@@ -27511,6 +27518,7 @@ function fill(value, saved = true) {
   if ($('protocol')) $('protocol').value = value.protocol || 'all';
   if ($('countries')) $('countries').value = value.countries || '';
   if ($('fail_fast')) $('fail_fast').checked = value.fail_fast !== false;
+  if ($('check_certificates')) $('check_certificates').checked = value.check_certificates !== false;
   renderCollectionScope(value.collection || '');
   updateSpeedBudget();
   if ($('targets')) {
@@ -31470,6 +31478,7 @@ const SETTINGS_IMPORT_FIELDS = {
   min_anonymity: 'anon.min',
   max_latency: 'filter.maxLatency',
   fail_fast: 'check.failFast',
+  check_certificates: 'check.checkCertificates',
   want: 'want.label',
   watch: 'watch.label',
   countries: 'geo.countries',

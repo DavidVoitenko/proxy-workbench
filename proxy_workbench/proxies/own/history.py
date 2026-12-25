@@ -66,6 +66,10 @@ _LESSONS = """CREATE TABLE IF NOT EXISTS personal_lessons(
     id TEXT NOT NULL REFERENCES personal_history(id) ON DELETE CASCADE,
     revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,
     sample TEXT NOT NULL CHECK(length(sample)<=512), PRIMARY KEY(id, task)) WITHOUT ROWID"""
+_CERT_WARNINGS = """CREATE TABLE IF NOT EXISTS personal_cert_warnings(
+    id TEXT NOT NULL REFERENCES personal_history(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,
+    code TEXT NOT NULL, PRIMARY KEY(id, task)) WITHOUT ROWID"""
 
 
 def _update_lesson(conn, access_id, revision, task, checked_at, trimmed, sample):
@@ -342,7 +346,8 @@ def _pack_events(events):
 
 def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None,
            traffic_bytes=0, family=None, reference_status=None, https_connect=None, country_evidence=None,
-           exit_quality=None, reference_encoding=None, lesson=None, reference_parts=None, service_tls=None):
+           exit_quality=None, reference_encoding=None, lesson=None, reference_parts=None, service_tls=None,
+           cert_forged=None):
     """Append once under the desk lock. The caller owns the transaction."""
     if type(revision) is not int or revision < 1 or not _number(checked_at):
         return False
@@ -486,9 +491,20 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
                 WHERE personal_content.revision!=excluded.revision OR personal_content.checked_at<=excluded.checked_at""",
                          (access_id, revision, task, checked_at, reference, reference_encoding, expected))
         if trimmed is not None or (revision > 1 and not saved):
-            for table in _history_tables(conn) & {'personal_content', 'personal_pair_details'}:
+            for table in _history_tables(conn) & {'personal_content', 'personal_pair_details', 'personal_cert_warnings'}:
                 conn.execute(f"DELETE FROM {table} WHERE id=? AND (revision!=? OR checked_at<=?)",
                              (access_id, revision, trimmed))
+        if cert_forged is True and (trimmed is None or checked_at > trimmed):
+            conn.execute(_CERT_WARNINGS)
+            conn.execute("""INSERT INTO personal_cert_warnings VALUES(?,?,?,?,?)
+                ON CONFLICT(id,task) DO UPDATE SET revision=excluded.revision, checked_at=excluded.checked_at,
+                    code=excluded.code
+                WHERE personal_cert_warnings.revision!=excluded.revision
+                    OR personal_cert_warnings.checked_at<=excluded.checked_at""",
+                         (access_id, revision, task, checked_at, 'TLS_CERT_FORGED'))
+        elif 'personal_cert_warnings' in _history_tables(conn):
+            conn.execute('DELETE FROM personal_cert_warnings WHERE id=? AND task=? AND (revision!=? OR checked_at<=?)',
+                         (access_id, task, revision, checked_at))
     return written.rowcount == 1
 
 
@@ -497,7 +513,8 @@ def _history_tables(conn):
     # read, even for an open connection that previously had no history.
     return {r[0] for r in conn.execute("""SELECT name FROM sqlite_master
         WHERE type='table' AND name IN (
-            'personal_history','personal_evidence','personal_content','personal_lessons','personal_pair_details')""")}
+            'personal_history','personal_evidence','personal_content','personal_lessons',
+            'personal_pair_details','personal_cert_warnings')""")}
 
 
 def _rows(conn, now, *, access_ids=None, providers=None, include_facts=False, tables=None):
@@ -832,6 +849,20 @@ def summary(conn, now=None, *, access_ids=None):
             for site in row['sites']:
                 if (key, row['revision'], site['profile_id'], site['checked_at']) in positions:
                     site['has_lesson'] = True
+    if result and 'personal_cert_warnings' in tables:
+        sql = 'SELECT id,revision,task,checked_at,code FROM personal_cert_warnings WHERE checked_at>=?'
+        params = (now - WEEK,)
+        if access_ids is not None:
+            sql += ' AND id IN (' + ','.join('?' for _ in result) + ')'
+            params += tuple(result)
+        warnings = {(key, rev, task, at): code for key, rev, task, at, code in conn.execute(sql, params)}
+        for key, row in result.items():
+            for site in row['sites']:
+                code = warnings.get((key, row['revision'], site['profile_id'], site['checked_at']))
+                if code:
+                    site['cert_warning'] = code
+            if row['sites'] and row['sites'][0].get('cert_warning'):
+                row['cert_warning'] = row['sites'][0]['cert_warning']
     return result
 
 

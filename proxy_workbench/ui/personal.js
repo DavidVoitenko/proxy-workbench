@@ -2266,6 +2266,10 @@
         if (observed?.reference_status === 'changed') {
           verdict.append(node('span', 'badge warn', uiLabel('integrityNow.changed')));
         }
+        const certWarning = observed?.cert_warning || (!site && item.history?.cert_warning);
+        if (certWarning === 'TLS_CERT_FORGED') {
+          verdict.append(node('span', 'badge warn', uiLabel('failure.TLS_CERT_FORGED.title')));
+        }
         const facts = observed && evidence(observed);
         if (facts) verdict.append(hint(observed.profile_id.slice(0,8) + ' · ' + facts));
         const expiry = node('td', '', item.expires || '—');

@@ -115,10 +115,32 @@ async def _check_target_batch(proxy, config, rate, start, width):
         raise
 
 
+def _should_check_cert_forgery(config, rate, row, budget):
+    from . import engine, probe_transport
+
+    if not row.get('is_working') or row.get('error') or row.get('error_code'):
+        return False
+    if config.get('check_certificates') is False:
+        return False
+    if getattr(rate, 'check_certificates_allowed', True) is not True:
+        return False
+    if getattr(rate, 'site_guard', None) is not None:
+        return False
+    if budget is not None and budget.gate.budgets.max_requests is not None:
+        return False
+    if engine.proxy_client is not probe_transport.proxy_client:
+        return False
+    if config.get('check_certificates') is True:
+        return True
+    return any(str(t.get('url') or '').lower().startswith('https://')
+               for t in (config.get('targets') or ()) if isinstance(t, dict))
+
+
 async def check_proxy(proxy, config, rate, own_ips=None):
     from .engine import (
-        Transport, _check_target_batch, _stamp_evidence, allowed_failures, check_capabilities, judge_proxy,
-        matches_selection, measure_speed, plan_outcome_of, probe_plan, request_once, result_allowed, summarize,
+        Transport, _check_target_batch, _stamp_evidence, allowed_failures, check_capabilities,
+        check_cert_forgery, judge_proxy, matches_selection, measure_speed, plan_outcome_of,
+        probe_plan, request_once, result_allowed, summarize,
     )
     from . import pipeline as chain, probes
     samples = []
@@ -225,6 +247,19 @@ async def check_proxy(proxy, config, rate, own_ips=None):
                     return report(aborted=True, error='E_CONFIRMATION_REQUIRED' if confirm else None)
                 index += 1
     row = report()
+    if _should_check_cert_forgery(config, rate, row, budget):
+        if await check_cert_forgery(proxy, config, rate):
+            if getattr(rate, 'cert_forgery_warn_only', False):
+                row['cert_warning'] = 'TLS_CERT_FORGED'
+                row['warnings'] = ['TLS_CERT_FORGED']
+            else:
+                row['error'] = 'TLS_CERT_FORGED'
+                row['error_code'] = 'TLS_CERT_FORGED'
+                row['error_stage'] = 'tls'
+                row['is_working'] = False
+                row['code'] = 'TLS_CERT_FORGED'
+                row['stage'] = 'tls'
+                return row
     # The judge is asked only through proxies that already work for a target.
     if config.get('anonymity') and own_ips and row['successes']:
         row['anonymity'] = await judge_proxy(proxy, config, rate, own_ips)

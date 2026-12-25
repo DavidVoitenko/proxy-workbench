@@ -33,6 +33,8 @@ The presets also change the time limits and the number of simultaneous checks. C
 6. Set **Quick pre-check, connections** to the number of simultaneous test connections. Proxies that refuse or time out skip the full check. The scenario sets `1024`. Use `0` to turn this off.
 7. Set **Maximum response bytes** to limit how much of each response body the app reads. Allow enough bytes to reach any text you want it to find.
 
+For proxies that pass an HTTPS target, **Check certificates of other sites** (on by default for public lists; CLI `--no-check-certificates`) checks the TLS certificates of two randomly chosen well-known sites without opening pages. Public proxies that show a false certificate are dropped, while own proxies keep passing with a warning.
+
 ## Skip data centres
 
 1. In **Advanced mode**, choose **Sources** on the left.
