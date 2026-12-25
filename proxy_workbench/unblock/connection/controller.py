@@ -309,6 +309,16 @@ class Controller:
                               str(about.get('destinationPort')), row['chains'][0]))
         return found
 
+    def close_direct(self, groups):
+        """Close what one of these groups has sent directly, connections of the core itself included. Asked until none is left:
+        while one closes another can open."""
+        for _ in range(5):
+            rows = [row.id for row in self.connections() if row.chain[:1] == ('DIRECT',) and groups.intersection(row.chain)]
+            if not rows:
+                return
+            self.close_rows(rows)
+        raise UnblockError('controller_failed')
+
     def visits(self):
         """The open connections as `Visit`, those of the core itself left out."""
         found = []

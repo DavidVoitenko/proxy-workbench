@@ -13,6 +13,7 @@ import time
 
 from ..connection.runtime_apart import ours
 from ..nodes.model import UnblockError
+from ..nodes.profile import DESYNC, STOPPED
 from . import rules
 from .jobs import action, blocking
 
@@ -21,6 +22,8 @@ KEEP = 600.0                        # seconds that a device stays in the list
 EVERY = 10.0                        # seconds between two looks at the connections that go on for long
 MOST = 256                          # devices; a home has fewer, and a stranger must not fill the memory
 WAYS = ('vpn', 'direct', 'refused')
+#: Every outbound of `profile` that is no server. `STOPPED` is our own port that ends what a stranger could read.
+_NO_SERVER = {'DIRECT': 'direct', DESYNC: 'direct', 'REJECT': 'refused', 'REJECT-DROP': 'refused', STOPPED: 'refused'}
 
 
 class Seen:
@@ -62,14 +65,14 @@ class Home:
     def arrived(self, visit):
         """Called for each new connection, from the thread that hears of it."""
         if not ours(visit.source):
-            self.seen.note(visit.source, {'DIRECT': 'direct', 'REJECT': 'refused'}.get(visit.way, 'vpn'))
+            self.seen.note(visit.source, _NO_SERVER.get(visit.way, 'vpn'))
 
     def look(self):
         """What goes on for long announces itself only once, and the wall says nothing by itself. Blocks."""
         session = self._service.connection.session
         with suppress(UnblockError):
             for visit in session.visits() if session is not None else ():
-                if visit.way != 'REJECT':       # Such a connection is over already, and `arrived` has heard of it.
+                if _NO_SERVER.get(visit.way) != 'refused':      # Such a one is over already, and `arrived` has heard of it.
                     self.arrived(visit)
         with suppress(OSError):
             for address, ago in (self.gate.refused() if self.gate is not None else {}).items():
@@ -97,7 +100,7 @@ class Home:
         return dict(
             phase=shown['phase'], country=country or None, delay=current.get('latency_ms') if on else None,
             udp=udp.get('calls'), udp_delay=(udp.get('calls_loss') or {}).get('delay_ms'),
-            spared=session is not None and session.spared, tells=self.gate is not None and self.gate.tells,
+            spared=session is not None and session.spared, card=session is not None and session.whole, tells=self.gate is not None and self.gate.tells,
             ads=len(service.names.rows()) if self.ads else None,
             kids=len(self.names.rows()) if self.kids else None, devices=self.seen.rows())
 

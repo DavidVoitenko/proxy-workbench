@@ -46,7 +46,7 @@ folder = sys.argv[1]
 idle = json.loads(sys.stdin.buffer.read())
 control, secret = int(idle['external-controller'].split(':')[1]), idle['secret']
 lock, config, chosen, tested = threading.RLock(), {'proxies': []}, {}, {}
-listener, reported, held = None, 0, {}
+listener, reported, held, gone = None, 0, {}, set()
 log = os.path.join(folder, 'calls-%020d-%d.log' % (time.time_ns(), os.getpid()))
 writing = threading.Lock()
 
@@ -61,6 +61,10 @@ def health(server):
                 return json.load(stream).get(server, 'timeout')
         except PermissionError:         # Windows, while the test replaces the file.
             time.sleep(.01)
+
+def listed(name):
+    found = health(name)
+    return found if type(found) is list else []
 
 def note(text):
     with writing, open(log, 'a') as stream:
@@ -163,9 +167,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {'connections': [dict(id=uid, chains=chain, metadata={'host': 'visited.example'},
                                                          rule='RuleSet', rulePayload=health('rule.test'))
                                                     for uid, (_, chain) in held.items()]
-                                                    + (visits if type(visits := health('visits.test')) is list else [])})
+                                                    + [row for row in listed('visits.test') if row['id'] not in gone]})
         if path[0] == 'connections':
             for uid in path[1:] or list(held):
+                gone.add(uid)
                 drop(uid)
             return self.reply(204)
         if path[0] == 'cache':
@@ -186,8 +191,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             told = 0
             while query.get('level') == ['info']:       # What the test writes there line by line.
-                lines = health('lines.test')
-                for text in lines[told:] if type(lines) is list else []:
+                for text in listed('lines.test')[told:]:
                     self.wfile.write(json.dumps({'type': 'info', 'payload': text}).encode() + b'\n')
                     self.wfile.flush()
                     told += 1

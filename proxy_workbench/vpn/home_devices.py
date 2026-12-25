@@ -214,8 +214,10 @@ def devices_text(view, settings, gateway):
         lines.append(tr('За последние 10 минут ни одно устройство не выходило через этот компьютер.',
                         'No device has used this computer in the last 10 minutes.'))
     lines += ['', tr(
-        '«Отказано»: устройства нет в PW_VPN_DEVICES, не было рабочего сервера или сервер не пропускает UDP.',
-        '"Refused": the device is not in PW_VPN_DEVICES, no server worked, or the server does not carry UDP.')]
+        '«Отказано»: устройства нет в PW_VPN_DEVICES, не было рабочего сервера, сервер не пропускает UDP или соединение было '
+        'без шифрования, а его мог бы прочитать чужой сервер.',
+        '"Refused": the device is not in PW_VPN_DEVICES, no server worked, the server does not carry UDP, or the connection was '
+        'not encrypted and a server of a stranger could have read it.')]
     if not view['tells']:
         lines.append(tr('Ядро этого Linux не запоминает, кому отказал фильтр, поэтому чужих устройств в списке нет.',
                         'This Linux does not keep whom its filter has refused, so strange devices are missing here.'))

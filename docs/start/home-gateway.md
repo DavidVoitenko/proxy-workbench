@@ -99,7 +99,7 @@ Devices of the last 10 minutes:
   192.168.1.99   -                 -           2 min ago
 ```
 
-The address of the console is in its network settings. Open the store on it and look again: the time under **Through the VPN** has to be fresh. The list stays in the memory of the container for ten minutes and holds no sites.
+The address of the console is in its network settings. Open the store on it and look again: the time under **Through the VPN** has to be fresh. **Refused** can also mean a connection without encryption: with free servers the container stops it, because the owner of the server could read it. The list stays in the memory of the container for ten minutes and holds no sites.
 
 ## Different rules for different devices
 
