@@ -29,7 +29,7 @@ It runs on Windows, macOS, Linux and Android, an iPhone connects through a compu
 | Own servers or paid tier | None. The project runs no servers and sells no keys |
 | First commit | 24 September 2026 |
 | Languages | 12 on the desktop, 24 on Android, on the website and in the browser extension |
-| Current version | 4.1.0 (details in [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
+| Current version | 4.1.1 (details in [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
 
 ### Important limits to state plainly
 

@@ -23,7 +23,7 @@ Das Ziel: **ein Knopf, der auf jedem Gerät zu Hause das Internet freischaltet.*
 
 Das sind Pläne, keine Versprechen: Es gibt keine Termine, und die Reihenfolge kann sich ändern. [Stimmen Sie ab, was zuerst kommt](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Schlagen Sie etwas vor](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Übernehmen Sie eine kleine Aufgabe](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Schon in 4.1.0 enthalten
+## Schon in 4.1 enthalten
 
 VPN mit einem Knopf auf Computern und Android, auch auf Android TV mit Fernbedienung, „Abgeschirmt“ und doppelter Schutz, kostenlose Proxys auf Computer und Handy, iPhone über den Computer, Spielekonsole, Fernseher und Router über den Computer. Das Handy teilt seine VPN-Verbindung per QR-Code, schaltet sie in einem fremden WLAN selbst ein, kann sich hinter einem anderen Symbol und einer Sperre verbergen, zieht mit einem Code auf ein neues Handy um und wechselt in etwa drei Sekunden zu einem anderen Server, wenn der bisherige nicht mehr antwortet. Der Server richtet sich nach der Aufgabe: Videos, Anrufe, Spiele oder KI. GitHub prüft alle drei Stunden eine Liste mit Servern und kostenlosen Proxys. [Alles, was die App kann](../readme/README.de.md#everything)
 

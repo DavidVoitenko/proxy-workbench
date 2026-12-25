@@ -23,7 +23,7 @@ L’objectif : **un bouton pour accéder à Internet depuis chaque appareil de l
 
 Ce sont des projets, pas des promesses : aucune date n’est fixée et l’ordre peut changer. [Votez pour la prochaine priorité](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Proposez une idée](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Prenez une petite tâche](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Déjà disponible dans la version 4.1.0
+## Déjà disponible dans la version 4.1
 
 Le VPN en un clic sur ordinateur et Android, y compris Android TV avec une télécommande, la protection cloisonnée et la double protection, des proxys gratuits sur ordinateur et téléphone, l’iPhone via l’ordinateur, une console, un téléviseur ou un routeur via l’ordinateur. Le téléphone partage son VPN avec un code QR, l’active automatiquement sur un réseau Wi-Fi inconnu, peut se cacher derrière une autre icône et un verrouillage, se transfère sur un nouveau téléphone avec un seul code et passe à un autre serveur en environ trois secondes quand le précédent ne répond plus. Le serveur est choisi selon l’usage : vidéos, appels, jeux ou IA. GitHub vérifie la liste des serveurs et des proxys gratuits toutes les trois heures. [Tout ce que l’application sait faire](../readme/README.fr.md#everything)
 

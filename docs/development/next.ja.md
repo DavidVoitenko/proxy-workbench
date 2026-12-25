@@ -25,7 +25,7 @@
 
 これは予定であり、確約ではありません。日程は未定で、順番が変わることもあります。 [最初に取り組む内容に投票](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [アイデアを提案](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [小さな作業に参加](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## 4.1.0でできること
+## 4.1でできること
 
 パソコンとAndroidでVPNをワンタップ接続（リモコン操作のAndroid TVにも対応）。「秘匿」と二重保護、パソコンとスマホで使える無料プロキシ、パソコン経由でiPhone、ゲーム機、テレビ、ルーターを接続できます。スマホはQRコードでVPNを共有し、知らないWi-Fiでは自動でVPNをオンにできます。別のアイコンとロックでVPNを隠し、コードひとつで新しいスマホへ移行できます。接続中のサーバーが応答しなくなると、約3秒で別のサーバーに切り替わります。動画、通話、ゲーム、AIなど、用途に合わせてサーバーを選びます。GitHubは3時間ごとにサーバーと無料プロキシの一覧を確認します。[アプリでできること](../readme/README.ja.md#everything)
 

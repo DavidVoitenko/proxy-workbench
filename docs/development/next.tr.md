@@ -23,7 +23,7 @@ Amaç: **evdeki her cihazda interneti açan tek bir tuş.** Sıradaki işler:
 
 Bunlar söz değil, plan: tarih yok ve sıralama değişebilir. [Önce ne yapılacağını oylayın](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Kendi önerinizi paylaşın](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Küçük bir görev alın](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## 4.1.0’da zaten var
+## 4.1’de zaten var
 
 Bilgisayarda ve Android’de (kumandalı Android TV dâhil) VPN’i tek tuşla açma, “Mühürlü” ve çift koruma, bilgisayarda ve telefonda ücretsiz proxy’ler, iPhone’u bilgisayar üzerinden internete bağlama; oyun konsolu, televizyon veya yönlendiriciyi de bilgisayar üzerinden bağlama. Telefon VPN’ini QR koduyla paylaşır, tanımadığı bir Wi-Fi ağına bağlanınca VPN’i kendi açar, başka bir simge ve kilit arkasına gizlenebilir, tek kodla yeni telefona taşınır ve sunucu yanıt vermeyi keserse yaklaşık üç saniyede başka sunucuya geçer. Sunucu yapılacak işe göre seçilir: video, arama, oyun veya yapay zekâ. GitHub, sunucu ve ücretsiz proxy listesini üç saatte bir denetler. [Uygulamanın yapabildikleri](../readme/README.tr.md#everything)
 

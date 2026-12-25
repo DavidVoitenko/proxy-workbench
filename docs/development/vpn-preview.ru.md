@@ -42,9 +42,9 @@
 
 | Ваше устройство | Файл |
 | --- | --- |
-| Почти любой телефон и планшет | [android-arm64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) |
-| Старый или очень простой телефон, большинство ТВ-приставок, многие телевизоры | [android-armv7.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-armv7.apk) |
-| Chromebook с процессором Intel или AMD, эмулятор на компьютере | [android-x86_64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-x86_64.apk) |
+| Почти любой телефон и планшет | [android-arm64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) |
+| Старый или очень простой телефон, большинство ТВ-приставок, многие телевизоры | [android-armv7.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-armv7.apk) |
+| Chromebook с процессором Intel или AMD, эмулятор на компьютере | [android-x86_64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-x86_64.apk) |
 
 Не уверены? Берите первый. Если он не подойдёт, Android скажет, что приложение несовместимо или не установлено, и с устройством ничего не случится. Тогда возьмите второй. Это одно и то же приложение с одной подписью. Дальше оно обновляется само и всегда берёт файл своего вида.
 
@@ -65,7 +65,7 @@ Android 8 и 9 не поддерживаются. Там приложение н
 Этот и следующие разделы описывают личный пул.
 
 - **Серверы и сеть:** от 1 до 8 собственных серверов Trojan/TLS с разными парами публичный IPv4 и порт (`1–65535`), именем DNS в нижнем регистре из TLS-сертификата и ASCII-паролем длиной `12–128` символов (буквы, цифры, дефис или подчёркивание), а также собственный публичный IPv4 DNS-резолвер (доступный с серверов по TCP и UDP на порту 53). На компьютере заранее установите [проверенное ядро](vpn-distribution.md).
-- Скачайте [подписанный APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) и [сверьте SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk.sha256). Установка и повторная установка проверены на виртуальном Android 13.
+- Скачайте [подписанный APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk) и [сверьте SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.1/workbench-vpn-4.1.1-android-arm64.apk.sha256). Установка и повторная установка проверены на виртуальном Android 13.
 
 ### 1. Экспорт зашифрованного `pool.pwb` и перенос
 
