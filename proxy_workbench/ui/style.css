@@ -31109,6 +31109,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 
   #page-scan :is(.clean-field-grid, .scan-timeouts) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr)) !important; align-items: end !important; gap: 18px 16px !important; }
   #page-scan :is(.clean-field-grid, .scan-timeouts) label { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; justify-items: stretch !important; gap: 8px !important; width: 100% !important; }
+  /* A long caption takes two lines. The fields stay in one row, because the grid aligns them at the bottom. */
+  #page-scan :is(.clean-field-grid, .scan-timeouts) label > span { height: auto !important; max-height: none !important; }
   #page-scan .clean-field-grid > .button[data-glossary] { align-self: end; margin-bottom: 8px; }
   #page-scan .clean-field-grid .smart-country-combobox { width: 100% !important; }
   #page-scan :is(.input-unit-wrap, .select-unit-wrap) { position: relative !important; display: block !important; width: 100% !important; height: auto !important; border: 0 !important; background: none !important; }
