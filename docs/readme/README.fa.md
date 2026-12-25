@@ -181,7 +181,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏VPN روی رایانه</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏VPN روی رایانه</b>&nbsp;·&nbsp;23</summary>
 
 - [یک دکمه](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. برنامه خودش راهی پیدا می‌کند: بدون سرور، از راه سرورهای رایگان یا پروکسی‌های رایگانِ بررسی‌شده.
 - [کشور](https://proxyworkbench.com/start/choose-country.fa.html). سریع‌ترین کشور یا هر کشوری از فهرست‌های رایگان: برنامه آنجا سروری پیدا می‌کند و بررسی می‌کند که سایت‌ها واقعاً همان کشور را ببینند.
@@ -191,8 +191,10 @@ Linux · `sha256sum 'FILE'`
 - [وقتی سروری از کار می‌افتد](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>، برنامه به سرور بعدی که کار می‌کند وصل می‌شود. اگر سرورهای خودتان هیچ‌کدام پاسخ ندهند، برنامه پیش از استفاده از سرور شخص دیگری از شما می‌پرسد.
 - [کل رایانه یا مرورگر](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. با یک کلید، همهٔ برنامه‌ها از این اتصال استفاده می‌کنند. اگر آن را روشن نکنید، VPN برای مرورگر و بیشتر برنامه‌هاست.
 - [کنسول، تلویزیون و روتر](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. VPN را از گوشی یا رایانه به PlayStation و Switch برسانید؛ Xbox از راه نقطه اتصال Windows یا کابل؛ Apple TV، Samsung و LG از راه روتر، بازتاب صفحه یا HDMI.
+- [کل خانه](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. یک رایانهٔ کوچک با Linux اتصال VPN را به یک کنسول، تلویزیون و iPhone می‌دهد: روی دستگاه فقط دو آدرس عوض می‌شود.
 - [کدام سایت‌ها](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. همهٔ سایت‌ها، فقط سایت‌های فهرست شما، یا همه به‌جز آن‌ها، مثلاً بانک.
 - [برنامه‌های بیرون از VPN](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. فایل برنامه را انتخاب کنید (در Linux، بسته‌های Snap، Flatpak و AppImage پشتیبانی نمی‌شوند؛ در macOS 27 به‌جای آن سایت‌هایشان را وارد کنید).
+- [فقط این برنامه‌ها](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. در Windows و Linux می‌توانید فقط برنامه‌هایی را که علامت می‌زنید، مثلاً مرورگر، از VPN عبور دهید.
 - [مسدود کردن تبلیغات و ردیاب‌ها](../vpn/internet-connection.md)<sup>EN</sup>. در آغاز خاموش است. ممکن است تبلیغات داخل ویدیوها باقی بمانند.
 - [همیشه آدرسم را پنهان کن](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. در این حالت برنامه راه‌های بدون سرور را کنار می‌گذارد. اگر <b>Entire computer</b> روشن نباشد، تماس‌های مرورگر و بعضی برنامه‌ها همچنان ممکن است بیرون از VPN عبور کنند.
 - [محافظت در برابر سرورهای غریبه](../vpn/strangers-servers.md)<sup>EN</sup>. سرور رایگان VPN که گواهی را عوض کند یا صفحه‌ای را تغییر دهد قطع می‌شود، و پورت‌های معمول بدون رمزگذاری (`http://`) به‌طور پیش‌فرض مسدودند.
@@ -222,9 +224,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏Android</b>&nbsp;·&nbsp;28</summary>
 
 - [همان دکمه روی گوشی](https://proxyworkbench.com/start/phone-android.fa.html). برنامهٔ خودمان، بدون رایانه یا حساب کاربری، به ۲۴ زبان.
+- [نصب با کابل](https://proxyworkbench.com/start/phone-android.fa.html). برنامهٔ رایانه فایل مناسب را انتخاب می‌کند، آن را بررسی می‌کند و از راه USB روی گوشی نصب می‌کند.
 - [کشورها](https://proxyworkbench.com/start/choose-country.fa.html). سریع‌ترین کشور یا هر کشور دلخواه، با امکان مرتب‌سازی و حداکثر ۲۰ سرور فعال در هر کشور.
 - [بررسی اتصال](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. سرعت، پاک بودن آدرس و نشت اطلاعات.
 - [چه سایت‌هایی باز می‌شوند](https://proxyworkbench.com/start/phone-android.fa.html). YouTube، Telegram، Instagram، سرویس‌های هوش مصنوعی و موارد دیگر را بررسی می‌کند و سروری را پیدا می‌کند که سایت‌های بازنشده را باز کند.
@@ -266,9 +269,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>سرویس‌های هوش مصنوعی</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>سرویس‌های هوش مصنوعی</b>&nbsp;·&nbsp;3</summary>
 
 - [بررسی واقعی](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. آیا ChatGPT، Claude، Gemini، Copilot، Grok، Perplexity، DeepSeek، Midjourney و Mistral هرکدام آدرس و کشور شما را می‌پذیرند؟
+- [کجا باز می‌شوند](https://proxyworkbench.com/servers.fa.html). یک ربات هر سه ساعت می‌پرسد ChatGPT، Claude، Gemini و Copilot در کدام کشورها باز می‌شوند. برنامه با آن‌ها شروع می‌کند.
 - [پیدا کردن راه و اتصال](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. سرویس‌های موردنیاز را علامت بزنید تا برنامه آدرسی پیدا کند که همهٔ آن‌ها بپذیرند.
 
 </details>
@@ -293,12 +297,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>راحتی و حریم خصوصی</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>راحتی و حریم خصوصی</b>&nbsp;·&nbsp;8</summary>
 
 - ۱۲ زبان در رایانه و ۲۴ زبان در گوشی، با پوستهٔ تیره و روشن.
 - [همهٔ ابزارها در یک صفحه](../program/all-tools.md)<sup>EN</sup>، همراه با جست‌وجو برای کاری که می‌خواهید انجام دهید.
 - [برنامه خودش را به‌روز می‌کند](../program/auto-update.md)<sup>EN</sup> و پیش از نصب، فایل را از GitHub بررسی می‌کند. در Mac مرحلهٔ آخر با شماست و Android ممکن است تأیید بخواهد. می‌توانید این قابلیت را خاموش کنید.
 - بدون حساب کاربری و بدون آمار استفاده.
+- [کار نکرد؟ به ما بنویسید](https://proxyworkbench.com/start/it-does-not-work.fa.html). یک دکمه در برنامه و روی گوشی. پیش از ارسال هر چیزی، کل متن را می‌بینید.
 - [پیوندها و نتیجه‌هایتان روی رایانه می‌مانند](../privacy.md)<sup>EN</sup>، در همان پوشهٔ تنظیمات.
 - [انتقال به رایانه‌ای دیگر](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. یک فایلِ گذرواژه‌دار، سرورها، تنظیمات و فهرست‌هایتان را هم منتقل می‌کند.
 - [همه‌چیز را بردارید](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. یک دکمه تنظیمات اصلی رایانه را برمی‌گرداند و آن را بررسی می‌کند.

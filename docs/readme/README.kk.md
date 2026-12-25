@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Компьютердегі VPN</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Компьютердегі VPN</b>&nbsp;·&nbsp;23</summary>
 
 - [Бір түйме](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Қолданба қосылу жолын өзі іздейді: серверсіз, тегін серверлер немесе тексерілген тегін проксилер арқылы.
 - [Ел](https://proxyworkbench.com/start/choose-country.kk.html). Ең жылдам елді не тегін тізімдердегі кез келген елді таңдаңыз. Қолданба сол жерден сервер іздеп, сайттар сізді шынымен сол елден көретінін тексереді.
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [Сервер істемей қалса](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, қолданба келесі жұмыс істейтін серверге ауысады. Өз серверлеріңіздің ешқайсысы жауап бермесе, бөтен серверді пайдаланбас бұрын сұрайды.
 - [Бүкіл компьютер немесе браузер](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Бір қосқыш барлық қолданбаны VPN арқылы өткізеді. Оны қоспасаңыз, VPN браузер мен көптеген қолданбаға ғана қолданылады.
 - [Ойын консолі, теледидар және роутер](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. Телефон не компьютерден PlayStation мен Switch-ке VPN таратыңыз; Xbox-қа Windows қатынасу нүктесі не кабель арқылы қосыңыз; Apple TV, Samsung және LG үшін роутер, экранды қайталау не HDMI қолданыңыз.
+- [Бүкіл үй](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Кішкентай Linux компьютері VPN-ді ойын консоліне, теледидарға және iPhone-ға береді: құрылғыда тек екі мекенжай өзгереді.
 - [Қай сайттар](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Барлығы, тек тізіміңіздегі сайттар немесе солардан басқасының бәрі, мысалы банк сайтын қоспай.
 - [VPN-сіз бағдарламалар](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. Бағдарлама файлын таңдаңыз (Linux-та Snap, Flatpak және AppImage бұлай істемейді; macOS 27 жүйесінде оның орнына сайттарын көрсетіңіз).
+- [Тек осы бағдарламалар](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Windows пен Linux-та VPN арқылы тек өзіңіз белгілеген бағдарламаларды, мысалы браузерді, жіберуге болады.
 - [Жарнама мен бақылағыштарды бұғаттау](../vpn/internet-connection.md)<sup>EN</sup>. Әуелде өшірулі. Бейненің ішіндегі жарнама қалуы мүмкін.
 - [Мекенжайымды әрдайым жасыру](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Сонда қолданба серверсіз қосылу жолдарын өткізіп жібереді. **Entire computer** режимін қоспасаңыз, браузердегі қоңыраулар мен кейбір қолданбалар VPN-нен тыс қалуы мүмкін.
 - [Бейтаныс серверлерден қорғау](../vpn/strangers-servers.md)<sup>EN</sup>. Сертификатты не бетті алмастырған тегін VPN сервері ажыратылады, ал әдепкіде шифрланбаған (`http://`) стандартты порттар бұғатталады.
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [Телефондағы сол түйме](https://proxyworkbench.com/start/phone-android.kk.html). Компьютерсіз және тіркелгісіз, 24 тілдегі өз қолданбамыз.
+- [Кабель арқылы орнату](https://proxyworkbench.com/start/phone-android.kk.html). Компьютердегі қолданба дұрыс файлды таңдайды, тексереді және телефонға USB арқылы орнатады.
 - [Елдер](https://proxyworkbench.com/start/choose-country.kk.html). Ең жылдамы немесе кез келген ел: сұрыптау және әр елде 20-ға дейін жұмыс істейтін сервер.
 - [Қосылымды тексеру](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. Жылдамдық, мекенжай тазалығы және дерек сыртқа шығуы.
 - [Не ашылады](https://proxyworkbench.com/start/phone-android.kk.html). YouTube, Telegram, Instagram, ЖИ қызметтері және басқаларын тексеріп, ашылмағандарын ашатын серверді іздейді.
@@ -260,9 +263,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ЖИ қызметтері</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ЖИ қызметтері</b>&nbsp;·&nbsp;3</summary>
 
 - [Нақты тексеру](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney және Mistral: әрқайсысы мекенжайыңыз бен еліңізді қабылдай ма?
+- [Қайда ашылады](https://proxyworkbench.com/servers.kk.html). Робот әр үш сағат сайын ChatGPT, Claude, Gemini және Copilot қай елдерде ашылатынын сұрайды. Қолданба солардан бастайды.
 - [Жолын тауып, қосылу](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. Қажетті қызметтерді белгілеңіз, сонда қолданба бәрі қабылдайтын мекенжайды іздейді.
 
 </details>
@@ -287,12 +291,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Қолайлылық және құпиялылық</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Қолайлылық және құпиялылық</b>&nbsp;·&nbsp;8</summary>
 
 - Компьютерде 12 тіл, телефонда 24 тіл, қараңғы және ашық түсті тақырып.
 - [Барлық құрал бір бетте](../program/all-tools.md)<sup>EN</sup>, керегіңізді табуға арналған іздеуі бар.
 - [Қолданба өзін жаңартады](../program/auto-update.md)<sup>EN</sup>: GitHub-тан жаңартуды алып, алдымен файлын тексереді. Mac жүйесінде соңғы қадамды өзіңіз жасайсыз, Android растауды сұрауы мүмкін. Мұны өшіре аласыз.
 - Тіркелгі қажет емес, пайдалану статистикасы да жиналмайды.
+- [Істемеді ме? Бізге жазыңыз](https://proxyworkbench.com/start/it-does-not-work.kk.html). Қолданбада және телефонда бір түйме. Ештеңе жіберілмей тұрып бүкіл мәтінді көресіз.
 - [Сілтемелеріңіз бен нәтижелеріңіз компьютеріңізде сақталады](../privacy.md)<sup>EN</sup>, баптаулармен бірге бір қалтада.
 - [Басқа компьютерге көшіру](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. Құпиясөзі бар бір файл серверлеріңізді, баптауларыңызды және тізімдеріңізді бірге көшіреді.
 - [Барлығын өшіру](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. Бір түйме компьютердің бастапқы баптауларын қалпына келтіріп, соны тексереді.

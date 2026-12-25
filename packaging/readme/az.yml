@@ -183,8 +183,10 @@ vpn.proxy: "**[Öz proxy-niz](@start_ownproxy).** Satıcıdan aldığınız sət
 vpn.next: "**[Server cavab verməyəndə](@start_connect),** tətbiq işləyən növbəti serverə keçir. Öz serverlərinizin heç biri cavab verməsə, yad serverdən istifadə etməzdən əvvəl soruşur."
 vpn.whole: "**[Bütün kompüter və ya brauzer](@start_whole).** Bir açar bütün tətbiqləri VPN-ə qoşur. Bu seçim sönülü olanda VPN brauzer və əksər tətbiqlər üçün işləyir."
 vpn.devices: "**[Konsol, televizor və ya router](@start_tv).** Telefon və ya kompüter VPN-i PlayStation və Switch-ə paylaşır; Xbox üçün Windows giriş nöqtəsi və ya kabel lazımdır; Apple TV, Samsung və LG üçün router, ekran paylaşımı və ya HDMI."
+vpn.home: "**[Bütün ev](@start_home).** Kiçik Linux kompüteri VPN-i konsola, televizora və iPhone-a verir: cihazda yalnız iki ünvan dəyişir."
 vpn.sites: "**[Hansı saytlar](@start_whole).** Hamısı, yalnız siyahınızdakı saytlar, ya da bankınız kimi, siyahıdakılar istisna olmaqla hamısı."
 vpn.programs: "**[VPN-siz işləyən proqramlar](@start_oneprogram).** Proqramın faylını seçin (Linux-da Snap, Flatpak və AppImage belə dəstəklənmir; macOS 27-də sistem tətbiqləri ayırd etmədiyi üçün onların saytlarını göstərin)."
+vpn.only: "**[Yalnız bu proqramlar](@start_whole).** Windows və Linux-da VPN-dən yalnız sizin işarələdiyiniz proqramlar keçə bilər, məsələn, brauzer."
 vpn.ads: "**[Reklamları və izləyiciləri bloklayın](@internet).** Əvvəlcə sönülüdür. Videoların içindəki reklamlar qala bilər."
 vpn.hide: "**[Ünvanımı həmişə gizlət](@start_connect).** Bu halda tətbiq serversiz yolları keçir. **Entire computer** seçilməsə, brauzerdəki zənglər və bəzi tətbiqlər yenə VPN-dən yan keçə bilər."
 vpn.guard: "**[Tanımadığınız şəxslərin serverlərindən qorunma](@guard).** Sertifikatı və ya səhifəni dəyişdirən pulsuz VPN serveri dayandırılır, adi şifrələnməmiş (`http://`) portlar isə əvvəlcədən bloklanır."
@@ -204,6 +206,7 @@ phone.alt_proxy: "Workbench VPN: «Öz serveriniz və ya proxy» səhifəsi və 
 
 android.title: "Android"
 android.button: "**[Telefonda da eyni düymə](@start_android).** Öz tətbiqimiz, kompüter və hesab olmadan, 24 dildə."
+android.cable: "**[Kabel ilə quraşdırma](@start_android_cable).** Kompüterdəki tətbiq uyğun faylı özü seçir, yoxlayır və USB ilə telefona quraşdırır."
 android.countries: "**[Ölkələr](@start_country).** Ən sürətli ölkə və ya istənilən ölkə, sıralama və hər ölkədə işləyən 20-dək server."
 android.check: "**[Bağlantını yoxla](@start_check).** Sürət, ünvanın təmizliyi və sızmalar."
 android.opens: "**[Nələr açılır](@start_android).** YouTube, Telegram, Instagram, AI xidmətləri və başqalarını yoxlayır, açılmayanlar üçün server tapır."
@@ -239,6 +242,7 @@ iphone.note: "Kompüteriniz yoxdur? [Server siyahımızın ünvanını](@start_i
 
 ai.title: "AI xidmətləri"
 ai.check: "**[Həqiqi yoxlama](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney və Mistral: hər biri ünvanınızı və ölkənizi qəbul edirmi?"
+ai.where: "**[Harada açılırlar](@live_servers).** Robot hər üç saatdan bir ChatGPT, Claude, Gemini və Copilot-un hansı ölkələrdə açıldığını öyrənir. Tətbiq bunlardan başlayır."
 ai.connect: "**[Yol tap və qoşul](@start_ai).** Lazım olan xidmətləri işarələyin, tətbiq hamısının qəbul etdiyi ünvan axtaracaq."
 
 allowed.title: "Yalnız icazə verilən saytların açıldığı şəbəkələr"
@@ -306,6 +310,7 @@ comfort.languages: "**Kompüterdə 12, telefonda 24 dil,** tünd və açıq möv
 comfort.tools: "İstədiyinizi axtara biləcəyiniz **[bütün alətlər bir səhifədə](@tools).**"
 comfort.update: "**[Tətbiq özü yenilənir](@update)**, əvvəlcə GitHub-dan faylı götürüb yoxlayır. Mac-da son addımı siz atırsınız, Android isə təsdiq istəyə bilər. Bunu söndürə bilərsiniz."
 comfort.account: "**Hesab yaratmaq lazım deyil** və istifadə statistikası toplanmır."
+comfort.write: "**[Alınmadı? Bizə yazın](@start_trouble).** Tətbiqdə və telefonda bir düymə. Göndərməzdən əvvəl bütün mətni görürsünüz."
 comfort.stored: "**[Keçidləriniz və nəticələriniz kompüterinizdə qalır](@privacy),** ayarlarla birlikdə bir qovluqda."
 comfort.move: "**[Başqa kompüterə köçürün](@start_move).** Parollu bir fayl serverlərinizi, ayarlarınızı və siyahılarınızı özü ilə aparır."
 comfort.remove: "**[Hər şeyi silin](@start_remove).** Bir düymə kompüterin əvvəlki ayarlarını bərpa edir və bunu yoxlayır."

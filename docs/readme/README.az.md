@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kompüterdə VPN</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kompüterdə VPN</b>&nbsp;·&nbsp;23</summary>
 
 - [Bir düymə](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Tətbiq özü yol tapır: serversiz, pulsuz serverlərlə və ya yoxlanmış pulsuz proxy-lərlə.
 - [Ölkə](https://proxyworkbench.com/start/choose-country.az.html). Ən sürətli ölkəni və ya pulsuz siyahılardan istənilən ölkəni seçin: tətbiq orada server axtarır və saytların həqiqətən həmin ölkəni gördüyünü yoxlayır.
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [Server cavab verməyəndə](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, tətbiq işləyən növbəti serverə keçir. Öz serverlərinizin heç biri cavab verməsə, yad serverdən istifadə etməzdən əvvəl soruşur.
 - [Bütün kompüter və ya brauzer](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Bir açar bütün tətbiqləri VPN-ə qoşur. Bu seçim sönülü olanda VPN brauzer və əksər tətbiqlər üçün işləyir.
 - [Konsol, televizor və ya router](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. Telefon və ya kompüter VPN-i PlayStation və Switch-ə paylaşır; Xbox üçün Windows giriş nöqtəsi və ya kabel lazımdır; Apple TV, Samsung və LG üçün router, ekran paylaşımı və ya HDMI.
+- [Bütün ev](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Kiçik Linux kompüteri VPN-i konsola, televizora və iPhone-a verir: cihazda yalnız iki ünvan dəyişir.
 - [Hansı saytlar](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Hamısı, yalnız siyahınızdakı saytlar, ya da bankınız kimi, siyahıdakılar istisna olmaqla hamısı.
 - [VPN-siz işləyən proqramlar](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. Proqramın faylını seçin (Linux-da Snap, Flatpak və AppImage belə dəstəklənmir; macOS 27-də sistem tətbiqləri ayırd etmədiyi üçün onların saytlarını göstərin).
+- [Yalnız bu proqramlar](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Windows və Linux-da VPN-dən yalnız sizin işarələdiyiniz proqramlar keçə bilər, məsələn, brauzer.
 - [Reklamları və izləyiciləri bloklayın](../vpn/internet-connection.md)<sup>EN</sup>. Əvvəlcə sönülüdür. Videoların içindəki reklamlar qala bilər.
 - [Ünvanımı həmişə gizlət](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Bu halda tətbiq serversiz yolları keçir. **Entire computer** seçilməsə, brauzerdəki zənglər və bəzi tətbiqlər yenə VPN-dən yan keçə bilər.
 - [Tanımadığınız şəxslərin serverlərindən qorunma](../vpn/strangers-servers.md)<sup>EN</sup>. Sertifikatı və ya səhifəni dəyişdirən pulsuz VPN serveri dayandırılır, adi şifrələnməmiş (`http://`) portlar isə əvvəlcədən bloklanır.
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [Telefonda da eyni düymə](https://proxyworkbench.com/start/phone-android.az.html). Öz tətbiqimiz, kompüter və hesab olmadan, 24 dildə.
+- [Kabel ilə quraşdırma](https://proxyworkbench.com/start/phone-android.az.html). Kompüterdəki tətbiq uyğun faylı özü seçir, yoxlayır və USB ilə telefona quraşdırır.
 - [Ölkələr](https://proxyworkbench.com/start/choose-country.az.html). Ən sürətli ölkə və ya istənilən ölkə, sıralama və hər ölkədə işləyən 20-dək server.
 - [Bağlantını yoxla](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. Sürət, ünvanın təmizliyi və sızmalar.
 - [Nələr açılır](https://proxyworkbench.com/start/phone-android.az.html). YouTube, Telegram, Instagram, AI xidmətləri və başqalarını yoxlayır, açılmayanlar üçün server tapır.
@@ -260,9 +263,10 @@ Kompüteriniz yoxdur? [Server siyahımızın ünvanını](https://proxyworkbench
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI xidmətləri</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI xidmətləri</b>&nbsp;·&nbsp;3</summary>
 
 - [Həqiqi yoxlama](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney və Mistral: hər biri ünvanınızı və ölkənizi qəbul edirmi?
+- [Harada açılırlar](https://proxyworkbench.com/servers.az.html). Robot hər üç saatdan bir ChatGPT, Claude, Gemini və Copilot-un hansı ölkələrdə açıldığını öyrənir. Tətbiq bunlardan başlayır.
 - [Yol tap və qoşul](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. Lazım olan xidmətləri işarələyin, tətbiq hamısının qəbul etdiyi ünvan axtaracaq.
 
 </details>
@@ -287,12 +291,13 @@ Belə şəbəkədən çıxış yolu olacağına heç kim zəmanət verə bilməz
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Rahatlıq və məxfilik</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Rahatlıq və məxfilik</b>&nbsp;·&nbsp;8</summary>
 
 - Kompüterdə 12, telefonda 24 dil, tünd və açıq mövzular.
 - İstədiyinizi axtara biləcəyiniz [bütün alətlər bir səhifədə](../program/all-tools.md)<sup>EN</sup>.
 - [Tətbiq özü yenilənir](../program/auto-update.md)<sup>EN</sup>, əvvəlcə GitHub-dan faylı götürüb yoxlayır. Mac-da son addımı siz atırsınız, Android isə təsdiq istəyə bilər. Bunu söndürə bilərsiniz.
 - Hesab yaratmaq lazım deyil və istifadə statistikası toplanmır.
+- [Alınmadı? Bizə yazın](https://proxyworkbench.com/start/it-does-not-work.az.html). Tətbiqdə və telefonda bir düymə. Göndərməzdən əvvəl bütün mətni görürsünüz.
 - [Keçidləriniz və nəticələriniz kompüterinizdə qalır](../privacy.md)<sup>EN</sup>, ayarlarla birlikdə bir qovluqda.
 - [Başqa kompüterə köçürün](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. Parollu bir fayl serverlərinizi, ayarlarınızı və siyahılarınızı özü ilə aparır.
 - [Hər şeyi silin](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. Bir düymə kompüterin əvvəlki ayarlarını bərpa edir və bunu yoxlayır.

@@ -183,8 +183,10 @@ vpn.proxy: "**[Votre propre proxy](@start_ownproxy).** Collez la ligne du vendeu
 vpn.next: "**[Si un serveur ne répond plus](@start_connect),** l’application passe au suivant qui fonctionne. Si aucun de vos serveurs ne répond, elle vous demande avant d’en utiliser un qui appartient à quelqu’un d’autre."
 vpn.whole: "**[Tout l’ordinateur ou le navigateur](@start_whole).** Un interrupteur fait passer tous les programmes par le VPN. Sinon, celui-ci sert au navigateur et à la plupart des programmes."
 vpn.devices: "**[Console, télévision ou routeur](@start_tv).** Partagez depuis un téléphone ou un ordinateur vers PlayStation et Switch ; Xbox via point d’accès Windows ou câble ; Apple TV, Samsung et LG via routeur, recopie d’écran ou HDMI."
+vpn.home: "**[Toute la maison](@start_home).** Un petit ordinateur sous Linux partage le VPN avec une console, un téléviseur et un iPhone : seules deux adresses changent sur l’appareil."
 vpn.sites: "**[Quels sites](@start_whole).** Tous, ceux de votre liste seulement, ou tous sauf ceux de votre liste, comme votre banque."
 vpn.programs: "**[Programmes sans VPN](@start_oneprogram).** Choisissez le fichier du programme (sous Linux, Snap, Flatpak et AppImage ne sont pas pris en charge ; sous macOS 27, le système ne distingue pas les applications, indiquez donc leurs sites)."
+vpn.only: "**[Seulement ces programmes](@start_whole).** Sous Windows et Linux, le VPN peut ne faire passer que les programmes que vous cochez, par exemple le navigateur."
 vpn.ads: "**[Bloquer les publicités et les traqueurs](@internet).** Désactivé au départ. Les publicités dans les vidéos peuvent rester."
 vpn.hide: "**[Toujours masquer mon adresse](@start_connect).** L’application écarte alors les solutions sans serveur. Sans **Tout l’ordinateur**, les appels du navigateur et de certains programmes peuvent quand même passer à côté du VPN."
 vpn.guard: "**[Protection contre les serveurs d’inconnus](@guard).** Un serveur VPN gratuit qui remplace un certificat ou modifie une page est coupé, et les ports non chiffrés habituels (`http://`) sont bloqués par défaut."
@@ -204,6 +206,7 @@ phone.alt_proxy: "Workbench VPN : la page Mon serveur ou proxy avec le bouton V�
 
 android.title: "Android"
 android.button: "**[Le même bouton sur votre téléphone](@start_android).** Une application à part, sans ordinateur ni compte, en 24 langues."
+android.cable: "**[Installer par câble](@start_android_cable).** L’application sur ordinateur choisit le bon fichier, le vérifie et l’installe sur le téléphone par USB."
 android.countries: "**[Pays](@start_country).** Le plus rapide ou n’importe quel pays, avec possibilité de trier et jusqu’à 20 serveurs actifs par pays."
 android.check: "**[Vérifier la connexion](@start_check).** Vitesse, adresse propre et fuites."
 android.opens: "**[Sites accessibles](@start_android).** Vérifie YouTube, Telegram, Instagram, les services d’IA et d’autres sites, puis trouve un serveur qui ouvre ceux qui sont bloqués."
@@ -239,6 +242,7 @@ iphone.note: "Pas d’ordinateur ? [Collez l’adresse de notre liste de serveur
 
 ai.title: "Services d’IA"
 ai.check: "**[Vérifier en vrai](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney et Mistral : lesquels acceptent votre adresse et votre pays ?"
+ai.where: "**[Où ils s’ouvrent](@live_servers).** Un robot vérifie toutes les trois heures dans quels pays ChatGPT, Claude, Gemini et Copilot s’ouvrent. L’application commence par ceux-là."
 ai.connect: "**[Trouver une solution et se connecter](@start_ai).** Cochez les services voulus. L’application cherche une adresse qu’ils acceptent tous."
 
 allowed.title: "Réseaux qui n’ouvrent que les sites autorisés"
@@ -306,6 +310,7 @@ comfort.languages: "**12 langues sur l’ordinateur, 24 sur le téléphone,** un
 comfort.tools: "**[Tous les outils sur une page](@tools),** avec une recherche par besoin."
 comfort.update: "**[L’application se met à jour toute seule](@update)** depuis GitHub, après avoir vérifié le fichier. Sur Mac, la dernière étape reste à faire par vous ; Android peut aussi vous demander confirmation. Vous pouvez désactiver cette fonction."
 comfort.account: "**Sans compte** et sans statistiques d’utilisation."
+comfort.write: "**[Ça n’a pas marché ? Écrivez-nous](@start_trouble).** Un bouton dans l’application et sur le téléphone. Vous voyez tout le texte avant l’envoi."
 comfort.stored: "**[Vos liens et vos résultats restent sur votre ordinateur](@privacy),** dans un seul dossier avec les réglages."
 comfort.move: "**[Passer à un autre ordinateur](@start_move).** Un seul fichier protégé par un mot de passe emporte vos serveurs, vos réglages et vos listes."
 comfort.remove: "**[Tout supprimer](@start_remove).** Un bouton rend ses réglages habituels à l’ordinateur et vérifie que c’est fait."

@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>パソコンの VPN</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>パソコンの VPN</b>&nbsp;·&nbsp;23</summary>
 
 - [ボタンひとつ](https://proxyworkbench.com/start/connect.ja.html)。 アプリが使える方法を探します。サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシを試します。
 - [国](https://proxyworkbench.com/start/choose-country.ja.html)。 最速の国、または無料リストにある好きな国を選びます。アプリがサーバーを探し、サイトからその国に見えるか確認します。
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [サーバーが使えなくなったら](https://proxyworkbench.com/start/connect.ja.html)、 次に使えるサーバーへ切り替えます。自分のサーバーがどれも応答しない場合は、ほかの人のサーバーを使う前に確認します。
 - [パソコン全体かブラウザーか](https://proxyworkbench.com/start/whole-computer.ja.html)。 スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。
 - [ゲーム機、テレビ、ルーター](https://proxyworkbench.com/start/tv-console-router.ja.html)。 スマホやパソコンから PlayStation と Switch に VPN を共有できます。Xbox は Windows のモバイルホットスポットやケーブル、Apple TV・Samsung・LG はルーター、画面ミラーリング、HDMI を使います。
+- [家全体](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>。 小さな Linux のパソコンが、ゲーム機、テレビ、iPhone に VPN を共有します。端末側で変えるのは 2 つのアドレスだけです。
 - [接続するサイト](https://proxyworkbench.com/start/whole-computer.ja.html)。 すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。
 - [VPN を使わないプログラム](https://proxyworkbench.com/start/one-program.ja.html)。 プログラムのファイルを選んでください（Linux の Snap、Flatpak、AppImage は非対応。macOS 27 ではアプリを見分けられないため、代わりにサイトを指定してください）。
+- [このプログラムだけ](https://proxyworkbench.com/start/whole-computer.ja.html)。 Windows と Linux では、チェックを入れたプログラム（たとえばブラウザー）だけを VPN に通せます。
 - [広告と追跡をブロック](../vpn/internet-connection.md)<sup>EN</sup>。 初期設定ではオフです。動画内の広告は残ることがあります。
 - [常に自分のアドレスを隠す](https://proxyworkbench.com/start/connect.ja.html)。 サーバーを使わない方法はスキップします。<b>パソコン全体</b>がオフの場合、ブラウザー内の通話や一部のプログラムは VPN を通らないことがあります。
 - [他人のサーバーからの保護](../vpn/strangers-servers.md)<sup>EN</sup>。 証明書を差し替えたりページを書き換えたりする無料 VPN サーバーは切断され、通常の暗号化されていないページ（標準ポートの `http://`）は初期設定でブロックされます。
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [スマホでも同じボタン](https://proxyworkbench.com/start/phone-android.ja.html)。 パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。
+- [ケーブルでインストール](https://proxyworkbench.com/start/phone-android.ja.html)。 パソコン用アプリが合うファイルを選び、確認してから USB でスマホにインストールします。
 - [国](https://proxyworkbench.com/start/choose-country.ja.html)。 最速の国や好きな国を選べます。並べ替えもでき、国ごとに動作中のサーバーを最大20台表示します。
 - [接続を確認](https://proxyworkbench.com/start/check-connection.ja.html)。 速度、安全なアドレス、漏れを確認します。
 - [開けるサイト](https://proxyworkbench.com/start/phone-android.ja.html)。 YouTube、Telegram、Instagram、AIサービスなどを確認し、開けなかったサイトに接続できるサーバーを探します。
@@ -260,9 +263,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI サービス</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI サービス</b>&nbsp;·&nbsp;3</summary>
 
 - [実際にチェック](https://proxyworkbench.com/start/ai-services.ja.html)。 ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney、Mistral が、お使いのアドレスや国から使えるか調べます。
+- [どこで開けるか](https://proxyworkbench.com/servers.ja.html)。 ロボットが 3 時間ごとに、どの国で ChatGPT、Claude、Gemini、Copilot が開けるか調べます。アプリはまずそこから始めます。
 - [使える方法を探して接続](https://proxyworkbench.com/start/ai-services.ja.html)。 必要なサービスを選ぶと、すべてで使えるアドレスをアプリが探します。
 
 </details>
@@ -287,12 +291,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>使いやすさとプライバシー</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>使いやすさとプライバシー</b>&nbsp;·&nbsp;8</summary>
 
 - パソコンは 12 言語、スマホは 24 言語に対応。ダークテーマとライトテーマを選べます。
 - [すべてのツールを 1 ページに](../program/all-tools.md)<sup>EN</sup>まとめ、したいことを検索できます。
 - [アプリは自動で更新](../program/auto-update.md)<sup>EN</sup>し、ファイルも事前に確認します。Mac では最後の操作が必要で、Android では確認を求められることがあります。この機能はオフにもできます。
 - アカウント不要。利用状況の統計も集めません。
+- [うまくいきませんか？ ご連絡ください](https://proxyworkbench.com/start/it-does-not-work.ja.html)。 アプリとスマホにボタンが 1 つあります。送信する前に全文を確認できます。
 - [リンクと結果はパソコンに保存](../privacy.md)<sup>EN</sup>され、設定と同じフォルダーにまとまっています。
 - [別のパソコンへ移す](https://proxyworkbench.com/start/new-computer.ja.html)。 パスワード付きのファイル 1 つでサーバー、設定、リストを移せます。
 - [すべて削除](https://proxyworkbench.com/start/remove-the-app.ja.html)。 ボタンひとつでパソコンの設定を元に戻し、確認します。

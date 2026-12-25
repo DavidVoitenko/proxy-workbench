@@ -183,8 +183,10 @@ vpn.proxy: "**[Własne proxy](@start_ownproxy).** Wklej wiersz od sprzedawcy i n
 vpn.next: "**[Gdy serwer przestanie działać](@start_connect),** aplikacja przełączy się na kolejny działający. Jeśli nie odpowiada żaden z Twoich serwerów, zapyta, zanim użyje cudzego."
 vpn.whole: "**[Cały komputer czy przeglądarka](@start_whole).** Jeden przełącznik obejmuje wszystkie programy. Bez niego VPN obsługuje przeglądarkę i większość programów."
 vpn.devices: "**[Konsola, telewizor lub router](@start_tv).** Na PlayStation i Switcha udostępnisz VPN z telefonu lub komputera; na Xboxa przez hotspot Windows lub kabel; na Apple TV, Samsunga i LG przez router, klonowanie ekranu lub HDMI."
+vpn.home: "**[Cały dom](@start_home).** Mały komputer z systemem Linux udostępnia VPN na konsolę, telewizor i iPhone: na urządzeniu zmieniają się tylko dwa adresy."
 vpn.sites: "**[Które strony](@start_whole).** Wszystkie, tylko te z listy albo wszystkie oprócz nich, na przykład strony banków."
 vpn.programs: "**[Programy poza VPN](@start_oneprogram).** Wybierz plik programu (w Linuksie pakiety Snap, Flatpak i AppImage nie są obsługiwane; na macOS 27 wpisz zamiast tego ich strony)."
+vpn.only: "**[Tylko te programy](@start_whole).** W systemach Windows i Linux przez VPN mogą działać tylko zaznaczone przez Ciebie programy, na przykład przeglądarka."
 vpn.ads: "**[Blokowanie reklam i modułów śledzących](@internet).** Domyślnie wyłączone. Reklamy w filmach mogą się wyświetlać."
 vpn.hide: "**[Zawsze ukrywaj mój adres](@start_connect).** Aplikacja pomija wtedy sposoby bez serwera. Bez opcji **Cały komputer** połączenia w przeglądarce i niektórych programach mogą omijać VPN."
 vpn.guard: "**[Ochrona przed cudzymi serwerami](@guard).** Darmowy serwer VPN, który podmieni certyfikat lub zmieni stronę, jest odrzucany, a zwykłe niezaszyfrowane porty (`http://`) są domyślnie blokowane."
@@ -204,6 +206,7 @@ phone.alt_proxy: "Workbench VPN: strona Mój własny serwer lub proxy z przycisk
 
 android.title: "Android"
 android.button: "**[Ten sam przycisk w telefonie](@start_android).** Nasza aplikacja bez komputera i konta, w 24 językach."
+android.cable: "**[Instalacja przez kabel](@start_android_cable).** Aplikacja komputerowa sama wybierze właściwy plik, sprawdzi go i zainstaluje na telefonie przez USB."
 android.countries: "**[Kraje](@start_country).** Najszybszy lub dowolny kraj, sortowanie i do 20 działających serwerów w każdym kraju."
 android.check: "**[Sprawdź połączenie](@start_check).** Szybkość, czysty adres i wycieki."
 android.opens: "**[Co się otwiera](@start_android).** Sprawdza YouTube, Telegram, Instagram, usługi AI i inne strony, a także szuka serwera, który otworzy to, co się nie otwiera."
@@ -239,6 +242,7 @@ iphone.note: "Nie masz komputera? [Wklej adres naszej listy serwerów](@start_ip
 
 ai.title: "Usługi AI"
 ai.check: "**[Rzeczywiste sprawdzenie](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney i Mistral: sprawdź, czy każda z nich akceptuje Twój adres i kraj."
+ai.where: "**[Gdzie się otwierają](@live_servers).** Robot co trzy godziny sprawdza, w jakich krajach otwierają się ChatGPT, Claude, Gemini i Copilot. Aplikacja zaczyna od nich."
 ai.connect: "**[Znajdź sposób i połącz](@start_ai).** Zaznacz potrzebne usługi, a aplikacja poszuka adresu akceptowanego przez wszystkie."
 
 allowed.title: "Sieci, w których otwierają się tylko zatwierdzone strony"
@@ -306,6 +310,7 @@ comfort.languages: "**12 języków na komputerze i 24 na telefonie,** ciemny lub
 comfort.tools: "**[Wszystkie narzędzia na jednej stronie](@tools),** z wyszukiwarką funkcji."
 comfort.update: "**[Aplikacja aktualizuje się sama](@update)** z GitHuba i najpierw sprawdza plik. Na Macu ostatni krok wykonujesz samodzielnie, a Android może poprosić o potwierdzenie. Możesz to wyłączyć."
 comfort.account: "**Bez konta** i bez statystyk użycia."
+comfort.write: "**[Nie udało się? Napisz do nas](@start_trouble).** Jeden przycisk w aplikacji i na telefonie. Cały tekst widzisz przed wysłaniem."
 comfort.stored: "**[Twoje linki i wyniki zostają na komputerze](@privacy),** w jednym folderze razem z ustawieniami."
 comfort.move: "**[Przenieś dane na inny komputer](@start_move).** Jeden plik z hasłem przenosi serwery, ustawienia i listy."
 comfort.remove: "**[Usuń wszystko](@start_remove).** Jeden przycisk przywraca ustawienia komputera i sprawdza, czy się udało."

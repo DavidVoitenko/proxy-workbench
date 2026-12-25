@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>电脑上的 VPN</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>电脑上的 VPN</b>&nbsp;·&nbsp;23</summary>
 
 - [按一下按钮](https://proxyworkbench.com/start/connect.zh-CN.html)。 应用会自动寻找可用方式：不经过服务器、通过免费服务器，或通过检测过的免费代理。
 - [国家/地区](https://proxyworkbench.com/start/choose-country.zh-CN.html)。 选择速度最快的国家/地区，或从免费列表中任选一个。应用会寻找该地区的服务器，并检查网站看到的是否确实是该地区。
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [服务器失效时](https://proxyworkbench.com/start/connect.zh-CN.html)，应用会切换到下一个可用的服务器。如果您自己的服务器都没有响应，应用会先征求您的同意，再使用别人的服务器。
 - [整台电脑或仅浏览器](https://proxyworkbench.com/start/whole-computer.zh-CN.html)。 您可以选择哪些程序使用 VPN。
 - [游戏机、电视和路由器](https://proxyworkbench.com/start/tv-console-router.zh-CN.html)。 手机或电脑可以给 PlayStation 和 Switch 共享 VPN；Xbox 通过 Windows 热点或网线连接；Apple TV、Samsung 和 LG 通过路由器、投屏或 HDMI 连接。
+- [整个家庭](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>。 一台小型 Linux 电脑就能把 VPN 共享给游戏机、电视和 iPhone：设备上只需改动两个地址。
 - [哪些网站走 VPN](https://proxyworkbench.com/start/whole-computer.zh-CN.html)。 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
 - [不使用 VPN 的程序](https://proxyworkbench.com/start/one-program.zh-CN.html)。 选择程序本身的文件（Linux 上的 Snap、Flatpak 和 AppImage 暂不支持；macOS 27 无法区分应用，请改填网站）。
+- [仅限这些程序](https://proxyworkbench.com/start/whole-computer.zh-CN.html)。 在 Windows 和 Linux 上，VPN 可以只接管您勾选的程序，例如浏览器。
 - [屏蔽广告和跟踪器](../vpn/internet-connection.md)<sup>EN</sup>。 默认关闭。视频中的广告可能仍会显示。
 - [始终隐藏我的地址](https://proxyworkbench.com/start/connect.zh-CN.html)。 开启后，应用会跳过不经过服务器的方式。如果没有打开 <b>整台电脑</b>，浏览器里的通话和部分程序仍可能绕过 VPN。
 - [防范陌生人服务器](../vpn/strangers-servers.md)<sup>EN</sup>。 如果免费 VPN 服务器伪造证书或篡改网页，应用会将其断开；标准端口上的未加密网页（`http://`）也会默认拦截。
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [手机上也能按同一个按钮](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 我们自己的应用，无需电脑或账号，支持 24 种语言。
+- [通过数据线安装](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 电脑应用会选对文件、完成检查，再通过 USB 安装到手机上。
 - [国家/地区](https://proxyworkbench.com/start/choose-country.zh-CN.html)。 选择速度最快的国家/地区，也可以任选一个；支持排序，每个国家/地区最多显示 20 台可用服务器。
 - [检查连接](https://proxyworkbench.com/start/check-connection.zh-CN.html)。 查看速度、地址是否干净，以及是否有流量泄漏。
 - [哪些网站能打开](https://proxyworkbench.com/start/phone-android.zh-CN.html)。 检查 YouTube、Telegram、Instagram、AI 服务等网站，并寻找能打开无法访问网站的服务器。
@@ -260,9 +263,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI 服务</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI 服务</b>&nbsp;·&nbsp;3</summary>
 
 - [实际检测](https://proxyworkbench.com/start/ai-services.zh-CN.html)。 ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney 和 Mistral：逐个检查它们是否接受您的地址和所在国家/地区。
+- [哪些国家可用](https://proxyworkbench.com/servers.zh-CN.html)。 机器人每三小时会查询一次 ChatGPT、Claude、Gemini 和 Copilot 在哪些国家可以打开。应用会先从这些国家开始。
 - [寻找可用方式并连接](https://proxyworkbench.com/start/ai-services.zh-CN.html)。 勾选您需要的服务，应用会寻找一个它们都接受的地址。
 
 </details>
@@ -287,12 +291,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>使用体验与隐私</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>使用体验与隐私</b>&nbsp;·&nbsp;8</summary>
 
 - 电脑支持 12 种语言，手机支持 24 种，并提供深色和浅色主题。
 - [所有工具都在一个页面](../program/all-tools.md)<sup>EN</sup>，并可搜索您想做的事。
 - [应用会自动更新](../program/auto-update.md)<sup>EN</sup>，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。
 - 不用注册账号，也不统计使用情况。
+- [没成功？写信给我们](https://proxyworkbench.com/start/it-does-not-work.zh-CN.html)。 应用和手机上各有一个按钮。发送前您可以看到全部文字。
 - [链接和结果都保存在您的电脑上](../privacy.md)<sup>EN</sup>，与设置一起放在同一个文件夹中。
 - [换一台电脑继续使用](https://proxyworkbench.com/start/new-computer.zh-CN.html)。用一个带密码的文件即可带走服务器、设置和列表。
 - [恢复所有设置](https://proxyworkbench.com/start/remove-the-app.zh-CN.html)。 按一下按钮，电脑就会恢复自己的设置，应用还会检查恢复情况。

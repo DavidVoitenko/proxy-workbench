@@ -181,7 +181,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏VPN على الكمبيوتر</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏VPN على الكمبيوتر</b>&nbsp;·&nbsp;23</summary>
 
 - [زر واحد](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. يبحث التطبيق بنفسه عن طريقة: من دون خادم، أو عبر خوادم مجانية، أو بروكسيات مجانية مفحوصة.
 - [البلد](https://proxyworkbench.com/start/choose-country.ar.html). الأسرع أو أي بلد من القوائم المجانية: يبحث التطبيق عن خادم هناك ويتحقق من أن المواقع ترى فعلًا ذلك البلد.
@@ -191,8 +191,10 @@ Linux · `sha256sum 'FILE'`
 - [عند تعطل خادم](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>، ينتقل التطبيق إلى الخادم التالي الذي يعمل. إذا لم يستجب أي من خوادمك، يسألك التطبيق قبل استخدام خادم شخص آخر.
 - [الكمبيوتر كله أو المتصفح](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. يجعل مفتاح واحد كل التطبيقات تستخدم VPN. ومن دونه، يعمل VPN للمتصفح ومعظم التطبيقات.
 - [جهاز ألعاب أو تلفاز أو راوتر](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. شارك VPN من الهاتف أو الكمبيوتر إلى PlayStation وSwitch؛ ولـ Xbox عبر نقطة اتصال Windows أو كابل؛ ولـ Apple TV وSamsung وLG عبر الراوتر أو عكس الشاشة أو HDMI.
+- [البيت كله](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. جهاز كمبيوتر صغير بنظام Linux يمنح VPN لجهاز ألعاب وتلفاز وiPhone: يتغير على الجهاز عنوانان فقط.
 - [المواقع التي تستخدم VPN](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. كل المواقع، أو المواقع في قائمتك فقط، أو كلها باستثنائها، مثل موقع البنك.
 - [برامج خارج VPN](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. اختر ملف البرنامج (على Linux لا تُدعم حزم Snap وFlatpak وAppImage بهذه الطريقة؛ وعلى macOS 27 اذكر مواقعها بدلًا من ذلك).
+- [هذه البرامج فقط](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. على Windows وLinux يمكن أن يمرّر VPN البرامج التي تحدّدها فقط، مثل المتصفح.
 - [حظر الإعلانات وأدوات التتبع](../vpn/internet-connection.md)<sup>EN</sup>. الميزة متوقفة في البداية. قد تبقى الإعلانات داخل الفيديوهات.
 - [إخفاء عنواني دائمًا](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. عندها يتجاوز التطبيق الطرق التي لا تستخدم خادمًا. ومن دون <b>Entire computer</b>، قد تمر المكالمات في المتصفح وبعض التطبيقات خارج VPN.
 - [الحماية من خوادم الغرباء](../vpn/strangers-servers.md)<sup>EN</sup>. يُفصل الخادم المجاني إذا بدّل شهادة أو غيّر صفحة، وتُحظر الصفحات غير المشفرة (`http://`) على المنافذ القياسية افتراضيًا.
@@ -222,9 +224,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏Android</b>&nbsp;·&nbsp;28</summary>
 
 - [الزر نفسه على الهاتف](https://proxyworkbench.com/start/phone-android.ar.html). تطبيقنا الخاص، من دون كمبيوتر أو حساب، ومتاح بـ 24 لغة.
+- [التثبيت عبر الكابل](https://proxyworkbench.com/start/phone-android.ar.html). يختار تطبيق الكمبيوتر الملف المناسب ويفحصه ويثبّته على الهاتف عبر USB.
 - [البلدان](https://proxyworkbench.com/start/choose-country.ar.html). اختر أسرع بلد أو أي بلد، ورتّب البلدان، مع ما يصل إلى 20 خادمًا يعمل في كل بلد.
 - [تحقق من الاتصال](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. السرعة ونظافة العنوان والتسريبات.
 - [ما الذي يفتح](https://proxyworkbench.com/start/phone-android.ar.html). يفحص YouTube وTelegram وInstagram وخدمات الذكاء الاصطناعي وغيرها، ويبحث عن خادم يفتح ما تعذّر فتحه.
@@ -266,9 +269,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>خدمات الذكاء الاصطناعي</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>خدمات الذكاء الاصطناعي</b>&nbsp;·&nbsp;3</summary>
 
 - [تحقق فعلي](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT وClaude وGemini وCopilot وGrok وPerplexity وDeepSeek وMidjourney وMistral: هل تقبل كل خدمة عنوانك وبلدك؟
+- [أين تفتح](https://proxyworkbench.com/servers.ar.html). يسأل روبوت كل ثلاث ساعات في أي بلدان تفتح ChatGPT وClaude وGemini وCopilot. يبدأ التطبيق بها.
 - [اعثر على طريقة واتصل](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. حدّد الخدمات التي تحتاجها، وسيبحث التطبيق عن عنوان تقبله جميعها.
 
 </details>
@@ -293,12 +297,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الراحة والخصوصية</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الراحة والخصوصية</b>&nbsp;·&nbsp;8</summary>
 
 - 12 لغة على الكمبيوتر و24 على الهاتف، مع سمة داكنة وأخرى فاتحة.
 - [كل الأدوات في صفحة واحدة](../program/all-tools.md)<sup>EN</sup>، مع بحث عمّا تريد فعله.
 - [يحدّث التطبيق نفسه](../program/auto-update.md)<sup>EN</sup> من GitHub ويفحص الملف أولًا. على Mac تكون الخطوة الأخيرة بيدك، وقد يطلب Android تأكيدك. يمكنك إيقاف ذلك.
 - دون حساب ودون إحصاءات استخدام.
+- [لم يعمل؟ اكتب لنا](https://proxyworkbench.com/start/it-does-not-work.ar.html). زر واحد في التطبيق وعلى الهاتف. ترى النص كاملًا قبل إرسال أي شيء.
 - [تبقى روابطك ونتائجك على الكمبيوتر](../privacy.md)<sup>EN</sup>، في مجلد واحد مع الإعدادات.
 - [الانتقال إلى كمبيوتر آخر](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. ينقل ملف واحد محمي بكلمة مرور خوادمك وإعداداتك وقوائمك.
 - [إزالة كل شيء](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. يعيد زر واحد إعدادات الكمبيوتر الأصلية ويتحقق من ذلك.

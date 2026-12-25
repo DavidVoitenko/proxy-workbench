@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/monitor-dark.svg"><img src="docs/assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN on your computer</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/monitor-dark.svg"><img src="docs/assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN on your computer</b>&nbsp;·&nbsp;23</summary>
 
 - [One button](https://proxyworkbench.com/start/connect.html). The app itself looks for a way: without a server, through free servers or through checked free proxies.
 - [Country](https://proxyworkbench.com/start/choose-country.html). The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [When a server dies](https://proxyworkbench.com/start/connect.html), the app moves to the next one that works. If none of your own servers answers, it asks before it takes a stranger’s one.
 - [The whole computer or the browser](https://proxyworkbench.com/start/whole-computer.html). One switch takes every program along. Without it the VPN serves the browser and most programs.
 - [Consoles, TVs and routers](https://proxyworkbench.com/start/tv-console-router.html). Share from phone or computer to PlayStation and Switch; Xbox via Windows hotspot or cable; Apple TV, Samsung, LG via router, screen mirroring or HDMI.
+- [The whole home](https://proxyworkbench.com/start/home-gateway.html). A small Linux computer gives the VPN to a console, a TV and an iPhone: only two addresses change on the device.
 - [Which sites](https://proxyworkbench.com/start/whole-computer.html). Everything, only the sites on your list, or everything except them, such as your bank.
 - [Programs without the VPN](https://proxyworkbench.com/start/one-program.html). Choose the program file (on Linux, Snap, Flatpak and AppImage are not supported; on macOS 27 list their websites instead).
+- [Only these programs](https://proxyworkbench.com/start/whole-computer.html). On Windows and Linux the VPN can carry only the programs that you mark, for example the browser.
 - [Block ads and trackers](docs/vpn/internet-connection.md). Off at first. Ads inside videos may stay.
 - [Always hide my address](https://proxyworkbench.com/start/connect.html). The app then skips the ways without a server. Without **Entire computer**, calls in the browser and some programs can still go past the VPN.
 - [Protection from strangers’ servers](docs/vpn/strangers-servers.md). A free VPN server that swaps a certificate or alters a page is dropped, and standard unencrypted (`http://`) ports are blocked by default.
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/phone-dark.svg"><img src="docs/assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/phone-dark.svg"><img src="docs/assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [The same button on the phone](https://proxyworkbench.com/start/phone-android.html). An app of our own, without a computer or an account, in 24 languages.
+- [Install by cable](https://proxyworkbench.com/start/phone-android.html#by-cable). The desktop app picks the right file, checks it and installs it on the phone over USB.
 - [Countries](https://proxyworkbench.com/start/choose-country.html). Fastest or any country, with sorting and up to 20 working servers per country.
 - [Check the connection](https://proxyworkbench.com/start/check-connection.html). Speed, a clean address and leaks.
 - [What opens](https://proxyworkbench.com/start/phone-android.html#what-else-the-app-can-do). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
@@ -260,9 +263,10 @@ No computer? [Paste the address of our server list](https://proxyworkbench.com/s
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/spark-dark.svg"><img src="docs/assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI services</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/spark-dark.svg"><img src="docs/assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI services</b>&nbsp;·&nbsp;3</summary>
 
 - [A real check](https://proxyworkbench.com/start/ai-services.html). ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral: does each one let your address and country in?
+- [Where they open](https://proxyworkbench.com/servers.html). A robot asks every three hours in which countries ChatGPT, Claude, Gemini and Copilot open. The app begins with these.
 - [Find a way and connect](https://proxyworkbench.com/start/ai-services.html). Tick the services you need, and the app looks for an address that all of them accept.
 
 </details>
@@ -287,12 +291,13 @@ Nobody can promise a way out of such a network. It depends on the operator and t
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/toggle-dark.svg"><img src="docs/assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Comfort and privacy</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/toggle-dark.svg"><img src="docs/assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Comfort and privacy</b>&nbsp;·&nbsp;8</summary>
 
 - 12 languages on the computer, 24 on the phone, a dark and a light theme.
 - [All tools on one page](docs/program/all-tools.md), with a search for what you want to do.
 - [The app updates itself](docs/program/auto-update.md) from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - No account and no usage statistics.
+- [It did not work? Write to us](https://proxyworkbench.com/start/it-does-not-work.html). One button in the app and on the phone. You see the whole text before anything is sent.
 - [Your links and results stay on your computer](docs/privacy.md), in one folder together with the settings.
 - [Move to another computer](https://proxyworkbench.com/start/new-computer.html). One file with a password takes your servers, settings and lists along.
 - [Remove everything](https://proxyworkbench.com/start/remove-the-app.html). One button gives the computer its own settings back and checks that.

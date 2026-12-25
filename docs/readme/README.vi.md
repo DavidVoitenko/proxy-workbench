@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN trên máy tính</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN trên máy tính</b>&nbsp;·&nbsp;23</summary>
 
 - [Một nút](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Ứng dụng tự tìm cách kết nối: không cần máy chủ, qua máy chủ miễn phí hoặc proxy miễn phí đã kiểm tra.
 - [Quốc gia](https://proxyworkbench.com/start/choose-country.vi.html). Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào trong danh sách miễn phí. Ứng dụng tìm máy chủ ở đó và kiểm tra xem các trang web có nhận đúng quốc gia đó không.
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [Khi máy chủ ngừng hoạt động](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, ứng dụng chuyển sang máy chủ tiếp theo còn hoạt động. Nếu các máy chủ của bạn đều không phản hồi, ứng dụng sẽ hỏi trước khi dùng máy chủ của người khác.
 - [Toàn bộ máy tính hoặc trình duyệt](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Bật một công tắc để mọi ứng dụng đều dùng VPN. Nếu không bật, VPN chỉ dùng cho trình duyệt và hầu hết ứng dụng.
 - [Máy chơi game, TV và bộ định tuyến](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. Chia sẻ từ điện thoại hoặc máy tính sang PlayStation và Switch; Xbox qua điểm phát sóng Windows hoặc cáp; Apple TV, Samsung, LG qua bộ định tuyến, phản chiếu màn hình hoặc HDMI.
+- [Cả nhà](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Một máy tính Linux nhỏ chia sẻ VPN cho máy chơi game, TV và iPhone: trên thiết bị chỉ cần đổi hai địa chỉ.
 - [Trang web nào](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Dùng VPN cho tất cả trang web, chỉ các trang trong danh sách của bạn, hoặc tất cả trừ những trang đó, chẳng hạn ngân hàng.
 - [Ứng dụng không dùng VPN](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. Chọn tệp của chương trình (trên Linux không hỗ trợ Snap, Flatpak và AppImage; trên macOS 27, hãy liệt kê các trang web của ứng dụng đó).
+- [Chỉ những chương trình này](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Trên Windows và Linux, VPN có thể chỉ áp dụng cho các chương trình bạn đánh dấu, ví dụ trình duyệt.
 - [Chặn quảng cáo và công cụ theo dõi](../vpn/internet-connection.md)<sup>EN</sup>. Ban đầu tính năng này tắt. Quảng cáo trong video có thể vẫn còn.
 - [Luôn ẩn địa chỉ của tôi](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Ứng dụng sẽ bỏ qua các cách không dùng máy chủ. Nếu không bật **Entire computer**, cuộc gọi trong trình duyệt và một số ứng dụng vẫn có thể đi ngoài VPN.
 - [Bảo vệ khỏi máy chủ của người lạ](../vpn/strangers-servers.md)<sup>EN</sup>. Máy chủ VPN miễn phí tráo chứng chỉ hoặc sửa trang sẽ bị ngắt, và các cổng không mã hóa chuẩn (`http://`) bị chặn theo mặc định.
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [Cùng một nút trên điện thoại](https://proxyworkbench.com/start/phone-android.vi.html). Ứng dụng riêng, không cần máy tính hay tài khoản, có 24 ngôn ngữ.
+- [Cài qua cáp](https://proxyworkbench.com/start/phone-android.vi.html). Ứng dụng máy tính tự chọn đúng tệp, kiểm tra rồi cài vào điện thoại qua USB.
 - [Quốc gia](https://proxyworkbench.com/start/choose-country.vi.html). Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào, sắp xếp danh sách và xem tối đa 20 máy chủ đang hoạt động ở mỗi quốc gia.
 - [Kiểm tra kết nối](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. Tốc độ, độ sạch của địa chỉ và rò rỉ.
 - [Trang web nào mở được](https://proxyworkbench.com/start/phone-android.vi.html). Kiểm tra YouTube, Telegram, Instagram, dịch vụ AI và nhiều trang khác, rồi tìm máy chủ mở được những trang đang bị lỗi.
@@ -260,9 +263,10 @@ Không có máy tính? [Dán địa chỉ danh sách máy chủ của chúng tô
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Dịch vụ AI</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Dịch vụ AI</b>&nbsp;·&nbsp;3</summary>
 
 - [Kiểm tra thực tế](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney và Mistral: từng dịch vụ có chấp nhận địa chỉ và quốc gia của bạn không?
+- [Nơi chúng mở được](https://proxyworkbench.com/servers.vi.html). Một rô-bốt hỏi ba giờ một lần xem ChatGPT, Claude, Gemini và Copilot mở được ở những quốc gia nào. Ứng dụng bắt đầu từ các quốc gia này.
 - [Tìm cách kết nối](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. Chọn dịch vụ bạn cần, ứng dụng sẽ tìm địa chỉ được tất cả dịch vụ đó chấp nhận.
 
 </details>
@@ -287,12 +291,13 @@ Không ai có thể đảm bảo sẽ truy cập được từ mạng như vậy
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Tiện lợi và riêng tư</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Tiện lợi và riêng tư</b>&nbsp;·&nbsp;8</summary>
 
 - 12 ngôn ngữ trên máy tính, 24 ngôn ngữ trên điện thoại, cùng giao diện sáng và tối.
 - [Tất cả công cụ trên một trang](../program/all-tools.md)<sup>EN</sup>, có tìm kiếm theo việc bạn muốn làm.
 - [Ứng dụng tự cập nhật](../program/auto-update.md)<sup>EN</sup> từ GitHub và kiểm tra tệp trước. Trên Mac, bạn tự thực hiện bước cuối; Android có thể yêu cầu xác nhận. Bạn có thể tắt tính năng này.
 - Không cần tài khoản và không thu thập thống kê sử dụng.
+- [Không được à? Viết cho chúng tôi](https://proxyworkbench.com/start/it-does-not-work.vi.html). Một nút trong ứng dụng và trên điện thoại. Bạn thấy toàn bộ nội dung trước khi gửi đi.
 - [Liên kết và kết quả được lưu trên máy tính của bạn](../privacy.md)<sup>EN</sup>, trong cùng thư mục với phần cài đặt.
 - [Chuyển sang máy tính khác](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. Một tệp có mật khẩu sẽ mang theo máy chủ, phần cài đặt và danh sách của bạn.
 - [Xóa mọi thứ](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. Một nút sẽ khôi phục phần cài đặt riêng của máy tính và kiểm tra lại.

@@ -183,8 +183,10 @@ vpn.proxy: "**[Proxy Anda sendiri](@start_ownproxy).** Tempelkan baris dari penj
 vpn.next: "**[Jika server berhenti berfungsi](@start_connect),** aplikasi beralih ke server berikutnya yang berfungsi. Jika server milik Anda tidak ada yang merespons, aplikasi akan bertanya sebelum memakai server milik orang lain."
 vpn.whole: "**[Seluruh komputer atau browser](@start_whole).** Satu tombol mengarahkan semua aplikasi lewat VPN. Jika dimatikan, VPN melindungi browser dan sebagian besar aplikasi."
 vpn.devices: "**[Konsol, TV, dan router](@start_tv).** Bagikan dari ponsel atau komputer ke PlayStation dan Switch; Xbox lewat hotspot Windows atau kabel; Apple TV, Samsung, dan LG lewat router, pencerminan layar, atau HDMI."
+vpn.home: "**[Seluruh rumah](@start_home).** Komputer Linux kecil membagikan VPN ke konsol, TV, dan iPhone: di perangkat itu hanya dua alamat yang berubah."
 vpn.sites: "**[Situs yang menggunakan VPN](@start_whole).** Semua situs, hanya situs dalam daftar Anda, atau semua situs kecuali yang ada di daftar, misalnya bank Anda."
 vpn.programs: "**[Aplikasi tanpa VPN](@start_oneprogram).** Pilih file aplikasinya (di Linux, Snap, Flatpak, dan AppImage tidak didukung; di macOS 27, masukkan alamat situsnya sebagai gantinya)."
+vpn.only: "**[Hanya program ini](@start_whole).** Di Windows dan Linux, VPN dapat hanya membawa program yang Anda tandai, misalnya browser."
 vpn.ads: "**[Blokir iklan dan pelacak](@internet).** Awalnya nonaktif. Iklan di dalam video mungkin tetap muncul."
 vpn.hide: "**[Selalu sembunyikan alamat saya](@start_connect).** Aplikasi akan melewati cara yang tidak memakai server. Jika **Entire computer** tidak aktif, panggilan di browser dan beberapa aplikasi mungkin tetap berjalan di luar VPN."
 vpn.guard: "**[Perlindungan dari server orang asing](@guard).** Server VPN gratis yang mengganti sertifikat atau mengubah halaman akan diputus, dan port standar tanpa enkripsi (`http://`) diblokir secara bawaan."
@@ -204,6 +206,7 @@ phone.alt_proxy: "Workbench VPN: halaman Server atau proxy saya dengan tombol Pe
 
 android.title: "Android"
 android.button: "**[Tombol yang sama di ponsel](@start_android).** Aplikasi kami sendiri, tanpa komputer atau akun, tersedia dalam 24 bahasa."
+android.cable: "**[Pasang lewat kabel](@start_android_cable).** Aplikasi komputer memilih file yang tepat, memeriksanya, dan memasangnya di ponsel lewat USB."
 android.countries: "**[Negara](@start_country).** Pilih negara tercepat atau negara mana saja, lalu urutkan daftar dan pilih hingga 20 server yang berfungsi di setiap negara."
 android.check: "**[Periksa koneksi](@start_check).** Kecepatan, kebersihan alamat, dan kebocoran."
 android.opens: "**[Situs yang bisa dibuka](@start_android).** Aplikasi memeriksa YouTube, Telegram, Instagram, layanan AI, dan lainnya, lalu mencari server yang bisa membuka situs yang gagal."
@@ -239,6 +242,7 @@ iphone.note: "Tidak punya komputer? [Tempelkan alamat daftar server kami](@start
 
 ai.title: "Layanan AI"
 ai.check: "**[Pemeriksaan langsung](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, dan Mistral: apakah masing-masing menerima alamat dan negara Anda?"
+ai.where: "**[Di mana layanan itu terbuka](@live_servers).** Sebuah robot menanyakan setiap tiga jam di negara mana ChatGPT, Claude, Gemini, dan Copilot terbuka. Aplikasi memulainya dari negara-negara ini."
 ai.connect: "**[Cari cara untuk terhubung](@start_ai).** Centang layanan yang Anda perlukan. Aplikasi mencari alamat yang diterima oleh semua layanan itu."
 
 allowed.title: "Jaringan yang hanya membuka situs yang disetujui"
@@ -306,6 +310,7 @@ comfort.languages: "**12 bahasa di komputer, 24 di ponsel,** serta tema gelap da
 comfort.tools: "**[Semua alat dalam satu halaman](@tools),** dengan pencarian berdasarkan hal yang ingin Anda lakukan."
 comfort.update: "**[Aplikasi memperbarui dirinya sendiri](@update)** dari GitHub dan memeriksa file lebih dulu. Di Mac, langkah terakhir dilakukan oleh Anda, dan Android mungkin meminta konfirmasi. Fitur ini bisa dinonaktifkan."
 comfort.account: "**Tanpa akun** dan tanpa statistik penggunaan."
+comfort.write: "**[Tidak berhasil? Tulis kepada kami](@start_trouble).** Satu tombol di aplikasi dan di ponsel. Anda melihat seluruh teks sebelum ada yang dikirim."
 comfort.stored: "**[Tautan dan hasil tetap tersimpan di komputer Anda](@privacy),** dalam satu folder bersama setelan."
 comfort.move: "**[Pindah ke komputer lain](@start_move).** Satu file dengan kata sandi membawa server, setelan, dan daftar Anda."
 comfort.remove: "**[Hapus semuanya](@start_remove).** Satu tombol mengembalikan setelan komputer ke kondisi semula dan memeriksanya."

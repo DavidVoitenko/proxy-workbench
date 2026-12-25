@@ -182,8 +182,10 @@ vpn.proxy: "**[Seu próprio proxy](@start_ownproxy).** Cole a linha enviada pelo
 vpn.next: "**[Quando um servidor para](@start_connect),** o aplicativo passa para o próximo que funciona. Se nenhum dos seus servidores responder, ele pergunta antes de usar o de outra pessoa."
 vpn.whole: "**[O computador inteiro ou o navegador](@start_whole).** Uma opção inclui todos os programas. Sem ela, a VPN atende ao navegador e à maioria dos programas."
 vpn.devices: "**[Console, TV ou roteador](@start_tv).** Compartilhe do celular ou computador para PlayStation e Switch; no Xbox, use o ponto de acesso do Windows ou cabo; na Apple TV, Samsung e LG, use roteador, espelhamento de tela ou HDMI."
+vpn.home: "**[A casa toda](@start_home).** Um computador pequeno com Linux leva a VPN para um console, uma TV e um iPhone: no aparelho mudam só dois endereços."
 vpn.sites: "**[Quais sites](@start_whole).** Todos, só os da sua lista ou todos menos eles, como o banco."
 vpn.programs: "**[Programas fora da VPN](@start_oneprogram).** Escolha o arquivo do programa (no Linux, pacotes Snap, Flatpak e AppImage não têm suporte; no macOS 27, informe os sites)."
+vpn.only: "**[Só estes programas](@start_whole).** No Windows e no Linux, a VPN pode levar só os programas que você marcar, por exemplo o navegador."
 vpn.ads: "**[Bloquear anúncios e rastreadores](@internet).** Vem desligado. Anúncios dentro de vídeos podem continuar aparecendo."
 vpn.hide: "**[Sempre ocultar meu endereço](@start_connect).** O aplicativo deixa de lado as formas sem servidor. Sem **Todo o computador**, chamadas feitas pelo navegador e alguns programas ainda podem passar por fora da VPN."
 vpn.guard: "**[Proteção contra servidores desconhecidos](@guard).** Um servidor VPN grátis que troca certificados ou altera páginas é descartado, e as portas comuns sem criptografia (`http://`) ficam bloqueadas por padrão."
@@ -203,6 +205,7 @@ phone.alt_proxy: "Workbench VPN: a página Meu servidor ou proxy com o botão Ve
 
 android.title: "Android"
 android.button: "**[O mesmo botão no celular](@start_android).** Um aplicativo nosso, sem computador nem cadastro, em 24 idiomas."
+android.cable: "**[Instalar por cabo](@start_android_cable).** O aplicativo para computador escolhe o arquivo certo, verifica e instala no celular por USB."
 android.countries: "**[Países](@start_country).** Escolha o país mais rápido ou qualquer outro, com ordenação e até 20 servidores ativos por país."
 android.check: "**[Verificar a conexão](@start_check).** Velocidade, segurança do endereço e vazamentos."
 android.opens: "**[O que abre](@start_android).** Verifica YouTube, Telegram, Instagram, serviços de IA e outros, e encontra um servidor que abre o que não funcionou."
@@ -238,6 +241,7 @@ iphone.note: "Sem computador? [Cole o endereço da nossa lista de servidores](@s
 
 ai.title: "Serviços de IA"
 ai.check: "**[Teste de verdade](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral: cada um aceita o seu endereço e o seu país?"
+ai.where: "**[Onde abrem](@live_servers).** Um robô pergunta a cada três horas em quais países ChatGPT, Claude, Gemini e Copilot abrem. O aplicativo começa por esses."
 ai.connect: "**[Encontrar uma forma e conectar](@start_ai).** Marque os serviços de que precisa. O aplicativo procura um endereço aceito por todos eles."
 
 allowed.title: "Redes que só abrem sites autorizados"
@@ -305,6 +309,7 @@ comfort.languages: "**12 idiomas no computador e 24 no celular,** tema escuro e 
 comfort.tools: "**[Todas as ferramentas em uma página](@tools),** com busca pelo que você quer fazer."
 comfort.update: "**[O aplicativo se atualiza sozinho](@update)** pelo GitHub e verifica o arquivo antes. No Mac, você faz a última etapa; no Android, talvez seja preciso confirmar. Você pode desativar isso."
 comfort.account: "**Sem cadastro** e sem estatísticas de uso."
+comfort.write: "**[Não funcionou? Escreva para nós](@start_trouble).** Um botão no aplicativo e no celular. Você vê o texto todo antes de enviar."
 comfort.stored: "**[Seus links e resultados ficam no computador](@privacy),** em uma pasta junto com as configurações."
 comfort.move: "**[Mudar para outro computador](@start_move).** Um arquivo protegido por senha leva seus servidores, ajustes e listas."
 comfort.remove: "**[Remover tudo](@start_remove).** Um botão restaura os ajustes originais do computador e confere se deu certo."

@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN на компьютере</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN на компьютере</b>&nbsp;·&nbsp;23</summary>
 
 - [Одна кнопка](https://proxyworkbench.com/start/connect.ru.html). Программа сама ищет способ: без сервера, через бесплатные серверы или через проверенные бесплатные прокси.
 - [Страна](https://proxyworkbench.com/start/choose-country.ru.html). Самая быстрая или любая из бесплатных списков: программа поищет там сервер и проверит, что сайты действительно видят эту страну.
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [Сервер перестал отвечать](https://proxyworkbench.com/start/connect.ru.html)? Программа перейдёт на следующий рабочий. Если не отвечает ни один ваш сервер, она спросит, прежде чем взять чужой.
 - [Весь компьютер или браузер](https://proxyworkbench.com/start/whole-computer.ru.html). Один переключатель берёт с собой все программы. Без него через VPN идут браузер и большинство программ.
 - [Приставка, телевизор или роутер](https://proxyworkbench.com/start/tv-console-router.ru.html). Телефон или компьютер раздаёт VPN на PlayStation и Switch; Xbox — через точку доступа Windows или кабель; Apple TV, Samsung и LG — через роутер, повтор экрана или HDMI.
+- [Весь дом](https://proxyworkbench.com/start/home-gateway.ru.html). Маленький компьютер с Linux раздаёт VPN приставке, телевизору и iPhone: на устройстве меняются только два адреса.
 - [Какие сайты](https://proxyworkbench.com/start/whole-computer.ru.html). Все, только из вашего списка или все, кроме них, например кроме банка.
 - [Программы без VPN](https://proxyworkbench.com/start/one-program.ru.html). Выберите файл программы (в Linux пакеты Snap, Flatpak и AppImage так не поддерживаются; на macOS 27 система не различает приложения, поэтому укажите сайты).
+- [Только эти программы](https://proxyworkbench.com/start/whole-computer.ru.html). На Windows и Linux через VPN можно пустить только отмеченные программы, например браузер.
 - [Блокировка рекламы и слежки](../vpn/internet-connection.ru.md). Сначала выключена. Реклама внутри видео может остаться.
 - [Всегда скрывать мой адрес](https://proxyworkbench.com/start/connect.ru.html). Программа пропустит способы без сервера. Если **Весь компьютер** выключен, звонки в браузере и некоторые программы могут идти мимо VPN.
 - [Защита от чужих серверов](../vpn/strangers-servers.ru.md). Бесплатный VPN-сервер, подменивший сертификат или страницу, отключается, а обычные незашифрованные страницы (`http://` на стандартных портах) блокируются по умолчанию.
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [Та же кнопка на телефоне](https://proxyworkbench.com/start/phone-android.ru.html). Своё приложение, без компьютера и регистрации, на 24 языках.
+- [Установка по кабелю](https://proxyworkbench.com/start/phone-android.ru.html#by-cable). Программа на компьютере сама выберет нужный файл, проверит его и поставит на телефон по USB.
 - [Страны](https://proxyworkbench.com/start/choose-country.ru.html). Самая быстрая или любая страна, сортировка и до 20 рабочих серверов в стране.
 - [Проверить подключение](https://proxyworkbench.com/start/check-connection.ru.html). Скорость, чистота адреса и утечки.
 - [Что открывается](https://proxyworkbench.com/start/phone-android.ru.html#что-ещё-умеет-приложение). Проверяет YouTube, Telegram, Instagram, нейросети и другие, а также ищет сервер для того, что не открылось.
@@ -260,9 +263,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Нейросети</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Нейросети</b>&nbsp;·&nbsp;3</summary>
 
 - [Настоящая проверка](https://proxyworkbench.com/start/ai-services.ru.html). ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral: пускает ли каждый сервис ваш адрес и страну.
+- [Где они открываются](https://proxyworkbench.com/servers.ru.html). Робот каждые три часа узнаёт, в каких странах открываются ChatGPT, Claude, Gemini и Copilot. Программа начинает с них.
 - [Найти способ и подключиться](https://proxyworkbench.com/start/ai-services.ru.html). Отметьте нужные сервисы, и программа поищет адрес, который примут все.
 
 </details>
@@ -287,12 +291,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Удобство и конфиденциальность</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Удобство и конфиденциальность</b>&nbsp;·&nbsp;8</summary>
 
 - 12 языков на компьютере, 24 на телефоне, тёмная и светлая тема.
 - [Все инструменты на одной странице](../program/all-tools.ru.md), с поиском по тому, что вы хотите сделать.
 - [Программа обновляется сама](../program/auto-update.ru.md) с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.
 - Без учётной записи и без сбора статистики.
+- [Не получилось? Напишите нам](https://proxyworkbench.com/start/it-does-not-work.ru.html). Одна кнопка в программе и на телефоне. Весь текст видно до отправки.
 - [Ссылки и результаты остаются на вашем компьютере](../privacy.ru.md), в одной папке вместе с настройками.
 - [Переезд на другой компьютер](https://proxyworkbench.com/start/new-computer.ru.html). Один файл с паролем переносит серверы, настройки и списки.
 - [Убрать всё](https://proxyworkbench.com/start/remove-the-app.ru.html). Одна кнопка вернёт компьютеру его настройки и проверит это.

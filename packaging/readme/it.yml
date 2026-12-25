@@ -183,8 +183,10 @@ vpn.proxy: "**[Il tuo proxy](@start_ownproxy).** Incolla la riga del venditore e
 vpn.next: "**[Quando un server smette di funzionare](@start_connect),** l’app passa al successivo che funziona. Se non risponde nessuno dei tuoi server, ti chiede prima di usarne uno di qualcun altro."
 vpn.whole: "**[Tutto il computer o il browser](@start_whole).** Con un interruttore fai passare tutti i programmi dalla VPN. Senza, la VPN serve il browser e la maggior parte dei programmi."
 vpn.devices: "**[Console, TV e router](@start_tv).** Condividi la VPN dal telefono o dal computer su PlayStation e Switch; Xbox tramite hotspot di Windows o cavo; Apple TV, Samsung e LG tramite router, mirroring dello schermo o HDMI."
+vpn.home: "**[Tutta la casa](@start_home).** Un piccolo computer con Linux dà la VPN a una console, a una TV e a un iPhone: sul dispositivo cambiano solo due indirizzi."
 vpn.sites: "**[Quali siti](@start_whole).** Tutti, solo quelli nell’elenco o tutti tranne quelli, per esempio la banca."
 vpn.programs: "**[Programmi senza VPN](@start_oneprogram).** Scegli il file del programma (su Linux Snap, Flatpak e AppImage non sono supportati; su macOS 27 il sistema non distingue le app, quindi indica i siti)."
+vpn.only: "**[Solo questi programmi](@start_whole).** Su Windows e Linux la VPN può far passare solo i programmi che selezioni, per esempio il browser."
 vpn.ads: "**[Bloccare pubblicità e sistemi di tracciamento](@internet).** All’inizio è disattivato. Le pubblicità nei video potrebbero restare."
 vpn.hide: "**[Nascondi sempre il mio indirizzo](@start_connect).** L’app evita i modi senza server. Se **Tutto il computer** è disattivato, le chiamate dal browser e da alcuni programmi possono comunque passare fuori dalla VPN."
 vpn.guard: "**[Protezione dai server di sconosciuti](@guard).** Se un server VPN gratuito sostituisce un certificato o altera una pagina, viene escluso; le normali pagine non cifrate (`http://` sulle porte standard) sono bloccate di default."
@@ -204,6 +206,7 @@ phone.alt_proxy: "Workbench VPN: la pagina Il mio server o proxy con il pulsante
 
 android.title: "Android"
 android.button: "**[Lo stesso pulsante sul telefono](@start_android).** Un’app nostra, senza computer né account, in 24 lingue."
+android.cable: "**[Installa via cavo](@start_android_cable).** L’app per computer sceglie il file giusto, lo controlla e lo installa sul telefono via USB."
 android.countries: "**[Paesi](@start_country).** Il più veloce o uno qualsiasi, con ordinamento e fino a 20 server funzionanti per paese."
 android.check: "**[Controlla la connessione](@start_check).** Velocità, indirizzo pulito e fughe di dati."
 android.opens: "**[Cosa si apre](@start_android).** Controlla YouTube, Telegram, Instagram, i servizi di IA e altro, poi trova un server che apra ciò che non funziona."
@@ -239,6 +242,7 @@ iphone.note: "Niente computer? [Incolla l’indirizzo del nostro elenco di serve
 
 ai.title: "Servizi di IA"
 ai.check: "**[Un controllo vero](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral: ognuno accetta il tuo indirizzo e il tuo paese?"
+ai.where: "**[Dove si aprono](@live_servers).** Un robot chiede ogni tre ore in quali paesi si aprono ChatGPT, Claude, Gemini e Copilot. L’app comincia da questi."
 ai.connect: "**[Trova un modo e connettiti](@start_ai).** Seleziona i servizi che ti servono: l’app cerca un indirizzo accettato da tutti."
 
 allowed.title: "Reti che aprono solo i siti autorizzati"
@@ -306,6 +310,7 @@ comfort.languages: "**12 lingue sul computer, 24 sul telefono,** tema scuro e ch
 comfort.tools: "**[Tutti gli strumenti in una pagina](@tools),** con una ricerca per trovare quello che vuoi fare."
 comfort.update: "**[L’app si aggiorna da sola](@update)** da GitHub e controlla prima il file. Su Mac l’ultimo passaggio spetta a te; Android potrebbe chiederti conferma. Puoi disattivare questa funzione."
 comfort.account: "**Nessun account** e nessuna statistica d’uso."
+comfort.write: "**[Non ha funzionato? Scrivici](@start_trouble).** Un pulsante nell’app e sul telefono. Vedi tutto il testo prima che venga inviato."
 comfort.stored: "**[I tuoi link e risultati restano sul computer](@privacy),** nella stessa cartella delle impostazioni."
 comfort.move: "**[Passa a un altro computer](@start_move).** Un unico file protetto da password trasferisce con te i tuoi server, le impostazioni e gli elenchi."
 comfort.remove: "**[Rimuovi tutto](@start_remove).** Con un pulsante il computer ripristina le sue impostazioni e l’app controlla il risultato."

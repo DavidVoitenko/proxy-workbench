@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ကွန်ပျူတာတွင် VPN</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ကွန်ပျူတာတွင် VPN</b>&nbsp;·&nbsp;23</summary>
 
 - [ခလုတ်တစ်ချက်](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. အက်ပ်က ဆာဗာမပါဘဲ၊ အခမဲ့ဆာဗာများမှတစ်ဆင့် သို့မဟုတ် စစ်ဆေးပြီးသော အခမဲ့ပရောက်စီများမှတစ်ဆင့် နည်းလမ်းကို ကိုယ်တိုင်ရှာသည်။
 - [နိုင်ငံ](https://proxyworkbench.com/start/choose-country.my.html). အမြန်ဆုံးနိုင်ငံ သို့မဟုတ် အခမဲ့စာရင်းများထဲမှ မည်သည့်နိုင်ငံကိုမဆို ရွေးပါ။ အက်ပ်က ထိုနိုင်ငံရှိ ဆာဗာကို ရှာပြီး ဝဘ်ဆိုက်များက ထိုနိုင်ငံဟု အမှန်တကယ် မြင်ရမရ စစ်ဆေးသည်။
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [ဆာဗာတစ်ခု အလုပ်မလုပ်တော့လျှင်](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, အက်ပ်က အလုပ်လုပ်နေသော နောက်ဆာဗာသို့ ပြောင်းပေးသည်။ သင့်ကိုယ်ပိုင်ဆာဗာများထဲမှ တစ်ခုမျှ အကြောင်းမပြန်ပါက သူစိမ်း၏ဆာဗာကို အသုံးမပြုမီ မေးမြန်းမည်။
 - [ကွန်ပျူတာတစ်ခုလုံး သို့မဟုတ် ဘရောက်ဇာ](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. ခလုတ်တစ်ခုဖြင့် အက်ပ်အားလုံးကို VPN မှတစ်ဆင့် သုံးနိုင်သည်။ ၎င်းကို မဖွင့်လျှင် ဘရောက်ဇာနှင့် အက်ပ်အများစုသာ VPN ကို သုံးမည်။
 - [ဂိမ်းစက်၊ တီဗီ သို့မဟုတ် ရောက်တာ](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. PlayStation နှင့် Switch သို့ ဖုန်း သို့မဟုတ် ကွန်ပျူတာမှ မျှဝေပါ။ Xbox အတွက် Windows hotspot သို့မဟုတ် ကေဘယ်ကြိုး။ Apple TV၊ Samsung နှင့် LG အတွက် ရောက်တာ၊ မျက်နှာပြင်မျှဝေခြင်း သို့မဟုတ် HDMI။
+- [အိမ်တစ်ခုလုံး](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Linux ကွန်ပျူတာအသေးလေးတစ်လုံးက ဂိမ်းစက်၊ တီဗီနှင့် iPhone သို့ VPN မျှဝေပေးသည်- စက်ပေါ်တွင် လိပ်စာနှစ်ခုသာ ပြောင်းရသည်။
 - [ဘယ်ဝဘ်ဆိုက်များ](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. အားလုံး၊ သင့်စာရင်းထဲက ဝဘ်ဆိုက်များသာ သို့မဟုတ် ဘဏ်ကဲ့သို့ ထိုစာရင်းထဲက ဝဘ်ဆိုက်များမှလွဲ၍ အားလုံး။
 - [VPN မသုံးသော ပရိုဂရမ်များ](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. ပရိုဂရမ်ဖိုင်ကို ရွေးပါ (Linux တွင် Snap၊ Flatpak နှင့် AppImage ကို မပံ့ပိုးပါ။ macOS 27 တွင် ၎င်းတို့၏ ဝဘ်ဆိုက်များကို ဖော်ပြပါ)။
+- [ဤပရိုဂရမ်များသာ](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Windows နှင့် Linux တွင် သင်ရွေးမှတ်ထားသော ပရိုဂရမ်များကိုသာ VPN မှတစ်ဆင့် သွားစေနိုင်သည်၊ ဥပမာ ဘရောက်ဇာ။
 - [ကြော်ငြာများနှင့် ခြေရာခံမှုများကို ပိတ်ပါ](../vpn/internet-connection.md)<sup>EN</sup>. အစကတည်းက ပိတ်ထားသည်။ ဗီဒီယိုအတွင်းရှိ ကြော်ငြာများ ကျန်ရှိနိုင်သည်။
 - [ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ထားပါ](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. ထိုအခါ အက်ပ်က ဆာဗာမပါသော နည်းလမ်းများကို ကျော်သွားသည်။ <b>Entire computer</b> ကို မဖွင့်ထားလျှင် ဘရောက်ဇာမှ ဖုန်းခေါ်ဆိုမှုများနှင့် အက်ပ်အချို့သည် VPN ကို ကျော်သွားနိုင်သည်။
 - [သူစိမ်းဆာဗာများမှ ကာကွယ်မှု](../vpn/strangers-servers.md)<sup>EN</sup>. လက်မှတ် သို့မဟုတ် စာမျက်နှာကို အစားထိုးသည့် အခမဲ့ VPN ဆာဗာကို ဖြတ်တောက်ပြီး ပုံမှန်စာဝှက်မထားသော (`http://`) ပို့တ်များကို မူလအတိုင်း ပိတ်ထားသည်။
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [ဖုန်းတွင်လည်း ခလုတ်တစ်ချက်](https://proxyworkbench.com/start/phone-android.my.html). ကွန်ပျူတာ၊ အကောင့်မလိုဘဲ ကိုယ်ပိုင်အက်ပ်ကို ဘာသာစကား ၂၄ မျိုးဖြင့် သုံးနိုင်သည်။
+- [ကေဘယ်ကြိုးဖြင့် တပ်ဆင်ရန်](https://proxyworkbench.com/start/phone-android.my.html). ကွန်ပျူတာအက်ပ်က မှန်ကန်သောဖိုင်ကို ရွေးပြီး စစ်ဆေးကာ USB ဖြင့် ဖုန်းပေါ်သို့ တပ်ဆင်ပေးသည်။
 - [နိုင်ငံများ](https://proxyworkbench.com/start/choose-country.my.html). အမြန်ဆုံးနိုင်ငံ သို့မဟုတ် မည်သည့်နိုင်ငံကိုမဆို ရွေးနိုင်ပြီး စီစဉ်ကြည့်နိုင်သည်။ နိုင်ငံတစ်ခုစီတွင် အလုပ်လုပ်သော ဆာဗာ ၂၀ ခုအထိ ရှိသည်။
 - [ချိတ်ဆက်မှုကို စစ်ဆေးပါ](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. အမြန်နှုန်း၊ လိပ်စာလုံခြုံမှုနှင့် ပေါက်ကြားမှုများ။
 - [ဘာတွေဖွင့်ရသလဲ](https://proxyworkbench.com/start/phone-android.my.html). YouTube, Telegram, Instagram, AI ဝန်ဆောင်မှုများနှင့် အခြားအရာများကို စစ်ဆေးပြီး မဖွင့်နိုင်သည့်အရာများကို ဖွင့်ပေးမည့် ဆာဗာကို ရှာသည်။
@@ -260,9 +263,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI ဝန်ဆောင်မှုများ</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI ဝန်ဆောင်မှုများ</b>&nbsp;·&nbsp;3</summary>
 
 - [အမှန်တကယ် စစ်ဆေးမှု](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney နှင့် Mistral တို့က သင့်လိပ်စာနှင့် နိုင်ငံကို လက်ခံမလား စစ်ဆေးသည်။
+- [ဘယ်နိုင်ငံတွေမှာ ဖွင့်ရသလဲ](https://proxyworkbench.com/servers.my.html). စက်ရုပ်တစ်ခုက သုံးနာရီတစ်ကြိမ် ChatGPT, Claude, Gemini နှင့် Copilot ဘယ်နိုင်ငံတွေမှာ ဖွင့်ရသလဲ မေးမြန်းသည်။ အက်ပ်က ထိုနိုင်ငံများဖြင့် စတင်သည်။
 - [နည်းလမ်းရှာပြီး ချိတ်ဆက်ပါ](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. လိုအပ်သော ဝန်ဆောင်မှုများကို ရွေးပါ။ ၎င်းတို့အားလုံး လက်ခံသည့် လိပ်စာကို အက်ပ်က ရှာပေးမည်။
 
 </details>
@@ -287,12 +291,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အသုံးပြုရလွယ်ကူမှုနှင့် ကိုယ်ရေးလုံခြုံမှု</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အသုံးပြုရလွယ်ကူမှုနှင့် ကိုယ်ရေးလုံခြုံမှု</b>&nbsp;·&nbsp;8</summary>
 
 - ကွန်ပျူတာတွင် ဘာသာစကား 12 မျိုး၊ ဖုန်းတွင် 24 မျိုး၊ အမှောင်နှင့် အလင်းအပြင်အဆင်။
 - [ကိရိယာအားလုံးကို စာမျက်နှာတစ်ခုတည်းတွင်](../program/all-tools.md)<sup>EN</sup> လုပ်လိုသည့်အရာကို ရှာဖွေနိုင်သည်။
 - [အက်ပ်က အလိုအလျောက် အပ်ဒိတ်လုပ်သည်](../program/auto-update.md)<sup>EN</sup> GitHub မှရယူပြီး ဖိုင်ကို အရင်စစ်ဆေးသည်။ Mac တွင် နောက်ဆုံးအဆင့်ကို သင်ကိုယ်တိုင်လုပ်ရပြီး Android က အတည်ပြုခိုင်းနိုင်သည်။ ဒီလုပ်ဆောင်ချက်ကို ပိတ်နိုင်သည်။
 - အကောင့်မလိုပါ၊ အသုံးပြုမှုစာရင်းဇယားလည်း မကောက်ယူပါ။
+- [အဆင်မပြေဘူးလား? ကျွန်ုပ်တို့ထံ ရေးပို့ပါ](https://proxyworkbench.com/start/it-does-not-work.my.html). အက်ပ်နှင့် ဖုန်းပေါ်တွင် ခလုတ်တစ်ခု ရှိသည်။ တစ်စုံတစ်ခု မပို့မီ စာသားတစ်ခုလုံးကို မြင်ရသည်။
 - [သင့်လင့်ခ်များနှင့် ရလဒ်များကို ကွန်ပျူတာတွင် သိမ်းထားသည်](../privacy.md)<sup>EN</sup>၊ ဆက်တင်များနှင့်အတူ ဖိုင်တွဲတစ်ခုတည်းတွင်။
 - [အခြားကွန်ပျူတာသို့ ပြောင်းရွှေ့ရန်](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. စကားဝှက်ပါသော ဖိုင်တစ်ခုဖြင့် ဆာဗာများ၊ ဆက်တင်များနှင့် စာရင်းများကို ယူသွားနိုင်သည်။
 - [အားလုံးဖယ်ရှားရန်](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. ခလုတ်တစ်ချက်နှိပ်ရုံဖြင့် ကွန်ပျူတာ၏ မူလဆက်တင်များကို ပြန်ထားပြီး မှန်မမှန်စစ်ဆေးပေးသည်။

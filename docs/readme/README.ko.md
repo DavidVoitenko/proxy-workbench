@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>컴퓨터 VPN</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>컴퓨터 VPN</b>&nbsp;·&nbsp;23</summary>
 
 - [버튼 하나](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. 앱이 알아서 연결 방법을 찾아요. 서버 없이 연결하거나, 무료 서버 또는 확인된 무료 프록시를 사용할 수 있어요.
 - [국가](https://proxyworkbench.com/start/choose-country.ko.html). 가장 빠른 국가나 무료 목록에 있는 국가를 선택하세요. 앱이 해당 국가의 서버를 찾고 사이트에서 실제로 그 국가로 인식하는지 확인해요.
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [서버가 응답하지 않으면](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, 앱이 작동하는 다음 서버로 전환해요. 직접 운영하는 서버가 있는데 모두 응답하지 않으면, 다른 사람의 서버를 사용하기 전에 물어봐요.
 - [컴퓨터 전체 또는 브라우저](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. 스위치 하나로 모든 앱이 VPN을 사용해요. 끄면 브라우저와 대부분의 앱만 VPN을 사용해요.
 - [게임기, TV, 공유기](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. PlayStation과 Switch는 휴대전화나 컴퓨터에서 VPN을 공유하고, Xbox는 Windows 핫스팟이나 케이블로 연결해요. Apple TV, Samsung, LG는 공유기, 화면 미러링, HDMI를 쓰세요.
+- [집 전체](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. 작은 Linux 컴퓨터가 게임기, TV, iPhone에 VPN을 나눠 줘요. 기기에서는 주소 두 개만 바꾸면 돼요.
 - [VPN을 사용할 사이트](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. 모든 사이트, 목록에 있는 사이트만, 또는 은행처럼 목록에 있는 사이트를 제외한 모든 사이트 중에서 선택하세요.
 - [VPN에서 뺄 프로그램](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. 프로그램 파일을 고르세요(Linux의 Snap, Flatpak, AppImage는 지원하지 않아요. macOS 27에서는 앱을 구분하지 못하므로 사이트를 직접 지정하세요).
+- [이 프로그램만](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Windows와 Linux에서는 내가 선택한 프로그램만 VPN으로 보낼 수 있어요. 예를 들어 브라우저만 가능해요.
 - [광고와 추적기 차단](../vpn/internet-connection.md)<sup>EN</sup>. 처음에는 꺼져 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.
 - [항상 내 주소 숨기기](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. 이 옵션을 켜면 서버 없이 연결하는 방법은 사용하지 않아요. <b>Entire computer</b>를 켜지 않으면 브라우저 통화와 일부 앱은 VPN을 거치지 않을 수 있어요.
 - [남이 운영하는 서버로부터 보호](../vpn/strangers-servers.md)<sup>EN</sup>. 인증서나 페이지를 바꾸는 무료 VPN 서버는 바로 끊고, 일반 비암호화 포트(`http://`)는 기본으로 차단해요.
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [휴대폰에서도 같은 버튼](https://proxyworkbench.com/start/phone-android.ko.html). 컴퓨터나 계정 없이 사용하는 자체 앱이에요. 24개 언어를 지원해요.
+- [케이블로 설치](https://proxyworkbench.com/start/phone-android.ko.html). 컴퓨터 앱이 알맞은 파일을 골라 확인한 뒤 USB로 휴대전화에 설치해요.
 - [국가](https://proxyworkbench.com/start/choose-country.ko.html). 가장 빠른 국가나 원하는 국가를 선택하고 정렬할 수 있어요. 국가마다 작동하는 서버를 최대 20개까지 보여 줘요.
 - [연결 확인](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. 속도, 주소 상태, 정보 유출을 확인해요.
 - [접속 가능한 서비스](https://proxyworkbench.com/start/phone-android.ko.html). YouTube, Telegram, Instagram, AI 서비스 등을 확인하고, 접속되지 않는 서비스에 맞는 서버를 찾아요.
@@ -260,9 +263,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI 서비스</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI 서비스</b>&nbsp;·&nbsp;3</summary>
 
 - [실제 연결 확인](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, Mistral에서 내 주소와 국가를 허용하는지 각각 확인해요.
+- [열리는 곳](https://proxyworkbench.com/servers.ko.html). 로봇이 세 시간마다 ChatGPT, Claude, Gemini, Copilot이 열리는 국가를 확인해요. 앱은 이 나라들부터 시작해요.
 - [연결 방법 찾기](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. 필요한 서비스를 체크하면 앱이 모두 허용하는 주소를 찾아요.
 
 </details>
@@ -287,12 +291,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>편리한 기능과 개인정보 보호</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>편리한 기능과 개인정보 보호</b>&nbsp;·&nbsp;8</summary>
 
 - 컴퓨터에서는 12개 언어, 휴대전화에서는 24개 언어를 지원하며 어두운 테마와 밝은 테마를 제공해요.
 - [모든 도구를 한 페이지에서](../program/all-tools.md)<sup>EN</sup> 보고, 원하는 기능을 검색할 수 있어요.
 - [앱이 자동으로 업데이트돼요](../program/auto-update.md)<sup>EN</sup>. GitHub에서 업데이트를 받고 먼저 파일을 확인해요. Mac에서는 마지막 단계에서 직접 설치해야 하고, Android에서는 확인을 요청할 수 있어요. 이 기능은 끌 수 있어요.
 - 계정이 필요 없고 사용 통계도 수집하지 않아요.
+- [잘 안 되나요? 알려 주세요](https://proxyworkbench.com/start/it-does-not-work.ko.html). 앱과 휴대전화에 버튼 하나가 있어요. 보내기 전에 전체 글을 볼 수 있어요.
 - [링크와 결과는 내 컴퓨터에 저장돼요](../privacy.md)<sup>EN</sup>. 설정과 함께 한 폴더에 보관해요.
 - [다른 컴퓨터로 옮기기](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. 비밀번호가 있는 파일 하나로 서버, 설정, 목록을 모두 옮길 수 있어요.
 - [모두 삭제하기](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. 버튼 하나로 컴퓨터 설정을 원래대로 돌리고 확인할 수 있어요.

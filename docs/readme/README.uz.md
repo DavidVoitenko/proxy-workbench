@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kompyuterda VPN</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kompyuterda VPN</b>&nbsp;·&nbsp;23</summary>
 
 - [Bitta tugma](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Ilova o‘zi yo‘l topadi: serversiz, bepul serverlar yoki tekshirilgan bepul proksilar orqali.
 - [Mamlakat](https://proxyworkbench.com/start/choose-country.uz.html). Eng tezkori yoki bepul ro‘yxatlardan istalgan mamlakat: ilova u yerdan server topadi va saytlar haqiqatan ham shu mamlakatni ko‘rayotganini tekshiradi.
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [Server ishlamay qolsa](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, ilova keyingi ishlaydigan serverga o‘tadi. O‘zingizning serverlaringizdan hech biri javob bermasa, begona serverdan foydalanishdan oldin so‘raydi.
 - [Butun kompyuter yoki brauzer](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Bitta tugma barcha dasturlarni ulaydi. Uni yoqmasangiz, VPN brauzer va aksariyat dasturlarga xizmat qiladi.
 - [O‘yin pristavkasi, televizor yoki marshrutizator](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. Telefon yoki kompyuterdan PlayStation va Switch’ga VPN ulashing; Xbox — Windows kirish nuqtasi yoki kabel orqali; Apple TV, Samsung va LG — marshrutizator, ekranni uzatish yoki HDMI orqali.
+- [Butun uy](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Kichik Linux kompyuteri VPN’ni pristavka, televizor va iPhone’ga tarqatadi: qurilmada faqat ikkita manzil o‘zgaradi.
 - [Qaysi saytlar](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Hammasi, faqat ro‘yxatingizdagi saytlar yoki ulardan tashqari hammasi, masalan bankingiz.
 - [VPNsiz ishlaydigan dasturlar](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. Dastur faylini tanlang (Linux’da Snap, Flatpak va AppImage bu usulda ishlamaydi; macOS 27’da tizim ilovalarni ajratmaydi, shu bois ularning saytlarini ko‘rsating).
+- [Faqat shu dasturlar](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Windows va Linux’da VPN orqali faqat siz belgilagan dasturlar, masalan brauzer, o‘tishi mumkin.
 - [Reklama va kuzatuvni bloklash](../vpn/internet-connection.md)<sup>EN</sup>. Avvaliga o‘chiq. Videolardagi reklamalar qolishi mumkin.
 - [Manzilimni doim yashirish](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Shunda ilova serversiz usullarni o‘tkazib yuboradi. **Entire computer** yoqilmasa, brauzerdagi qo‘ng‘iroqlar va ayrim dasturlar VPNdan chetlab o‘tishi mumkin.
 - [Begona serverlardan himoya](../vpn/strangers-servers.md)<sup>EN</sup>. Sertifikatni almashtiradigan yoki sahifani o‘zgartiradigan bepul VPN server uziladi, standart portlardagi oddiy shifrlanmagan sahifalar (`http://`) esa dastlab bloklanadi.
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [Telefonda ham o‘sha tugma](https://proxyworkbench.com/start/phone-android.uz.html). O‘z ilovamiz, kompyutersiz va hisob ochmasdan, 24 tilda.
+- [Kabel orqali o‘rnatish](https://proxyworkbench.com/start/phone-android.uz.html). Kompyuterdagi ilova kerakli faylni o‘zi tanlaydi, tekshiradi va USB orqali telefonga o‘rnatadi.
 - [Mamlakatlar](https://proxyworkbench.com/start/choose-country.uz.html). Eng tezkori yoki istalgan mamlakatni tanlang, saralang va har bir mamlakatdan ishlaydigan 20 tagacha serverni ko‘ring.
 - [Ulanishni tekshirish](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. Tezlik, toza manzil va sizib chiqishlar.
 - [Nimalar ochiladi](https://proxyworkbench.com/start/phone-android.uz.html). YouTube, Telegram, Instagram, AI xizmatlari va boshqalarni tekshiradi, ochilmayotganlarini ochadigan serverni topadi.
@@ -260,9 +263,10 @@ Kompyuteringiz yo‘qmi? [Serverlar ro‘yxatimiz manzilini](https://proxyworkbe
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI xizmatlari</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI xizmatlari</b>&nbsp;·&nbsp;3</summary>
 
 - [Haqiqiy tekshiruv](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney va Mistral: har biri manzilingiz va mamlakatingizga ruxsat beradimi?
+- [Qayerda ochiladi](https://proxyworkbench.com/servers.uz.html). Robot har uch soatda ChatGPT, Claude, Gemini va Copilot qaysi mamlakatlarda ochilishini bilib oladi. Ilova shulardan boshlaydi.
 - [Usul topib ulanish](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. Kerakli xizmatlarni belgilang, ilova ularning barchasi qabul qiladigan manzilni topadi.
 
 </details>
@@ -287,12 +291,13 @@ Bunday tarmoqdan chiqish yo‘lini hech kim kafolatlay olmaydi. Bu operator va h
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Qulaylik va maxfiylik</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Qulaylik va maxfiylik</b>&nbsp;·&nbsp;8</summary>
 
 - Kompyuterda 12 til, telefonda 24 til, qorong‘i va yorug‘ mavzu.
 - [Barcha vositalar bitta sahifada](../program/all-tools.md)<sup>EN</sup>, kerakli amalni qidirish imkoniyati bilan.
 - [Ilova o‘zini yangilaydi](../program/auto-update.md)<sup>EN</sup>: GitHub’dan yuklab, avval faylni tekshiradi. Mac’da oxirgi qadamni o‘zingiz bajarasiz, Android esa tasdiqlashingizni so‘rashi mumkin. Bu imkoniyatni o‘chirib qo‘yishingiz mumkin.
 - Hisob talab qilinmaydi va foydalanish statistikasi yig‘ilmaydi.
+- [O‘xshamadimi? Bizga yozing](https://proxyworkbench.com/start/it-does-not-work.uz.html). Ilovada va telefonda bitta tugma. Yuborishdan oldin butun matn ko‘rinadi.
 - [Havolalaringiz va natijalaringiz kompyuteringizda saqlanadi](../privacy.md)<sup>EN</sup>, sozlamalar bilan bir papkada.
 - [Boshqa kompyuterga ko‘chirish](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. Parolli bitta fayl serverlaringiz, sozlamalaringiz va ro‘yxatlaringizni ko‘chiradi.
 - [Hammasini olib tashlash](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. Bitta tugma kompyuteringizning o‘z sozlamalarini tiklaydi va buni tekshiradi.

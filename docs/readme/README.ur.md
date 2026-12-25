@@ -181,7 +181,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>کمپیوٹر پر VPN</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>کمپیوٹر پر VPN</b>&nbsp;·&nbsp;23</summary>
 
 - [ایک بٹن](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. ایپ خود راستہ ڈھونڈتی ہے: سرور کے بغیر، مفت سروروں کے ذریعے یا جانچی ہوئی مفت پراکسیز کے ذریعے۔
 - [ملک](https://proxyworkbench.com/start/choose-country.ur.html). سب سے تیز ملک یا مفت فہرستوں میں سے کوئی بھی ملک: ایپ وہاں سرور ڈھونڈتی ہے اور جانچتی ہے کہ ویب سائٹس واقعی اسی ملک کو دیکھتی ہیں۔
@@ -191,8 +191,10 @@ Linux · `sha256sum 'FILE'`
 - [جب سرور جواب دینا بند کر دے](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>، ایپ اگلے کام کرنے والے سرور پر چلی جاتی ہے۔ اگر آپ کے اپنے سروروں میں سے کوئی بھی جواب نہ دے، تو ایپ کسی اور کا سرور استعمال کرنے سے پہلے آپ سے پوچھتی ہے۔
 - [پورا کمپیوٹر یا براؤزر](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. ایک سوئچ سے ہر ایپ شامل ہو جاتی ہے۔ اسے بند رکھیں تو VPN براؤزر اور زیادہ تر ایپس کے لیے کام کرتا ہے۔
 - [کنسول، TV اور راؤٹر](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>۔ PlayStation اور Switch کے لیے فون یا کمپیوٹر سے شیئر کریں؛ Xbox کے لیے Windows ہاٹ اسپاٹ یا کیبل؛ Apple TV، Samsung اور LG کے لیے راؤٹر، اسکرین مررنگ یا HDMI۔
+- [پورا گھر](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>۔ ایک چھوٹا Linux کمپیوٹر ایک کنسول، TV اور iPhone کو VPN دیتا ہے: آلے پر صرف دو پتے بدلتے ہیں۔
 - [کون سی ویب سائٹس](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. سب، صرف آپ کی فہرست والی، یا ان کے سوا سب، مثلاً بینک۔
 - ‏[VPN کے بغیر پروگرام](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>۔ پروگرام کی فائل چنیں (Linux پر Snap، Flatpak اور AppImage نہیں چلتے؛ macOS 27 پر ان کی ویب سائٹس لکھ دیں)۔
+- [صرف یہ پروگرام](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>۔ Windows اور Linux پر VPN صرف وہی پروگرام چلا سکتا ہے جن پر آپ نشان لگائیں، مثلاً براؤزر۔
 - [اشتہارات اور ٹریکرز روکیں](../vpn/internet-connection.md)<sup>EN</sup>. شروع میں بند۔ ویڈیو کے اندر اشتہار پھر بھی آ سکتے ہیں۔
 - [میرا پتہ ہمیشہ چھپائیں](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. پھر ایپ سرور کے بغیر والے راستے چھوڑ دیتی ہے۔ <b>Entire computer</b> بند ہو تو براؤزر کی کالز اور کچھ ایپس پھر بھی VPN سے باہر جا سکتی ہیں۔
 - [اجنبی سروروں سے حفاظت](../vpn/strangers-servers.md)<sup>EN</sup>۔ سرٹیفکیٹ بدلنے یا صفحہ تبدیل کرنے والے مفت VPN سرور کو بند کر دیا جاتا ہے، اور بغیر خفیہ کاری والی عام (`http://`) پورٹس پہلے سے بند رہتی ہیں۔
@@ -222,9 +224,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏Android</b>&nbsp;·&nbsp;28</summary>
 
 - [فون پر بھی یہی بٹن](https://proxyworkbench.com/start/phone-android.ur.html). ہماری اپنی ایپ، کمپیوٹر یا اکاؤنٹ کے بغیر، 24 زبانوں میں۔
+- [کیبل سے انسٹال کریں](https://proxyworkbench.com/start/phone-android.ur.html)۔ کمپیوٹر کی ایپ صحیح فائل چنتی ہے، اسے جانچتی ہے اور USB کے ذریعے فون پر انسٹال کر دیتی ہے۔
 - [ملک](https://proxyworkbench.com/start/choose-country.ur.html). تیز ترین یا کوئی بھی ملک، ترتیب کے ساتھ اور ہر ملک میں 20 تک چلتے ہوئے سرور۔
 - [کنکشن جانچیں](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. رفتار، صاف پتہ اور لیک۔
 - [کیا کھلتا ہے](https://proxyworkbench.com/start/phone-android.ur.html). YouTube، Telegram، Instagram، AI سروسز اور دوسری چیزیں جانچتی ہے، اور جو نہیں کھلتیں ان کے لیے سرور ڈھونڈتی ہے۔
@@ -266,9 +269,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏AI سروسز</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏AI سروسز</b>&nbsp;·&nbsp;3</summary>
 
 - [حقیقی جانچ](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT، Claude، Gemini، Copilot، Grok، Perplexity، DeepSeek، Midjourney اور Mistral: کیا ہر سروس آپ کے پتے اور ملک کو قبول کرتی ہے؟
+- [یہ کہاں کھلتے ہیں](https://proxyworkbench.com/servers.ur.html)۔ ایک روبوٹ ہر تین گھنٹے بعد پوچھتا ہے کہ ChatGPT، Claude، Gemini اور Copilot کن ملکوں میں کھلتے ہیں۔ ایپ انہی سے شروع کرتی ہے۔
 - [راستہ ڈھونڈیں اور کنیکٹ کریں](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. مطلوبہ سروسز چنیں؛ ایپ ایسا پتہ ڈھونڈے گی جسے سب قبول کریں۔
 
 </details>
@@ -293,12 +297,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>آسانی اور رازداری</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>آسانی اور رازداری</b>&nbsp;·&nbsp;8</summary>
 
 - کمپیوٹر پر ۱۲ زبانیں، فون پر ۲۴، گہرا اور ہلکا تھیم۔
 - [تمام اوزار ایک صفحے پر](../program/all-tools.md)<sup>EN</sup>، مطلوبہ کام تلاش کرنے کے لیے سرچ کے ساتھ۔
 - [ایپ خود اپ ڈیٹ ہوتی ہے](../program/auto-update.md)<sup>EN</sup> GitHub سے اور پہلے فائل کی جانچ کرتی ہے۔ Mac پر آخری قدم آپ کو کرنا ہوتا ہے، اور Android تصدیق مانگ سکتا ہے۔ آپ اسے بند کر سکتے ہیں۔
 - کوئی اکاؤنٹ نہیں اور استعمال کے اعداد و شمار جمع نہیں ہوتے۔
+- [کام نہیں کیا؟ ہمیں لکھیں](https://proxyworkbench.com/start/it-does-not-work.ur.html)۔ ایپ اور فون پر ایک بٹن۔ کچھ بھی بھیجنے سے پہلے پورا متن آپ کے سامنے ہوتا ہے۔
 - [آپ کے لنک اور نتائج کمپیوٹر پر رہتے ہیں](../privacy.md)<sup>EN</sup>، ترتیبات کے ساتھ ایک ہی فولڈر میں۔
 - [دوسرے کمپیوٹر پر منتقل کریں](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. پاس ورڈ والی ایک فائل آپ کے سرور، ترتیبات اور فہرستیں ساتھ لے جاتی ہے۔
 - [سب کچھ ہٹائیں](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. ایک بٹن کمپیوٹر کی اپنی ترتیبات بحال کرتا اور اس کی جانچ کرتا ہے۔

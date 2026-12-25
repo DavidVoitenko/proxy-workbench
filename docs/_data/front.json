@@ -11,8 +11,10 @@
     "vpn.next",
     "vpn.whole",
     "vpn.devices",
+    "vpn.home",
     "vpn.sites",
     "vpn.programs",
+    "vpn.only",
     "vpn.ads",
     "vpn.hide",
     "vpn.guard",
@@ -47,6 +49,7 @@
    "id": "android",
    "lines": [
     "android.button",
+    "android.cable",
     "android.countries",
     "android.check",
     "android.opens",
@@ -91,6 +94,7 @@
    "id": "ai",
    "lines": [
     "ai.check",
+    "ai.where",
     "ai.connect"
    ],
    "note": false,
@@ -122,6 +126,7 @@
     "comfort.tools",
     "comfort.update",
     "comfort.account",
+    "comfort.write",
     "comfort.stored",
     "comfort.move",
     "comfort.remove"
@@ -1661,6 +1666,10 @@
     "Consoles, TVs and routers",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "The whole home",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Which sites",
     "start/whole-computer.html"
@@ -1668,6 +1677,10 @@
    "vpn.programs": [
     "Programs without the VPN",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "Only these programs",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "Block ads and trackers",
@@ -1748,6 +1761,10 @@
    "android.button": [
     "The same button on the phone",
     "start/phone-android.html"
+   ],
+   "android.cable": [
+    "Install by cable",
+    "start/phone-android.html#by-cable"
    ],
    "android.countries": [
     "Countries",
@@ -1869,6 +1886,10 @@
     "A real check",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "Where they open",
+    "servers.html"
+   ],
    "ai.connect": [
     "Find a way and connect",
     "start/ai-services.html"
@@ -1908,6 +1929,10 @@
    "comfort.account": [
     "No account",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "It did not work? Write to us",
+    "start/it-does-not-work.html"
    ],
    "comfort.stored": [
     "Your links and results stay on your computer",
@@ -2119,6 +2144,10 @@
     "Приставка, телевизор или роутер",
     "start/tv-console-router.ru.html"
    ],
+   "vpn.home": [
+    "Весь дом",
+    "start/home-gateway.ru.html"
+   ],
    "vpn.sites": [
     "Какие сайты",
     "start/whole-computer.ru.html"
@@ -2126,6 +2155,10 @@
    "vpn.programs": [
     "Программы без VPN",
     "start/one-program.ru.html"
+   ],
+   "vpn.only": [
+    "Только эти программы",
+    "start/whole-computer.ru.html"
    ],
    "vpn.ads": [
     "Блокировка рекламы и слежки",
@@ -2206,6 +2239,10 @@
    "android.button": [
     "Та же кнопка на телефоне",
     "start/phone-android.ru.html"
+   ],
+   "android.cable": [
+    "Установка по кабелю",
+    "start/phone-android.ru.html#by-cable"
    ],
    "android.countries": [
     "Страны",
@@ -2327,6 +2364,10 @@
     "Настоящая проверка",
     "start/ai-services.ru.html"
    ],
+   "ai.where": [
+    "Где они открываются",
+    "servers.ru.html"
+   ],
    "ai.connect": [
     "Найти способ и подключиться",
     "start/ai-services.ru.html"
@@ -2366,6 +2407,10 @@
    "comfort.account": [
     "Без учётной записи",
     "privacy.ru.html"
+   ],
+   "comfort.write": [
+    "Не получилось? Напишите нам",
+    "start/it-does-not-work.ru.html"
    ],
    "comfort.stored": [
     "Ссылки и результаты остаются на вашем компьютере",
@@ -2577,6 +2622,10 @@
     "Приставка, телевізор або роутер",
     "start/tv-console-router.uk.html"
    ],
+   "vpn.home": [
+    "Увесь дім",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Які сайти",
     "start/whole-computer.uk.html"
@@ -2584,6 +2633,10 @@
    "vpn.programs": [
     "Програми без VPN",
     "start/one-program.uk.html"
+   ],
+   "vpn.only": [
+    "Лише ці програми",
+    "start/whole-computer.uk.html"
    ],
    "vpn.ads": [
     "Блокувати рекламу й трекери",
@@ -2663,6 +2716,10 @@
    ],
    "android.button": [
     "Та сама кнопка на телефоні",
+    "start/phone-android.uk.html"
+   ],
+   "android.cable": [
+    "Встановлення через кабель",
     "start/phone-android.uk.html"
    ],
    "android.countries": [
@@ -2785,6 +2842,10 @@
     "Справжня перевірка",
     "start/ai-services.uk.html"
    ],
+   "ai.where": [
+    "Де вони відкриваються",
+    "servers.uk.html"
+   ],
    "ai.connect": [
     "Знайти спосіб і підключитися",
     "start/ai-services.uk.html"
@@ -2824,6 +2885,10 @@
    "comfort.account": [
     "Без облікового запису",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "Не вийшло? Напишіть нам",
+    "start/it-does-not-work.uk.html"
    ],
    "comfort.stored": [
     "Ваші посилання й результати залишаються на комп’ютері",
@@ -3035,6 +3100,10 @@
     "Konsola, telewizor lub router",
     "start/tv-console-router.pl.html"
    ],
+   "vpn.home": [
+    "Cały dom",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Które strony",
     "start/whole-computer.pl.html"
@@ -3042,6 +3111,10 @@
    "vpn.programs": [
     "Programy poza VPN",
     "start/one-program.pl.html"
+   ],
+   "vpn.only": [
+    "Tylko te programy",
+    "start/whole-computer.pl.html"
    ],
    "vpn.ads": [
     "Blokowanie reklam i modułów śledzących",
@@ -3121,6 +3194,10 @@
    ],
    "android.button": [
     "Ten sam przycisk w telefonie",
+    "start/phone-android.pl.html"
+   ],
+   "android.cable": [
+    "Instalacja przez kabel",
     "start/phone-android.pl.html"
    ],
    "android.countries": [
@@ -3243,6 +3320,10 @@
     "Rzeczywiste sprawdzenie",
     "start/ai-services.pl.html"
    ],
+   "ai.where": [
+    "Gdzie się otwierają",
+    "servers.pl.html"
+   ],
    "ai.connect": [
     "Znajdź sposób i połącz",
     "start/ai-services.pl.html"
@@ -3282,6 +3363,10 @@
    "comfort.account": [
     "Bez konta",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "Nie udało się? Napisz do nas",
+    "start/it-does-not-work.pl.html"
    ],
    "comfort.stored": [
     "Twoje linki i wyniki zostają na komputerze",
@@ -3493,6 +3578,10 @@
     "Konsole, Fernseher oder Router",
     "start/tv-console-router.de.html"
    ],
+   "vpn.home": [
+    "Das ganze Zuhause",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Welche Webseiten",
     "start/whole-computer.de.html"
@@ -3500,6 +3589,10 @@
    "vpn.programs": [
     "Programme ohne VPN",
     "start/one-program.de.html"
+   ],
+   "vpn.only": [
+    "Nur diese Programme",
+    "start/whole-computer.de.html"
    ],
    "vpn.ads": [
     "Werbung und Tracker blockieren",
@@ -3579,6 +3672,10 @@
    ],
    "android.button": [
     "Derselbe Knopf auf dem Handy",
+    "start/phone-android.de.html"
+   ],
+   "android.cable": [
+    "Per Kabel installieren",
     "start/phone-android.de.html"
    ],
    "android.countries": [
@@ -3701,6 +3798,10 @@
     "Richtig prüfen",
     "start/ai-services.de.html"
    ],
+   "ai.where": [
+    "Wo sie sich öffnen",
+    "servers.de.html"
+   ],
    "ai.connect": [
     "Einen Weg finden und verbinden",
     "start/ai-services.de.html"
@@ -3740,6 +3841,10 @@
    "comfort.account": [
     "Kein Konto",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "Hat es nicht geklappt? Schreiben Sie uns",
+    "start/it-does-not-work.de.html"
    ],
    "comfort.stored": [
     "Ihre Links und Ergebnisse bleiben auf Ihrem Computer",
@@ -3951,6 +4056,10 @@
     "Console, télévision ou routeur",
     "start/tv-console-router.fr.html"
    ],
+   "vpn.home": [
+    "Toute la maison",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Quels sites",
     "start/whole-computer.fr.html"
@@ -3958,6 +4067,10 @@
    "vpn.programs": [
     "Programmes sans VPN",
     "start/one-program.fr.html"
+   ],
+   "vpn.only": [
+    "Seulement ces programmes",
+    "start/whole-computer.fr.html"
    ],
    "vpn.ads": [
     "Bloquer les publicités et les traqueurs",
@@ -4037,6 +4150,10 @@
    ],
    "android.button": [
     "Le même bouton sur votre téléphone",
+    "start/phone-android.fr.html"
+   ],
+   "android.cable": [
+    "Installer par câble",
     "start/phone-android.fr.html"
    ],
    "android.countries": [
@@ -4159,6 +4276,10 @@
     "Vérifier en vrai",
     "start/ai-services.fr.html"
    ],
+   "ai.where": [
+    "Où ils s’ouvrent",
+    "servers.fr.html"
+   ],
    "ai.connect": [
     "Trouver une solution et se connecter",
     "start/ai-services.fr.html"
@@ -4198,6 +4319,10 @@
    "comfort.account": [
     "Sans compte",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "Ça n’a pas marché ? Écrivez-nous",
+    "start/it-does-not-work.fr.html"
    ],
    "comfort.stored": [
     "Vos liens et vos résultats restent sur votre ordinateur",
@@ -4409,6 +4534,10 @@
     "Consola, televisor o router",
     "start/tv-console-router.es.html"
    ],
+   "vpn.home": [
+    "Toda la casa",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Qué sitios",
     "start/whole-computer.es.html"
@@ -4416,6 +4545,10 @@
    "vpn.programs": [
     "Programas sin VPN",
     "start/one-program.es.html"
+   ],
+   "vpn.only": [
+    "Solo estos programas",
+    "start/whole-computer.es.html"
    ],
    "vpn.ads": [
     "Bloquear anuncios y rastreadores",
@@ -4495,6 +4628,10 @@
    ],
    "android.button": [
     "El mismo botón en el teléfono",
+    "start/phone-android.es.html"
+   ],
+   "android.cable": [
+    "Instalar por cable",
     "start/phone-android.es.html"
    ],
    "android.countries": [
@@ -4617,6 +4754,10 @@
     "Una comprobación real",
     "start/ai-services.es.html"
    ],
+   "ai.where": [
+    "Dónde se abren",
+    "servers.es.html"
+   ],
    "ai.connect": [
     "Buscar una opción y conectar",
     "start/ai-services.es.html"
@@ -4656,6 +4797,10 @@
    "comfort.account": [
     "Sin cuenta",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "¿No funcionó? Escríbanos",
+    "start/it-does-not-work.es.html"
    ],
    "comfort.stored": [
     "Sus enlaces y resultados se quedan en su ordenador",
@@ -4867,6 +5012,10 @@
     "Console, TV ou roteador",
     "start/tv-console-router.pt.html"
    ],
+   "vpn.home": [
+    "A casa toda",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Quais sites",
     "start/whole-computer.pt.html"
@@ -4874,6 +5023,10 @@
    "vpn.programs": [
     "Programas fora da VPN",
     "start/one-program.pt.html"
+   ],
+   "vpn.only": [
+    "Só estes programas",
+    "start/whole-computer.pt.html"
    ],
    "vpn.ads": [
     "Bloquear anúncios e rastreadores",
@@ -4953,6 +5106,10 @@
    ],
    "android.button": [
     "O mesmo botão no celular",
+    "start/phone-android.pt.html"
+   ],
+   "android.cable": [
+    "Instalar por cabo",
     "start/phone-android.pt.html"
    ],
    "android.countries": [
@@ -5075,6 +5232,10 @@
     "Teste de verdade",
     "start/ai-services.pt.html"
    ],
+   "ai.where": [
+    "Onde abrem",
+    "servers.pt.html"
+   ],
    "ai.connect": [
     "Encontrar uma forma e conectar",
     "start/ai-services.pt.html"
@@ -5114,6 +5275,10 @@
    "comfort.account": [
     "Sem cadastro",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "Não funcionou? Escreva para nós",
+    "start/it-does-not-work.pt.html"
    ],
    "comfort.stored": [
     "Seus links e resultados ficam no computador",
@@ -5325,6 +5490,10 @@
     "Console, TV e router",
     "start/tv-console-router.it.html"
    ],
+   "vpn.home": [
+    "Tutta la casa",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Quali siti",
     "start/whole-computer.it.html"
@@ -5332,6 +5501,10 @@
    "vpn.programs": [
     "Programmi senza VPN",
     "start/one-program.it.html"
+   ],
+   "vpn.only": [
+    "Solo questi programmi",
+    "start/whole-computer.it.html"
    ],
    "vpn.ads": [
     "Bloccare pubblicità e sistemi di tracciamento",
@@ -5411,6 +5584,10 @@
    ],
    "android.button": [
     "Lo stesso pulsante sul telefono",
+    "start/phone-android.it.html"
+   ],
+   "android.cable": [
+    "Installa via cavo",
     "start/phone-android.it.html"
    ],
    "android.countries": [
@@ -5533,6 +5710,10 @@
     "Un controllo vero",
     "start/ai-services.it.html"
    ],
+   "ai.where": [
+    "Dove si aprono",
+    "servers.it.html"
+   ],
    "ai.connect": [
     "Trova un modo e connettiti",
     "start/ai-services.it.html"
@@ -5572,6 +5753,10 @@
    "comfort.account": [
     "Nessun account",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "Non ha funzionato? Scrivici",
+    "start/it-does-not-work.it.html"
    ],
    "comfort.stored": [
     "I tuoi link e risultati restano sul computer",
@@ -5783,6 +5968,10 @@
     "Konsol, televizyon ve yönlendirici",
     "start/tv-console-router.tr.html"
    ],
+   "vpn.home": [
+    "Tüm ev",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Hangi siteler",
     "start/whole-computer.tr.html"
@@ -5790,6 +5979,10 @@
    "vpn.programs": [
     "VPN dışında kalan programlar",
     "start/one-program.tr.html"
+   ],
+   "vpn.only": [
+    "Yalnızca bu programlar",
+    "start/whole-computer.tr.html"
    ],
    "vpn.ads": [
     "Reklamları ve izleyicileri engelleyin",
@@ -5869,6 +6062,10 @@
    ],
    "android.button": [
     "Telefonda da aynı düğme",
+    "start/phone-android.tr.html"
+   ],
+   "android.cable": [
+    "Kabloyla kurun",
     "start/phone-android.tr.html"
    ],
    "android.countries": [
@@ -5991,6 +6188,10 @@
     "Gerçek bir kontrol",
     "start/ai-services.tr.html"
    ],
+   "ai.where": [
+    "Nerede açılıyorlar",
+    "servers.tr.html"
+   ],
    "ai.connect": [
     "Yol bul ve bağlan",
     "start/ai-services.tr.html"
@@ -6030,6 +6231,10 @@
    "comfort.account": [
     "Hesap gerekmez",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "Çalışmadı mı? Bize yazın",
+    "start/it-does-not-work.tr.html"
    ],
    "comfort.stored": [
     "Bağlantılarınız ve sonuçlarınız bilgisayarınızda kalır",
@@ -6241,6 +6446,10 @@
     "ゲーム機、テレビ、ルーター",
     "start/tv-console-router.ja.html"
    ],
+   "vpn.home": [
+    "家全体",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "接続するサイト",
     "start/whole-computer.ja.html"
@@ -6248,6 +6457,10 @@
    "vpn.programs": [
     "VPN を使わないプログラム",
     "start/one-program.ja.html"
+   ],
+   "vpn.only": [
+    "このプログラムだけ",
+    "start/whole-computer.ja.html"
    ],
    "vpn.ads": [
     "広告と追跡をブロック",
@@ -6327,6 +6540,10 @@
    ],
    "android.button": [
     "スマホでも同じボタン",
+    "start/phone-android.ja.html"
+   ],
+   "android.cable": [
+    "ケーブルでインストール",
     "start/phone-android.ja.html"
    ],
    "android.countries": [
@@ -6449,6 +6666,10 @@
     "実際にチェック",
     "start/ai-services.ja.html"
    ],
+   "ai.where": [
+    "どこで開けるか",
+    "servers.ja.html"
+   ],
    "ai.connect": [
     "使える方法を探して接続",
     "start/ai-services.ja.html"
@@ -6488,6 +6709,10 @@
    "comfort.account": [
     "アカウント不要",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "うまくいきませんか？ ご連絡ください",
+    "start/it-does-not-work.ja.html"
    ],
    "comfort.stored": [
     "リンクと結果はパソコンに保存",
@@ -6699,6 +6924,10 @@
     "游戏机、电视和路由器",
     "start/tv-console-router.zh-CN.html"
    ],
+   "vpn.home": [
+    "整个家庭",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "哪些网站走 VPN",
     "start/whole-computer.zh-CN.html"
@@ -6706,6 +6935,10 @@
    "vpn.programs": [
     "不使用 VPN 的程序",
     "start/one-program.zh-CN.html"
+   ],
+   "vpn.only": [
+    "仅限这些程序",
+    "start/whole-computer.zh-CN.html"
    ],
    "vpn.ads": [
     "屏蔽广告和跟踪器",
@@ -6785,6 +7018,10 @@
    ],
    "android.button": [
     "手机上也能按同一个按钮",
+    "start/phone-android.zh-CN.html"
+   ],
+   "android.cable": [
+    "通过数据线安装",
     "start/phone-android.zh-CN.html"
    ],
    "android.countries": [
@@ -6907,6 +7144,10 @@
     "实际检测",
     "start/ai-services.zh-CN.html"
    ],
+   "ai.where": [
+    "哪些国家可用",
+    "servers.zh-CN.html"
+   ],
    "ai.connect": [
     "寻找可用方式并连接",
     "start/ai-services.zh-CN.html"
@@ -6946,6 +7187,10 @@
    "comfort.account": [
     "不用注册账号",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "没成功？写信给我们",
+    "start/it-does-not-work.zh-CN.html"
    ],
    "comfort.stored": [
     "链接和结果都保存在您的电脑上",
@@ -7157,6 +7402,10 @@
     "کنسول، تلویزیون و روتر",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "کل خانه",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "کدام سایت‌ها",
     "start/whole-computer.html"
@@ -7164,6 +7413,10 @@
    "vpn.programs": [
     "برنامه‌های بیرون از VPN",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "فقط این برنامه‌ها",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "مسدود کردن تبلیغات و ردیاب‌ها",
@@ -7243,6 +7496,10 @@
    ],
    "android.button": [
     "همان دکمه روی گوشی",
+    "start/phone-android.fa.html"
+   ],
+   "android.cable": [
+    "نصب با کابل",
     "start/phone-android.fa.html"
    ],
    "android.countries": [
@@ -7365,6 +7622,10 @@
     "بررسی واقعی",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "کجا باز می‌شوند",
+    "servers.fa.html"
+   ],
    "ai.connect": [
     "پیدا کردن راه و اتصال",
     "start/ai-services.html"
@@ -7404,6 +7665,10 @@
    "comfort.account": [
     "بدون حساب کاربری",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "کار نکرد؟ به ما بنویسید",
+    "start/it-does-not-work.fa.html"
    ],
    "comfort.stored": [
     "پیوندها و نتیجه‌هایتان روی رایانه می‌مانند",
@@ -7615,6 +7880,10 @@
     "جهاز ألعاب أو تلفاز أو راوتر",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "البيت كله",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "المواقع التي تستخدم VPN",
     "start/whole-computer.html"
@@ -7622,6 +7891,10 @@
    "vpn.programs": [
     "برامج خارج VPN",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "هذه البرامج فقط",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "حظر الإعلانات وأدوات التتبع",
@@ -7701,6 +7974,10 @@
    ],
    "android.button": [
     "الزر نفسه على الهاتف",
+    "start/phone-android.ar.html"
+   ],
+   "android.cable": [
+    "التثبيت عبر الكابل",
     "start/phone-android.ar.html"
    ],
    "android.countries": [
@@ -7823,6 +8100,10 @@
     "تحقق فعلي",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "أين تفتح",
+    "servers.ar.html"
+   ],
    "ai.connect": [
     "اعثر على طريقة واتصل",
     "start/ai-services.html"
@@ -7862,6 +8143,10 @@
    "comfort.account": [
     "دون حساب",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "لم يعمل؟ اكتب لنا",
+    "start/it-does-not-work.ar.html"
    ],
    "comfort.stored": [
     "تبقى روابطك ونتائجك على الكمبيوتر",
@@ -8073,6 +8358,10 @@
     "कंसोल, टीवी और राउटर",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "पूरा घर",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "कौन-सी साइटें",
     "start/whole-computer.html"
@@ -8080,6 +8369,10 @@
    "vpn.programs": [
     "VPN के बिना प्रोग्राम",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "सिर्फ़ ये प्रोग्राम",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "विज्ञापन और ट्रैकर ब्लॉक करें",
@@ -8159,6 +8452,10 @@
    ],
    "android.button": [
     "फ़ोन पर वही बटन",
+    "start/phone-android.hi.html"
+   ],
+   "android.cable": [
+    "केबल से इंस्टॉल करें",
     "start/phone-android.hi.html"
    ],
    "android.countries": [
@@ -8281,6 +8578,10 @@
     "सही जाँच",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "ये कहाँ खुलते हैं",
+    "servers.hi.html"
+   ],
    "ai.connect": [
     "तरीका ढूँढें और कनेक्ट करें",
     "start/ai-services.html"
@@ -8320,6 +8621,10 @@
    "comfort.account": [
     "कोई खाता नहीं",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "काम नहीं हुआ? हमें लिखें",
+    "start/it-does-not-work.hi.html"
    ],
    "comfort.stored": [
     "आपके लिंक और नतीजे आपके कंप्यूटर पर रहते हैं",
@@ -8531,6 +8836,10 @@
     "Konsol, TV, dan router",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "Seluruh rumah",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Situs yang menggunakan VPN",
     "start/whole-computer.html"
@@ -8538,6 +8847,10 @@
    "vpn.programs": [
     "Aplikasi tanpa VPN",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "Hanya program ini",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "Blokir iklan dan pelacak",
@@ -8617,6 +8930,10 @@
    ],
    "android.button": [
     "Tombol yang sama di ponsel",
+    "start/phone-android.id.html"
+   ],
+   "android.cable": [
+    "Pasang lewat kabel",
     "start/phone-android.id.html"
    ],
    "android.countries": [
@@ -8739,6 +9056,10 @@
     "Pemeriksaan langsung",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "Di mana layanan itu terbuka",
+    "servers.id.html"
+   ],
    "ai.connect": [
     "Cari cara untuk terhubung",
     "start/ai-services.html"
@@ -8778,6 +9099,10 @@
    "comfort.account": [
     "Tanpa akun",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "Tidak berhasil? Tulis kepada kami",
+    "start/it-does-not-work.id.html"
    ],
    "comfort.stored": [
     "Tautan dan hasil tetap tersimpan di komputer Anda",
@@ -8989,6 +9314,10 @@
     "Máy chơi game, TV và bộ định tuyến",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "Cả nhà",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Trang web nào",
     "start/whole-computer.html"
@@ -8996,6 +9325,10 @@
    "vpn.programs": [
     "Ứng dụng không dùng VPN",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "Chỉ những chương trình này",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "Chặn quảng cáo và công cụ theo dõi",
@@ -9075,6 +9408,10 @@
    ],
    "android.button": [
     "Cùng một nút trên điện thoại",
+    "start/phone-android.vi.html"
+   ],
+   "android.cable": [
+    "Cài qua cáp",
     "start/phone-android.vi.html"
    ],
    "android.countries": [
@@ -9197,6 +9534,10 @@
     "Kiểm tra thực tế",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "Nơi chúng mở được",
+    "servers.vi.html"
+   ],
    "ai.connect": [
     "Tìm cách kết nối",
     "start/ai-services.html"
@@ -9236,6 +9577,10 @@
    "comfort.account": [
     "Không cần tài khoản",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "Không được à? Viết cho chúng tôi",
+    "start/it-does-not-work.vi.html"
    ],
    "comfort.stored": [
     "Liên kết và kết quả được lưu trên máy tính của bạn",
@@ -9447,6 +9792,10 @@
     "게임기, TV, 공유기",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "집 전체",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "VPN을 사용할 사이트",
     "start/whole-computer.html"
@@ -9454,6 +9803,10 @@
    "vpn.programs": [
     "VPN에서 뺄 프로그램",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "이 프로그램만",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "광고와 추적기 차단",
@@ -9533,6 +9886,10 @@
    ],
    "android.button": [
     "휴대폰에서도 같은 버튼",
+    "start/phone-android.ko.html"
+   ],
+   "android.cable": [
+    "케이블로 설치",
     "start/phone-android.ko.html"
    ],
    "android.countries": [
@@ -9655,6 +10012,10 @@
     "실제 연결 확인",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "열리는 곳",
+    "servers.ko.html"
+   ],
    "ai.connect": [
     "연결 방법 찾기",
     "start/ai-services.html"
@@ -9694,6 +10055,10 @@
    "comfort.account": [
     "계정이 필요 없고",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "잘 안 되나요? 알려 주세요",
+    "start/it-does-not-work.ko.html"
    ],
    "comfort.stored": [
     "링크와 결과는 내 컴퓨터에 저장돼요",
@@ -9905,6 +10270,10 @@
     "کنسول، TV اور راؤٹر",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "پورا گھر",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "کون سی ویب سائٹس",
     "start/whole-computer.html"
@@ -9912,6 +10281,10 @@
    "vpn.programs": [
     "VPN کے بغیر پروگرام",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "صرف یہ پروگرام",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "اشتہارات اور ٹریکرز روکیں",
@@ -9991,6 +10364,10 @@
    ],
    "android.button": [
     "فون پر بھی یہی بٹن",
+    "start/phone-android.ur.html"
+   ],
+   "android.cable": [
+    "کیبل سے انسٹال کریں",
     "start/phone-android.ur.html"
    ],
    "android.countries": [
@@ -10113,6 +10490,10 @@
     "حقیقی جانچ",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "یہ کہاں کھلتے ہیں",
+    "servers.ur.html"
+   ],
    "ai.connect": [
     "راستہ ڈھونڈیں اور کنیکٹ کریں",
     "start/ai-services.html"
@@ -10152,6 +10533,10 @@
    "comfort.account": [
     "کوئی اکاؤنٹ نہیں",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "کام نہیں کیا؟ ہمیں لکھیں",
+    "start/it-does-not-work.ur.html"
    ],
    "comfort.stored": [
     "آپ کے لنک اور نتائج کمپیوٹر پر رہتے ہیں",
@@ -10363,6 +10748,10 @@
     "কনসোল, টিভি ও রাউটার",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "পুরো বাড়ি",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "কোন সাইটগুলো",
     "start/whole-computer.html"
@@ -10370,6 +10759,10 @@
    "vpn.programs": [
     "VPN ছাড়া প্রোগ্রাম",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "শুধু এই প্রোগ্রামগুলো",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "বিজ্ঞাপন ও ট্র্যাকার আটকান",
@@ -10449,6 +10842,10 @@
    ],
    "android.button": [
     "ফোনেও সেই একই বোতাম",
+    "start/phone-android.bn.html"
+   ],
+   "android.cable": [
+    "কেবল দিয়ে ইনস্টল",
     "start/phone-android.bn.html"
    ],
    "android.countries": [
@@ -10571,6 +10968,10 @@
     "সত্যিকারের পরীক্ষা",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "কোথায় খোলে",
+    "servers.bn.html"
+   ],
    "ai.connect": [
     "উপায় খুঁজে সংযোগ করুন",
     "start/ai-services.html"
@@ -10610,6 +11011,10 @@
    "comfort.account": [
     "কোনো অ্যাকাউন্ট লাগে না",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "কাজ করেনি? আমাদের লিখুন",
+    "start/it-does-not-work.bn.html"
    ],
    "comfort.stored": [
     "আপনার লিংক ও ফল কম্পিউটারেই থাকে",
@@ -10821,6 +11226,10 @@
     "O‘yin pristavkasi, televizor yoki marshrutizator",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "Butun uy",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Qaysi saytlar",
     "start/whole-computer.html"
@@ -10828,6 +11237,10 @@
    "vpn.programs": [
     "VPNsiz ishlaydigan dasturlar",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "Faqat shu dasturlar",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "Reklama va kuzatuvni bloklash",
@@ -10907,6 +11320,10 @@
    ],
    "android.button": [
     "Telefonda ham o‘sha tugma",
+    "start/phone-android.uz.html"
+   ],
+   "android.cable": [
+    "Kabel orqali o‘rnatish",
     "start/phone-android.uz.html"
    ],
    "android.countries": [
@@ -11029,6 +11446,10 @@
     "Haqiqiy tekshiruv",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "Qayerda ochiladi",
+    "servers.uz.html"
+   ],
    "ai.connect": [
     "Usul topib ulanish",
     "start/ai-services.html"
@@ -11068,6 +11489,10 @@
    "comfort.account": [
     "Hisob talab qilinmaydi",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "O‘xshamadimi? Bizga yozing",
+    "start/it-does-not-work.uz.html"
    ],
    "comfort.stored": [
     "Havolalaringiz va natijalaringiz kompyuteringizda saqlanadi",
@@ -11279,6 +11704,10 @@
     "Ойын консолі, теледидар және роутер",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "Бүкіл үй",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Қай сайттар",
     "start/whole-computer.html"
@@ -11286,6 +11715,10 @@
    "vpn.programs": [
     "VPN-сіз бағдарламалар",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "Тек осы бағдарламалар",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "Жарнама мен бақылағыштарды бұғаттау",
@@ -11365,6 +11798,10 @@
    ],
    "android.button": [
     "Телефондағы сол түйме",
+    "start/phone-android.kk.html"
+   ],
+   "android.cable": [
+    "Кабель арқылы орнату",
     "start/phone-android.kk.html"
    ],
    "android.countries": [
@@ -11487,6 +11924,10 @@
     "Нақты тексеру",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "Қайда ашылады",
+    "servers.kk.html"
+   ],
    "ai.connect": [
     "Жолын тауып, қосылу",
     "start/ai-services.html"
@@ -11526,6 +11967,10 @@
    "comfort.account": [
     "Тіркелгі қажет емес",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "Істемеді ме? Бізге жазыңыз",
+    "start/it-does-not-work.kk.html"
    ],
    "comfort.stored": [
     "Сілтемелеріңіз бен нәтижелеріңіз компьютеріңізде сақталады",
@@ -11737,6 +12182,10 @@
     "Konsol, televizor və ya router",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "Bütün ev",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "Hansı saytlar",
     "start/whole-computer.html"
@@ -11744,6 +12193,10 @@
    "vpn.programs": [
     "VPN-siz işləyən proqramlar",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "Yalnız bu proqramlar",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "Reklamları və izləyiciləri bloklayın",
@@ -11823,6 +12276,10 @@
    ],
    "android.button": [
     "Telefonda da eyni düymə",
+    "start/phone-android.az.html"
+   ],
+   "android.cable": [
+    "Kabel ilə quraşdırma",
     "start/phone-android.az.html"
    ],
    "android.countries": [
@@ -11945,6 +12402,10 @@
     "Həqiqi yoxlama",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "Harada açılırlar",
+    "servers.az.html"
+   ],
    "ai.connect": [
     "Yol tap və qoşul",
     "start/ai-services.html"
@@ -11984,6 +12445,10 @@
    "comfort.account": [
     "Hesab yaratmaq lazım deyil",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "Alınmadı? Bizə yazın",
+    "start/it-does-not-work.az.html"
    ],
    "comfort.stored": [
     "Keçidləriniz və nəticələriniz kompüterinizdə qalır",
@@ -12195,6 +12660,10 @@
     "ဂိမ်းစက်၊ တီဗီ သို့မဟုတ် ရောက်တာ",
     "start/tv-console-router.html"
    ],
+   "vpn.home": [
+    "အိမ်တစ်ခုလုံး",
+    "start/home-gateway.html"
+   ],
    "vpn.sites": [
     "ဘယ်ဝဘ်ဆိုက်များ",
     "start/whole-computer.html"
@@ -12202,6 +12671,10 @@
    "vpn.programs": [
     "VPN မသုံးသော ပရိုဂရမ်များ",
     "start/one-program.html"
+   ],
+   "vpn.only": [
+    "ဤပရိုဂရမ်များသာ",
+    "start/whole-computer.html"
    ],
    "vpn.ads": [
     "ကြော်ငြာများနှင့် ခြေရာခံမှုများကို ပိတ်ပါ",
@@ -12281,6 +12754,10 @@
    ],
    "android.button": [
     "ဖုန်းတွင်လည်း ခလုတ်တစ်ချက်",
+    "start/phone-android.my.html"
+   ],
+   "android.cable": [
+    "ကေဘယ်ကြိုးဖြင့် တပ်ဆင်ရန်",
     "start/phone-android.my.html"
    ],
    "android.countries": [
@@ -12403,6 +12880,10 @@
     "အမှန်တကယ် စစ်ဆေးမှု",
     "start/ai-services.html"
    ],
+   "ai.where": [
+    "ဘယ်နိုင်ငံတွေမှာ ဖွင့်ရသလဲ",
+    "servers.my.html"
+   ],
    "ai.connect": [
     "နည်းလမ်းရှာပြီး ချိတ်ဆက်ပါ",
     "start/ai-services.html"
@@ -12442,6 +12923,10 @@
    "comfort.account": [
     "အကောင့်မလိုပါ",
     "privacy.html"
+   ],
+   "comfort.write": [
+    "အဆင်မပြေဘူးလား? ကျွန်ုပ်တို့ထံ ရေးပို့ပါ",
+    "start/it-does-not-work.my.html"
    ],
    "comfort.stored": [
     "သင့်လင့်ခ်များနှင့် ရလဒ်များကို ကွန်ပျူတာတွင် သိမ်းထားသည်",
@@ -12996,8 +13481,10 @@
    "vpn.next": "**[When a server dies](start/connect.html),** the app moves to the next one that works. If none of your own servers answers, it asks before it takes a stranger’s one.",
    "vpn.whole": "**[The whole computer or the browser](start/whole-computer.html).** One switch takes every program along. Without it the VPN serves the browser and most programs.",
    "vpn.devices": "**[Consoles, TVs and routers](start/tv-console-router.html).** Share from phone or computer to PlayStation and Switch; Xbox via Windows hotspot or cable; Apple TV, Samsung, LG via router, screen mirroring or HDMI.",
+   "vpn.home": "**[The whole home](start/home-gateway.html).** A small Linux computer gives the VPN to a console, a TV and an iPhone: only two addresses change on the device.",
    "vpn.sites": "**[Which sites](start/whole-computer.html).** Everything, only the sites on your list, or everything except them, such as your bank.",
    "vpn.programs": "**[Programs without the VPN](start/one-program.html).** Choose the program file (on Linux, Snap, Flatpak and AppImage are not supported; on macOS 27 list their websites instead).",
+   "vpn.only": "**[Only these programs](start/whole-computer.html).** On Windows and Linux the VPN can carry only the programs that you mark, for example the browser.",
    "vpn.ads": "**[Block ads and trackers](internet-connection.html).** Off at first. Ads inside videos may stay.",
    "vpn.hide": "**[Always hide my address](start/connect.html).** The app then skips the ways without a server. Without **Entire computer**, calls in the browser and some programs can still go past the VPN.",
    "vpn.guard": "**[Protection from strangers’ servers](strangers-servers.html).** A free VPN server that swaps a certificate or alters a page is dropped, and standard unencrypted (`http://`) ports are blocked by default.",
@@ -13015,6 +13502,7 @@
    "phone.alt_proxy": "Workbench VPN: the page My own server or proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[The same button on the phone](start/phone-android.html).** An app of our own, without a computer or an account, in 24 languages.",
+   "android.cable": "**[Install by cable](start/phone-android.html#by-cable).** The desktop app picks the right file, checks it and installs it on the phone over USB.",
    "android.countries": "**[Countries](start/choose-country.html).** Fastest or any country, with sorting and up to 20 working servers per country.",
    "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
    "android.opens": "**[What opens](start/phone-android.html#what-else-the-app-can-do).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
@@ -13048,6 +13536,7 @@
    "iphone.note": "No computer? [Paste the address of our server list](start/iphone-without-computer.html) into a free app from the App Store.",
    "ai.title": "AI services",
    "ai.check": "**[A real check](start/ai-services.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral: does each one let your address and country in?",
+   "ai.where": "**[Where they open](servers.html).** A robot asks every three hours in which countries ChatGPT, Claude, Gemini and Copilot open. The app begins with these.",
    "ai.connect": "**[Find a way and connect](start/ai-services.html).** Tick the services you need, and the app looks for an address that all of them accept.",
    "allowed.title": "Networks where only approved sites open",
    "allowed.check": "**[A check](start/allowed-sites-only.html).** Find out whether your network is one of them. So far the app knows the approved sites of three countries. The guide shows how to test by hand.",
@@ -13106,6 +13595,7 @@
    "comfort.tools": "**[All tools on one page](all-tools.html),** with a search for what you want to do.",
    "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**[No account](privacy.html)** and no usage statistics.",
+   "comfort.write": "**[It did not work? Write to us](start/it-does-not-work.html).** One button in the app and on the phone. You see the whole text before anything is sent.",
    "comfort.stored": "**[Your links and results stay on your computer](privacy.html),** in one folder together with the settings.",
    "comfort.move": "**[Move to another computer](start/new-computer.html).** One file with a password takes your servers, settings and lists along.",
    "comfort.remove": "**[Remove everything](start/remove-the-app.html).** One button gives the computer its own settings back and checks that.",
@@ -13278,8 +13768,10 @@
    "vpn.next": "**[Сервер перестал отвечать](start/connect.ru.html)?** Программа перейдёт на следующий рабочий. Если не отвечает ни один ваш сервер, она спросит, прежде чем взять чужой.",
    "vpn.whole": "**[Весь компьютер или браузер](start/whole-computer.ru.html).** Один переключатель берёт с собой все программы. Без него через VPN идут браузер и большинство программ.",
    "vpn.devices": "**[Приставка, телевизор или роутер](start/tv-console-router.ru.html).** Телефон или компьютер раздаёт VPN на PlayStation и Switch; Xbox — через точку доступа Windows или кабель; Apple TV, Samsung и LG — через роутер, повтор экрана или HDMI.",
+   "vpn.home": "**[Весь дом](start/home-gateway.ru.html).** Маленький компьютер с Linux раздаёт VPN приставке, телевизору и iPhone: на устройстве меняются только два адреса.",
    "vpn.sites": "**[Какие сайты](start/whole-computer.ru.html).** Все, только из вашего списка или все, кроме них, например кроме банка.",
    "vpn.programs": "**[Программы без VPN](start/one-program.ru.html).** Выберите файл программы (в Linux пакеты Snap, Flatpak и AppImage так не поддерживаются; на macOS 27 система не различает приложения, поэтому укажите сайты).",
+   "vpn.only": "**[Только эти программы](start/whole-computer.ru.html).** На Windows и Linux через VPN можно пустить только отмеченные программы, например браузер.",
    "vpn.ads": "**[Блокировка рекламы и слежки](internet-connection.ru.html).** Сначала выключена. Реклама внутри видео может остаться.",
    "vpn.hide": "**[Всегда скрывать мой адрес](start/connect.ru.html).** Программа пропустит способы без сервера. Если **Весь компьютер** выключен, звонки в браузере и некоторые программы могут идти мимо VPN.",
    "vpn.guard": "**[Защита от чужих серверов](strangers-servers.ru.html).** Бесплатный VPN-сервер, подменивший сертификат или страницу, отключается, а обычные незашифрованные страницы (`http://` на стандартных портах) блокируются по умолчанию.",
@@ -13297,6 +13789,7 @@
    "phone.alt_proxy": "Workbench VPN: страница «Свой сервер или прокси» с кнопкой «Проверить и подключить»",
    "android.title": "Android",
    "android.button": "**[Та же кнопка на телефоне](start/phone-android.ru.html).** Своё приложение, без компьютера и регистрации, на 24 языках.",
+   "android.cable": "**[Установка по кабелю](start/phone-android.ru.html#by-cable).** Программа на компьютере сама выберет нужный файл, проверит его и поставит на телефон по USB.",
    "android.countries": "**[Страны](start/choose-country.ru.html).** Самая быстрая или любая страна, сортировка и до 20 рабочих серверов в стране.",
    "android.check": "**[Проверить подключение](start/check-connection.ru.html).** Скорость, чистота адреса и утечки.",
    "android.opens": "**[Что открывается](start/phone-android.ru.html#что-ещё-умеет-приложение).** Проверяет YouTube, Telegram, Instagram, нейросети и другие, а также ищет сервер для того, что не открылось.",
@@ -13330,6 +13823,7 @@
    "iphone.note": "Нет компьютера? [Вставьте адрес нашего списка серверов](start/iphone-without-computer.ru.html) в бесплатное приложение из App Store.",
    "ai.title": "Нейросети",
    "ai.check": "**[Настоящая проверка](start/ai-services.ru.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral: пускает ли каждый сервис ваш адрес и страну.",
+   "ai.where": "**[Где они открываются](servers.ru.html).** Робот каждые три часа узнаёт, в каких странах открываются ChatGPT, Claude, Gemini и Copilot. Программа начинает с них.",
    "ai.connect": "**[Найти способ и подключиться](start/ai-services.ru.html).** Отметьте нужные сервисы, и программа поищет адрес, который примут все.",
    "allowed.title": "Сети, где открываются только разрешённые сайты",
    "allowed.check": "**[Проверка](start/allowed-sites-only.ru.html).** Узнайте, такая ли у вас сеть. Пока программа знает разрешённые сайты трёх стран. Как проверить вручную, сказано в инструкции.",
@@ -13388,6 +13882,7 @@
    "comfort.tools": "**[Все инструменты на одной странице](all-tools.ru.html),** с поиском по тому, что вы хотите сделать.",
    "comfort.update": "**[Программа обновляется сама](auto-update.ru.html)** с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.",
    "comfort.account": "**[Без учётной записи](privacy.ru.html)** и без сбора статистики.",
+   "comfort.write": "**[Не получилось? Напишите нам](start/it-does-not-work.ru.html).** Одна кнопка в программе и на телефоне. Весь текст видно до отправки.",
    "comfort.stored": "**[Ссылки и результаты остаются на вашем компьютере](privacy.ru.html),** в одной папке вместе с настройками.",
    "comfort.move": "**[Переезд на другой компьютер](start/new-computer.ru.html).** Один файл с паролем переносит серверы, настройки и списки.",
    "comfort.remove": "**[Убрать всё](start/remove-the-app.ru.html).** Одна кнопка вернёт компьютеру его настройки и проверит это.",
@@ -13560,8 +14055,10 @@
    "vpn.next": "**[Сервер перестав відповідати](start/connect.uk.html)?** Застосунок перейде на наступний робочий. Якщо не відповідає жоден ваш сервер, він запитає, перш ніж під’єднатися до чужого.",
    "vpn.whole": "**[Увесь комп’ютер чи браузер](start/whole-computer.uk.html).** Один перемикач підключає всі програми. Без нього VPN працює для браузера й більшості програм.",
    "vpn.devices": "**[Приставка, телевізор або роутер](start/tv-console-router.uk.html).** Телефон або комп’ютер роздає VPN на PlayStation і Switch; Xbox — через точку доступу Windows або кабель; Apple TV, Samsung і LG — через роутер, повтор екрана або HDMI.",
+   "vpn.home": "**[Увесь дім](start/home-gateway.html)<sup>EN</sup>.** Маленький комп’ютер із Linux роздає VPN на приставку, телевізор і iPhone: на пристрої змінюються лише дві адреси.",
    "vpn.sites": "**[Які сайти](start/whole-computer.uk.html).** Усі, лише зі списку або всі, крім них, наприклад банку.",
    "vpn.programs": "**[Програми без VPN](start/one-program.uk.html).** Виберіть файл програми (у Linux пакети Snap, Flatpak і AppImage так не підтримуються; на macOS 27 система не розрізняє застосунки, тому вкажіть сайти).",
+   "vpn.only": "**[Лише ці програми](start/whole-computer.uk.html).** У Windows і Linux через VPN можна пустити лише позначені вами програми, наприклад браузер.",
    "vpn.ads": "**[Блокувати рекламу й трекери](internet-connection.html).** Спочатку вимкнено. Реклама у відео може залишитися.",
    "vpn.hide": "**[Завжди приховувати мою адресу](start/connect.uk.html).** Застосунок пропускатиме способи без сервера. Без **Увесь комп’ютер** дзвінки в браузері й деякі програми все одно можуть обходити VPN.",
    "vpn.guard": "**[Захист від чужих серверів](strangers-servers.html).** Безкоштовний VPN-сервер, який підмінив сертифікат або сторінку, відключається, а звичайні незашифровані сторінки (`http://` на стандартних портах) типово блокуються.",
@@ -13579,6 +14076,7 @@
    "phone.alt_proxy": "Workbench VPN: сторінка «Власний проксі» з кнопкою «Перевірити й підключити»",
    "android.title": "Android",
    "android.button": "**[Та сама кнопка на телефоні](start/phone-android.uk.html).** Власний застосунок, без комп’ютера й облікового запису, 24 мовами.",
+   "android.cable": "**[Встановлення через кабель](start/phone-android.uk.html).** Застосунок на комп’ютері сам вибере потрібний файл, перевірить його й установить на телефон через USB.",
    "android.countries": "**[Країни](start/choose-country.uk.html).** Найшвидша або будь-яка країна, сортування та до 20 робочих серверів у кожній.",
    "android.check": "**[Перевірити підключення](start/check-connection.uk.html).** Швидкість, чистота адреси й витоки.",
    "android.opens": "**[Що відкривається](start/phone-android.uk.html).** Перевіряє YouTube, Telegram, Instagram, ШІ-сервіси та інші сайти й знаходить сервер, через який відкриється те, що не працювало.",
@@ -13612,6 +14110,7 @@
    "iphone.note": "Немає комп’ютера? [Вставте адресу нашого списку серверів](start/iphone-without-computer.uk.html) у безкоштовний застосунок з App Store.",
    "ai.title": "Сервіси ШІ",
    "ai.check": "**[Справжня перевірка](start/ai-services.uk.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney і Mistral: чи пускає кожен сервіс вашу адресу й країну?",
+   "ai.where": "**[Де вони відкриваються](servers.uk.html).** Робот кожні три години дізнається, у яких країнах відкриваються ChatGPT, Claude, Gemini і Copilot. Застосунок починає з них.",
    "ai.connect": "**[Знайти спосіб і підключитися](start/ai-services.uk.html).** Позначте потрібні сервіси — застосунок шукатиме адресу, яку приймуть усі.",
    "allowed.title": "Мережі, де відкриваються лише дозволені сайти",
    "allowed.check": "**[Перевірка](start/allowed-sites-only.uk.html).** Дізнайтеся, чи ваша мережа одна з таких. Наразі застосунок знає дозволені сайти кількох країн. У посібнику показано, як перевірити вручну.",
@@ -13670,6 +14169,7 @@
    "comfort.tools": "**[Усі інструменти на одній сторінці](all-tools.html),** з пошуком потрібної дії.",
    "comfort.update": "**[Застосунок оновлюється сам](auto-update.html)** з GitHub і спершу перевіряє файл. На Mac останній крок за вами, а Android може попросити підтвердження. Це можна вимкнути.",
    "comfort.account": "**[Без облікового запису](privacy.html)** й без статистики використання.",
+   "comfort.write": "**[Не вийшло? Напишіть нам](start/it-does-not-work.uk.html).** Одна кнопка в застосунку й на телефоні. Увесь текст видно до надсилання.",
    "comfort.stored": "**[Ваші посилання й результати залишаються на комп’ютері](privacy.html),** в одній папці з налаштуваннями.",
    "comfort.move": "**[Перенесення на інший комп’ютер](start/new-computer.uk.html).** Один файл із паролем збереже ваші сервери, налаштування й списки.",
    "comfort.remove": "**[Видалити все](start/remove-the-app.uk.html).** Одна кнопка повертає комп’ютеру його попередні налаштування й перевіряє це.",
@@ -13842,8 +14342,10 @@
    "vpn.next": "**[Gdy serwer przestanie działać](start/connect.pl.html),** aplikacja przełączy się na kolejny działający. Jeśli nie odpowiada żaden z Twoich serwerów, zapyta, zanim użyje cudzego.",
    "vpn.whole": "**[Cały komputer czy przeglądarka](start/whole-computer.pl.html).** Jeden przełącznik obejmuje wszystkie programy. Bez niego VPN obsługuje przeglądarkę i większość programów.",
    "vpn.devices": "**[Konsola, telewizor lub router](start/tv-console-router.pl.html).** Na PlayStation i Switcha udostępnisz VPN z telefonu lub komputera; na Xboxa przez hotspot Windows lub kabel; na Apple TV, Samsunga i LG przez router, klonowanie ekranu lub HDMI.",
+   "vpn.home": "**[Cały dom](start/home-gateway.html)<sup>EN</sup>.** Mały komputer z systemem Linux udostępnia VPN na konsolę, telewizor i iPhone: na urządzeniu zmieniają się tylko dwa adresy.",
    "vpn.sites": "**[Które strony](start/whole-computer.pl.html).** Wszystkie, tylko te z listy albo wszystkie oprócz nich, na przykład strony banków.",
    "vpn.programs": "**[Programy poza VPN](start/one-program.pl.html).** Wybierz plik programu (w Linuksie pakiety Snap, Flatpak i AppImage nie są obsługiwane; na macOS 27 wpisz zamiast tego ich strony).",
+   "vpn.only": "**[Tylko te programy](start/whole-computer.pl.html).** W systemach Windows i Linux przez VPN mogą działać tylko zaznaczone przez Ciebie programy, na przykład przeglądarka.",
    "vpn.ads": "**[Blokowanie reklam i modułów śledzących](internet-connection.html).** Domyślnie wyłączone. Reklamy w filmach mogą się wyświetlać.",
    "vpn.hide": "**[Zawsze ukrywaj mój adres](start/connect.pl.html).** Aplikacja pomija wtedy sposoby bez serwera. Bez opcji **Cały komputer** połączenia w przeglądarce i niektórych programach mogą omijać VPN.",
    "vpn.guard": "**[Ochrona przed cudzymi serwerami](strangers-servers.html).** Darmowy serwer VPN, który podmieni certyfikat lub zmieni stronę, jest odrzucany, a zwykłe niezaszyfrowane porty (`http://`) są domyślnie blokowane.",
@@ -13861,6 +14363,7 @@
    "phone.alt_proxy": "Workbench VPN: strona Mój własny serwer lub proxy z przyciskiem Sprawdź i połącz",
    "android.title": "Android",
    "android.button": "**[Ten sam przycisk w telefonie](start/phone-android.pl.html).** Nasza aplikacja bez komputera i konta, w 24 językach.",
+   "android.cable": "**[Instalacja przez kabel](start/phone-android.pl.html).** Aplikacja komputerowa sama wybierze właściwy plik, sprawdzi go i zainstaluje na telefonie przez USB.",
    "android.countries": "**[Kraje](start/choose-country.pl.html).** Najszybszy lub dowolny kraj, sortowanie i do 20 działających serwerów w każdym kraju.",
    "android.check": "**[Sprawdź połączenie](start/check-connection.pl.html).** Szybkość, czysty adres i wycieki.",
    "android.opens": "**[Co się otwiera](start/phone-android.pl.html).** Sprawdza YouTube, Telegram, Instagram, usługi AI i inne strony, a także szuka serwera, który otworzy to, co się nie otwiera.",
@@ -13894,6 +14397,7 @@
    "iphone.note": "Nie masz komputera? [Wklej adres naszej listy serwerów](start/iphone-without-computer.pl.html) do darmowej aplikacji z App Store.",
    "ai.title": "Usługi AI",
    "ai.check": "**[Rzeczywiste sprawdzenie](start/ai-services.pl.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney i Mistral: sprawdź, czy każda z nich akceptuje Twój adres i kraj.",
+   "ai.where": "**[Gdzie się otwierają](servers.pl.html).** Robot co trzy godziny sprawdza, w jakich krajach otwierają się ChatGPT, Claude, Gemini i Copilot. Aplikacja zaczyna od nich.",
    "ai.connect": "**[Znajdź sposób i połącz](start/ai-services.pl.html).** Zaznacz potrzebne usługi, a aplikacja poszuka adresu akceptowanego przez wszystkie.",
    "allowed.title": "Sieci, w których otwierają się tylko zatwierdzone strony",
    "allowed.check": "**[Sprawdź](start/allowed-sites-only.pl.html).** Dowiedz się, czy Twoja sieć jest jedną z nich. Aplikacja zna już zatwierdzone strony z trzech krajów. Instrukcja pokazuje, jak sprawdzić je ręcznie.",
@@ -13952,6 +14456,7 @@
    "comfort.tools": "**[Wszystkie narzędzia na jednej stronie](all-tools.html),** z wyszukiwarką funkcji.",
    "comfort.update": "**[Aplikacja aktualizuje się sama](auto-update.html)** z GitHuba i najpierw sprawdza plik. Na Macu ostatni krok wykonujesz samodzielnie, a Android może poprosić o potwierdzenie. Możesz to wyłączyć.",
    "comfort.account": "**[Bez konta](privacy.html)** i bez statystyk użycia.",
+   "comfort.write": "**[Nie udało się? Napisz do nas](start/it-does-not-work.pl.html).** Jeden przycisk w aplikacji i na telefonie. Cały tekst widzisz przed wysłaniem.",
    "comfort.stored": "**[Twoje linki i wyniki zostają na komputerze](privacy.html),** w jednym folderze razem z ustawieniami.",
    "comfort.move": "**[Przenieś dane na inny komputer](start/new-computer.pl.html).** Jeden plik z hasłem przenosi serwery, ustawienia i listy.",
    "comfort.remove": "**[Usuń wszystko](start/remove-the-app.pl.html).** Jeden przycisk przywraca ustawienia komputera i sprawdza, czy się udało.",
@@ -14124,8 +14629,10 @@
    "vpn.next": "**[Wenn ein Server ausfällt](start/connect.de.html),** wechselt die App zum nächsten funktionierenden. Antwortet keiner Ihrer eigenen Server, fragt sie, bevor sie einen fremden nutzt.",
    "vpn.whole": "**[Der ganze Computer oder der Browser](start/whole-computer.de.html).** Mit einem Schalter nehmen Sie alle Programme mit. Ohne ihn bedient das VPN den Browser und die meisten Programme.",
    "vpn.devices": "**[Konsole, Fernseher oder Router](start/tv-console-router.de.html).** Handy oder Computer teilen das VPN mit PlayStation und Switch; Xbox über Windows-Hotspot oder Kabel; Apple TV, Samsung und LG über Router, Bildschirmspiegelung oder HDMI.",
+   "vpn.home": "**[Das ganze Zuhause](start/home-gateway.html)<sup>EN</sup>.** Ein kleiner Linux-Computer gibt das VPN an eine Konsole, einen Fernseher und ein iPhone weiter: Auf dem Gerät ändern sich nur zwei Adressen.",
    "vpn.sites": "**[Welche Webseiten](start/whole-computer.de.html).** Alle, nur die auf Ihrer Liste oder alle außer denen auf Ihrer Liste, zum Beispiel Ihrer Bank.",
    "vpn.programs": "**[Programme ohne VPN](start/one-program.de.html).** Wählen Sie die Programmdatei (unter Linux werden Snap, Flatpak und AppImage nicht unterstützt; auf macOS 27 geben Sie stattdessen die Websites an).",
+   "vpn.only": "**[Nur diese Programme](start/whole-computer.de.html).** Unter Windows und Linux kann das VPN nur die Programme leiten, die Sie markieren, zum Beispiel den Browser.",
    "vpn.ads": "**[Werbung und Tracker blockieren](internet-connection.html).** Anfangs ausgeschaltet. Werbung in Videos kann weiterhin erscheinen.",
    "vpn.hide": "**[Meine Adresse immer verbergen](start/connect.de.html).** Die App überspringt dann Wege ohne Server. Ohne **Ganzer Computer** können Anrufe im Browser und manche Programme weiterhin am VPN vorbeigehen.",
    "vpn.guard": "**[Schutz vor fremden Servern](strangers-servers.html).** Ein kostenloser VPN-Server, der ein Zertifikat austauscht oder eine Seite verändert, wird aussortiert; unverschlüsselte Verbindungen (`http://` auf den Standardports) sind standardmäßig gesperrt.",
@@ -14143,6 +14650,7 @@
    "phone.alt_proxy": "Workbench VPN: die Seite Eigener Server oder Proxy mit der Schaltfläche Prüfen und verbinden",
    "android.title": "Android",
    "android.button": "**[Derselbe Knopf auf dem Handy](start/phone-android.de.html).** Unsere eigene App, ohne Computer und ohne Konto, in 24 Sprachen.",
+   "android.cable": "**[Per Kabel installieren](start/phone-android.de.html).** Die App auf dem Computer wählt die richtige Datei, prüft sie und installiert sie per USB auf dem Telefon.",
    "android.countries": "**[Länder](start/choose-country.de.html).** Das schnellste Land oder ein Land Ihrer Wahl, mit Sortierung und bis zu 20 funktionierenden Servern pro Land.",
    "android.check": "**[Verbindung prüfen](start/check-connection.de.html).** Geschwindigkeit, eine saubere Adresse und Datenlecks.",
    "android.opens": "**[Was sich öffnen lässt](start/phone-android.de.html).** Prüft YouTube, Telegram, Instagram, KI-Dienste und mehr und sucht einen Server, über den sich gesperrte Dienste öffnen lassen.",
@@ -14176,6 +14684,7 @@
    "iphone.note": "Kein Computer? Fügen Sie [die Adresse unserer Serverliste](start/iphone-without-computer.de.html) in eine kostenlose App aus dem App Store ein.",
    "ai.title": "KI-Dienste",
    "ai.check": "**[Richtig prüfen](start/ai-services.de.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney und Mistral: Lässt Sie jeder Dienst mit Ihrer Adresse und aus Ihrem Land hinein?",
+   "ai.where": "**[Wo sie sich öffnen](servers.de.html).** Ein Roboter fragt alle drei Stunden, in welchen Ländern sich ChatGPT, Claude, Gemini und Copilot öffnen. Die App beginnt mit diesen.",
    "ai.connect": "**[Einen Weg finden und verbinden](start/ai-services.de.html).** Wählen Sie die benötigten Dienste aus. Die App sucht eine Adresse, die alle akzeptieren.",
    "allowed.title": "Netze, in denen nur zugelassene Webseiten öffnen",
    "allowed.check": "**[Prüfen](start/allowed-sites-only.de.html).** Finden Sie heraus, ob Ihr Netzwerk dazugehört. Bisher kennt die App die zugelassenen Websites aus drei Ländern. Die Anleitung zeigt, wie Sie von Hand testen.",
@@ -14234,6 +14743,7 @@
    "comfort.tools": "**[Alle Werkzeuge auf einer Seite](all-tools.html),** mit einer Suche nach dem, was Sie tun möchten.",
    "comfort.update": "**[Die App aktualisiert sich selbst](auto-update.html)** von GitHub und prüft die Datei zuerst. Auf dem Mac ist der letzte Schritt Ihre Sache, und Android fragt vielleicht nach einer Bestätigung. Sie können das ausschalten.",
    "comfort.account": "**[Kein Konto](privacy.html)** und keine Nutzungsstatistik.",
+   "comfort.write": "**[Hat es nicht geklappt? Schreiben Sie uns](start/it-does-not-work.de.html).** Ein Knopf in der App und auf dem Handy. Sie sehen den ganzen Text, bevor etwas gesendet wird.",
    "comfort.stored": "**[Ihre Links und Ergebnisse bleiben auf Ihrem Computer](privacy.html),** zusammen mit den Einstellungen in einem Ordner.",
    "comfort.move": "**[Auf einen anderen Computer umziehen](start/new-computer.de.html).** Eine Datei mit Passwort nimmt Ihre Server, Einstellungen und Listen mit.",
    "comfort.remove": "**[Alles entfernen](start/remove-the-app.de.html).** Mit einem Knopfdruck erhält Ihr Computer seine eigenen Einstellungen zurück; die App prüft das.",
@@ -14406,8 +14916,10 @@
    "vpn.next": "**[Si un serveur ne répond plus](start/connect.fr.html),** l’application passe au suivant qui fonctionne. Si aucun de vos serveurs ne répond, elle vous demande avant d’en utiliser un qui appartient à quelqu’un d’autre.",
    "vpn.whole": "**[Tout l’ordinateur ou le navigateur](start/whole-computer.fr.html).** Un interrupteur fait passer tous les programmes par le VPN. Sinon, celui-ci sert au navigateur et à la plupart des programmes.",
    "vpn.devices": "**[Console, télévision ou routeur](start/tv-console-router.fr.html).** Partagez depuis un téléphone ou un ordinateur vers PlayStation et Switch ; Xbox via point d’accès Windows ou câble ; Apple TV, Samsung et LG via routeur, recopie d’écran ou HDMI.",
+   "vpn.home": "**[Toute la maison](start/home-gateway.html)<sup>EN</sup>.** Un petit ordinateur sous Linux partage le VPN avec une console, un téléviseur et un iPhone : seules deux adresses changent sur l’appareil.",
    "vpn.sites": "**[Quels sites](start/whole-computer.fr.html).** Tous, ceux de votre liste seulement, ou tous sauf ceux de votre liste, comme votre banque.",
    "vpn.programs": "**[Programmes sans VPN](start/one-program.fr.html).** Choisissez le fichier du programme (sous Linux, Snap, Flatpak et AppImage ne sont pas pris en charge ; sous macOS 27, le système ne distingue pas les applications, indiquez donc leurs sites).",
+   "vpn.only": "**[Seulement ces programmes](start/whole-computer.fr.html).** Sous Windows et Linux, le VPN peut ne faire passer que les programmes que vous cochez, par exemple le navigateur.",
    "vpn.ads": "**[Bloquer les publicités et les traqueurs](internet-connection.html).** Désactivé au départ. Les publicités dans les vidéos peuvent rester.",
    "vpn.hide": "**[Toujours masquer mon adresse](start/connect.fr.html).** L’application écarte alors les solutions sans serveur. Sans **Tout l’ordinateur**, les appels du navigateur et de certains programmes peuvent quand même passer à côté du VPN.",
    "vpn.guard": "**[Protection contre les serveurs d’inconnus](strangers-servers.html).** Un serveur VPN gratuit qui remplace un certificat ou modifie une page est coupé, et les ports non chiffrés habituels (`http://`) sont bloqués par défaut.",
@@ -14425,6 +14937,7 @@
    "phone.alt_proxy": "Workbench VPN : la page Mon serveur ou proxy avec le bouton Vérifier et se connecter",
    "android.title": "Android",
    "android.button": "**[Le même bouton sur votre téléphone](start/phone-android.fr.html).** Une application à part, sans ordinateur ni compte, en 24 langues.",
+   "android.cable": "**[Installer par câble](start/phone-android.fr.html).** L’application sur ordinateur choisit le bon fichier, le vérifie et l’installe sur le téléphone par USB.",
    "android.countries": "**[Pays](start/choose-country.fr.html).** Le plus rapide ou n’importe quel pays, avec possibilité de trier et jusqu’à 20 serveurs actifs par pays.",
    "android.check": "**[Vérifier la connexion](start/check-connection.fr.html).** Vitesse, adresse propre et fuites.",
    "android.opens": "**[Sites accessibles](start/phone-android.fr.html).** Vérifie YouTube, Telegram, Instagram, les services d’IA et d’autres sites, puis trouve un serveur qui ouvre ceux qui sont bloqués.",
@@ -14458,6 +14971,7 @@
    "iphone.note": "Pas d’ordinateur ? [Collez l’adresse de notre liste de serveurs](start/iphone-without-computer.fr.html) dans une application gratuite de l’App Store.",
    "ai.title": "Services d’IA",
    "ai.check": "**[Vérifier en vrai](start/ai-services.fr.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney et Mistral : lesquels acceptent votre adresse et votre pays ?",
+   "ai.where": "**[Où ils s’ouvrent](servers.fr.html).** Un robot vérifie toutes les trois heures dans quels pays ChatGPT, Claude, Gemini et Copilot s’ouvrent. L’application commence par ceux-là.",
    "ai.connect": "**[Trouver une solution et se connecter](start/ai-services.fr.html).** Cochez les services voulus. L’application cherche une adresse qu’ils acceptent tous.",
    "allowed.title": "Réseaux qui n’ouvrent que les sites autorisés",
    "allowed.check": "**[Vérification](start/allowed-sites-only.fr.html).** Découvrez si votre réseau en fait partie. Pour l’instant, l’application connaît les sites autorisés de plusieurs pays. Le guide explique comment faire le test à la main.",
@@ -14516,6 +15030,7 @@
    "comfort.tools": "**[Tous les outils sur une page](all-tools.html),** avec une recherche par besoin.",
    "comfort.update": "**[L’application se met à jour toute seule](auto-update.html)** depuis GitHub, après avoir vérifié le fichier. Sur Mac, la dernière étape reste à faire par vous ; Android peut aussi vous demander confirmation. Vous pouvez désactiver cette fonction.",
    "comfort.account": "**[Sans compte](privacy.html)** et sans statistiques d’utilisation.",
+   "comfort.write": "**[Ça n’a pas marché ? Écrivez-nous](start/it-does-not-work.fr.html).** Un bouton dans l’application et sur le téléphone. Vous voyez tout le texte avant l’envoi.",
    "comfort.stored": "**[Vos liens et vos résultats restent sur votre ordinateur](privacy.html),** dans un seul dossier avec les réglages.",
    "comfort.move": "**[Passer à un autre ordinateur](start/new-computer.fr.html).** Un seul fichier protégé par un mot de passe emporte vos serveurs, vos réglages et vos listes.",
    "comfort.remove": "**[Tout supprimer](start/remove-the-app.fr.html).** Un bouton rend ses réglages habituels à l’ordinateur et vérifie que c’est fait.",
@@ -14688,8 +15203,10 @@
    "vpn.next": "**[Si un servidor deja de funcionar](start/connect.es.html),** la aplicación pasa al siguiente que funcione. Si no responde ninguno de sus servidores, le pregunta antes de usar el de otra persona.",
    "vpn.whole": "**[Todo el ordenador o el navegador](start/whole-computer.es.html).** Con un interruptor, todos los programas usan la VPN. Si no lo activa, la VPN protege el navegador y la mayoría de los programas.",
    "vpn.devices": "**[Consola, televisor o router](start/tv-console-router.es.html).** Comparta la VPN desde el teléfono o el ordenador con PlayStation y Switch; con Xbox, mediante punto de acceso de Windows o cable; con Apple TV, Samsung y LG, mediante router, duplicación de pantalla o HDMI.",
+   "vpn.home": "**[Toda la casa](start/home-gateway.html)<sup>EN</sup>.** Un ordenador pequeño con Linux comparte la VPN con una consola, un televisor y un iPhone: en el dispositivo solo cambian dos direcciones.",
    "vpn.sites": "**[Qué sitios](start/whole-computer.es.html).** Todos, solo los de su lista o todos salvo esos, como el banco.",
    "vpn.programs": "**[Programas sin VPN](start/one-program.es.html).** Elija el archivo del programa (en Linux no se admiten Snap, Flatpak ni AppImage; en macOS 27 indique los sitios en su lugar).",
+   "vpn.only": "**[Solo estos programas](start/whole-computer.es.html).** En Windows y Linux, la VPN puede llevar solo los programas que marque, por ejemplo el navegador.",
    "vpn.ads": "**[Bloquear anuncios y rastreadores](internet-connection.html).** Al principio está desactivado. Puede que sigan apareciendo anuncios dentro de los vídeos.",
    "vpn.hide": "**[Ocultar siempre mi dirección](start/connect.es.html).** La aplicación descarta las opciones sin servidor. Si no activa **Todo el ordenador**, las llamadas del navegador y de algunos programas aún pueden saltarse la VPN.",
    "vpn.guard": "**[Protección frente a servidores ajenos](strangers-servers.html).** Si un servidor VPN gratuito cambia un certificado o modifica una página, se descarta; los puertos sin cifrar habituales (`http://`) están bloqueados por defecto.",
@@ -14707,6 +15224,7 @@
    "phone.alt_proxy": "Workbench VPN: la página Mi servidor o proxy con el botón Compruebe y conecte",
    "android.title": "Android",
    "android.button": "**[El mismo botón en el teléfono](start/phone-android.es.html).** Una aplicación nuestra, sin ordenador ni cuenta, en 24 idiomas.",
+   "android.cable": "**[Instalar por cable](start/phone-android.es.html).** La aplicación para ordenador elige el archivo adecuado, lo comprueba y lo instala en el teléfono por USB.",
    "android.countries": "**[Países](start/choose-country.es.html).** El más rápido o cualquier país, con ordenación y hasta 20 servidores activos por país.",
    "android.check": "**[Comprobar la conexión](start/check-connection.es.html).** Velocidad, una dirección limpia y posibles fugas.",
    "android.opens": "**[Qué se abre](start/phone-android.es.html).** Comprueba YouTube, Telegram, Instagram, servicios de IA y otros sitios, y busca un servidor que abra los que no funcionan.",
@@ -14740,6 +15258,7 @@
    "iphone.note": "¿No tiene ordenador? [Pegue la dirección de nuestra lista de servidores](start/iphone-without-computer.es.html) en una aplicación gratuita de la App Store.",
    "ai.title": "Servicios de IA",
    "ai.check": "**[Una comprobación real](start/ai-services.es.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney y Mistral: ¿cada servicio acepta su dirección y su país?",
+   "ai.where": "**[Dónde se abren](servers.es.html).** Un robot pregunta cada tres horas en qué países se abren ChatGPT, Claude, Gemini y Copilot. La aplicación empieza por ellos.",
    "ai.connect": "**[Buscar una opción y conectar](start/ai-services.es.html).** Marque los servicios que necesita y la aplicación buscará una dirección que acepten todos.",
    "allowed.title": "Redes donde solo se abren sitios autorizados",
    "allowed.check": "**[Una comprobación](start/allowed-sites-only.es.html).** Averigüe si su red es una de ellas. Por ahora, la aplicación conoce los sitios autorizados de varios países, no de uno solo. La guía explica cómo comprobarlo manualmente.",
@@ -14798,6 +15317,7 @@
    "comfort.tools": "**[Todas las herramientas en una página](all-tools.html),** con un buscador para encontrar lo que quiere hacer.",
    "comfort.update": "**[La aplicación se actualiza sola](auto-update.html)** desde GitHub y comprueba el archivo primero. En Mac, el último paso lo hace usted; Android puede pedirle confirmación. Puede desactivar esta opción.",
    "comfort.account": "**[Sin cuenta](privacy.html)** ni estadísticas de uso.",
+   "comfort.write": "**[¿No funcionó? Escríbanos](start/it-does-not-work.es.html).** Un botón en la aplicación y en el teléfono. Ve todo el texto antes de que se envíe nada.",
    "comfort.stored": "**[Sus enlaces y resultados se quedan en su ordenador](privacy.html),** en una carpeta junto con los ajustes.",
    "comfort.move": "**[Pase a otro equipo](start/new-computer.es.html).** Un archivo protegido con contraseña lleva consigo sus servidores, ajustes y listas.",
    "comfort.remove": "**[Borrar todo](start/remove-the-app.es.html).** Con un botón, el ordenador recupera sus propios ajustes y la app comprueba que todo haya quedado bien.",
@@ -14970,8 +15490,10 @@
    "vpn.next": "**[Quando um servidor para](start/connect.pt.html),** o aplicativo passa para o próximo que funciona. Se nenhum dos seus servidores responder, ele pergunta antes de usar o de outra pessoa.",
    "vpn.whole": "**[O computador inteiro ou o navegador](start/whole-computer.pt.html).** Uma opção inclui todos os programas. Sem ela, a VPN atende ao navegador e à maioria dos programas.",
    "vpn.devices": "**[Console, TV ou roteador](start/tv-console-router.pt.html).** Compartilhe do celular ou computador para PlayStation e Switch; no Xbox, use o ponto de acesso do Windows ou cabo; na Apple TV, Samsung e LG, use roteador, espelhamento de tela ou HDMI.",
+   "vpn.home": "**[A casa toda](start/home-gateway.html)<sup>EN</sup>.** Um computador pequeno com Linux leva a VPN para um console, uma TV e um iPhone: no aparelho mudam só dois endereços.",
    "vpn.sites": "**[Quais sites](start/whole-computer.pt.html).** Todos, só os da sua lista ou todos menos eles, como o banco.",
    "vpn.programs": "**[Programas fora da VPN](start/one-program.pt.html).** Escolha o arquivo do programa (no Linux, pacotes Snap, Flatpak e AppImage não têm suporte; no macOS 27, informe os sites).",
+   "vpn.only": "**[Só estes programas](start/whole-computer.pt.html).** No Windows e no Linux, a VPN pode levar só os programas que você marcar, por exemplo o navegador.",
    "vpn.ads": "**[Bloquear anúncios e rastreadores](internet-connection.html).** Vem desligado. Anúncios dentro de vídeos podem continuar aparecendo.",
    "vpn.hide": "**[Sempre ocultar meu endereço](start/connect.pt.html).** O aplicativo deixa de lado as formas sem servidor. Sem **Todo o computador**, chamadas feitas pelo navegador e alguns programas ainda podem passar por fora da VPN.",
    "vpn.guard": "**[Proteção contra servidores desconhecidos](strangers-servers.html).** Um servidor VPN grátis que troca certificados ou altera páginas é descartado, e as portas comuns sem criptografia (`http://`) ficam bloqueadas por padrão.",
@@ -14989,6 +15511,7 @@
    "phone.alt_proxy": "Workbench VPN: a página Meu servidor ou proxy com o botão Verificar e conectar",
    "android.title": "Android",
    "android.button": "**[O mesmo botão no celular](start/phone-android.pt.html).** Um aplicativo nosso, sem computador nem cadastro, em 24 idiomas.",
+   "android.cable": "**[Instalar por cabo](start/phone-android.pt.html).** O aplicativo para computador escolhe o arquivo certo, verifica e instala no celular por USB.",
    "android.countries": "**[Países](start/choose-country.pt.html).** Escolha o país mais rápido ou qualquer outro, com ordenação e até 20 servidores ativos por país.",
    "android.check": "**[Verificar a conexão](start/check-connection.pt.html).** Velocidade, segurança do endereço e vazamentos.",
    "android.opens": "**[O que abre](start/phone-android.pt.html).** Verifica YouTube, Telegram, Instagram, serviços de IA e outros, e encontra um servidor que abre o que não funcionou.",
@@ -15022,6 +15545,7 @@
    "iphone.note": "Sem computador? [Cole o endereço da nossa lista de servidores](start/iphone-without-computer.pt.html) em um aplicativo grátis da App Store.",
    "ai.title": "Serviços de IA",
    "ai.check": "**[Teste de verdade](start/ai-services.pt.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral: cada um aceita o seu endereço e o seu país?",
+   "ai.where": "**[Onde abrem](servers.pt.html).** Um robô pergunta a cada três horas em quais países ChatGPT, Claude, Gemini e Copilot abrem. O aplicativo começa por esses.",
    "ai.connect": "**[Encontrar uma forma e conectar](start/ai-services.pt.html).** Marque os serviços de que precisa. O aplicativo procura um endereço aceito por todos eles.",
    "allowed.title": "Redes que só abrem sites autorizados",
    "allowed.check": "**[Um teste](start/allowed-sites-only.pt.html).** Descubra se sua rede é uma delas. Por enquanto, o aplicativo conhece os sites autorizados de três países. O guia explica como testar manualmente.",
@@ -15080,6 +15604,7 @@
    "comfort.tools": "**[Todas as ferramentas em uma página](all-tools.html),** com busca pelo que você quer fazer.",
    "comfort.update": "**[O aplicativo se atualiza sozinho](auto-update.html)** pelo GitHub e verifica o arquivo antes. No Mac, você faz a última etapa; no Android, talvez seja preciso confirmar. Você pode desativar isso.",
    "comfort.account": "**[Sem cadastro](privacy.html)** e sem estatísticas de uso.",
+   "comfort.write": "**[Não funcionou? Escreva para nós](start/it-does-not-work.pt.html).** Um botão no aplicativo e no celular. Você vê o texto todo antes de enviar.",
    "comfort.stored": "**[Seus links e resultados ficam no computador](privacy.html),** em uma pasta junto com as configurações.",
    "comfort.move": "**[Mudar para outro computador](start/new-computer.pt.html).** Um arquivo protegido por senha leva seus servidores, ajustes e listas.",
    "comfort.remove": "**[Remover tudo](start/remove-the-app.pt.html).** Um botão restaura os ajustes originais do computador e confere se deu certo.",
@@ -15252,8 +15777,10 @@
    "vpn.next": "**[Quando un server smette di funzionare](start/connect.it.html),** l’app passa al successivo che funziona. Se non risponde nessuno dei tuoi server, ti chiede prima di usarne uno di qualcun altro.",
    "vpn.whole": "**[Tutto il computer o il browser](start/whole-computer.it.html).** Con un interruttore fai passare tutti i programmi dalla VPN. Senza, la VPN serve il browser e la maggior parte dei programmi.",
    "vpn.devices": "**[Console, TV e router](start/tv-console-router.it.html).** Condividi la VPN dal telefono o dal computer su PlayStation e Switch; Xbox tramite hotspot di Windows o cavo; Apple TV, Samsung e LG tramite router, mirroring dello schermo o HDMI.",
+   "vpn.home": "**[Tutta la casa](start/home-gateway.html)<sup>EN</sup>.** Un piccolo computer con Linux dà la VPN a una console, a una TV e a un iPhone: sul dispositivo cambiano solo due indirizzi.",
    "vpn.sites": "**[Quali siti](start/whole-computer.it.html).** Tutti, solo quelli nell’elenco o tutti tranne quelli, per esempio la banca.",
    "vpn.programs": "**[Programmi senza VPN](start/one-program.it.html).** Scegli il file del programma (su Linux Snap, Flatpak e AppImage non sono supportati; su macOS 27 il sistema non distingue le app, quindi indica i siti).",
+   "vpn.only": "**[Solo questi programmi](start/whole-computer.it.html).** Su Windows e Linux la VPN può far passare solo i programmi che selezioni, per esempio il browser.",
    "vpn.ads": "**[Bloccare pubblicità e sistemi di tracciamento](internet-connection.html).** All’inizio è disattivato. Le pubblicità nei video potrebbero restare.",
    "vpn.hide": "**[Nascondi sempre il mio indirizzo](start/connect.it.html).** L’app evita i modi senza server. Se **Tutto il computer** è disattivato, le chiamate dal browser e da alcuni programmi possono comunque passare fuori dalla VPN.",
    "vpn.guard": "**[Protezione dai server di sconosciuti](strangers-servers.html).** Se un server VPN gratuito sostituisce un certificato o altera una pagina, viene escluso; le normali pagine non cifrate (`http://` sulle porte standard) sono bloccate di default.",
@@ -15271,6 +15798,7 @@
    "phone.alt_proxy": "Workbench VPN: la pagina Il mio server o proxy con il pulsante Verifica e connetti",
    "android.title": "Android",
    "android.button": "**[Lo stesso pulsante sul telefono](start/phone-android.it.html).** Un’app nostra, senza computer né account, in 24 lingue.",
+   "android.cable": "**[Installa via cavo](start/phone-android.it.html).** L’app per computer sceglie il file giusto, lo controlla e lo installa sul telefono via USB.",
    "android.countries": "**[Paesi](start/choose-country.it.html).** Il più veloce o uno qualsiasi, con ordinamento e fino a 20 server funzionanti per paese.",
    "android.check": "**[Controlla la connessione](start/check-connection.it.html).** Velocità, indirizzo pulito e fughe di dati.",
    "android.opens": "**[Cosa si apre](start/phone-android.it.html).** Controlla YouTube, Telegram, Instagram, i servizi di IA e altro, poi trova un server che apra ciò che non funziona.",
@@ -15304,6 +15832,7 @@
    "iphone.note": "Niente computer? [Incolla l’indirizzo del nostro elenco di server](start/iphone-without-computer.it.html) in un’app gratuita dell’App Store.",
    "ai.title": "Servizi di IA",
    "ai.check": "**[Un controllo vero](start/ai-services.it.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral: ognuno accetta il tuo indirizzo e il tuo paese?",
+   "ai.where": "**[Dove si aprono](servers.it.html).** Un robot chiede ogni tre ore in quali paesi si aprono ChatGPT, Claude, Gemini e Copilot. L’app comincia da questi.",
    "ai.connect": "**[Trova un modo e connettiti](start/ai-services.it.html).** Seleziona i servizi che ti servono: l’app cerca un indirizzo accettato da tutti.",
    "allowed.title": "Reti che aprono solo i siti autorizzati",
    "allowed.check": "**[Verifica](start/allowed-sites-only.it.html).** Scopri se la tua rete è una di queste. Al momento l'app conosce i siti autorizzati di alcuni paesi. La guida spiega come fare una prova manuale.",
@@ -15362,6 +15891,7 @@
    "comfort.tools": "**[Tutti gli strumenti in una pagina](all-tools.html),** con una ricerca per trovare quello che vuoi fare.",
    "comfort.update": "**[L’app si aggiorna da sola](auto-update.html)** da GitHub e controlla prima il file. Su Mac l’ultimo passaggio spetta a te; Android potrebbe chiederti conferma. Puoi disattivare questa funzione.",
    "comfort.account": "**[Nessun account](privacy.html)** e nessuna statistica d’uso.",
+   "comfort.write": "**[Non ha funzionato? Scrivici](start/it-does-not-work.it.html).** Un pulsante nell’app e sul telefono. Vedi tutto il testo prima che venga inviato.",
    "comfort.stored": "**[I tuoi link e risultati restano sul computer](privacy.html),** nella stessa cartella delle impostazioni.",
    "comfort.move": "**[Passa a un altro computer](start/new-computer.it.html).** Un unico file protetto da password trasferisce con te i tuoi server, le impostazioni e gli elenchi.",
    "comfort.remove": "**[Rimuovi tutto](start/remove-the-app.it.html).** Con un pulsante il computer ripristina le sue impostazioni e l’app controlla il risultato.",
@@ -15534,8 +16064,10 @@
    "vpn.next": "**[Sunucu çalışmazsa](start/connect.tr.html),** uygulama çalışan bir sonrakine geçer. Size ait sunucuların hiçbiri yanıt vermezse başka birinin sunucusunu kullanmadan önce sorar.",
    "vpn.whole": "**[Tüm bilgisayar veya tarayıcı](start/whole-computer.tr.html).** Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.",
    "vpn.devices": "**[Konsol, televizyon ve yönlendirici](start/tv-console-router.tr.html).** Telefondan veya bilgisayardan PlayStation ve Switch’e paylaşın; Xbox için Windows erişim noktası veya kablo; Apple TV, Samsung ve LG için yönlendirici, ekran yansıtma veya HDMI kullanın.",
+   "vpn.home": "**[Tüm ev](start/home-gateway.html)<sup>EN</sup>.** Küçük bir Linux bilgisayar VPN’i bir konsola, televizyona ve iPhone’a paylaşır: cihazda yalnızca iki adres değişir.",
    "vpn.sites": "**[Hangi siteler](start/whole-computer.tr.html).** Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.",
    "vpn.programs": "**[VPN dışında kalan programlar](start/one-program.tr.html).** Programın dosyasını seçin (Linux’ta Snap, Flatpak ve AppImage desteklenmez; macOS 27’de bunun yerine sitelerini yazın).",
+   "vpn.only": "**[Yalnızca bu programlar](start/whole-computer.tr.html).** Windows ve Linux’ta VPN’den yalnızca işaretlediğiniz programları geçirebilirsiniz, örneğin tarayıcıyı.",
    "vpn.ads": "**[Reklamları ve izleyicileri engelleyin](internet-connection.html).** Başlangıçta kapalıdır. Videoların içindeki reklamlar kalabilir.",
    "vpn.hide": "**[Adresimi her zaman gizle](start/connect.tr.html).** Uygulama sunucusuz yolları atlar. **Tüm bilgisayar** kapalıysa tarayıcıdaki aramalar ve bazı programlar yine VPN’i atlayabilir.",
    "vpn.guard": "**[Yabancı sunuculara karşı koruma](strangers-servers.html).** Sertifikayı değiştiren veya sayfayı bozan ücretsiz VPN sunucusu devre dışı bırakılır; standart şifresiz (`http://`) bağlantı noktaları varsayılan olarak engellenir.",
@@ -15553,6 +16085,7 @@
    "phone.alt_proxy": "Workbench VPN, Kendi sunucum veya proxy sayfası: Denetle ve bağlan düğmesi",
    "android.title": "Android",
    "android.button": "**[Telefonda da aynı düğme](start/phone-android.tr.html).** Bilgisayar ve hesap gerektirmeyen, 24 dilde kendi uygulamamız.",
+   "android.cable": "**[Kabloyla kurun](start/phone-android.tr.html).** Bilgisayar uygulaması doğru dosyayı seçer, kontrol eder ve USB üzerinden telefona kurar.",
    "android.countries": "**[Ülkeler](start/choose-country.tr.html).** En hızlı ülkeyi ya da istediğiniz herhangi bir ülkeyi seçin; sıralama yapabilir ve her ülkede çalışan en fazla 20 sunucu görebilirsiniz.",
    "android.check": "**[Bağlantıyı kontrol edin](start/check-connection.tr.html).** Hız, temiz adres ve sızıntılar.",
    "android.opens": "**[Hangi siteler açılıyor](start/phone-android.tr.html).** YouTube, Telegram, Instagram, yapay zekâ hizmetleri ve daha fazlasını kontrol eder; açılmayanlar için çalışan bir sunucu bulur.",
@@ -15586,6 +16119,7 @@
    "iphone.note": "Bilgisayarınız yok mu? [Sunucu listemizin adresini](start/iphone-without-computer.tr.html) App Store’dan ücretsiz bir uygulamaya yapıştırın.",
    "ai.title": "Yapay zekâ hizmetleri",
    "ai.check": "**[Gerçek bir kontrol](start/ai-services.tr.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney ve Mistral: adresinizi ve ülkenizi kabul ediyorlar mı?",
+   "ai.where": "**[Nerede açılıyorlar](servers.tr.html).** Bir robot her üç saatte bir ChatGPT, Claude, Gemini ve Copilot’un hangi ülkelerde açıldığını sorar. Uygulama bunlarla başlar.",
    "ai.connect": "**[Yol bul ve bağlan](start/ai-services.tr.html).** İhtiyacınız olan hizmetleri işaretleyin; uygulama hepsinin kabul ettiği bir adres arar.",
    "allowed.title": "Yalnızca izin verilen sitelerin açıldığı ağlar",
    "allowed.check": "**[Kontrol edin](start/allowed-sites-only.tr.html):** ağınız bunlardan biri mi öğrenin. Şimdilik uygulama üç ülkenin onaylı sitelerini biliyor. Kılavuzda elle deneme yolu var.",
@@ -15644,6 +16178,7 @@
    "comfort.tools": "**[Tüm araçlar tek sayfada](all-tools.html),** yapmak istediğinizi arayabilirsiniz.",
    "comfort.update": "**[Uygulama kendini günceller](auto-update.html)**: önce dosyayı kontrol ederek GitHub’dan günceller. Mac’te son adımı siz tamamlarsınız; Android onay isteyebilir. Bu özelliği kapatabilirsiniz.",
    "comfort.account": "**[Hesap gerekmez](privacy.html)** ve kullanım istatistiği tutulmaz.",
+   "comfort.write": "**[Çalışmadı mı? Bize yazın](start/it-does-not-work.tr.html).** Uygulamada ve telefonda tek bir düğme. Gönderilmeden önce tüm metni görürsünüz.",
    "comfort.stored": "**[Bağlantılarınız ve sonuçlarınız bilgisayarınızda kalır](privacy.html),** ayarlarla birlikte tek bir klasörde.",
    "comfort.move": "**[Başka bilgisayara taşıyın](start/new-computer.tr.html).** Parolalı tek dosya sunucularınızı, ayarlarınızı ve listelerinizi taşır.",
    "comfort.remove": "**[Her şeyi kaldırın](start/remove-the-app.tr.html).** Tek düğme bilgisayarın kendi ayarlarını geri yükler ve bunu kontrol eder.",
@@ -15816,8 +16351,10 @@
    "vpn.next": "**[サーバーが使えなくなったら](start/connect.ja.html)、** 次に使えるサーバーへ切り替えます。自分のサーバーがどれも応答しない場合は、ほかの人のサーバーを使う前に確認します。",
    "vpn.whole": "**[パソコン全体かブラウザーか](start/whole-computer.ja.html)。** スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。",
    "vpn.devices": "**[ゲーム機、テレビ、ルーター](start/tv-console-router.ja.html)。** スマホやパソコンから PlayStation と Switch に VPN を共有できます。Xbox は Windows のモバイルホットスポットやケーブル、Apple TV・Samsung・LG はルーター、画面ミラーリング、HDMI を使います。",
+   "vpn.home": "**[家全体](start/home-gateway.html)<sup>EN</sup>。** 小さな Linux のパソコンが、ゲーム機、テレビ、iPhone に VPN を共有します。端末側で変えるのは 2 つのアドレスだけです。",
    "vpn.sites": "**[接続するサイト](start/whole-computer.ja.html)。** すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。",
    "vpn.programs": "**[VPN を使わないプログラム](start/one-program.ja.html)。** プログラムのファイルを選んでください（Linux の Snap、Flatpak、AppImage は非対応。macOS 27 ではアプリを見分けられないため、代わりにサイトを指定してください）。",
+   "vpn.only": "**[このプログラムだけ](start/whole-computer.ja.html)。** Windows と Linux では、チェックを入れたプログラム（たとえばブラウザー）だけを VPN に通せます。",
    "vpn.ads": "**[広告と追跡をブロック](internet-connection.html)。** 初期設定ではオフです。動画内の広告は残ることがあります。",
    "vpn.hide": "**[常に自分のアドレスを隠す](start/connect.ja.html)。** サーバーを使わない方法はスキップします。**パソコン全体**がオフの場合、ブラウザー内の通話や一部のプログラムは VPN を通らないことがあります。",
    "vpn.guard": "**[他人のサーバーからの保護](strangers-servers.html)。** 証明書を差し替えたりページを書き換えたりする無料 VPN サーバーは切断され、通常の暗号化されていないページ（標準ポートの `http://`）は初期設定でブロックされます。",
@@ -15835,6 +16372,7 @@
    "phone.alt_proxy": "Workbench VPN の「自分のサーバーまたはプロキシ」画面：「確認して接続」ボタン",
    "android.title": "Android",
    "android.button": "**[スマホでも同じボタン](start/phone-android.ja.html)。** パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。",
+   "android.cable": "**[ケーブルでインストール](start/phone-android.ja.html)。** パソコン用アプリが合うファイルを選び、確認してから USB でスマホにインストールします。",
    "android.countries": "**[国](start/choose-country.ja.html)。** 最速の国や好きな国を選べます。並べ替えもでき、国ごとに動作中のサーバーを最大20台表示します。",
    "android.check": "**[接続を確認](start/check-connection.ja.html)。** 速度、安全なアドレス、漏れを確認します。",
    "android.opens": "**[開けるサイト](start/phone-android.ja.html)。** YouTube、Telegram、Instagram、AIサービスなどを確認し、開けなかったサイトに接続できるサーバーを探します。",
@@ -15868,6 +16406,7 @@
    "iphone.note": "パソコンをお持ちでないですか？ [サーバー一覧のアドレス](start/iphone-without-computer.ja.html)を App Store の無料アプリに貼り付けてください。",
    "ai.title": "AI サービス",
    "ai.check": "**[実際にチェック](start/ai-services.ja.html)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney、Mistral が、お使いのアドレスや国から使えるか調べます。",
+   "ai.where": "**[どこで開けるか](servers.ja.html)。** ロボットが 3 時間ごとに、どの国で ChatGPT、Claude、Gemini、Copilot が開けるか調べます。アプリはまずそこから始めます。",
    "ai.connect": "**[使える方法を探して接続](start/ai-services.ja.html)。** 必要なサービスを選ぶと、すべてで使えるアドレスをアプリが探します。",
    "allowed.title": "許可されたサイトだけ開けるネットワーク",
    "allowed.check": "**[確認](start/allowed-sites-only.ja.html)。** ネットワークが該当するか調べます。現在、アプリは 3 か国の許可サイトを把握しています。手動で試す方法はガイドをご覧ください。",
@@ -15926,6 +16465,7 @@
    "comfort.tools": "**[すべてのツールを 1 ページに](all-tools.html)**まとめ、したいことを検索できます。",
    "comfort.update": "**[アプリは自動で更新](auto-update.html)**し、ファイルも事前に確認します。Mac では最後の操作が必要で、Android では確認を求められることがあります。この機能はオフにもできます。",
    "comfort.account": "**[アカウント不要](privacy.html)**。利用状況の統計も集めません。",
+   "comfort.write": "**[うまくいきませんか？ ご連絡ください](start/it-does-not-work.ja.html)。** アプリとスマホにボタンが 1 つあります。送信する前に全文を確認できます。",
    "comfort.stored": "**[リンクと結果はパソコンに保存](privacy.html)**され、設定と同じフォルダーにまとまっています。",
    "comfort.move": "**[別のパソコンへ移す](start/new-computer.ja.html)。** パスワード付きのファイル 1 つでサーバー、設定、リストを移せます。",
    "comfort.remove": "**[すべて削除](start/remove-the-app.ja.html)。** ボタンひとつでパソコンの設定を元に戻し、確認します。",
@@ -16098,8 +16638,10 @@
    "vpn.next": "**[服务器失效时](start/connect.zh-CN.html)，**应用会切换到下一个可用的服务器。如果您自己的服务器都没有响应，应用会先征求您的同意，再使用别人的服务器。",
    "vpn.whole": "**[整台电脑或仅浏览器](start/whole-computer.zh-CN.html)。** 您可以选择哪些程序使用 VPN。",
    "vpn.devices": "**[游戏机、电视和路由器](start/tv-console-router.zh-CN.html)。** 手机或电脑可以给 PlayStation 和 Switch 共享 VPN；Xbox 通过 Windows 热点或网线连接；Apple TV、Samsung 和 LG 通过路由器、投屏或 HDMI 连接。",
+   "vpn.home": "**[整个家庭](start/home-gateway.html)<sup>EN</sup>。** 一台小型 Linux 电脑就能把 VPN 共享给游戏机、电视和 iPhone：设备上只需改动两个地址。",
    "vpn.sites": "**[哪些网站走 VPN](start/whole-computer.zh-CN.html)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。",
    "vpn.programs": "**[不使用 VPN 的程序](start/one-program.zh-CN.html)。** 选择程序本身的文件（Linux 上的 Snap、Flatpak 和 AppImage 暂不支持；macOS 27 无法区分应用，请改填网站）。",
+   "vpn.only": "**[仅限这些程序](start/whole-computer.zh-CN.html)。** 在 Windows 和 Linux 上，VPN 可以只接管您勾选的程序，例如浏览器。",
    "vpn.ads": "**[屏蔽广告和跟踪器](internet-connection.html)。** 默认关闭。视频中的广告可能仍会显示。",
    "vpn.hide": "**[始终隐藏我的地址](start/connect.zh-CN.html)。** 开启后，应用会跳过不经过服务器的方式。如果没有打开 **整台电脑**，浏览器里的通话和部分程序仍可能绕过 VPN。",
    "vpn.guard": "**[防范陌生人服务器](strangers-servers.html)。** 如果免费 VPN 服务器伪造证书或篡改网页，应用会将其断开；标准端口上的未加密网页（`http://`）也会默认拦截。",
@@ -16117,6 +16659,7 @@
    "phone.alt_proxy": "Workbench VPN 的“自己的服务器或代理”页面，带有“检查并连接”按钮",
    "android.title": "Android",
    "android.button": "**[手机上也能按同一个按钮](start/phone-android.zh-CN.html)。** 我们自己的应用，无需电脑或账号，支持 24 种语言。",
+   "android.cable": "**[通过数据线安装](start/phone-android.zh-CN.html)。** 电脑应用会选对文件、完成检查，再通过 USB 安装到手机上。",
    "android.countries": "**[国家/地区](start/choose-country.zh-CN.html)。** 选择速度最快的国家/地区，也可以任选一个；支持排序，每个国家/地区最多显示 20 台可用服务器。",
    "android.check": "**[检查连接](start/check-connection.zh-CN.html)。** 查看速度、地址是否干净，以及是否有流量泄漏。",
    "android.opens": "**[哪些网站能打开](start/phone-android.zh-CN.html)。** 检查 YouTube、Telegram、Instagram、AI 服务等网站，并寻找能打开无法访问网站的服务器。",
@@ -16150,6 +16693,7 @@
    "iphone.note": "没有电脑？将[我们的服务器列表地址](start/iphone-without-computer.zh-CN.html)粘贴到 App Store 的免费应用中。",
    "ai.title": "AI 服务",
    "ai.check": "**[实际检测](start/ai-services.zh-CN.html)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney 和 Mistral：逐个检查它们是否接受您的地址和所在国家/地区。",
+   "ai.where": "**[哪些国家可用](servers.zh-CN.html)。** 机器人每三小时会查询一次 ChatGPT、Claude、Gemini 和 Copilot 在哪些国家可以打开。应用会先从这些国家开始。",
    "ai.connect": "**[寻找可用方式并连接](start/ai-services.zh-CN.html)。** 勾选您需要的服务，应用会寻找一个它们都接受的地址。",
    "allowed.title": "只能访问获准网站的网络",
    "allowed.check": "**[检测网络](start/allowed-sites-only.zh-CN.html)。**看看您的网络是否属于这类网络。目前应用已了解多个国家/地区获准访问的网站。指南介绍了如何手动检测。",
@@ -16208,6 +16752,7 @@
    "comfort.tools": "**[所有工具都在一个页面](all-tools.html)，**并可搜索您想做的事。",
    "comfort.update": "**[应用会自动更新](auto-update.html)**，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。",
    "comfort.account": "**[不用注册账号](privacy.html)**，也不统计使用情况。",
+   "comfort.write": "**[没成功？写信给我们](start/it-does-not-work.zh-CN.html)。** 应用和手机上各有一个按钮。发送前您可以看到全部文字。",
    "comfort.stored": "**[链接和结果都保存在您的电脑上](privacy.html)，**与设置一起放在同一个文件夹中。",
    "comfort.move": "**[换一台电脑继续使用](start/new-computer.zh-CN.html)。**用一个带密码的文件即可带走服务器、设置和列表。",
    "comfort.remove": "**[恢复所有设置](start/remove-the-app.zh-CN.html)。** 按一下按钮，电脑就会恢复自己的设置，应用还会检查恢复情况。",
@@ -16380,8 +16925,10 @@
    "vpn.next": "**[وقتی سروری از کار می‌افتد](start/connect.html)<sup>EN</sup>،** برنامه به سرور بعدی که کار می‌کند وصل می‌شود. اگر سرورهای خودتان هیچ‌کدام پاسخ ندهند، برنامه پیش از استفاده از سرور شخص دیگری از شما می‌پرسد.",
    "vpn.whole": "**[کل رایانه یا مرورگر](start/whole-computer.html)<sup>EN</sup>.** با یک کلید، همهٔ برنامه‌ها از این اتصال استفاده می‌کنند. اگر آن را روشن نکنید، VPN برای مرورگر و بیشتر برنامه‌هاست.",
    "vpn.devices": "**[کنسول، تلویزیون و روتر](start/tv-console-router.html)<sup>EN</sup>.** VPN را از گوشی یا رایانه به PlayStation و Switch برسانید؛ Xbox از راه نقطه اتصال Windows یا کابل؛ Apple TV، Samsung و LG از راه روتر، بازتاب صفحه یا HDMI.",
+   "vpn.home": "**[کل خانه](start/home-gateway.html)<sup>EN</sup>.** یک رایانهٔ کوچک با Linux اتصال VPN را به یک کنسول، تلویزیون و iPhone می‌دهد: روی دستگاه فقط دو آدرس عوض می‌شود.",
    "vpn.sites": "**[کدام سایت‌ها](start/whole-computer.html)<sup>EN</sup>.** همهٔ سایت‌ها، فقط سایت‌های فهرست شما، یا همه به‌جز آن‌ها، مثلاً بانک.",
    "vpn.programs": "**[برنامه‌های بیرون از VPN](start/one-program.html)<sup>EN</sup>.** فایل برنامه را انتخاب کنید (در Linux، بسته‌های Snap، Flatpak و AppImage پشتیبانی نمی‌شوند؛ در macOS 27 به‌جای آن سایت‌هایشان را وارد کنید).",
+   "vpn.only": "**[فقط این برنامه‌ها](start/whole-computer.html)<sup>EN</sup>.** در Windows و Linux می‌توانید فقط برنامه‌هایی را که علامت می‌زنید، مثلاً مرورگر، از VPN عبور دهید.",
    "vpn.ads": "**[مسدود کردن تبلیغات و ردیاب‌ها](internet-connection.html).** در آغاز خاموش است. ممکن است تبلیغات داخل ویدیوها باقی بمانند.",
    "vpn.hide": "**[همیشه آدرسم را پنهان کن](start/connect.html)<sup>EN</sup>.** در این حالت برنامه راه‌های بدون سرور را کنار می‌گذارد. اگر **Entire computer** روشن نباشد، تماس‌های مرورگر و بعضی برنامه‌ها همچنان ممکن است بیرون از VPN عبور کنند.",
    "vpn.guard": "**[محافظت در برابر سرورهای غریبه](strangers-servers.html).** سرور رایگان VPN که گواهی را عوض کند یا صفحه‌ای را تغییر دهد قطع می‌شود، و پورت‌های معمول بدون رمزگذاری (`http://`) به‌طور پیش‌فرض مسدودند.",
@@ -16399,6 +16946,7 @@
    "phone.alt_proxy": "Workbench VPN: صفحهٔ «سرور یا پروکسی خودم» با دکمهٔ «بررسی و اتصال»",
    "android.title": "Android",
    "android.button": "**[همان دکمه روی گوشی](start/phone-android.fa.html).** برنامهٔ خودمان، بدون رایانه یا حساب کاربری، به ۲۴ زبان.",
+   "android.cable": "**[نصب با کابل](start/phone-android.fa.html).** برنامهٔ رایانه فایل مناسب را انتخاب می‌کند، آن را بررسی می‌کند و از راه USB روی گوشی نصب می‌کند.",
    "android.countries": "**[کشورها](start/choose-country.fa.html).** سریع‌ترین کشور یا هر کشور دلخواه، با امکان مرتب‌سازی و حداکثر ۲۰ سرور فعال در هر کشور.",
    "android.check": "**[بررسی اتصال](start/check-connection.html)<sup>EN</sup>.** سرعت، پاک بودن آدرس و نشت اطلاعات.",
    "android.opens": "**[چه سایت‌هایی باز می‌شوند](start/phone-android.fa.html).** YouTube، Telegram، Instagram، سرویس‌های هوش مصنوعی و موارد دیگر را بررسی می‌کند و سروری را پیدا می‌کند که سایت‌های بازنشده را باز کند.",
@@ -16432,6 +16980,7 @@
    "iphone.note": "رایانه ندارید؟ [آدرس فهرست سرورهای ما](start/iphone-without-computer.fa.html) را در یک برنامهٔ رایگان از App Store وارد کنید.",
    "ai.title": "سرویس‌های هوش مصنوعی",
    "ai.check": "**[بررسی واقعی](start/ai-services.html)<sup>EN</sup>.** آیا ChatGPT، Claude، Gemini، Copilot، Grok، Perplexity، DeepSeek، Midjourney و Mistral هرکدام آدرس و کشور شما را می‌پذیرند؟",
+   "ai.where": "**[کجا باز می‌شوند](servers.fa.html).** یک ربات هر سه ساعت می‌پرسد ChatGPT، Claude، Gemini و Copilot در کدام کشورها باز می‌شوند. برنامه با آن‌ها شروع می‌کند.",
    "ai.connect": "**[پیدا کردن راه و اتصال](start/ai-services.html)<sup>EN</sup>.** سرویس‌های موردنیاز را علامت بزنید تا برنامه آدرسی پیدا کند که همهٔ آن‌ها بپذیرند.",
    "allowed.title": "شبکه‌هایی که فقط سایت‌های تأییدشده را باز می‌کنند",
    "allowed.check": "**[بررسی](start/allowed-sites-only.fa.html).** ببینید شبکهٔ شما هم از این نوع است یا نه. فعلاً برنامه سایت‌های تأییدشدهٔ سه کشور را می‌شناسد. راهنمای برنامه روش بررسی دستی را نشان می‌دهد.",
@@ -16490,6 +17039,7 @@
    "comfort.tools": "**[همهٔ ابزارها در یک صفحه](all-tools.html)،** همراه با جست‌وجو برای کاری که می‌خواهید انجام دهید.",
    "comfort.update": "**[برنامه خودش را به‌روز می‌کند](auto-update.html)** و پیش از نصب، فایل را از GitHub بررسی می‌کند. در Mac مرحلهٔ آخر با شماست و Android ممکن است تأیید بخواهد. می‌توانید این قابلیت را خاموش کنید.",
    "comfort.account": "**[بدون حساب کاربری](privacy.html)** و بدون آمار استفاده.",
+   "comfort.write": "**[کار نکرد؟ به ما بنویسید](start/it-does-not-work.fa.html).** یک دکمه در برنامه و روی گوشی. پیش از ارسال هر چیزی، کل متن را می‌بینید.",
    "comfort.stored": "**[پیوندها و نتیجه‌هایتان روی رایانه می‌مانند](privacy.html)،** در همان پوشهٔ تنظیمات.",
    "comfort.move": "**[انتقال به رایانه‌ای دیگر](start/new-computer.html)<sup>EN</sup>.** یک فایلِ گذرواژه‌دار، سرورها، تنظیمات و فهرست‌هایتان را هم منتقل می‌کند.",
    "comfort.remove": "**[همه‌چیز را بردارید](start/remove-the-app.html)<sup>EN</sup>.** یک دکمه تنظیمات اصلی رایانه را برمی‌گرداند و آن را بررسی می‌کند.",
@@ -16662,8 +17212,10 @@
    "vpn.next": "**[عند تعطل خادم](start/connect.html)<sup>EN</sup>،** ينتقل التطبيق إلى الخادم التالي الذي يعمل. إذا لم يستجب أي من خوادمك، يسألك التطبيق قبل استخدام خادم شخص آخر.",
    "vpn.whole": "**[الكمبيوتر كله أو المتصفح](start/whole-computer.html)<sup>EN</sup>.** يجعل مفتاح واحد كل التطبيقات تستخدم VPN. ومن دونه، يعمل VPN للمتصفح ومعظم التطبيقات.",
    "vpn.devices": "**[جهاز ألعاب أو تلفاز أو راوتر](start/tv-console-router.html)<sup>EN</sup>.** شارك VPN من الهاتف أو الكمبيوتر إلى PlayStation وSwitch؛ ولـ Xbox عبر نقطة اتصال Windows أو كابل؛ ولـ Apple TV وSamsung وLG عبر الراوتر أو عكس الشاشة أو HDMI.",
+   "vpn.home": "**[البيت كله](start/home-gateway.html)<sup>EN</sup>.** جهاز كمبيوتر صغير بنظام Linux يمنح VPN لجهاز ألعاب وتلفاز وiPhone: يتغير على الجهاز عنوانان فقط.",
    "vpn.sites": "**[المواقع التي تستخدم VPN](start/whole-computer.html)<sup>EN</sup>.** كل المواقع، أو المواقع في قائمتك فقط، أو كلها باستثنائها، مثل موقع البنك.",
    "vpn.programs": "**[برامج خارج VPN](start/one-program.html)<sup>EN</sup>.** اختر ملف البرنامج (على Linux لا تُدعم حزم Snap وFlatpak وAppImage بهذه الطريقة؛ وعلى macOS 27 اذكر مواقعها بدلًا من ذلك).",
+   "vpn.only": "**[هذه البرامج فقط](start/whole-computer.html)<sup>EN</sup>.** على Windows وLinux يمكن أن يمرّر VPN البرامج التي تحدّدها فقط، مثل المتصفح.",
    "vpn.ads": "**[حظر الإعلانات وأدوات التتبع](internet-connection.html).** الميزة متوقفة في البداية. قد تبقى الإعلانات داخل الفيديوهات.",
    "vpn.hide": "**[إخفاء عنواني دائمًا](start/connect.html)<sup>EN</sup>.** عندها يتجاوز التطبيق الطرق التي لا تستخدم خادمًا. ومن دون **Entire computer**، قد تمر المكالمات في المتصفح وبعض التطبيقات خارج VPN.",
    "vpn.guard": "**[الحماية من خوادم الغرباء](strangers-servers.html).** يُفصل الخادم المجاني إذا بدّل شهادة أو غيّر صفحة، وتُحظر الصفحات غير المشفرة (`http://`) على المنافذ القياسية افتراضيًا.",
@@ -16681,6 +17233,7 @@
    "phone.alt_proxy": "Workbench VPN: صفحة «خادمي أو بروكسي» مع زر «تحقق واتصل»",
    "android.title": "Android",
    "android.button": "**[الزر نفسه على الهاتف](start/phone-android.ar.html).** تطبيقنا الخاص، من دون كمبيوتر أو حساب، ومتاح بـ 24 لغة.",
+   "android.cable": "**[التثبيت عبر الكابل](start/phone-android.ar.html).** يختار تطبيق الكمبيوتر الملف المناسب ويفحصه ويثبّته على الهاتف عبر USB.",
    "android.countries": "**[البلدان](start/choose-country.ar.html).** اختر أسرع بلد أو أي بلد، ورتّب البلدان، مع ما يصل إلى 20 خادمًا يعمل في كل بلد.",
    "android.check": "**[تحقق من الاتصال](start/check-connection.html)<sup>EN</sup>.** السرعة ونظافة العنوان والتسريبات.",
    "android.opens": "**[ما الذي يفتح](start/phone-android.ar.html).** يفحص YouTube وTelegram وInstagram وخدمات الذكاء الاصطناعي وغيرها، ويبحث عن خادم يفتح ما تعذّر فتحه.",
@@ -16714,6 +17267,7 @@
    "iphone.note": "ليس لديك كمبيوتر؟ [ألصق عنوان قائمة خوادمنا](start/iphone-without-computer.ar.html) في تطبيق مجاني من App Store.",
    "ai.title": "خدمات الذكاء الاصطناعي",
    "ai.check": "**[تحقق فعلي](start/ai-services.html)<sup>EN</sup>.** ChatGPT وClaude وGemini وCopilot وGrok وPerplexity وDeepSeek وMidjourney وMistral: هل تقبل كل خدمة عنوانك وبلدك؟",
+   "ai.where": "**[أين تفتح](servers.ar.html).** يسأل روبوت كل ثلاث ساعات في أي بلدان تفتح ChatGPT وClaude وGemini وCopilot. يبدأ التطبيق بها.",
    "ai.connect": "**[اعثر على طريقة واتصل](start/ai-services.html)<sup>EN</sup>.** حدّد الخدمات التي تحتاجها، وسيبحث التطبيق عن عنوان تقبله جميعها.",
    "allowed.title": "شبكات لا تفتح إلا المواقع المسموح بها",
    "allowed.check": "**[تحقق](start/allowed-sites-only.ar.html).** اعرف ما إذا كانت شبكتك من هذا النوع. يعرف التطبيق حاليًا المواقع المسموح بها في ثلاثة بلدان. يشرح الدليل طريقة التحقق يدويًا.",
@@ -16772,6 +17326,7 @@
    "comfort.tools": "**[كل الأدوات في صفحة واحدة](all-tools.html)**، مع بحث عمّا تريد فعله.",
    "comfort.update": "**[يحدّث التطبيق نفسه](auto-update.html)** من GitHub ويفحص الملف أولًا. على Mac تكون الخطوة الأخيرة بيدك، وقد يطلب Android تأكيدك. يمكنك إيقاف ذلك.",
    "comfort.account": "**[دون حساب](privacy.html)** ودون إحصاءات استخدام.",
+   "comfort.write": "**[لم يعمل؟ اكتب لنا](start/it-does-not-work.ar.html).** زر واحد في التطبيق وعلى الهاتف. ترى النص كاملًا قبل إرسال أي شيء.",
    "comfort.stored": "**[تبقى روابطك ونتائجك على الكمبيوتر](privacy.html)**، في مجلد واحد مع الإعدادات.",
    "comfort.move": "**[الانتقال إلى كمبيوتر آخر](start/new-computer.html)<sup>EN</sup>**. ينقل ملف واحد محمي بكلمة مرور خوادمك وإعداداتك وقوائمك.",
    "comfort.remove": "**[إزالة كل شيء](start/remove-the-app.html)<sup>EN</sup>**. يعيد زر واحد إعدادات الكمبيوتر الأصلية ويتحقق من ذلك.",
@@ -16944,8 +17499,10 @@
    "vpn.next": "**[जब कोई सर्वर जवाब देना बंद कर दे](start/connect.html)<sup>EN</sup>,** ऐप अगले काम करने वाले सर्वर पर चला जाता है। अगर आपके अपने सर्वर हैं और उनमें से कोई भी जवाब नहीं देता, तो किसी और का सर्वर इस्तेमाल करने से पहले ऐप आपसे पूछता है।",
    "vpn.whole": "**[पूरा कंप्यूटर या ब्राउज़र](start/whole-computer.html)<sup>EN</sup>।** एक स्विच से सभी ऐप VPN से जुड़ जाते हैं। इसे बंद रखने पर VPN ब्राउज़र और ज़्यादातर ऐप के लिए काम करता है।",
    "vpn.devices": "**[कंसोल, टीवी और राउटर](start/tv-console-router.html)<sup>EN</sup>।** फ़ोन या कंप्यूटर से PlayStation और Switch पर शेयर करें; Xbox के लिए Windows हॉटस्पॉट या केबल; Apple TV, Samsung और LG के लिए राउटर, स्क्रीन मिररिंग या HDMI।",
+   "vpn.home": "**[पूरा घर](start/home-gateway.html)<sup>EN</sup>।** एक छोटा Linux कंप्यूटर कंसोल, टीवी और iPhone को VPN देता है: डिवाइस पर सिर्फ़ दो पते बदलते हैं।",
    "vpn.sites": "**[कौन-सी साइटें](start/whole-computer.html)<sup>EN</sup>।** सभी साइटें, सिर्फ़ आपकी सूची वाली साइटें, या आपकी सूची वाली साइटों को छोड़कर बाकी सभी, जैसे आपका बैंक।",
    "vpn.programs": "**[VPN के बिना प्रोग्राम](start/one-program.html)<sup>EN</sup>।** प्रोग्राम की फ़ाइल चुनें (Linux पर Snap, Flatpak और AppImage का सपोर्ट नहीं है; macOS 27 पर इसके बजाय उनकी साइटें लिखें)।",
+   "vpn.only": "**[सिर्फ़ ये प्रोग्राम](start/whole-computer.html)<sup>EN</sup>।** Windows और Linux पर VPN सिर्फ़ उन प्रोग्रामों को ले जा सकता है जिन्हें आप चुनते हैं, जैसे ब्राउज़र।",
    "vpn.ads": "**[विज्ञापन और ट्रैकर ब्लॉक करें](internet-connection.html)।** शुरू में बंद रहता है। वीडियो के अंदर के विज्ञापन फिर भी दिख सकते हैं।",
    "vpn.hide": "**[हमेशा मेरा पता छिपाएँ](start/connect.html)<sup>EN</sup>।** फिर ऐप बिना सर्वर वाले तरीके छोड़ देता है। **Entire computer** बंद होने पर ब्राउज़र में कॉल और कुछ ऐप VPN से बाहर जा सकते हैं।",
    "vpn.guard": "**[अनजान सर्वरों से सुरक्षा](strangers-servers.html)।** जो मुफ़्त VPN सर्वर सर्टिफ़िकेट या पेज बदल देता है, उसे हटा दिया जाता है, और बिना एन्क्रिप्शन वाले आम (`http://`) पोर्ट शुरू से ही बंद रहते हैं।",
@@ -16963,6 +17520,7 @@
    "phone.alt_proxy": "Workbench VPN: ‘मेरा सर्वर या प्रॉक्सी’ पेज और ‘जाँचें और कनेक्ट करें’ बटन",
    "android.title": "Android",
    "android.button": "**[फ़ोन पर वही बटन](start/phone-android.hi.html)।** हमारा अपना ऐप, कंप्यूटर या खाते के बिना, 24 भाषाओं में।",
+   "android.cable": "**[केबल से इंस्टॉल करें](start/phone-android.hi.html)।** कंप्यूटर का ऐप सही फ़ाइल खुद चुनता है, उसे जाँचता है और USB से फ़ोन पर इंस्टॉल कर देता है।",
    "android.countries": "**[देश](start/choose-country.hi.html).** सबसे तेज़ या कोई भी देश चुनें, सूची को क्रम में लगाएँ और हर देश में 20 तक काम करने वाले सर्वर पाएँ।",
    "android.check": "**[कनेक्शन जाँचें](start/check-connection.html)<sup>EN</sup>।** रफ़्तार, साफ़ पता और लीक।",
    "android.opens": "**[क्या खुलता है](start/phone-android.hi.html).** YouTube, Telegram, Instagram, AI सेवाओं और दूसरी साइटों को जाँचता है, फिर जो नहीं खुलती उसके लिए सर्वर ढूँढता है।",
@@ -16996,6 +17554,7 @@
    "iphone.note": "कंप्यूटर नहीं है? [हमारी सर्वर सूची का पता](start/iphone-without-computer.hi.html) App Store के किसी मुफ़्त ऐप में चिपकाएँ।",
    "ai.title": "एआई सेवाएँ",
    "ai.check": "**[सही जाँच](start/ai-services.html)<sup>EN</sup>।** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney और Mistral: क्या हर सेवा आपका पता और देश स्वीकार करती है?",
+   "ai.where": "**[ये कहाँ खुलते हैं](servers.hi.html)।** एक रोबोट हर तीन घंटे में पता करता है कि ChatGPT, Claude, Gemini और Copilot किन देशों में खुलते हैं। ऐप इन्हीं से शुरू करता है।",
    "ai.connect": "**[तरीका ढूँढें और कनेक्ट करें](start/ai-services.html)<sup>EN</sup>।** ज़रूरी सेवाएँ चुनें। ऐप ऐसा पता ढूँढेगा जिसे वे सभी मंज़ूर करें।",
    "allowed.title": "वे नेटवर्क जहाँ सिर्फ़ स्वीकृत साइटें खुलती हैं",
    "allowed.check": "**[जाँच](start/allowed-sites-only.hi.html)।** जानें कि आपका नेटवर्क भी ऐसा है या नहीं। अभी ऐप तीन देशों की स्वीकृत साइटों को जानता है। हाथ से जाँचने का तरीका गाइड में है।",
@@ -17054,6 +17613,7 @@
    "comfort.tools": "**[सारे औज़ार एक पेज पर](all-tools.html),** जो करना है उसे ढूँढने की सुविधा के साथ।",
    "comfort.update": "**[ऐप अपने आप अपडेट होता है](auto-update.html)** GitHub से और पहले फ़ाइल जाँचता है। Mac पर आख़िरी कदम आपको करना होगा, और Android आपसे पुष्टि माँग सकता है। इसे बंद भी कर सकते हैं।",
    "comfort.account": "**[कोई खाता नहीं](privacy.html)** और इस्तेमाल के आँकड़े भी नहीं।",
+   "comfort.write": "**[काम नहीं हुआ? हमें लिखें](start/it-does-not-work.hi.html)।** ऐप और फ़ोन में एक बटन। कुछ भी भेजने से पहले आपको पूरा टेक्स्ट दिखता है।",
    "comfort.stored": "**[आपके लिंक और नतीजे आपके कंप्यूटर पर रहते हैं](privacy.html),** सेटिंग के साथ एक ही फ़ोल्डर में।",
    "comfort.move": "**[दूसरे कंप्यूटर पर ले जाएँ](start/new-computer.html)<sup>EN</sup>.** पासवर्ड वाली एक फ़ाइल आपके सर्वर, सेटिंग और सूचियाँ साथ ले जाती है।",
    "comfort.remove": "**[सब कुछ हटाएँ](start/remove-the-app.html)<sup>EN</sup>.** एक बटन कंप्यूटर की अपनी सेटिंग वापस लाता है और इसकी जाँच भी करता है।",
@@ -17226,8 +17786,10 @@
    "vpn.next": "**[Jika server berhenti berfungsi](start/connect.html)<sup>EN</sup>,** aplikasi beralih ke server berikutnya yang berfungsi. Jika server milik Anda tidak ada yang merespons, aplikasi akan bertanya sebelum memakai server milik orang lain.",
    "vpn.whole": "**[Seluruh komputer atau browser](start/whole-computer.html)<sup>EN</sup>.** Satu tombol mengarahkan semua aplikasi lewat VPN. Jika dimatikan, VPN melindungi browser dan sebagian besar aplikasi.",
    "vpn.devices": "**[Konsol, TV, dan router](start/tv-console-router.html)<sup>EN</sup>.** Bagikan dari ponsel atau komputer ke PlayStation dan Switch; Xbox lewat hotspot Windows atau kabel; Apple TV, Samsung, dan LG lewat router, pencerminan layar, atau HDMI.",
+   "vpn.home": "**[Seluruh rumah](start/home-gateway.html)<sup>EN</sup>.** Komputer Linux kecil membagikan VPN ke konsol, TV, dan iPhone: di perangkat itu hanya dua alamat yang berubah.",
    "vpn.sites": "**[Situs yang menggunakan VPN](start/whole-computer.html)<sup>EN</sup>.** Semua situs, hanya situs dalam daftar Anda, atau semua situs kecuali yang ada di daftar, misalnya bank Anda.",
    "vpn.programs": "**[Aplikasi tanpa VPN](start/one-program.html)<sup>EN</sup>.** Pilih file aplikasinya (di Linux, Snap, Flatpak, dan AppImage tidak didukung; di macOS 27, masukkan alamat situsnya sebagai gantinya).",
+   "vpn.only": "**[Hanya program ini](start/whole-computer.html)<sup>EN</sup>.** Di Windows dan Linux, VPN dapat hanya membawa program yang Anda tandai, misalnya browser.",
    "vpn.ads": "**[Blokir iklan dan pelacak](internet-connection.html).** Awalnya nonaktif. Iklan di dalam video mungkin tetap muncul.",
    "vpn.hide": "**[Selalu sembunyikan alamat saya](start/connect.html)<sup>EN</sup>.** Aplikasi akan melewati cara yang tidak memakai server. Jika **Entire computer** tidak aktif, panggilan di browser dan beberapa aplikasi mungkin tetap berjalan di luar VPN.",
    "vpn.guard": "**[Perlindungan dari server orang asing](strangers-servers.html).** Server VPN gratis yang mengganti sertifikat atau mengubah halaman akan diputus, dan port standar tanpa enkripsi (`http://`) diblokir secara bawaan.",
@@ -17245,6 +17807,7 @@
    "phone.alt_proxy": "Workbench VPN: halaman Server atau proxy saya dengan tombol Periksa dan hubungkan",
    "android.title": "Android",
    "android.button": "**[Tombol yang sama di ponsel](start/phone-android.id.html).** Aplikasi kami sendiri, tanpa komputer atau akun, tersedia dalam 24 bahasa.",
+   "android.cable": "**[Pasang lewat kabel](start/phone-android.id.html).** Aplikasi komputer memilih file yang tepat, memeriksanya, dan memasangnya di ponsel lewat USB.",
    "android.countries": "**[Negara](start/choose-country.id.html).** Pilih negara tercepat atau negara mana saja, lalu urutkan daftar dan pilih hingga 20 server yang berfungsi di setiap negara.",
    "android.check": "**[Periksa koneksi](start/check-connection.html)<sup>EN</sup>.** Kecepatan, kebersihan alamat, dan kebocoran.",
    "android.opens": "**[Situs yang bisa dibuka](start/phone-android.id.html).** Aplikasi memeriksa YouTube, Telegram, Instagram, layanan AI, dan lainnya, lalu mencari server yang bisa membuka situs yang gagal.",
@@ -17278,6 +17841,7 @@
    "iphone.note": "Tidak punya komputer? [Tempelkan alamat daftar server kami](start/iphone-without-computer.id.html) ke aplikasi gratis dari App Store.",
    "ai.title": "Layanan AI",
    "ai.check": "**[Pemeriksaan langsung](start/ai-services.html)<sup>EN</sup>.** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, dan Mistral: apakah masing-masing menerima alamat dan negara Anda?",
+   "ai.where": "**[Di mana layanan itu terbuka](servers.id.html).** Sebuah robot menanyakan setiap tiga jam di negara mana ChatGPT, Claude, Gemini, dan Copilot terbuka. Aplikasi memulainya dari negara-negara ini.",
    "ai.connect": "**[Cari cara untuk terhubung](start/ai-services.html)<sup>EN</sup>.** Centang layanan yang Anda perlukan. Aplikasi mencari alamat yang diterima oleh semua layanan itu.",
    "allowed.title": "Jaringan yang hanya membuka situs yang disetujui",
    "allowed.check": "**[Periksa](start/allowed-sites-only.id.html).** Cari tahu apakah jaringan Anda termasuk jenis ini. Saat ini aplikasi mengetahui situs yang disetujui di tiga negara. Panduan menjelaskan cara memeriksanya sendiri.",
@@ -17336,6 +17900,7 @@
    "comfort.tools": "**[Semua alat dalam satu halaman](all-tools.html),** dengan pencarian berdasarkan hal yang ingin Anda lakukan.",
    "comfort.update": "**[Aplikasi memperbarui dirinya sendiri](auto-update.html)** dari GitHub dan memeriksa file lebih dulu. Di Mac, langkah terakhir dilakukan oleh Anda, dan Android mungkin meminta konfirmasi. Fitur ini bisa dinonaktifkan.",
    "comfort.account": "**[Tanpa akun](privacy.html)** dan tanpa statistik penggunaan.",
+   "comfort.write": "**[Tidak berhasil? Tulis kepada kami](start/it-does-not-work.id.html).** Satu tombol di aplikasi dan di ponsel. Anda melihat seluruh teks sebelum ada yang dikirim.",
    "comfort.stored": "**[Tautan dan hasil tetap tersimpan di komputer Anda](privacy.html),** dalam satu folder bersama setelan.",
    "comfort.move": "**[Pindah ke komputer lain](start/new-computer.html)<sup>EN</sup>.** Satu file dengan kata sandi membawa server, setelan, dan daftar Anda.",
    "comfort.remove": "**[Hapus semuanya](start/remove-the-app.html)<sup>EN</sup>.** Satu tombol mengembalikan setelan komputer ke kondisi semula dan memeriksanya.",
@@ -17508,8 +18073,10 @@
    "vpn.next": "**[Khi máy chủ ngừng hoạt động](start/connect.html)<sup>EN</sup>,** ứng dụng chuyển sang máy chủ tiếp theo còn hoạt động. Nếu các máy chủ của bạn đều không phản hồi, ứng dụng sẽ hỏi trước khi dùng máy chủ của người khác.",
    "vpn.whole": "**[Toàn bộ máy tính hoặc trình duyệt](start/whole-computer.html)<sup>EN</sup>.** Bật một công tắc để mọi ứng dụng đều dùng VPN. Nếu không bật, VPN chỉ dùng cho trình duyệt và hầu hết ứng dụng.",
    "vpn.devices": "**[Máy chơi game, TV và bộ định tuyến](start/tv-console-router.html)<sup>EN</sup>.** Chia sẻ từ điện thoại hoặc máy tính sang PlayStation và Switch; Xbox qua điểm phát sóng Windows hoặc cáp; Apple TV, Samsung, LG qua bộ định tuyến, phản chiếu màn hình hoặc HDMI.",
+   "vpn.home": "**[Cả nhà](start/home-gateway.html)<sup>EN</sup>.** Một máy tính Linux nhỏ chia sẻ VPN cho máy chơi game, TV và iPhone: trên thiết bị chỉ cần đổi hai địa chỉ.",
    "vpn.sites": "**[Trang web nào](start/whole-computer.html)<sup>EN</sup>.** Dùng VPN cho tất cả trang web, chỉ các trang trong danh sách của bạn, hoặc tất cả trừ những trang đó, chẳng hạn ngân hàng.",
    "vpn.programs": "**[Ứng dụng không dùng VPN](start/one-program.html)<sup>EN</sup>.** Chọn tệp của chương trình (trên Linux không hỗ trợ Snap, Flatpak và AppImage; trên macOS 27, hãy liệt kê các trang web của ứng dụng đó).",
+   "vpn.only": "**[Chỉ những chương trình này](start/whole-computer.html)<sup>EN</sup>.** Trên Windows và Linux, VPN có thể chỉ áp dụng cho các chương trình bạn đánh dấu, ví dụ trình duyệt.",
    "vpn.ads": "**[Chặn quảng cáo và công cụ theo dõi](internet-connection.html).** Ban đầu tính năng này tắt. Quảng cáo trong video có thể vẫn còn.",
    "vpn.hide": "**[Luôn ẩn địa chỉ của tôi](start/connect.html)<sup>EN</sup>.** Ứng dụng sẽ bỏ qua các cách không dùng máy chủ. Nếu không bật **Entire computer**, cuộc gọi trong trình duyệt và một số ứng dụng vẫn có thể đi ngoài VPN.",
    "vpn.guard": "**[Bảo vệ khỏi máy chủ của người lạ](strangers-servers.html).** Máy chủ VPN miễn phí tráo chứng chỉ hoặc sửa trang sẽ bị ngắt, và các cổng không mã hóa chuẩn (`http://`) bị chặn theo mặc định.",
@@ -17527,6 +18094,7 @@
    "phone.alt_proxy": "Workbench VPN: trang Proxy của tôi với nút Kiểm tra và kết nối",
    "android.title": "Android",
    "android.button": "**[Cùng một nút trên điện thoại](start/phone-android.vi.html).** Ứng dụng riêng, không cần máy tính hay tài khoản, có 24 ngôn ngữ.",
+   "android.cable": "**[Cài qua cáp](start/phone-android.vi.html).** Ứng dụng máy tính tự chọn đúng tệp, kiểm tra rồi cài vào điện thoại qua USB.",
    "android.countries": "**[Quốc gia](start/choose-country.vi.html).** Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào, sắp xếp danh sách và xem tối đa 20 máy chủ đang hoạt động ở mỗi quốc gia.",
    "android.check": "**[Kiểm tra kết nối](start/check-connection.html)<sup>EN</sup>.** Tốc độ, độ sạch của địa chỉ và rò rỉ.",
    "android.opens": "**[Trang web nào mở được](start/phone-android.vi.html).** Kiểm tra YouTube, Telegram, Instagram, dịch vụ AI và nhiều trang khác, rồi tìm máy chủ mở được những trang đang bị lỗi.",
@@ -17560,6 +18128,7 @@
    "iphone.note": "Không có máy tính? [Dán địa chỉ danh sách máy chủ của chúng tôi](start/iphone-without-computer.vi.html) vào một ứng dụng miễn phí từ App Store.",
    "ai.title": "Dịch vụ AI",
    "ai.check": "**[Kiểm tra thực tế](start/ai-services.html)<sup>EN</sup>.** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney và Mistral: từng dịch vụ có chấp nhận địa chỉ và quốc gia của bạn không?",
+   "ai.where": "**[Nơi chúng mở được](servers.vi.html).** Một rô-bốt hỏi ba giờ một lần xem ChatGPT, Claude, Gemini và Copilot mở được ở những quốc gia nào. Ứng dụng bắt đầu từ các quốc gia này.",
    "ai.connect": "**[Tìm cách kết nối](start/ai-services.html)<sup>EN</sup>.** Chọn dịch vụ bạn cần, ứng dụng sẽ tìm địa chỉ được tất cả dịch vụ đó chấp nhận.",
    "allowed.title": "Mạng chỉ mở được các trang web được phép",
    "allowed.check": "**[Kiểm tra](start/allowed-sites-only.vi.html).** Tìm hiểu mạng của bạn có thuộc loại này không. Hiện ứng dụng có dữ liệu về các trang web được phép ở ba quốc gia. Hướng dẫn chỉ cách tự kiểm tra.",
@@ -17618,6 +18187,7 @@
    "comfort.tools": "**[Tất cả công cụ trên một trang](all-tools.html),** có tìm kiếm theo việc bạn muốn làm.",
    "comfort.update": "**[Ứng dụng tự cập nhật](auto-update.html)** từ GitHub và kiểm tra tệp trước. Trên Mac, bạn tự thực hiện bước cuối; Android có thể yêu cầu xác nhận. Bạn có thể tắt tính năng này.",
    "comfort.account": "**[Không cần tài khoản](privacy.html)** và không thu thập thống kê sử dụng.",
+   "comfort.write": "**[Không được à? Viết cho chúng tôi](start/it-does-not-work.vi.html).** Một nút trong ứng dụng và trên điện thoại. Bạn thấy toàn bộ nội dung trước khi gửi đi.",
    "comfort.stored": "**[Liên kết và kết quả được lưu trên máy tính của bạn](privacy.html),** trong cùng thư mục với phần cài đặt.",
    "comfort.move": "**[Chuyển sang máy tính khác](start/new-computer.html)<sup>EN</sup>.** Một tệp có mật khẩu sẽ mang theo máy chủ, phần cài đặt và danh sách của bạn.",
    "comfort.remove": "**[Xóa mọi thứ](start/remove-the-app.html)<sup>EN</sup>.** Một nút sẽ khôi phục phần cài đặt riêng của máy tính và kiểm tra lại.",
@@ -17790,8 +18360,10 @@
    "vpn.next": "**[서버가 응답하지 않으면](start/connect.html)<sup>EN</sup>,** 앱이 작동하는 다음 서버로 전환해요. 직접 운영하는 서버가 있는데 모두 응답하지 않으면, 다른 사람의 서버를 사용하기 전에 물어봐요.",
    "vpn.whole": "**[컴퓨터 전체 또는 브라우저](start/whole-computer.html)<sup>EN</sup>.** 스위치 하나로 모든 앱이 VPN을 사용해요. 끄면 브라우저와 대부분의 앱만 VPN을 사용해요.",
    "vpn.devices": "**[게임기, TV, 공유기](start/tv-console-router.html)<sup>EN</sup>.** PlayStation과 Switch는 휴대전화나 컴퓨터에서 VPN을 공유하고, Xbox는 Windows 핫스팟이나 케이블로 연결해요. Apple TV, Samsung, LG는 공유기, 화면 미러링, HDMI를 쓰세요.",
+   "vpn.home": "**[집 전체](start/home-gateway.html)<sup>EN</sup>.** 작은 Linux 컴퓨터가 게임기, TV, iPhone에 VPN을 나눠 줘요. 기기에서는 주소 두 개만 바꾸면 돼요.",
    "vpn.sites": "**[VPN을 사용할 사이트](start/whole-computer.html)<sup>EN</sup>.** 모든 사이트, 목록에 있는 사이트만, 또는 은행처럼 목록에 있는 사이트를 제외한 모든 사이트 중에서 선택하세요.",
    "vpn.programs": "**[VPN에서 뺄 프로그램](start/one-program.html)<sup>EN</sup>.** 프로그램 파일을 고르세요(Linux의 Snap, Flatpak, AppImage는 지원하지 않아요. macOS 27에서는 앱을 구분하지 못하므로 사이트를 직접 지정하세요).",
+   "vpn.only": "**[이 프로그램만](start/whole-computer.html)<sup>EN</sup>.** Windows와 Linux에서는 내가 선택한 프로그램만 VPN으로 보낼 수 있어요. 예를 들어 브라우저만 가능해요.",
    "vpn.ads": "**[광고와 추적기 차단](internet-connection.html).** 처음에는 꺼져 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.",
    "vpn.hide": "**[항상 내 주소 숨기기](start/connect.html)<sup>EN</sup>.** 이 옵션을 켜면 서버 없이 연결하는 방법은 사용하지 않아요. **Entire computer**를 켜지 않으면 브라우저 통화와 일부 앱은 VPN을 거치지 않을 수 있어요.",
    "vpn.guard": "**[남이 운영하는 서버로부터 보호](strangers-servers.html).** 인증서나 페이지를 바꾸는 무료 VPN 서버는 바로 끊고, 일반 비암호화 포트(`http://`)는 기본으로 차단해요.",
@@ -17809,6 +18381,7 @@
    "phone.alt_proxy": "Workbench VPN ‘내 서버 또는 프록시’ 페이지: ‘확인하고 연결’ 버튼",
    "android.title": "Android",
    "android.button": "**[휴대폰에서도 같은 버튼](start/phone-android.ko.html).** 컴퓨터나 계정 없이 사용하는 자체 앱이에요. 24개 언어를 지원해요.",
+   "android.cable": "**[케이블로 설치](start/phone-android.ko.html).** 컴퓨터 앱이 알맞은 파일을 골라 확인한 뒤 USB로 휴대전화에 설치해요.",
    "android.countries": "**[국가](start/choose-country.ko.html).** 가장 빠른 국가나 원하는 국가를 선택하고 정렬할 수 있어요. 국가마다 작동하는 서버를 최대 20개까지 보여 줘요.",
    "android.check": "**[연결 확인](start/check-connection.html)<sup>EN</sup>.** 속도, 주소 상태, 정보 유출을 확인해요.",
    "android.opens": "**[접속 가능한 서비스](start/phone-android.ko.html).** YouTube, Telegram, Instagram, AI 서비스 등을 확인하고, 접속되지 않는 서비스에 맞는 서버를 찾아요.",
@@ -17842,6 +18415,7 @@
    "iphone.note": "컴퓨터가 없나요? [저희 서버 목록 주소](start/iphone-without-computer.ko.html)를 App Store의 무료 앱에 붙여넣으세요.",
    "ai.title": "AI 서비스",
    "ai.check": "**[실제 연결 확인](start/ai-services.html)<sup>EN</sup>.** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, Mistral에서 내 주소와 국가를 허용하는지 각각 확인해요.",
+   "ai.where": "**[열리는 곳](servers.ko.html).** 로봇이 세 시간마다 ChatGPT, Claude, Gemini, Copilot이 열리는 국가를 확인해요. 앱은 이 나라들부터 시작해요.",
    "ai.connect": "**[연결 방법 찾기](start/ai-services.html)<sup>EN</sup>.** 필요한 서비스를 체크하면 앱이 모두 허용하는 주소를 찾아요.",
    "allowed.title": "허용된 사이트만 열리는 네트워크",
    "allowed.check": "**[네트워크 확인](start/allowed-sites-only.ko.html).** 내가 사용하는 네트워크가 여기에 해당하는지 확인하세요. 현재 앱은 세 국가의 허용된 사이트를 알고 있어요. 직접 확인하는 방법은 안내에 나와 있어요.",
@@ -17900,6 +18474,7 @@
    "comfort.tools": "**[모든 도구를 한 페이지에서](all-tools.html)** 보고, 원하는 기능을 검색할 수 있어요.",
    "comfort.update": "**[앱이 자동으로 업데이트돼요](auto-update.html)**. GitHub에서 업데이트를 받고 먼저 파일을 확인해요. Mac에서는 마지막 단계에서 직접 설치해야 하고, Android에서는 확인을 요청할 수 있어요. 이 기능은 끌 수 있어요.",
    "comfort.account": "**[계정이 필요 없고](privacy.html)** 사용 통계도 수집하지 않아요.",
+   "comfort.write": "**[잘 안 되나요? 알려 주세요](start/it-does-not-work.ko.html).** 앱과 휴대전화에 버튼 하나가 있어요. 보내기 전에 전체 글을 볼 수 있어요.",
    "comfort.stored": "**[링크와 결과는 내 컴퓨터에 저장돼요](privacy.html).** 설정과 함께 한 폴더에 보관해요.",
    "comfort.move": "**[다른 컴퓨터로 옮기기](start/new-computer.html)<sup>EN</sup>.** 비밀번호가 있는 파일 하나로 서버, 설정, 목록을 모두 옮길 수 있어요.",
    "comfort.remove": "**[모두 삭제하기](start/remove-the-app.html)<sup>EN</sup>.** 버튼 하나로 컴퓨터 설정을 원래대로 돌리고 확인할 수 있어요.",
@@ -18072,8 +18647,10 @@
    "vpn.next": "**[جب سرور جواب دینا بند کر دے](start/connect.html)<sup>EN</sup>،** ایپ اگلے کام کرنے والے سرور پر چلی جاتی ہے۔ اگر آپ کے اپنے سروروں میں سے کوئی بھی جواب نہ دے، تو ایپ کسی اور کا سرور استعمال کرنے سے پہلے آپ سے پوچھتی ہے۔",
    "vpn.whole": "**[پورا کمپیوٹر یا براؤزر](start/whole-computer.html)<sup>EN</sup>.** ایک سوئچ سے ہر ایپ شامل ہو جاتی ہے۔ اسے بند رکھیں تو VPN براؤزر اور زیادہ تر ایپس کے لیے کام کرتا ہے۔",
    "vpn.devices": "**[کنسول، TV اور راؤٹر](start/tv-console-router.html)<sup>EN</sup>۔** PlayStation اور Switch کے لیے فون یا کمپیوٹر سے شیئر کریں؛ Xbox کے لیے Windows ہاٹ اسپاٹ یا کیبل؛ Apple TV، Samsung اور LG کے لیے راؤٹر، اسکرین مررنگ یا HDMI۔",
+   "vpn.home": "**[پورا گھر](start/home-gateway.html)<sup>EN</sup>۔** ایک چھوٹا Linux کمپیوٹر ایک کنسول، TV اور iPhone کو VPN دیتا ہے: آلے پر صرف دو پتے بدلتے ہیں۔",
    "vpn.sites": "**[کون سی ویب سائٹس](start/whole-computer.html)<sup>EN</sup>.** سب، صرف آپ کی فہرست والی، یا ان کے سوا سب، مثلاً بینک۔",
    "vpn.programs": "**[VPN کے بغیر پروگرام](start/one-program.html)<sup>EN</sup>۔** پروگرام کی فائل چنیں (Linux پر Snap، Flatpak اور AppImage نہیں چلتے؛ macOS 27 پر ان کی ویب سائٹس لکھ دیں)۔",
+   "vpn.only": "**[صرف یہ پروگرام](start/whole-computer.html)<sup>EN</sup>۔** Windows اور Linux پر VPN صرف وہی پروگرام چلا سکتا ہے جن پر آپ نشان لگائیں، مثلاً براؤزر۔",
    "vpn.ads": "**[اشتہارات اور ٹریکرز روکیں](internet-connection.html).** شروع میں بند۔ ویڈیو کے اندر اشتہار پھر بھی آ سکتے ہیں۔",
    "vpn.hide": "**[میرا پتہ ہمیشہ چھپائیں](start/connect.html)<sup>EN</sup>.** پھر ایپ سرور کے بغیر والے راستے چھوڑ دیتی ہے۔ **Entire computer** بند ہو تو براؤزر کی کالز اور کچھ ایپس پھر بھی VPN سے باہر جا سکتی ہیں۔",
    "vpn.guard": "**[اجنبی سروروں سے حفاظت](strangers-servers.html)۔** سرٹیفکیٹ بدلنے یا صفحہ تبدیل کرنے والے مفت VPN سرور کو بند کر دیا جاتا ہے، اور بغیر خفیہ کاری والی عام (`http://`) پورٹس پہلے سے بند رہتی ہیں۔",
@@ -18091,6 +18668,7 @@
    "phone.alt_proxy": "Workbench VPN: «میرا اپنا سرور یا پراکسی» کا صفحہ اور «جانچیں اور کنیکٹ کریں» کا بٹن",
    "android.title": "Android",
    "android.button": "**[فون پر بھی یہی بٹن](start/phone-android.ur.html).** ہماری اپنی ایپ، کمپیوٹر یا اکاؤنٹ کے بغیر، 24 زبانوں میں۔",
+   "android.cable": "**[کیبل سے انسٹال کریں](start/phone-android.ur.html)۔** کمپیوٹر کی ایپ صحیح فائل چنتی ہے، اسے جانچتی ہے اور USB کے ذریعے فون پر انسٹال کر دیتی ہے۔",
    "android.countries": "**[ملک](start/choose-country.ur.html).** تیز ترین یا کوئی بھی ملک، ترتیب کے ساتھ اور ہر ملک میں 20 تک چلتے ہوئے سرور۔",
    "android.check": "**[کنکشن جانچیں](start/check-connection.html)<sup>EN</sup>.** رفتار، صاف پتہ اور لیک۔",
    "android.opens": "**[کیا کھلتا ہے](start/phone-android.ur.html).** YouTube، Telegram، Instagram، AI سروسز اور دوسری چیزیں جانچتی ہے، اور جو نہیں کھلتیں ان کے لیے سرور ڈھونڈتی ہے۔",
@@ -18124,6 +18702,7 @@
    "iphone.note": "کمپیوٹر نہیں ہے؟ [ہماری سرور فہرست کا پتہ](start/iphone-without-computer.ur.html) App Store کی کسی مفت ایپ میں چسپاں کریں۔",
    "ai.title": "AI سروسز",
    "ai.check": "**[حقیقی جانچ](start/ai-services.html)<sup>EN</sup>.** ChatGPT، Claude، Gemini، Copilot، Grok، Perplexity، DeepSeek، Midjourney اور Mistral: کیا ہر سروس آپ کے پتے اور ملک کو قبول کرتی ہے؟",
+   "ai.where": "**[یہ کہاں کھلتے ہیں](servers.ur.html)۔** ایک روبوٹ ہر تین گھنٹے بعد پوچھتا ہے کہ ChatGPT، Claude، Gemini اور Copilot کن ملکوں میں کھلتے ہیں۔ ایپ انہی سے شروع کرتی ہے۔",
    "ai.connect": "**[راستہ ڈھونڈیں اور کنیکٹ کریں](start/ai-services.html)<sup>EN</sup>.** مطلوبہ سروسز چنیں؛ ایپ ایسا پتہ ڈھونڈے گی جسے سب قبول کریں۔",
    "allowed.title": "ایسے نیٹ ورکس جہاں صرف منظور شدہ ویب سائٹس کھلتی ہیں",
    "allowed.check": "**[جانچ](start/allowed-sites-only.ur.html).** معلوم کریں کہ آپ کا نیٹ ورک بھی ایسا ہے یا نہیں۔ ابھی ایپ تین ملکوں کی منظور شدہ ویب سائٹس جانتی ہے۔ رہنمائی میں خود جانچنے کا طریقہ ہے۔",
@@ -18182,6 +18761,7 @@
    "comfort.tools": "**[تمام اوزار ایک صفحے پر](all-tools.html)،** مطلوبہ کام تلاش کرنے کے لیے سرچ کے ساتھ۔",
    "comfort.update": "**[ایپ خود اپ ڈیٹ ہوتی ہے](auto-update.html)** GitHub سے اور پہلے فائل کی جانچ کرتی ہے۔ Mac پر آخری قدم آپ کو کرنا ہوتا ہے، اور Android تصدیق مانگ سکتا ہے۔ آپ اسے بند کر سکتے ہیں۔",
    "comfort.account": "**[کوئی اکاؤنٹ نہیں](privacy.html)** اور استعمال کے اعداد و شمار جمع نہیں ہوتے۔",
+   "comfort.write": "**[کام نہیں کیا؟ ہمیں لکھیں](start/it-does-not-work.ur.html)۔** ایپ اور فون پر ایک بٹن۔ کچھ بھی بھیجنے سے پہلے پورا متن آپ کے سامنے ہوتا ہے۔",
    "comfort.stored": "**[آپ کے لنک اور نتائج کمپیوٹر پر رہتے ہیں](privacy.html)،** ترتیبات کے ساتھ ایک ہی فولڈر میں۔",
    "comfort.move": "**[دوسرے کمپیوٹر پر منتقل کریں](start/new-computer.html)<sup>EN</sup>.** پاس ورڈ والی ایک فائل آپ کے سرور، ترتیبات اور فہرستیں ساتھ لے جاتی ہے۔",
    "comfort.remove": "**[سب کچھ ہٹائیں](start/remove-the-app.html)<sup>EN</sup>.** ایک بٹن کمپیوٹر کی اپنی ترتیبات بحال کرتا اور اس کی جانچ کرتا ہے۔",
@@ -18354,8 +18934,10 @@
    "vpn.next": "**[সার্ভার সাড়া দেওয়া বন্ধ করলে](start/connect.html)<sup>EN</sup>,** অ্যাপ পরের কাজ করা সার্ভারে চলে যায়। আপনার নিজের সার্ভারগুলোর কোনোটিই সাড়া না দিলে, অন্য কারও সার্ভার ব্যবহারের আগে অ্যাপ আপনাকে জিজ্ঞেস করে।",
    "vpn.whole": "**[পুরো কম্পিউটার, নাকি শুধু ব্রাউজার](start/whole-computer.html)<sup>EN</sup>।** একটি সুইচ চালু করলে সব অ্যাপ VPN ব্যবহার করে। এটি বন্ধ থাকলে ব্রাউজার ও বেশিরভাগ অ্যাপ VPN ব্যবহার করে।",
    "vpn.devices": "**[কনসোল, টিভি ও রাউটার](start/tv-console-router.html)<sup>EN</sup>।** ফোন বা কম্পিউটার থেকে PlayStation ও Switch-এ VPN শেয়ার করুন; Xbox-এ Windows হটস্পট বা কেবল ব্যবহার করুন; Apple TV, Samsung ও LG-তে রাউটার, স্ক্রিন মিররিং বা HDMI।",
+   "vpn.home": "**[পুরো বাড়ি](start/home-gateway.html)<sup>EN</sup>।** ছোট একটি Linux কম্পিউটার কনসোল, টিভি ও iPhone-এ VPN দেয়: ডিভাইসে শুধু দুটি ঠিকানা বদলাতে হয়।",
    "vpn.sites": "**[কোন সাইটগুলো](start/whole-computer.html)<sup>EN</sup>।** সব সাইট, শুধু আপনার তালিকার সাইট, অথবা ওই সাইটগুলো বাদে সব, যেমন আপনার ব্যাংকের সাইট বাদে।",
    "vpn.programs": "**[VPN ছাড়া প্রোগ্রাম](start/one-program.html)<sup>EN</sup>।** প্রোগ্রামের ফাইলটি বেছে নিন (Linux-এ Snap, Flatpak ও AppImage সমর্থিত নয়; macOS 27-এ এর বদলে সাইটের তালিকা দিন)।",
+   "vpn.only": "**[শুধু এই প্রোগ্রামগুলো](start/whole-computer.html)<sup>EN</sup>।** Windows ও Linux-এ VPN শুধু আপনার বাছাই করা প্রোগ্রামগুলো চালাতে পারে, যেমন ব্রাউজার।",
    "vpn.ads": "**[বিজ্ঞাপন ও ট্র্যাকার আটকান](internet-connection.html)।** শুরুতে বন্ধ থাকে। ভিডিওর ভেতরের বিজ্ঞাপন দেখা যেতে পারে।",
    "vpn.hide": "**[সব সময় আমার ঠিকানা লুকান](start/connect.html)<sup>EN</sup>।** এতে সার্ভার ছাড়া চলার উপায়গুলো বাদ পড়ে। **Entire computer** চালু না থাকলে ব্রাউজারের কল ও কিছু অ্যাপ VPN এড়িয়ে চলতে পারে।",
    "vpn.guard": "**[অচেনা সার্ভার থেকে সুরক্ষা](strangers-servers.html)।** কোনো বিনামূল্যের VPN সার্ভার সার্টিফিকেট বা পাতা বদলে দিলে সেটি বাদ দেওয়া হয়, আর সাধারণ এনক্রিপশনহীন (`http://`) পোর্টগুলো শুরু থেকেই আটকানো থাকে।",
@@ -18373,6 +18955,7 @@
    "phone.alt_proxy": "Workbench VPN: ‘নিজের সার্ভার বা প্রক্সি’ পাতা, সঙ্গে ‘পরীক্ষা করে সংযোগ করুন’ বোতাম",
    "android.title": "Android",
    "android.button": "**[ফোনেও সেই একই বোতাম](start/phone-android.bn.html)।** আমাদের নিজস্ব অ্যাপ, কম্পিউটার বা অ্যাকাউন্ট ছাড়াই, ২৪টি ভাষায়।",
+   "android.cable": "**[কেবল দিয়ে ইনস্টল](start/phone-android.bn.html)।** কম্পিউটারের অ্যাপ ঠিক ফাইলটি বেছে নেয়, যাচাই করে এবং USB দিয়ে ফোনে ইনস্টল করে।",
    "android.countries": "**[দেশ](start/choose-country.bn.html)।** সবচেয়ে দ্রুতটি বা যেকোনো দেশ; সাজানোর সুবিধা এবং প্রতি দেশে সর্বোচ্চ ২০টি কাজের সার্ভার।",
    "android.check": "**[সংযোগ পরীক্ষা করুন](start/check-connection.html)<sup>EN</sup>।** গতি, ঠিকানার পরিচ্ছন্নতা ও ফাঁস।",
    "android.opens": "**[কী খোলে](start/phone-android.bn.html)।** YouTube, Telegram, Instagram, AI পরিষেবা ও আরও কিছু পরীক্ষা করে; যা খোলে না, তার জন্য সার্ভার খোঁজে।",
@@ -18406,6 +18989,7 @@
    "iphone.note": "কম্পিউটার নেই? [আমাদের সার্ভার তালিকার ঠিকানা](start/iphone-without-computer.bn.html) App Store-এর একটি বিনামূল্যের অ্যাপে বসান।",
    "ai.title": "AI পরিষেবা",
    "ai.check": "**[সত্যিকারের পরীক্ষা](start/ai-services.html)<sup>EN</sup>।** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney ও Mistral: প্রতিটি কি আপনার ঠিকানা ও দেশ গ্রহণ করে?",
+   "ai.where": "**[কোথায় খোলে](servers.bn.html)।** একটি রোবট প্রতি তিন ঘণ্টায় দেখে কোন দেশে ChatGPT, Claude, Gemini ও Copilot খোলে। অ্যাপ এগুলো দিয়েই শুরু করে।",
    "ai.connect": "**[উপায় খুঁজে সংযোগ করুন](start/ai-services.html)<sup>EN</sup>।** দরকারি পরিষেবাগুলো বেছে নিন। অ্যাপ এমন ঠিকানা খুঁজবে, যা সবগুলো গ্রহণ করে।",
    "allowed.title": "যে নেটওয়ার্কে শুধু অনুমোদিত সাইট খোলে",
    "allowed.check": "**[পরীক্ষা](start/allowed-sites-only.bn.html)।** আপনার নেটওয়ার্কও এমন কি না জানুন। আপাতত অ্যাপ তিনটি দেশের অনুমোদিত সাইট চেনে। হাতে পরীক্ষা করার পদ্ধতি নির্দেশিকায় আছে।",
@@ -18464,6 +19048,7 @@
    "comfort.tools": "**[সব সরঞ্জাম এক পাতায়](all-tools.html),** কী করতে চান তা খুঁজে নেওয়ার সুবিধাসহ।",
    "comfort.update": "**[অ্যাপ নিজেই হালনাগাদ হয়](auto-update.html)** GitHub থেকে এবং আগে ফাইল যাচাই করে। Mac-এ শেষ ধাপটি আপনাকেই করতে হয়, আর Android-এ নিশ্চিত করতে বলতে পারে। চাইলে এটি বন্ধ করা যায়।",
    "comfort.account": "**[কোনো অ্যাকাউন্ট লাগে না](privacy.html)** এবং ব্যবহারের পরিসংখ্যানও রাখা হয় না।",
+   "comfort.write": "**[কাজ করেনি? আমাদের লিখুন](start/it-does-not-work.bn.html)।** অ্যাপে ও ফোনে একটি বোতাম। পাঠানোর আগে পুরো লেখাটি দেখা যায়।",
    "comfort.stored": "**[আপনার লিংক ও ফল কম্পিউটারেই থাকে](privacy.html),** সেটিংসের সঙ্গে একই ফোল্ডারে।",
    "comfort.move": "**[অন্য কম্পিউটারে নিয়ে যান](start/new-computer.html)<sup>EN</sup>.** পাসওয়ার্ড দেওয়া একটি ফাইলেই সার্ভার, সেটিংস ও তালিকা সঙ্গে নেওয়া যায়।",
    "comfort.remove": "**[সবকিছু সরান](start/remove-the-app.html)<sup>EN</sup>.** একটি বোতাম চাপলে কম্পিউটারের আগের সেটিংস ফিরিয়ে দিয়ে তা যাচাই করা হয়।",
@@ -18636,8 +19221,10 @@
    "vpn.next": "**[Server ishlamay qolsa](start/connect.html)<sup>EN</sup>,** ilova keyingi ishlaydigan serverga o‘tadi. O‘zingizning serverlaringizdan hech biri javob bermasa, begona serverdan foydalanishdan oldin so‘raydi.",
    "vpn.whole": "**[Butun kompyuter yoki brauzer](start/whole-computer.html)<sup>EN</sup>.** Bitta tugma barcha dasturlarni ulaydi. Uni yoqmasangiz, VPN brauzer va aksariyat dasturlarga xizmat qiladi.",
    "vpn.devices": "**[O‘yin pristavkasi, televizor yoki marshrutizator](start/tv-console-router.html)<sup>EN</sup>.** Telefon yoki kompyuterdan PlayStation va Switch’ga VPN ulashing; Xbox — Windows kirish nuqtasi yoki kabel orqali; Apple TV, Samsung va LG — marshrutizator, ekranni uzatish yoki HDMI orqali.",
+   "vpn.home": "**[Butun uy](start/home-gateway.html)<sup>EN</sup>.** Kichik Linux kompyuteri VPN’ni pristavka, televizor va iPhone’ga tarqatadi: qurilmada faqat ikkita manzil o‘zgaradi.",
    "vpn.sites": "**[Qaysi saytlar](start/whole-computer.html)<sup>EN</sup>.** Hammasi, faqat ro‘yxatingizdagi saytlar yoki ulardan tashqari hammasi, masalan bankingiz.",
    "vpn.programs": "**[VPNsiz ishlaydigan dasturlar](start/one-program.html)<sup>EN</sup>.** Dastur faylini tanlang (Linux’da Snap, Flatpak va AppImage bu usulda ishlamaydi; macOS 27’da tizim ilovalarni ajratmaydi, shu bois ularning saytlarini ko‘rsating).",
+   "vpn.only": "**[Faqat shu dasturlar](start/whole-computer.html)<sup>EN</sup>.** Windows va Linux’da VPN orqali faqat siz belgilagan dasturlar, masalan brauzer, o‘tishi mumkin.",
    "vpn.ads": "**[Reklama va kuzatuvni bloklash](internet-connection.html).** Avvaliga o‘chiq. Videolardagi reklamalar qolishi mumkin.",
    "vpn.hide": "**[Manzilimni doim yashirish](start/connect.html)<sup>EN</sup>.** Shunda ilova serversiz usullarni o‘tkazib yuboradi. **Entire computer** yoqilmasa, brauzerdagi qo‘ng‘iroqlar va ayrim dasturlar VPNdan chetlab o‘tishi mumkin.",
    "vpn.guard": "**[Begona serverlardan himoya](strangers-servers.html).** Sertifikatni almashtiradigan yoki sahifani o‘zgartiradigan bepul VPN server uziladi, standart portlardagi oddiy shifrlanmagan sahifalar (`http://`) esa dastlab bloklanadi.",
@@ -18655,6 +19242,7 @@
    "phone.alt_proxy": "Workbench VPN: «O‘z serveringiz yoki proksi» sahifasi va «Tekshirib ulanish» tugmasi",
    "android.title": "Android",
    "android.button": "**[Telefonda ham o‘sha tugma](start/phone-android.uz.html).** O‘z ilovamiz, kompyutersiz va hisob ochmasdan, 24 tilda.",
+   "android.cable": "**[Kabel orqali o‘rnatish](start/phone-android.uz.html).** Kompyuterdagi ilova kerakli faylni o‘zi tanlaydi, tekshiradi va USB orqali telefonga o‘rnatadi.",
    "android.countries": "**[Mamlakatlar](start/choose-country.uz.html).** Eng tezkori yoki istalgan mamlakatni tanlang, saralang va har bir mamlakatdan ishlaydigan 20 tagacha serverni ko‘ring.",
    "android.check": "**[Ulanishni tekshirish](start/check-connection.html)<sup>EN</sup>.** Tezlik, toza manzil va sizib chiqishlar.",
    "android.opens": "**[Nimalar ochiladi](start/phone-android.uz.html).** YouTube, Telegram, Instagram, AI xizmatlari va boshqalarni tekshiradi, ochilmayotganlarini ochadigan serverni topadi.",
@@ -18688,6 +19276,7 @@
    "iphone.note": "Kompyuteringiz yo‘qmi? [Serverlar ro‘yxatimiz manzilini](start/iphone-without-computer.uz.html) App Store’dagi bepul ilovaga joylang.",
    "ai.title": "AI xizmatlari",
    "ai.check": "**[Haqiqiy tekshiruv](start/ai-services.html)<sup>EN</sup>.** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney va Mistral: har biri manzilingiz va mamlakatingizga ruxsat beradimi?",
+   "ai.where": "**[Qayerda ochiladi](servers.uz.html).** Robot har uch soatda ChatGPT, Claude, Gemini va Copilot qaysi mamlakatlarda ochilishini bilib oladi. Ilova shulardan boshlaydi.",
    "ai.connect": "**[Usul topib ulanish](start/ai-services.html)<sup>EN</sup>.** Kerakli xizmatlarni belgilang, ilova ularning barchasi qabul qiladigan manzilni topadi.",
    "allowed.title": "Faqat ruxsat berilgan saytlar ochiladigan tarmoqlar",
    "allowed.check": "**[Tekshiruv](start/allowed-sites-only.uz.html).** Tarmog‘ingiz shundaymi, bilib oling. Hozircha ilova uch mamlakatning ruxsat berilgan saytlarini biladi. Qo‘llanmada qo‘lda tekshirish yo‘li ko‘rsatilgan.",
@@ -18746,6 +19335,7 @@
    "comfort.tools": "**[Barcha vositalar bitta sahifada](all-tools.html),** kerakli amalni qidirish imkoniyati bilan.",
    "comfort.update": "**[Ilova o‘zini yangilaydi](auto-update.html)**: GitHub’dan yuklab, avval faylni tekshiradi. Mac’da oxirgi qadamni o‘zingiz bajarasiz, Android esa tasdiqlashingizni so‘rashi mumkin. Bu imkoniyatni o‘chirib qo‘yishingiz mumkin.",
    "comfort.account": "**[Hisob talab qilinmaydi](privacy.html)** va foydalanish statistikasi yig‘ilmaydi.",
+   "comfort.write": "**[O‘xshamadimi? Bizga yozing](start/it-does-not-work.uz.html).** Ilovada va telefonda bitta tugma. Yuborishdan oldin butun matn ko‘rinadi.",
    "comfort.stored": "**[Havolalaringiz va natijalaringiz kompyuteringizda saqlanadi](privacy.html),** sozlamalar bilan bir papkada.",
    "comfort.move": "**[Boshqa kompyuterga ko‘chirish](start/new-computer.html)<sup>EN</sup>.** Parolli bitta fayl serverlaringiz, sozlamalaringiz va ro‘yxatlaringizni ko‘chiradi.",
    "comfort.remove": "**[Hammasini olib tashlash](start/remove-the-app.html)<sup>EN</sup>.** Bitta tugma kompyuteringizning o‘z sozlamalarini tiklaydi va buni tekshiradi.",
@@ -18918,8 +19508,10 @@
    "vpn.next": "**[Сервер істемей қалса](start/connect.html)<sup>EN</sup>,** қолданба келесі жұмыс істейтін серверге ауысады. Өз серверлеріңіздің ешқайсысы жауап бермесе, бөтен серверді пайдаланбас бұрын сұрайды.",
    "vpn.whole": "**[Бүкіл компьютер немесе браузер](start/whole-computer.html)<sup>EN</sup>.** Бір қосқыш барлық қолданбаны VPN арқылы өткізеді. Оны қоспасаңыз, VPN браузер мен көптеген қолданбаға ғана қолданылады.",
    "vpn.devices": "**[Ойын консолі, теледидар және роутер](start/tv-console-router.html)<sup>EN</sup>.** Телефон не компьютерден PlayStation мен Switch-ке VPN таратыңыз; Xbox-қа Windows қатынасу нүктесі не кабель арқылы қосыңыз; Apple TV, Samsung және LG үшін роутер, экранды қайталау не HDMI қолданыңыз.",
+   "vpn.home": "**[Бүкіл үй](start/home-gateway.html)<sup>EN</sup>.** Кішкентай Linux компьютері VPN-ді ойын консоліне, теледидарға және iPhone-ға береді: құрылғыда тек екі мекенжай өзгереді.",
    "vpn.sites": "**[Қай сайттар](start/whole-computer.html)<sup>EN</sup>.** Барлығы, тек тізіміңіздегі сайттар немесе солардан басқасының бәрі, мысалы банк сайтын қоспай.",
    "vpn.programs": "**[VPN-сіз бағдарламалар](start/one-program.html)<sup>EN</sup>.** Бағдарлама файлын таңдаңыз (Linux-та Snap, Flatpak және AppImage бұлай істемейді; macOS 27 жүйесінде оның орнына сайттарын көрсетіңіз).",
+   "vpn.only": "**[Тек осы бағдарламалар](start/whole-computer.html)<sup>EN</sup>.** Windows пен Linux-та VPN арқылы тек өзіңіз белгілеген бағдарламаларды, мысалы браузерді, жіберуге болады.",
    "vpn.ads": "**[Жарнама мен бақылағыштарды бұғаттау](internet-connection.html).** Әуелде өшірулі. Бейненің ішіндегі жарнама қалуы мүмкін.",
    "vpn.hide": "**[Мекенжайымды әрдайым жасыру](start/connect.html)<sup>EN</sup>.** Сонда қолданба серверсіз қосылу жолдарын өткізіп жібереді. **Entire computer** режимін қоспасаңыз, браузердегі қоңыраулар мен кейбір қолданбалар VPN-нен тыс қалуы мүмкін.",
    "vpn.guard": "**[Бейтаныс серверлерден қорғау](strangers-servers.html).** Сертификатты не бетті алмастырған тегін VPN сервері ажыратылады, ал әдепкіде шифрланбаған (`http://`) стандартты порттар бұғатталады.",
@@ -18937,6 +19529,7 @@
    "phone.alt_proxy": "Workbench VPN: «Өз серверіңіз немесе прокси» беті және «Тексеру және қосылу» түймесі",
    "android.title": "Android",
    "android.button": "**[Телефондағы сол түйме](start/phone-android.kk.html).** Компьютерсіз және тіркелгісіз, 24 тілдегі өз қолданбамыз.",
+   "android.cable": "**[Кабель арқылы орнату](start/phone-android.kk.html).** Компьютердегі қолданба дұрыс файлды таңдайды, тексереді және телефонға USB арқылы орнатады.",
    "android.countries": "**[Елдер](start/choose-country.kk.html).** Ең жылдамы немесе кез келген ел: сұрыптау және әр елде 20-ға дейін жұмыс істейтін сервер.",
    "android.check": "**[Қосылымды тексеру](start/check-connection.html)<sup>EN</sup>.** Жылдамдық, мекенжай тазалығы және дерек сыртқа шығуы.",
    "android.opens": "**[Не ашылады](start/phone-android.kk.html).** YouTube, Telegram, Instagram, ЖИ қызметтері және басқаларын тексеріп, ашылмағандарын ашатын серверді іздейді.",
@@ -18970,6 +19563,7 @@
    "iphone.note": "Компьютеріңіз жоқ па? [Серверлер тізіміміздің мекенжайын](start/iphone-without-computer.kk.html) App Store-дағы тегін қолданбаға қойыңыз.",
    "ai.title": "ЖИ қызметтері",
    "ai.check": "**[Нақты тексеру](start/ai-services.html)<sup>EN</sup>.** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney және Mistral: әрқайсысы мекенжайыңыз бен еліңізді қабылдай ма?",
+   "ai.where": "**[Қайда ашылады](servers.kk.html).** Робот әр үш сағат сайын ChatGPT, Claude, Gemini және Copilot қай елдерде ашылатынын сұрайды. Қолданба солардан бастайды.",
    "ai.connect": "**[Жолын тауып, қосылу](start/ai-services.html)<sup>EN</sup>.** Қажетті қызметтерді белгілеңіз, сонда қолданба бәрі қабылдайтын мекенжайды іздейді.",
    "allowed.title": "Тек рұқсат етілген сайттар ашылатын желілер",
    "allowed.check": "**[Тексеру](start/allowed-sites-only.kk.html).** Желіңіз сондай ма, біліңіз. Әзірге қолданба үш елдегі рұқсат етілген сайттарды біледі. Нұсқаулықта қолмен тексеру жолы бар.",
@@ -19028,6 +19622,7 @@
    "comfort.tools": "**[Барлық құрал бір бетте](all-tools.html),** керегіңізді табуға арналған іздеуі бар.",
    "comfort.update": "**[Қолданба өзін жаңартады](auto-update.html)**: GitHub-тан жаңартуды алып, алдымен файлын тексереді. Mac жүйесінде соңғы қадамды өзіңіз жасайсыз, Android растауды сұрауы мүмкін. Мұны өшіре аласыз.",
    "comfort.account": "**[Тіркелгі қажет емес](privacy.html)**, пайдалану статистикасы да жиналмайды.",
+   "comfort.write": "**[Істемеді ме? Бізге жазыңыз](start/it-does-not-work.kk.html).** Қолданбада және телефонда бір түйме. Ештеңе жіберілмей тұрып бүкіл мәтінді көресіз.",
    "comfort.stored": "**[Сілтемелеріңіз бен нәтижелеріңіз компьютеріңізде сақталады](privacy.html),** баптаулармен бірге бір қалтада.",
    "comfort.move": "**[Басқа компьютерге көшіру](start/new-computer.html)<sup>EN</sup>.** Құпиясөзі бар бір файл серверлеріңізді, баптауларыңызды және тізімдеріңізді бірге көшіреді.",
    "comfort.remove": "**[Барлығын өшіру](start/remove-the-app.html)<sup>EN</sup>.** Бір түйме компьютердің бастапқы баптауларын қалпына келтіріп, соны тексереді.",
@@ -19200,8 +19795,10 @@
    "vpn.next": "**[Server cavab verməyəndə](start/connect.html)<sup>EN</sup>,** tətbiq işləyən növbəti serverə keçir. Öz serverlərinizin heç biri cavab verməsə, yad serverdən istifadə etməzdən əvvəl soruşur.",
    "vpn.whole": "**[Bütün kompüter və ya brauzer](start/whole-computer.html)<sup>EN</sup>.** Bir açar bütün tətbiqləri VPN-ə qoşur. Bu seçim sönülü olanda VPN brauzer və əksər tətbiqlər üçün işləyir.",
    "vpn.devices": "**[Konsol, televizor və ya router](start/tv-console-router.html)<sup>EN</sup>.** Telefon və ya kompüter VPN-i PlayStation və Switch-ə paylaşır; Xbox üçün Windows giriş nöqtəsi və ya kabel lazımdır; Apple TV, Samsung və LG üçün router, ekran paylaşımı və ya HDMI.",
+   "vpn.home": "**[Bütün ev](start/home-gateway.html)<sup>EN</sup>.** Kiçik Linux kompüteri VPN-i konsola, televizora və iPhone-a verir: cihazda yalnız iki ünvan dəyişir.",
    "vpn.sites": "**[Hansı saytlar](start/whole-computer.html)<sup>EN</sup>.** Hamısı, yalnız siyahınızdakı saytlar, ya da bankınız kimi, siyahıdakılar istisna olmaqla hamısı.",
    "vpn.programs": "**[VPN-siz işləyən proqramlar](start/one-program.html)<sup>EN</sup>.** Proqramın faylını seçin (Linux-da Snap, Flatpak və AppImage belə dəstəklənmir; macOS 27-də sistem tətbiqləri ayırd etmədiyi üçün onların saytlarını göstərin).",
+   "vpn.only": "**[Yalnız bu proqramlar](start/whole-computer.html)<sup>EN</sup>.** Windows və Linux-da VPN-dən yalnız sizin işarələdiyiniz proqramlar keçə bilər, məsələn, brauzer.",
    "vpn.ads": "**[Reklamları və izləyiciləri bloklayın](internet-connection.html).** Əvvəlcə sönülüdür. Videoların içindəki reklamlar qala bilər.",
    "vpn.hide": "**[Ünvanımı həmişə gizlət](start/connect.html)<sup>EN</sup>.** Bu halda tətbiq serversiz yolları keçir. **Entire computer** seçilməsə, brauzerdəki zənglər və bəzi tətbiqlər yenə VPN-dən yan keçə bilər.",
    "vpn.guard": "**[Tanımadığınız şəxslərin serverlərindən qorunma](strangers-servers.html).** Sertifikatı və ya səhifəni dəyişdirən pulsuz VPN serveri dayandırılır, adi şifrələnməmiş (`http://`) portlar isə əvvəlcədən bloklanır.",
@@ -19219,6 +19816,7 @@
    "phone.alt_proxy": "Workbench VPN: «Öz serveriniz və ya proxy» səhifəsi və «Yoxlayın və qoşulun» düyməsi",
    "android.title": "Android",
    "android.button": "**[Telefonda da eyni düymə](start/phone-android.az.html).** Öz tətbiqimiz, kompüter və hesab olmadan, 24 dildə.",
+   "android.cable": "**[Kabel ilə quraşdırma](start/phone-android.az.html).** Kompüterdəki tətbiq uyğun faylı özü seçir, yoxlayır və USB ilə telefona quraşdırır.",
    "android.countries": "**[Ölkələr](start/choose-country.az.html).** Ən sürətli ölkə və ya istənilən ölkə, sıralama və hər ölkədə işləyən 20-dək server.",
    "android.check": "**[Bağlantını yoxla](start/check-connection.html)<sup>EN</sup>.** Sürət, ünvanın təmizliyi və sızmalar.",
    "android.opens": "**[Nələr açılır](start/phone-android.az.html).** YouTube, Telegram, Instagram, AI xidmətləri və başqalarını yoxlayır, açılmayanlar üçün server tapır.",
@@ -19252,6 +19850,7 @@
    "iphone.note": "Kompüteriniz yoxdur? [Server siyahımızın ünvanını](start/iphone-without-computer.az.html) App Store-dakı pulsuz tətbiqə yapışdırın.",
    "ai.title": "AI xidmətləri",
    "ai.check": "**[Həqiqi yoxlama](start/ai-services.html)<sup>EN</sup>.** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney və Mistral: hər biri ünvanınızı və ölkənizi qəbul edirmi?",
+   "ai.where": "**[Harada açılırlar](servers.az.html).** Robot hər üç saatdan bir ChatGPT, Claude, Gemini və Copilot-un hansı ölkələrdə açıldığını öyrənir. Tətbiq bunlardan başlayır.",
    "ai.connect": "**[Yol tap və qoşul](start/ai-services.html)<sup>EN</sup>.** Lazım olan xidmətləri işarələyin, tətbiq hamısının qəbul etdiyi ünvan axtaracaq.",
    "allowed.title": "Yalnız icazə verilən saytların açıldığı şəbəkələr",
    "allowed.check": "**[Yoxlama](start/allowed-sites-only.az.html).** Şəbəkənizin belə olub-olmadığını öyrənin. Hələlik tətbiq üç ölkənin icazə verilən saytlarını tanıyır. Təlimatda əl ilə yoxlamaq qaydası var.",
@@ -19310,6 +19909,7 @@
    "comfort.tools": "İstədiyinizi axtara biləcəyiniz **[bütün alətlər bir səhifədə](all-tools.html).**",
    "comfort.update": "**[Tətbiq özü yenilənir](auto-update.html)**, əvvəlcə GitHub-dan faylı götürüb yoxlayır. Mac-da son addımı siz atırsınız, Android isə təsdiq istəyə bilər. Bunu söndürə bilərsiniz.",
    "comfort.account": "**[Hesab yaratmaq lazım deyil](privacy.html)** və istifadə statistikası toplanmır.",
+   "comfort.write": "**[Alınmadı? Bizə yazın](start/it-does-not-work.az.html).** Tətbiqdə və telefonda bir düymə. Göndərməzdən əvvəl bütün mətni görürsünüz.",
    "comfort.stored": "**[Keçidləriniz və nəticələriniz kompüterinizdə qalır](privacy.html),** ayarlarla birlikdə bir qovluqda.",
    "comfort.move": "**[Başqa kompüterə köçürün](start/new-computer.html)<sup>EN</sup>.** Parollu bir fayl serverlərinizi, ayarlarınızı və siyahılarınızı özü ilə aparır.",
    "comfort.remove": "**[Hər şeyi silin](start/remove-the-app.html)<sup>EN</sup>.** Bir düymə kompüterin əvvəlki ayarlarını bərpa edir və bunu yoxlayır.",
@@ -19482,8 +20082,10 @@
    "vpn.next": "**[ဆာဗာတစ်ခု အလုပ်မလုပ်တော့လျှင်](start/connect.html)<sup>EN</sup>,** အက်ပ်က အလုပ်လုပ်နေသော နောက်ဆာဗာသို့ ပြောင်းပေးသည်။ သင့်ကိုယ်ပိုင်ဆာဗာများထဲမှ တစ်ခုမျှ အကြောင်းမပြန်ပါက သူစိမ်း၏ဆာဗာကို အသုံးမပြုမီ မေးမြန်းမည်။",
    "vpn.whole": "**[ကွန်ပျူတာတစ်ခုလုံး သို့မဟုတ် ဘရောက်ဇာ](start/whole-computer.html)<sup>EN</sup>.** ခလုတ်တစ်ခုဖြင့် အက်ပ်အားလုံးကို VPN မှတစ်ဆင့် သုံးနိုင်သည်။ ၎င်းကို မဖွင့်လျှင် ဘရောက်ဇာနှင့် အက်ပ်အများစုသာ VPN ကို သုံးမည်။",
    "vpn.devices": "**[ဂိမ်းစက်၊ တီဗီ သို့မဟုတ် ရောက်တာ](start/tv-console-router.html)<sup>EN</sup>.** PlayStation နှင့် Switch သို့ ဖုန်း သို့မဟုတ် ကွန်ပျူတာမှ မျှဝေပါ။ Xbox အတွက် Windows hotspot သို့မဟုတ် ကေဘယ်ကြိုး။ Apple TV၊ Samsung နှင့် LG အတွက် ရောက်တာ၊ မျက်နှာပြင်မျှဝေခြင်း သို့မဟုတ် HDMI။",
+   "vpn.home": "**[အိမ်တစ်ခုလုံး](start/home-gateway.html)<sup>EN</sup>.** Linux ကွန်ပျူတာအသေးလေးတစ်လုံးက ဂိမ်းစက်၊ တီဗီနှင့် iPhone သို့ VPN မျှဝေပေးသည်- စက်ပေါ်တွင် လိပ်စာနှစ်ခုသာ ပြောင်းရသည်။",
    "vpn.sites": "**[ဘယ်ဝဘ်ဆိုက်များ](start/whole-computer.html)<sup>EN</sup>.** အားလုံး၊ သင့်စာရင်းထဲက ဝဘ်ဆိုက်များသာ သို့မဟုတ် ဘဏ်ကဲ့သို့ ထိုစာရင်းထဲက ဝဘ်ဆိုက်များမှလွဲ၍ အားလုံး။",
    "vpn.programs": "**[VPN မသုံးသော ပရိုဂရမ်များ](start/one-program.html)<sup>EN</sup>.** ပရိုဂရမ်ဖိုင်ကို ရွေးပါ (Linux တွင် Snap၊ Flatpak နှင့် AppImage ကို မပံ့ပိုးပါ။ macOS 27 တွင် ၎င်းတို့၏ ဝဘ်ဆိုက်များကို ဖော်ပြပါ)။",
+   "vpn.only": "**[ဤပရိုဂရမ်များသာ](start/whole-computer.html)<sup>EN</sup>.** Windows နှင့် Linux တွင် သင်ရွေးမှတ်ထားသော ပရိုဂရမ်များကိုသာ VPN မှတစ်ဆင့် သွားစေနိုင်သည်၊ ဥပမာ ဘရောက်ဇာ။",
    "vpn.ads": "**[ကြော်ငြာများနှင့် ခြေရာခံမှုများကို ပိတ်ပါ](internet-connection.html).** အစကတည်းက ပိတ်ထားသည်။ ဗီဒီယိုအတွင်းရှိ ကြော်ငြာများ ကျန်ရှိနိုင်သည်။",
    "vpn.hide": "**[ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ထားပါ](start/connect.html)<sup>EN</sup>.** ထိုအခါ အက်ပ်က ဆာဗာမပါသော နည်းလမ်းများကို ကျော်သွားသည်။ **Entire computer** ကို မဖွင့်ထားလျှင် ဘရောက်ဇာမှ ဖုန်းခေါ်ဆိုမှုများနှင့် အက်ပ်အချို့သည် VPN ကို ကျော်သွားနိုင်သည်။",
    "vpn.guard": "**[သူစိမ်းဆာဗာများမှ ကာကွယ်မှု](strangers-servers.html).** လက်မှတ် သို့မဟုတ် စာမျက်နှာကို အစားထိုးသည့် အခမဲ့ VPN ဆာဗာကို ဖြတ်တောက်ပြီး ပုံမှန်စာဝှက်မထားသော (`http://`) ပို့တ်များကို မူလအတိုင်း ပိတ်ထားသည်။",
@@ -19501,6 +20103,7 @@
    "phone.alt_proxy": "Workbench VPN: «ကိုယ်ပိုင်ဆာဗာ သို့မဟုတ် ပရောက်စီ» စာမျက်နှာနှင့် «စစ်ဆေးပြီး ချိတ်ဆက်ရန်» ခလုတ်",
    "android.title": "Android",
    "android.button": "**[ဖုန်းတွင်လည်း ခလုတ်တစ်ချက်](start/phone-android.my.html).** ကွန်ပျူတာ၊ အကောင့်မလိုဘဲ ကိုယ်ပိုင်အက်ပ်ကို ဘာသာစကား ၂၄ မျိုးဖြင့် သုံးနိုင်သည်။",
+   "android.cable": "**[ကေဘယ်ကြိုးဖြင့် တပ်ဆင်ရန်](start/phone-android.my.html).** ကွန်ပျူတာအက်ပ်က မှန်ကန်သောဖိုင်ကို ရွေးပြီး စစ်ဆေးကာ USB ဖြင့် ဖုန်းပေါ်သို့ တပ်ဆင်ပေးသည်။",
    "android.countries": "**[နိုင်ငံများ](start/choose-country.my.html).** အမြန်ဆုံးနိုင်ငံ သို့မဟုတ် မည်သည့်နိုင်ငံကိုမဆို ရွေးနိုင်ပြီး စီစဉ်ကြည့်နိုင်သည်။ နိုင်ငံတစ်ခုစီတွင် အလုပ်လုပ်သော ဆာဗာ ၂၀ ခုအထိ ရှိသည်။",
    "android.check": "**[ချိတ်ဆက်မှုကို စစ်ဆေးပါ](start/check-connection.html)<sup>EN</sup>.** အမြန်နှုန်း၊ လိပ်စာလုံခြုံမှုနှင့် ပေါက်ကြားမှုများ။",
    "android.opens": "**[ဘာတွေဖွင့်ရသလဲ](start/phone-android.my.html).** YouTube, Telegram, Instagram, AI ဝန်ဆောင်မှုများနှင့် အခြားအရာများကို စစ်ဆေးပြီး မဖွင့်နိုင်သည့်အရာများကို ဖွင့်ပေးမည့် ဆာဗာကို ရှာသည်။",
@@ -19534,6 +20137,7 @@
    "iphone.note": "ကွန်ပျူတာ မရှိဘူးလား။ [ကျွန်ုပ်တို့၏ ဆာဗာစာရင်းလိပ်စာ](start/iphone-without-computer.my.html)ကို App Store မှ အခမဲ့အက်ပ်တစ်ခုတွင် ကူးထည့်ပါ။",
    "ai.title": "AI ဝန်ဆောင်မှုများ",
    "ai.check": "**[အမှန်တကယ် စစ်ဆေးမှု](start/ai-services.html)<sup>EN</sup>.** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney နှင့် Mistral တို့က သင့်လိပ်စာနှင့် နိုင်ငံကို လက်ခံမလား စစ်ဆေးသည်။",
+   "ai.where": "**[ဘယ်နိုင်ငံတွေမှာ ဖွင့်ရသလဲ](servers.my.html).** စက်ရုပ်တစ်ခုက သုံးနာရီတစ်ကြိမ် ChatGPT, Claude, Gemini နှင့် Copilot ဘယ်နိုင်ငံတွေမှာ ဖွင့်ရသလဲ မေးမြန်းသည်။ အက်ပ်က ထိုနိုင်ငံများဖြင့် စတင်သည်။",
    "ai.connect": "**[နည်းလမ်းရှာပြီး ချိတ်ဆက်ပါ](start/ai-services.html)<sup>EN</sup>.** လိုအပ်သော ဝန်ဆောင်မှုများကို ရွေးပါ။ ၎င်းတို့အားလုံး လက်ခံသည့် လိပ်စာကို အက်ပ်က ရှာပေးမည်။",
    "allowed.title": "ခွင့်ပြုထားသော ဝဘ်ဆိုက်များသာ ဖွင့်နိုင်သည့် ကွန်ရက်များ",
    "allowed.check": "**[စစ်ဆေးရန်](start/allowed-sites-only.my.html).** သင့်ကွန်ရက်သည် ထိုကွန်ရက်မျိုး ဟုတ်မဟုတ် သိနိုင်သည်။ ယခုအခါ အက်ပ်တွင် နိုင်ငံသုံးနိုင်ငံ၏ ခွင့်ပြုထားသော ဝဘ်ဆိုက်များကို သိမ်းထားသည်။ ကိုယ်တိုင်စစ်ဆေးနည်းကို လမ်းညွှန်တွင် ပြထားသည်။",
@@ -19592,6 +20196,7 @@
    "comfort.tools": "**[ကိရိယာအားလုံးကို စာမျက်နှာတစ်ခုတည်းတွင်](all-tools.html)** လုပ်လိုသည့်အရာကို ရှာဖွေနိုင်သည်။",
    "comfort.update": "**[အက်ပ်က အလိုအလျောက် အပ်ဒိတ်လုပ်သည်](auto-update.html)** GitHub မှရယူပြီး ဖိုင်ကို အရင်စစ်ဆေးသည်။ Mac တွင် နောက်ဆုံးအဆင့်ကို သင်ကိုယ်တိုင်လုပ်ရပြီး Android က အတည်ပြုခိုင်းနိုင်သည်။ ဒီလုပ်ဆောင်ချက်ကို ပိတ်နိုင်သည်။",
    "comfort.account": "**[အကောင့်မလိုပါ](privacy.html)**၊ အသုံးပြုမှုစာရင်းဇယားလည်း မကောက်ယူပါ။",
+   "comfort.write": "**[အဆင်မပြေဘူးလား? ကျွန်ုပ်တို့ထံ ရေးပို့ပါ](start/it-does-not-work.my.html).** အက်ပ်နှင့် ဖုန်းပေါ်တွင် ခလုတ်တစ်ခု ရှိသည်။ တစ်စုံတစ်ခု မပို့မီ စာသားတစ်ခုလုံးကို မြင်ရသည်။",
    "comfort.stored": "**[သင့်လင့်ခ်များနှင့် ရလဒ်များကို ကွန်ပျူတာတွင် သိမ်းထားသည်](privacy.html)**၊ ဆက်တင်များနှင့်အတူ ဖိုင်တွဲတစ်ခုတည်းတွင်။",
    "comfort.move": "**[အခြားကွန်ပျူတာသို့ ပြောင်းရွှေ့ရန်](start/new-computer.html)<sup>EN</sup>.** စကားဝှက်ပါသော ဖိုင်တစ်ခုဖြင့် ဆာဗာများ၊ ဆက်တင်များနှင့် စာရင်းများကို ယူသွားနိုင်သည်။",
    "comfort.remove": "**[အားလုံးဖယ်ရှားရန်](start/remove-the-app.html)<sup>EN</sup>.** ခလုတ်တစ်ချက်နှိပ်ရုံဖြင့် ကွန်ပျူတာ၏ မူလဆက်တင်များကို ပြန်ထားပြီး မှန်မမှန်စစ်ဆေးပေးသည်။",

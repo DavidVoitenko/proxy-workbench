@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN di komputer Anda</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN di komputer Anda</b>&nbsp;·&nbsp;23</summary>
 
 - [Satu tombol](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Aplikasi mencari cara untuk terhubung: tanpa server, lewat server gratis, atau lewat proxy gratis yang sudah diperiksa.
 - [Negara](https://proxyworkbench.com/start/choose-country.id.html). Pilih yang tercepat atau negara mana saja dari daftar gratis. Aplikasi mencari server di sana dan memeriksa apakah situs benar-benar melihat negara tersebut.
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [Jika server berhenti berfungsi](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, aplikasi beralih ke server berikutnya yang berfungsi. Jika server milik Anda tidak ada yang merespons, aplikasi akan bertanya sebelum memakai server milik orang lain.
 - [Seluruh komputer atau browser](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Satu tombol mengarahkan semua aplikasi lewat VPN. Jika dimatikan, VPN melindungi browser dan sebagian besar aplikasi.
 - [Konsol, TV, dan router](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. Bagikan dari ponsel atau komputer ke PlayStation dan Switch; Xbox lewat hotspot Windows atau kabel; Apple TV, Samsung, dan LG lewat router, pencerminan layar, atau HDMI.
+- [Seluruh rumah](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Komputer Linux kecil membagikan VPN ke konsol, TV, dan iPhone: di perangkat itu hanya dua alamat yang berubah.
 - [Situs yang menggunakan VPN](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Semua situs, hanya situs dalam daftar Anda, atau semua situs kecuali yang ada di daftar, misalnya bank Anda.
 - [Aplikasi tanpa VPN](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. Pilih file aplikasinya (di Linux, Snap, Flatpak, dan AppImage tidak didukung; di macOS 27, masukkan alamat situsnya sebagai gantinya).
+- [Hanya program ini](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Di Windows dan Linux, VPN dapat hanya membawa program yang Anda tandai, misalnya browser.
 - [Blokir iklan dan pelacak](../vpn/internet-connection.md)<sup>EN</sup>. Awalnya nonaktif. Iklan di dalam video mungkin tetap muncul.
 - [Selalu sembunyikan alamat saya](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Aplikasi akan melewati cara yang tidak memakai server. Jika **Entire computer** tidak aktif, panggilan di browser dan beberapa aplikasi mungkin tetap berjalan di luar VPN.
 - [Perlindungan dari server orang asing](../vpn/strangers-servers.md)<sup>EN</sup>. Server VPN gratis yang mengganti sertifikat atau mengubah halaman akan diputus, dan port standar tanpa enkripsi (`http://`) diblokir secara bawaan.
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [Tombol yang sama di ponsel](https://proxyworkbench.com/start/phone-android.id.html). Aplikasi kami sendiri, tanpa komputer atau akun, tersedia dalam 24 bahasa.
+- [Pasang lewat kabel](https://proxyworkbench.com/start/phone-android.id.html). Aplikasi komputer memilih file yang tepat, memeriksanya, dan memasangnya di ponsel lewat USB.
 - [Negara](https://proxyworkbench.com/start/choose-country.id.html). Pilih negara tercepat atau negara mana saja, lalu urutkan daftar dan pilih hingga 20 server yang berfungsi di setiap negara.
 - [Periksa koneksi](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. Kecepatan, kebersihan alamat, dan kebocoran.
 - [Situs yang bisa dibuka](https://proxyworkbench.com/start/phone-android.id.html). Aplikasi memeriksa YouTube, Telegram, Instagram, layanan AI, dan lainnya, lalu mencari server yang bisa membuka situs yang gagal.
@@ -260,9 +263,10 @@ Tidak punya komputer? [Tempelkan alamat daftar server kami](https://proxyworkben
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Layanan AI</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Layanan AI</b>&nbsp;·&nbsp;3</summary>
 
 - [Pemeriksaan langsung](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, dan Mistral: apakah masing-masing menerima alamat dan negara Anda?
+- [Di mana layanan itu terbuka](https://proxyworkbench.com/servers.id.html). Sebuah robot menanyakan setiap tiga jam di negara mana ChatGPT, Claude, Gemini, dan Copilot terbuka. Aplikasi memulainya dari negara-negara ini.
 - [Cari cara untuk terhubung](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. Centang layanan yang Anda perlukan. Aplikasi mencari alamat yang diterima oleh semua layanan itu.
 
 </details>
@@ -287,12 +291,13 @@ Tidak ada yang dapat menjamin bahwa Anda bisa mengakses internet melalui jaringa
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kenyamanan dan privasi</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kenyamanan dan privasi</b>&nbsp;·&nbsp;8</summary>
 
 - 12 bahasa di komputer, 24 di ponsel, serta tema gelap dan terang.
 - [Semua alat dalam satu halaman](../program/all-tools.md)<sup>EN</sup>, dengan pencarian berdasarkan hal yang ingin Anda lakukan.
 - [Aplikasi memperbarui dirinya sendiri](../program/auto-update.md)<sup>EN</sup> dari GitHub dan memeriksa file lebih dulu. Di Mac, langkah terakhir dilakukan oleh Anda, dan Android mungkin meminta konfirmasi. Fitur ini bisa dinonaktifkan.
 - Tanpa akun dan tanpa statistik penggunaan.
+- [Tidak berhasil? Tulis kepada kami](https://proxyworkbench.com/start/it-does-not-work.id.html). Satu tombol di aplikasi dan di ponsel. Anda melihat seluruh teks sebelum ada yang dikirim.
 - [Tautan dan hasil tetap tersimpan di komputer Anda](../privacy.md)<sup>EN</sup>, dalam satu folder bersama setelan.
 - [Pindah ke komputer lain](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. Satu file dengan kata sandi membawa server, setelan, dan daftar Anda.
 - [Hapus semuanya](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. Satu tombol mengembalikan setelan komputer ke kondisi semula dan memeriksanya.

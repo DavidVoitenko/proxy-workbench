@@ -183,8 +183,10 @@ vpn.proxy: "**[自己的代理](@start_ownproxy)。** 粘贴卖家发来的那�
 vpn.next: "**[服务器失效时](@start_connect)，**应用会切换到下一个可用的服务器。如果您自己的服务器都没有响应，应用会先征求您的同意，再使用别人的服务器。"
 vpn.whole: "**[整台电脑或仅浏览器](@start_whole)。** 您可以选择哪些程序使用 VPN。"
 vpn.devices: "**[游戏机、电视和路由器](@start_tv)。** 手机或电脑可以给 PlayStation 和 Switch 共享 VPN；Xbox 通过 Windows 热点或网线连接；Apple TV、Samsung 和 LG 通过路由器、投屏或 HDMI 连接。"
+vpn.home: "**[整个家庭](@start_home)。** 一台小型 Linux 电脑就能把 VPN 共享给游戏机、电视和 iPhone：设备上只需改动两个地址。"
 vpn.sites: "**[哪些网站走 VPN](@start_whole)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。"
 vpn.programs: "**[不使用 VPN 的程序](@start_oneprogram)。** 选择程序本身的文件（Linux 上的 Snap、Flatpak 和 AppImage 暂不支持；macOS 27 无法区分应用，请改填网站）。"
+vpn.only: "**[仅限这些程序](@start_whole)。** 在 Windows 和 Linux 上，VPN 可以只接管您勾选的程序，例如浏览器。"
 vpn.ads: "**[屏蔽广告和跟踪器](@internet)。** 默认关闭。视频中的广告可能仍会显示。"
 vpn.hide: "**[始终隐藏我的地址](@start_connect)。** 开启后，应用会跳过不经过服务器的方式。如果没有打开 **整台电脑**，浏览器里的通话和部分程序仍可能绕过 VPN。"
 vpn.guard: "**[防范陌生人服务器](@guard)。** 如果免费 VPN 服务器伪造证书或篡改网页，应用会将其断开；标准端口上的未加密网页（`http://`）也会默认拦截。"
@@ -204,6 +206,7 @@ phone.alt_proxy: "Workbench VPN 的“自己的服务器或代理”页面，带
 
 android.title: "Android"
 android.button: "**[手机上也能按同一个按钮](@start_android)。** 我们自己的应用，无需电脑或账号，支持 24 种语言。"
+android.cable: "**[通过数据线安装](@start_android_cable)。** 电脑应用会选对文件、完成检查，再通过 USB 安装到手机上。"
 android.countries: "**[国家/地区](@start_country)。** 选择速度最快的国家/地区，也可以任选一个；支持排序，每个国家/地区最多显示 20 台可用服务器。"
 android.check: "**[检查连接](@start_check)。** 查看速度、地址是否干净，以及是否有流量泄漏。"
 android.opens: "**[哪些网站能打开](@start_android)。** 检查 YouTube、Telegram、Instagram、AI 服务等网站，并寻找能打开无法访问网站的服务器。"
@@ -239,6 +242,7 @@ iphone.note: "没有电脑？将[我们的服务器列表地址](@start_iphone_a
 
 ai.title: "AI 服务"
 ai.check: "**[实际检测](@start_ai)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney 和 Mistral：逐个检查它们是否接受您的地址和所在国家/地区。"
+ai.where: "**[哪些国家可用](@live_servers)。** 机器人每三小时会查询一次 ChatGPT、Claude、Gemini 和 Copilot 在哪些国家可以打开。应用会先从这些国家开始。"
 ai.connect: "**[寻找可用方式并连接](@start_ai)。** 勾选您需要的服务，应用会寻找一个它们都接受的地址。"
 
 allowed.title: "只能访问获准网站的网络"
@@ -306,6 +310,7 @@ comfort.languages: "**电脑支持 12 种语言，手机支持 24 种，**并提
 comfort.tools: "**[所有工具都在一个页面](@tools)，**并可搜索您想做的事。"
 comfort.update: "**[应用会自动更新](@update)**，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。"
 comfort.account: "**不用注册账号**，也不统计使用情况。"
+comfort.write: "**[没成功？写信给我们](@start_trouble)。** 应用和手机上各有一个按钮。发送前您可以看到全部文字。"
 comfort.stored: "**[链接和结果都保存在您的电脑上](@privacy)，**与设置一起放在同一个文件夹中。"
 comfort.move: "**[换一台电脑继续使用](@start_move)。**用一个带密码的文件即可带走服务器、设置和列表。"
 comfort.remove: "**[恢复所有设置](@start_remove)。** 按一下按钮，电脑就会恢复自己的设置，应用还会检查恢复情况。"

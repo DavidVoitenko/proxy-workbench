@@ -183,8 +183,10 @@ vpn.proxy: "**[自分のプロキシ](@start_ownproxy)。** 販売元から届�
 vpn.next: "**[サーバーが使えなくなったら](@start_connect)、** 次に使えるサーバーへ切り替えます。自分のサーバーがどれも応答しない場合は、ほかの人のサーバーを使う前に確認します。"
 vpn.whole: "**[パソコン全体かブラウザーか](@start_whole)。** スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。"
 vpn.devices: "**[ゲーム機、テレビ、ルーター](@start_tv)。** スマホやパソコンから PlayStation と Switch に VPN を共有できます。Xbox は Windows のモバイルホットスポットやケーブル、Apple TV・Samsung・LG はルーター、画面ミラーリング、HDMI を使います。"
+vpn.home: "**[家全体](@start_home)。** 小さな Linux のパソコンが、ゲーム機、テレビ、iPhone に VPN を共有します。端末側で変えるのは 2 つのアドレスだけです。"
 vpn.sites: "**[接続するサイト](@start_whole)。** すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。"
 vpn.programs: "**[VPN を使わないプログラム](@start_oneprogram)。** プログラムのファイルを選んでください（Linux の Snap、Flatpak、AppImage は非対応。macOS 27 ではアプリを見分けられないため、代わりにサイトを指定してください）。"
+vpn.only: "**[このプログラムだけ](@start_whole)。** Windows と Linux では、チェックを入れたプログラム（たとえばブラウザー）だけを VPN に通せます。"
 vpn.ads: "**[広告と追跡をブロック](@internet)。** 初期設定ではオフです。動画内の広告は残ることがあります。"
 vpn.hide: "**[常に自分のアドレスを隠す](@start_connect)。** サーバーを使わない方法はスキップします。**パソコン全体**がオフの場合、ブラウザー内の通話や一部のプログラムは VPN を通らないことがあります。"
 vpn.guard: "**[他人のサーバーからの保護](@guard)。** 証明書を差し替えたりページを書き換えたりする無料 VPN サーバーは切断され、通常の暗号化されていないページ（標準ポートの `http://`）は初期設定でブロックされます。"
@@ -204,6 +206,7 @@ phone.alt_proxy: "Workbench VPN の「自分のサーバーまたはプロキシ
 
 android.title: "Android"
 android.button: "**[スマホでも同じボタン](@start_android)。** パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。"
+android.cable: "**[ケーブルでインストール](@start_android_cable)。** パソコン用アプリが合うファイルを選び、確認してから USB でスマホにインストールします。"
 android.countries: "**[国](@start_country)。** 最速の国や好きな国を選べます。並べ替えもでき、国ごとに動作中のサーバーを最大20台表示します。"
 android.check: "**[接続を確認](@start_check)。** 速度、安全なアドレス、漏れを確認します。"
 android.opens: "**[開けるサイト](@start_android)。** YouTube、Telegram、Instagram、AIサービスなどを確認し、開けなかったサイトに接続できるサーバーを探します。"
@@ -239,6 +242,7 @@ iphone.note: "パソコンをお持ちでないですか？ [サーバー一覧�
 
 ai.title: "AI サービス"
 ai.check: "**[実際にチェック](@start_ai)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney、Mistral が、お使いのアドレスや国から使えるか調べます。"
+ai.where: "**[どこで開けるか](@live_servers)。** ロボットが 3 時間ごとに、どの国で ChatGPT、Claude、Gemini、Copilot が開けるか調べます。アプリはまずそこから始めます。"
 ai.connect: "**[使える方法を探して接続](@start_ai)。** 必要なサービスを選ぶと、すべてで使えるアドレスをアプリが探します。"
 
 allowed.title: "許可されたサイトだけ開けるネットワーク"
@@ -306,6 +310,7 @@ comfort.languages: "**パソコンは 12 言語、スマホは 24 言語**に対
 comfort.tools: "**[すべてのツールを 1 ページに](@tools)**まとめ、したいことを検索できます。"
 comfort.update: "**[アプリは自動で更新](@update)**し、ファイルも事前に確認します。Mac では最後の操作が必要で、Android では確認を求められることがあります。この機能はオフにもできます。"
 comfort.account: "**アカウント不要**。利用状況の統計も集めません。"
+comfort.write: "**[うまくいきませんか？ ご連絡ください](@start_trouble)。** アプリとスマホにボタンが 1 つあります。送信する前に全文を確認できます。"
 comfort.stored: "**[リンクと結果はパソコンに保存](@privacy)**され、設定と同じフォルダーにまとまっています。"
 comfort.move: "**[別のパソコンへ移す](@start_move)。** パスワード付きのファイル 1 つでサーバー、設定、リストを移せます。"
 comfort.remove: "**[すべて削除](@start_remove)。** ボタンひとつでパソコンの設定を元に戻し、確認します。"

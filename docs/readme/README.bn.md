@@ -175,7 +175,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>কম্পিউটারে VPN</b>&nbsp;·&nbsp;21</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>কম্পিউটারে VPN</b>&nbsp;·&nbsp;23</summary>
 
 - [একটি বোতাম](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>। অ্যাপ নিজেই উপায় খোঁজে: সার্ভার ছাড়া, বিনামূল্যের সার্ভার দিয়ে, অথবা যাচাই করা বিনামূল্যের প্রক্সি দিয়ে।
 - [দেশ](https://proxyworkbench.com/start/choose-country.bn.html)। সবচেয়ে দ্রুতটি বা বিনামূল্যের তালিকা থেকে যেকোনো দেশ বেছে নিন। অ্যাপ সেখানে সার্ভার খুঁজে দেখে, সাইটগুলো সত্যিই সেই দেশ দেখছে কি না।
@@ -185,8 +185,10 @@ Linux · `sha256sum 'FILE'`
 - [সার্ভার সাড়া দেওয়া বন্ধ করলে](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, অ্যাপ পরের কাজ করা সার্ভারে চলে যায়। আপনার নিজের সার্ভারগুলোর কোনোটিই সাড়া না দিলে, অন্য কারও সার্ভার ব্যবহারের আগে অ্যাপ আপনাকে জিজ্ঞেস করে।
 - [পুরো কম্পিউটার, নাকি শুধু ব্রাউজার](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>। একটি সুইচ চালু করলে সব অ্যাপ VPN ব্যবহার করে। এটি বন্ধ থাকলে ব্রাউজার ও বেশিরভাগ অ্যাপ VPN ব্যবহার করে।
 - [কনসোল, টিভি ও রাউটার](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>। ফোন বা কম্পিউটার থেকে PlayStation ও Switch-এ VPN শেয়ার করুন; Xbox-এ Windows হটস্পট বা কেবল ব্যবহার করুন; Apple TV, Samsung ও LG-তে রাউটার, স্ক্রিন মিররিং বা HDMI।
+- [পুরো বাড়ি](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>। ছোট একটি Linux কম্পিউটার কনসোল, টিভি ও iPhone-এ VPN দেয়: ডিভাইসে শুধু দুটি ঠিকানা বদলাতে হয়।
 - [কোন সাইটগুলো](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>। সব সাইট, শুধু আপনার তালিকার সাইট, অথবা ওই সাইটগুলো বাদে সব, যেমন আপনার ব্যাংকের সাইট বাদে।
 - [VPN ছাড়া প্রোগ্রাম](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>। প্রোগ্রামের ফাইলটি বেছে নিন (Linux-এ Snap, Flatpak ও AppImage সমর্থিত নয়; macOS 27-এ এর বদলে সাইটের তালিকা দিন)।
+- [শুধু এই প্রোগ্রামগুলো](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>। Windows ও Linux-এ VPN শুধু আপনার বাছাই করা প্রোগ্রামগুলো চালাতে পারে, যেমন ব্রাউজার।
 - [বিজ্ঞাপন ও ট্র্যাকার আটকান](../vpn/internet-connection.md)<sup>EN</sup>। শুরুতে বন্ধ থাকে। ভিডিওর ভেতরের বিজ্ঞাপন দেখা যেতে পারে।
 - [সব সময় আমার ঠিকানা লুকান](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>। এতে সার্ভার ছাড়া চলার উপায়গুলো বাদ পড়ে। <b>Entire computer</b> চালু না থাকলে ব্রাউজারের কল ও কিছু অ্যাপ VPN এড়িয়ে চলতে পারে।
 - [অচেনা সার্ভার থেকে সুরক্ষা](../vpn/strangers-servers.md)<sup>EN</sup>। কোনো বিনামূল্যের VPN সার্ভার সার্টিফিকেট বা পাতা বদলে দিলে সেটি বাদ দেওয়া হয়, আর সাধারণ এনক্রিপশনহীন (`http://`) পোর্টগুলো শুরু থেকেই আটকানো থাকে।
@@ -216,9 +218,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
 
 - [ফোনেও সেই একই বোতাম](https://proxyworkbench.com/start/phone-android.bn.html)। আমাদের নিজস্ব অ্যাপ, কম্পিউটার বা অ্যাকাউন্ট ছাড়াই, ২৪টি ভাষায়।
+- [কেবল দিয়ে ইনস্টল](https://proxyworkbench.com/start/phone-android.bn.html)। কম্পিউটারের অ্যাপ ঠিক ফাইলটি বেছে নেয়, যাচাই করে এবং USB দিয়ে ফোনে ইনস্টল করে।
 - [দেশ](https://proxyworkbench.com/start/choose-country.bn.html)। সবচেয়ে দ্রুতটি বা যেকোনো দেশ; সাজানোর সুবিধা এবং প্রতি দেশে সর্বোচ্চ ২০টি কাজের সার্ভার।
 - [সংযোগ পরীক্ষা করুন](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>। গতি, ঠিকানার পরিচ্ছন্নতা ও ফাঁস।
 - [কী খোলে](https://proxyworkbench.com/start/phone-android.bn.html)। YouTube, Telegram, Instagram, AI পরিষেবা ও আরও কিছু পরীক্ষা করে; যা খোলে না, তার জন্য সার্ভার খোঁজে।
@@ -260,9 +263,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI পরিষেবা</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI পরিষেবা</b>&nbsp;·&nbsp;3</summary>
 
 - [সত্যিকারের পরীক্ষা](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>। ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney ও Mistral: প্রতিটি কি আপনার ঠিকানা ও দেশ গ্রহণ করে?
+- [কোথায় খোলে](https://proxyworkbench.com/servers.bn.html)। একটি রোবট প্রতি তিন ঘণ্টায় দেখে কোন দেশে ChatGPT, Claude, Gemini ও Copilot খোলে। অ্যাপ এগুলো দিয়েই শুরু করে।
 - [উপায় খুঁজে সংযোগ করুন](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>। দরকারি পরিষেবাগুলো বেছে নিন। অ্যাপ এমন ঠিকানা খুঁজবে, যা সবগুলো গ্রহণ করে।
 
 </details>
@@ -287,12 +291,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>সুবিধা ও গোপনীয়তা</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>সুবিধা ও গোপনীয়তা</b>&nbsp;·&nbsp;8</summary>
 
 - কম্পিউটারে ১২টি ভাষা, ফোনে ২৪টি ভাষা, গাঢ় ও হালকা থিম।
 - [সব সরঞ্জাম এক পাতায়](../program/all-tools.md)<sup>EN</sup>, কী করতে চান তা খুঁজে নেওয়ার সুবিধাসহ।
 - [অ্যাপ নিজেই হালনাগাদ হয়](../program/auto-update.md)<sup>EN</sup> GitHub থেকে এবং আগে ফাইল যাচাই করে। Mac-এ শেষ ধাপটি আপনাকেই করতে হয়, আর Android-এ নিশ্চিত করতে বলতে পারে। চাইলে এটি বন্ধ করা যায়।
 - কোনো অ্যাকাউন্ট লাগে না এবং ব্যবহারের পরিসংখ্যানও রাখা হয় না।
+- [কাজ করেনি? আমাদের লিখুন](https://proxyworkbench.com/start/it-does-not-work.bn.html)। অ্যাপে ও ফোনে একটি বোতাম। পাঠানোর আগে পুরো লেখাটি দেখা যায়।
 - [আপনার লিংক ও ফল কম্পিউটারেই থাকে](../privacy.md)<sup>EN</sup>, সেটিংসের সঙ্গে একই ফোল্ডারে।
 - [অন্য কম্পিউটারে নিয়ে যান](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. পাসওয়ার্ড দেওয়া একটি ফাইলেই সার্ভার, সেটিংস ও তালিকা সঙ্গে নেওয়া যায়।
 - [সবকিছু সরান](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. একটি বোতাম চাপলে কম্পিউটারের আগের সেটিংস ফিরিয়ে দিয়ে তা যাচাই করা হয়।
