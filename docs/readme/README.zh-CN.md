@@ -483,8 +483,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [在iPhone排除单个应用](https://proxyworkbench.com/start/iphone-exclude-app.zh-CN.html)
 - [iPhone的DNS与Wi-Fi代理](https://proxyworkbench.com/start/iphone-dns-proxy.zh-CN.html)
 - [通过Telegram的iPhone](https://proxyworkbench.com/start/iphone-telegram.zh-CN.html)
-- [iPhone：服务器自动切换](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [iPhone 主屏幕上的 Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone：服务器自动切换](https://proxyworkbench.com/start/iphone-auto-switch.zh-CN.html)
+- [iPhone 主屏幕上的 Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.zh-CN.html)
 - [iPhone内置VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.zh-CN.html)
 - [Mac上的Safari](https://proxyworkbench.com/start/safari-mac.zh-CN.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.zh-CN.html)
@@ -494,6 +494,34 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [校园VPN](https://proxyworkbench.com/start/university-vpn.zh-CN.html)
 - [学校或大学限制](https://proxyworkbench.com/start/school-or-university-block.zh-CN.html)
 - [Janitor AI代理](https://proxyworkbench.com/start/janitor-ai-proxy.zh-CN.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>免费 VPN</b></summary>
+
+- [比较各种方案](https://proxyworkbench.com/start/which-free-vpn.zh-CN.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.zh-CN.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.zh-CN.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.zh-CN.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.zh-CN.html)
+- [浏览器](https://proxyworkbench.com/start/free-vpn-browser.zh-CN.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.zh-CN.html)
+- [游戏](https://proxyworkbench.com/start/free-vpn-for-games.zh-CN.html)
+- [学生](https://proxyworkbench.com/start/free-vpn-for-students.zh-CN.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>在家和出门时</b></summary>
+
+- [在 Mac 上安装](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [为 iPhone 自建服务器](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [OpenWrt 路由器](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [旅行时使用家里的网络](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [远程连接家里的电脑](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [帮助亲友](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [和朋友一起玩 Minecraft](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 

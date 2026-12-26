@@ -483,8 +483,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone-да бір қолданбаны бөлек қалдыру](https://proxyworkbench.com/start/iphone-exclude-app.kk.html)
 - [iPhone-да DNS және Wi-Fi прокси](https://proxyworkbench.com/start/iphone-dns-proxy.kk.html)
 - [Telegram арқылы iPhone](https://proxyworkbench.com/start/iphone-telegram.kk.html)
-- [iPhone: сервер өзі ауысады](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [iPhone негізгі экранындағы Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone: сервер өзі ауысады](https://proxyworkbench.com/start/iphone-auto-switch.kk.html)
+- [iPhone негізгі экранындағы Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.kk.html)
 - [iPhone кіріктірілген VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.kk.html)
 - [Mac-тағы Safari](https://proxyworkbench.com/start/safari-mac.kk.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.kk.html)
@@ -494,6 +494,34 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [университет VPN](https://proxyworkbench.com/start/university-vpn.kk.html)
 - [мектеп не университет бұғаты](https://proxyworkbench.com/start/school-or-university-block.kk.html)
 - [Janitor AI прокси](https://proxyworkbench.com/start/janitor-ai-proxy.kk.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Тегін VPN</b></summary>
+
+- [тәсілдерді салыстыру](https://proxyworkbench.com/start/which-free-vpn.kk.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.kk.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.kk.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.kk.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.kk.html)
+- [браузерде](https://proxyworkbench.com/start/free-vpn-browser.kk.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.kk.html)
+- [ойынға арналған](https://proxyworkbench.com/start/free-vpn-for-games.kk.html)
+- [студенттерге арналған](https://proxyworkbench.com/start/free-vpn-for-students.kk.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Үйде және сапарда</b></summary>
+
+- [Mac компьютеріне орнату](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [iPhone үшін жеке сервер](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [OpenWrt роутері](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [сапарда үйдегі интернетті пайдалану](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [үйдегі компьютерге қосылу](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [жақындарға көмектесу](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [досыңызбен Minecraft ойнау](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 

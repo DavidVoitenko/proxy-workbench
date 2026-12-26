@@ -215,6 +215,38 @@ links:
   export:
     default: "docs/program/manual.en.md#export"
     ru: "docs/program/manual.ru.md#export"
+  start_which_free_vpn:
+    default: docs/start/which-free-vpn.md
+  start_free_vpn_windows:
+    default: docs/start/free-vpn-windows.md
+  start_free_vpn_mac:
+    default: docs/start/free-vpn-mac.md
+  start_free_vpn_linux:
+    default: docs/start/free-vpn-linux.md
+  start_free_vpn_android:
+    default: docs/start/free-vpn-android.md
+  start_free_vpn_browser:
+    default: docs/start/free-vpn-browser.md
+  start_free_vpn_tv:
+    default: docs/start/free-vpn-tv.md
+  start_free_vpn_for_games:
+    default: docs/start/free-vpn-for-games.md
+  start_free_vpn_for_students:
+    default: docs/start/free-vpn-for-students.md
+  start_mac:
+    default: docs/start/mac.md
+  start_iphone_own_server:
+    default: docs/start/iphone-own-server.md
+  start_openwrt_vpn:
+    default: docs/start/openwrt-vpn.md
+  start_home_exit:
+    default: docs/start/home-exit.md
+  start_home_pc_remote:
+    default: docs/start/home-pc-remote.md
+  start_family:
+    default: docs/start/family.md
+  start_minecraft_with_friend:
+    default: docs/start/minecraft-with-friend.md
   start_choose:
     default: docs/start/choose.md
   start_connect:

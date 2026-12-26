@@ -483,8 +483,8 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [kecualikan satu aplikasi di iPhone](https://proxyworkbench.com/start/iphone-exclude-app.id.html)
 - [DNS dan proxy Wi-Fi di iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.id.html)
 - [iPhone lewat Telegram](https://proxyworkbench.com/start/iphone-telegram.id.html)
-- [iPhone: server berganti sendiri](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [Proxy Workbench di Layar Utama iPhone](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone: server berganti sendiri](https://proxyworkbench.com/start/iphone-auto-switch.id.html)
+- [Proxy Workbench di Layar Utama iPhone](https://proxyworkbench.com/start/iphone-home-screen.id.html)
 - [VPN bawaan iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.id.html)
 - [Safari di Mac](https://proxyworkbench.com/start/safari-mac.id.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.id.html)
@@ -494,6 +494,34 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [VPN kampus](https://proxyworkbench.com/start/university-vpn.id.html)
 - [blokir sekolah atau kampus](https://proxyworkbench.com/start/school-or-university-block.id.html)
 - [proxy Janitor AI](https://proxyworkbench.com/start/janitor-ai-proxy.id.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN gratis</b></summary>
+
+- [bandingkan pilihan](https://proxyworkbench.com/start/which-free-vpn.id.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.id.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.id.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.id.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.id.html)
+- [di peramban](https://proxyworkbench.com/start/free-vpn-browser.id.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.id.html)
+- [untuk bermain gim](https://proxyworkbench.com/start/free-vpn-for-games.id.html)
+- [untuk pelajar](https://proxyworkbench.com/start/free-vpn-for-students.id.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Di rumah dan saat bepergian</b></summary>
+
+- [pasang di Mac](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [server sendiri untuk iPhone](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [router OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [gunakan internet rumah saat bepergian](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [akses komputer di rumah](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [bantu keluarga dan teman](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [main Minecraft bersama teman](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 

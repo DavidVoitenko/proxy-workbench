@@ -498,6 +498,34 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 </details>
 
 <details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Бесплатный VPN</b></summary>
+
+- [как выбрать](https://proxyworkbench.com/start/which-free-vpn.ru.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.ru.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.ru.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.ru.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.ru.html)
+- [в браузере](https://proxyworkbench.com/start/free-vpn-browser.ru.html)
+- [телевизор](https://proxyworkbench.com/start/free-vpn-tv.ru.html)
+- [для игр](https://proxyworkbench.com/start/free-vpn-for-games.ru.html)
+- [для студентов](https://proxyworkbench.com/start/free-vpn-for-students.ru.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Дома и в поездке</b></summary>
+
+- [установить на Mac](https://proxyworkbench.com/start/mac.ru.html)
+- [свой сервер для iPhone](https://proxyworkbench.com/start/iphone-own-server.ru.html)
+- [роутер OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.ru.html)
+- [выходить в интернет через дом](https://proxyworkbench.com/start/home-exit.ru.html)
+- [открыть доступ к домашнему компьютеру](https://proxyworkbench.com/start/home-pc-remote.ru.html)
+- [помочь близким](https://proxyworkbench.com/start/family.ru.html)
+- [играть в Minecraft с другом](https://proxyworkbench.com/start/minecraft-with-friend.ru.html)
+
+</details>
+
+<details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Прокси</b></summary>
 
 - [найти бесплатные](https://proxyworkbench.com/start/find-free-proxies.ru.html)

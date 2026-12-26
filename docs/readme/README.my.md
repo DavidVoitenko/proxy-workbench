@@ -483,8 +483,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone တွင် အက်ပ်တစ်ခု ချန်လှပ်ရန်](https://proxyworkbench.com/start/iphone-exclude-app.my.html)
 - [iPhone DNS နှင့် Wi-Fi ပရောက်စီ](https://proxyworkbench.com/start/iphone-dns-proxy.my.html)
 - [Telegram မှ iPhone](https://proxyworkbench.com/start/iphone-telegram.my.html)
-- [iPhone: ဆာဗာ အလိုအလျောက် ပြောင်းသည်](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [iPhone ပင်မစာမျက်နှာပေါ်ရှိ Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone: ဆာဗာ အလိုအလျောက် ပြောင်းသည်](https://proxyworkbench.com/start/iphone-auto-switch.my.html)
+- [iPhone ပင်မစာမျက်နှာပေါ်ရှိ Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.my.html)
 - [iPhone ပါ VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.my.html)
 - [Mac ပေါ်ရှိ Safari](https://proxyworkbench.com/start/safari-mac.my.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.my.html)
@@ -494,6 +494,34 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [တက္ကသိုလ် VPN](https://proxyworkbench.com/start/university-vpn.my.html)
 - [ကျောင်းနှင့် တက္ကသိုလ် ပိတ်ဆို့မှု](https://proxyworkbench.com/start/school-or-university-block.my.html)
 - [Janitor AI ပရောက်စီ](https://proxyworkbench.com/start/janitor-ai-proxy.my.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အခမဲ့ VPN</b></summary>
+
+- [နည်းလမ်းများကို နှိုင်းယှဉ်ရန်](https://proxyworkbench.com/start/which-free-vpn.my.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.my.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.my.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.my.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.my.html)
+- [ဘရောက်ဇာတွင်](https://proxyworkbench.com/start/free-vpn-browser.my.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.my.html)
+- [ဂိမ်းအတွက်](https://proxyworkbench.com/start/free-vpn-for-games.my.html)
+- [ကျောင်းသားများအတွက်](https://proxyworkbench.com/start/free-vpn-for-students.my.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အိမ်နှင့် ခရီးသွားချိန်</b></summary>
+
+- [Mac တွင် ထည့်သွင်းရန်](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [iPhone အတွက် ကိုယ်ပိုင်ဆာဗာ](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [OpenWrt ရောက်တာ](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [ခရီးသွားစဉ် အိမ်က အင်တာနက်ကို သုံးရန်](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [အိမ်က ကွန်ပျူတာသို့ ချိတ်ရန်](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [မိသားစုနှင့် မိတ်ဆွေများကို ကူညီရန်](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [သူငယ်ချင်းနှင့် Minecraft ကစားရန်](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 

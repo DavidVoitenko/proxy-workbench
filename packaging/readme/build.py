@@ -101,7 +101,8 @@ BUTTON_ORDER = ('android', 'windows', 'mac', 'linux', 'iphone', 'tv')
 #: The sign beside each closed part, and beside each way to connect and each system in the tables.
 PART_SIGNS = {'vpn': 'monitor', 'find': 'layers', 'android': 'phone', 'iphone': 'iphone', 'ai': 'spark', 'allowed': 'gate', 'people': 'people',
               'comfort': 'toggle', 'ways': 'server', 'fine': 'sliders', 'proof': 'checks', 'address': 'fork', 'export': 'export', 'auto': 'prompt'}
-GUIDE_SIGNS = {'open': 'globe', 'proxies': 'layers', 'people': 'gift', 'trouble': 'question', 'expert': 'sliders'}
+GUIDE_SIGNS = {'open': 'globe', 'devices': 'monitor', 'home': 'laptop',
+               'proxies': 'layers', 'people': 'gift', 'trouble': 'question', 'expert': 'sliders'}
 #: The room behind the sign in the table about safety, in pixels, where the words of the other column are short.
 WIDE_CELL = {'ar': 470, 'fa': 490, 'it': 470, 'zh-CN': 520}
 CHOICE_SIGNS = {'free': 'person', 'paid': 'tag', 'own': 'server'}

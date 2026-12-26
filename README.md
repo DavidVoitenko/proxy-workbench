@@ -498,6 +498,34 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 </details>
 
 <details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/monitor-dark.svg"><img src="docs/assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Free VPN</b></summary>
+
+- [compare options](https://proxyworkbench.com/start/which-free-vpn.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.html)
+- [in a browser](https://proxyworkbench.com/start/free-vpn-browser.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.html)
+- [for games](https://proxyworkbench.com/start/free-vpn-for-games.html)
+- [for students](https://proxyworkbench.com/start/free-vpn-for-students.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/laptop-dark.svg"><img src="docs/assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>At home and away</b></summary>
+
+- [install on a Mac](https://proxyworkbench.com/start/mac.html)
+- [your own server for iPhone](https://proxyworkbench.com/start/iphone-own-server.html)
+- [OpenWrt router](https://proxyworkbench.com/start/openwrt-vpn.html)
+- [use your home internet while travelling](https://proxyworkbench.com/start/home-exit.html)
+- [reach a home computer](https://proxyworkbench.com/start/home-pc-remote.html)
+- [help family and friends](https://proxyworkbench.com/start/family.html)
+- [play Minecraft with a friend](https://proxyworkbench.com/start/minecraft-with-friend.html)
+
+</details>
+
+<details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/layers-dark.svg"><img src="docs/assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxies</b></summary>
 
 - [find free ones](https://proxyworkbench.com/start/find-free-proxies.html)

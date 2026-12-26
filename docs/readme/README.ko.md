@@ -483,8 +483,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone에서 앱 하나 제외](https://proxyworkbench.com/start/iphone-exclude-app.ko.html)
 - [iPhone DNS 및 Wi-Fi 프록시](https://proxyworkbench.com/start/iphone-dns-proxy.ko.html)
 - [Telegram으로 iPhone](https://proxyworkbench.com/start/iphone-telegram.ko.html)
-- [iPhone: 서버가 저절로 바뀌어요](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [iPhone 홈 화면의 Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone: 서버가 저절로 바뀌어요](https://proxyworkbench.com/start/iphone-auto-switch.ko.html)
+- [iPhone 홈 화면의 Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.ko.html)
 - [iPhone 기본 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ko.html)
 - [Mac의 Safari](https://proxyworkbench.com/start/safari-mac.ko.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.ko.html)
@@ -494,6 +494,34 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [대학 VPN](https://proxyworkbench.com/start/university-vpn.ko.html)
 - [학교나 대학 차단](https://proxyworkbench.com/start/school-or-university-block.ko.html)
 - [Janitor AI 프록시](https://proxyworkbench.com/start/janitor-ai-proxy.ko.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>무료 VPN</b></summary>
+
+- [방법 비교](https://proxyworkbench.com/start/which-free-vpn.ko.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.ko.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.ko.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.ko.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.ko.html)
+- [브라우저에서 사용](https://proxyworkbench.com/start/free-vpn-browser.ko.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.ko.html)
+- [게임용](https://proxyworkbench.com/start/free-vpn-for-games.ko.html)
+- [학생용](https://proxyworkbench.com/start/free-vpn-for-students.ko.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>집과 여행지에서</b></summary>
+
+- [Mac에 설치](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [iPhone용 개인 서버](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [OpenWrt 공유기](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [여행 중 집 인터넷 사용](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [집 컴퓨터에 접속](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [가족과 친구 돕기](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [친구와 Minecraft 즐기기](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 

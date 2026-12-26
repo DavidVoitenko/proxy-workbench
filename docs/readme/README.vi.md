@@ -483,8 +483,8 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [loại trừ một ứng dụng trên iPhone](https://proxyworkbench.com/start/iphone-exclude-app.vi.html)
 - [DNS và proxy Wi-Fi trên iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.vi.html)
 - [iPhone qua Telegram](https://proxyworkbench.com/start/iphone-telegram.vi.html)
-- [iPhone: máy chủ tự đổi](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [Proxy Workbench trên Màn hình chính iPhone](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone: máy chủ tự đổi](https://proxyworkbench.com/start/iphone-auto-switch.vi.html)
+- [Proxy Workbench trên Màn hình chính iPhone](https://proxyworkbench.com/start/iphone-home-screen.vi.html)
 - [VPN tích hợp trên iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.vi.html)
 - [Safari trên Mac](https://proxyworkbench.com/start/safari-mac.vi.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.vi.html)
@@ -494,6 +494,34 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [VPN trường đại học](https://proxyworkbench.com/start/university-vpn.vi.html)
 - [chặn ở trường học](https://proxyworkbench.com/start/school-or-university-block.vi.html)
 - [proxy Janitor AI](https://proxyworkbench.com/start/janitor-ai-proxy.vi.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN miễn phí</b></summary>
+
+- [so sánh các cách](https://proxyworkbench.com/start/which-free-vpn.vi.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.vi.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.vi.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.vi.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.vi.html)
+- [trên trình duyệt](https://proxyworkbench.com/start/free-vpn-browser.vi.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.vi.html)
+- [để chơi game](https://proxyworkbench.com/start/free-vpn-for-games.vi.html)
+- [cho sinh viên](https://proxyworkbench.com/start/free-vpn-for-students.vi.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Ở nhà và khi đi xa</b></summary>
+
+- [cài trên Mac](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [máy chủ riêng cho iPhone](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [bộ định tuyến OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [dùng mạng nhà khi đi xa](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [truy cập máy tính ở nhà](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [giúp người thân và bạn bè](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [chơi Minecraft cùng bạn](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 

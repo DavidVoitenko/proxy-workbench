@@ -483,8 +483,8 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [iPhone’da bitta ilovani chiqarib tashlash](https://proxyworkbench.com/start/iphone-exclude-app.uz.html)
 - [iPhone’da DNS va Wi-Fi proksi](https://proxyworkbench.com/start/iphone-dns-proxy.uz.html)
 - [Telegram orqali iPhone](https://proxyworkbench.com/start/iphone-telegram.uz.html)
-- [iPhone: server o‘zi almashadi](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [iPhone Bosh ekranida Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone: server o‘zi almashadi](https://proxyworkbench.com/start/iphone-auto-switch.uz.html)
+- [iPhone Bosh ekranida Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.uz.html)
 - [iPhone ichki VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uz.html)
 - [Mac’da Safari](https://proxyworkbench.com/start/safari-mac.uz.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.uz.html)
@@ -494,6 +494,34 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [universitet VPN](https://proxyworkbench.com/start/university-vpn.uz.html)
 - [maktab yoki oliygoh cheklovi](https://proxyworkbench.com/start/school-or-university-block.uz.html)
 - [Janitor AI proksi](https://proxyworkbench.com/start/janitor-ai-proxy.uz.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bepul VPN</b></summary>
+
+- [usullarni solishtiring](https://proxyworkbench.com/start/which-free-vpn.uz.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.uz.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.uz.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.uz.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.uz.html)
+- [brauzerda](https://proxyworkbench.com/start/free-vpn-browser.uz.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.uz.html)
+- [o‘yinlar uchun](https://proxyworkbench.com/start/free-vpn-for-games.uz.html)
+- [talabalar uchun](https://proxyworkbench.com/start/free-vpn-for-students.uz.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Uyda va safarda</b></summary>
+
+- [Mac’ga o‘rnating](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [iPhone uchun shaxsiy server](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [OpenWrt routeri](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [safarda uy internetidan foydalaning](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [uydagi kompyuterga ulaning](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [yaqinlaringizga yordam bering](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [do‘stingiz bilan Minecraft o‘ynang](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 

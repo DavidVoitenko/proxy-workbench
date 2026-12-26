@@ -493,8 +493,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone پر ایک ایپ الگ کریں](https://proxyworkbench.com/start/iphone-exclude-app.ur.html)
 - [iPhone پر DNS اور Wi-Fi پراکسی](https://proxyworkbench.com/start/iphone-dns-proxy.ur.html)
 - [Telegram کے ذریعے iPhone](https://proxyworkbench.com/start/iphone-telegram.ur.html)
-- [iPhone: سرور خود بدل جاتا ہے](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [iPhone کی ہوم اسکرین پر Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone: سرور خود بدل جاتا ہے](https://proxyworkbench.com/start/iphone-auto-switch.ur.html)
+- [iPhone کی ہوم اسکرین پر Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.ur.html)
 - [iPhone کا بلٹ ان VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ur.html)
 - [Mac پر Safari](https://proxyworkbench.com/start/safari-mac.ur.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.ur.html)
@@ -504,6 +504,34 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [یونیورسٹی VPN](https://proxyworkbench.com/start/university-vpn.ur.html)
 - [اسکول یا یونیورسٹی کی پابندی](https://proxyworkbench.com/start/school-or-university-block.ur.html)
 - [Janitor AI پراکسی](https://proxyworkbench.com/start/janitor-ai-proxy.ur.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>مفت VPN</b></summary>
+
+- [طریقوں کا موازنہ کریں](https://proxyworkbench.com/start/which-free-vpn.ur.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.ur.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.ur.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.ur.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.ur.html)
+- [براؤزر میں](https://proxyworkbench.com/start/free-vpn-browser.ur.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.ur.html)
+- [گیمز کے لیے](https://proxyworkbench.com/start/free-vpn-for-games.ur.html)
+- [طلبہ کے لیے](https://proxyworkbench.com/start/free-vpn-for-students.ur.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>گھر پر اور سفر میں</b></summary>
+
+- [Mac پر انسٹال کریں](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [iPhone کے لیے اپنا سرور](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [OpenWrt راؤٹر](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [سفر میں گھر کا انٹرنیٹ استعمال کریں](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [گھر کے کمپیوٹر سے جڑیں](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [اہل خانہ اور دوستوں کی مدد کریں](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [دوست کے ساتھ Minecraft کھیلیں](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 

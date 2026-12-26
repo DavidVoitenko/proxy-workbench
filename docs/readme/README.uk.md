@@ -483,8 +483,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [без VPN для однієї програми на iPhone](https://proxyworkbench.com/start/iphone-exclude-app.uk.html)
 - [DNS і проксі у Wi-Fi на iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.uk.html)
 - [iPhone через Telegram](https://proxyworkbench.com/start/iphone-telegram.uk.html)
-- [iPhone: сервер змінюється сам](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [Proxy Workbench на початковому екрані iPhone](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone: сервер змінюється сам](https://proxyworkbench.com/start/iphone-auto-switch.uk.html)
+- [Proxy Workbench на початковому екрані iPhone](https://proxyworkbench.com/start/iphone-home-screen.uk.html)
 - [вбудований VPN на iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.uk.html)
 - [Safari на Mac](https://proxyworkbench.com/start/safari-mac.uk.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.uk.html)
@@ -494,6 +494,34 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [мережа університету](https://proxyworkbench.com/start/university-vpn.uk.html)
 - [блокування у виші чи школі](https://proxyworkbench.com/start/school-or-university-block.uk.html)
 - [проксі для Janitor AI](https://proxyworkbench.com/start/janitor-ai-proxy.uk.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Безкоштовний VPN</b></summary>
+
+- [порівняти варіанти](https://proxyworkbench.com/start/which-free-vpn.uk.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.uk.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.uk.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.uk.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.uk.html)
+- [у браузері](https://proxyworkbench.com/start/free-vpn-browser.uk.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.uk.html)
+- [для ігор](https://proxyworkbench.com/start/free-vpn-for-games.uk.html)
+- [для студентів](https://proxyworkbench.com/start/free-vpn-for-students.uk.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Удома й у дорозі</b></summary>
+
+- [встановити на Mac](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [власний сервер для iPhone](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [роутер OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [користуватися домашнім інтернетом у подорожі](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [підключитися до домашнього комп’ютера](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [допомогти рідним і друзям](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [грати в Minecraft з другом](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 

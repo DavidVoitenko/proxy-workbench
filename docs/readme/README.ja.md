@@ -483,8 +483,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhoneで1アプリを除外](https://proxyworkbench.com/start/iphone-exclude-app.ja.html)
 - [iPhoneのDNSとWi-Fiプロキシ](https://proxyworkbench.com/start/iphone-dns-proxy.ja.html)
 - [TelegramでiPhone](https://proxyworkbench.com/start/iphone-telegram.ja.html)
-- [iPhone：サーバーが自動で切り替わる](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [iPhone のホーム画面に Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone：サーバーが自動で切り替わる](https://proxyworkbench.com/start/iphone-auto-switch.ja.html)
+- [iPhone のホーム画面に Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.ja.html)
 - [iPhone標準VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html)
 - [MacのSafari](https://proxyworkbench.com/start/safari-mac.ja.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.ja.html)
@@ -494,6 +494,34 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [大学のVPN](https://proxyworkbench.com/start/university-vpn.ja.html)
 - [学校や大学の制限](https://proxyworkbench.com/start/school-or-university-block.ja.html)
 - [Janitor AIのプロキシ](https://proxyworkbench.com/start/janitor-ai-proxy.ja.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>無料VPN</b></summary>
+
+- [選び方](https://proxyworkbench.com/start/which-free-vpn.ja.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.ja.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.ja.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.ja.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.ja.html)
+- [ブラウザで使う](https://proxyworkbench.com/start/free-vpn-browser.ja.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.ja.html)
+- [ゲーム向け](https://proxyworkbench.com/start/free-vpn-for-games.ja.html)
+- [学生向け](https://proxyworkbench.com/start/free-vpn-for-students.ja.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>自宅でも外出先でも</b></summary>
+
+- [Macにインストール](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [iPhone用の自分のサーバー](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [OpenWrtルーター](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [旅行先で自宅の回線を使う](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [自宅のパソコンに接続](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [家族や友人を手伝う](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [友達とMinecraftで遊ぶ](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 

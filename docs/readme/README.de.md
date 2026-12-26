@@ -483,8 +483,8 @@ Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden
 - [eine App ohne VPN auf dem iPhone](https://proxyworkbench.com/start/iphone-exclude-app.de.html)
 - [DNS und WLAN-Proxy auf dem iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.de.html)
 - [iPhone über Telegram](https://proxyworkbench.com/start/iphone-telegram.de.html)
-- [iPhone: Server wechselt von selbst](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [Proxy Workbench auf dem iPhone-Home-Bildschirm](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone: Server wechselt von selbst](https://proxyworkbench.com/start/iphone-auto-switch.de.html)
+- [Proxy Workbench auf dem iPhone-Home-Bildschirm](https://proxyworkbench.com/start/iphone-home-screen.de.html)
 - [integriertes iPhone-VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.de.html)
 - [Safari auf dem Mac](https://proxyworkbench.com/start/safari-mac.de.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.de.html)
@@ -494,6 +494,34 @@ Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden
 - [Uni-VPN](https://proxyworkbench.com/start/university-vpn.de.html)
 - [Sperre in Schule oder Uni](https://proxyworkbench.com/start/school-or-university-block.de.html)
 - [Janitor-AI-Proxy](https://proxyworkbench.com/start/janitor-ai-proxy.de.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kostenloses VPN</b></summary>
+
+- [Möglichkeiten vergleichen](https://proxyworkbench.com/start/which-free-vpn.de.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.de.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.de.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.de.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.de.html)
+- [im Browser](https://proxyworkbench.com/start/free-vpn-browser.de.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.de.html)
+- [für Spiele](https://proxyworkbench.com/start/free-vpn-for-games.de.html)
+- [für Studierende](https://proxyworkbench.com/start/free-vpn-for-students.de.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Zu Hause und unterwegs</b></summary>
+
+- [auf dem Mac installieren](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [eigener Server fürs iPhone](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [OpenWrt-Router](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [unterwegs den Internetzugang von zu Hause nutzen](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [auf den Computer zu Hause zugreifen](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [Familie und Freunden helfen](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [zusammen Minecraft spielen](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 

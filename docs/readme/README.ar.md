@@ -493,8 +493,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [استثناء تطبيق واحد على iPhone](https://proxyworkbench.com/start/iphone-exclude-app.ar.html)
 - [DNS ووكيل Wi-Fi على iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.ar.html)
 - [iPhone عبر Telegram](https://proxyworkbench.com/start/iphone-telegram.ar.html)
-- [iPhone: يتبدّل الخادم تلقائيًا](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
-- [Proxy Workbench على الشاشة الرئيسية في iPhone](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone: يتبدّل الخادم تلقائيًا](https://proxyworkbench.com/start/iphone-auto-switch.ar.html)
+- [Proxy Workbench على الشاشة الرئيسية في iPhone](https://proxyworkbench.com/start/iphone-home-screen.ar.html)
 - [VPN المدمج في iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.ar.html)
 - [Safari على Mac](https://proxyworkbench.com/start/safari-mac.ar.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.ar.html)
@@ -504,6 +504,34 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [VPN الجامعة](https://proxyworkbench.com/start/university-vpn.ar.html)
 - [حظر المدرسة أو الجامعة](https://proxyworkbench.com/start/school-or-university-block.ar.html)
 - [بروكسي Janitor AI](https://proxyworkbench.com/start/janitor-ai-proxy.ar.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏VPN مجاني</b></summary>
+
+- [مقارنة الخيارات](https://proxyworkbench.com/start/which-free-vpn.ar.html)
+- [Windows](https://proxyworkbench.com/start/free-vpn-windows.ar.html)
+- [Mac](https://proxyworkbench.com/start/free-vpn-mac.ar.html)
+- [Linux](https://proxyworkbench.com/start/free-vpn-linux.ar.html)
+- [Android](https://proxyworkbench.com/start/free-vpn-android.ar.html)
+- [في المتصفح](https://proxyworkbench.com/start/free-vpn-browser.ar.html)
+- [TV](https://proxyworkbench.com/start/free-vpn-tv.ar.html)
+- [للألعاب](https://proxyworkbench.com/start/free-vpn-for-games.ar.html)
+- [للطلاب](https://proxyworkbench.com/start/free-vpn-for-students.ar.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>في البيت والسفر</b></summary>
+
+- [التثبيت على Mac](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
+- [خادمك الخاص لـ iPhone](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
+- [جهاز توجيه OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [استخدام إنترنت المنزل في السفر](https://proxyworkbench.com/start/home-exit.html)<sup>EN</sup>
+- [الاتصال بكمبيوتر المنزل](https://proxyworkbench.com/start/home-pc-remote.html)<sup>EN</sup>
+- [مساعدة الأهل والأصدقاء](https://proxyworkbench.com/start/family.html)<sup>EN</sup>
+- [لعب Minecraft مع صديق](https://proxyworkbench.com/start/minecraft-with-friend.html)<sup>EN</sup>
 
 </details>
 
