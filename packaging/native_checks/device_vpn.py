@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+from collections import deque
 from contextlib import ExitStack, contextmanager, nullcontext, suppress
 import faulthandler
 import hashlib
@@ -253,7 +254,7 @@ class Sniffer:
     """Every packet on the real network card. Windows has nothing suitable built in, so there it sees nothing."""
 
     def __init__(self):
-        self.leaks, self._stop, self._tool = [], threading.Event(), None
+        self.leaks, self._stop, self._tool = deque(maxlen=20), threading.Event(), None
         self.active = sys.platform != 'win32'
 
     def __enter__(self):
@@ -263,7 +264,7 @@ class Sniffer:
             self._thread = threading.Thread(target=self._linux, daemon=True)
         elif sys.platform == 'darwin':
             link = re.search(r'interface: (\S+)', output('/sbin/route', '-n', 'get', TARGET))[1]
-            self._tool = subprocess.Popen(['/usr/sbin/tcpdump', '-n', '-l', '-i', link, '-s', '0',
+            self._tool = subprocess.Popen(['/usr/sbin/tcpdump', '-n', '-l', '--immediate-mode', '-i', link, '-s', '0',
                                            f'host {TARGET} or host {TARGET6} or port 53'],
                                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             self._thread = threading.Thread(target=self._mac, daemon=True)
@@ -280,18 +281,22 @@ class Sniffer:
                 # A packet that went into the adapter just before its end: the card has no name any more, but its type
                 # came with the packet, and no real card is of this one (ARPHRD_NONE).
                 gone = not link and hardware == 65534
-                if kind == 4 and link not in ('lo', 'pwbopen0') and not gone and any(item in data for item in wanted):
+                if kind == 4 and link not in ('lo', 'pwbopen0') and not gone and (
+                        wanted[0] in data.lower() or any(item in data for item in wanted[1:])):
                     self.leaks.append(f'{link or hardware} {data[:60].hex()}')      # 4 is outgoing.
 
     def _mac(self):
         for row in self._tool.stdout:
             text = row.decode('utf-8', 'replace')
-            if LABEL in text or TARGET in text or TARGET6 in text:
+            if LABEL in text.lower() or TARGET in text or TARGET6 in text:
                 self.leaks.append(text.strip())
 
     def check(self, code):
+        if not self.active:
+            return
         time.sleep(.5)
-        require(not self.leaks, code, '\n'.join(self.leaks[:20]))
+        require(self._thread.is_alive(), 'capture_stopped', code)
+        require(not self.leaks, code, '\n'.join(self.leaks.copy()))
 
     def __exit__(self, *_):
         self._stop.set()
@@ -300,6 +305,10 @@ class Sniffer:
             self._tool.wait(5)
         if self.active:
             self._thread.join(3)
+            if self._tool is not None:
+                self._tool.stdout.close()
+            else:
+                self._sock.close()
 
 
 # ---------------------------------------------------------------- programs that ignore every proxy
@@ -324,7 +333,16 @@ def reply(host, exit_, root, label):
 
 def ask_the_system(name):
     with suppress(OSError):
-        socket.gethostbyname(name)
+        return socket.gethostbyname(name)
+
+
+def first_address(name):
+    """A missing OS reply must fail the current scenario before the job's watchdog intervenes."""
+    answer = []
+    worker = threading.Thread(target=lambda: answer.append(ask_the_system(name)), daemon=True)
+    worker.start()
+    worker.join(5)
+    return answer[0] if answer else None
 
 
 def lookup(server, name, seconds=5):
@@ -421,6 +439,7 @@ def diagnose(data, rows, **more):
 def begin(found, rows, **more):
     from proxy_workbench.unblock.nodes.model import UnblockError
     say('starting')
+    started = time.monotonic()
     try:
         state = found.start(rows, options(**more))
     except UnblockError as exc:
@@ -430,6 +449,7 @@ def begin(found, rows, **more):
         raise CheckFailed('start_failed', detail) from None
     require((state['state'], state['device']) == ('on', 'on'), 'not_connected', json.dumps(
         {key: state[key] for key in ('state', 'code', 'device', 'nodes', 'events')}, default=str))
+    say(f'connected in {(time.monotonic() - started) * 1000:.1f} ms')
     return state
 
 
@@ -569,15 +589,21 @@ def check_stopped_pages(data, rows, server, exit_, root, before, sniffer):
     say('pages without encryption end at the application, everything is back')
 
 
-def check_lists(data, rows, exit_, root, before):
+def check_lists(data, rows, exit_, root, before, sniffer):
     """One site through the server, everything else as without a VPN: from the core itself, then from the bypass."""
     for name, helper in (('core', nullcontext()), ('bypass', local_bypass())):
-        with helper as port, session(data, kill_switch=True) as found:
-            begin(found, rows[:1], mode='blocked', domains=(SERVICE,), desync_port=port)
-            reply(SERVICE, exit_, root, rows[0].name)
-            for address in PUBLIC:
-                require(inside(source(TARGET)), 'traffic_not_captured')
-                wait(lambda: reaches_outside(address), f'direct_site_closed_{name}', 20)
+        try:
+            with helper as port, session(data, kill_switch=True) as found:
+                begin(found, rows[:1], mode='blocked', domains=(SERVICE,), desync_port=port)
+                # The previous scenario may have cached SERVICE. The first question after node_found must be fresh.
+                address = first_address(f'{name}.{SERVICE}')
+                require(inside(address), f'first_dns_past_the_vpn_{name}', str(address))
+                reply(SERVICE, exit_, root, rows[0].name)
+                for address in PUBLIC:
+                    require(inside(source(TARGET)), 'traffic_not_captured')
+                    wait(lambda: reaches_outside(address), f'direct_site_closed_{name}', 20)
+        finally:
+            sniffer.check(f'packets_of_lists_{name}')
         restored(before, 'not_restored_after_lists')
         say(f'one site through the server, the others past it through the {name}')
 
@@ -908,17 +934,25 @@ def run(archive=None):
         sniffer = stack.enter_context(Sniffer())
         try:
             check_connection(data, rows, exit_, authority.root, before, sniffer)
-            check_lists(data, rows, exit_, authority.root, before)
+            sniffer.check('packets_after_connection')
+            check_lists(data, rows, exit_, authority.root, before, sniffer)
             check_stopped_pages(data, rows, server, exit_, authority.root, before, sniffer)
+            sniffer.check('packets_after_stopped_pages')
             check_local_helper(data, binary, exit_, before, work)
+            sniffer.check('packets_of_local_helper')
             check_killed_application(data, rows, before)
+            sniffer.check('packets_of_killed_application')
             check_killed_administrator(data, rows, before)
+            sniffer.check('packets_of_killed_administrator')
             if sys.platform == 'linux':
                 check_way_in(data, rows, before)
+                sniffer.check('packets_of_way_in')
             with pushed_routes() as pushed:
                 if pushed:
                     check_pushed_routes(data, rows, exit_, authority.root, sniffer)
+                    sniffer.check('packets_after_pushed_routes')
                 check_kill_switch(data, rows, server, exit_, authority.root, observe(), sniffer)
+                sniffer.check('packets_after_kill_switch')
             restored(before, 'not_restored_at_the_end')
             if sys.platform == 'win32':
                 check_other_account()

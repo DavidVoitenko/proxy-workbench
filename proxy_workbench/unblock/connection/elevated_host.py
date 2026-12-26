@@ -392,17 +392,22 @@ class MacWall:
         self._now = self._token = self._link = None
         self._tell = tell
 
-    def rules(self, outside, lan, link=None):
+    def rules(self, outside, lan, link=None, *, dns_only=False):
         four = [item for item in outside if ':' not in item]
         six = [item for item in outside if ':' in item]
-        rows = [f'pass out quick proto {{ tcp, udp }} all user root group {GROUP} keep state']
+        scope = 'to any port 53' if dns_only else 'all'
+        rows = [f'pass out quick proto {{ tcp, udp }} {scope} user root group {GROUP} keep state']
         if link:
-            rows.append(f'pass out quick on {link} all no state')
+            traffic = 'proto { tcp, udp } to any port 53' if dns_only else 'all'
+            rows.append(f'pass out quick on {link} {traffic} no state')
+        # A resolver can be on the local network or even at an address exempted for a helper.
+        rows.append('block return out quick on ! lo0 proto { tcp, udp } to any port 53')
+        if dns_only:
+            return '\n'.join([*rows, ''])
         rows += ['pass out quick inet proto udp from any port 68 to any port 67 no state',
                  'pass out quick inet6 proto icmp6 all icmp6-type { routersol, neighbrsol, neighbradv } no state']
         rows += [f'pass out quick {family} to {{ {", ".join(items)} }} no state' for family, items in (
             ('inet', four), ('inet6', six)) if items]
-        rows.append('block return out quick on ! lo0 proto { tcp, udp } to any port 53')
         if lan:
             rows += [f'pass out quick {family} to {{ {", ".join(items)} }} no state' for family, items in (
                 ('inet', [item for item in profile.PRIVATE_NETWORKS if ':' not in item]),
@@ -411,19 +416,20 @@ class MacWall:
 
     def _load(self):
         # Filter rules only, in this very order.
+        outside, lan, dns_only = self._now
         return _run([self._TOOL, '-a', self._ANCHOR, '-R', '-o', 'none', '-f', '-'],
-                    self.rules(*self._now, self._link))[0] == 0
+                    self.rules(outside, lan, self._link, dns_only=dns_only))[0] == 0
 
-    def build(self, outside, lan, core):
-        wanted = tuple(outside), lan
+    def build(self, outside, lan, core, *, dns_only=False):
+        wanted = tuple(outside), lan, dns_only
         if wanted == self._now:
             return
         # Without Apple's hook in the main rules nobody would read this anchor.
         if not re.search(r'^anchor "com\.apple/\*" all', _run([self._TOOL, '-s', 'rules'])[1], re.M):
             raise UnblockError('kill_switch_unavailable', 'pf without the hook')
-        self._now = wanted
+        previous, self._now = self._now, wanted
         if not self._load():
-            self.clear(self._token)
+            self._now = previous
             raise UnblockError('kill_switch_unavailable', 'pf refused the rules')
         if self._token is None:
             token = re.search(r'Token : (\d{1,30})', _run([self._TOOL, '-E'])[1])
@@ -442,15 +448,18 @@ class MacWall:
             for _, name in socket.if_nameindex():
                 if name.startswith('utun') and TUN_ADDRESS.search(_run(['/sbin/ifconfig', name])[1]):
                     if name != self._link:
-                        self._link = name
+                        previous, self._link = self._link, name
                         if not self._load():
+                            self._link = previous
                             raise UnblockError('kill_switch_unavailable')
                     return
             time.sleep(.1)
         raise UnblockError('tun_failed')
 
     def open(self, _outside):
-        self.clear()
+        # The local bypass can send its own traffic. mDNSResponder must still wait for the adapter.
+        self.build((), False, None, dns_only=True)
+        return True
 
     def drop(self):
         self.clear()
@@ -804,23 +813,24 @@ class Server:
             core = self._running(message)
             config, options = configuration(message)
             wall = self._host.wall
-            # Where the local bypass is in use, sites open past the VPN by design, so there is nothing to close.
+            # The local bypass needs a way out, but system DNS still belongs to the adapter.
             past = options.desync_port is not None and (options.mode == 'blocked' or options.fragment)
             closed = self._closed = message.get('kill_switch') is True and not past
             outside = (*profile.ROUTE_PROBES, *profile.targets(options.bypass_addresses)[1])
             if PLATFORM == 'linux':
                 wall.answers = tuple(map(int, options.answer_ports))
+            needs_link = closed
             if closed:
                 wall.build(outside, options.direct_private, self._host.folder)
             else:
-                wall.open(outside)
+                needs_link = wall.open(outside)
             if PLATFORM == 'linux':
                 config['routing-mark'] = MARK
             status, raw = core.call('PUT', '/configs?force=true',
                                     dict(path='', payload=profile.encode(config).decode()), timeout=60)
             if status == 204:
                 self._port = message['port']
-                if closed:
+                if needs_link:
                     wall.opened()
             return dict(status=status, body=raw.decode('utf-8', 'replace'))
 

@@ -19,7 +19,7 @@ import time
 from proxy_workbench.base import local_network
 from .controller import (LOOPBACK, TEST_URL, UNVERIFIED_PENALTY_MS, Barrier, Closer, Core, Cores, Result, Traffic,
                          _wg_key, check, expected_status, measure, rank, refused)
-from . import pins
+from . import device_dns, pins
 from ..nodes.model import UnblockError, port as _port, unique
 from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, country_sites, proven, sealed as _sealed
 from .runtime_guests import Guests
@@ -188,6 +188,7 @@ class Session(Guests, Apart, Spare, Ruled):
         self._pool, self._live, self._named, self._health, self._refused = (), (), {}, {}, {}
         self._options = self._current = self._started = None
         self._groups, self._chosen, self._epoch, self._dns = {}, None, 0, None
+        self._device_range, self._dns_pending = None, False
         self._reloads = 0                   # Raised only by reload(), see `_sweep`.
         self._documents = 0                 # How many the cores of this session were given, see `runtime_guests`.
         self._traffic, self._base, self._closer = Traffic(), Traffic(), None
@@ -442,7 +443,8 @@ class Session(Guests, Apart, Spare, Ruled):
             current = self._node(self._current)
             chosen = next((node for node in self._live if node.key == self._chosen), None)
             return dict(
-                state=self._state, code=self._code, host=LOOPBACK, port=self.port,
+                state='starting' if self._state == 'on' and self._waiting_dns() else self._state,
+                code=self._code, host=LOOPBACK, port=self.port,
                 password=self._password is not None, kill_switch=self.kill_switch,
                 selected=chosen.key[:16] if chosen else 'auto',
                 two_paths=bool(self._state == 'on' and getattr(self._loaded, 'two_paths', False) and not chosen
@@ -761,8 +763,13 @@ class Session(Guests, Apart, Spare, Ruled):
             self._count_document()
             try:
                 if hasattr(core, 'load'):   # The administrator's process builds the same document itself.
-                    core.load(nodes, options, port=self.port, listen=port, password=self._password,
-                              kill_switch=closes)
+                    pending, self._dns_pending = self._dns_pending, True
+                    try:
+                        core.load(nodes, options, port=self.port, listen=port, password=self._password,
+                                  kill_switch=closes)
+                    except UnblockError:
+                        self._dns_pending = pending     # The previous document is still in use.
+                        raise
                 else:
                     core.controller.load(self._builder().encode(dict(config, **{'mixed-port': port})))
                 self._keep_spare(core, config)
@@ -775,6 +782,7 @@ class Session(Guests, Apart, Spare, Ruled):
                 resolver = self._resolver(config)
                 with self._lock:
                     self._loaded, self._locked = strict, closes
+                    self._device_range = config['dns']['fake-ip-range'] if self._device is not None else None
                 return nodes, named, resolver
             except UnblockError as exc:
                 bad, silent = self._culprits(exc, config, nodes), exc.code == 'controller_unavailable'
@@ -994,21 +1002,33 @@ class Session(Guests, Apart, Spare, Ruled):
         # The core already runs the useless new configuration.
         try:
             self._load(core, self._live, self._options, port=self.port)
+            self._confirm_dns()
             core.listen(self.port)
             if self._current or self.closes:
                 core.controller.select(OPEN, self._current or REJECT)
-        except UnblockError:
+        except UnblockError as exc:
+            if self._device is not None:
+                self._enter('restarting', exc.code)
             core.close()                    # The supervisor starts another one with the same nodes.
         with self._lock:
             self._epoch += 1                # What was asked meanwhile says nothing about the old nodes.
 
-    @staticmethod
-    def _confirm(core, options):
+    def _waiting_dns(self):
+        # A network signal can arrive while the supervisor is still testing the first server.
+        return self._device is not None and (self._dns_pending or self._signal is not None)
+
+    def _confirm_dns(self):
+        if self._device_range is not None:
+            device_dns.confirm(self._device_range, self._stop)
+        self._dns_pending = False
+
+    def _confirm(self, core, options):
         """The groups of a loaded configuration. A failed adapter is only a log line for the core."""
         if getattr(options, 'tun', False):
             tun = core.controller.settings().get('tun')
             if type(tun) is not dict or tun.get('enable') is not True:
                 raise UnblockError('tun_failed')
+            self._confirm_dns()
         groups = core.controller.groups()
         if OPEN not in groups:
             raise UnblockError('invalid_core_config')
@@ -1078,6 +1098,8 @@ class Session(Guests, Apart, Spare, Ruled):
         core = self._core
         if self._stop.is_set():
             return
+        if self._waiting_dns() and self._state != 'restarting':
+            self._enter('offline', code)   # Retry even when flushing the old resolver failed.
         if code != 'controller_unavailable':
             self._event('supervisor_error', code=code)
             self._first.set()               # A caller must not wait for something that may never succeed.
@@ -1157,6 +1179,7 @@ class Session(Guests, Apart, Spare, Ruled):
             return None
         if self._signal or self._state == 'offline':
             self._slow = None
+            self._dns_pending = self._device is not None
             reason, self._signal = self._signal, None
             self._event({'wake': 'woke', 'network': 'network_changed'}.get(reason, 'online'))
             if getattr(self._loaded, 'country_exits', ()):
@@ -1238,6 +1261,9 @@ class Session(Guests, Apart, Spare, Ruled):
             options = self._accept(self._options)
             if options != self._options:
                 self._apply(self._pool, self._live, options)
+            else:
+                # The same router after sleep does not imply the resolver has switched back.
+                self._confirm_dns()
 
     def _answers(self, core):
         with suppress(UnblockError):
@@ -1353,9 +1379,11 @@ class Session(Guests, Apart, Spare, Ruled):
             return self._obey(core) and None
         if not named:                       # Only the local bypass, there is nothing to choose from.
             with self._op:
-                if self._stop.is_set() or epoch != self._epoch:
+                if self._stop.is_set() or epoch != self._epoch or self._waiting_dns():
                     return
                 core.controller.select(OPEN, self._members()[0])
+                if self._waiting_dns():
+                    return
                 self._enter('on')
                 self._next = float('inf')
                 if reloads == self._reloads:
@@ -1391,7 +1419,7 @@ class Session(Guests, Apart, Spare, Ruled):
         self._test(core, named, found, lambda: self._stop.is_set() or epoch != self._epoch or early_stop.is_set(),
                    parallel=1 if sealed else 64)
         self._choose(rows, epoch, complete=True, keep=keep)
-        if self._stop.is_set() or epoch != self._epoch:
+        if self._stop.is_set() or epoch != self._epoch or self._waiting_dns():
             self._sweep_now = True
             return
         self._seek = False
@@ -1408,7 +1436,7 @@ class Session(Guests, Apart, Spare, Ruled):
     def _choose(self, rows, epoch, *, complete=False, keep=None):
         """Point the traffic at the chosen node, the automatic group or the best node."""
         with self._op:
-            if self._stop.is_set() or self._core is None or epoch != self._epoch:
+            if self._stop.is_set() or self._core is None or epoch != self._epoch or self._waiting_dns():
                 return                      # A reload may have finished while this thread waited here.
             members = self._members()
             answered = {row.node.name: row for row in rank(rows) if row.node.name in members}
@@ -1452,6 +1480,8 @@ class Session(Guests, Apart, Spare, Ruled):
                     elif self._ordered() and inner in working:
                         target = inner
             self._route_to(target, broken=self._named.keys() - working.keys(), working=working)
+            if self._waiting_dns():
+                return
             self._failed, self._scans, self._mute, self._seek = 0, 0, 0, False
             self._next = time.monotonic() + self.timing.probe
             self._warm_at = max(self._warm_at, time.monotonic() + self.timing.spare)    # They were all asked just now.

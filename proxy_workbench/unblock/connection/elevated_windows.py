@@ -474,8 +474,8 @@ class Wall:
                       weight=_Value(1, weight), count=len(conditions), conditions=c.addressof(rows), action=action)
         self._call('FwpmFilterAdd0', self._engine, c.byref(row), None, None)
 
-    def build(self, outside, lan, _folder):
-        wanted = tuple(outside), lan
+    def build(self, outside, lan, _folder, *, dns_only=False):
+        wanted = tuple(outside), lan, dns_only
         if wanted == self._now:
             return
         self.clear()
@@ -487,21 +487,25 @@ class Wall:
             self._call('FwpmTransactionBegin0', engine, 0)
             layer = _Sublayer(key=_SUBLAYER, name='Proxy Workbench kill switch', weight=0xFFF0)
             self._call('FwpmSubLayerAdd0', engine, c.byref(layer), None)
+            scope = [self._condition(_PORT, 0, 2, 53)] if dns_only else []
             for family in _LAYERS:
-                self._add(_BLOCK, 0, family)
-                self._add(_PERMIT, 15, family, self._condition(_APP, 0, 12, app.value))
-                self._add(_PERMIT, 14, family, self._condition(_FLAGS, 6, 3, 1))                # Loopback.
+                self._add(_PERMIT, 15, family, self._condition(_APP, 0, 12, app.value), *scope)
+                self._add(_PERMIT, 14, family, self._condition(_FLAGS, 6, 3, 1), *scope)       # Loopback.
                 for protocol in (6, 17):
                     self._add(_BLOCK, 9, family, self._condition(_PROTOCOL, 0, 1, protocol),
                               self._condition(_PORT, 0, 2, 53))
+                if dns_only:
+                    continue
+                self._add(_BLOCK, 0, family)
                 self._add(_PERMIT, 8, family, self._condition(_PROTOCOL, 0, 1, 17),
                           self._condition(_PORT, 0, 2, 67 if family == 4 else 547))
                 near = [*outside, *(profile.PRIVATE_NETWORKS if lan else ())]
                 for network in (item for item in near if (':' in item) == (family == 6)):
                     self._add(_PERMIT, 7, family, self._network(network))
             # Neighbour discovery. The type of ICMPv6 stands where the local port would, and one of the three is enough.
-            self._add(_PERMIT, 8, 6, self._condition(_PROTOCOL, 0, 1, 58),
-                      *(self._condition(_ICMP, 0, 2, kind) for kind in (133, 135, 136)))
+            if not dns_only:
+                self._add(_PERMIT, 8, 6, self._condition(_PROTOCOL, 0, 1, 58),
+                          *(self._condition(_ICMP, 0, 2, kind) for kind in (133, 135, 136)))
             self._call('FwpmTransactionCommit0', engine)
         except BaseException:
             self.clear()
@@ -522,12 +526,15 @@ class Wall:
                 raise UnblockError('tun_failed')
             time.sleep(.1)
         if luid.value != self._link:
+            scope = [self._condition(_PORT, 0, 2, 53)] if self._now[2] else []
             for family in _LAYERS:
-                self._add(_PERMIT, 13, family, self._condition(_LINK, 0, 4, c.addressof(luid)))
+                self._add(_PERMIT, 13, family, self._condition(_LINK, 0, 4, c.addressof(luid)), *scope)
             self._link = luid.value
 
     def open(self, _outside):
-        self.clear()
+        # Cover the time before the core installs DNS hijacking, including on an adapter change.
+        self.build((), False, None, dns_only=True)
+        return True
 
     def drop(self):
         self.clear()
