@@ -125,7 +125,7 @@ jobs:
         run: |
           set -eu
           rc=0
-          python packaging/fresh_opens.py --engine "$RUNNER_TEMP/engine" --list "$RUNNER_TEMP/fresh/fresh.txt" --out-dir "$RUNNER_TEMP/fresh" --budget 240 || rc=$?
+          python packaging/fresh_opens.py --sites --engine "$RUNNER_TEMP/engine" --list "$RUNNER_TEMP/fresh/fresh.txt" --out-dir "$RUNNER_TEMP/fresh" --budget 240 || rc=$?
           if [ "$rc" -eq 2 ]; then
             echo "::notice::Too few countries answered for opens.json; keeping the previous one if still fresh."
           elif [ "$rc" -ne 0 ]; then
@@ -188,6 +188,7 @@ jobs:
       - name: Prepare branch snapshot
         if: steps.check.outputs.publish == 'true'
         env:
+          REPORT_JSDELIVR: '1'
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu

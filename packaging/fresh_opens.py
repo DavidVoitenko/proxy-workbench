@@ -1,4 +1,4 @@
-"""Check per exit country which AI services from the desktop catalog open right now.
+"""Check per exit country which services open right now.
 
     python packaging/fresh_opens.py --engine BINARY --list DIR/fresh.txt --out-dir DIR --budget 240
 
@@ -51,7 +51,18 @@ fresh_servers = _load_sibling('fresh_servers', 'fresh_servers.py')
 fresh_history = _load_sibling('fresh_history', 'fresh_history.py')
 
 SCHEMA = 1
-SERVICE_IDS = ('chatgpt', 'claude', 'gemini', 'copilot')
+AI_IDS = ('chatgpt', 'claude', 'gemini', 'copilot')
+SITES = {'instagram': 'Instagram', 'reddit': 'Reddit', 'google_search': 'Google Search'}
+SERVICE_IDS = (*AI_IDS, *SITES)
+# services.go accepts at most 16 markers and checks them before a branded HTTP 200.
+CHALLENGES = (
+    'you are human', "you're human", 'are you a robot', 'not a robot',
+    'unusual traffic', '/sorry/', 'captcha-form', 'challenge-form',
+    '<title>captcha', '<title>just a moment', 'human verification',
+    'подтвердите, что вы не робот', 'докажите, что вы человек', 'blocked by network security',
+    'whoa there, pardner', 'challenge_required',
+)
+SITE_REFUSALS = frozenset({'site_refused', 'site_rate_limited', 'site_captcha'})
 PER_COUNTRY = 3
 LEAST_COUNTRIES = 10
 BATCH_SIZE = 48
@@ -71,13 +82,26 @@ class OpensObservation:
 
 
 def load_service_rules(
-    service_ids: tuple[str, ...] = SERVICE_IDS,
+    service_ids: tuple[str, ...] = AI_IDS,
 ) -> tuple[list[dict[str, str]], list[dict], str]:
     """Read service metadata, engine `need` rules and trace URL from the desktop catalog."""
     by_id = {preset.preset_id: preset for preset in ai_services.services()}
     meta: list[dict[str, str]] = []
     needs: list[dict] = []
     for sid in service_ids:
+        if sid in SITES:
+            if sid == 'google_search':
+                url, marker = 'https://www.google.com/search?q=weather&hl=en', '<title>weather'
+            else:
+                probe = ai_services.catalog().preset(sid + '-home').probes[0]
+                url, marker = probe.url, probe.contains or SITES[sid]
+            meta.append({'id': sid, 'name': SITES[sid]})
+            needs.append({
+                'ID': sid, 'Decides': False, 'Outside': [],
+                'Refusals': [{'Marker': word, 'Code': 'site_captcha'} for word in CHALLENGES],
+                'Probes': [{'URL': url, 'Method': 'GET', 'Contains': marker, 'Statuses': [200]}],
+            })
+            continue
         preset = by_id.get(sid)
         if preset is None:
             raise ValueError(f'Unknown AI service id: {sid!r}')
@@ -217,7 +241,7 @@ def summarize_opens(
             counts[0] += 1  # asked
             if answer == '':
                 counts[1] += 1  # opened
-            elif answer in REFUSED_CODES:
+            elif answer in REFUSED_CODES or (sid in SITES and answer in SITE_REFUSALS):
                 counts[2] += 1  # refused
     countries_out: dict[str, dict[str, dict[str, int]]] = {}
     for code in sorted(tallies):
@@ -308,7 +332,7 @@ def load_opens(path: Path | None) -> dict | None:
         if not path.is_file() or path.stat().st_size > MAX_FILE_BYTES:
             return None
         raw = json.loads(path.read_text(encoding='utf-8'))
-    except (OSError, UnicodeError, ValueError):
+    except (OSError, UnicodeError, ValueError, RecursionError):
         return None
     return sanitize_opens(raw)
 
@@ -380,10 +404,16 @@ def main(
     parser.add_argument('--per-country', type=int, default=PER_COUNTRY, help='max servers checked per country')
     parser.add_argument('--least', type=int, default=LEAST_COUNTRIES, help='require at least this many countries')
     parser.add_argument('--batch', type=int, default=BATCH_SIZE, help='servers per engine invocation')
+    parser.add_argument('--sites', action='store_true', help='also check Instagram, Reddit and Google Search')
     args = parser.parse_args(argv)
+    service_ids = SERVICE_IDS if args.sites else AI_IDS
 
     try:
-        fresh_text = args.list_path.read_text(encoding='utf-8')
+        with args.list_path.open('rb') as stream:
+            raw = stream.read(8 * 1024 * 1024 + 1)
+        if len(raw) > 8 * 1024 * 1024:
+            return 2
+        fresh_text = raw.decode('utf-8')
     except (OSError, UnicodeError):
         print('Cannot read server list for opens.json.', file=sys.stderr)
         return 2
@@ -397,13 +427,13 @@ def main(
         return 2
 
     try:
-        services_meta, needs, trace = load_service_rules(SERVICE_IDS)
+        services_meta, needs, trace = load_service_rules(service_ids)
         observations, asked = run_opens_engine(
             args.engine,
             candidates,
             needs,
             trace,
-            SERVICE_IDS,
+            service_ids,
             batch_size=args.batch,
             budget=args.budget,
             runner=runner,

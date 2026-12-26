@@ -76,8 +76,8 @@ def describe(artifact, *, min_data_schema, max_data_schema, target_data_schema, 
     return fields, before
 
 
-def sign(fields, seed_hex, public_key):
-    """Return the signed payload. The key must match the independently published public key."""
+def signing_key(seed_hex, public_key):
+    """The key must match the independently published public key."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
     if not isinstance(seed_hex, str) or not HEX_KEY.fullmatch(seed_hex):
@@ -89,6 +89,12 @@ def sign(fields, seed_hex, public_key):
         seed[:] = bytes(len(seed))
     if key.public_key().public_bytes_raw().hex() != public_key.lower():
         raise Refusal('private_key_mismatch')
+    return key
+
+
+def sign(fields, seed_hex, public_key):
+    """Return the signed payload."""
+    key = signing_key(seed_hex, public_key)
 
     def signed(values, *, envelope=False):
         message = preflight._signed_fields(values, catalog=envelope)
@@ -156,7 +162,9 @@ def write_new(output, raw):
 
 def read_private_key(from_stdin):
     if from_stdin:
-        line = sys.stdin.readline()
+        line = sys.stdin.readline(129)
+        if len(line) > 128:
+            raise Refusal('invalid_private_key')
         if not line:
             raise Refusal('private_key_required')
         return line.strip()

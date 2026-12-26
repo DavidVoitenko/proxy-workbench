@@ -2,16 +2,24 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import statistics
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fresh_opens import SERVICE_IDS, fresh_history, fresh_servers, sanitize_opens  # noqa: E402
+from public_stats import get_json  # noqa: E402
 
 fresh_life = fresh_servers.fresh_life
+# Package totals include other files. Use the fixed files endpoint linked by the package API.
+PACKAGE = 'https://data.jsdelivr.com/v1/stats/packages/gh/DavidVoitenko/proxy-workbench@servers'
+PACKAGE_STATS = PACKAGE + '?period=month'
+LIST_STATS = PACKAGE + '/files?period=month'
+MAX_DOWNLOADS = 1_000_000_000
 DAYS = 400
 MAX_BYTES = 1_000_000
 
@@ -79,12 +87,47 @@ def connection(part, checked_at, now: datetime) -> dict:
             'per_100': round(100 * opened / total)}
 
 
+async def fetch_stats():
+    # Never follow links in the statistics. A package total alone cannot tell us list traffic.
+    package, files = await asyncio.gather(get_json(PACKAGE_STATS), get_json(LIST_STATS), return_exceptions=True)
+    hits = package.get('hits') if isinstance(package, dict) else None
+    totals = hits.get('dates') if isinstance(hits, dict) else None
+    return files if isinstance(files, list) else None, totals if isinstance(totals, dict) else {}
+
+
+def downloads(stats, now: datetime, totals=None) -> dict:
+    if not isinstance(stats, list):
+        return {}
+    files = [item for item in stats if isinstance(item, dict) and item.get('name') == '/fresh.txt']
+    if len(files) != 1 or not isinstance(files[0].get('hits'), dict):
+        return {}
+    dates = files[0]['hits'].get('dates')
+    if not isinstance(dates, dict) or len(dates) > 31:
+        return {}
+    valid = {(now.date() - timedelta(days=i)).isoformat() for i in range(1, 33)}
+    return {day: n for day, n in dates.items() if day in valid and count(n, MAX_DOWNLOADS)
+            and (not totals or day not in totals or count(totals[day], MAX_DOWNLOADS) and n <= totals[day])}
+
+
+def add_downloads(row, n):
+    if not count(n, MAX_DOWNLOADS):
+        return
+    stats = {'downloads': n, 'label_en': 'Daily fresh.txt downloads via jsDelivr. People are not counted.',
+             'label_ru': 'Загрузки fresh.txt за день через jsDelivr. Людей не считаем.'}
+    if row.get('servers'):
+        stats['downloads_per_server'] = round(n / row['servers'], 3)
+    row['jsdelivr'] = stats
+
+
 def previous(row: dict, now: datetime) -> dict:
     """Rebuild earlier measurements from known fields, including the last batch for deduplication."""
     clean = {}
     for name in ('servers', 'proxies'):
         if count(row.get(name), 12_000):
             clean[name] = row[name]
+    stats = row.get('jsdelivr')
+    if isinstance(stats, dict) and row['t'][:10] < now.date().isoformat():
+        add_downloads(clean, stats.get('downloads'))
     tested = row.get('tested')
     last = stamp(row.get('proxy_checked_at'), now, DAYS)
     if last and last[:10] == row['t'][:10] and count(tested) and tested and count(row.get('forged'), tested):
@@ -111,7 +154,7 @@ def previous(row: dict, now: datetime) -> dict:
     return clean
 
 
-def build_report(out: Path, prev: Path, new: Path, live: Path, now: datetime) -> list[dict]:
+def build_report(out: Path, prev: Path, new: Path, live: Path, now: datetime, *, stats=None, totals=None) -> list[dict]:
     today = fresh_history.format_utc(now)
     cutoff = (now - timedelta(days=DAYS - 1)).date().isoformat()
     days, sizes = {}, {}
@@ -133,6 +176,12 @@ def build_report(out: Path, prev: Path, new: Path, live: Path, now: datetime) ->
     for day, row in sizes.items():
         if day != today[:10]:
             days[day] = {**row, **days.get(day, {})}
+
+    for day, n in downloads(stats, now, totals).items():
+        days.setdefault(day, {'t': day + 'T00:00:00Z'})['jsdelivr'] = {'downloads': n}
+    for row in days.values():
+        if 'jsdelivr' in row:
+            add_downloads(row, row['jsdelivr']['downloads'])
 
     servers = read(out / 'fresh.json')
     proxies = read(out / 'proxies.json') or servers.get('proxies')
@@ -175,7 +224,9 @@ def main(argv=None):
     for name in ('out-dir', 'prev-dir', 'new-dir', 'live'):
         parser.add_argument('--' + name, type=Path, required=True)
     args = parser.parse_args(argv)
-    rows = build_report(args.out_dir, args.prev_dir, args.new_dir, args.live, datetime.now(timezone.utc))
+    stats, totals = asyncio.run(fetch_stats()) if os.environ.get('REPORT_JSDELIVR') == '1' else (None, None)
+    rows = build_report(args.out_dir, args.prev_dir, args.new_dir, args.live, datetime.now(timezone.utc),
+                        stats=stats, totals=totals)
     fresh_servers._atomic_write(args.out_dir / 'report.json', fresh_history.format_history(rows))
 
 
