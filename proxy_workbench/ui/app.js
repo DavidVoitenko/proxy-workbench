@@ -9160,6 +9160,35 @@ const messages = {
     'workspace.unblock.subs.expired': "ended {date}",
     'workspace.unblock.subs.renew': "The subscription has ended. Renew it with the service that issued it.",
     'workspace.unblock.subs.remove': "Delete the subscription {host} and all its keys?",
+    'workspace.unblock.nearby.title': "Can I see my home devices?",
+    'workspace.unblock.nearby.lead': "With the VPN on for the whole computer, look for Chromecast, AirPlay, printers, cameras and smart home devices.",
+    'workspace.unblock.nearby.risk': "Only check at home. Devices on this network see the request and your local address outside the VPN.",
+    'workspace.unblock.nearby.check': "I'm home. Check now",
+    'workspace.unblock.nearby.fix': "Fix discovery outside the VPN for this connection",
+    'workspace.unblock.nearby.lockHint': "Before joining a public network, close local access. The app remembers this choice. Both changes keep traffic blocked if the VPN drops.",
+    'workspace.unblock.nearby.lock': "Close local access",
+    'workspace.unblock.nearby.undo': "Restore previous rules",
+    'workspace.unblock.nearby.restore': "Restore the original rules? Local traffic can go outside the VPN again. Only do this on a network you trust.",
+    'workspace.unblock.nearby.normal': "Original rules. No extra routes for discovery.",
+    'workspace.unblock.nearby.home': "Home discovery is on for this VPN connection. Check again or reopen the device list in your app.",
+    'workspace.unblock.nearby.closed': "Local access is closed in whole-computer VPN mode. No discovery requests are sent.",
+    'workspace.unblock.nearby.wait': "Please wait…",
+    'workspace.unblock.nearby.protected': "Your protection settings prevent local access. No change was made.",
+    'workspace.unblock.nearby.offline': "Wait for the VPN to reconnect and try again.",
+    'workspace.unblock.nearby.device': "Connect the VPN for the whole computer first.",
+    'workspace.unblock.nearby.network': "No suitable home connection found. Check Wi-Fi and your list of trusted networks.",
+    'workspace.unblock.nearby.changed': "The network or VPN changed. Check again at home.",
+    'workspace.unblock.nearby.found': "Replies from {count} local addresses. Detected services include {kinds}.",
+    'workspace.unblock.nearby.quiet': "No replies. Check that both devices are on the same network. Guest Wi-Fi can keep devices apart.",
+    'workspace.unblock.nearby.blocked': "Could not send the request. Check local network permission and firewall rules.",
+    'workspace.unblock.nearby.error': "Could not confirm the result. Reopen this panel and check again.",
+    'workspace.unblock.nearby.type.cast': "Chromecast",
+    'workspace.unblock.nearby.type.airplay': "AirPlay",
+    'workspace.unblock.nearby.type.printer': "printer",
+    'workspace.unblock.nearby.type.camera': "camera or video stream",
+    'workspace.unblock.nearby.type.media': "media player",
+    'workspace.unblock.nearby.type.home': "smart home",
+    'workspace.unblock.nearby.type.other': "other device",
     'workspace.unblock.repair.title': "Fix internet after a VPN",
     'workspace.unblock.repair.lead': "Turned off a VPN and lost access? Inspect settings on this computer without changing anything or opening sites. App names are clues, the cause may be different.",
     'workspace.unblock.repair.code': "Windows VPN error code",
@@ -20491,6 +20520,35 @@ const messages = {
     'workspace.unblock.subs.expired': "закончилась {date}",
     'workspace.unblock.subs.renew': "Подписка закончилась. Продлите её у сервиса, который её выдал.",
     'workspace.unblock.subs.remove': "Удалить подписку {host} и все её ключи?",
+    'workspace.unblock.nearby.title': "Видно ли устройства дома?",
+    'workspace.unblock.nearby.lead': "Проверьте, видны ли Chromecast, AirPlay, принтеры, камеры и умный дом, когда VPN включён для всего компьютера.",
+    'workspace.unblock.nearby.risk': "Проверяйте только дома. Запрос идёт по местной сети мимо VPN. Другие устройства видят ваш местный адрес.",
+    'workspace.unblock.nearby.check': "Я дома. Проверить",
+    'workspace.unblock.nearby.fix': "Исправить поиск мимо VPN до отключения",
+    'workspace.unblock.nearby.lockHint': "Перед входом в чужую сеть закройте местный доступ. Программа запомнит выбор. При исправлении и при закрытии трафик блокируется, если VPN оборвётся.",
+    'workspace.unblock.nearby.lock': "Закрыть местный доступ",
+    'workspace.unblock.nearby.undo': "Вернуть прежние правила",
+    'workspace.unblock.nearby.restore': "Вернуть исходные правила? Местный трафик снова сможет идти мимо VPN. Делайте это только в знакомой сети.",
+    'workspace.unblock.nearby.normal': "Исходные правила. Дополнительных маршрутов для поиска нет.",
+    'workspace.unblock.nearby.home': "Поиск дома включён до конца этого подключения VPN. Повторите проверку или заново откройте список устройств в приложении.",
+    'workspace.unblock.nearby.closed': "В режиме VPN для всего компьютера местный доступ закрыт. Запросов поиска нет.",
+    'workspace.unblock.nearby.wait': "Подождите…",
+    'workspace.unblock.nearby.protected': "Настройки защиты не разрешают местный доступ. Правила остались прежними.",
+    'workspace.unblock.nearby.offline': "Дождитесь, пока VPN снова подключится, и повторите проверку.",
+    'workspace.unblock.nearby.device': "Сначала включите VPN для всего компьютера.",
+    'workspace.unblock.nearby.network': "Не удалось определить домашнюю сеть. Проверьте Wi-Fi и список своих сетей.",
+    'workspace.unblock.nearby.changed': "Сеть или VPN изменились. Повторите проверку дома.",
+    'workspace.unblock.nearby.found': "Ответили местные адреса ({count}). Видны службы устройств ({kinds}).",
+    'workspace.unblock.nearby.quiet': "Ответов нет. Проверьте, что оба устройства в одной сети. Гостевая сеть может разделять устройства.",
+    'workspace.unblock.nearby.blocked': "Не удалось отправить запрос. Проверьте разрешение на доступ к местной сети и правила брандмауэра.",
+    'workspace.unblock.nearby.error': "Не удалось подтвердить результат. Откройте это окно заново и повторите проверку.",
+    'workspace.unblock.nearby.type.cast': "Chromecast",
+    'workspace.unblock.nearby.type.airplay': "AirPlay",
+    'workspace.unblock.nearby.type.printer': "принтер",
+    'workspace.unblock.nearby.type.camera': "камера или видеопоток",
+    'workspace.unblock.nearby.type.media': "проигрыватель",
+    'workspace.unblock.nearby.type.home': "умный дом",
+    'workspace.unblock.nearby.type.other': "другое устройство",
     'workspace.unblock.repair.title': "Вернуть интернет после VPN",
     'workspace.unblock.repair.lead': "Выключили VPN, а сайты не открываются? Осмотр проверит настройки этого компьютера. Он ничего не меняет и не открывает сайты. Названия программ дают подсказку, причина может быть другой.",
     'workspace.unblock.repair.code': "Код ошибки VPN в Windows",
@@ -27969,6 +28027,63 @@ function setupNetworkUi() {
   });
   window.addEventListener('pagehide', stopTimers);
 }
+// Opening the sheet only reads the saved choice. Discovery always needs a separate press.
+(() => {
+  const panel = $('ob-nearby');
+  if (!panel) return;
+  const el = id => $('ob-nearby-' + id);
+  const label = (key, values) => uiLabel('unblock.nearby.' + key, values);
+  const controls = ['check', 'home', 'closed', 'normal'].map(el);
+  let busy = false, confirmation = '';
+
+  async function request(action, fields = {}) {
+    const reply = await api('/api/unblock', {action: 'nearby.' + action, ...fields}, {timeoutMs: 60000});
+    if (!reply?.ok || reply.job) throw new Error('nearby');
+    return reply;
+  }
+
+  function mode(value) {
+    el('mode').textContent = label(value);
+    el('check').hidden = value === 'closed';
+    el('closed').hidden = value === 'closed';
+    el('normal').hidden = value === 'normal';
+  }
+
+  async function run(choice) {
+    if (busy || (choice === 'normal' && !window.confirm(label('restore')))) return;
+    busy = true;
+    controls.forEach(button => { button.disabled = true; });
+    el('home').hidden = true;
+    el('result').textContent = choice ? label('wait') : '';
+    try {
+      if (choice === 'check') {
+        const reply = await request('check', {agree: true});
+        confirmation = reply.confirm || '';
+        const kinds = (reply.kinds || []).map(kind => label('type.' + kind));
+        el('result').textContent = label(reply.reason, {count: reply.count, kinds: kinds.join(', ')});
+        el('home').hidden = !confirmation;
+      } else if (choice) {
+        const reply = await request('change', {choice, agree: true, confirm: confirmation});
+        confirmation = '';
+        el('result').textContent = reply.reason === choice ? '' : label(reply.reason);
+      }
+      mode((await request('status')).mode);
+    } catch {
+      el('result').textContent = label('error');
+    } finally {
+      controls.forEach(button => { button.disabled = false; });
+      busy = false;
+    }
+  }
+
+  panel.addEventListener('toggle', () => {
+    if (panel.open) run('');
+    else confirmation = '';
+  });
+  for (const choice of ['check', 'home', 'closed', 'normal']) {
+    el(choice).addEventListener('click', () => run(choice));
+  }
+})();
 
 // "How safe is it?": who sees what with every kind of server, what protects the person, what nobody can promise, and
 // what to do afterwards. The Internet page shows it as a panel. Everywhere else [data-safe-open] opens it in a dialog

@@ -533,6 +533,10 @@
         <div class="ob-ways-group">
           <h3 data-i18n="workspace.unblock.ways.g.here">This computer</h3>
           <div class="ob-tiles ob-ways-list">
+            <button type="button" data-ob-open="nearby">
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></span>
+              <span data-i18n="workspace.unblock.nearby.title">Can I see my home devices?</span>
+            </button>
             <button type="button" data-ob-open="move">
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="13" height="10" rx="1.6"/><path d="M5.5 18h6M17 9h5m-2.4-2.6L22.2 9l-2.6 2.6"/></svg></span>
               <span data-i18n="workspace.unblock.move.title">Move to another computer</span>
@@ -837,6 +841,21 @@
           <button type="button" class="button danger" id="ob-undo-erase" disabled data-i18n="workspace.unblock.undo.erase">Delete everything and close the app</button>
         </section>
         <div id="ob-undo-app"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-nearby">
+        <summary><span><b data-i18n="workspace.unblock.nearby.title">Can I see my home devices?</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.nearby.lead">With the VPN on for the whole computer, look for Chromecast, AirPlay, printers, cameras and smart home devices.</p>
+        <p class="ob-risk" data-i18n="workspace.unblock.nearby.risk">Only check at home. Devices on this network see the request and your local address outside the VPN.</p>
+        <p id="ob-nearby-mode" class="ob-soft" role="status"></p>
+        <button type="button" class="ob-go" id="ob-nearby-check" data-i18n="workspace.unblock.nearby.check">I'm home. Check now</button>
+        <p id="ob-nearby-result" role="status"></p>
+        <button type="button" class="button primary" id="ob-nearby-home" hidden data-i18n="workspace.unblock.nearby.fix">Fix discovery outside the VPN for this connection</button>
+        <p class="hint" data-i18n="workspace.unblock.nearby.lockHint">Before joining a public network, close local access. The app remembers this choice. Both changes keep traffic blocked if the VPN drops.</p>
+        <div class="ob-actions">
+          <button type="button" class="button light" id="ob-nearby-closed" data-i18n="workspace.unblock.nearby.lock">Close local access</button>
+          <button type="button" class="ob-quiet" id="ob-nearby-normal" hidden data-i18n="workspace.unblock.nearby.undo">Restore previous rules</button>
+        </div>
       </details>
 
       <details class="card ob-group" id="ob-repair">

@@ -41,6 +41,7 @@ const messages = {
 // @include server-qr.js
 
 // @include network-ui.js
+// @include nearby.js
 
 // @include safe.js
 

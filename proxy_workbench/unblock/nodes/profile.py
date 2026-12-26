@@ -156,6 +156,7 @@ class Options:
 
     site_countries: dict[str, str] = field(default_factory=dict, hash=False)
     country_exits: tuple = ()          # 'CC>key', with ! before a key used only for this country
+    nearby: bool = False              # desktop discovery or isolation, selected by direct_private
 
     def __post_init__(self):
         for item in fields(self):
@@ -1190,6 +1191,9 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         'proxies': [*_outbounds(route, options), *more], 'proxy-groups': _groups(route, options),
         'rule-providers': rules.sets, 'rules': [*first, *rules.lines],
     })
+    if options.nearby:
+        from ..connection import nearby
+        nearby.configure(config, options)
     return config
 
 
