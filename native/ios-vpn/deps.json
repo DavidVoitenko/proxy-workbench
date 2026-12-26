@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "go": {
+    "version": "1.27.5"
+  },
+  "gomobile": {
+    "module": "golang.org/x/mobile/cmd/gomobile",
+    "bindModule": "golang.org/x/mobile/bind",
+    "version": "v0.0.0-20261210021432-8278c22f72ca",
+    "license": "BSD-3-Clause"
+  },
+  "libXray": {
+    "name": "XTLS/libXray",
+    "tag": "v26.12.22",
+    "commit": "6088b4e52f1e65f3e708c4db1ab9998d23fe2d2e",
+    "url": "https://github.com/XTLS/libXray/archive/refs/tags/v26.12.22.tar.gz",
+    "sha256": "65f1afa362c4c546ff218090de92bf285acc9ca4c34c7930addbf863a5ebd545",
+    "license": "MPL-2.0",
+    "xrayCoreLicense": "MPL-2.0"
+  },
+  "hevSocks5Tunnel": {
+    "name": "heiher/hev-socks5-tunnel",
+    "tag": "2.21.0",
+    "commit": "74a76b9eca60f34b72f333f8664d353a0c9adf20",
+    "url": "https://github.com/heiher/hev-socks5-tunnel/releases/download/2.21.0/hev-socks5-tunnel-2.21.0.tar.xz",
+    "sha256": "c44024187f71ddcda046e719aae4176db53838601c0b76e92457046ef56c59fc",
+    "license": "MIT"
+  }
+}

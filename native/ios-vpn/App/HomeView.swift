@@ -1,0 +1,398 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH App-Store-exception
+import SwiftUI
+
+public struct HomeView: View {
+    @ObservedObject public var viewModel: AppViewModel
+    public let palette: PWPalette
+
+    public init(viewModel: AppViewModel, palette: PWPalette) {
+        self.viewModel = viewModel
+        self.palette = palette
+    }
+
+    public var body: some View {
+        ZStack {
+            AuroraBackdropView(palette: palette, isConnected: viewModel.connectionState.isConnected)
+
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 16) {
+                    headerRow
+                    statusHeader
+                    powerButton
+                    countryCard
+                    if shouldShowStrangerWarning {
+                        strangerWarningCard
+                    }
+                    if case .connected(let session) = viewModel.connectionState {
+                        exitBadge(countryCode: session.verifiedExitCountry)
+                        trafficCard(session.traffic)
+                        bottomActionRow
+                    } else if case .failed(let reason) = viewModel.connectionState {
+                        errorCard(reason)
+                    }
+                    Spacer(minLength: 96)
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 12)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private var headerRow: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [palette.accentBright, palette.accentDeep],
+                            center: .center,
+                            startRadius: 2,
+                            endRadius: 18
+                        )
+                    )
+                    .frame(width: 34, height: 34)
+                Image(systemName: "power")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+            Text(L10n.t("ios_app_title"))
+                .font(.title2.weight(.bold))
+                .foregroundStyle(palette.text)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var statusHeader: some View {
+        VStack(spacing: 4) {
+            Text(statusTitle)
+                .font(.title.weight(.bold))
+                .foregroundStyle(palette.text)
+                .multilineTextAlignment(.center)
+            if viewModel.connectionState.isConnected {
+                Text(L10n.formatDuration(seconds: viewModel.elapsedSeconds))
+                    .font(.system(size: 32, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(palette.text.opacity(0.92))
+            } else if case .paused(let until) = viewModel.connectionState {
+                Text(L10n.t("quick_paused_until", DateFormatter.localizedString(from: until, dateStyle: .none, timeStyle: .short)))
+                    .font(.subheadline)
+                    .foregroundStyle(palette.warn)
+            } else {
+                Text(L10n.t("home_no_keys"))
+                    .font(.subheadline)
+                    .foregroundStyle(palette.muted)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    private var powerButton: some View {
+        Button {
+            viewModel.toggleConnection()
+        } label: {
+            ZStack {
+                if viewModel.connectionState.isConnected {
+                    Circle()
+                        .fill(palette.accent.opacity(palette.isDark ? 0.25 : 0.16))
+                        .frame(width: 192, height: 192)
+                        .blur(radius: 14)
+                }
+                Circle()
+                    .fill(buttonGradient)
+                    .frame(width: 162, height: 162)
+                    .overlay(
+                        Circle()
+                            .stroke(
+                                viewModel.connectionState.isConnected ? palette.accent.opacity(0.85) : palette.border,
+                                lineWidth: 2
+                            )
+                    )
+                    .shadow(
+                        color: viewModel.connectionState.isConnected ? palette.accent.opacity(0.38) : .clear,
+                        radius: 22
+                    )
+                if viewModel.connectionState.isBusy {
+                    Circle()
+                        .trim(from: 0, to: 0.72)
+                        .stroke(palette.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .frame(width: 174, height: 174)
+                }
+                VStack(spacing: 8) {
+                    Image(systemName: "power")
+                        .font(.system(size: 40, weight: .semibold))
+                        .foregroundStyle(viewModel.connectionState.isConnected ? .white : palette.text)
+                    Text(buttonLabel)
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(viewModel.connectionState.isConnected ? .white : palette.text)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, 6)
+        .accessibilityLabel(buttonLabel)
+        .accessibilityHint(L10n.t("ios_a11y_toggle_vpn"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("vpn_power_button")
+    }
+
+    private var countryCard: some View {
+        Button {
+            viewModel.selectedTab = .countries
+        } label: {
+            HStack(spacing: 14) {
+                FlagBadgeView(countryCode: displayedCountryCode, size: 46, palette: palette)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(displayedCountryName)
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(palette.text)
+                    Text(displayedKindLabel)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(isUsingStranger ? palette.warn : palette.accent)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.muted)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(palette.surfaceTranslucent)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(palette.border, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(L10n.t("ios_a11y_country_picker")): \(displayedCountryName)")
+    }
+
+    private var strangerWarningCard: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: "lock")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(palette.warn)
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L10n.t("ios_warning_stranger_title"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    viewModel.showSafetySheet = true
+                } label: {
+                    Text(L10n.t("risk_title"))
+                        .font(.subheadline.weight(.semibold))
+                        .underline()
+                        .foregroundStyle(palette.warn)
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(palette.warnSurface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(palette.warnBorder, lineWidth: 1)
+        )
+    }
+
+    private func exitBadge(countryCode: String?) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.shield")
+                .foregroundStyle(palette.accent)
+            Text(
+                countryCode.map { L10n.t("face_exit", L10n.countryName(for: $0)) }
+                ?? L10n.t("face_unknown")
+            )
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(palette.text)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func trafficCard(_ traffic: TrafficSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label(L10n.formatMbps(traffic.downloadMbps), systemImage: "arrow.down")
+                    .font(.headline.weight(.bold).monospacedDigit())
+                    .foregroundStyle(palette.text)
+                Spacer()
+                Label(L10n.formatMbps(traffic.uploadMbps), systemImage: "arrow.up")
+                    .font(.headline.weight(.bold).monospacedDigit())
+                    .foregroundStyle(palette.text)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.muted)
+                    .padding(.leading, 8)
+            }
+            Text("\(L10n.t("ui_today")) · \(L10n.formatBytes(traffic.totalBytes))")
+                .font(.caption)
+                .foregroundStyle(palette.muted)
+            SparklineView(samples: traffic.samples, color: palette.accent)
+                .frame(height: 30)
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(palette.surfaceTranslucent)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(palette.border, lineWidth: 1)
+        )
+    }
+
+    private var bottomActionRow: some View {
+        HStack(spacing: 12) {
+            Button {
+                viewModel.switchServer()
+            } label: {
+                Label(L10n.t("face_other"), systemImage: "arrow.left.arrow.right")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.text)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Capsule().fill(palette.surfaceTranslucent))
+                    .overlay(Capsule().stroke(palette.border, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                viewModel.pause(minutes: 15)
+            } label: {
+                Label(L10n.t("quick_pause"), systemImage: "clock")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.text)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Capsule().fill(palette.surfaceTranslucent))
+                    .overlay(Capsule().stroke(palette.border, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func errorCard(_ reason: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(palette.bad)
+            Text(reason == "kill_switch_blocked" || reason == "kill_switch_no_server"
+                 ? L10n.t("routes_hide_hint")
+                 : L10n.t("health_no_key_more"))
+                .font(.subheadline)
+                .foregroundStyle(palette.text)
+            Spacer()
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 16).fill(palette.badSurface))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.badBorder, lineWidth: 1))
+    }
+
+    private var buttonGradient: RadialGradient {
+        if viewModel.connectionState.isConnected {
+            return RadialGradient(
+                colors: [palette.accentBright, palette.accentDeep],
+                center: .center,
+                startRadius: 12,
+                endRadius: 92
+            )
+        }
+        return RadialGradient(
+            colors: palette.isDark
+                ? [Color(hex: 0x16242A), Color(hex: 0x0C1518)]
+                : [Color.white, Color(hex: 0xE7EFEF)],
+            center: .center,
+            startRadius: 10,
+            endRadius: 92
+        )
+    }
+
+    private var statusTitle: String {
+        switch viewModel.connectionState {
+        case .disconnected: return L10n.t("face_off")
+        case .findingServer(let checked, let total):
+            return "\(L10n.t("face_home_connecting")) (\(checked)/\(total))"
+        case .verifyingExit: return L10n.t("ios_verifying_exit")
+        case .connected: return L10n.t("health_connected")
+        case .reconnecting: return L10n.t("face_home_weak")
+        case .paused: return L10n.t("quick_pause")
+        case .failed: return L10n.t("face_home_stopped")
+        }
+    }
+
+    private var buttonLabel: String {
+        switch viewModel.connectionState {
+        case .connected, .findingServer, .verifyingExit, .reconnecting:
+            return L10n.t("disconnect")
+        case .disconnected, .paused, .failed:
+            return L10n.t("connect")
+        }
+    }
+
+    private var displayedCountryCode: String? {
+        if case .connected(let session) = viewModel.connectionState {
+            return session.verifiedExitCountry ?? session.server.countryCode
+        }
+        return viewModel.settings.selectedCountryCode
+    }
+
+    private var displayedCountryName: String {
+        if let code = displayedCountryCode {
+            return L10n.countryName(for: code)
+        }
+        return L10n.t("face_fastest")
+    }
+
+    private var isUsingStranger: Bool {
+        if case .connected(let session) = viewModel.connectionState {
+            return session.server.origin.isStranger
+        }
+        return viewModel.ownServers.isEmpty
+    }
+
+    private var displayedKindLabel: String {
+        isUsingStranger ? L10n.t("kind_free") : L10n.t("kind_own")
+    }
+
+    private var shouldShowStrangerWarning: Bool {
+        if case .connected(let session) = viewModel.connectionState {
+            return session.server.origin.isStranger
+        }
+        return false
+    }
+}
+
+private struct SparklineView: View {
+    let samples: [Double]
+    let color: Color
+
+    var body: some View {
+        Canvas { context, size in
+            let pts = samples.isEmpty ? [0.08, 0.08, 0.08, 0.08] : samples
+            guard pts.count >= 2 else { return }
+            let maxVal = max(pts.max() ?? 1.0, 0.1)
+            let step = size.width / CGFloat(pts.count - 1)
+            var path = Path()
+            for (index, val) in pts.enumerated() {
+                let x = CGFloat(index) * step
+                let y = size.height - CGFloat(val / maxVal) * (size.height - 4) - 2
+                if index == 0 {
+                    path.move(to: CGPoint(x: x, y: y))
+                } else {
+                    path.addLine(to: CGPoint(x: x, y: y))
+                }
+            }
+            context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+        }
+    }
+}

@@ -1,0 +1,130 @@
+name: iOS App CI
+
+on:
+  push:
+    branches:
+      - ci/iosapp
+  pull_request:
+    paths:
+      - 'native/ios-vpn/**'
+      - '.github/workflows/ios-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator-tests:
+    name: iOS / simulator tests & screenshots
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show Xcode and runtimes
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Lint project structure and localizations
+        run: |
+          set -euo pipefail
+          python3 -m unittest tests.project.test_ios_app
+          plutil -lint native/ios-vpn/Resources/*.lproj/Localizable.strings
+          plutil -lint native/ios-vpn/App/Info.plist native/ios-vpn/TunnelExtension/Info.plist
+
+      - name: Run XCTest suite in disposable pw-ios simulator
+        env:
+          SHOTS_DIR: ${{ runner.temp }}/shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RUNTIME="$(xcrun simctl list runtimes -j | python3 -I -c 'import json,sys; rs=[r for r in json.load(sys.stdin)["runtimes"] if r.get("isAvailable") and "iOS" in r.get("name","")]; rs.sort(key=lambda r: r.get("version",""), reverse=True); print(rs[0]["identifier"])')"
+          DEVTYPE="$(xcrun simctl list devicetypes -j | python3 -I -c 'import json,sys; ds=[d for d in json.load(sys.stdin)["devicetypes"] if "iPhone" in d.get("name","") and "Pro" in d.get("name","")]; ds.sort(key=lambda d: d.get("identifier",""), reverse=True); print(ds[0]["identifier"])')"
+          echo "Using runtime=$RUNTIME devtype=$DEVTYPE"
+          UDID="$(xcrun simctl create pw-ios "$DEVTYPE" "$RUNTIME")"
+          cleanup() {
+            xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
+            xcrun simctl delete "$UDID" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          TEST_RUNNER_SIM_SHOTS_DIR="$SHOTS_DIR" xcodebuild test \
+            -project native/ios-vpn/WorkbenchVPN.xcodeproj \
+            -scheme WorkbenchVPN \
+            -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd-sim" \
+            CODE_SIGNING_ALLOWED=NO
+          ls -la "$SHOTS_DIR"
+
+      - name: Upload simulator screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ios-simulator-shots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: warn
+          retention-days: 7
+
+  build-unsigned-ipa:
+    name: iOS / build cores & unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+
+      - name: Build pinned LibXray and HevSocks5Tunnel XCFrameworks
+        run: |
+          set -euo pipefail
+          native/ios-vpn/scripts/build_cores.sh
+          test -d native/ios-vpn/Frameworks/LibXray.xcframework/ios-arm64
+          test -d native/ios-vpn/Frameworks/HevSocks5Tunnel.xcframework/ios-arm64
+
+      - name: Archive unsigned iOS app with real cores
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project native/ios-vpn/WorkbenchVPN.xcodeproj \
+            -scheme WorkbenchVPN \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$RUNNER_TEMP/WorkbenchVPN.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/dd-archive" \
+            -xcconfig native/ios-vpn/Config/CoreFrameworks.local.xcconfig \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+          test -d "$RUNNER_TEMP/WorkbenchVPN.xcarchive/Products/Applications/WorkbenchVPN.app/PlugIns/WorkbenchVPNTunnel.appex"
+
+      - name: Package unsigned IPA and archive
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/ios-artifacts"
+          PAYLOAD="$RUNNER_TEMP/ipa-stage/Payload"
+          rm -rf "$OUT" "$RUNNER_TEMP/ipa-stage"
+          mkdir -p "$OUT" "$PAYLOAD"
+          cp -R "$RUNNER_TEMP/WorkbenchVPN.xcarchive/Products/Applications/WorkbenchVPN.app" "$PAYLOAD/"
+          (cd "$RUNNER_TEMP/ipa-stage" && zip -qry "$OUT/WorkbenchVPN-unsigned.ipa" Payload)
+          (cd "$RUNNER_TEMP" && zip -qry "$OUT/WorkbenchVPN.xcarchive.zip" WorkbenchVPN.xcarchive)
+          (cd "$OUT" && shasum -a 256 WorkbenchVPN-unsigned.ipa WorkbenchVPN.xcarchive.zip > SHA256SUMS.txt)
+          ls -lh "$OUT"
+
+      - name: Upload unsigned build artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ios-unsigned-build
+          path: ${{ runner.temp }}/ios-artifacts
+          retention-days: 7

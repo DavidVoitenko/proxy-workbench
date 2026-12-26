@@ -1,0 +1,11 @@
+Frameworks/
+Config/CoreFrameworks.local.xcconfig
+DerivedData/
+build/
+*.xcarchive
+*.ipa
+*.dSYM
+*.dSYM.zip
+xcuserdata/
+*.xcuserdatad/
+.DS_Store

@@ -1,0 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-only WITH App-Store-exception
+// Empty default configuration: Simulator and unsigned local builds use StubCore.
+// Run scripts/build_cores.sh to generate Frameworks/*.xcframework and CoreFrameworks.local.xcconfig.
+FRAMEWORK_SEARCH_PATHS = $(inherited)
+OTHER_LDFLAGS = $(inherited)
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited)
