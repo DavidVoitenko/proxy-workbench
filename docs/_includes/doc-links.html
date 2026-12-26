@@ -1,0 +1,30 @@
+{%- comment -%}
+The text of a document with its links to neighbours as addresses of the site: in start/a.md "b.md#c" becomes /start/b.html#c and
+"../vpn/d.md" becomes /vpn/d.html. Links that leave the site, links inside the page and papers that the site does not have stay
+as they are. `paths` and `shots` come from setup.html.
+{%- endcomment -%}
+{%- assign dl_parts = include.text | split: 'href="' -%}
+{%- assign dl_name = page.path | split: "/" | last -%}
+{%- assign dl_here = page.path | append: "|" | remove: dl_name | remove: "|" -%}
+{%- assign dl_up = "" -%}
+{%- assign dl_dirs = dl_here | split: "/" -%}
+{%- if dl_dirs.size > 1 -%}{%- capture dl_up -%}{{ dl_dirs[0] }}/{%- endcapture -%}{%- endif -%}
+{%- for dl_part in dl_parts -%}
+  {%- if forloop.first -%}{{ dl_part }}{%- continue -%}{%- endif -%}
+  {%- assign dl_link = dl_part | split: '"' | first -%}
+  {%- assign dl_new = dl_link -%}
+  {%- assign dl_one = dl_link | slice: 0, 1 -%}
+  {%- unless dl_link contains ":" or dl_one == "#" or dl_one == "/" or dl_one == "" -%}
+    {%- assign dl_file = dl_link | split: "#" | first -%}
+    {%- assign dl_rest = dl_link | remove_first: dl_file -%}
+    {%- assign dl_two = dl_file | slice: 0, 3 -%}
+    {%- if dl_two == "../" and dl_here != "" -%}{%- assign dl_to = dl_file | remove_first: "../" | prepend: dl_up -%}{%- else -%}{%- assign dl_to = dl_file | prepend: dl_here -%}{%- endif -%}
+    {%- assign dl_page = dl_to | append: "|" | replace: ".md|", ".html" | remove: "|" -%}
+    {%- capture dl_key -%}|{{ dl_page }}|{%- endcapture -%}
+    {%- capture dl_file_key -%}|/{{ dl_to }}|{%- endcapture -%}
+    {%- if dl_page != dl_to and paths contains dl_key -%}{%- assign dl_new = dl_page | prepend: "/" | relative_url | append: dl_rest -%}
+    {%- elsif dl_page == dl_to and shots contains dl_file_key -%}{%- assign dl_new = dl_to | prepend: "/" | relative_url | append: dl_rest -%}
+    {%- endif -%}
+  {%- endunless -%}
+href="{{ dl_new }}{{ dl_part | remove_first: dl_link }}
+{%- endfor -%}
