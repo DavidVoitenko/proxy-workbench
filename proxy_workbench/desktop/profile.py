@@ -36,6 +36,7 @@ READ_CHUNK = 1024 * 1024
 PREFERENCES_NAME = 'desktop-preferences.json'
 JOURNAL_NAME = 'desktop-journal.jsonl'
 JOURNAL_MAX_RECORDS = 400
+JOURNAL_MAX_BYTES = 512 * 1024
 
 
 class DesktopError(Exception):
@@ -286,10 +287,13 @@ def journal(layout, event, **fields):
     record = dict(schema=1, at=time.time(), event=event, **os_vault.redact_record(fields))
     path = journal_path(layout)
     try:
+        line = (json.dumps(record, ensure_ascii=False, default=str) + '\n').encode('utf-8')
+        if len(line) > JOURNAL_MAX_BYTES:
+            return record
         os_vault.ensure_private_dir(path.parent, 0o700)
-        flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, 'O_NOFOLLOW', 0)
-        with os.fdopen(os.open(path, flags, 0o600), 'a', encoding='utf-8') as handle:
-            handle.write(json.dumps(record, ensure_ascii=False, default=str) + '\n')
+        flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
+        with os.fdopen(os.open(path, flags, 0o600), 'ab') as handle:
+            handle.write(line)
         os_vault.restrict_path(path, 0o600)
         _trim_journal(path)
     except OSError:
@@ -297,14 +301,25 @@ def journal(layout, event, **fields):
     return record
 
 
+def _journal_tail(path):
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
+    with os.fdopen(os.open(path, flags), 'rb') as handle:
+        size = handle.seek(0, os.SEEK_END)
+        handle.seek(max(0, size - JOURNAL_MAX_BYTES - 1))
+        data = handle.read(JOURNAL_MAX_BYTES + 1)
+    if size > JOURNAL_MAX_BYTES:
+        data = data.partition(b'\n')[2]  # Never interpret a fragment as an event.
+    return data.splitlines()
+
+
 def _trim_journal(path):
     """Keep the file bounded without reading the whole history into memory."""
     from proxy_workbench.base import vault as os_vault
     try:
-        if path.stat().st_size < 512 * 1024:
+        if path.stat().st_size < JOURNAL_MAX_BYTES:
             return
-        lines = path.read_text(encoding='utf-8', errors='replace').splitlines()[-JOURNAL_MAX_RECORDS:]
-        os_vault.atomic_write_private(path, ('\n'.join(lines) + '\n').encode('utf-8'))
+        lines = _journal_tail(path)[-JOURNAL_MAX_RECORDS:]
+        os_vault.atomic_write_private(path, b''.join(line + b'\n' for line in lines))
     except OSError:
         pass
 
@@ -312,14 +327,16 @@ def _trim_journal(path):
 def read_journal(layout, limit=20):
     path = journal_path(layout)
     try:
-        lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+        lines = _journal_tail(path)
     except OSError:
         return []
     found = []
     for line in lines[-int(limit):]:
         try:
-            found.append(json.loads(line))
-        except ValueError:
+            row = json.loads(line.decode('utf-8'))
+            if type(row) is dict:
+                found.append(row)
+        except (ValueError, RecursionError):
             continue
     return found
 

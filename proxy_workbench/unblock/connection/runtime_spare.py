@@ -93,19 +93,19 @@ class Spare:
 
     def _overhear(self, core, closer):
         """Connections that cannot be opened. The text names sites, so only its beginning and its end are looked at."""
-        failed = []
+        previous = float('-inf')
         for text in core.controller.warnings(closer):
             # `SPARE` is the way of some devices of a home gateway, to the servers as well unless they go directly now.
             if not (text.startswith(f'[TCP] dial {OPEN} ') or text.startswith(f'[TCP] dial {SPARE} ') and not self._spared):
                 continue
             now = time.monotonic()
-            failed = [at for at in failed if now - at < 5] + [now]
+            repeated, previous = now - previous < 5, now
             if reason(text.rpartition(' error: ')[2]) == 'refused':
                 self._turned_away = now
             # While others get their bytes it is most likely the site. The core repeats such a connection for five seconds,
             # so whoever takes over in that time opens it, and the program does not notice anything.
             self._doubt(core, sure=now - self._heard > 1 and (
-                len(failed) > 1 or text.endswith(('timeout', 'deadline exceeded'))))
+                repeated or text.endswith(('timeout', 'deadline exceeded'))))
 
     def _doubt(self, core, sure=True):
         """Ask at once instead of at the next usual time. A dead site looks like a dead server, so the questions become rare
