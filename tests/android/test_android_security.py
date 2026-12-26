@@ -42,7 +42,12 @@ class AndroidSecurityTest(unittest.TestCase):
     def test_beside_clears_suspended_resume_on_network_change(self):
         service = read('TunnelService.java')
         self.assertIn('private boolean switching;', service)
-        self.assertIn('beside.dropSuspendedIfUnavailable(Beside.localAddresses())', service)
+        check = service[service.index('private void checkBesideNow()'):service.index('private void pauseBeside()')]
+        worker_part = check[check.index('new Thread(() -> {'):check.index('main.post(() -> {')]
+        main_part = check[check.index('main.post(() -> {'):]
+        self.assertIn('List<String> addresses = Beside.localAddresses();', worker_part)
+        self.assertIn('beside.dropSuspendedIfUnavailable(addresses)', main_part)
+        self.assertNotIn('Beside.localAddresses()', main_part)
         self.assertIn('wifiLinks.remove(network)', service)
         self.assertIn('!switching', service)
         self.assertIn('beside.hasPendingResume()', service)

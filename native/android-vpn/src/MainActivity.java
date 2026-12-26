@@ -182,7 +182,7 @@ public final class MainActivity extends Activity {
             right = insets.getSystemWindowInsetRight();
             bottom = insets.getSystemWindowInsetBottom();
             keyboard(bottom > ui.dp(160)); // no bar of the system is as high
-            DisplayCutout cutout = insets.getDisplayCutout();
+            DisplayCutout cutout = Build.VERSION.SDK_INT >= 28 ? insets.getDisplayCutout() : null;
             if (cutout != null) {
                 left = Math.max(left, cutout.getSafeInsetLeft());
                 top = Math.max(top, cutout.getSafeInsetTop());
@@ -268,6 +268,14 @@ public final class MainActivity extends Activity {
         interrupted = top().working();
         top().leave();
         super.onStop();
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            org.proxyworkbench.vpn.state.Model.trimMemory();
+            Known.trimMemory(false);
+        }
     }
 
     @Override protected void onDestroy() {
@@ -376,7 +384,7 @@ public final class MainActivity extends Activity {
                 page.animate().translationX(0).alpha(1).setInterpolator(Ui.EASE).setDuration(170).start();
             } else ui.enter(page,0,true);
         }
-        page.setAccessibilityPaneTitle(screen.title());
+        if (Build.VERSION.SDK_INT >= 28) page.setAccessibilityPaneTitle(screen.title());
         ui.tell(banner, message, tone); // TalkBack reads only a change of a text that is on the screen
         screen.refresh();
         remote.arrive(screen, !changed, back);
@@ -726,8 +734,11 @@ public final class MainActivity extends Activity {
 
     /** Wi-Fi and mobile data in one small window, or the whole page of the settings where a phone has no such window. */
     public void networks() {
-        try { startActivityForResult(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), -1); }
-        catch (RuntimeException missing) { launch(new Intent(Settings.ACTION_WIRELESS_SETTINGS), -1, "error_generic"); }
+        if (Build.VERSION.SDK_INT >= 29) {
+            try { startActivityForResult(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), -1); return; }
+            catch (RuntimeException missing) { /* Fall through to wireless settings. */ }
+        }
+        launch(new Intent(Settings.ACTION_WIRELESS_SETTINGS), -1, "error_generic");
     }
 
     private void begin() {

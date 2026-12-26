@@ -111,7 +111,7 @@ public final class PoolScreen extends Screen {
     private TextView head(LinearLayout box, String text) {
         TextView view = p.words(box, text, 18, 700, ui.text());
         view.setPadding(0, 0, 0, p.dp(4));
-        view.setAccessibilityHeading(true);
+        Ui.heading(view);
         return view;
     }
 

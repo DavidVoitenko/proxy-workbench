@@ -33,8 +33,8 @@ import (
 
 // Variables only for the loopback tests.
 var (
-	glance       = 5 * time.Second  // a look at the counters, without any traffic
-	glanceAsleep = 60 * time.Second // slower polling while the screen is off
+	glance       = 15 * time.Second // a look at the counters, without any traffic
+	glanceAsleep = 5 * time.Minute  // slower polling while the screen is off
 	glanceBusy   = time.Second      // while apps exchange bytes, so that a silence does not last
 	cutPause     = 3 * time.Minute  // between two proofs that a way carries more than the first kilobytes, while they come out well
 	checkup      = 5 * time.Minute  // a request after bytes that nobody has answered
@@ -1009,7 +1009,7 @@ func (p *pilot) wait() (asked bool) {
 		case <-nudge:
 			return true
 		case <-stirred: // apps begin after a rest, so the next look is due soon
-			if step > glanceBusy && !asleep.Load() {
+			if step > glanceBusy {
 				step = glanceBusy
 				timer.Reset(max(0, step-time.Since(began)))
 			}

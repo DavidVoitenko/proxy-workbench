@@ -176,7 +176,7 @@ public final class Parts {
             head.setLineSpacing(0, 1.08f);
             head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
             head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
-            head.setAccessibilityHeading(true);
+            Ui.heading(head);
             LinearLayout.LayoutParams lp = Ui.share();
             lp.setMarginStart(dp(12));
             bar.addView(head, lp);
@@ -207,7 +207,7 @@ public final class Parts {
         view.setLineSpacing(0, 1.04f);
         view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         view.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
-        view.setAccessibilityHeading(true);
+        Ui.heading(view);
         return view;
     }
 
@@ -374,7 +374,7 @@ public final class Parts {
         view.setTextSize(size);
         view.setTextColor(color);
         view.setIncludeFontPadding(false);
-        view.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
+        view.setTypeface(Ui.weight(weight));
         return view;
     }
 
@@ -405,7 +405,7 @@ public final class Parts {
         int top = prev == null || isHead(prev) ? dp(16) : dp(24);
         view.setLayoutParams(Ui.wide(top));
         view.setTag(SECTION);
-        view.setAccessibilityHeading(true);
+        Ui.heading(view);
         return view;
     }
 
@@ -785,7 +785,7 @@ public final class Parts {
         button.setTextSize(16);
         button.setMinHeight(dp(48));
         button.setMinimumHeight(dp(48));
-        button.setTypeface(Typeface.create(Typeface.DEFAULT, 500, false));
+        button.setTypeface(Ui.weight(500));
         button.setTextColor(dark ? 0xFFB9CBC7 : 0xFF3F5B53);
         button.setBackground(null);
         button.setLayoutParams(Ui.wide(gap(parent, 8)));
@@ -798,7 +798,7 @@ public final class Parts {
         button.setAllCaps(false);
         button.setTextSize(17);
         button.setTextColor(ui.text());
-        button.setTypeface(Typeface.create(Typeface.DEFAULT, 700, false));
+        button.setTypeface(Ui.weight(700));
         button.setLetterSpacing(0);
         button.setLineSpacing(0, 1.08f);
         button.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
@@ -1124,7 +1124,7 @@ public final class Parts {
         head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         head.setLineSpacing(0, 1.1f);
-        head.setAccessibilityHeading(true);
+        Ui.heading(head);
         head.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout.LayoutParams lp = Ui.share();
         lp.setMarginStart(dp(12));

@@ -16,6 +16,7 @@ import (
 	"os"
 	"runtime/debug"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -42,7 +43,24 @@ func lean(meminfo string) (percent int, limit int64) {
 	if _, err := fmt.Sscanf(meminfo, "MemTotal: %d kB", &kb); err != nil || kb <= 0 || kb > 3<<20 {
 		return 75, 160 << 20
 	}
+	if kb <= 2<<20 {
+		return 40, 48 << 20
+	}
 	return 50, 72 << 20
+}
+
+var lastTrimNs atomic.Int64
+
+// trimMemory releases idle Go heap pages back to the OS, rate-limited to once per 30 seconds.
+func trimMemory() {
+	now := time.Now().UnixNano()
+	prev := lastTrimNs.Load()
+	if prev > 0 && now-prev < int64(30*time.Second) {
+		return
+	}
+	if lastTrimNs.CompareAndSwap(prev, now) {
+		go debug.FreeOSMemory()
+	}
 }
 
 // Bound Go heap growth unless the caller explicitly configured env vars.
@@ -196,6 +214,8 @@ func watchParent(conn *net.UnixConn, bound chan<- struct{}, questions *desk) {
 			setScreen(false)
 		case b[0] == 'Z':
 			setScreen(true)
+		case b[0] == 'M':
+			trimMemory()
 		case b[0] == 'Q':
 			var e examination
 			if !framed(conn, &e) {

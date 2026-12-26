@@ -478,7 +478,7 @@ public final class HomeScreen extends Screen {
     private void letPast(java.util.List<Passing.Who> parts) {
         Parts p = new Parts(this, false);
         LinearLayout card = p.card(foot);
-        p.words(card, t("past_offer"), ui.large() || compact ? 17 : 18, 650, ui.text()).setAccessibilityHeading(true);
+        Ui.heading(p.words(card, t("past_offer"), ui.large() || compact ? 17 : 18, 650, ui.text()));
         StringBuilder names = new StringBuilder();
         for (Passing.Who who : parts) names.append("• ").append(Passing.title(who)).append('\n');
         p.note(card, names.toString().trim());

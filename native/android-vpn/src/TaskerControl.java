@@ -93,7 +93,7 @@ public final class TaskerControl extends ContentProvider {
             if (!Phone.accepts(getCallingPackage(), method, digest, extras.getString("key"))) return null;
             if (!pending.compareAndSet(false, true)) return null;
             try {
-                context.getMainExecutor().execute(() -> {
+                onMain(context, () -> {
                     try {
                         if (digest.equals(prefs(context).getString("digest", null))) run(context, method);
                     } catch (RuntimeException refused) { /* Android can deny a background start. */ }
@@ -105,6 +105,11 @@ public final class TaskerControl extends ContentProvider {
             }
             return Bundle.EMPTY;
         } catch (RuntimeException malformed) { return null; }
+    }
+
+    private static void onMain(Context context, Runnable task) {
+        if (android.os.Build.VERSION.SDK_INT >= 28) context.getMainExecutor().execute(task);
+        else new android.os.Handler(android.os.Looper.getMainLooper()).post(task);
     }
 
     /** A command waiting in Android must not outlive the grant or replace a later command. */

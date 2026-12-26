@@ -88,8 +88,7 @@ public final class StepTrack extends LinearLayout {
             marks[i].active(active && i == current);
             int color = i < current ? ui.good() : i == current ? ui.text() : ui.muted();
             labels[i].setTextColor(color);
-            labels[i].setTypeface(android.graphics.Typeface.create(
-                android.graphics.Typeface.DEFAULT, i == current ? 700 : 500, false));
+            labels[i].setTypeface(Ui.weight(i == current ? 700 : 500));
             labels[i].setAccessibilityLiveRegion(i == current ? ACCESSIBILITY_LIVE_REGION_POLITE : ACCESSIBILITY_LIVE_REGION_NONE);
             if (i == current) {
                 if (way == AutoWay.Way.RESERVE) labels[i].setTooltipText(Lang.t("home_reserve"));
