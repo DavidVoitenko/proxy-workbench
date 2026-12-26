@@ -11,9 +11,7 @@ import unittest
 
 TOOL = run_path(str(Path(__file__).resolve().parents[2] / 'packaging' / 'locale_coverage.py'))
 SPLIT = run_path(str(Path(__file__).resolve().parents[2] / 'packaging' / 'i18n_split.py'))
-SHIPPED_LANGUAGES = set('en ru uk de es fr pt it pl tr zh ja'.split())
-PREPARED_LANGUAGES = set('fa ar hi id vi ko ur bn uz kk az my'.split())
-LANGUAGES = SHIPPED_LANGUAGES | PREPARED_LANGUAGES
+LANGUAGES = set('en ru uk de es fr pt it pl tr zh ja fa ar hi id vi ko ur bn uz kk az my'.split())
 
 
 def regressions(row):
@@ -27,15 +25,9 @@ class LocaleCoverageTests(unittest.TestCase):
         self.assertGreaterEqual(report['total'], 2519)
         for code, row in report['locales'].items():
             with self.subTest(language=code):
-                if code in SHIPPED_LANGUAGES:
-                    self.assertEqual(row['status'], 'complete')
-                    self.assertEqual(regressions(row), set(), f'Run python packaging/locale_coverage.py --language {code}')
-                else:
-                    self.assertEqual(row['status'], 'partial')
-                    self.assertGreaterEqual(row['present'], 1)
-                    self.assertEqual(row['placeholder_mismatches'], [])
-                    self.assertEqual(row['extra'], [])
-                    self.assertEqual(row['duplicates'], [])
+                self.assertEqual(row['status'], 'complete')
+                self.assertEqual(regressions(row), set(), f'Run python packaging/locale_coverage.py --language {code}')
+                self.assertEqual(row['present'], report['total'])
 
     def test_removed_blank_and_mismatched_pack_entries_are_not_hidden_by_english_fallback(self):
         ui = TOOL['UI']
@@ -71,8 +63,9 @@ class LocaleCoverageTests(unittest.TestCase):
             (copy / 'i18n' / 'fa.js').write_text(packed, encoding='utf-8')
             report = TOOL['audit'](copy)
         farsi = report['locales']['fa']
-        self.assertEqual(farsi['status'], 'partial')
+        self.assertEqual(farsi['status'], 'complete')
         self.assertEqual(farsi['present'], 2)
+        self.assertIn('finder.title', farsi['missing'])
         self.assertEqual(farsi['placeholder_mismatches'], ['finder.shortcut'])
         self.assertEqual(farsi['extra'], [])
         self.assertEqual(farsi['duplicates'], [])
@@ -88,7 +81,7 @@ class LocaleCoverageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'demo'):
             TOOL['dictionary']("'button.label': buildLabel(),", 'demo')
 
-    def test_strict_cli_returns_success_for_complete_locale_and_fails_for_partial_language(self):
+    def test_strict_cli_returns_success_for_complete_locales_and_fails_for_missing_keys(self):
         output = io.StringIO()
         with redirect_stdout(output):
             status = TOOL['main'](['--language', 'uk', '--strict', '--json'])
@@ -106,7 +99,14 @@ class LocaleCoverageTests(unittest.TestCase):
         with redirect_stdout(global_out):
             global_status = TOOL['main'](['--strict', '--summary'])
         self.assertEqual(global_status, 0)
-        partial_out = io.StringIO()
-        with redirect_stdout(partial_out):
-            partial_status = TOOL['main'](['--language', 'fa', '--strict', '--summary'])
-        self.assertEqual(partial_status, 1)
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(TOOL['main'](['--language', 'fa', '--strict', '--summary']), 0)
+        # A partial pack is now a fixture, never one of the shipped languages.
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+            copy = Path(folder)
+            shutil.copyfile(TOOL['UI'] / 'app.js', copy / 'app.js')
+            shutil.copytree(TOOL['UI'] / 'i18n', copy / 'i18n')
+            (copy / 'i18n' / 'fa.js').write_text(
+                SPLIT['render_compressed']('fa', {'lang.currentName': 'فارسی'}), encoding='utf-8')
+            self.assertEqual(TOOL['main'](['--language', 'fa', '--strict', '--summary'], ui=copy), 1)
+            self.assertEqual(TOOL['main'](['--strict', '--summary'], ui=copy), 1)

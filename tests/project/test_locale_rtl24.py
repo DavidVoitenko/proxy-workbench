@@ -19,6 +19,7 @@ COVERAGE = run_path(str(ROOT / 'packaging' / 'locale_coverage.py'))
 SPLIT = run_path(str(ROOT / 'packaging' / 'i18n_split.py'))
 ALL_24 = set('en ru uk de es fr pt it pl tr zh ja fa ar hi id vi ko ur bn uz kk az my'.split())
 RTL_3 = {'fa', 'ar', 'ur'}
+NEW_PACKS = set('fa ar hi id vi ko ur bn uz kk az my'.split())
 
 
 class LocaleRegistry24Tests(unittest.TestCase):
@@ -37,6 +38,78 @@ class LocaleRegistry24Tests(unittest.TestCase):
                 rtl.add(code)
         self.assertEqual(set(codes), ALL_24)
         self.assertEqual(rtl, RTL_3)
+
+    def test_wheel_and_frozen_builds_ship_all_lazy_packs(self):
+        packages = run_path(str(ROOT / 'packaging' / 'package_files.py'))
+        expected = {f'proxy_workbench/ui/i18n/{code}.js' for code in ALL_24 - {'en', 'ru'}}
+        for kind in ('data_files', 'frozen_files'):
+            files = packages[kind]()
+            self.assertEqual({name for name in files if name.startswith('proxy_workbench/ui/i18n/')}, expected)
+            self.assertTrue(all(files[name].is_file() for name in expected))
+
+    def test_connect_matches_hint_and_other_buttons(self):
+        for code, label in [('az', 'Qoşul'), ('kk', 'Қосылу')]:
+            pack, _ = COVERAGE['read_pack'](UI / 'i18n' / f'{code}.js', code)
+            for key in ('alltools.g.connect', 'workspace.unblock.connect', 'workspace.unblock.entry.b.connect',
+                        'workspace.unblock.check.connect', 'workspace.familySteps.connect'):
+                self.assertEqual(pack[key], label, (code, key))
+            self.assertIn(label, pack['workspace.unblock.home.helloHint'])
+            self.assertIn(label, pack['workspace.unblock.keyReady'])
+
+    def test_translations_keep_connection_details_and_consent_prompts(self):
+        catalog = COVERAGE['catalogs'](UI)
+        english = catalog['en'][0]
+        for code, (pack, _) in catalog.items():
+            with self.subTest(language=code):
+                for key, details in {
+                    'workspace.unblock.tvinstall.ip': ('5555',),
+                    'workspace.unblock.tvinstall.empty': ('5555',),
+                    'workspace.unblock.tvinstall.download': ('GitHub', 'SHA-256'),
+                    'workspace.unblock.winhot.on': ('1.1.1.1', '1.0.0.1'),
+                    'workspace.unblock.winhot.wait': ('Windows',),
+                    'workspace.gameUi.mc.hint': ('Minecraft',),
+                }.items():
+                    for detail in details:
+                        self.assertIn(detail, pack[key], key)
+                if code != 'en':
+                    for key in ('pageCountries.ext.ownerDirect', 'workspace.unblock.family.local',
+                                'workspace.gameUi.ping.agree', 'workspace.gameUi.mc.agree'):
+                        self.assertNotEqual(pack[key], english[key], key)
+
+    @unittest.skipUnless(shutil.which('node'), 'node is required')
+    def test_focus_follows_narrow_layout_without_covering_the_connection_label(self):
+        kit = ws.js_slice('function createFocusRing(', '\nreturn {\n  DUR, EASE_POINTS')
+        ws.node_ok(kit + r"""
+const assert = require('node:assert/strict');
+const events = {};
+let edge;
+const context = new Proxy({
+  clearRect() { edge = null; },
+  moveTo(x) { edge = x; }
+}, {get: (obj, key) => obj[key] || (() => {})});
+const window = {innerWidth: 1440, innerHeight: 900, addEventListener(k, fn) { events[k] = fn; }};
+const document = {
+  documentElement: {classList: {add() {}}, contains: () => true},
+  body: {appendChild() {}},
+  createElement: () => ({setAttribute() {}, getContext: () => context}),
+  addEventListener: window.addEventListener
+};
+const isReducedMotion = () => true, clamp = x => x;
+const getComputedStyle = () => ({borderRadius: '4px', getPropertyValue: () => ''});
+class HTMLElement {
+  constructor(lens) { this.classList = {contains: name => lens && name === 'pw-lens'}; }
+  getBoundingClientRect() { return {left: window.innerWidth - 100, top: 5, width: 80, height: 40}; }
+}
+createFocusRing(document, {alwaysShow: true});
+events.focusin({target: new HTMLElement(false)});
+assert.ok(edge > 390);
+window.innerWidth = 390;
+events.resize();
+assert.ok(edge > 0 && edge < 390);
+events.focusin({target: new HTMLElement(true)});
+assert.equal(edge, null);
+""")
+        self.assertIn('.pw-lens:focus-visible::after', (UI / 'style.css').read_text(encoding='utf-8'))
 
     @unittest.skipUnless(shutil.which('node'), 'node is required')
     def test_resolution_direction_fallback_and_packed_loader_in_node(self):
@@ -61,7 +134,10 @@ class LocaleRegistry24Tests(unittest.TestCase):
             "let stored = null;\n"
             "const localStorage = {getItem: () => stored, setItem: (_, v) => { stored = v; }};\n"
             "let navigator = {language: 'en-US', languages: ['en-US']};\n"
-            "const $ = () => null;\n"
+            "const mode = {}, goal = {};\n"
+            "const $ = id => ({'workspace-mode': mode, 'start-guide': {querySelector: () => goal}})[id];\n"
+            "function renderLang() { applyLangDirection(lang); }\n"
+            "function renderState() {} function renderLiveFeedItems() {}\n"
             "const resultState = {}; const resultData = null; const detailRow = null; const markEditor = null; const resultBusy = false; const state = {};\n"
             + messages_slice + '\n'
             + rtl_js + '\n'
@@ -116,6 +192,21 @@ for (const ltrCode of ['en', 'ru', 'hi', 'ko', 'bn', 'my']) {
   assert.equal(t('nav.results'), messages.en['nav.results']);
   assert.equal(t('shell.blank'), messages.en['shell.blank'] ?? 'shell.blank');
   assert.equal(failureText('DNS_ERROR', 'title'), messages.en['workspace.failure.DNS_ERROR.title']);
+  const native = window.__PW_LANGS.fa;
+  native['shell.modeAdvanced'] = 'پیشرفته';
+  native['workspace.unblock.first.title'] = 'چه کاری می‌خواهید انجام دهید؟';
+  mode.textContent = 'Advanced mode';
+  goal.textContent = messages.en['workspace.unblock.first.title'];
+  repaintLanguage();
+  assert.equal(mode.title, native['shell.modeAdvanced']);
+  assert.equal(mode.textContent, mode.title);
+  assert.equal(goal.textContent, native['workspace.unblock.first.title']);
+  lang = 'ru';
+  mode.textContent = 'Расширенный режим';
+  goal.textContent = 'С чего начать?';
+  repaintLanguage();
+  assert.equal(mode.textContent, 'Расширенный режим');
+  assert.equal(goal.textContent, 'С чего начать?');
 })().catch(err => { console.error(err); process.exitCode = 1; });
 """
         )
@@ -135,6 +226,10 @@ for (const ltrCode of ['en', 'ru', 'hi', 'ko', 'bn', 'my']) {
             'calc(-1 * var(--tab-offset, 0%))',
             'unicode-bidi: isolate',
             'transform: scaleX(-1)',
+            'html[dir="rtl"] .ob-promo img',
+            '.shell-setting-chev',
+            '.ob-country-open svg',
+            'translate: -30% -50%',
             'background-position: left 14px center !important',
         ):
             self.assertIn(marker, css)
@@ -179,6 +274,8 @@ class I18nSplitToolTests(unittest.TestCase):
     def test_assemble_dedupes_english_and_roundtrips_compressed(self):
         with tempfile.TemporaryDirectory() as folder:
             ui = self._copy_ui(folder)
+            (ui / 'i18n' / 'ar.js').write_text(
+                SPLIT['render_plain']('ar', {'lang.currentName': 'العربية'}), encoding='utf-8')
             chunk = Path(folder) / 'ar-part.json'
             en = COVERAGE['catalogs'](ui)['en'][0]
             chunk.write_text(json.dumps({
@@ -197,6 +294,17 @@ class I18nSplitToolTests(unittest.TestCase):
             self.assertEqual(parsed['lang.currentName'], 'العربية')
             self.assertNotIn('nav.results', parsed)
             self.assertEqual(parsed['sidebar.data'], 'البيانات والنتائج<br>في المجلد المحلي.')
+
+    def test_updating_a_full_pack_preserves_identical_units_and_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ui = self._copy_ui(folder)
+            chunk = Path(folder) / 'update.json'
+            chunk.write_text('{"nav.scan": "فحص"}', encoding='utf-8')
+            self.assertEqual(SPLIT['main'](['assemble', 'ar', str(chunk), '--ui', str(ui)]), 0)
+            pack, duplicates = COVERAGE['read_pack'](ui / 'i18n' / 'ar.js', 'ar')
+            self.assertFalse(duplicates)
+            self.assertEqual(pack['nav.scan'], 'فحص')
+            self.assertEqual(pack.keys(), COVERAGE['catalogs'](ui)['en'][0].keys())
 
     def test_assemble_rejects_bad_placeholders_html_length_bidi_and_symlinks(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -222,14 +330,9 @@ class I18nSplitToolTests(unittest.TestCase):
             self.assertEqual(SPLIT['main'](['assemble', 'ar', str(link), '--ui', str(ui)]), 2)
 
     def test_compressed_full_pack_size_fits_4mb_installer_budget(self):
-        catalogs = COVERAGE['catalogs'](UI)
-        en = catalogs['en'][0]
-        sizes = []
-        for code in ('de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'tr', 'uk', 'zh'):
-            entries = catalogs[code][0]
-            diff = {k: v for k, v in entries.items() if k in en and v != en[k]}
-            sizes.append(len(SPLIT['render_compressed'](code, diff).encode('utf-8')))
-        projected_12 = 12 * sum(sizes) / len(sizes)
-        # 12 full languages projected from all 10 shipped packs (incl. uk/ja/de) stay under 4 MiB.
-        self.assertLessEqual(projected_12, 4 * 1024 * 1024)
+        # Use the actual twelve packs, including identical labels, instead of extrapolating.
+        shipped = [(UI / 'i18n' / f'{code}.js').read_bytes() for code in NEW_PACKS]
+        self.assertTrue(all(b"enc: 'deflate-raw+base64'" in pack for pack in shipped))
+        self.assertLessEqual(sum(map(len, shipped)), 4 * 1024 * 1024)
         self.assertEqual(SPLIT['main'](['size-report', '--ui', str(UI)]), 0)
+        self.assertEqual(SPLIT['main'](['size-report', '--ui', str(UI), '--limit-mb', '1']), 1)

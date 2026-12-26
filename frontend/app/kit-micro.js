@@ -2563,7 +2563,9 @@ function createFocusRing(rootEl = document, opts = {}) {
     vh = window.innerHeight;
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
-    if (cur.op > 0.01) draw();
+    // Narrow layouts move the focused control when the viewport changes.
+    if (targetEl) moveTo(targetEl, true);
+    else if (cur.op > 0.01) draw();
   }
 
   function roundRectPath(x, y, w, h, r) {
@@ -2665,7 +2667,8 @@ function createFocusRing(rootEl = document, opts = {}) {
   function onFocusIn(e) {
     if (!keyboardMode && !opts.alwaysShow) return;
     if (e.target instanceof HTMLElement && scope.contains(e.target)) {
-      moveTo(e.target);
+      // The lens draws a circular focus ring inside its oversized hit area.
+      moveTo(e.target.classList.contains('pw-lens') ? null : e.target);
     }
   }
 
