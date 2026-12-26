@@ -458,6 +458,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [раздать с Android](https://proxyworkbench.com/start/android-hotspot-vpn.ru.html)
 - [сервер в нужной стране](https://proxyworkbench.com/start/free-vpn-by-country.ru.html)
 - [прокси для Telegram](https://proxyworkbench.com/start/free-telegram-proxy.ru.html)
+- [пять приложений для iPhone](https://proxyworkbench.com/start/iphone-apps.ru.html)
+- [старый iPhone](https://proxyworkbench.com/start/iphone-old.ru.html)
+- [автозапуск на iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.ru.html)
+- [без VPN для одной программы на iPhone](https://proxyworkbench.com/start/iphone-exclude-app.ru.html)
+- [DNS и прокси в Wi-Fi на iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.ru.html)
 
 </details>
 
@@ -495,6 +500,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [без регистрации и рекламы](https://proxyworkbench.com/start/no-account-no-ads.ru.html)
 - [законно ли это](https://proxyworkbench.com/start/is-vpn-legal.ru.html)
 - [в компании](https://proxyworkbench.com/start/use-at-work.ru.html)
+- [вернуть интернет после VPN](https://proxyworkbench.com/start/fix-internet.ru.html)
+- [iPhone после обновления](https://proxyworkbench.com/start/iphone-after-update.ru.html)
 
 </details>
 
@@ -506,6 +513,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [новый сервер](https://proxyworkbench.com/start/own-server.ru.html)
 - [свой сервер входа](https://proxyworkbench.com/start/own-entry-server.ru.html)
 - [поделиться интернетом](https://proxyworkbench.com/start/help-relatives.ru.html)
+- [файл для роутера](https://proxyworkbench.com/start/home-router.ru.html)
+- [прокси в Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.ru.html)
 
 </details>
 

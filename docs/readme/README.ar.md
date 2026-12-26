@@ -468,6 +468,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [المشاركة من Android](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
 - [خادم في بلد واحد](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [بروكسي لـ Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
+- [خمسة تطبيقات لـ iPhone](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
+- [iPhone قديم](https://proxyworkbench.com/start/iphone-old.html)<sup>EN</sup>
+- [التشغيل التلقائي على iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
+- [استثناء تطبيق واحد على iPhone](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
+- [DNS ووكيل Wi-Fi على iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -505,6 +510,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [بلا حساب وبلا إعلانات](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
 - [هل هو قانوني؟](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [في العمل](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
+- [إصلاح الإنترنت بعد VPN](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
+- [iPhone بعد التحديث](https://proxyworkbench.com/start/iphone-after-update.html)<sup>EN</sup>
 
 </details>
 
@@ -516,6 +523,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [خادم جديد](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
 - [خادم دخول خاص بك](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
 - [شارك اتصالك بالإنترنت](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
+- [ملف راوتر لخادمك](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [وكيل Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

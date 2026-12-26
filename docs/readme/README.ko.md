@@ -458,6 +458,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Android에서 공유](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
 - [특정 국가의 서버](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [Telegram용 프록시](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
+- [iPhone용 앱 5개](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
+- [구형 iPhone](https://proxyworkbench.com/start/iphone-old.html)<sup>EN</sup>
+- [iPhone 자동 시작](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
+- [iPhone에서 앱 하나 제외](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
+- [iPhone DNS 및 Wi-Fi 프록시](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -495,6 +500,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [계정 및 광고 없음](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
 - [합법인가요?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [직장에서](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
+- [VPN 후 인터넷 복구](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
+- [업데이트 후 iPhone](https://proxyworkbench.com/start/iphone-after-update.html)<sup>EN</sup>
 
 </details>
 
@@ -506,6 +513,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [새 서버](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
 - [내 진입 서버](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
 - [인터넷 공유하기](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
+- [개인 서버용 라우터 파일](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [Home Assistant 프록시](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

@@ -4606,5 +4606,77 @@
   "where": "Прокси → Одна страница из разных стран",
   "guide": "docs/proxies/page-from-countries.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "proxies-44-checker",
+  "group": "Проверка своих прокси",
+  "level": "expert",
+  "ru": "Проверить свой список прокси одной командой",
+  "en": "Check your own proxy list with one command",
+  "what_ru": "Проверяет вставленный или файловый список на живые адреса, страну, скорость и подмену сайтов, исключая подделки из живых.",
+  "what_en": "Checks pasted or file proxy lists for alive addresses, country, speed and site forgery, excluding forged proxies from alive output.",
+  "where": "python -m proxy_workbench.proxies.checks.checker",
+  "guide": "docs/proxies/proxy-checker.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-44-extra-formats",
+  "group": "Результаты",
+  "level": "expert",
+  "ru": "Выгрузить прокси для Playwright, Prometheus, Surge, 3proxy и nginx",
+  "en": "Export proxies for Playwright, Prometheus, Surge, 3proxy and nginx",
+  "what_ru": "Сохраняет проверенные прокси в пять дополнительных форматов с пустой защищённой выгрузкой при отсутствии живых адресов.",
+  "what_en": "Exports checked proxies in five additional formats, failing closed when no live addresses remain.",
+  "where": "proxy_workbench/proxies/export/formats.py, examples/converters/",
+  "guide": "docs/proxies/export-formats.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-44-scheduled-table",
+  "group": "Результаты",
+  "level": "expert",
+  "ru": "Записывать рабочие прокси в CSV или TSV по расписанию",
+  "en": "Write working proxies to CSV or TSV on a schedule",
+  "what_ru": "Атомарно обновляет выбранный файл таблицы CSV или TSV при выполнении задания выгрузки.",
+  "what_en": "Atomically updates the configured CSV or TSV table file when the export job runs.",
+  "where": "export-table-targets.json",
+  "guide": "docs/proxies/scheduled-export.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-44-post-export-cmd",
+  "group": "Результаты",
+  "level": "expert",
+  "ru": "Запустить свою разрешённую команду после выгрузки",
+  "en": "Run an allowlisted local command after export",
+  "what_ru": "После выгрузки запускает одну заранее разрешённую команду без оболочки и без подстановки сетевых данных в аргументы.",
+  "what_en": "Runs one pre-approved local command after export without a shell and without network data in arguments.",
+  "where": "export-commands.json / export/events.py --run-command",
+  "guide": "docs/proxies/scheduled-export.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-44-source-discovery",
+  "group": "Источники",
+  "level": "expert",
+  "ru": "Оценить новые открытые списки прокси как предложения",
+  "en": "Evaluate new open proxy lists as disabled proposals",
+  "what_ru": "Проверяет кандидаты на лицензию, число живых адресов и подмену сайтов и сохраняет их выключенными в source-proposals.json.",
+  "what_en": "Evaluates candidate lists for license, alive count and forgeries and saves them disabled in source-proposals.json.",
+  "where": "python -m proxy_workbench.proxies.sources.discovery",
+  "guide": "docs/proxies/source-discovery.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-44-polite",
+  "group": "Источники",
+  "level": "expert",
+  "ru": "Собирать списки в спокойном темпе",
+  "en": "Collect source lists politely",
+  "what_ru": "Соблюдает паузы на узел, предел одновременных запросов, Retry-After, robots.txt и Crawl-delay без обхода ограничений.",
+  "what_en": "Enforces per-host spacing, concurrency caps, Retry-After, robots.txt and Crawl-delay without bypassing blocks.",
+  "where": "proxy_workbench/proxies/sources/polite.py",
+  "guide": "docs/proxies/polite-collection.ru.md",
+  "guide_ok": true
  }
 ]

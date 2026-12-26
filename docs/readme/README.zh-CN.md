@@ -458,6 +458,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [从 Android 共享](https://proxyworkbench.com/start/android-hotspot-vpn.zh-CN.html)
 - [某个国家的服务器](https://proxyworkbench.com/start/free-vpn-by-country.zh-CN.html)
 - [Telegram 代理](https://proxyworkbench.com/start/free-telegram-proxy.zh-CN.html)
+- [五款iPhone应用](https://proxyworkbench.com/start/iphone-apps.zh-CN.html)
+- [旧款iPhone](https://proxyworkbench.com/start/iphone-old.zh-CN.html)
+- [iPhone自动启动](https://proxyworkbench.com/start/iphone-auto-vpn.zh-CN.html)
+- [在iPhone排除单个应用](https://proxyworkbench.com/start/iphone-exclude-app.zh-CN.html)
+- [iPhone的DNS与Wi-Fi代理](https://proxyworkbench.com/start/iphone-dns-proxy.zh-CN.html)
 
 </details>
 
@@ -495,6 +500,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [无账号、无广告](https://proxyworkbench.com/start/no-account-no-ads.zh-CN.html)
 - [是否合法](https://proxyworkbench.com/start/is-vpn-legal.zh-CN.html)
 - [在公司使用](https://proxyworkbench.com/start/use-at-work.zh-CN.html)
+- [VPN后修复网络](https://proxyworkbench.com/start/fix-internet.zh-CN.html)
+- [更新后的iPhone](https://proxyworkbench.com/start/iphone-after-update.zh-CN.html)
 
 </details>
 
@@ -506,6 +513,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [新服务器](https://proxyworkbench.com/start/own-server.zh-CN.html)
 - [自己的入口服务器](https://proxyworkbench.com/start/own-entry-server.zh-CN.html)
 - [分享您的网络](https://proxyworkbench.com/start/help-relatives.zh-CN.html)
+- [自建服务器路由器文件](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [Home Assistant代理](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

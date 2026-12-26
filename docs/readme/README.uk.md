@@ -458,6 +458,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [роздати з Android](https://proxyworkbench.com/start/android-hotspot-vpn.uk.html)
 - [сервер у потрібній країні](https://proxyworkbench.com/start/free-vpn-by-country.uk.html)
 - [проксі для Telegram](https://proxyworkbench.com/start/free-telegram-proxy.uk.html)
+- [п’ять додатків для iPhone](https://proxyworkbench.com/start/iphone-apps.uk.html)
+- [старий iPhone](https://proxyworkbench.com/start/iphone-old.uk.html)
+- [автозапуск на iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.uk.html)
+- [без VPN для однієї програми на iPhone](https://proxyworkbench.com/start/iphone-exclude-app.uk.html)
+- [DNS і проксі у Wi-Fi на iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.uk.html)
 
 </details>
 
@@ -495,6 +500,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [без реєстрації та реклами](https://proxyworkbench.com/start/no-account-no-ads.uk.html)
 - [чи це законно](https://proxyworkbench.com/start/is-vpn-legal.uk.html)
 - [у компанії](https://proxyworkbench.com/start/use-at-work.uk.html)
+- [відновити інтернет після VPN](https://proxyworkbench.com/start/fix-internet.uk.html)
+- [iPhone після оновлення](https://proxyworkbench.com/start/iphone-after-update.uk.html)
 
 </details>
 
@@ -506,6 +513,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [новий сервер](https://proxyworkbench.com/start/own-server.uk.html)
 - [власний вхідний сервер](https://proxyworkbench.com/start/own-entry-server.uk.html)
 - [поділіться інтернетом](https://proxyworkbench.com/start/help-relatives.uk.html)
+- [файл для роутера](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [проксі в Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

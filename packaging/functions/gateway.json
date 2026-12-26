@@ -2170,5 +2170,53 @@
   "where": "python -m proxy_workbench trusted-networks modems --save-journal FILE",
   "guide": "docs/usb-modems.md",
   "guide_ok": true
+ },
+ {
+  "id": "gw-44-safe-retry",
+  "group": "Смена адреса",
+  "level": "expert",
+  "ru": "Повторить безопасный запрос через другой прокси",
+  "en": "Retry a safe request through another proxy",
+  "what_ru": "Повторяет GET, HEAD и OPTIONS без тела при обрыве, 403, 407, 429 и 503 до отправки ответа клиенту; по умолчанию выключено.",
+  "what_en": "Retries body-free GET, HEAD and OPTIONS on disconnect, 403, 407, 429 and 503 before response bytes leave; off by default.",
+  "where": "proxy_workbench/gateway/rotation/automatic.py",
+  "guide": "docs/gateway/gateway-rotation.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "gw-44-paid-savings",
+  "group": "Трафик шлюза",
+  "level": "expert",
+  "ru": "Считать сбережённый платный трафик",
+  "en": "Count saved paid proxy traffic",
+  "what_ru": "Показывает объём байтов и запросов, которые прошли через бесплатный уровень вместо платного, без сохранения сайтов и адресов.",
+  "what_en": "Counts bytes and requests handled by free exits instead of the paid tier without storing sites or addresses.",
+  "where": "rotation-budget.json / rotation.snapshot()",
+  "guide": "docs/gateway/gateway-rotation.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "gw-44-skip-paid-media",
+  "group": "Трафик шлюза",
+  "level": "expert",
+  "ru": "Не отправлять картинки, видео и шрифты через платный прокси",
+  "en": "Keep images, video and fonts off paid proxies",
+  "what_ru": "Исключает медиасуффиксы по обычному HTTP и указанные домены media_domains из платного уровня шлюза; по умолчанию выключено.",
+  "what_en": "Keeps HTTP media suffixes and exact media_domains off the paid rotation tier; off by default.",
+  "where": "proxy_workbench/gateway/media_filter.py",
+  "guide": "docs/gateway/media-budget.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "gw-44-clients",
+  "group": "Шлюз",
+  "level": "expert",
+  "ru": "Примеры клиентов шлюза на Java, C#, PHP и Puppeteer",
+  "en": "Gateway client examples in Java, C#, PHP and Puppeteer",
+  "what_ru": "Короткие примеры подключения к местному шлюзу 127.0.0.1:8899 через переменные окружения.",
+  "what_en": "Minimal Java, C#, PHP and Puppeteer examples connecting to 127.0.0.1:8899 via environment variables.",
+  "where": "examples/gateway-clients/",
+  "guide": "docs/gateway/gateway-clients.ru.md",
+  "guide_ok": true
  }
 ]
