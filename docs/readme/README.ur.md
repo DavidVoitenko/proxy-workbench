@@ -475,6 +475,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone پر DNS اور Wi-Fi پراکسی](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 - [Telegram کے ذریعے iPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
 - [iPhone: سرور خود بدل جاتا ہے](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [iPhone کی ہوم اسکرین پر Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 
 </details>
 

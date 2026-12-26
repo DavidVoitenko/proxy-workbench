@@ -553,23 +553,11 @@ def _place(node):
 def _site_sets():
     from proxy_workbench.proxies.checks import ai_services
     from proxy_workbench.vpn import sensitive
-    from ..diagnosis.blocked_sites import domains
+    from ..diagnosis.blocked_sites import KINDS, domains
 
-    return {
-        'YouTube': domains(['youtube.com', 'youtubei.googleapis.com', 'youtube.googleapis.com']),
-        'Instagram + Facebook': domains(['instagram.com', 'facebook.com', 'fb.com', 'messenger.com']),
-        'TikTok': 'tiktok.com tiktokv.com tiktokcdn.com tiktokcdn-us.com musical.ly'.split(),
-        'X': domains(['x.com']),
-        'Telegram': domains(['telegram.org', 'telegra.ph', 'telesco.pe']),
-        'ai': domains([*ai_services.expand('ai'), 'openai.com', 'oaistatic.com', 'oaiusercontent.com',
-                       'anthropic.com', 'claude.com', 'sora.com', 'aistudio.google.com', 'x.ai']),
-        'video': ('netflix.com netflix.net nflxvideo.net nflximg.net nflxso.net nflxext.com vimeo.com vimeocdn.com '
-                  'disneyplus.com dssott.com primevideo.com twitch.tv ttvnw.net max.com hulu.com').split(),
-        'music': 'spotify.com scdn.co spotifycdn.com soundcloud.com sndcdn.com deezer.com music.apple.com tidal.com'.split(),
-        'games': ('steampowered.com steamcommunity.com steamstatic.com steamcontent.com epicgames.com '
-                  'roblox.com rbxcdn.com xboxlive.com playstation.net battle.net riotgames.com').split(),
-        'banks': [*(name for name, category in sensitive.BUILTIN.items() if category == 'finance'), *sensitive.SELLERS],
-    }
+    found = {kind: domains([*(ai_services.expand('ai') if kind == 'ai' else ()), *names]) for kind, names in KINDS.items()}
+    found['banks'] = [*(name for name, category in sensitive.BUILTIN.items() if category == 'finance'), *sensitive.SELLERS]
+    return found
 
 
 def _second_server(regular, spare, original):

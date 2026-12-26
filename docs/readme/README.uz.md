@@ -465,6 +465,7 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [iPhone’da DNS va Wi-Fi proksi](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 - [Telegram orqali iPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
 - [iPhone: server o‘zi almashadi](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [iPhone Bosh ekranida Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 
 </details>
 

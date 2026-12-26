@@ -465,6 +465,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone-да DNS және Wi-Fi прокси](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 - [Telegram арқылы iPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
 - [iPhone: сервер өзі ауысады](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [iPhone негізгі экранындағы Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 
 </details>
 

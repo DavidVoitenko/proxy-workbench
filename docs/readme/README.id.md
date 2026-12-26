@@ -465,6 +465,7 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [DNS dan proxy Wi-Fi di iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 - [iPhone lewat Telegram](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
 - [iPhone: server berganti sendiri](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [Proxy Workbench di Layar Utama iPhone](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 
 </details>
 

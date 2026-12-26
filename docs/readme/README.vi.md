@@ -465,6 +465,7 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [DNS và proxy Wi-Fi trên iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 - [iPhone qua Telegram](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
 - [iPhone: máy chủ tự đổi](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [Proxy Workbench trên Màn hình chính iPhone](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 
 </details>
 
