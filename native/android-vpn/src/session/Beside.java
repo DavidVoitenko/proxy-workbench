@@ -445,13 +445,13 @@ public final class Beside {
             return true;
         }
         if (EVENT_STOPPED.equals(kind)) {
-            if (phase != Phase.ON) return false;
             String code = doc.get("code") instanceof String ? (String) doc.get("code") : "";
-            if ("listener_lost".equals(code)) {
+            if ("listener_lost".equals(code) && (phase == Phase.ON || hasPendingResume())) {
                 suspendForSwitch();
                 hotspotChanged(null);
                 return true;
             }
+            if (phase != Phase.ON) return false;
             if (CODE_ENDED.equals(code)) {
                 suspendForSwitch();
                 return true;
@@ -475,8 +475,8 @@ public final class Beside {
             return true;
         }
         if (EVENT_ERROR.equals(kind)) {
-            if (phase != Phase.STARTING) return false;
             String code = doc.get("code") instanceof String ? (String) doc.get("code") : "";
+            if (phase != Phase.STARTING && !(hasPendingResume() && CODE_PORT_UNAVAILABLE.equals(code))) return false;
             if (CODE_PORT_UNAVAILABLE.equals(code) || CODE_NO_CARRIER.equals(code)) {
                 suspendForSwitch();
                 if (CODE_PORT_UNAVAILABLE.equals(code)) hotspotChanged(null);

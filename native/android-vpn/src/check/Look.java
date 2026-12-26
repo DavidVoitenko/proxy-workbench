@@ -34,6 +34,7 @@ import org.proxyworkbench.vpn.search.PublicLists;
 import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.servers.ProxyFinder;
 import org.proxyworkbench.vpn.session.CoreProcess;
 import org.proxyworkbench.vpn.session.CoreSession;
@@ -63,7 +64,7 @@ public final class Look {
     private final Context context;
     private final ConnectivityManager networks;
     private final Map<String, Object> request;
-    private boolean automaticDownload;
+    private boolean automaticDownload, onlyThroughServer;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CancellationSignal questions = new CancellationSignal();
     private final CoreProcess core;
@@ -274,8 +275,18 @@ public final class Look {
         }
 
         private boolean protectedRoute() {
-            return keys.hide || keys.tor() || Shield.doubled(context) || TunnelService.health.pair
+            return protectedRoute(context, keys) || automatic && avoidDirect(context);
+        }
+
+        private static boolean protectedRoute(Context context, OpenNodes keys) {
+            return keys.hide || keys.tor() || Pairs.chosen(keys) || Shield.doubled(context) || TunnelService.health.pair
                 || TunnelService.openSession() && TunnelService.protectsSession(context);
+        }
+
+        /** Background workers may have an empty or outdated list from before the last choice. */
+        public static boolean avoidDirect(Context context) {
+            try { return protectedRoute(context, OpenStore.load(context).state); }
+            catch (Exception unreadable) { return true; }
         }
 
         /**
@@ -310,9 +321,10 @@ public final class Look {
         /** The core may have moved to a reserve pair since the download was scheduled. Never retry outside it. */
         private void protect() throws IOException {
             if (automatic && org.proxyworkbench.vpn.PhoneOptions.defer(context)) throw new IOException();
+            // Only a manual request can confirm showing the address before a tunnel exists.
+            if ((automatic || TunnelService.openSession()) && protectedRoute()) requireSession = true;
             if (requireSession && !TunnelService.openSession()) throw new IOException();
-            if (requireSession || TunnelService.openSession() && protectedRoute()) {
-                requireSession = true;
+            if (requireSession) {
                 String key = TunnelService.lastKey();
                 if (TunnelService.health.state != Health.State.CONNECTED) throw new IOException();
                 if (keys.tor() && !Tor.on(context)) throw new IOException();
@@ -336,6 +348,7 @@ public final class Look {
             look.request.put("Fetch", task);
             List<OpenNodes.Node> nodes = new ArrayList<>();
             if (carrier != null) {
+                look.onlyThroughServer = only;
                 task.put("Through", true);
                 if (only) task.put("Only", true);
                 nodes.add(carrier);
@@ -368,6 +381,7 @@ public final class Look {
             protect();
             Look look = new Look(context, "lists");
             look.automaticDownload = automatic;
+            look.onlyThroughServer = only;
             Map<String, Object> task = new LinkedHashMap<>();
             task.put("Lists", new ArrayList<Object>(lists));
             task.put("Limit", (long) limit);
@@ -463,6 +477,11 @@ public final class Look {
 
     private boolean expired() { return cancelled || SystemClock.elapsedRealtime() >= deadline; }
 
+    // The core can still be trying other mirrors when the person turns protection on.
+    private boolean directBlocked() {
+        return automaticDownload && !onlyThroughServer && Download.avoidDirect(context);
+    }
+
     private Map<String, Object> ask(long limitMs) throws IOException {
         // Check just before starting the process. Losing permission must not turn a request through a server into a direct one.
         if (selected != null) Proof.carriers(request, source, selected,
@@ -490,7 +509,7 @@ public final class Look {
                 int tag = input.read();
                 if (tag == 'B') {
                     CoreProcess.bind(channel, networks, network, false,
-                        () -> expired() || automaticDownload && org.proxyworkbench.vpn.PhoneOptions.defer(context));
+                        () -> expired() || automaticDownload && org.proxyworkbench.vpn.PhoneOptions.defer(context) || directBlocked());
                     continue;
                 }
                 if (tag != 'D' && tag != 'F' && tag != 'L' && tag != 'P' && tag != 'R') break;
@@ -507,6 +526,7 @@ public final class Look {
                         main.post(() -> { if (!cancelled) tried.at(done, total); });
                     }
                 } else if (tag == 'D') {
+                    if (directBlocked()) throw new IOException();
                     resolve(channel, Json.read(new String(body, StandardCharsets.UTF_8)));
                 } else if (tag == 'L') {
                     Map<String, Object> head = Json.read(new String(body, StandardCharsets.UTF_8));

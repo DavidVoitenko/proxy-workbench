@@ -268,6 +268,7 @@ type besideHub struct {
 	listener         net.Listener
 	generation       int64
 	link             string
+	linkLost         bool
 	index            int
 	host             string
 	port             int
@@ -324,7 +325,26 @@ func (h *besideHub) isAllowed(peer string) bool {
 
 // Android may reuse the same host and guest IPs between two Java network callbacks.
 func (h *besideHub) onLinkLocked() bool {
-	return h.listener != nil && besideSameLink(h.listener, h.link, h.index, h.host)
+	if h.listener == nil || h.linkLost {
+		return false
+	}
+	if besideSameLink(h.listener, h.link, h.index, h.host) {
+		return true
+	}
+	// A later match can be a new lease. Deny all traffic until Java reopens the listener.
+	h.linkLost = true
+	clear(h.allowed)
+	clients := make([]net.Conn, 0, len(h.conns))
+	for conn := range h.conns {
+		clients = append(clients, conn)
+	}
+	go func(generation int64) {
+		for _, conn := range clients {
+			_ = conn.Close()
+		}
+		h.emit(besideEvent{Kind: "stopped", Generation: generation, Code: "listener_lost"})
+	}(h.generation)
+	return false
 }
 
 func (h *besideHub) allowedListLocked() []string {
@@ -426,6 +446,7 @@ func (h *besideHub) start(cmd besideCommand) {
 	h.mu.Lock()
 	h.listener = ln
 	h.generation = cmd.Generation
+	h.linkLost = false
 	h.link, h.index = cmd.Interface, cmd.Index
 	h.host = ip.String()
 	h.port = port

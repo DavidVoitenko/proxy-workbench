@@ -290,6 +290,18 @@ public final class BesideTest {
         ok(queued.snapshot().on() && queued.onEvent(tag + ask.substring(1)), "new listener still in use");
         ok(original.contains("\"generation\":" + previous) && replacement.contains("\"generation\":" + current),
             "each start identifies its listener");
+        // The current listener may report a lost link just after the VPN has suspended it.
+        queued.allowCommand(guest, queued.snapshot());
+        queued.suspendForSwitch();
+        ok(queued.onEvent(tag + "\"kind\":\"stopped\",\"code\":\"listener_lost\"}"), "lost while suspended");
+        ok(!queued.resumeCommand(Collections.singletonList(first)).contains(guest), "forget suspended guests");
+        ok(queued.onEvent(up), "started after link loss");
+        queued.allowCommand(guest);
+        queued.suspendForSwitch();
+        queued.resumeCommand(Collections.singletonList(first));
+        queued.suspendForSwitch();
+        ok(queued.onEvent("{\"kind\":\"error\",\"code\":\"port_unavailable\"}"), "bind failed during switch");
+        ok(!queued.resumeCommand(Collections.singletonList(first)).contains(guest), "forget guests after failed bind");
         System.out.println("Beside OK");
     }
 }

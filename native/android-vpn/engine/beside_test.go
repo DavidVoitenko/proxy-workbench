@@ -1345,6 +1345,26 @@ func TestBesideChecksLiveInterfaceBeforeUsingGuestPermission(t *testing.T) {
 		if hub.isAllowed(guest) {
 			t.Fatal("guest accepted before Java noticed the interface change")
 		}
+		// The same interface number and IP can be reused before the next Java check.
+		hub.mu.Lock()
+		hub.index = card.Index
+		hub.mu.Unlock()
+		if hub.isAllowed(guest) {
+			t.Fatal("reused address restored a permission after observed link loss")
+		}
+		if ev := readBesideEvents(t, events, "stopped"); ev.Code != "listener_lost" {
+			t.Fatal("the phone must discard the previous guest list")
+		}
+		hub.handle(besideCommand{Action: "start", Host: "127.0.0.1", Port: freePort(t),
+			Interface: card.Name, Index: card.Index})
+		readBesideEvents(t, events, "started")
+		if hub.isAllowed(guest) {
+			t.Fatal("new link inherited old grants")
+		}
+		hub.allow(guest)
+		if !hub.isAllowed(guest) {
+			t.Fatal("a fresh grant on the new listener failed")
+		}
 		return
 	}
 	t.Fatal("missing loopback interface")
