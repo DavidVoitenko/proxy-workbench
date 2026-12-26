@@ -7,12 +7,11 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
-import ipaddress
 from itertools import islice
 import time
 
 from ..diagnosis.blocked_sites import REFUSALS
-from ..diagnosis.diagnose import _frozen
+from ..diagnosis.diagnose import _frozen, _literal
 from ..diagnosis.diagnose_net import SAMPLE, Visit
 from ..nodes import profile
 from ..nodes.model import MAX_NODES, Node, UnblockError
@@ -55,18 +54,12 @@ class Result:
                     trials=list(self.trials))
 
 
-def _literal(server):
-    try:
-        ipaddress.ip_address(server)
-        return True
-    except ValueError:
-        return False
-
-
 def _usable(node):
-    if node.security not in ('tls', 'reality') or not profile.proven(node) or profile.is_local(node.server):
-        return False
     opts = node.options
+    if any(type(opts.get(key, {})) is not dict for key in ('xhttp-opts', 'ech-opts', 'smux', 'reality-opts')):
+        return False
+    if (node.security != 'reality' and not profile._certified(node)) or profile.is_local(node.server):
+        return False
     # No extra discovery services or second endpoint in a short comparison.
     if opts.get('realm-opts') or (opts.get('xhttp-opts') or {}).get('download-settings'):
         return False
@@ -106,6 +99,15 @@ def _changes(node):
                 yield Choice(node, browser)
 
 
+def _previous(nodes, remembered):
+    """Reconstruct only choices still supported by an allowed server."""
+    if remembered:
+        for node in nodes:
+            if node.key[:16] == remembered[0]:
+                return next((item for item in (Choice(node, _method(node)), *_changes(node))
+                             if item.key == remembered), None)
+
+
 def _order(others, suspect):
     """Keep the original order within a method. Sample different methods before trying another of a kind."""
     prefer = ('xhttp', 'ws', 'ech', 'reality', 'tcp', 'mux_padding', 'padding', 'mux', 'hopping')
@@ -119,7 +121,7 @@ def _order(others, suspect):
         key = method, node.port if node.port in (443, 80) else None
         count = counts.get(key, 0)
         counts[key] = count + 1
-        rows.append(((suspect == 'dns_poisoned' and not _literal(node.server),
+        rows.append(((suspect in ('dns_poisoned', 'dns_failed') and not _literal(node.server),
                       suspect == 'udp_blocked' and profile.needs_udp(node), count,
                       prefer.index(method) if method in prefer else len(prefer),
                       0 if node.port == 443 else 1 if node.port == 80 else 2), choice))
@@ -139,31 +141,51 @@ def _cut(first, again):
             and abs(first.http.size - again.http.size) <= 1024)
 
 
-async def find(nodes, probe, *, report=None, remembered=None, guard=lambda: None):
+def _outcome(visit, full):
+    from ..service.sites import judge
+
+    if visit.tcp in ('dns', 'invalid', 'unsupported'):
+        return 'dns_failed' if visit.tcp == 'dns' else visit.tcp
+    code = judge(visit)
+    if code == 'site_unreachable' and _frozen(visit) and visit.http.outcome == 'stalled':
+        # A stall inside the first large TLS record can hide even the HTTP response head.
+        return 'throttled'
+    if code is None and (not 200 <= visit.http.status < 300 or full and visit.http.size < SAMPLE):
+        return 'site_error'
+    return code
+
+
+async def find(nodes, probe, *, report=None, remembered=None, selected=False, guard=lambda: None):
     """Probe the first server, or recheck a previous winner. `probe(choice)` opens HTTPS through that node.
 
     A reset alone does not identify a filter. The cause is a suspicion, inferred from a controlled
     change on the same server, a repeated cut, or a previous diagnosis of the network.
     """
-    from ..service.sites import judge
-
     started = time.monotonic()
     udp = getattr(report, 'udp', None) if not getattr(report, 'via_tunnel', False) else None
-    available = [node for node in dict.fromkeys(islice(nodes, MAX_NODES)) if _usable(node)
-                 and not (udp == 'closed' and profile.needs_udp(node))]
+    available = [node for node in dict.fromkeys(islice(nodes, MAX_NODES)) if _usable(node)]
     if not available:
         raise UnblockError('no_working_node')
+    if not selected and udp in ('closed', 'filtered'):
+        available.sort(key=profile.needs_udp)
     base = available[0]
     ordinary = Choice(base, 'original')
     changes = list(_changes(base))
     others = [Choice(node, _method(node)) for node in available[1:]]
-    previous = next((item for item in [*changes, *others] if item.key == remembered), None)
+    previous = _previous(available, remembered)
+    if previous and previous.original == base and previous not in changes:
+        previous = None  # The same request as the ordinary one.
     pending = [previous, ordinary] if previous else [ordinary]
     suspect = 'udp_blocked' if udp in ('closed', 'filtered') else _hint(report)
     trials, first, winner = [], None, None
+    tried = set()
     while pending and len(trials) < TRIES:
         guard()
         choice = pending.pop(0)
+        wire = choice.node.key, choice.fragment
+        if wire in tried and choice != ordinary:
+            continue
+        tried.add(wire)
         begin = time.monotonic()
         left = BUDGET - (begin - started)
         if left <= 0:
@@ -176,15 +198,13 @@ async def find(nodes, probe, *, report=None, remembered=None, guard=lambda: None
         except OSError:
             visit = Visit('reset')
         guard()
-        code = judge(visit)
+        code = _outcome(visit, suspect in ('cut', 'throttled') or first is not None and _frozen(first))
         size = visit.http.size if visit.http else 0
-        if code is None and (not 200 <= visit.http.status < 400 or suspect == 'cut' and size < SAMPLE):
-            code = 'site_error'
-        trials.append(dict(method=choice.method, code=code or 'ok', size=size,
+        trials.append(dict(method=choice.method, port=choice.original.port, code=code or 'ok', size=size,
                            ms=round(1000 * (time.monotonic() - begin))))
         if code is None:
             winner = choice
-            if first and first.http is None and first.tcp != 'dns':
+            if first and first.http is None and first.tcp in ('ok', 'reset', 'timeout'):
                 if choice.fragment:
                     suspect = 'sni_blocked'
                 elif choice.method in _BROWSERS:
@@ -201,14 +221,17 @@ async def find(nodes, probe, *, report=None, remembered=None, guard=lambda: None
             if _frozen(visit):
                 pending = [ordinary]
                 continue
-        if _cut(first, visit) and len(trials) >= 2 and trials[-2]['method'] == 'original':
+        if _cut(first, visit):
             suspect = 'cut'
         elif code == 'throttled':
             suspect = 'throttled'
-        elif profile.needs_udp(base):
-            suspect = 'udp_blocked'
-        alternatives = _order(others, suspect)
-        if suspect in ('cut', 'throttled', 'dns_poisoned') or visit.tcp == 'dns':
+        priority = 'udp_blocked' if profile.needs_udp(base) else suspect
+        alternatives = _order(others, 'dns_failed' if visit.tcp == 'dns' else priority)
+        if visit.tcp == 'dns':
+            order = [item for item in alternatives if item.original.server != base.server]
+        elif visit.tcp == 'invalid':
+            order = alternatives
+        elif suspect in ('cut', 'throttled', 'dns_poisoned'):
             order = [*alternatives, *changes]
         else:
             order = [*changes[:2], *alternatives[:1], *changes[2:], *alternatives[1:]]

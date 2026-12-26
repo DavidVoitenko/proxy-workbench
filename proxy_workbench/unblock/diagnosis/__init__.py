@@ -11,6 +11,15 @@ async def find_stealth(service, job, agree, id):
     return await check(service, job, agree, id)
 
 
+@job('stealth.forget', key='check', wait=True)
+async def forget_stealth(service, job):
+    """Drop this network's hint, keeping ordinary check results."""
+    if service.passing.known('stealth') is not None:
+        service.passing.note(stealth=None)
+        if service.passing.known('stealth') is not None:
+            raise UnblockError('storage_failed')
+
+
 @job('check.vpn', key='check', wait=True, agree=(bool, False), before=(dict, None), show=(bool, False))
 async def check_vpn(service, job, agree, before, show):
     """Keep even the optional addresses out of the job history."""

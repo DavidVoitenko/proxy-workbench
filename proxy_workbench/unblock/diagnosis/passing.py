@@ -102,7 +102,9 @@ class Passing:
     def stealth(self):
         """A hint, never a configuration. Learning other things must not extend its life."""
         row = self.known('stealth')
-        if self._fresh(row, STEALTH_AGE) and type(row.get('method')) is str and type(row.get('id')) is str:
+        if (self._fresh(row, STEALTH_AGE) and type(row.get('method')) is str and 0 < len(row['method']) <= 16
+                and type(row.get('id')) is str and len(row['id']) == 16
+                and all(char in '0123456789abcdef' for char in row['id'])):
             return row['id'], row['method']
         return None
 

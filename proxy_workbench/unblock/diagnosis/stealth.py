@@ -2,14 +2,16 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import ExitStack, closing, nullcontext
+from contextlib import ExitStack, nullcontext
 import secrets
 
 from ..connection import controller, local_ports, pins
+from ..nodes import profile
 from ..nodes.model import UnblockError
 from ..service.tools import agreed
 from ..ways import desync, stealth
 from .blocked_sites import SITES
+from .diagnose import _literal
 from .diagnose_net import Ask, Visit
 
 
@@ -29,19 +31,23 @@ class _Probe(controller._Scan):
         super().__init__(cores, url=None, timeout=stealth.SECONDS, want=1, parallel=1,
                          dns=None, cancelled=None, on_result=None)
         self.network, self.guard = network, guard
-        self.bridge = None
+        self.bridge = self.core = self.deadline = None
+        self.lookups = set()
 
     def _proxies(self, users, nodes):
         proxies = super()._proxies(users, nodes)
         if self.bridge is not None:
-            proxies[0]['dialer-proxy'] = 'records'
-            proxies.append(dict(name='records', type='socks5', server=controller.LOOPBACK, port=self.bridge.port,
+            proxies[0]['dialer-proxy'] = 'trial'
+            proxies.append(dict(name='trial', type='socks5', server=controller.LOOPBACK, port=self.bridge.port,
                                 username='probe', password=self.password, udp=False))
         return proxies
 
     def _load_one(self, node):
         self.guard()
         named, payload = self._config([node], self.password)
+        # A reload alone lets a pending retry use the next trial's dialer.
+        self.core = controller.Core(self.cores)
+        self.guard()
         self.core.controller.load(payload, timeout=self.timeout)
         port = local_ports.free_port()
         self.core.listen(port)
@@ -50,39 +56,70 @@ class _Probe(controller._Scan):
     async def resolve(self, name):
         """Only the fixed server of this trial. Never resolve a site outside the tunnel."""
         name = name.rstrip('.').lower()
-        if name != self.server:
+        self.guard()
+        if name != self.server or self.deadline is None:
             raise UnblockError('not_allowed')
+        # Mihomo retries a reset up to ten times. Stop at the next dial, before sending it.
+        if not self.dials:
+            if not self.deadline.expired():
+                self.deadline.reschedule(asyncio.get_running_loop().time())
+            raise UnblockError('not_allowed')
+        self.dials -= 1
         return self._hosts.get(name, (name,))
 
     async def __call__(self, choice):
         node = choice.node
         self.server = node.server.rstrip('.').lower()
-        if not await _finish(self._pinned, [node]):
-            return Visit('dns')
-        if node.source == 'personal' and not stealth._literal(node.server) and self.server not in self._hosts:
+        if _literal(self.server):
+            if not pins.look([node]):
+                return Visit('dns')
+        elif self.server not in self._hosts:
+            # One encrypted lookup per name. No system fallback or stale result from a different network.
+            if self.server in self.lookups:
+                return Visit('dns')
+            self.lookups.add(self.server)
             try:
-                self._hosts[self.server] = list(await self.resolver.resolve(self.server))
+                addresses = await self.resolver.resolve(self.server)
             except UnblockError:
                 return Visit('dns')
+            if not addresses:
+                return Visit('dns')
+            self._hosts[self.server] = list(addresses)
+        if node.source == 'public' and not all(map(pins.public, self._hosts.get(self.server, ()))):
+            return Visit('dns')
         self.password = secrets.token_urlsafe(24)
         bridge = nullcontext()
-        if choice.fragment:
-            bridge = desync.Proxy(desync.Strategy('records', tls_records=True), resolver=self, limit=2,
-                                  password=self.password, connect_timeout=self.timeout)
+        if not profile.needs_udp(node):
+            self.dials = 4 if node.transport == 'xhttp' else 1  # XHTTP can use separate uploads.
+            strategy = desync.Strategy('records', tls_records=True) if choice.fragment else None
+            bridge = desync.Proxy(strategy, resolver=self, limit=4, password=self.password, connect_timeout=self.timeout)
         async with bridge as self.bridge:
             try:
                 network = await _finish(self._load_one, node)
+                self.guard()
+                self.spoken[node.key] = node
+                return await self._visit(network, choice)
             except UnblockError as exc:
                 if exc.code in ('invalid_node', 'invalid_core_config'):
                     return Visit('invalid')
                 raise
-            self.guard()
-            self.spoken[node.key] = node
-            # One GET, no redirects or filler requests. The target is never supplied by a caller.
-            visit = await network.visit(SITES[0], 443, SITES[0], timeout=self.timeout, ask=Ask())
-            if self.bridge and not self.bridge.state()['changed']:
-                return Visit('unsupported')
-            return visit
+            finally:
+                if self.core is not None:
+                    await _finish(self.core.close)
+                    self.core = None
+
+    async def _visit(self, network, choice):
+        # One GET, no redirects or filler requests. The target is never supplied by a caller.
+        try:
+            async with asyncio.timeout(None) as self.deadline:
+                visit = await network.visit(SITES[0], 443, SITES[0], timeout=self.timeout / 2, ask=Ask())
+        except TimeoutError:
+            return Visit('reset')
+        finally:
+            self.deadline = None
+        if choice.fragment and visit.tls == 'ok' and not self.bridge.state()['changed']:
+            return Visit('unsupported')
+        return visit
 
 
 async def check(service, job, agree, ident):
@@ -110,28 +147,26 @@ async def check(service, job, agree, ident):
             raise UnblockError('busy')
 
     nodes = service.connection.candidates(settings)
-    if ident:
+    remembered = service.passing.stealth()
+    if ident is not None:
         selected = next((node for node in nodes if node.key[:16] == ident), None)
         if selected is None or not stealth._usable(selected):
             raise UnblockError('unknown_node')
         nodes = [selected, *nodes]
+        if remembered and remembered[0] != ident:
+            remembered = None
     if not any(map(stealth._usable, nodes)):
         raise UnblockError('no_working_node')
     stack = ExitStack()
 
-    def start():
-        cores = stack.enter_context(controller.Cores(service.data))
-        probe = _Probe(cores, service.sites.network, unchanged)
-        probe.core = stack.enter_context(closing(controller.Core(cores)))
-        return probe
-
     try:
-        probe = await _finish(start)
-        probe.resolver = desync.Resolver(mixed=False, timeout=stealth.SECONDS)
+        cores = await _finish(stack.enter_context, controller.Cores(service.data))
+        probe = _Probe(cores, service.sites.network, unchanged)
+        probe.resolver = desync.Resolver(desync.DNS_SERVERS[:2], mixed=False, timeout=stealth.SECONDS)
         try:
             with service.sites._noted(probe.spoken):
-                result = await stealth.find(nodes, probe, report=service.recent(), remembered=service.passing.stealth(),
-                                            guard=unchanged)
+                result = await stealth.find(nodes, probe, report=service.recent(), remembered=remembered,
+                                            selected=ident is not None, guard=unchanged)
         finally:
             await probe.resolver.close()
     finally:
@@ -139,4 +174,7 @@ async def check(service, job, agree, ident):
     unchanged()
     if result.choice and result.choice.method != 'original':
         service.passing.passed(result.choice.original, result.choice.method)
-    return result.public()
+    elif remembered and result.trials and result.trials[0]['method'] == remembered[1]:
+        service.passing.note(stealth=None)
+    return dict(result.public(), direct=dict(servers=bool(probe.spoken), encrypted_dns=bool(probe.lookups)),
+                applied=False)
