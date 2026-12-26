@@ -97,7 +97,7 @@
 - بیش از 20 000 آزمون خودکار روی Windows، macOS و Linux اجرا می‌شود. [دیدن اجراها](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - مشکل امنیتی پیدا کردید؟ آن را [محرمانه](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) به ما بگویید، نه در یک گزارش عمومی.
 
-درون برنامه [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) قرار دارد؛ برنامهٔ متن‌بازی که VPN را برقرار می‌کند. در نصب با pip یا Docker، هنگام نخستین اتصال، حدود ۲۰ مگابایت دانلود می‌شود.
+درون برنامه [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) قرار دارد؛ برنامهٔ متن‌بازی که VPN را برقرار می‌کند. در نصب با pip یا Docker، هنگام نخستین اتصال، حدود ۲۰ مگابایت دانلود می‌شود.
 
 </details>
 

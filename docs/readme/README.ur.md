@@ -97,7 +97,7 @@
 - ‏Windows، macOS اور Linux پر 20 000 سے زیادہ خودکار جانچیں چلتی ہیں۔ [جانچ کے نتائج دیکھیں](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - سیکیورٹی کا مسئلہ ملا؟ عوامی ایشو میں لکھنے کے بجائے ہمیں [نجی طور پر](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) بتائیں۔
 
-اس میں [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) شامل ہے، VPN چلانے والا اوپن سورس پروگرام۔ pip یا Docker سے انسٹال کرنے پر یہ پہلے کنکشن کے وقت ڈاؤن لوڈ ہوگا، تقریباً 20 MB۔
+اس میں [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) شامل ہے، VPN چلانے والا اوپن سورس پروگرام۔ pip یا Docker سے انسٹال کرنے پر یہ پہلے کنکشن کے وقت ڈاؤن لوڈ ہوگا، تقریباً 20 MB۔
 
 </details>
 

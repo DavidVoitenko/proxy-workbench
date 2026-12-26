@@ -477,6 +477,9 @@ class WireguardTests(unittest.TestCase):
                     bypassed = dataclasses.replace(base, options={**base.options, **changes})
                     with self.assertRaisesRegex(UnblockError, 'invalid_field'):
                         share.wireguard_conf(bypassed)
+                    if '\r' in mark or (mark == '\n' and 'private-key' not in changes):
+                        with self.assertRaisesRegex(UnblockError, 'invalid_field'):
+                            Node.build(bypassed.options)
         with self.assertRaisesRegex(UnblockError, 'unsupported_amnezia'):
             share.wireguard_conf(tunnel(amnezia_wg_option={'postup': 'x'}))
 

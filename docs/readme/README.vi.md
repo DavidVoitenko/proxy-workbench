@@ -95,7 +95,7 @@ Không cần tài khoản, không thu thập thống kê sử dụng hay báo c�
 - Hơn 20 000 bài kiểm tra tự động chạy trên Windows, macOS và Linux. [Xem các lần chạy](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Phát hiện vấn đề bảo mật? Hãy báo [riêng tư](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), đừng đăng trong vấn đề công khai.
 
-Có sẵn [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), chương trình mã nguồn mở giúp VPN hoạt động. Khi cài bằng pip hoặc Docker, chương trình sẽ được tải xuống lúc kết nối lần đầu, dung lượng khoảng 20 MB.
+Có sẵn [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), chương trình mã nguồn mở giúp VPN hoạt động. Khi cài bằng pip hoặc Docker, chương trình sẽ được tải xuống lúc kết nối lần đầu, dung lượng khoảng 20 MB.
 
 </details>
 

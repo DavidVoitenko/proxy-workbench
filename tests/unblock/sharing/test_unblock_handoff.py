@@ -415,8 +415,8 @@ class AuthenticityTests(SignedCase):
 
     def test_the_lists_of_the_repository_and_the_pinned_core(self):
         known = handoff._Known()
-        archive = known.sums['v1.19.35', 'mihomo-darwin-arm64-v1.19.35.gz']
-        self.assertEqual('82964a173f0c8741e22cf361dd9b78da1e8840c02ec0a1af6b5aa849a684aed7', archive)
+        archive = known.sums['v1.19.36', 'mihomo-darwin-arm64-v1.19.36.gz']
+        self.assertEqual('49ef7ee8877093f645c1c3b233af7846411591fca2c02c95e9626ae558536acb', archive)
         self.assertEqual(('core', True), (known.digests[archive].code, known.digests[archive].verified))
         with mock.patch('proxy_workbench.web.assets.DEMO_DIR', Path(__file__).resolve().parents[3] / 'docs'):
             known = handoff._Known()

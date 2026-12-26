@@ -251,7 +251,7 @@
     <string name="theme">Tema</string>
     <string name="theme_dark">Oscuro</string>
     <string name="theme_light">Claro</string>
-    <string name="license">Software libre con licencia GPL-3.0. Núcleo: Mihomo 1.19.35.</string>
+    <string name="license">Software libre con licencia GPL-3.0. Núcleo: Mihomo 1.19.36.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Más</string>
     <string name="more_check">Comprobar</string>

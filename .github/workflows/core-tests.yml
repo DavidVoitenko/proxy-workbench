@@ -5,6 +5,8 @@ name: Tests with the real engine
 # of the program now runs them on Linux, where GitHub has machines enough. They stay on 127.0.0.1. A test that fails is
 # asked once more, alone: see packaging/core_tests.py.
 on:
+  push:
+    branches: [ci/core]
   pull_request:
     paths:
       - .github/workflows/core-tests.yml
@@ -27,6 +29,34 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
+  pinned-clients:
+    if: github.ref == 'refs/heads/ci/core'
+    name: Pinned clients on Linux
+    runs-on: ubuntu-22.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --requirement requirements.txt
+      - name: Download the two pinned archives
+        shell: bash
+        env:
+          PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE: ${{ runner.temp }}/mihomo.gz
+        run: |
+          set -eu
+          umask 077
+          fetch=(curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 67108864 --retry 2)
+          "${fetch[@]}" --output "$PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE" https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-amd64-v1.19.36.gz
+          "${fetch[@]}" --output "$RUNNER_TEMP/sing-box.tar.gz" https://github.com/SagerNet/sing-box/releases/download/v1.14.11/sing-box-1.14.11-linux-amd64.tar.gz
+      - name: Check both clients offline and on loopback
+        run: |
+          python -IB packaging/ci_clients.py --confirm-loopback-check \
+            --mihomo-archive "$RUNNER_TEMP/mihomo.gz" --sing-box-archive "$RUNNER_TEMP/sing-box.tar.gz"
+
   linux:
     name: Real engine / part ${{ matrix.part }}
     runs-on: ubuntu-24.04

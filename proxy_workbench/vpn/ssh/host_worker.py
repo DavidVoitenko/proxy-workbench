@@ -6,10 +6,10 @@ The worker has no facility to select a command, installation path or URL.
 """
 
 # Upstream release asset digests for the standard Linux builds.
-VERSION = '1.14.9'
+VERSION = '1.14.11'
 ARCHIVES = {
-    'arm64': (29467651, '4b5430e10694163a03abe0781213a4e1d9120394c21b65edcd6337d1b3a0d505'),
-    'amd64': (32066841, '24cadd90f6907ea0c5786a7dd61a3bfc1aa6b6fd0c4455fcf8737b57f6018f33'),
+    'arm64': (27859542, 'ec4d676f4f92b6f75065eb9b8e5ea9a3f4181d0624ba1517b5bebd4409bf4182'),
+    'amd64': (30321628, '4ee312005becc6cdb9315508f42238d2908eac62cde895d2000aa278ec7feeec'),
 }
 
 _SESSION = r'''

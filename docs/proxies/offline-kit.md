@@ -68,12 +68,12 @@ with `--verify-bundle`.
 ```text
 my-kit/
 ├── OFFLINE-KIT.txt
-├── mihomo-linux-amd64-v1.19.35.gz
-└── mihomo-windows-amd64-v1.19.35.zip
+├── mihomo-linux-amd64-v1.19.36.gz
+└── mihomo-windows-amd64-v1.19.36.zip
 ```
 
 - Archives use the official file names from [`vpn-cores.json`](../../proxy_workbench/vpn-cores.json). Use the current pinned release only. The six standard builds are `darwin-arm64`, `darwin-amd64`, `linux-arm64`, `linux-amd64`, `windows-arm64` and `windows-amd64`. The three additional builds are `darwin-amd64-compatible`, `linux-amd64-compatible` and `windows-amd64-compatible`. Each build can appear once.
-- `OFFLINE-KIT.txt` records each archive's platform, size, archive SHA-256 and program SHA-256, plus its official download link. It also links to the source code at the exact tag and to the [upstream license](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/LICENSE) (GNU GPL v3). The text has no dates, local paths or user data.
+- `OFFLINE-KIT.txt` records each archive's platform, size, archive SHA-256 and program SHA-256, plus its official download link. It also links to the source code at the exact tag and to the [upstream license](https://github.com/MetaCubeX/mihomo/blob/v1.19.36/LICENSE) (GNU GPL v3). The text has no dates, local paths or user data.
 - The kit never contains configuration, profiles, subscriptions, servers, passwords, keys, logs, the Workbench data folder or an unpacked program. The original archives stay byte-for-byte unchanged. Workbench does not repackage the core into its installer or ZIP.
 
 mihomo is a separate project. Its authors distribute the archives under their license. If you give a kit to someone else, you share these unmodified archives and the license obligations that come with them. The listing points to the matching source code. Bring that source along as well if the other person can't reach it.
@@ -83,7 +83,7 @@ mihomo is a separate project. Its authors distribute the archives under their li
 Give the kit a new folder name. Pass the archives you downloaded earlier. Their file names don't matter. Each file is identified only by its exact size and SHA-256 in the packaged manifest. The program inside each archive is also checked before anything is written.
 
 ```sh
-python -m proxy_workbench.offline_kit create --kit ./my-kit ./downloads/mihomo-linux-amd64-v1.19.35.gz
+python -m proxy_workbench.offline_kit create --kit ./my-kit ./downloads/mihomo-linux-amd64-v1.19.36.gz
 ```
 
 The command refuses an existing path (`kit_exists`) and never overwrites it. It also refuses unknown or changed files (`archive_mismatch`, `binary_mismatch`) and two copies of the same build (`duplicate_platform`). It refuses links and paths with `..` as well (`unsafe_path`). If writing fails, the command removes only the files it created, then removes the folder if it is empty.
@@ -122,8 +122,8 @@ omit the standard file. The same archive arguments work with
 
 ```sh
 python -m proxy_workbench offline-kit create --kit ./linux-kit \
-    ./downloads/mihomo-linux-amd64-v1.19.35.gz \
-    ./downloads/mihomo-linux-amd64-compatible-v1.19.35.gz
+    ./downloads/mihomo-linux-amd64-v1.19.36.gz \
+    ./downloads/mihomo-linux-amd64-compatible-v1.19.36.gz
 ```
 
 Transfer the whole folder. Use a trusted Workbench copy with the same pins.
@@ -148,7 +148,7 @@ following command. This form rechecks the selected file only.
 
 ```sh
 python -m proxy_workbench vpn --cpu compatible --data ./data \
-    --archive ./linux-kit/mihomo-linux-amd64-compatible-v1.19.35.gz
+    --archive ./linux-kit/mihomo-linux-amd64-compatible-v1.19.36.gz
 ```
 
 Without `--cpu`, installation keeps the existing selection and uses the
@@ -203,8 +203,8 @@ my-delivery/
 │   └── proxy-workbench-3.1.0-macos-arm64.dmg
 └── cores/
     ├── OFFLINE-KIT.txt
-    ├── mihomo-darwin-arm64-v1.19.35.gz
-    └── mihomo-windows-amd64-v1.19.35.zip
+    ├── mihomo-darwin-arm64-v1.19.36.gz
+    └── mihomo-windows-amd64-v1.19.36.zip
 ```
 
 ### What the checks establish
@@ -226,8 +226,8 @@ python -m proxy_workbench.offline_kit create-delivery \
     --app ./dist/proxy-workbench-3.1.0-macos-arm64.dmg \
     --app-sha256 "$TRUSTED_APP_SHA256" \
     --app-version 3.1.0 \
-    ./downloads/mihomo-darwin-arm64-v1.19.35.gz \
-    ./downloads/mihomo-windows-amd64-v1.19.35.zip
+    ./downloads/mihomo-darwin-arm64-v1.19.36.gz \
+    ./downloads/mihomo-windows-amd64-v1.19.36.zip
 
 python -m proxy_workbench.offline_kit verify-delivery \
     --delivery ./my-delivery \
@@ -248,7 +248,7 @@ folder and its guides.
 ```sh
 python -m proxy_workbench offline-kit create-delivery \
     --portable-zip --delivery ./my-delivery --app "./Proxy Workbench.zip" \
-    --app-sha256 "$TRUSTED_APP_SHA256" ./downloads/mihomo-linux-amd64-v1.19.35.gz
+    --app-sha256 "$TRUSTED_APP_SHA256" ./downloads/mihomo-linux-amd64-v1.19.36.gz
 
 python -m proxy_workbench offline-kit verify-delivery \
     --portable-zip --delivery ./my-delivery --app-name "Proxy Workbench.zip" \
