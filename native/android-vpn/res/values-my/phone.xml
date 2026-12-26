@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">ဖုန်းဆက်တင်များ</string>
+    <string name="phone_simple">ရိုးရှင်းသော မြင်ကွင်း</string>
+    <string name="phone_simple_hint">ခလုတ်ကြီးတစ်ခုတည်းသာ ပြသည်။ ပြန်သွားရန် “လုပ်ဆောင်ချက်အားလုံး” ကို နှိပ်ပါ။</string>
+    <string name="phone_full">လုပ်ဆောင်ချက်အားလုံး</string>
+    <string name="phone_network">ကွန်ရက်တစ်ခုချင်းစီအတွက် ဆာဗာမှတ်ထားရန်</string>
+    <string name="phone_network_hint">ယခင်အလုပ်လုပ်ခဲ့သော ဆာဗာကို အရင်စမ်းမည်။ ဤဖုန်းသည် ကွန်ရက် ၂၄ ခုအထိ ရက် ၃၀ ကြာ မှတ်ထားသည်။ ဆာဗာများကို မေ့လိုက်ရန် ပိတ်ပါ။</string>
+    <string name="phone_road">လမ်းခရီးတွင်</string>
+    <string name="phone_road_hint">ဤအက်ပ်များသည် နောက်မှထည့်သွင်းလျှင်ပင် VPN ပြင်ပမှ သွားနိုင်ပြီး သင့်လိပ်စာကို မြင်နိုင်သည်။ သင့်အခြားရွေးချယ်မှုများ မပြောင်းပါ။\n%1$s</string>
+    <string name="phone_road_direct">မြေပုံနှင့် သီချင်းများ VPN ပြင်ပမှ</string>
+    <string name="phone_road_guard">ဝဘ်ဆိုက်အားလုံးအတွက် VPN သုံးမှသာ အလုပ်လုပ်သည်။ ရွေးထားသော အက်ပ်များသာ VPN သုံးချိန်၊ လိပ်စာကို အမြဲဖျောက်ထားချိန်၊ ဆာဗာနှစ်ခု သို့မဟုတ် Tor သုံးချိန်၊ သို့မဟုတ် Android က အခြားချိတ်ဆက်မှုများကို ပိတ်ထားချိန်တွင် ရပ်နားထားမည်။</string>
+    <string name="phone_road_none">လက်ရှိတွင် ဤဆက်တင်က မည်သည့်အက်ပ်မျှ ထပ်မထည့်ပါ။</string>
+    <string name="phone_road_next">နောက်ချိတ်ဆက်မှုတွင် VPN ပြင်ပမှ သွားမည့်အက်ပ်များ\n%1$s</string>
+    <string name="phone_outside">ယခု VPN ပြင်ပမှ သွားနေသည့်အက်ပ်များ\n%1$s</string>
+    <string name="phone_data">မိုဘိုင်းဒေတာ</string>
+    <string name="phone_save">မိုဘိုင်းဒေတာ ချွေတာရန်</string>
+    <string name="phone_save_hint">VPN ထဲတွင် ကြော်ငြာနှင့် ခြေရာခံမှုကို ပိတ်သည်။ ဆာဗာစာရင်းနှင့် အက်ပ် အလိုအလျောက် အပ်ဒိတ်များသည် Wi-Fi ကို စောင့်မည်။ အောက်တွင် မည်သည့်အပ်ဒိတ်ကိုမဆို ချက်ချင်း စနိုင်သည်။</string>
+    <string name="phone_ads">ဒေတာချွေတာမှု ဖွင့်ထားသမျှ စစ်ထုတ်မှု အလုပ်လုပ်နေမည်။ နောက်ပိုင်း ဘာဖြစ်မည်ကို ဤခလုတ်ဖြင့် ရွေးပါ။</string>
+    <string name="phone_lists">ဆာဗာစာရင်းများကို ယခု အပ်ဒိတ်လုပ်ရန်</string>
+    <string name="phone_lists_done">ဆာဗာစာရင်းများကို စစ်ဆေးပြီးပါပြီ။</string>
+    <string name="phone_tasker">Tasker အား VPN ထိန်းချုပ်ခွင့်ပြုရန်</string>
+    <string name="phone_tasker_hint">ဤဖုန်းပေါ်ရှိ Tasker အတွက်သာ။ Android ခွင့်ပြုချက်ပေးရန် အက်ပ်ထဲတွင် အရင်ချိတ်ဆက်ပါ။ Tasker သည် အထူးကာကွယ်ထားသော ချိတ်ဆက်မှုကို မပိတ်နိုင်ပါ။</string>
+    <string name="phone_tasker_missing">Tasker ကို အရင်ထည့်သွင်းပါ သို့မဟုတ် ဖွင့်ပါ။</string>
+    <string name="phone_tasker_use">Tasker တွင် Java Function နှင့် %1$s ဖြင့် ContentResolver.call ကို သုံးပါ။ method အဖြစ် on သို့မဟုတ် off၊ argument အဖြစ် null ထားပြီး Bundle ထဲတွင် စာသားအကွက် %2$s ကို ထည့်ပါ။ အထက်တွင်ပြထားသော ကုဒ်ကို ရိုက်ထည့်ပါ။ ထွက်လိုက်လျှင် ကုဒ် ပျောက်သွားမည်။ ကုဒ်အသစ်အတွက် ဤရွေးချယ်မှုကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။</string>
+    <string name="phone_share_wait">မျှဝေမှု ဆက်လုပ်ရန် VPN နှင့် ဒေသတွင်းကွန်ရက်ကို စောင့်နေသည်</string>
+</resources>

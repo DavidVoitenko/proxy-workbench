@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">Configurações do celular</string>
+    <string name="phone_simple">Modo simples</string>
+    <string name="phone_simple_hint">Um botão grande. Toque em “Todos os recursos” para voltar.</string>
+    <string name="phone_full">Todos os recursos</string>
+    <string name="phone_network">Lembrar um servidor para cada rede</string>
+    <string name="phone_network_hint">Tenta primeiro o último servidor que funcionou. Este celular lembra até 24 redes por 30 dias. Desative para esquecer os servidores.</string>
+    <string name="phone_road">Na estrada</string>
+    <string name="phone_road_hint">Estes apps podem passar fora da VPN e ver seu endereço, mesmo se instalados depois. Suas outras escolhas não mudam.\n%1$s</string>
+    <string name="phone_road_direct">Mapas e música fora da VPN</string>
+    <string name="phone_road_guard">Só com a VPN para todos os sites. Fica pausado se você limitar a VPN aos apps escolhidos, sempre ocultar seu endereço, usar dois servidores ou Tor, ou se o Android bloquear outras conexões.</string>
+    <string name="phone_road_none">No momento, esta opção não adiciona nenhum app.</string>
+    <string name="phone_road_next">Fora da VPN na próxima conexão\n%1$s</string>
+    <string name="phone_outside">Fora da VPN agora\n%1$s</string>
+    <string name="phone_data">Dados móveis</string>
+    <string name="phone_save">Economizar dados móveis</string>
+    <string name="phone_save_hint">Bloqueia anúncios e rastreadores na VPN. As atualizações automáticas do app e das listas de servidores esperam pelo Wi-Fi. Você pode iniciar qualquer uma abaixo.</string>
+    <string name="phone_ads">A economia de dados mantém o filtro ligado. Esta chave define o que acontece depois.</string>
+    <string name="phone_lists">Atualizar listas de servidores agora</string>
+    <string name="phone_lists_done">Listas de servidores verificadas.</string>
+    <string name="phone_tasker">Permitir que o Tasker controle a VPN</string>
+    <string name="phone_tasker_hint">Só o Tasker neste celular. Conecte primeiro no app para dar permissão no Android. O Tasker não pode desligar uma conexão protegida.</string>
+    <string name="phone_tasker_missing">Instale ou ative o Tasker primeiro.</string>
+    <string name="phone_tasker_use">No Tasker, use Java Function e ContentResolver.call com %1$s. Use on ou off como método, null como argumento e um Bundle com o campo de texto %2$s. Digite o código mostrado acima. Ele some ao sair. Desative e ative esta opção para gerar outro.</string>
+    <string name="phone_share_wait">Aguardando a VPN e a rede local para retomar o compartilhamento</string>
+</resources>
