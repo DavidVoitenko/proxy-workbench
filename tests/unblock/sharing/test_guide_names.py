@@ -136,6 +136,12 @@ def meant(guide, part, line, pages):
     """The pages that a line can mean: the application for Android has words of its own for the same things."""
     if guide.startswith('extension'):
         return extension('ru' if guide.endswith('.ru.md') else 'en')
+    if guide.startswith('free-telegram-proxy'):
+        page = (DOCS / 'pages' / guide.replace('free-', '').replace('.md', '.html')).read_text(encoding='utf-8')
+        found = re.findall(r'<(?:a|button|strong)\b[^>]*>([^<{]+)', page)
+        telegram = ('Данные и память|Настройки прокси|Прокси|Тип соединения|Использовать прокси' if '.ru.' in guide else
+                    'Data and Storage|Proxy Settings|Proxy|Connection Type|Use Proxy').split('|')
+        return [plain(text).strip(' ·') for text in found] + telegram + list(pages.values())
     if guide.startswith(('iphone-auto-switch', 'iphone-home-screen')):
         code = 'ru' if guide.endswith('.ru.md') else 'en'
         return [plain(text) for text in iphone(code)] + list(pages.values())
