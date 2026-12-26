@@ -9,7 +9,7 @@ order: 34.6
 
 # One-button VPN on an OpenWrt router
 
-[Русский](openwrt.ru.md)
+[Русский](openwrt-vpn.ru.md)
 
 `luci-app-proxy-workbench` adds a simple LuCI page (**Services → Proxy Workbench VPN**) with one **Connect** button, a country picker, status details, and drop protection. It needs no Python on the router.
 

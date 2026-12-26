@@ -9,7 +9,7 @@ order: 34.6
 
 # VPN одной кнопкой на роутере OpenWrt
 
-[English](openwrt.md)
+[English](openwrt-vpn.md)
 
 Пакет `luci-app-proxy-workbench` добавляет в LuCI страницу (**Службы → Proxy Workbench VPN**) с одной кнопкой **Подключить**, выбором страны, состоянием и защитой при обрыве. Python на роутере не нужен.
 
