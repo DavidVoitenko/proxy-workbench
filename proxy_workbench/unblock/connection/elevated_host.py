@@ -40,6 +40,7 @@ import sys
 import threading
 import time
 
+from proxy_workbench.network.dns import guard
 from ..nodes import options as limits, profile
 from ..nodes.model import Node, UnblockError
 
@@ -237,8 +238,8 @@ def configuration(message):
             nodes.append(_node(row))
         except (UnblockError, *limits.BROKEN):
             raise UnblockError('invalid_node', place) from None
-    config = profile.captured(profile.sealed(profile.build(nodes, options, mixed_port=port, password=password)),
-                              ipv6=has_ipv6())
+    document = profile.build(nodes, options, mixed_port=port, password=password)
+    config = profile.captured(profile.sealed(document, hold=options.dns_guard), ipv6=has_ipv6())
     if config.keys() - _SECTIONS or any(item['type'] != 'inline' for item in config['rule-providers'].values()):
         raise UnblockError('invalid_core_config')
     if message.get('listen') not in (0, port):
@@ -391,18 +392,25 @@ class MacWall:
     def __init__(self, tell=lambda **_: None):
         self._now = self._token = self._link = None
         self._tell = tell
+        self.dns_guard = False
 
-    def rules(self, outside, lan, link=None):
+    def rules(self, outside, lan, link=None, *, everything=True):
         four = [item for item in outside if ':' not in item]
         six = [item for item in outside if ':' in item]
         rows = [f'pass out quick proto {{ tcp, udp }} all user root group {GROUP} keep state']
         if link:
             rows.append(f'pass out quick on {link} all no state')
+        if self.dns_guard:
+            rows.extend(f'block return out quick on ! lo0 proto {{ tcp, udp }} to any port {port}'
+                        for port in guard.PORTS)
+            if not everything:
+                return '\n'.join([*rows, ''])
         rows += ['pass out quick inet proto udp from any port 68 to any port 67 no state',
                  'pass out quick inet6 proto icmp6 all icmp6-type { routersol, neighbrsol, neighbradv } no state']
         rows += [f'pass out quick {family} to {{ {", ".join(items)} }} no state' for family, items in (
             ('inet', four), ('inet6', six)) if items]
-        rows.append('block return out quick on ! lo0 proto { tcp, udp } to any port 53')
+        if not self.dns_guard:
+            rows.append('block return out quick on ! lo0 proto { tcp, udp } to any port 53')
         if lan:
             rows += [f'pass out quick {family} to {{ {", ".join(items)} }} no state' for family, items in (
                 ('inet', [item for item in profile.PRIVATE_NETWORKS if ':' not in item]),
@@ -412,10 +420,10 @@ class MacWall:
     def _load(self):
         # Filter rules only, in this very order.
         return _run([self._TOOL, '-a', self._ANCHOR, '-R', '-o', 'none', '-f', '-'],
-                    self.rules(*self._now, self._link))[0] == 0
+                    self.rules(*self._now[:2], self._link, everything=self._now[2]))[0] == 0
 
-    def build(self, outside, lan, core):
-        wanted = tuple(outside), lan
+    def build(self, outside, lan, core, everything=True):
+        wanted = tuple(outside), lan, everything, self.dns_guard
         if wanted == self._now:
             return
         # Without Apple's hook in the main rules nobody would read this anchor.
@@ -450,6 +458,8 @@ class MacWall:
         raise UnblockError('tun_failed')
 
     def open(self, _outside):
+        if self.dns_guard:
+            return self.build((), False, None, everything=False)
         self.clear()
 
     def drop(self):
@@ -806,7 +816,9 @@ class Server:
             wall = self._host.wall
             # Where the local bypass is in use, sites open past the VPN by design, so there is nothing to close.
             past = options.desync_port is not None and (options.mode == 'blocked' or options.fragment)
-            closed = self._closed = message.get('kill_switch') is True and not past
+            closed = message.get('kill_switch') is True and not past
+            self._closed = closed or options.dns_guard
+            wall.dns_guard = options.dns_guard
             outside = (*profile.ROUTE_PROBES, *profile.targets(options.bypass_addresses)[1])
             if PLATFORM == 'linux':
                 wall.answers = tuple(map(int, options.answer_ports))
@@ -821,7 +833,7 @@ class Server:
                                     dict(path='', payload=profile.encode(config).decode()), timeout=60)
             if status == 204:
                 self._port = message['port']
-                if closed:
+                if self._closed:
                     wall.opened()
             return dict(status=status, body=raw.decode('utf-8', 'replace'))
 

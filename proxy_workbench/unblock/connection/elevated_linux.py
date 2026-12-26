@@ -22,6 +22,7 @@ from pathlib import Path
 import socket
 import struct
 
+from proxy_workbench.network.dns import guard
 from . import elevated_host as host
 from ..nodes import profile
 from ..nodes.model import UnblockError
@@ -40,10 +41,11 @@ _ACK = 0x10                         # Of the flags of TCP. Only the very first p
 
 # -- the filter --------------------------------------------------------------
 
-def filters(outside, lan, everything=True, answers=()):
+def filters(outside, lan, everything=True, answers=(), dns_guard=False):
     """What may leave, as (conditions, verdict). The first match counts, and the rest may pass."""
     rows = [([('card', 'lo')], ACCEPT), ([('card', profile.DEVICE)], ACCEPT), ([('mark', host.MARK)], ACCEPT)]
-    rows += [([('protocol', kind), ('port', 53)], DROP) for kind in (_UDP, _TCP)]
+    rows += [([('protocol', kind), ('port', port)], DROP)
+             for port in (guard.PORTS if dns_guard else (53,)) for kind in (_UDP, _TCP)]
     if everything:
         rows += [([('protocol', _UDP), ('port', port)], ACCEPT) for port in (67, 547)]          # DHCP
         rows += [([('protocol', _ICMP6), ('kind', kind)], ACCEPT) for kind in (133, 135, 136)]  # Neighbours of IPv6.
@@ -341,6 +343,7 @@ class Wall:
         self._tool = next((path for path in ('/usr/sbin/ip', '/sbin/ip', '/usr/bin/ip', '/bin/ip',
                                              '/run/current-system/sw/bin/ip') if os.access(path, os.X_OK)), None)
         self._now, self._filter = None, Filter()
+        self.dns_guard = False
         self.answers, self.multicast = (), False        # TCP ports, see the head of this module; opt-in LAN multicast.
         self._before = {family: self._list(family) for family in (4, 6)}
 
@@ -383,12 +386,12 @@ class Wall:
 
     def build(self, outside, lan, core, everything=True):
         wanted = tuple(outside), lan, everything
-        now = *wanted, *self.answers, self.multicast
+        now = *wanted, *self.answers, self.multicast, self.dns_guard
         if now == self._now:
             return
         self._withdraw()
         try:
-            self._filter.load(filters(*wanted, self.answers))
+            self._filter.load(filters(*wanted, self.answers, self.dns_guard))
             for family in (4, 6) if Path('/proc/net/if_inet6').exists() else (4,):
                 for rule in self.rules(family, *wanted):
                     if self._ip(family, *rule)[0]:
@@ -403,6 +406,8 @@ class Wall:
 
     def open(self, outside):
         """No kill switch, only the questions for names stay inside."""
+        if self.dns_guard:
+            return self.build(outside, True, None, everything=False)
         with suppress(UnblockError):            # An old system that cannot do that is no reason to refuse.
             self.build(outside, True, None, everything=False)
 

@@ -36,7 +36,7 @@ class Guests:
         know goes the ordinary way. The answer would be that of the server in use, so there is none then, but None.
         """
         ways = [tuple(way) for way in ways][:AT_ONCE]
-        good = {node.key for node in pins.look([node for way in ways for node in way])}
+        good = {node.key for node in pins.look([node for way in ways for node in way], **pins.scope(self._options))}
         ways = [way for way in ways if all(node.key in good for node in way)]
         with self._op:
             self._running()

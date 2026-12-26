@@ -23,6 +23,7 @@ import subprocess
 import threading
 import time
 
+from proxy_workbench.network.dns import guard
 from ..nodes import profile
 from .elevated_host import FOLDER, MAX_REQUEST, Channel
 from ..nodes.model import UnblockError
@@ -448,6 +449,7 @@ class Wall:
 
     def __init__(self, core):
         self._core, self._engine, self._now, self._keep, self._link = str(core), None, None, [], None
+        self.dns_guard = False
 
     def _call(self, name, *arguments):
         if error := getattr(_dll('fwpuclnt'), name)(*arguments):
@@ -474,8 +476,8 @@ class Wall:
                       weight=_Value(1, weight), count=len(conditions), conditions=c.addressof(rows), action=action)
         self._call('FwpmFilterAdd0', self._engine, c.byref(row), None, None)
 
-    def build(self, outside, lan, _folder):
-        wanted = tuple(outside), lan
+    def build(self, outside, lan, _folder, everything=True):
+        wanted = tuple(outside), lan, everything, self.dns_guard
         if wanted == self._now:
             return
         self.clear()
@@ -488,20 +490,25 @@ class Wall:
             layer = _Sublayer(key=_SUBLAYER, name='Proxy Workbench kill switch', weight=0xFFF0)
             self._call('FwpmSubLayerAdd0', engine, c.byref(layer), None)
             for family in _LAYERS:
-                self._add(_BLOCK, 0, family)
+                if everything:
+                    self._add(_BLOCK, 0, family)
                 self._add(_PERMIT, 15, family, self._condition(_APP, 0, 12, app.value))
                 self._add(_PERMIT, 14, family, self._condition(_FLAGS, 6, 3, 1))                # Loopback.
                 for protocol in (6, 17):
-                    self._add(_BLOCK, 9, family, self._condition(_PROTOCOL, 0, 1, protocol),
-                              self._condition(_PORT, 0, 2, 53))
+                    for port in guard.PORTS if self.dns_guard else (53,):
+                        self._add(_BLOCK, 9, family, self._condition(_PROTOCOL, 0, 1, protocol),
+                                  self._condition(_PORT, 0, 2, port))
+                if not everything:
+                    continue
                 self._add(_PERMIT, 8, family, self._condition(_PROTOCOL, 0, 1, 17),
                           self._condition(_PORT, 0, 2, 67 if family == 4 else 547))
                 near = [*outside, *(profile.PRIVATE_NETWORKS if lan else ())]
                 for network in (item for item in near if (':' in item) == (family == 6)):
                     self._add(_PERMIT, 7, family, self._network(network))
             # Neighbour discovery. The type of ICMPv6 stands where the local port would, and one of the three is enough.
-            self._add(_PERMIT, 8, 6, self._condition(_PROTOCOL, 0, 1, 58),
-                      *(self._condition(_ICMP, 0, 2, kind) for kind in (133, 135, 136)))
+            if everything:
+                self._add(_PERMIT, 8, 6, self._condition(_PROTOCOL, 0, 1, 58),
+                          *(self._condition(_ICMP, 0, 2, kind) for kind in (133, 135, 136)))
             self._call('FwpmTransactionCommit0', engine)
         except BaseException:
             self.clear()
@@ -527,6 +534,8 @@ class Wall:
             self._link = luid.value
 
     def open(self, _outside):
+        if self.dns_guard:
+            return self.build((), False, None, everything=False)
         self.clear()
 
     def drop(self):

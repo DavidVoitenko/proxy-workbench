@@ -161,6 +161,7 @@ class Options:
     pin_exits: tuple = ()              # 'id16>key', with ! before a key used only for pinned sites
     nearby: bool = False              # desktop discovery or isolation, selected by direct_private
     dns_guard: bool = False
+    dns_search: tuple = ()             # Suffixes the system may append before asking the tunnel.
 
     def __post_init__(self):
         for item in fields(self):
@@ -218,6 +219,12 @@ class Options:
             raise UnblockError('invalid_test_url')
         if not self.dns or self.dns_guard and (self.gateway or len(self.dns) > 8):
             raise UnblockError('invalid_dns')
+        if self.dns_search:
+            from proxy_workbench.network.dns import guard
+            if guard.suffixes(self.dns_search) != self.dns_search:
+                raise UnblockError('invalid_dns')
+            if not self.dns_guard:
+                object.__setattr__(self, 'dns_search', ())
         # Fail while the form is open, not when the tunnel starts.
         for value in self.dns:
             if not resolver(value).literal and self.dns_guard:
@@ -312,7 +319,7 @@ def resolver(value, plain=False):
                 BAD_ESCAPE.search(value)):
             raise ValueError
         parts = urlsplit(value)
-        if parts.port == 0 or parts.netloc.endswith(':'):
+        if parts.scheme not in ports or parts.port == 0 or parts.netloc.endswith(':') or '%' in parts.netloc:
             raise ValueError
         found = Resolver(parts.scheme, host(parts.hostname), port(parts.port or ports[parts.scheme]),
                          parts.path)

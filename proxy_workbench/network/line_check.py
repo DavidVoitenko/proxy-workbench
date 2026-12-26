@@ -23,13 +23,13 @@ import time
 
 from proxy_workbench.proxies.checks import probe_dnsbl
 from proxy_workbench.proxies.checks.probe_speed import SpeedLimits, TransferTrace, measure_speed
+from .dns.guard import LEAK_ZONE as NAMES
 
 
 SPEED = 'https://speed.cloudflare.com'
 TRACE = 'https://1.1.1.1/cdn-cgi/trace'
 TRACE6 = 'https://[2606:4700:4700::1111]/cdn-cgi/trace'
 RESOLVERS = 'https://1.1.1.1/dns-query', 'https://dns.google/resolve'
-NAMES = 'bash.ws'
 #: The most that one test of the own line moves: 15 MB down and 6 MB up, with the small questions below 25 MB.
 DOWN, UP = 15_000_000, 6_000_000
 #: The most that the test of one proxy loads.
@@ -306,6 +306,19 @@ def named(lists, about=None):
 
 # Leaks ------------------------------------------------------------------------
 
+async def _lookup_reply(way, path, limit):
+    async with asyncio.timeout(8), way.stream('GET', f'https://{NAMES}/{path}', follow_redirects=False,
+                                              headers={'Accept-Encoding': 'identity'}) as reply:
+        if reply.status_code != 200 or reply.headers.get('content-encoding', 'identity').lower() != 'identity':
+            raise ValueError
+        data = bytearray()
+        async for part in reply.aiter_bytes(chunk_size=4096):
+            if len(data) + len(part) > limit:
+                raise ValueError
+            data.extend(part)
+        return data.decode('utf-8')
+
+
 async def lookups(way, system):
     """Who looks up names of sites: [{address, country, number, name}], or None when the test did not work.
 
@@ -313,7 +326,7 @@ async def lookups(way, system):
     program of this computer does, otherwise the names go through `way` as those of a browser do.
     """
     with suppress(Exception):
-        ident = (await way.get(f'https://{NAMES}/id')).text.strip()
+        ident = (await _lookup_reply(way, 'id', 128)).strip()
         if not re.fullmatch('[0-9a-f]{8,64}', ident):
             return None
 
@@ -322,14 +335,22 @@ async def lookups(way, system):
             with suppress(Exception):
                 if system:
                     async with asyncio.timeout(4):
-                        await asyncio.get_running_loop().getaddrinfo(name, 80, type=socket.SOCK_STREAM)
+                        # The final dot prevents appending a search suffix from DHCP.
+                        await asyncio.get_running_loop().getaddrinfo(name + '.', 80, type=socket.SOCK_STREAM)
                 else:
-                    await way.get(f'https://{name}/')    # No certificate fits, but by then the name was looked up.
+                    async with asyncio.timeout(8), way.stream('GET', f'https://{name}/', follow_redirects=False):
+                        pass  # Only the name lookup matters.
         await asyncio.gather(*map(one, range(1, 7)))
-        rows = json.loads((await way.get(f'https://{NAMES}/dnsleak/test/{ident}?json')).text)
+        rows = json.loads(await _lookup_reply(way, f'dnsleak/test/{ident}?json', 65536))
+        if type(rows) is not list or len(rows) > 256:
+            return None
         found = []
         for row in rows:
+            if type(row) is not dict:
+                return None
             if row.get('type') == 'dns':
+                if type(row.get('ip')) is not str or '%' in row['ip'] or type(row.get('asn')) is not str:
+                    return None
                 number, _, name = str(row.get('asn') or '').partition(' ')
                 found.append(dict(address=str(ipaddress.ip_address(row['ip'])), country=str(row.get('country') or '').upper()[:2],
                                   number=int(number[2:]) if re.fullmatch(r'AS\d{1,10}', number) else None,
@@ -341,7 +362,7 @@ async def lookups(way, system):
 def dns_state(rows, own_number, exit_number):
     """'ok', 'leak' or 'unknown'. A leak is a resolver of the person's own provider behind a connection."""
     numbers = {row['number'] for row in rows or ()}
-    if not rows or own_number is None:
+    if not rows or own_number is None or (None in numbers and own_number not in numbers):
         return 'unknown'
     return 'leak' if own_number in numbers and own_number != exit_number else 'ok'
 
