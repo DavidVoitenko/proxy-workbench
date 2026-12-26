@@ -52,6 +52,7 @@ PACKAGES = (
     'strongswan-swanctl',
     'charon-systemd',
     'libcharon-extra-plugins',
+    'libcharon-extauth-plugins',  # Debian ships strongSwan's eap-mschapv2 here.
     'libstrongswan-standard-plugins',
     'libstrongswan-extra-plugins',
 )

@@ -305,7 +305,8 @@ esac''',
 idle() { rm -rf "$R/proc/4242"; cp "$C/tcp" "$C/udp" "$R/proc/net/"
   printf 'MainPID=0\nActiveState=%s\n' "$1" > "$C/show"; }
 case "$1" in
-list-unit-files) echo "strongswan-swanctl.service disabled";;
+list-unit-files)
+  if [ -f "$C/units" ]; then cat "$C/units"; else echo "strongswan-swanctl.service disabled"; fi;;
 show) cat "$C/show"; [ -f "$C/enabled" ] && echo UnitFileState=enabled; echo NRestarts=0;;
 enable) touch "$C/enabled";;
 disable) rm -f "$C/enabled"; idle inactive;;
@@ -415,6 +416,60 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('start_service', actions)
         self.assertEqual(self.tree(), before)
         self.assertIn('ca_profile_required', review.warnings)
+
+    def test_minimal_debian_without_sysctl_binary(self):
+        # A minimal server has the kernel setting but no procps package.
+        tools = self.root / 'minimal'
+        tools.mkdir()
+        (tools / 'sysctl').write_text('#!/bin/sh\nexit 127\n')
+        (tools / 'sysctl').chmod(0o755)
+        path = self.root / 'proc/sys/net/ipv4/ip_forward'
+        with patch.dict(ikev2_install._REMOTE, PATH=f"{tools}:{ikev2_install._REMOTE['PATH']}"):
+            self.install()
+            self.assertEqual(path.read_text().strip(), '1')
+            asyncio.run(ikev2_install.uninstall(self.access))
+            self.assertEqual(path.read_text().strip(), '0')
+
+    def test_enable_uses_real_unit_not_a_systemd_alias(self):
+        (self.control / 'units').write_text(
+            'strongswan-swanctl.service  alias    -\n'
+            'strongswan.service          disabled enabled\n'
+        )
+        self.install()
+        self.assertIn('systemctl enable strongswan', self.log())
+        self.assertIn('systemctl restart strongswan', self.log())
+        self.assertEqual(asyncio.run(ikev2_install.status(self.access))['unit'], 'strongswan')
+
+    def test_existing_strongswan_missing_only_the_password_plugin(self):
+        plugin = 'libcharon-extauth-plugins'
+        installed = sorted(set(ikev2.PACKAGES) - {plugin})
+        packages = self.control / 'pkgs'
+        packages.write_text(''.join(f'{name}\n' for name in installed))
+        (self.control / 'enabled').touch()
+        (self.control / 'show').write_text('MainPID=4242\nActiveState=active\n')
+        review = self.preview()
+        self.assertEqual(review.packages, (plugin,))
+        self.assertEqual(packages.read_text().splitlines(), installed)
+        self.install(review=review)
+        self.assertIn(plugin, packages.read_text().splitlines())
+        self.assertEqual(self.preview().changes, ())
+        asyncio.run(ikev2_install.uninstall(self.access))
+        self.assertEqual(packages.read_text().splitlines(), installed)
+        status = asyncio.run(ikev2_install.status(self.access))
+        self.assertTrue(status['enabled'] and status['active'])
+
+    def test_preinstalled_inactive_daemon_and_forwarding_restored_after_sync(self):
+        packages = self.control / 'pkgs'
+        packages.write_text(''.join(f'{name}\n' for name in ikev2.PACKAGES))
+        forwarding = self.root / 'proc/sys/net/ipv4/ip_forward'
+        forwarding.write_text('1\n')
+        self.install()
+        asyncio.run(ikev2_install.sync(self.access, ikev2.add_device(self.plan, 'Mac')))
+        asyncio.run(ikev2_install.uninstall(self.access))
+        status = asyncio.run(ikev2_install.status(self.access))
+        self.assertFalse(status['enabled'] or status['active'])
+        self.assertEqual(forwarding.read_text().strip(), '1')
+        self.assertEqual(packages.read_text().splitlines(), list(ikev2.PACKAGES))
 
     def test_install_idempotent_status_and_no_secret_leaks(self):
         (self.control / 'ufw').write_text('allow 22/tcp\n')
