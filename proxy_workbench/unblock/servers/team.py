@@ -9,10 +9,12 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import socket
 import sqlite3
 import stat
 import sys
+import threading
 import time
 
 from proxy_workbench.base import local_files, maintenance
@@ -20,7 +22,7 @@ from proxy_workbench.base.i18n import tr
 from proxy_workbench.vpn.exits import VpnError
 from ..nodes.model import UnblockError
 from ..sharing import friend
-from . import portmap
+from . import portmap, unit as server_unit
 from .team_access import Bindings, name
 
 
@@ -140,6 +142,27 @@ class Team:
         local_files.publish_private_file(self.data / 'team' / filename, (invitation['link'] + '\n').encode())
         return dict(ok=True, file='team/' + filename)
 
+    def set_limits(self, member, device, mb, days, mbit):
+        _check(any(value is not None for value in (mb, days, mbit)), 'invalid_arguments')
+        ident = self._devices(member).get(device)
+        _check(ident, 'unknown_device')
+        current = self.sharing.guests[ident]['limits']
+        limits = friend.Limits(
+            mb_per_day=current.mb_per_day if mb is None else mb,
+            days=current.days if days is None else days,
+            mbit=current.mbit if mbit is None else mbit,
+            devices=1,
+        )
+        self.sharing.set_limits(ident, limits)
+
+    def _remove_invite(self, member, device):
+        invite_path = self.data / 'team' / f'{member}.{device}.txt'
+        try:
+            _private(invite_path)
+            invite_path.unlink(missing_ok=True)
+        except (UnblockError, OSError):
+            pass
+
     def leave(self, member, confirm):
         devices = self._devices(name(member))
         try:
@@ -162,6 +185,7 @@ class Team:
                 failed['devices'].append(device)
             else:
                 closed['devices'].append(device)
+                self._remove_invite(member, device)
         if bindings is None:
             failed['bindings'] = 'unreadable'
         else:
@@ -198,6 +222,8 @@ class Team:
             return self.invite(args.member, args.device)
         if args.action == 'add':
             self.add(args.member, args.device, args.mb, args.days, args.mbit)
+        if args.action == 'limits':
+            self.set_limits(args.member, args.device, args.mb, args.days, args.mbit)
         if args.action == 'bind':
             _check(self._devices(args.member), 'unknown_member')
             self._bindings().bind(args.member, args.id)
@@ -232,33 +258,83 @@ def _parser():
     actions = parser.add_subparsers(dest='action', required=True)
     for action, help_text in (
         ('add', tr('добавить устройство', 'add a device')),
+        ('limits', tr('обновить лимиты или срок устройства', 'update limits or expiry for a device')),
         ('list', tr('показать людей и лимиты', 'list people and limits')),
         ('bind', tr('привязать ID подписки или гостевого ключа API', 'link a grant or guest API key ID')),
         ('invite', tr('сохранить личное приглашение', 'save a private invitation')),
         ('leave', tr('закрыть все доступы сотрудника', 'revoke all access for one member')),
         ('serve', tr('показать параметры или начать раздачу', 'preview or start sharing')),
+        ('service', tr('показать файл службы systemd', 'print a systemd service unit')),
         ('stop', tr('остановить раздачу', 'stop sharing')),
     ):
         sub = actions.add_parser(action, help=help_text, allow_abbrev=False)
-        if action in ('add', 'bind', 'invite', 'leave'):
+        if action in ('add', 'limits', 'bind', 'invite', 'leave'):
             sub.add_argument('member', type=name)
-        if action in ('add', 'invite'):
+        if action in ('add', 'limits', 'invite'):
             sub.add_argument('device', type=name)
         if action == 'add':
             sub.add_argument('--mb', type=int, default=5000)
             sub.add_argument('--days', type=int, default=30)
             sub.add_argument('--mbit', type=int, default=25)
+        if action == 'limits':
+            sub.add_argument('--mb', type=int, default=None)
+            sub.add_argument('--days', type=int, default=None)
+            sub.add_argument('--mbit', type=int, default=None)
         if action == 'bind':
             sub.add_argument('id')
         if action == 'list':
             sub.add_argument('--json', action='store_true')
-        if action == 'serve':
+        if action in ('serve', 'service'):
             sub.add_argument('--address', required=True)
             sub.add_argument('--port', type=int, default=8443)
             sub.add_argument('--cover', required=True)
         if action in ('leave', 'serve'):
             sub.add_argument('--confirm', action='store_true', help=tr('применить изменения', 'apply the changes'))
     return parser
+
+
+def _unit(data, address, port, cover):
+    _check(portmap.address_kind(address) == 'public' and ipaddress.ip_address(address).version == 4,
+           'invalid_address')
+    _check(1024 <= port <= 65535, 'invalid_port')
+    cover = friend.server._cover(cover)
+    command, folder = server_unit.program()
+    if not getattr(sys, 'frozen', False):
+        command = [sys.executable]
+    exec_args = [
+        *command, '-m', 'proxy_workbench.unblock.servers.team',
+        '--data', str(data),
+        'serve', '--address', address, '--port', str(port), '--cover', cover, '--confirm',
+    ]
+    user = server_unit.user()
+    lines = [
+        '# ' + tr('Создано командой proxy_workbench.unblock.servers.team service.',
+                  'Made by proxy_workbench.unblock.servers.team service.'),
+        '[Unit]',
+        'Description=Proxy Workbench Team Server',
+        'Wants=network-online.target',
+        'After=network-online.target',
+        '',
+        '[Service]',
+        'Type=exec',
+    ]
+    if user:
+        lines.append(f'User={user}')
+    if folder:
+        lines.append('WorkingDirectory=' + folder.replace('%', '%%'))
+    lines += [
+        'ExecStart=' + ' '.join(map(server_unit._quoted, exec_args)),
+        'Restart=on-failure',
+        'RestartSec=15',
+        'SuccessExitStatus=130',
+        'KillMode=process',
+        'TimeoutStopSec=30',
+        'UMask=0077',
+        '',
+        '[Install]',
+        'WantedBy=multi-user.target',
+    ]
+    return '\n'.join(lines) + '\n'
 
 
 def _failure(exc):
@@ -300,17 +376,26 @@ def _remote(path, words):
 def _serve(team, path, args):
     # The control socket is inside an owner-only directory. No TCP admin listener.
     with socket.socket(socket.AF_UNIX) as listener, ExitStack() as cleanup:
-        if path.exists():
+        if path.exists() or path.is_symlink():
             _check(stat.S_ISSOCK(path.lstat().st_mode), 'unsafe_path')
             path.unlink()  # A previous process died while it held the lock.
         listener.bind(str(path))
-        cleanup.callback(path.unlink)
+        os.chmod(path, 0o600)
+        cleanup.callback(path.unlink, missing_ok=True)
         listener.listen(4)
+        listener.settimeout(0.5)
+        stopping = threading.Event()
+        if threading.current_thread() is threading.main_thread():
+            previous = signal.signal(signal.SIGTERM, lambda *_: stopping.set())
+            cleanup.callback(signal.signal, signal.SIGTERM, previous)
         review = team.serve(args.address, args.port, args.cover, True)
         cleanup.callback(team.sharing.close)
         print(json.dumps(review, indent=2), flush=True)
-        while True:
-            peer, _ = listener.accept()
+        while not stopping.is_set():
+            try:
+                peer, _ = listener.accept()
+            except TimeoutError:
+                continue
             with peer:
                 peer.settimeout(3)
                 try:
@@ -318,7 +403,7 @@ def _serve(team, path, args):
                     _check(type(words) is list and len(words) <= 24 and all(type(word) is str for word in words)
                            and not set(words) & {'--help', '-h'}, 'invalid_message')
                     command = _parser().parse_args(words)
-                    _check(command.action != 'serve', 'already_running')
+                    _check(command.action not in ('serve', 'service'), 'already_running')
                     if command.action == 'stop':
                         team.sharing.stop()
                         with suppress(OSError):
@@ -329,12 +414,16 @@ def _serve(team, path, args):
                     result = _failure(exc)
                 with suppress(OSError):
                     _send(peer, result)
+        team.sharing.stop()
+        return dict(ok=True, phase='stopped')
 
 
 def run(words, args=None):
     _check(os.name == 'posix', 'unsupported_platform')
     args = args or _parser().parse_args(words)
     data = local_files.local_path(args.data)
+    if args.action == 'service':
+        return dict(ok=True, unit=_unit(data, args.address, args.port, args.cover))
     _private(data, folder=True)
     root = data / 'team'
     for folder in (root, root / 'unblock'):
@@ -362,6 +451,9 @@ def main(argv=None):
         words = sys.argv[1:] if argv is None else argv
         args = _parser().parse_args(words)
         result = run(words, args)
+        if result['ok'] and args.action == 'service':
+            print(result['unit'], end='')
+            return 0
         if result['ok'] and args.action == 'list' and not args.json:
             _table(result)
             return 0

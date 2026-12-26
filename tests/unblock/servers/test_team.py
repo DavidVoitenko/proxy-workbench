@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import socket
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -252,3 +254,178 @@ class Commands(unittest.TestCase):
                          {first: 'revoked', second: 'active'})
         guests = team_access.list_guests(self.data)['items']
         self.assertEqual({row['guest']: row['state'] for row in guests}, {'kit': 'revoked', 'kit2': 'active'})
+
+    def test_limits_update_offline_and_live(self):
+        self.call('add', 'kit', 'pc', '--mb', '1000', '--days', '7', '--mbit', '10')
+        self.call('limits', 'kit', 'pc', ok=False)
+        self.assertEqual(self.call('limits', 'kit', 'missing', '--mb', '500', ok=False)['error'], 'unknown_device')
+        self.assertEqual(self.call('limits', 'kit', 'pc', '--mb', '0', ok=False)['error'], 'invalid_limits')
+        self.assertEqual(self.call('limits', 'kit', 'pc', '--days', '0', ok=False)['error'], 'invalid_limits')
+        updated = self.call('limits', 'kit', 'pc', '--mb', '2500')['people'][0]['devices']['pc']
+        self.assertEqual((updated['daily_mb'], updated['mbit']), (2500, 10))
+        with socket.socket() as reserve:
+            reserve.bind(('127.0.0.1', 0))
+            number = reserve.getsockname()[1]
+        core = FakeCore()
+        self.start.side_effect = lambda _: core
+        started = threading.Event()
+        errors = []
+        serve = team.Team.serve
+
+        def ready(owner, *options):
+            result = serve(owner, *options)
+            started.set()
+            return result
+
+        def run():
+            try:
+                team.run(self.words(*self.serve, '--port', str(number), '--confirm'))
+            except BaseException as exc:
+                errors.append(exc)
+                started.set()
+
+        with patch.object(team.Team, 'serve', ready), redirect_stdout(io.StringIO()):
+            worker = threading.Thread(target=run, daemon=True)
+            worker.start()
+            try:
+                self.assertTrue(started.wait(15))
+                self.assertEqual(errors, [])
+                live = self.call('limits', 'kit', 'pc', '--mbit', '50', '--days', '14')['people'][0]['devices']['pc']
+                self.assertEqual((live['daily_mb'], live['mbit']), (2500, 50))
+            finally:
+                if worker.is_alive():
+                    self.call('stop')
+                worker.join(15)
+            self.assertFalse(worker.is_alive())
+            self.assertEqual(errors, [])
+
+    def test_service_prints_systemd_unit_without_writing_files(self):
+        unit_dir = self.data / 'not-created-yet'
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = team.main(['--data', str(unit_dir), 'service', '--address', PUBLIC,
+                              '--port', '8443', '--cover', 'cover.example.test'])
+        self.assertEqual(code, 0)
+        self.assertFalse(unit_dir.exists())
+        text = out.getvalue()
+        self.assertIn('[Unit]', text)
+        self.assertIn('[Service]', text)
+        self.assertIn('UMask=0077', text)
+        self.assertIn('KillMode=process', text)
+        self.assertIn('--confirm', text)
+        self.assertIn(str(unit_dir), text)
+        self.assertIn('proxy_workbench.unblock.servers.team', text)
+        for bad in (
+            ['service', '--address', '127.0.0.1', '--cover', 'cover.example.test'],
+            ['service', '--address', PUBLIC, '--port', '80', '--cover', 'cover.example.test'],
+            ['service', '--address', PUBLIC, '--cover', 'bad cover!'],
+        ):
+            self.call(*bad, ok=False)
+
+    def test_leave_removes_private_invite_and_ignores_symlinked_invite(self):
+        self.call('add', 'kit', 'pc')
+        self.call('add', 'kit', 'phone')
+        with socket.socket() as reserve:
+            reserve.bind(('127.0.0.1', 0))
+            number = reserve.getsockname()[1]
+        core = FakeCore()
+        self.start.side_effect = lambda _: core
+        started = threading.Event()
+        errors = []
+        serve = team.Team.serve
+
+        def ready(owner, *options):
+            result = serve(owner, *options)
+            started.set()
+            return result
+
+        def run():
+            try:
+                team.run(self.words(*self.serve, '--port', str(number), '--confirm'))
+            except BaseException as exc:
+                errors.append(exc)
+                started.set()
+
+        victim = self.data / 'victim.txt'
+        victim.write_text('keep', encoding='utf-8')
+        with patch.object(team.Team, 'serve', ready), redirect_stdout(io.StringIO()):
+            worker = threading.Thread(target=run, daemon=True)
+            worker.start()
+            try:
+                self.assertTrue(started.wait(15))
+                self.assertEqual(errors, [])
+                pc_invite = self.data / self.call('invite', 'kit', 'pc')['file']
+                phone_invite = self.data / self.call('invite', 'kit', 'phone')['file']
+                self.assertTrue(pc_invite.is_file())
+                phone_invite.unlink()
+                phone_invite.symlink_to(victim)
+                result = self.call('leave', 'kit', '--confirm')
+                self.assertCountEqual(result['closed']['devices'], ['pc', 'phone'])
+                self.assertFalse(pc_invite.exists())
+                self.assertTrue(phone_invite.is_symlink())
+                self.assertEqual(victim.read_text(encoding='utf-8'), 'keep')
+            finally:
+                if worker.is_alive():
+                    self.call('stop')
+                worker.join(15)
+            self.assertFalse(worker.is_alive())
+            self.assertEqual(errors, [])
+        self.call('add', 'kit', 'pc')
+
+    def test_dangling_control_socket_symlink_is_refused(self):
+        self.call('add', 'p1', 'phone')
+        path = self.data / 'team' / 'control.sock'
+        path.symlink_to(self.data / 'missing-target')
+        result = self.call(*self.serve, '--confirm', ok=False)
+        self.assertEqual(result['error'], 'unsafe_path')
+        self.assertTrue(path.is_symlink())
+
+    def test_sigterm_stops_serve_cleanly(self):
+        import signal
+
+        self.call('add', 'kit', 'pc')
+        with socket.socket() as reserve:
+            reserve.bind(('127.0.0.1', 0))
+            number = reserve.getsockname()[1]
+        script = (
+            'import sys; from unittest.mock import patch\n'
+            'from proxy_workbench.unblock.servers import portmap, team\n'
+            'from proxy_workbench.unblock.sharing import friend\n'
+            'from tests.unblock.sharing.test_unblock_friend import FakeCore\n'
+            'core = FakeCore()\n'
+            'with patch.object(friend, "_start_core", return_value=core), '
+            'patch.object(portmap, "own_networks", return_value=()), '
+            'patch.object(portmap.PortMap, "open", side_effect=AssertionError("router")):\n'
+            '    raise SystemExit(team.main(sys.argv[1:]))\n'
+        )
+        args = self.words(*self.serve, '--port', str(number), '--confirm')
+        proc = subprocess.Popen(
+            [sys.executable, '-c', script, *args],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        try:
+            ready_lines = []
+            while True:
+                line = proc.stdout.readline()
+                if not line:
+                    self.fail(proc.stderr.read())
+                ready_lines.append(line)
+                if line == '}\n':
+                    break
+            self.assertEqual(json.loads(''.join(ready_lines))['phase'], 'running')
+            sock_path = self.data / 'team' / 'control.sock'
+            self.assertTrue(sock_path.exists())
+            self.assertEqual(sock_path.stat().st_mode & 0o777, 0o600)
+            proc.send_signal(signal.SIGTERM)
+            exit_code = proc.wait(timeout=15)
+            self.assertEqual(exit_code, 0, proc.stderr.read())
+            self.assertFalse(sock_path.exists())
+            self.assertEqual(self.call('list')['phase'], 'stopped')
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(5)
+            proc.stdout.close()
+            proc.stderr.close()

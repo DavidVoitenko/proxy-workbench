@@ -103,4 +103,55 @@ order form and the command for the console of the hosting.
 
 Begin with `--try-minutes 5`: when you lose the connection to the server, it undoes everything by itself.
 
+## Team server for up to ten people
+
+Run a dedicated team server with one shared IPv4 exit address, up to ten people and up to three devices per person. Nothing starts listening until you pass `--confirm`.
+
+```sh
+T="python -m proxy_workbench.unblock.servers.team --data /srv/pwb-team"
+install -d -m 700 /srv/pwb-team
+
+$T add alice phone --mb 5000 --days 30 --mbit 25
+$T add alice laptop --mb 10000 --days 30 --mbit 50
+$T limits alice phone --mb 8000 --days 60
+$T list
+
+# Preview settings without opening a port, then start when ready.
+$T serve --address 203.0.113.10 --port 8443 --cover www.samsung.com
+$T serve --address 203.0.113.10 --port 8443 --cover www.samsung.com --confirm
+```
+
+While the server runs, create private invitations (saved with mode `0600` in `team/<member>.<device>.txt`), link optional device grants or guest API keys, and revoke everything for a leaving teammate in one step:
+
+```sh
+$T invite alice phone
+$T bind alice grt_0123456789abcdef01234567
+$T leave alice
+$T leave alice --confirm
+$T stop
+```
+
+`leave --confirm` revokes all devices of that person on the server, removes their private invitation files, revokes linked `vpn-grants` and `team-access` keys, and prints `closed` and `failed` lists. Traffic leaves over IPv4 only so every person shares the same public address.
+
+To run it as a `systemd` service, print the unit and inspect it before saving:
+
+```sh
+$T service --address 203.0.113.10 --port 8443 --cover www.samsung.com | sudo tee /etc/systemd/system/proxy-workbench-team.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now proxy-workbench-team.service
+```
+
+## Work-account sign-in (OIDC) for the HTTP API
+
+Ready-made files for putting the HTTP API behind `oauth2-proxy` and `Caddy` live in `examples/team-oidc/`: [compose.oidc.yml](../../examples/team-oidc/compose.oidc.yml), [Caddyfile](../../examples/team-oidc/Caddyfile) and [.env.example](../../examples/team-oidc/.env.example).
+
+Copy `.env.example` to `.env`, set your domain, OIDC provider values and random secrets, then start or stop:
+
+```sh
+docker compose -f examples/team-oidc/compose.oidc.yml up -d
+docker compose -f examples/team-oidc/compose.oidc.yml down
+```
+
+The API container stays on an internal-only Docker network with no published ports. When a work account is disabled in your identity provider, access stops at the next `OIDC_COOKIE_REFRESH` check (15 minutes by default). This example covers HTTP API access only; for VPN tunnels use `leave --confirm` above or your own Headscale/Tailscale network ([Use a personal Tailscale exit node](../gateway/tailnet-exit.md)).
+
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

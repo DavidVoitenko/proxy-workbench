@@ -25,6 +25,7 @@ from proxy_workbench.vpn.ssh import port, port_check
 
 
 SSHD = shutil.which('sshd') or shutil.which('/usr/sbin/sshd')
+SSH_AVAILABLE = sys.platform in ('linux', 'darwin') and bool(SSHD) and os.access(port._SSH, os.X_OK)
 LOCAL = '127.0.0.1'
 SITE = 'files.example.test'
 
@@ -46,10 +47,25 @@ def _stop(process):
             process.wait(3)
 
 
-@unittest.skipUnless(sys.platform in ('linux', 'darwin') and SSHD, 'Local POSIX OpenSSH sshd not installed')
+@unittest.skipUnless(SSH_AVAILABLE, 'Local POSIX OpenSSH ssh and sshd not installed')
 class LocalHttps(unittest.TestCase):
     def test_pinned_ssh_socks_and_verified_tls(self):
         asyncio.run(self.run_check())
+
+    def test_wrong_pinned_host_key_is_refused(self):
+        asyncio.run(self.run_wrong_host_key())
+
+    async def run_wrong_host_key(self):
+        base = '/private/tmp' if sys.platform == 'darwin' else '/tmp'
+        with tempfile.TemporaryDirectory(dir=base) as tmp, ExitStack() as stack:
+            folder = Path(tmp)
+            with socket.socket() as reserve:
+                reserve.bind((LOCAL, 0))
+                service = reserve.getsockname()[1]
+            wrong = _pair(folder / 'wrong_host')
+            with self.assertRaises(AssertionError):
+                await self.tunnel(stack, folder, service, pinned_key=wrong.split()[1])
+            self.assertFalse((folder / 'channel').exists())
 
     async def run_check(self):
         base = '/private/tmp' if sys.platform == 'darwin' else '/tmp'
@@ -92,20 +108,25 @@ class LocalHttps(unittest.TestCase):
                 self.assertEqual(len(seen), 1)
                 self.assertIn(f'GET / HTTP/1.1\r\nHost: {SITE}:{service}\r\n'.encode(), seen[0])
 
-    async def tunnel(self, stack, folder, service):
+    async def tunnel(self, stack, folder, service, *, pinned_key=None):
         import pwd
 
         identity = folder / 'client'
         public = _pair(identity)
         host = _pair(folder / 'host')
-        (folder / 'allowed').write_text(public + '\n', encoding='ascii')
+        allowed = folder / 'allowed'
+        allowed.write_text(public + '\n', encoding='ascii')
+        allowed.chmod(0o600)
         config = folder / 'config'
+        # TemporaryDirectory lives under /tmp, which is sticky world-writable;
+        # folder is 0700 and this inetd sshd handles only the test's own socket.
         config.write_text(
             f'HostKey {folder}/host\nAuthorizedKeysFile {folder}/allowed\n'
+            'StrictModes no\n'
             'AuthenticationMethods publickey\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n'
             'AllowTcpForwarding local\nMaxSessions 0\nPermitTTY no\n'
             f'PermitOpen {LOCAL}:{service}\n', encoding='ascii')
-        plan = dict(key=host.split()[1], address=LOCAL, service=service, stamps=())
+        plan = dict(key=pinned_key or host.split()[1], address=LOCAL, service=service, stamps=())
         options = dict(stderr=subprocess.DEVNULL, env={'HOME': str(folder), 'LC_ALL': 'C'}, cwd=folder)
         with socket.socket() as listener:
             listener.bind((LOCAL, 0))
