@@ -9,6 +9,7 @@ import sys
 
 from proxy_workbench.proxies.checks import ai_services
 from proxy_workbench.base.i18n import tr
+from . import ikev2 as service_ikev2
 from .shared import Client, Failed, agree, foreground, hold, latency, say, secret
 from .texts import TEXT
 
@@ -152,6 +153,7 @@ def add_parsers(command, group):
     item.add_argument('--on-metered', action='store_true')
     item.add_argument('--yes', action='store_true', help=yes)
     command('stop', 'отозвать согласие', 'withdraw the consent', sub)
+    service_ikev2.add_parsers(command, group)
 
 
 _RISK = ('Владелец чужого прокси видит, какие сайты вы открываете, и может читать и менять страницы без HTTPS. Пароли на таких '
@@ -562,4 +564,4 @@ def _volunteer(args):
 
 
 COMMANDS = dict(reserve=_reserve, proxies=_proxies, recheck=_recheck, check=_check, address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
-                volunteer=_volunteer)
+                volunteer=_volunteer, ikev2=service_ikev2.handle)
