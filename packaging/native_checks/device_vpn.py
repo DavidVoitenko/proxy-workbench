@@ -31,6 +31,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import signal
 import socket
 import struct
@@ -880,6 +881,89 @@ def application(test_url):
 
 # ---------------------------------------------------------------- the time limit
 
+def check_linux_rules(parent_namespace):
+    """Exercise real iproute2 and netfilter only inside the disposable runner's new network namespace."""
+    disposable(('linux',))
+    here = os.stat('/proc/self/ns/net').st_ino
+    require(here not in (parent_namespace, os.stat('/proc/1/ns/net').st_ino), 'network_namespace_required')
+    from proxy_workbench.unblock.connection import elevated_linux as linux
+    from proxy_workbench.unblock.connection.elevated_linux import Wall
+    from proxy_workbench.unblock.nodes.model import UnblockError
+
+    def command(*args):
+        return subprocess.run(args, check=True, stdin=subprocess.DEVNULL, capture_output=True, timeout=10).stdout
+
+    command('ip', 'link', 'set', 'lo', 'up')
+    for family in ('-4', '-6'):
+        for number in ('8700', '8750', '8999', '9001'):
+            command('ip', family, 'rule', 'add', 'pref', number, 'lookup', '99', 'proto', '4')
+        command('ip', family, 'route', 'add', 'blackhole', 'default', 'table', '2022')
+    # Ubuntu images with only iptables-nft still have the real nf_tables kernel API.
+    foreign = linux.Filter()
+    foreign._name = name = 'proxy-workbench-device'
+    with foreign._open() as sock:
+        foreign._send(sock, (0, 0x600, [linux._pack(1, name)]),
+                      (3, 0x400, [linux._pack(1, name), linux._pack(3, 'other')]),
+                      (6, 0xC00, linux._rule_in(name, 'other', [], linux.ACCEPT)))
+    for tool in ('iptables', 'ip6tables'):
+        command(tool, '-w', '3', '-A', 'OUTPUT', '-o', 'lo', '-j', 'ACCEPT')
+
+    def snapshot():
+        with foreign._open() as sock:
+            handle = foreign._lookup(sock)
+        return [command('ip', family, '-N', '-d', 'rule', 'show') for family in ('-4', '-6')] + [
+            command('ip', family, 'route', 'show', 'table', '2022') for family in ('-4', '-6')] + [
+            command('iptables', '-S'), command('ip6tables', '-S'), handle,
+            command('nft', '-s', 'list', 'ruleset') if shutil.which('nft') else None]
+
+    before = snapshot()
+    with tempfile.TemporaryDirectory() as folder:
+        wall = Wall(Path(folder))
+        wall.clear()
+        tun = {}
+        wall.prepare(tun)
+        require(tun['iproute2-table-index'] != 2022 and tun['iproute2-rule-index'] > 9001, 'routing_collision')
+        wall.build(('198.51.100.7/32',), True, None)
+        current = snapshot()
+        for family in range(2):
+            for row in before[family].splitlines():
+                require(row in current[family].splitlines(), 'lost_rule', repr(row))
+        require(current[2:7] == before[2:7], 'wrong_firewall_or_table')
+        with wall._filter._open() as sock:
+            require(wall._filter._lookup(sock) != before[6], 'missing_private_table')
+        wall.build((), False, None)
+        wall.clear()
+        wait(lambda: snapshot() == before, 'linux_rules_not_restored', seconds=3)
+
+        class Broken(Wall):
+            def _ip(self, family, verb, *args):
+                if family == 6 and verb == 'add' and 'fwmark' in args:
+                    return 2, 'interrupted'
+                return super()._ip(family, verb, *args)
+
+        try:
+            Broken(Path(folder)).build((), False, None)
+        except UnblockError as exc:
+            require('ipv6 rule' in str(exc.detail), 'wrong_failure')
+        else:
+            raise CheckFailed('missed_failure')
+        wait(lambda: snapshot() == before, 'linux_partial_rollback', seconds=3)
+
+        child = os.fork()
+        if not child:
+            try:
+                Wall(Path(folder)).build((), False, None)
+            except (UnblockError, OSError):
+                os._exit(1)
+            os._exit(0)               # No close, like a killed administrator.
+        require(os.waitpid(child, 0)[1] == 0 and snapshot()[0] != before[0], 'no_abandoned_rules')
+        watcher = Wall(Path(folder))
+        require(watcher.recover(), 'linux_missing_receipt')
+        watcher.clear()
+        wait(lambda: snapshot() == before, 'linux_watchdog_cleanup', seconds=3)
+    return 0
+
+
 def rescue(pid, seconds):
     """A process of its own. After the limit it ends the check and takes back what is left."""
     time.sleep(seconds)
@@ -892,11 +976,10 @@ def rescue(pid, seconds):
     if sys.platform == 'darwin':
         output('/sbin/pfctl', '-a', ANCHOR, '-F', 'rules')
     elif sys.platform == 'linux':
-        for family in ('-4', '-6'):
-            for row in output('ip', family, 'rule').splitlines():
-                number = row.partition(':')[0]
-                if number.isdigit() and 8700 <= int(number) <= 9010:
-                    output('ip', family, 'rule', 'del', 'pref', number)
+        from proxy_workbench.unblock.connection import elevated_host, elevated_linux
+        wall = elevated_linux.Wall(elevated_host.Posix()._place())
+        if wall.recover():
+            wall.clear()
     return 0
 
 
@@ -919,6 +1002,11 @@ def run(archive=None):
     faulthandler.dump_traceback_later(150, repeat=True)     # Where it hangs, if it does.
     require(elevated.administrator(), 'administrator_required')
     require(elevated.available() == dict(platform=elevated.PLATFORM, how='direct'), 'wrong_way')
+    if sys.platform == 'linux':
+        disposable(('linux',))
+        subprocess.run(['unshare', '--net', '--', sys.executable, '-B', str(Path(__file__).resolve()),
+                        '--linux-rules', str(os.stat('/proc/self/ns/net').st_ino)], check=True, timeout=60)
+        say('foreign Linux rules and routes preserved in a private network namespace')
     with tempfile.TemporaryDirectory(prefix='pwb-device-check-') as work, ExitStack() as stack:
         data, (binary, _, version) = split_tun.prepare_core(work, archive)
         authority = split_tun.Authority(work, (SERVICE,))
@@ -970,7 +1058,10 @@ def main(argv=None):
     parser.add_argument('--rescue', type=int, help=argparse.SUPPRESS)
     parser.add_argument('--application', help=argparse.SUPPRESS)
     parser.add_argument('--as-user', type=Path, help=argparse.SUPPRESS)
+    parser.add_argument('--linux-rules', type=int, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.linux_rules is not None:
+        return check_linux_rules(args.linux_rules)
     if args.as_user:
         import windows_login
         return windows_login.child_main(args.as_user, as_user)

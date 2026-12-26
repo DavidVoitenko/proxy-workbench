@@ -51,6 +51,9 @@ from proxy_workbench.unblock.connection import elevated_host as host
 folder = Path(sys.argv.pop(1))
 
 class Wall:
+    def prepare(self, tun): pass
+    def core_loading(self): pass
+    def core_loaded(self): pass
     def note(self, *words):
         with open(folder / 'wall.log', 'a') as stream:
             stream.write(json.dumps(words) + '\\n')
@@ -886,19 +889,34 @@ def leaves(rows, link, target, *, kind='tcp', port=443, mark=0, own=None, flags=
 class WallTests(unittest.TestCase):
     OUTSIDE = (*profile.ROUTE_PROBES, '198.51.100.7/32')
 
-    def linux(self, table, calls=None):
+    def linux(self, table, calls=None, routes=None):
         """`ip rule` over a table of this test."""
-        def run(argv, text=None):
+        self.tags = {}
+
+        def run(argv, text=None, *, limit=None):
             if calls is not None:
                 calls.append(argv[1:])
-            _, family, _, verb, *rest = argv
+            _, family, kind, verb, *rest = [word for word in argv if word not in ('-N', '-d')]
+            if kind == 'route':
+                self.assertEqual([verb, *rest], ['show', 'table', 'all'])
+                return 0, (routes or {}).get(family, '')
+            self.assertEqual(kind, 'rule')
             if verb == 'show':
-                return 0, '\n'.join(table[family])
+                return 0, '\n'.join(row + self.tags.get((family, row), '') for row in table[family])
             number = rest[1]
             if verb == 'add':
-                table[family].append(f'{number}:\t{" ".join(rest[2:])}')
+                tag = ''
+                if rest[-2] == 'proto':
+                    tag = ' proto ' + rest.pop()
+                    rest.pop()
+                row = f'{number}:\t{" ".join(rest[2:])}'
+                table[family].append(row)
+                self.tags[family, row] = tag
             else:
-                table[family].remove(next(row for row in table[family] if row.startswith(number + ':')))
+                self.assertEqual(verb, 'del')
+                row = next(row for row in table[family] if row.startswith(number + ':'))
+                table[family].remove(row)
+                self.tags.pop((family, row), None)
             return 0, ''
 
         self.loaded = []
@@ -909,10 +927,273 @@ class WallTests(unittest.TestCase):
             self.enterContext(mock.patch.object(target, name, value))
         return linux.Wall()
 
+    def test_linux_foreign_priorities_survive_start_rebuild_and_stop(self):
+        original = {f: ['8750:\tfrom all lookup 99', '8700:\tfrom all lookup 88', '8999:\tfrom all lookup 77']
+                    for f in ('-4', '-6')}
+        table = {f: rows[:] for f, rows in original.items()}
+        calls = []
+        wall = self.linux(table, calls)
+        wall.clear()                    # Posix.open also does this on a fresh boot.
+        self.assertEqual(table, original)
+        for lan in (True, False):
+            wall.build(self.OUTSIDE, lan, None)
+            for f in table:
+                self.assertEqual(table[f][:3], original[f])
+                numbers = [row.partition(':')[0] for row in table[f]]
+                self.assertEqual(len(numbers), len(set(numbers)))
+                for row in table[f]:
+                    if 'goto' in row:
+                        self.assertIn(row.split('goto ')[1].split()[0], numbers[3:])
+        wall.clear()
+        self.assertEqual(table, original)
+        self.assertTrue(all('proto' in call for call in calls if 'del' in call))
+
+    def test_linux_8750_and_a_late_core_neighbour_survive_without_a_receipt(self):
+        table = {'-4': ['8750:\tfrom all lookup 99'], '-6': []}
+        wall = self.linux(table)
+        wall.build((), False, None)
+        table['-6'].append('9002:\tfrom all fwmark 0x5 lookup 2022')
+        table['-4'].append('9002:\tfrom all lookup 2022')
+        wall.clear()
+        self.assertEqual(table, {'-4': ['8750:\tfrom all lookup 99', '9002:\tfrom all lookup 2022'],
+                                 '-6': ['9002:\tfrom all fwmark 0x5 lookup 2022']})
+
+    def test_linux_clear_cannot_take_an_unowned_nft_table_by_name(self):
+        with mock.patch.object(linux.Filter, '_open') as opened, mock.patch.object(linux.Filter, '_send') as sent:
+            linux.Filter().clear()
+            linux.GatewayFilter().clear()
+        sent.assert_not_called()
+        opened.assert_not_called()
+
+    @unittest.skipUnless(POSIX, 'iproute2 dumps on Unix')
+    def test_linux_never_uses_a_partial_dump(self):
+        cmd = [sys.executable, '-c', 'print("8750: from all lookup 99")']
+        self.assertEqual(host._run(cmd, limit=8), (-1, ''))
+        self.assertEqual(host._run(cmd, limit=64), (0, '8750: from all lookup 99\n'))
+        wall = self.linux({'-4': [], '-6': []})
+        with mock.patch.object(wall, '_ip', return_value=(2, '')), self.assertRaises(UnblockError):
+            wall.prepare({})
+
+    def test_linux_replacements_must_still_match_every_selector_and_the_owner(self):
+        table, calls = {'-4': [], '-6': []}, []
+        wall = self.linux(table, calls)
+        wall.build((), False, None)
+        changed = []
+        for old, new in (('fwmark 20567', 'fwmark 20568'), ('lookup 2022', 'lookup 99'),
+                         ('oif pwbopen0', 'oif pwbopen1'), ('dport 53', 'dport 54')):
+            row = next(row for row in table['-4'] if old in row)
+            table['-4'].remove(row)
+            changed.append(row.replace(old, new) + ' proto ' + wall._proto)
+        row = next(row for row in table['-4'] if 'nop' in row)
+        table['-4'].remove(row)
+        changed.append(row + ' proto 4')
+        table['-4'].extend(changed)
+        shared = table['-6'][1].split(':')[0] + ': from all fwmark 0x5 lookup 99'
+        table['-6'].append(shared)
+        wall.clear()
+        self.assertEqual(table, {'-4': changed, '-6': [shared]})
+        for call in calls:
+            if 'del' in call:
+                self.assertEqual(call[-2:], ['proto', wall._proto])
+                self.assertGreater(len(call[call.index('del'):]), 5)
+                self.assertNotIn(call[call.index('pref') + 1], {r.split(':')[0] for r in changed} if '-4' in call else ())
+
+    def test_linux_mid_build_failure_rolls_back_successes_only(self):
+        table = {'-4': ['8750: from all lookup 99'], '-6': []}
+        wall = self.linux(table)
+        run = wall._ip
+        other = []
+
+        def refuse(family, verb, *args):
+            if family == 6 and verb == 'add' and 'fwmark' in args:
+                other.append(f'{args[1]}: from all fwmark 0x5057 lookup main proto 4')
+                table['-6'].extend(other)
+                return 2, 'File exists'
+            return run(family, verb, *args)
+
+        with mock.patch.object(wall, '_ip', refuse), self.assertRaisesRegex(UnblockError, 'kill_switch_unavailable'):
+            wall.build((), False, None)
+        self.assertTrue(other)
+        self.assertEqual((table, self.loaded), ({'-4': ['8750: from all lookup 99'], '-6': other}, []))
+        wall.build((), True, None)
+        wall.clear()
+        self.assertEqual(table, {'-4': ['8750: from all lookup 99'], '-6': other})
+
+    def test_linux_route_tables_and_the_core_window_are_shared_by_neither_family(self):
+        table = {'-4': ['8750: from all lookup 2023', '9005: from all lookup 99'], '-6': ['9010: from all nop']}
+        original = {f: list(rows) for f, rows in table.items()}
+        calls = []
+        wall = self.linux(table, calls, routes={'-6': 'default dev eth0 table 2022 proto static'})
+        tun = {}
+        wall.prepare(tun)
+        self.assertEqual(tun, {'iproute2-rule-index': 9011, 'iproute2-table-index': 2024})
+        wall.build((), False, None)
+        self.assertTrue(all(any('lookup 2024' in row for row in rows) for rows in table.values()))
+        self.assertNotIn('lookup 2022', str(table))
+        wall.core_loading()
+        table['-4'].extend(['9011: from all to 198.18.0.0/30 lookup 2024 proto 0',
+                            '9012: not from all dport 53 lookup 254 suppress_prefixlength 0 proto 0',
+                            '9012: from all iif pwbopen0 [detached] goto 9021 proto 0',
+                            '9021: from all nop proto 0'])
+        wall.core_loaded()
+        self.assertTrue(wall.safe_to_stop())
+        changed = ['9012: from all iif pwbopen0 goto 9021 proto 4', '9015: from all lookup 2024 proto 0']
+        table['-4'].extend(changed)
+        self.assertFalse(wall.safe_to_stop())
+        with self.assertRaisesRegex(UnblockError, 'kill_switch_unavailable'):
+            wall.prepare(tun)                     # A reload would also sweep those numbers.
+        helper = host.Posix()
+        helper._child, helper.wall = mock.Mock(), wall
+        helper.interrupt()
+        helper._child.kill.assert_called_once_with()
+        helper._child.terminate.assert_not_called()
+        wall.clear()
+        self.assertEqual(table, {'-4': original['-4'] + changed, '-6': original['-6']})
+        self.assertTrue(all('rule' in call or ('route' in call and 'show' in call) for call in calls))
+
+    def test_linux_server_load_passes_free_indices_to_the_core_and_rechecks_routes(self):
+        routes = {'-4': 'blackhole default table 2022'}
+        table = {'-4': [], '-6': ['9010: from all lookup 99']}
+        wall = self.linux(table, routes=routes)
+        helper = SimpleNamespace(folder=None, wall=wall)
+        server = host.Server(helper, mock.Mock())
+        self.addCleanup(server._pool.shutdown)
+        core = server._core = mock.Mock(number=1)
+        core.child.poll.return_value = None
+        core.call.return_value = (204, b'')
+        item = node('a')
+        msg = dict(run=1, port=8899, listen=8899, kill_switch=True, options=dict(tun=True, platform='linux'),
+                   nodes=[dict(name=item.name, options=item.options, source=item.source)])
+        with mock.patch.object(host, 'PLATFORM', 'linux'), mock.patch.object(host, 'has_ipv6', return_value=True):
+            server._load(msg)
+            config = json.loads(core.call.call_args.args[2]['payload'])
+            self.assertEqual(config['routing-mark'], host.MARK)
+            self.assertFalse(config['tun']['auto-redirect'])     # No nft or iptables redirection by Mihomo.
+            self.assertEqual(config['tun']['iproute2-rule-index'], 9011)
+            self.assertEqual(config['tun']['iproute2-table-index'], 2023)
+            routes['-6'] = 'default dev eth0 table 2023'
+            with self.assertRaisesRegex(UnblockError, 'kill_switch_unavailable'):
+                server._load(msg)
+            core.call.assert_called_once()
+            self.assertTrue(self.loaded)
+        wall.clear()
+        self.assertEqual(table, {'-4': [], '-6': ['9010: from all lookup 99']})
+
+    @unittest.skipUnless(POSIX, 'the administrator directory and file ownership on Unix')
+    def test_linux_watcher_recovers_only_this_boot_and_namespace(self):
+        table = {'-4': ['8750: from all lookup 99'], '-6': []}
+        self.linux(table)
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with mock.patch.object(linux.Wall, '_scope', return_value=['boot', 1]) as scope:
+            watcher = linux.Wall(folder)           # Forked before the first add.
+            wall = linux.Wall(folder)
+            wall.prepare({})
+            wall.build(self.OUTSIDE, True, None)
+            wall.core_loading()
+            table['-6'].extend(['9001: from all iif pwbopen0 goto 9010 proto 0', '9002: from all lookup 2022 proto 0'])
+            wall.core_loaded()
+            before = {f: list(rows) for f, rows in table.items()}
+            saved = wall._journal.read_bytes()
+            for other in (['reboot', 1], ['boot', 2]):
+                scope.return_value = other
+                fresh = linux.Wall(folder)
+                self.assertFalse(fresh.recover())
+                fresh.clear()
+                self.assertEqual(before, table)
+                wall._journal.write_bytes(saved)
+            scope.return_value = ['boot', 1]
+            tampered = json.loads(saved)
+            tampered['rows'].append([4, 8750, 'lookup', '99', 'proto', '4'])
+            for raw in (json.dumps(tampered).encode(), b'{', b'[' * 131073):
+                wall._journal.write_bytes(raw)
+                self.assertFalse(linux.Wall(folder).recover())
+            wall._journal.write_bytes(saved)
+            self.assertTrue(watcher.recover())
+            watcher.clear()
+            self.assertEqual(table, {'-4': ['8750: from all lookup 99'], '-6': []})
+
+    @unittest.skipUnless(POSIX, 'the administrator directory and file ownership on Unix')
+    def test_linux_kill_between_kernel_add_and_ack_or_during_core_load(self):
+        table = {'-4': [], '-6': []}
+        self.linux(table)
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with mock.patch.object(linux.Wall, '_scope', return_value=['boot', 1]):
+            wall = linux.Wall(folder)
+            run = wall._ip
+
+            def interrupted(family, verb, *args):
+                result = run(family, verb, *args)
+                if verb == 'add' and 'fwmark' in args:
+                    table['-4'].append(f'{args[1]}: from all fwmark 0x5057 lookup 254 proto 4')
+                    raise SystemExit
+                return result
+
+            with mock.patch.object(wall, '_ip', interrupted), self.assertRaises(SystemExit):
+                wall.build((), False, None)
+            watcher = linux.Wall(folder)
+            self.assertTrue(watcher.recover())
+            watcher.clear()
+            foreign = ['8700: from all fwmark 0x5057 lookup 254 proto 4']
+            self.assertEqual(table['-4'], foreign)
+            wall = linux.Wall(folder)
+            wall.prepare({})
+            wall.core_loading()
+            table['-4'].extend(['9000: from all to 198.18.0.0/30 lookup 2022 proto 0',
+                                '9001: from all iif pwbopen0 goto 9010 [unresolved] proto 0'])
+            table['-6'].append('9010: from all nop proto 0')    # No device or table matches for this family.
+            watcher = linux.Wall(folder)
+            self.assertTrue(watcher.recover())
+            self.assertFalse(watcher.safe_to_stop())
+            watcher.clear()
+            self.assertEqual(table, {'-4': foreign, '-6': ['9010: from all nop proto 0']})
+
+    def test_linux_numeric_dump_and_ip_arguments_describe_the_same_rule(self):
+        for args, text in (
+                ('to 198.51.100.7/32 lookup main', 'from all to 198.51.100.7 lookup 254'),
+                ('fwmark 20567 lookup main', 'from all fwmark 0x5057 lookup 254'),
+                ('iif pwbopen0 lookup main suppress_prefixlength 0',
+                 'from all iif pwbopen0 [detached] lookup 254 suppress_prefixlength 0'),
+                ('ipproto udp dport 53 unreachable', 'from all ipproto 17 dport 53 7'),
+                ('from 0.0.0.0 goto 8751', 'from 0.0.0.0 goto 8751 [unresolved]')):
+            self.assertEqual(linux.Wall._row(4, 8750, (args + ' proto 221').split()),
+                             linux.Wall._row(4, 8750, (text + ' proto 221').split()))
+
+    def test_linux_nft_collision_and_legacy_handle_replacement(self):
+        import errno
+        for kind, rows in ((linux.Filter, linux.filters((), True)), (linux.GatewayFilter, ())):
+            with self.subTest(kind=kind), mock.patch.object(kind, '_open') as opened, \
+                    mock.patch.object(kind, '_send', side_effect=OSError(errno.EEXIST, 'taken')) as sent:
+                guard = kind()
+                with self.assertRaises(OSError):
+                    guard.load(rows)
+                guard.clear()
+                self.assertEqual(sent.call_count, 1)
+                self.assertEqual(sent.call_args.args[1][:2], (0, 0x600))
+                opened.return_value.close.assert_called_once()
+            with mock.patch.object(kind, '_open'), mock.patch.object(kind, '_lookup', side_effect=[b'1' * 8, b'2' * 8]), \
+                    mock.patch.object(kind, '_send', side_effect=[OSError(errno.EOPNOTSUPP, 'old'), None]) as sent:
+                guard = kind()
+                guard.load(rows)
+                guard.clear()
+                self.assertEqual(sent.call_count, 2)       # No third batch to delete the replacement.
+            with mock.patch.object(kind, '_open') as opened, mock.patch.object(kind, '_send') as sent:
+                guard = kind()
+                guard.load(rows)
+                guard.load(rows)
+                self.assertEqual([msg[0] for msg in sent.call_args.args[1:3]], [2, 0])
+                self.assertEqual(sent.call_args.args[2][1], 0x600)
+                guard.clear()
+                self.assertEqual(sent.call_count, 2)
+                opened.return_value.close.assert_called_once()
+
     def test_linux_rules_come_before_those_of_the_core_and_go_with_the_session(self):
         strange = ['0:\tfrom all lookup local', '9001:\tnot from all dport 53 lookup main']
         calls, table = [], {'-4': strange[:], '-6': []}
         wall = self.linux(table, calls)
+        tun = {}
+        wall.prepare(tun)
+        first = tun['iproute2-rule-index']
+        self.assertGreater(first, 9001)
         wall.build(self.OUTSIDE, True, None)
         for family in (4, 6):
             rows = [row for row in table[f'-{family}'] if row not in strange]
@@ -926,9 +1207,13 @@ class WallTests(unittest.TestCase):
         before = len(calls)
         wall.build(self.OUTSIDE, True, None)
         self.assertEqual(len(calls), before)                        # A new core finds the wall closed.
-        table['-4'].append('9002:\tfrom all lookup 2022')           # Of the core.
+        wall.core_loading()
+        core_rules = [f'{first + 1}:\tfrom all iif pwbopen0 goto {first + 10} proto 0',
+                      f'{first + 2}:\tfrom all lookup 2022 proto 0', f'{first + 10}:\tfrom all nop proto 0']
+        table['-6'].extend(core_rules)
+        wall.core_loaded()
         wall.drop()                                                 # The kill switch is turned off in a running session.
-        self.assertEqual((table, self.loaded), ({'-4': [*strange, '9002:\tfrom all lookup 2022'], '-6': []}, []))
+        self.assertEqual((table, self.loaded), ({'-4': strange, '-6': core_rules}, []))
         wall.build(self.OUTSIDE, True, None)
         wall.clear()                                                # The core was killed and left it there.
         self.assertEqual(table, {'-4': strange, '-6': []})
@@ -1535,11 +1820,12 @@ class GatewayWallTests(unittest.TestCase):
             gf.load(('192.168.1.50/32',))
         self.assertEqual(len(sent), 1)
         msgs = sent[0]
-        # table, delete table, recreate table, forward chain, input chain, output chain, rules...
-        self.assertEqual([m[0] for m in msgs[:6]], [0, 2, 0, 3, 3, 3])
-        self.assertTrue(all(m[0] == 6 for m in msgs[6:]))
+        # Exclusive table creation, forward chain, input chain, output chain, rules.
+        self.assertEqual(msgs[0][:2], (0, 0x600))
+        self.assertEqual([m[0] for m in msgs[:4]], [0, 3, 3, 3])
+        self.assertTrue(all(m[0] == 6 for m in msgs[4:]))
         expected_rules = sum(len(part) for part in linux.gateway_filters(('192.168.1.50/32',)))
-        self.assertEqual(len(msgs[6:]), expected_rules)
+        self.assertEqual(len(msgs[4:]), expected_rules)
         # Verify 'family', 'from' (IPv4 offset 12, IPv6 offset 8) and 'in card' conditions encode cleanly.
         self.assertTrue(linux._condition('family', 6))
         self.assertTrue(linux._condition('from', '192.168.1.50/32'))
@@ -1654,6 +1940,10 @@ class GatewayWallTests(unittest.TestCase):
                 self.queue = []
 
             def sendto(self, raw, _addr):
+                if struct.unpack_from('=H', raw, 4)[0] == 10 << 8 | 1:
+                    body = raw[16:] + linux._pack(4, struct.pack('!Q', 1234))
+                    self.queue.append(struct.pack('=IHHII', len(body) + 16, 10 << 8, 0, 1, 0) + body)
+                    return
                 pos, has_owner, last_msg_seq = 0, False, 0
                 while pos < len(raw):
                     size, kind, _flags, seq, _pid = struct.unpack_from('=IHHII', raw, pos)

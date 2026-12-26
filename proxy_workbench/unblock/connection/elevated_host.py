@@ -30,6 +30,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import selectors
 import shutil
 import signal
 import socket
@@ -361,7 +362,10 @@ class Core:
             if os.name == 'nt':                 # No signal can ask it, but an empty configuration closes the adapter.
                 with suppress(UnblockError):
                     self.call('PUT', '/configs?force=true', dict(path='', payload=self._idle.decode()), timeout=6)
-            child.terminate()
+            if isinstance(self._host, Posix):
+                self._host.interrupt()
+            else:
+                child.terminate()
             with suppress(subprocess.TimeoutExpired):
                 child.wait(6)
             if child.poll() is None:
@@ -373,9 +377,32 @@ class Core:
 
 # -- macOS and Linux -------------------------------------------------------
 
-def _run(argv, text=None):
+def _read_tool(child, limit):
+    """Bound a system dump while it is being produced, including the time to exit."""
+    deadline, data = time.monotonic() + 10, bytearray()
+    try:
+        with selectors.DefaultSelector() as selector:
+            selector.register(child.stdout, selectors.EVENT_READ)
+            while time.monotonic() < deadline and selector.select(deadline - time.monotonic()):
+                block = os.read(child.stdout.fileno(), 65536)
+                if not block:
+                    return child.wait(max(0, deadline - time.monotonic())), data.decode('utf-8', 'replace')
+                if len(data) + len(block) > limit:
+                    break
+                data.extend(block)
+        return -1, ''
+    finally:
+        if child.poll() is None:
+            child.kill()
+
+
+def _run(argv, text=None, *, limit=None):
     """A system tool by its full path. Returns its exit code and output."""
     try:
+        if limit is not None:
+            with subprocess.Popen(argv, cwd='/', stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, env={'PATH': PATH, 'LC_ALL': 'C'}) as child:
+                return _read_tool(child, limit)
         done = subprocess.run(argv, input=None if text is None else text.encode(), timeout=10, cwd='/',
                               stdin=subprocess.DEVNULL if text is None else None, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, env={'PATH': PATH, 'LC_ALL': 'C'})
@@ -559,9 +586,11 @@ class Posix:
                 pass
             os.close(descriptor)
         self.folder, self._lock = folder, descriptor
-        self._empty()
         self.wall = self._wall()
+        if hasattr(self.wall, 'recover'):
+            self.wall.recover()
         self.wall.clear()
+        self._empty()
         reader, writer = os.pipe()
         self._watcher = os.fork()
         if not self._watcher:
@@ -577,7 +606,7 @@ class Posix:
         if sys.platform == 'darwin':
             return MacWall(self._tell)
         from .elevated_linux import Wall
-        return Wall()
+        return Wall(self.folder)
 
     def _empty(self):
         for item in self.folder.iterdir():
@@ -604,10 +633,12 @@ class Posix:
                 known.update(news)
         if known.get('end'):
             return
+        restored = not hasattr(self.wall, 'recover') or self.wall.recover()
         core = known.get('core')
+        first = signal.SIGTERM if restored and self._safe_to_stop() else signal.SIGKILL
         for step in range(60 if core else 0):
             try:
-                os.kill(core, signal.SIGTERM if step == 0 else signal.SIGKILL if step == 50 else 0)
+                os.kill(core, first if step == 0 else signal.SIGKILL if step == 50 else 0)
             except ProcessLookupError:
                 break
             time.sleep(.1)
@@ -652,7 +683,13 @@ class Posix:
 
     def interrupt(self):
         if self._child is not None:
-            self._child.terminate()
+            if self._safe_to_stop():
+                self._child.terminate()
+            else:
+                self._child.kill()   # sing-tun's normal close would delete another program's rules.
+
+    def _safe_to_stop(self):
+        return not hasattr(self.wall, 'safe_to_stop') or self.wall.safe_to_stop()
 
     @staticmethod
     def identity():
@@ -831,6 +868,7 @@ class Server:
             if PLATFORM == 'linux':
                 wall.answers = tuple(map(int, options.answer_ports))
                 wall.multicast = bool(options.nearby and options.direct_private)
+                wall.prepare(config['tun'])
             needs_link = closed
             if closed:
                 wall.build(outside, options.direct_private, self._host.folder)
@@ -838,8 +876,13 @@ class Server:
                 needs_link = wall.open(outside)
             if PLATFORM == 'linux':
                 config['routing-mark'] = MARK
-            status, raw = core.call('PUT', '/configs?force=true',
-                                    dict(path='', payload=profile.encode(config).decode()), timeout=60)
+                wall.core_loading()
+            try:
+                status, raw = core.call('PUT', '/configs?force=true',
+                                        dict(path='', payload=profile.encode(config).decode()), timeout=60)
+            finally:
+                if PLATFORM == 'linux':
+                    wall.core_loaded()
             if status == 204:
                 self._port = message['port']
                 if needs_link:

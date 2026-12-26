@@ -17,10 +17,15 @@ from __future__ import annotations
 from contextlib import closing, suppress
 import errno
 import ipaddress
+import json
 import os
 from pathlib import Path
+import re
+import secrets
 import socket
+import stat
 import struct
+import tempfile
 
 from proxy_workbench.network.dns import guard
 from . import elevated_host as host
@@ -164,9 +169,9 @@ def gateway_filters(allowed_sources, pages=(), notes=False):
 class Filter:
     """One table of nf_tables that this process owns. Every change is one step for the kernel."""
 
-    def __init__(self):
-        self._socket = None
-        self._flags = None
+    def __init__(self, prefix=_TABLE):
+        self._name = prefix + '-' + secrets.token_hex(12)
+        self._socket = self._flags = self._handle = None
 
     def _send(self, sock, *messages):
         """Raises OSError with the first refusal. Then nothing of the messages has happened."""
@@ -196,32 +201,54 @@ class Filter:
         sock.settimeout(5)
         return sock
 
-    def load(self, rows, *, retain=False):
+    def _lookup(self, sock):
+        """Only old kernels need a handle. Never delete a replacement that reused the name."""
+        ask = struct.pack('!BBH', 1, 0, 0) + _pack(1, self._name)
+        sock.sendto(struct.pack('=IHHII', 16 + len(ask), 10 << 8 | 1, 1, 1, 0) + ask, (0, 0))
+        answer = sock.recv(65536)
+        if len(answer) >= 20:
+            size, kind = struct.unpack_from('=IH', answer)
+            body = answer[20:size]
+            if (kind == 10 << 8 and size <= len(answer) and answer[16] == 1
+                    and _attributes(body, 1) == [self._name.encode() + b'\0']):
+                handles = _attributes(body, 4)
+                if len(handles) == 1 and len(handles[0]) == 8:
+                    return handles[0]
+        raise OSError(errno.ENOENT, 'nf_tables handle')
+
+    def _replace(self, flags):
+        # NLM_F_EXCL makes a collision abort the entire batch, including any preceding delete.
+        create = (0, 0x600, [_pack(1, self._name), _pack(2, flags)])
+        if self._flags is None:
+            return (create,)
+        which = _pack(1, self._name) if self._flags else _pack(4, self._handle)
+        return (2, 0, [which]), create
+
+    def _installed(self, flags):
+        if not flags:
+            self._handle = self._lookup(self._socket)
+        self._flags = flags
+
+    def load(self, rows):
         """Replace the whole table. There is no moment without one."""
-        self._socket = self._socket or self._open()
-        for flags in (self._flags,) if retain and self._flags is not None else (2, 0):
-            table = (0, 0x400, [_pack(1, _TABLE), _pack(2, flags)])
-            hook = [_pack(1, 3), _pack(2, struct.pack('!i', -300))]     # What leaves, before every other filter.
-            chain = (3, 0x400, [_pack(1, _TABLE), _pack(3, 'out'), _pack(4, hook), _pack(5, ACCEPT),
-                                _pack(7, 'filter')])
+        hook = [_pack(1, 3), _pack(2, struct.pack('!i', -300))]   # Output, before other filters.
+        chain = (3, 0x400, [_pack(1, self._name), _pack(3, 'out'), _pack(4, hook), _pack(5, ACCEPT),
+                            _pack(7, 'filter')])
+        for flags in (2, 0) if self._flags is None else (self._flags,):
+            self._socket = self._socket or self._open()
             try:
-                self._send(self._socket, table, (2, 0, [_pack(1, _TABLE)]), table, chain,
-                           *((6, 0xC00, _rule(*row)) for row in rows))
-                self._flags = flags
+                self._send(self._socket, *self._replace(flags), chain,
+                           *((6, 0xC00, _rule_in(self._name, 'out', *row)) for row in rows))
+                self._installed(flags)
                 return
             except OSError as exc:
-                # Closing an owner socket would also remove the table we still need.
-                if retain and self._flags is not None:
+                if self._flags is not None:
                     self._drain()
                     raise
-                # On Linux < 5.12 a rejected batch leaves extra error datagrams on the socket.
-                sock, self._socket = self._socket, None
-                if sock is not None:
-                    with suppress(OSError):
-                        sock.close()
+                # A rejected batch can leave more errors queued on an old kernel.
+                self.clear()
                 if not flags or exc.errno not in (errno.EINVAL, errno.EOPNOTSUPP):
                     raise
-                self._socket = self._open()
 
     def _drain(self):
         """What a refused batch has left behind would be taken for the answer to the next one."""
@@ -233,18 +260,21 @@ class Filter:
             self._socket.settimeout(5)
 
     def clear(self):
-        """Also what a process on an old kernel has left behind."""
-        self._flags = None
-        sock, self._socket = self._socket, None
+        """The kernel drops a socket-owned table. On older kernels use only its original handle."""
+        sock, handle = self._socket, self._handle
+        self._socket = self._flags = self._handle = None
+        if sock is None and handle is None:
+            return
         with suppress(OSError), closing(sock or self._open()) as sock:
-            self._send(sock, (2, 0, [_pack(1, _TABLE)]))
+            if handle is not None and self._lookup(sock) == handle:
+                self._send(sock, (2, 0, [_pack(4, handle)]))
 
 
 class GatewayFilter(Filter):
     """nf_tables guard for the home-gateway container: forward policy DROP, input port 53 allowlist, no redirects."""
 
     def __init__(self):
-        super().__init__()
+        super().__init__(_GATEWAY_TABLE)
         self._form = None                       # What this kernel has taken: the flags of the table, and whether it notes.
 
     @property
@@ -254,15 +284,14 @@ class GatewayFilter(Filter):
 
     def _table(self, flags, notes, allowed_sources, pages):
         rows = zip(('forward', 'input', 'output'), gateway_filters(allowed_sources, pages, notes))
-        table = (0, 0x400, [_pack(1, _GATEWAY_TABLE), _pack(2, flags)])
-        chains = [(3, 0x400, [_pack(1, _GATEWAY_TABLE), _pack(3, name), _pack(4, [
+        chains = [(3, 0x400, [_pack(1, self._name), _pack(3, name), _pack(4, [
             _pack(1, hook), _pack(2, struct.pack('!i', 0))]), _pack(5, policy), _pack(7, 'filter')])
             for name, hook, policy in (('forward', 2, DROP), ('input', 1, ACCEPT), ('output', 3, ACCEPT))]
         # Addresses of IPv4, each with its own time to live, written by the rules themselves.
-        noted = [(9, 0x400, [_pack(1, _GATEWAY_TABLE), _pack(2, _REFUSED), _pack(3, 0x30), _pack(4, 7), _pack(5, 4),
+        noted = [(9, 0x400, [_pack(1, self._name), _pack(2, _REFUSED), _pack(3, 0x30), _pack(4, 7), _pack(5, 4),
                              _pack(9, [_pack(1, _MOST)]), _pack(10, 1), _pack(11, struct.pack('!Q', NOTED * 1000))])]
-        return (table, (2, 0, [_pack(1, _GATEWAY_TABLE)]), table, *(noted if notes else ()), *chains,
-                *((6, 0xC00, _rule_in(_GATEWAY_TABLE, chain, *row)) for chain, part in rows for row in part))
+        return (*self._replace(flags), *(noted if notes else ()), *chains,
+                *((6, 0xC00, _rule_in(self._name, chain, *row)) for chain, part in rows for row in part))
 
     def load(self, allowed_sources, pages=(), notes=False):
         """Atomically replace the gateway nf_tables table.
@@ -271,7 +300,9 @@ class GatewayFilter(Filter):
         """
         if self._form is not None:
             try:
-                return self._send(self._socket, *self._table(*self._form, allowed_sources, pages))
+                self._send(self._socket, *self._table(*self._form, allowed_sources, pages))
+                self._installed(self._form[0])
+                return
             except OSError:
                 self._drain()
                 raise
@@ -281,6 +312,7 @@ class GatewayFilter(Filter):
             self._socket = self._socket or self._open()
             try:
                 self._send(self._socket, *self._table(*form, allowed_sources, pages))
+                self._installed(form[0])
                 self._form = form
                 return
             except OSError as exc:
@@ -296,7 +328,7 @@ class GatewayFilter(Filter):
         """{address: seconds since its last packet} of the senders in this home that got nothing in the last ten minutes."""
         if not self.notes:
             return {}
-        found, ask = {}, struct.pack('!BBH', 1, 0, 0) + _pack(1, _GATEWAY_TABLE) + _pack(2, _REFUSED)
+        found, ask = {}, struct.pack('!BBH', 1, 0, 0) + _pack(1, self._name) + _pack(2, _REFUSED)
         with closing(self._open()) as sock:         # The answer is a list, and the other socket belongs to the table.
             sock.sendto(struct.pack('=IHHII', 16 + len(ask), 10 << 8 | 13, 0x301, 1, 0) + ask, (0, 0))
             while True:
@@ -314,9 +346,8 @@ class GatewayFilter(Filter):
                     answer = answer[size + 3 & ~3:]
 
     def clear(self):
-        sock, self._socket, self._form = self._socket, None, None
-        with suppress(OSError), closing(sock or self._open()) as sock:
-            self._send(sock, (2, 0, [_pack(1, _GATEWAY_TABLE)]))
+        self._form = None
+        super().clear()
 
 
 def _attributes(raw, wanted):
@@ -350,26 +381,242 @@ class Wall:
     _TABLE, _CORE = 2022, range(9000, 9011)     # `iproute2-table-index` and `iproute2-rule-index`, by default.
     _OWN = range(8700, 9000)
 
-    def __init__(self):
+    def __init__(self, folder=None):
         self._tool = next((path for path in ('/usr/sbin/ip', '/sbin/ip', '/usr/bin/ip', '/bin/ip',
                                              '/run/current-system/sw/bin/ip') if os.access(path, os.X_OK)), None)
         self._now, self._filter = None, Filter()
         self.dns_guard = False
-        self.answers, self.multicast = (), False        # TCP ports, see the head of this module; opt-in LAN multicast.
-        self._before = {family: self._list(family) for family in (4, 6)}
+        self.answers, self.multicast = (), False
+        self._owned = set()
+        self._proto = str(192 + secrets.randbelow(60))     # FRA_PROTOCOL is an owner tag, not a packet selector.
+        self._table, self._start, self._loading = self._TABLE, None, False
+        self._journal = folder / 'linux-wall.json' if folder else None
+
+    @staticmethod
+    def _scope():
+        with open('/proc/sys/kernel/random/boot_id', encoding='ascii') as stream:
+            return [stream.read(64).strip(), os.stat('/proc/self/ns/net').st_ino]
+
+    def _save(self, pending=None):
+        # The watcher was forked before any rule existed. It must see either complete version.
+        if self._journal is None:
+            return
+        old = self._filter._handle
+        rows = list(self._owned)
+        if pending:
+            rows.append(pending)      # A kill can follow the kernel's add before ip acknowledges it.
+        data = {'scope': self._scope(), 'rows': rows, 'start': self._start, 'table': self._table,
+                'loading': self._loading,
+                'proto': self._proto, 'nft': [self._filter._name, old.hex()] if old else None}
+        fd, temp = tempfile.mkstemp(dir=self._journal.parent)
+        try:
+            with os.fdopen(fd, 'w', encoding='ascii') as stream:
+                json.dump(data, stream)
+            os.replace(temp, self._journal)
+        finally:
+            Path(temp).unlink(missing_ok=True)
+
+    def recover(self):
+        """Only from the locked administrator directory, in the same boot and network namespace."""
+        if self._journal is None:
+            return
+        try:
+            fd = os.open(self._journal, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(fd, 'rb') as stream:
+                info = os.fstat(fd)
+                if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077
+                        or info.st_nlink != 1 or info.st_size > 131072):
+                    return
+                data = json.loads(stream.read(131073))
+            if not isinstance(data, dict) or data['scope'] != self._scope():
+                return
+            start, table, rows, proto = data['start'], data['table'], data['rows'], data['proto']
+            if (start is not None and (type(start) is not int or not 9000 <= start < 10000)
+                    or type(table) is not int or not 2022 <= table < 4096
+                    or type(data['loading']) is not bool or data['loading'] and start is None
+                    or type(proto) is not str or not re.fullmatch('[0-9]{3}', proto) or not 192 <= int(proto) <= 251
+                    or type(rows) is not list or len(rows) > 640):
+                return
+            core = self._core_rules(start, table) if start else set()
+            for row in rows:
+                if (type(row) is not list or not 5 <= len(row) <= 20 or type(row[0]) is not int or row[0] not in (4, 6)
+                        or type(row[1]) is not int
+                        or any(type(word) is not str or not re.fullmatch(r'[a-zA-Z0-9.:/_-]{1,64}', word) for word in row[2:])
+                        or not (tuple(row) in core or self._wall_row(row, table, proto))):
+                    return
+            if data['nft'] is not None:
+                name, handle = data['nft']
+                if not re.fullmatch(_TABLE + '-[0-9a-f]{24}', name) or not re.fullmatch('[0-9a-f]{16}', handle):
+                    return
+                self._filter._name, self._filter._handle = name, bytes.fromhex(handle)
+            self._owned = set(map(tuple, rows))
+            self._table, self._start, self._proto = table, start, proto
+            if data['loading']:
+                self._owned.update(self._confirmed_core(core))
+            return True
+        except (OSError, KeyError, TypeError, ValueError, RecursionError, UnblockError):
+            return
+
+    def _wall_row(self, row, table, proto):
+        """A receipt cannot turn arbitrary ip arguments into a deletion."""
+        family, pref, *body = row[:-2]
+        if pref not in self._OWN or row[-2:] != ['proto', proto]:
+            return False
+        main, near = ['lookup', '254'], ['lookup', '254', 'suppress_prefixlength', '0']
+        if body[0] == 'to' and len(body) >= 4:
+            return ipaddress.ip_network(body[1]).version == family and body[2:] in (main, near)
+        if len(body) == 6 and body[:3] == ['ipproto', '6', 'sport']:
+            return body[4:] == main and 0 < int(body[3]) <= 65535
+        if body[:3] in (['iif', 'lo', 'goto'], ['from', '0.0.0.0', 'goto']):
+            return family == 4 and len(body) == 4 and pref < int(body[3]) < self._OWN.stop
+        if body[:2] in (['iif', profile.DEVICE], ['oif', profile.DEVICE]):
+            return body[2:] == near
+        if body == ['nop'] or body == ['fwmark', str(host.MARK), *main]:
+            return True
+        if body[:4] in (['ipproto', '17', 'dport', '53'], ['ipproto', '6', 'dport', '53']):
+            body = body[4:]
+        elif family == 4 and body[:2] == ['from', profile.TUN_NETWORKS[0]]:
+            body = body[2:]
+        return body in (['unreachable'], ['lookup', str(table)])
 
     def _ip(self, family, *rest):
-        return host._run([self._tool, f'-{family}', 'rule', *rest]) if self._tool else (-1, '')
+        if not self._tool:
+            return -1, ''
+        return host._run([self._tool, f'-{family}', '-N', '-d', 'rule', *rest], limit=4 << 20)
+
+    @staticmethod
+    def _row(family, pref, words):
+        """The same selectors in an add command and in numeric 'ip -details rule show' output."""
+        words = list(words)
+        for flag in ('[detached]', '[unresolved]'):
+            if flag in words:
+                words.remove(flag)
+        i = int(words[:1] == ['not'])
+        if words[i:i + 2] == ['from', 'all']:
+            del words[i:i + 2]
+        if words[-3:-1] == ['7', 'proto'] and (len(words) == 3 or words[-4] not in ('lookup', 'goto')):
+            words[-3] = 'unreachable'         # -Numeric also prints RTN_UNREACHABLE as 7.
+        for i in range(1, len(words)):
+            key, value = words[i - 1], words[i]
+            if key in ('from', 'to'):
+                words[i] = value.removesuffix('/32' if family == 4 else '/128')
+            elif key == 'lookup' and value == 'main':
+                words[i] = '254'
+            elif key == 'fwmark' and re.fullmatch('0x[0-9a-f]{1,8}', value):
+                words[i] = str(int(value, 16))
+            elif key == 'ipproto':
+                words[i] = {'udp': '17', 'tcp': '6'}.get(value, value)
+        return family, int(pref), *words
 
     def _list(self, family):
-        return [int(row.partition(':')[0]) for row in self._ip(family, 'show')[1].splitlines()
-                if row.partition(':')[0].isdigit()]
+        status, output = self._ip(family, 'show')
+        if status:
+            raise UnblockError('kill_switch_unavailable', f'ipv{family} rules')
+        rows = []
+        for line in output.splitlines():
+            pref, sep, body = line.partition(':')
+            if not sep or not re.fullmatch('[0-9]{1,10}', pref) or not body.strip():
+                raise UnblockError('kill_switch_unavailable', f'ipv{family} rules')
+            rows.append(self._row(family, pref, body.split()))
+        return rows
 
-    def rules(self, family, outside, lan, everything=True):
+    @staticmethod
+    def _families():
+        return (4, 6) if Path('/proc/net/if_inet6').exists() else (4,)
+
+    def _occupied_tables(self, rows):
+        used = {row[row.index('lookup') + 1] for row in rows if row not in self._owned and 'lookup' in row[:-1]}
+        running = any(row[1] >= self._CORE.start for row in self._owned)
+        for family in self._families():
+            status, output = host._run([self._tool, f'-{family}', '-N', 'route', 'show', 'table', 'all'], limit=8 << 20)
+            if status:
+                raise UnblockError('kill_switch_unavailable', f'ipv{family} routes')
+            for line in output.splitlines():
+                if not running or f' dev {profile.DEVICE} ' not in f' {line} ':
+                    used.update(re.findall(r'\btable (\d+)\b', line))
+        return used
+
+    def prepare(self, tun):
+        """sing-tun removes every priority in its eleven-slot window, even before its first add."""
+        rows = [row for family in self._families() for row in self._list(family)]
+        used = self._occupied_tables(rows)
+        if self._start is None:
+            busy = {row[1] for row in rows}
+            table = next((i for i in range(self._TABLE, 4096) if str(i) not in used), None)
+            start = next((i for i in range(self._CORE.start, 10000) if busy.isdisjoint(range(i, i + 11))), None)
+            if table is None or start is None:
+                raise UnblockError('kill_switch_unavailable', 'routing table or rules')
+            self._table, self._start = table, start
+        elif not self._safe(rows) or str(self._table) in used:
+            raise UnblockError('kill_switch_unavailable', 'routing conflict')
+        tun.update({'iproute2-table-index': self._table, 'iproute2-rule-index': self._start})
+
+    def _safe(self, rows):
+        ours = self._owned.copy()
+        for row in rows:
+            if self._start <= row[1] <= self._start + 10:
+                if row not in ours:
+                    return False
+                ours.remove(row)
+        return True
+
+    def safe_to_stop(self):
+        """A graceful shutdown would ask sing-tun to sweep a window now shared with someone else."""
+        if self._start is None:
+            return True
+        with suppress(UnblockError):
+            return self._safe([row for f in self._families() for row in self._list(f)])
+        return False
+
+    @staticmethod
+    def _core_rules(first, table):
+        """Exact shapes of the pinned sing-tun auto-route rules. The core sends FRA_PROTOCOL 0."""
+        jump, lookup = f'goto {first + 10}', f'lookup {table}'
+        near = 'not dport 53 lookup 254 suppress_prefixlength 0'
+        device = f'iif {profile.DEVICE} {jump}'
+        four = [(0, f'to 198.18.0.0/30 {lookup}'), (1, near), (1, device), (2, f'not iif lo {lookup}'),
+                (2, f'from 0.0.0.0 iif lo {lookup}'), (2, f'from 198.18.0.0/30 iif lo {lookup}'), (10, 'nop')]
+        six = [(0, near), (0, f'from {profile.TUN_NETWORKS[1]} iif lo {lookup}'), (1, device),
+               (1, f'from ::/1 iif lo {jump}'), (1, f'from 8000::/1 iif lo {jump}'), (2, lookup), (10, 'nop'),
+               (0, 'unreachable')]  # Strict route on an IPv4-only machine.
+        return {(f, first + offset, *body.split(), 'proto', '0') for f, rules in ((4, four), (6, six))
+                for offset, body in rules}
+
+    def core_loading(self):
+        rows = [row for family in self._families() for row in self._list(family)]
+        if not self._safe(rows) or str(self._table) in self._occupied_tables(rows):
+            raise UnblockError('kill_switch_unavailable', 'routing conflict')
+        self._loading = True
+        self._save()
+
+    def _confirmed_core(self, expected):
+        # sing-tun has no dedicated protocol tag. A lone nop or lookup is not a receipt.
+        found = set()
+        for family in self._families():
+            matches = expected.intersection(self._list(family))
+            if any(profile.DEVICE in row for row in matches) and any(str(self._table) in row for row in matches):
+                found.update(matches)
+            elif family == 6 and found:
+                found.update(row for row in matches if 'unreachable' in row)
+        return found
+
+    def core_loaded(self):
+        # A proposed configuration is not evidence that the kernel accepted those rules.
+        expected = self._core_rules(self._start, self._table)
+        confirmed = self._confirmed_core(expected)
+        self._owned.difference_update(expected)
+        self._owned.update(confirmed)
+        self._loading = False
+        self._save()
+
+    def rules(self, family, outside, lan, everything=True, *, occupied=()):
         """In the order of their numbers, but the last one comes first: a jump needs its target."""
-        main, last = ('lookup', 'main'), str(self._OWN[-1])
+        free = [number for number in self._OWN if number not in occupied]
+        if len(free) < 2:
+            raise UnblockError('kill_switch_unavailable', 'no free priority')
+        main, last = ('lookup', 'main'), str(free[-1])
         near = (*main, 'suppress_prefixlength', '0')            # A route of its own, not the default one.
-        closed = (('lookup', str(self._TABLE)), ('unreachable',))       # Without the core that table is empty.
+        closed = (('lookup', str(self._table)), ('unreachable',))       # Without the core that table is empty.
 
         def of(networks):
             return [('to', item) for item in networks if (':' in item) == (family == 6)]
@@ -381,7 +628,9 @@ class Wall:
         rows += [('fwmark', str(host.MARK), *main), ('iif', profile.DEVICE, *near), ('oif', profile.DEVICE, *near)]
         if family == 4:
             rows += [('from', profile.TUN_NETWORKS[0], *way) for way in closed]
-            after = str(self._OWN[0] + len(rows) + 2)
+            if len(rows) + 2 >= len(free):
+                raise UnblockError('kill_switch_unavailable', 'too many addresses')
+            after = str(free[len(rows) + 2])
             rows += [('from', '0.0.0.0', 'goto', after), ('iif', 'lo', 'goto', last)]
         rows += [('ipproto', kind, 'dport', '53', *way) for kind in ('udp', 'tcp') for way in closed]
         if everything:
@@ -390,32 +639,40 @@ class Wall:
                 rows += [(*to, *main) for to in of(MULTICAST_ROUTES)]
             rows += [(*to, *near) for to in of(profile.PRIVATE_NETWORKS)] if lan else []
             rows += closed
-        if len(rows) >= len(self._OWN):
+        if len(rows) >= len(free):
             raise UnblockError('kill_switch_unavailable', 'too many addresses')
-        rows = [('add', 'pref', str(self._OWN[0] + place), *row) for place, row in enumerate(rows)]
+        rows = [('add', 'pref', str(free[place]), *row) for place, row in enumerate(rows)]
         return [('add', 'pref', last, 'nop'), *rows]
 
     def build(self, outside, lan, core, everything=True):
         wanted = tuple(outside), lan, everything
-        now = *wanted, *self.answers, self.multicast, self.dns_guard
+        now = *wanted, *self.answers, self.multicast, self._table, self.dns_guard
         if now == self._now:
             return
         keep = self.dns_guard and self._filter._flags is not None
         try:
             rows = filters(*wanted, self.answers, self.dns_guard)
             if keep:
-                self._filter.load(rows, retain=True)
+                self._filter.load(rows)
             self._withdraw()
+            plans = {f: self.rules(f, *wanted, occupied={row[1] for row in self._list(f)}) for f in self._families()}
             if not keep:
                 self._filter.load(rows)
-            for family in (4, 6) if Path('/proc/net/if_inet6').exists() else (4,):
-                for rule in self.rules(family, *wanted):
-                    if self._ip(family, *rule)[0]:
+            for family, rules in plans.items():
+                for rule in rules:
+                    args = *rule, 'proto', self._proto
+                    row = self._row(family, rule[2], args[3:])
+                    self._save(row)
+                    status, _ = self._ip(family, *args)
+                    if status == -1:   # A timeout can also lose the acknowledgement.
+                        self._owned.add(row)
+                    if status:
                         raise UnblockError('kill_switch_unavailable', f'ipv{family} rule {rule[2]}')
+                    self._owned.add(row)
         except OSError as exc:
             if not keep:
                 self.drop()
-            raise UnblockError('kill_switch_unavailable', f'nf_tables {errno.errorcode.get(exc.errno)}') from None
+            raise UnblockError('kill_switch_unavailable', f'linux {errno.errorcode.get(exc.errno)}') from None
         except UnblockError:
             if not keep:
                 self.drop()
@@ -430,30 +687,44 @@ class Wall:
             self.build(outside, True, None, everything=False)
 
     def opened(self):
-        """The adapter of the core exists. Its table and its name are known in advance."""
+        """The adapter of the core exists."""
 
-    def _withdraw(self):
+    def _withdraw(self, *, core=False):
         self._now = None
         for family in (4, 6):
-            for number in self._list(family):
-                if number in self._OWN:
-                    self._ip(family, 'del', 'pref', str(number))
+            wanted = {row for row in self._owned if row[0] == family and (core or row[1] in self._OWN)}
+            if not wanted:
+                continue
+            try:
+                live = self._list(family)
+            except UnblockError:
+                continue
+            self._owned.difference_update(wanted)
+            # Linux treats omitted selectors as wildcards. Do not match through an earlier foreign rule.
+            blocked = set()
+            for row in live:
+                _, number, *args = row
+                if row not in wanted:
+                    blocked.add(number)
+                    continue
+                wanted.remove(row)
+                if number in blocked or self._ip(family, 'del', 'pref', str(number), *args)[0]:
+                    self._owned.add(row)
+                    blocked.add(number)
+        with suppress(OSError):
+            self._save()
 
     def drop(self):
         """Open the way again. The core may be running and keeps its own rules."""
         self._withdraw()
         self._filter.clear()
+        with suppress(OSError):
+            self._save()
 
     def clear(self, receipt=None):
-        """The same after the last core, with what a killed one has left behind.
-
-        Nobody else could have added rules with its numbers while the session lasted.
-        """
-        self.drop()
-        for family in (4, 6):
-            left = list(self._before[family])
-            for number in self._list(family):
-                if number in self._CORE and number not in left:
-                    self._ip(family, 'del', 'pref', str(number))
-                elif number in left:
-                    left.remove(number)
+        """Also remove confirmed leftovers of the last core."""
+        self._withdraw(core=True)
+        self._filter.clear()
+        self._start, self._loading = None, False
+        with suppress(OSError):
+            self._save()
