@@ -55,6 +55,19 @@ class Resolver(Endpoint):
             data = stream.read(int.from_bytes(size, "big"))
         else:
             data, sock = self.request
+        answer = self.answer(data)
+        if not answer:
+            return
+        name, reply = answer
+        if name:
+            self.record("DNS_TCP" if tcp else "DNS_UDP", name)
+        if tcp:
+            sock.sendall(struct.pack("!H", len(reply)) + reply)
+        else:
+            sock.sendto(reply, self.client_address)
+
+    @staticmethod
+    def answer(data):
         if len(data) < 17 or data[4:6] != b"\x00\x01":
             return
         end, labels = 12, []
@@ -79,12 +92,8 @@ class Resolver(Endpoint):
         reply = data[:2] + struct.pack("!HHHHH", 0x8180 if result else 0x8183, 1, int(result is not None), 0, 0)
         reply += data[12:end + 5]
         if result:
-            self.record("DNS_TCP" if tcp else "DNS_UDP", name.decode() if name else "ROOT_NS")
             reply += b"\xc0\x0c" + struct.pack("!HHIH", kind, 1, 1, len(result)) + result
-        if tcp:
-            sock.sendall(struct.pack("!H", len(reply)) + reply)
-        else:
-            sock.sendto(reply, self.client_address)
+        return (name.decode() or "ROOT_NS") if result else None, reply
 
 
 def serve(kind, ip, port, handler):
