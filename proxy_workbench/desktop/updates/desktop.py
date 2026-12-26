@@ -370,6 +370,16 @@ class _Catalog(version_notice.VersionNotice):
     def _can_use_mirror(self):
         return self._desktop_ready() and not self._state['remote']
 
+    def _require_direct(self):
+        # The signed catalog uses direct HTTPS and gh. Neither can use the local tunnel.
+        from .self_release import Problem
+
+        try:
+            if self._port and self._port():
+                raise check.Refusal('github_unavailable')
+        except Problem:
+            raise check.Refusal('github_unavailable') from None
+
     def _check_mirror(self, generation, action, approved):
         from proxy_workbench.delivery import update_preflight_mirrors as mirrors
 
@@ -377,6 +387,7 @@ class _Catalog(version_notice.VersionNotice):
             with self._condition:
                 if self._closed or generation != self._generation or not self._can_use_mirror():
                     raise check.Refusal('download_cancelled')
+            self._require_direct()
 
         if action == 'catalog-mirror-check':
             result = mirrors.inspect_cache(self._path.parent)
@@ -540,8 +551,12 @@ class _Catalog(version_notice.VersionNotice):
             desktop._write_json(self._path, self._state)
             highest = self._state['highest']
 
+        def active():
+            unchanged()
+            self._require_direct()
+
         tag, digests, digest, _ = desktop_updates_catalog.publication(
-            self._transport, self._current, highest, unchanged, data=self._path.parent)
+            self._transport, self._current, highest, active, data=self._path.parent)
         unchanged()
         if tag != 'v' + version or pin != digest:
             raise check.Refusal('catalog_mismatch')
@@ -567,6 +582,8 @@ class _Catalog(version_notice.VersionNotice):
                     raise check.Refusal('download_cancelled')
                 if downloading and not 0 <= self._clock() - self._state['checked_at'] < version_notice.DAY:
                     raise check.Refusal('check_required')
+            if downloading:
+                self._require_direct()
 
         def publish(source, destination):
             with self._condition:
@@ -585,8 +602,13 @@ class _Catalog(version_notice.VersionNotice):
 
         def fetch():
             nonlocal release_notes
+
+            def available():
+                active()
+                self._require_direct()
+
             document, digests, release_notes = desktop_updates_catalog.latest(
-                self._transport, self._current, highest, active, data=self._path.parent)
+                self._transport, self._current, highest, available, data=self._path.parent)
             return document, digests
 
         lookup = remote and cached is None and expected is None
@@ -731,13 +753,15 @@ class DesktopUpdates(version_notice.VersionNotice):
         self.own = None
 
     def start(self):
-        super().start()
+        if self.own is None:
+            super().start()
         self.catalog.start()
 
     def bind(self, updater):
         """The installed application updates itself. Its own daily question replaces the one of the notice."""
         with self._condition:
             asked = self._state['enabled']
+            self._port = self.catalog._port = updater.port
             self.own, self._started = updater, False
             self._state = dict(self._state, enabled=False)
             self._generation += 1

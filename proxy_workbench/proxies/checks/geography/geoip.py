@@ -18,6 +18,7 @@ import io
 import ipaddress
 import os
 import re
+import tempfile
 import zlib
 from pathlib import Path
 
@@ -109,6 +110,14 @@ def country_update(path):
             if country._stamp(item.with_name(item.name + '.tmp')):
                 raise VpnError('unsafe_path')
         yield
+
+
+def replace_file(path, body):
+    """A fixed .tmp name can already be linked to another file."""
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        pending = Path(folder) / path.name
+        pending.write_bytes(body)
+        os.replace(pending, path)
 
 
 def parse_countries(value):
@@ -236,49 +245,19 @@ def candidate_months(today=None):
     return [today.strftime('%Y-%m'), previous.strftime('%Y-%m')]
 
 
-def _head_lines(body, max_lines=50, max_bytes=256 * 1024, max_line_bytes=4096):
-    """Stream up to `max_lines` UTF-8 lines from a bounded gzip prefix."""
-    if not body:
-        raise ValueError('GEOIP_INVALID')
-    decoder = zlib.decompressobj(31)
-    total = 0
-    tail = b''
+def _head_lines(body):
+    """Keep the CSV sample small, but verify the whole gzip before replacing the database."""
     lines = []
     try:
-        for index in range(0, len(body), 65536):
-            block = body[index:index + 65536]
-            while block:
-                limit = max_bytes - total + 1
-                if limit <= 0:
-                    raise ValueError('GEOIP_INVALID')
-                chunk = decoder.decompress(block, min(65536, limit))
-                block = decoder.unconsumed_tail
-                total += len(chunk)
-                if total > max_bytes:
-                    raise ValueError('GEOIP_INVALID')
-                *parts, tail = (tail + chunk).split(b'\n')
-                for raw in parts:
-                    raw = raw.removesuffix(b'\r')
-                    if len(raw) > max_line_bytes:
-                        raise ValueError('GEOIP_INVALID')
-                    lines.append(raw.decode('utf-8'))
-                    if len(lines) >= max_lines:
-                        return lines[:max_lines]
-                if len(tail) > max_line_bytes:
-                    raise ValueError('GEOIP_INVALID')
-    except (zlib.error, UnicodeDecodeError) as exc:
+        for number, raw in enumerate(_country_lines(body, max_line_bytes=4096), 1):
+            if number > MAX_COUNTRY_ROWS or len(raw) > 4096:
+                raise ValueError('GEOIP_INVALID')
+            line = raw.decode('utf-8')
+            if number <= 50:
+                lines.append(line)
+    except UnicodeDecodeError as exc:
         raise ValueError('GEOIP_INVALID') from exc
-    if not decoder.eof:
-        raise ValueError('GEOIP_INVALID')
-    if tail:
-        raw = tail.removesuffix(b'\r')
-        if len(raw) > max_line_bytes:
-            raise ValueError('GEOIP_INVALID')
-        try:
-            lines.append(raw.decode('utf-8'))
-        except UnicodeDecodeError as exc:
-            raise ValueError('GEOIP_INVALID') from exc
-    return lines[:max_lines]
+    return lines
 
 
 def validate_download(body):
@@ -300,7 +279,7 @@ MAX_COUNTRY_BYTES = 128 * 1024 * 1024
 MAX_COUNTRY_ROWS = 2_000_000
 
 
-def _country_lines(body):
+def _country_lines(body, *, max_line_bytes=96):
     """Stream one bounded gzip member and require its CRC and exact end."""
     if not 0 < len(body) <= MAX_DOWNLOAD_BYTES:
         raise ValueError('GEOIP_INVALID')
@@ -317,7 +296,7 @@ def _country_lines(body):
                 if total > MAX_COUNTRY_BYTES or decoder.unused_data:
                     raise ValueError('GEOIP_INVALID')
                 *lines, tail = (tail + chunk).split(b'\n')
-                if len(tail) > 96:
+                if len(tail) > max_line_bytes:
                     raise ValueError('GEOIP_INVALID')
                 for line in lines:
                     yield line.removesuffix(b'\r')

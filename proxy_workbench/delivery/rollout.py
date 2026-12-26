@@ -16,6 +16,7 @@ from . import update_preflight as check
 LOCAL = 'update-group'
 _RESTRICTED = 'update-rollout.json'
 _LOCK = threading.Lock()
+_last_stop = object()
 _LIMIT = 32
 _UNSAVED = {}  # A full disk must not let another updater install a known withdrawal.
 WINDOW = 48 * 3600
@@ -93,11 +94,21 @@ def stopped(data, version):
     return bool(version and version in known_stops(data))
 
 
-def _remember(data, *, restricted=None, version=None, stop=False):
+def stop_snapshot(data):
+    """A repeated stop also invalidates requests already in flight."""
+    return _last_stop, known_stops(data)
+
+
+def _remember(data, *, restricted=None, version=None, stop=False, snapshot=None):
+    global _last_stop
     from proxy_workbench.desktop import host as desktop
 
     # The catalog and the updater can both receive metadata in the same process.
     with _LOCK:
+        if stop:
+            _last_stop = object()
+        elif version is not None and snapshot is not _last_stop:
+            return
         previous, stops = _saved(data)
         stops = _with_unsaved(data, stops)
         if version is not None:
@@ -123,17 +134,21 @@ def _remember(data, *, restricted=None, version=None, stop=False):
             _UNSAVED.pop(data, None)
 
 
+def unrestricted(release):
+    return (_stable(release) and isinstance(body := release.get('body'), str)
+            and '<!-- pwb-rollout-v1 ' not in body)
+
+
 def observe(data, release, *, prior=()):
     """Share a withdrawal only from an already authorized metadata request, never from a redirect."""
     rule = policy(release)
     if data is not None and rule and not rule[1]:
         _remember(data, version=rule[0], stop=True)
-    elif data is not None and prior and _stable(release):
+    elif data is not None and prior and (rule or unrestricted(release)):
         # A late reply cannot lift a stop learned while this request was in flight.
         version = release['tag_name'][1:]
-        body = release.get('body')
-        if version in prior and (rule or isinstance(body, str) and '<!-- pwb-rollout-v1 ' not in body):
-            _remember(data, version=version)
+        if version in prior[1]:
+            _remember(data, version=version, snapshot=prior[0])
     return rule
 
 
@@ -205,7 +220,7 @@ def _packaged(updates):
             self.route = proxy
             if self.rule or self.redirected:
                 self.remember(self.rule[0] if self.rule else version)
-            elif self.restricted == version:
+            elif self.restricted == version and self.unrestricted:
                 self.remember('')
             if not allowed(self.rule, version, data=self.data, manual=self.manual, clock=self.clock):
                 # The ordinary withdrawal path also drops a previously prepared installer.
@@ -232,6 +247,8 @@ def _packaged(updates):
                     or release.get('prerelease') is not False or release.get('tag_name') != 'v' + version):
                 raise updates.Problem('bad_release')
             rule = observe(self.data, release)
+            if not rule and not unrestricted(release):
+                raise updates.Problem('bad_release')
             return (allowed(rule, version, data=self.data, manual=manual, clock=self.clock)
                     and not stopped(self.data, version))
 
@@ -366,22 +383,10 @@ def launch(route, args):
     from proxy_workbench.desktop.updates import self_update
 
     # The host imports its updater at launch. Scope the build's choice to this invocation.
-    original, port = self_update.SelfUpdate, self_update.connection_port
-
-    def protected_port(app):
-        chosen = port(app)
-        service = getattr(getattr(app, '_unblock', None), 'service', None)
-        if not chosen and service is not None and (
-                service.promise.closed_wish() or not service.promise.disconnected or service.guard.holds
-                or service.restoring or service.coming or service.returning or service.dns_recovery
-                or service.marks.get('system_proxy')):
-            raise self_update.Problem('offline')
-        return chosen
+    original = self_update.SelfUpdate
 
     try:
         self_update.SelfUpdate = _packaged(self_update)
-        self_update.connection_port = protected_port
         return route(args)
     finally:
         self_update.SelfUpdate = original
-        self_update.connection_port = port

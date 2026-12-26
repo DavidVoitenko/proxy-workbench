@@ -38,13 +38,15 @@ def publication(transport, current, highest, active, *, data=None):
     """Check release provenance metadata here. The caller authenticates all signatures."""
     try:
         active()
-        prior = rollout.known_stops(data)
+        prior = rollout.stop_snapshot(data)
         release = version_notice._latest_release(transport)
         active()
         tag = release['tag_name']
         version = tag[1:]
         if (desktop.compare_versions(version, current) < 0
                 or highest and desktop.compare_versions(version, highest) < 0):
+            # A rollback can withdraw an older download, but cannot lift a hold.
+            rollout.observe(data, release)
             raise check.Refusal('catalog_rollback')
         rollout.require_available(data, version, release=release, prior=prior)
         digests, digest = origin._release_digests(tag, release, data=data)

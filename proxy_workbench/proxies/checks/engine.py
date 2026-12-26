@@ -428,10 +428,8 @@ async def download_geoip(path, timeout=60, url=None, validate=None):
                 validate(bytes(body))
                 path = Path(path)
                 path.parent.mkdir(parents=True, exist_ok=True)
-                temp = path.with_name(path.name + '.tmp')
                 with geoip.country_update(path):
-                    temp.write_bytes(body)
-                    temp.replace(path)
+                    geoip.replace_file(path, body)
                 return month
             if not not_found:
                 raise ValueError('GEOIP_UNSAFE_REDIRECT')

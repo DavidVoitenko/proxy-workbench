@@ -164,11 +164,15 @@ class AuthenticationTests(GatewayCase):
                 auth=b'workbench:' + attempt)
             self.assertIn(b' 407 ', await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'), 5))
             writer.close()
+            await writer.wait_closed()
         reader, writer = await self.http_client(
             address, b'GET http://127.0.0.1:%d/ HTTP/1.1\r\n\r\n' % self.target,
             auth=b'workbench:lan-fixture-password')
         self.assertIn(b' 200 ', await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'), 5))
         writer.close()
+        await writer.wait_closed()
+        # Let the SOCKS relay close its target before fixture teardown cancels handlers.
+        await asyncio.wait_for(asyncio.gather(*self.handlers), 5)
 
     async def test_socks5_client_on_a_lan_listener_must_authenticate(self):
         up = await self.socks_upstream('socks5')
@@ -177,9 +181,12 @@ class AuthenticationTests(GatewayCase):
         granted, _reader, writer = await self.socks_client(address, password=b'wrong')
         self.assertFalse(granted, 'a wrong SOCKS5 password must not open a tunnel')
         writer.close()
+        await writer.wait_closed()
         granted, _reader, writer = await self.socks_client(address, password=b'lan-fixture-password')
         self.assertTrue(granted)
         writer.close()
+        await writer.wait_closed()
+        await asyncio.wait_for(asyncio.gather(*self.handlers), 5)
 
     async def test_gateway_state_exposes_no_password(self):
         up = await self.socks_upstream('socks5')
