@@ -8,9 +8,11 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest import mock
+from urllib.parse import quote
 import uuid
 
 from proxy_workbench import __version__
+from proxy_workbench.unblock.service.service import Service
 from proxy_workbench.vpn import container, home_assistant as app
 
 
@@ -95,3 +97,79 @@ class LocalApp(unittest.TestCase):
         self.assertEqual(list(self.root.iterdir()), [])
         for value in (password, link, reality):
             self.assertFalse(value in self.output.getvalue() or value in str(start.call_args))
+
+    def test_rejects_smuggled_links_and_proxies(self):
+        uid = str(uuid.uuid4())
+        base = f'vless://{uid}@vpn.example.org:443?security=tls&type=tcp'
+        password = uuid.uuid4().hex
+        smuggled = (
+            f'{base}&x= vless://{uid}@127.0.0.1:1080?security=none&type=tcp',
+            f'{base}&x=vless://{uid}@127.0.0.1:1080?security=none&type=tcp',
+            f'{base},vless://{uid}@127.0.0.1:1080?security=none&type=tcp',
+            f'{base}&x= http://1.2.3.4:8080',
+            f'{base}&x= socks5://1.2.3.4:1080',
+            f'{base}&x=socks5://1.2.3.4:1080',
+            f'{base}&x=ss://{base64.b64encode(b"none:").decode()}@evil.example.org:8388',
+        )
+        for server in smuggled:
+            with self.subTest(server=server):
+                raw = json.dumps(dict(enabled=True, server=server, password=password)).encode()
+                with self.assertRaises(ValueError):
+                    app.settings(raw)
+        # Also verify a valid link adds exactly that single VLESS node through Service.
+        env = app.settings(json.dumps(dict(enabled=True, server=base, password=password)).encode())
+        with tempfile.TemporaryDirectory() as data:
+            svc = Service(data)
+            try:
+                self.assertTrue(svc.act(dict(action='add', text=env['PW_VPN_KEY']))['ok'])
+                nodes = svc.act(dict(action='state'))['nodes']
+                self.assertEqual([(n['kind'], n['server'], n['port'], n['security']) for n in nodes],
+                                 [('vless', 'vpn.example.org', 443, 'tls')])
+            finally:
+                svc.close()
+
+    def test_rejects_unsafe_xhttp_download_and_trailing_dot_localhost(self):
+        uid = str(uuid.uuid4())
+        password = uuid.uuid4().hex
+        for host in ('localhost.', 'sub.localhost.'):
+            with self.subTest(host=host):
+                server = f'vless://{uid}@{host}:443?security=tls&type=tcp'
+                raw = json.dumps(dict(enabled=True, server=server, password=password)).encode()
+                with self.assertRaises(ValueError):
+                    app.settings(raw)
+        bad_extras = (
+            {'downloadSettings': {'address': 'vpn.example.org', 'port': 443, 'security': 'tls',
+                                  'tlsSettings': {'allowInsecure': True}}},
+            {'downloadSettings': {'address': 'vpn.example.org', 'port': 80, 'security': 'none'}},
+            {'downloadSettings': {'address': '127.0.0.1', 'port': 443, 'security': 'tls'}},
+            {'downloadSettings': {'address': 'localhost.', 'port': 443, 'security': 'tls'}},
+        )
+        for extra in bad_extras:
+            with self.subTest(extra=extra):
+                server = (f'vless://{uid}@vpn.example.org:443?security=tls&type=xhttp&sni=vpn.example.org'
+                          f'&extra={quote(json.dumps(extra), safe="")}')
+                raw = json.dumps(dict(enabled=True, server=server, password=password)).encode()
+                with self.assertRaises(ValueError):
+                    app.settings(raw)
+        good_extra = {'downloadSettings': {'address': 'vpn.example.org', 'port': 443, 'security': 'tls',
+                                           'tlsSettings': {'serverName': 'vpn.example.org'}}}
+        good_server = (f'vless://{uid}@vpn.example.org:443?security=tls&type=xhttp&sni=vpn.example.org'
+                       f'&extra={quote(json.dumps(good_extra), safe="")}')
+        self.assertIsNotNone(app.settings(json.dumps(dict(enabled=True, server=good_server, password=password)).encode()))
+
+    def test_build_cleans_up_folder_on_write_failure(self):
+        folder = self.root / 'pw_home_fail'
+        real_publish = app.publish_private_file
+        calls = 0
+
+        def fail_second(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise OSError('disk full')
+            return real_publish(*args, **kwargs)
+
+        with mock.patch.object(app, 'publish_private_file', side_effect=fail_second):
+            self.assertEqual(app.main([str(folder)]), 1)
+        self.assertFalse(folder.exists())
+        self.assertEqual(app.main([str(folder)]), 0)

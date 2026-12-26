@@ -1,6 +1,7 @@
 """Offline import files for a router and a server of your own."""
 from __future__ import annotations
 
+from contextlib import suppress
 from dataclasses import replace
 import ipaddress
 import json
@@ -9,7 +10,7 @@ import sys
 
 from proxy_workbench.base.i18n import tr, utf8_output
 from proxy_workbench.base.local_files import local_path, publish_private_file
-from proxy_workbench.unblock.nodes import links, profile
+from proxy_workbench.unblock.nodes import formats, links, profile
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.sharing import share
 from .wireguard import profile as wg
@@ -105,13 +106,36 @@ def _wireguard(raw):
     return body
 
 
+def _is_local(address):
+    return profile.is_local(address.rstrip('.'))
+
+
+def _cleanup_folder(folder, parent, created):
+    for path, info in reversed(created):
+        with suppress(OSError):
+            if os.path.samestat(info, path.lstat()):
+                os.unlink(path)
+    with suppress(OSError):
+        if os.path.samestat(parent, folder.lstat()):
+            folder.rmdir()
+
+
 def _openclash(raw):
     text = raw.decode('utf-8').strip()
     if not text.isprintable():
         raise ValueError
-    node = links.parse_link(text.partition('#')[0])
+    link = text.partition('#')[0]
+    if any(ch.isspace() for ch in link):
+        raise ValueError
+    node = links.parse_link(link)
+    down = (node.options.get('xhttp-opts') or {}).get('download-settings') or {}
     if (node.kind != 'vless' or node.source != 'personal' or node.security not in ('tls', 'reality')
-            or node.options.get('skip-cert-verify') or not profile.proven(node)):
+            or node.options.get('skip-cert-verify') or not profile.proven(node) or _is_local(node.server)
+            or down.get('tls') is False or down.get('skip-cert-verify')
+            or down.get('server') and _is_local(down['server'])):
+        raise ValueError
+    parsed = formats.parse(link, 'personal')
+    if parsed.kind != 'links' or parsed.skipped or parsed.nodes != (node,):
         raise ValueError
     body = share.export([replace(node, name='Home')], 'router-openclash',
                         options=profile.Options(mode='all', direct_private=False)).file.content
@@ -140,10 +164,18 @@ def export(target, source, folder):
         raise ValueError
     body = _openclash(raw) if clash else _wireguard(raw)
     folder = local_path(folder)
+    created = []
     folder.mkdir(mode=0o700)
     parent = folder.lstat()
-    publish_private_file(folder / 'steps.txt', _guide(target, clash).encode(), expected_parent=parent)
-    publish_private_file(folder / ('home.yaml' if clash else 'home.conf'), body, expected_parent=parent)
+    try:
+        for name, content in (('steps.txt', _guide(target, clash).encode()),
+                              ('home.yaml' if clash else 'home.conf', body)):
+            path = folder / name
+            publish_private_file(path, content, expected_parent=parent)
+            created.append((path, path.lstat()))
+    except BaseException:
+        _cleanup_folder(folder, parent, created)
+        raise
 
 
 def main(argv=None):

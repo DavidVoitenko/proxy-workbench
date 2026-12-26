@@ -1,6 +1,7 @@
 """Build a local Home Assistant app. Only the image calls run(), inside its own network."""
 from __future__ import annotations
 
+from contextlib import suppress
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,7 @@ import tempfile
 from proxy_workbench import __version__
 from proxy_workbench.base.i18n import tr, utf8_output
 from proxy_workbench.base.local_files import local_path, publish_private_file
-from proxy_workbench.unblock.nodes import links, profile
+from proxy_workbench.unblock.nodes import formats, links, profile, store
 from proxy_workbench.unblock.nodes.model import UnblockError
 from .wireguard import profile as wg
 
@@ -32,17 +33,38 @@ ENTRYPOINT ["python", "-c", "from proxy_workbench.vpn.home_assistant import run;
 """
 
 
+def _is_local(address):
+    return profile.is_local(address.rstrip('.'))
+
+
+def _cleanup_folder(folder, parent, created):
+    for target, info in reversed(created):
+        with suppress(OSError):
+            if os.path.samestat(info, target.lstat()):
+                os.unlink(target)
+    with suppress(OSError):
+        if os.path.samestat(parent, folder.lstat()):
+            folder.rmdir()
+
+
 def build(destination):
     folder = local_path(destination)
     with Path(__file__).open('rb') as stream:
         source = stream.read(65537)
     if not source or len(source) > 65536:
         raise ValueError
+    created = []
     folder.mkdir(mode=0o700)
     parent = folder.lstat()
-    for name, body in (('.dockerignore', b'*\n!home_assistant.py\n'), ('Dockerfile', _DOCKERFILE.encode()),
-                       ('home_assistant.py', source), ('config.yaml', json.dumps(_CONFIG, indent=2).encode())):
-        publish_private_file(folder / name, body, expected_parent=parent)
+    try:
+        for name, body in (('.dockerignore', b'*\n!home_assistant.py\n'), ('Dockerfile', _DOCKERFILE.encode()),
+                           ('home_assistant.py', source), ('config.yaml', json.dumps(_CONFIG, indent=2).encode())):
+            target = folder / name
+            publish_private_file(target, body, expected_parent=parent)
+            created.append((target, target.lstat()))
+    except BaseException:
+        _cleanup_folder(folder, parent, created)
+        raise
 
 
 def settings(raw):
@@ -57,9 +79,21 @@ def settings(raw):
             or not server.startswith('vless://') or not server.isprintable()):
         raise ValueError
     server = server.partition('#')[0]
+    if any(ch.isspace() for ch in server):
+        raise ValueError
     node = links.parse_link(server)
+    down = (node.options.get('xhttp-opts') or {}).get('download-settings') or {}
     if (node.kind != 'vless' or node.security not in ('tls', 'reality') or not profile.proven(node)
-            or node.options.get('skip-cert-verify') or profile.is_local(node.server)):
+            or node.options.get('skip-cert-verify') or _is_local(node.server)
+            or down.get('tls') is False or down.get('skip-cert-verify')
+            or down.get('server') and _is_local(down['server'])):
+        raise ValueError
+    # Reject anything Service's add path would split into extra nodes, plain proxies or a subscription.
+    rows, refused, rest = formats.split_plain(server)
+    if rows or refused or rest != server or store.subscription_url(server) is not None:
+        raise ValueError
+    parsed = formats.parse(server, 'personal')
+    if parsed.kind != 'links' or parsed.skipped or parsed.nodes != (node,):
         raise ValueError
     return {'PW_VPN_MODE': 'proxy', 'PW_VPN_KEY': server, 'PROXY_WORKBENCH_VPN_PASSWORD': secret}
 

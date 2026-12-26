@@ -9,6 +9,7 @@ import stat
 import tempfile
 import unittest
 from unittest import mock
+from urllib.parse import quote
 import uuid
 
 from proxy_workbench.unblock.nodes import profile
@@ -153,3 +154,50 @@ class Router(unittest.TestCase):
         path = self.source.rename(self.root / 'real')
         self.source.symlink_to(path)
         self.assertFalse(self.run_cli('openwrt', 1).exists())
+
+    @unittest.skipUnless(os.name == 'posix', 'Requires owner-only POSIX permissions')
+    def test_rejects_unsafe_xhttp_download_trailing_dot_localhost_and_extra_links(self):
+        uid = str(uuid.uuid4())
+        base = f'vless://{uid}@vpn.example.org:443?security=tls&type=tcp'
+        bad_links = (
+            f'vless://{uid}@localhost.:443?security=tls&type=tcp',
+            f'vless://{uid}@sub.localhost.:443?security=tls&type=tcp',
+            f'{base}&x= vless://{uid}@127.0.0.1:1080?security=none&type=tcp',
+            f'{base}&x=vless://{uid}@127.0.0.1:1080?security=none&type=tcp',
+        )
+        bad_extras = (
+            {'downloadSettings': {'address': 'vpn.example.org', 'port': 443, 'security': 'tls',
+                                  'tlsSettings': {'allowInsecure': True}}},
+            {'downloadSettings': {'address': 'vpn.example.org', 'port': 80, 'security': 'none'}},
+            {'downloadSettings': {'address': '127.0.0.1', 'port': 443, 'security': 'tls'}},
+            {'downloadSettings': {'address': 'localhost.', 'port': 443, 'security': 'tls'}},
+        )
+        for text in (*bad_links, *(
+            f'vless://{uid}@vpn.example.org:443?security=tls&type=xhttp&sni=vpn.example.org'
+            f'&extra={quote(json.dumps(extra), safe="")}' for extra in bad_extras
+        )):
+            with self.subTest(text=text):
+                self.write(text)
+                self.assertFalse(self.run_cli('openwrt', 1).exists())
+        good_extra = {'downloadSettings': {'address': 'vpn.example.org', 'port': 443, 'security': 'tls',
+                                           'tlsSettings': {'serverName': 'vpn.example.org'}}}
+        self.write(f'vless://{uid}@vpn.example.org:443?security=tls&type=xhttp&sni=vpn.example.org'
+                   f'&extra={quote(json.dumps(good_extra), safe="")}')
+        folder = self.run_cli('openwrt', 0)
+        self.assertTrue((folder / 'home.yaml').exists())
+
+    @unittest.skipUnless(os.name == 'posix', 'Requires owner-only POSIX permissions')
+    def test_export_cleans_up_folder_on_write_failure(self):
+        real_publish = home_router.publish_private_file
+        calls = 0
+
+        def fail_second(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise OSError('disk full')
+            return real_publish(*args, **kwargs)
+
+        with mock.patch.object(home_router, 'publish_private_file', side_effect=fail_second):
+            self.assertFalse(self.run_cli('openwrt', 1).exists())
+        self.assertTrue((self.run_cli('openwrt', 0) / 'home.conf').exists())
