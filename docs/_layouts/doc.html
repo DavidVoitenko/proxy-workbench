@@ -16,7 +16,7 @@ Links between pages are already addresses of the site here. Pictures stand one f
   {%- capture docs_vpn -%}{{ docs }}vpn/{%- endcapture -%}
   {%- capture docs_prog -%}{{ docs }}program/{%- endcapture -%}
   {%- capture docs_prox -%}{{ docs }}proxies/{%- endcapture -%}
-  {%- assign body = content | replace: 'href="../', root | replace: 'href="readme/', readme | replace: 'href="development/', docs_dev | replace: 'href="automation/', docs_auto | replace: 'href="vpn/', docs_vpn | replace: 'href="program/', docs_prog | replace: 'href="proxies/', docs_prox -%}
+  {%- assign body = content | replace: 'href="../', root | replace: 'href="readme/', readme | replace: 'href="development/', docs_dev | replace: 'href="automation/', docs_auto | replace: 'href="vpn/', docs_vpn | replace: 'href="program/', docs_prog | replace: 'href="proxies/', docs_prox | replace: 'src="assets/', assets -%}
 {%- else -%}
   {%- assign body = content | replace: 'href="../../', root | replace: 'href="../', docs | replace: 'src="../assets/', assets -%}
   {%- assign folder = page.path | split: "/" | first -%}
@@ -58,7 +58,8 @@ so the line goes when nothing but names of languages is in it.
 {%- endif -%}
 {%- capture table_label -%}{{ t.doc.table | default: "Table" | escape }}{%- endcapture -%}
 {%- capture table_open -%}<div class="doc-table" tabindex="0" role="region" aria-label="{{ table_label }}"><table>{%- endcapture -%}
-{%- assign body = body | replace: '<table>', table_open | replace: '</table>', '</table></div>' | replace: '<img ', '<img decoding="async" ' -%}
+{%- assign body = body | replace: '<table>', table_open | replace: '</table>', '</table></div>' -%}
+{%- if body contains '<img ' -%}{%- capture body -%}{%- include img-dims.html html=body -%}{%- endcapture -%}{%- endif -%}
 {%- if body contains '<!-- who-sees -->' -%}
   {%- capture who_sees_html -%}{% include who-sees.html %}{%- endcapture -%}
   {%- assign body = body | replace_first: '<!-- who-sees -->', who_sees_html -%}
@@ -103,19 +104,22 @@ so the line goes when nothing but names of languages is in it.
     <span class="doc-clamp is-top" aria-hidden="true"></span>
     <span class="doc-clamp is-bottom" aria-hidden="true"></span>
     <nav class="crumb" aria-label="{{ txt_crumb | escape }}">
-      {%- if is_guide %}
-      <a class="crumb-back" href="{{ guides_url }}">{{ t.doc.back }}</a>
-      {%- assign sec_label = "" -%}
-      {%- case page.entrance -%}
-        {%- when "open" -%}{%- assign sec_label = t.jobs.open -%}
-        {%- when "proxies" -%}{%- assign sec_label = t.jobs.proxies -%}
-        {%- when "both" -%}{%- assign sec_label = t.guides.both -%}
-        {%- when "expert" -%}{%- assign sec_label = f["expert.title"] -%}
-      {%- endcase -%}
-      {%- unless sec_label == "" %}<span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-here">{{ sec_label }}</span>{% endunless %}
-      {%- else %}
+      {%- assign crumb_title = page.title | default: "" | strip_html | split: " · " | first | normalize_whitespace | strip -%}
+      {%- if crumb_title == "" and body contains "</h1>" -%}
+        {%- assign crumb_h1 = body | split: "</h1>" | first -%}
+        {%- assign crumb_h1_open = crumb_h1 | split: "<h1" | last | split: ">" | first | append: ">" -%}
+        {%- assign crumb_title = crumb_h1 | split: "<h1" | last | remove_first: crumb_h1_open | strip_html | normalize_whitespace | strip -%}
+      {%- endif -%}
       <a class="crumb-back" href="{{ home_url }}">{{ txt_home }}</a><span class="crumb-sep" aria-hidden="true">/</span><a class="crumb-all" href="{{ guides_url }}">{{ t.doc.back }}</a>
-      {%- endif %}
+      {%- assign sec_label = "" -%}{%- assign sec_anchor = "" -%}
+      {%- case page.entrance -%}
+        {%- when "open" -%}{%- assign sec_label = t.jobs.open -%}{%- assign sec_anchor = "open" -%}
+        {%- when "proxies" -%}{%- assign sec_label = t.jobs.proxies -%}{%- assign sec_anchor = "proxies" -%}
+        {%- when "both" -%}{%- assign sec_label = t.guides.both -%}{%- assign sec_anchor = "help" -%}
+        {%- when "expert" -%}{%- assign sec_label = f["expert.title"] -%}{%- assign sec_anchor = "experts" -%}
+      {%- endcase -%}
+      {%- unless sec_label == "" %}<span class="crumb-sep" aria-hidden="true">/</span><a class="crumb-all" href="{{ guides_url }}#{{ sec_anchor }}">{{ sec_label }}</a>{% endunless %}
+      {%- unless crumb_title == "" %}<span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-here" aria-current="page">{{ crumb_title | escape }}</span>{% endunless %}
     </nav>
     {%- if toc_mode != "none" %}
     <nav class="doc-toc" aria-label="{{ t.doc.contents }}">
@@ -194,6 +198,7 @@ so the line goes when nothing but names of languages is in it.
     </nav>
       {%- endif %}
     {%- endif %}
+    {%- include related.html -%}
     {%- if is_guide %}
     <aside class="doc-next" aria-label="{{ txt_next | escape }}">
       <div class="actions">
@@ -223,6 +228,18 @@ so the line goes when nothing but names of languages is in it.
     </p>
   </div>
 </main>
+<style>
+  .doc-related { margin-top: 2.25rem; padding-top: 1.25rem; border-top: 1px solid var(--pw-line); }
+  .doc-related h2 { margin: 0 0 .85rem; color: var(--pw-ink); font-size: 1.0625rem; font-weight: 680; }
+  .doc-related ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .65rem; margin: 0; padding: 0; list-style: none; }
+  .doc-related a { display: flex; align-items: center; min-height: 2.75rem; padding: .6rem .95rem; border-radius: 12px; background: var(--pw-glass); box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge); color: var(--pw-ink); font-size: .9375rem; font-weight: 560; line-height: 1.35; text-decoration: none; }
+  .doc-related a:hover { color: var(--pw-open); }
+  @media (min-width: 62rem) {
+    .doc.has-contents .doc-related { grid-column: 1; min-width: 0; }
+    .doc.has-contents .doc-toc { grid-row: 1 / span 7; }
+  }
+  @media print { .doc-related { display: none !important; } }
+</style>
 <script>
   // Contents, active-section lamp, safe language-link anchors, code Copy keys, table scroll hints and functions filter.
   (() => {

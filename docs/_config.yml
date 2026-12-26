@@ -233,3 +233,76 @@ defaults:
       sitemap: false
       noindex: true
       canonical_url: "/manual.ru.html"
+  # Moved stub pages defer to the connect guides in the same language.
+  - scope:
+      path: "start/no-key.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.html"
+  - scope:
+      path: "start/no-key.de.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.de.html"
+  - scope:
+      path: "start/no-key.es.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.es.html"
+  - scope:
+      path: "start/no-key.fr.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.fr.html"
+  - scope:
+      path: "start/no-key.it.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.it.html"
+  - scope:
+      path: "start/no-key.ja.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.ja.html"
+  - scope:
+      path: "start/no-key.pl.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.pl.html"
+  - scope:
+      path: "start/no-key.pt.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.pt.html"
+  - scope:
+      path: "start/no-key.ru.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.ru.html"
+  - scope:
+      path: "start/no-key.tr.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.tr.html"
+  - scope:
+      path: "start/no-key.uk.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.uk.html"
+  - scope:
+      path: "start/no-key.zh-CN.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.zh-CN.html"

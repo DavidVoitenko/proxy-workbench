@@ -8,20 +8,25 @@
   {%- comment -%}A document without a description gets its first real paragraph, skipping link bars.{%- endcomment -%}
   {%- assign paragraphs = content | split: "<p>" -%}
   {%- for part in paragraphs offset: 1 limit: 10 -%}
-    {%- assign plain = part | split: "</p>" | first | strip_html | strip_newlines | strip -%}
+    {%- assign plain = part | split: "</p>" | first | strip_html | normalize_whitespace -%}
     {%- assign length = plain | size -%}
     {%- assign dots = plain | split: " · " -%}
     {%- if length > 50 and dots.size < 3 -%}{%- assign description = plain | truncate: 158 -%}{%- break -%}{%- endif -%}
   {%- endfor -%}
 {%- endunless -%}
-{%- assign description = description | default: t.home.description | replace: "{version}", version | replace: "{sources}", site.release.sources -%}
-{%- assign title = title | default: site.title -%}
+{%- assign description = description | default: t.home.description | replace: "{version}", version | replace: "{sources}", site.release.sources | normalize_whitespace | strip -%}
+{%- assign title = title | default: site.title | normalize_whitespace | strip -%}
 {%- unless title contains site.title -%}{%- capture title -%}{{ title }} · {{ site.title }}{%- endcapture -%}{%- endunless -%}
+{%- assign brand_tail = " · " | append: site.title -%}
+{%- assign title_parts = title | split: brand_tail -%}
+{%- if title_parts[0] contains site.title -%}{%- assign title = title_parts[0] -%}{%- endif -%}
 {%- assign address = page.url | absolute_url | replace: "/index.html", "/" -%}
 {%- assign is_404 = false -%}
 {%- if page.url == "/404.html" -%}{%- assign is_404 = true -%}{%- endif -%}
 {%- assign canonical = address -%}
 {%- if page.canonical_url -%}{%- assign canonical = page.canonical_url | absolute_url -%}{%- endif -%}
+{%- assign indexable = true -%}
+{%- if is_404 or page.noindex or page.sitemap == false or page.canonical_url -%}{%- assign indexable = false -%}{%- endif -%}
 <!doctype html>
 <html lang="{{ lang }}" dir="{{ lang_dir }}">
 <head>
@@ -42,54 +47,72 @@
     {%- endif %}
   <link rel="canonical" href="{{ canonical }}">
   {%- endif %}
-  {%- unless is_404 %}
-    {%- capture alternates -%}
+  {%- assign alternates = "" | split: "" -%}
+  {%- assign og_alt_locales = "" -%}
+  {%- if indexable %}
+    {%- capture indexable_paths -%}{%- include_cached indexable-paths.html -%}{%- endcapture -%}
+    {%- capture alternates_raw -%}
       {%- for item in site.languages -%}
         {%- capture there -%}|{{ stem }}.{{ item.code }}.{%- endcapture -%}
         {%- capture plain_html -%}|{{ stem }}.html|{%- endcapture -%}
         {%- capture plain_url -%}/{{ stem }}.html{%- endcapture -%}
         {%- assign target = "" -%}
-        {%- if paths contains there -%}{%- capture target -%}/{{ stem }}.{{ item.code }}.html{%- endcapture -%}
-        {%- elsif item.code == "en" -%}{%- if paths contains plain_html -%}{%- if page.url != plain_url or lang == "en" -%}{%- assign target = plain_url -%}{%- endif -%}{%- endif -%}
+        {%- if indexable_paths contains there -%}{%- capture target -%}/{{ stem }}.{{ item.code }}.html{%- endcapture -%}
+        {%- elsif item.code == "en" -%}{%- if indexable_paths contains plain_html -%}{%- if page.url != plain_url or lang == "en" -%}{%- assign target = plain_url -%}{%- endif -%}{%- endif -%}
         {%- endif -%}
         {%- unless target == "" -%}{{ item.code }} {{ target | absolute_url | replace: "/index.html", "/" }}|{%- endunless -%}
       {%- endfor -%}
     {%- endcapture -%}
-    {%- assign alternates = alternates | split: "|" -%}
+    {%- assign alternates = alternates_raw | split: "|" -%}
     {%- if alternates.size > 1 -%}
+      {%- assign has_en_alt = false -%}
+      {%- assign x_default_href = "" -%}
+      {%- capture og_alt_locales -%}{%- endcapture -%}
       {%- for row in alternates -%}
-        {%- assign pair = row | split: " " %}
-  <link rel="alternate" hreflang="{{ pair[0] }}" href="{{ pair[1] }}">
-        {%- if pair[0] == "en" %}
+        {%- assign pair = row | split: " " -%}
+        {%- assign alt_code = pair[0] -%}
+        {%- if x_default_href == "" -%}{%- assign x_default_href = pair[1] -%}{%- endif -%}
+        {%- if alt_code == "en" -%}{%- assign has_en_alt = true -%}{%- assign x_default_href = pair[1] -%}{%- endif -%}
+        {%- if alt_code != lang -%}
+          {%- assign alt_loc = site.data.site[alt_code].locale | default: "" -%}
+          {%- if alt_loc != "" and alt_loc != t.locale -%}
+            {%- capture og_alt_locales -%}{{ og_alt_locales }}
+  <meta property="og:locale:alternate" content="{{ alt_loc }}">{%- endcapture -%}
+          {%- endif -%}
+        {%- endif %}
+  <link rel="alternate" hreflang="{{ alt_code }}" href="{{ pair[1] }}">
+        {%- if alt_code == "en" %}
   <link rel="alternate" hreflang="x-default" href="{{ pair[1] }}">
         {%- endif -%}
       {%- endfor -%}
+      {%- unless has_en_alt %}
+  <link rel="alternate" hreflang="x-default" href="{{ x_default_href }}">
+      {%- endunless -%}
     {%- endif -%}
-  {%- endunless %}
+  {%- endif %}
   <link rel="icon" href="{{ '/favicon.ico' | relative_url }}" sizes="48x48">
   <link rel="icon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{{ '/assets/apple-touch-icon.png' | relative_url }}">
   <link rel="manifest" href="{{ '/site.webmanifest' | relative_url }}">
   <meta property="og:type" content="{% if own.title %}website{% else %}article{% endif %}">
   <meta property="og:site_name" content="{{ site.title }}">
-  <meta property="og:locale" content="{{ t.locale }}">
-  <meta property="og:url" content="{{ address }}">
+  <meta property="og:locale" content="{{ t.locale }}">{{ og_alt_locales }}
+  <meta property="og:url" content="{{ canonical }}">
   <meta property="og:title" content="{{ title | strip_html | escape_once }}">
   <meta property="og:description" content="{{ description | escape_once }}">
   <meta property="og:image" content="{{ '/assets/social-preview.png' | absolute_url }}">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta property="og:image:alt" content="{{ title | strip_html | escape_once }}">
   <meta name="twitter:card" content="summary_large_image">
-  {%- unless is_404 %}
-  <script type="application/ld+json">
-  {%- if key == "home" or key == "download" %}
-  {"@context":"https://schema.org","@type":["SoftwareApplication","SoftwareSourceCode"],"name":{{ site.title | jsonify }},"description":{{ description | jsonify }},"url":{{ address | jsonify }},"inLanguage":{{ lang | jsonify }},"applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android","softwareVersion":{{ version | jsonify }},"license":"https://www.gnu.org/licenses/agpl-3.0.html","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":{{ repo | jsonify }}}
-  {%- else %}
-  {"@context":"https://schema.org","@type":"{% if own.title %}WebPage{% else %}TechArticle{% endif %}","headline":{{ title | strip_html | jsonify }},"description":{{ description | jsonify }},"url":{{ address | jsonify }},"inLanguage":{{ lang | jsonify }},"isPartOf":{"@type":"WebSite","name":{{ site.title | jsonify }},"url":{{ '/' | absolute_url | jsonify }}}}
+  <meta name="twitter:title" content="{{ title | strip_html | escape_once }}">
+  <meta name="twitter:description" content="{{ description | escape_once }}">
+  <meta name="twitter:image" content="{{ '/assets/social-preview.png' | absolute_url }}">
+  <meta name="twitter:image:alt" content="{{ title | strip_html | escape_once }}">
+  {%- if indexable %}
+  {% include schema.html %}
   {%- endif %}
-  </script>
-  {%- endunless %}
   <link rel="stylesheet" href="{{ '/site.css' | relative_url }}?v={{ version }}">
   {%- assign sheet = page.layout -%}
   {%- case page.layout -%}{%- when "open" or "proxies" -%}{%- assign sheet = "entry" -%}{%- when "guide" or "manual" -%}{%- assign sheet = "doc" -%}{%- when "base" or "servers" or "demo" -%}{%- assign sheet = "" -%}{%- endcase -%}

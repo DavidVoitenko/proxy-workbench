@@ -1,0 +1,2 @@
+{%- comment -%}Indexable page addresses in one line for hreflang, cached once per build.{%- endcomment -%}
+{%- capture out -%}|{%- for p in site.pages -%}{%- unless p.noindex or p.sitemap == false or p.canonical_url or p.url == "/404.html" or p.url == "/demo.html" -%}{{ p.url | remove_first: "/" | default: "index.html" }}|{%- endunless -%}{%- endfor -%}{%- endcapture -%}{{- out | replace: "||", "|index.html|" -}}

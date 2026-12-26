@@ -1,0 +1,150 @@
+{%- comment -%}
+Up to 4 neighboring links in the same guide entrance or documentation folder.
+Skips the current page and the immediate prev/next links shown by .doc-pager.
+{%- endcomment -%}
+{%- unless page.noindex or page.sitemap == false or page.canonical_url -%}
+  {%- assign rel_items = "" -%}
+  {%- assign rel_count = 0 -%}
+  {%- if page.entrance and page.order and page.entrance != "choose" -%}
+    {%- capture rel_chain -%}{%- include_cached chain.html entrance=page.entrance lang=lang -%}{%- endcapture -%}
+    {%- assign rel_all = rel_chain | split: "^" -%}
+    {%- assign rel_here = page.order | append: "" -%}
+    {%- assign rel_chain_p = rel_chain | prepend: "^" -%}
+    {%- assign rel_marker = "^" | append: rel_here | append: "~" -%}
+    {%- assign rel_idx = -1 -%}
+    {%- if rel_chain_p contains rel_marker -%}
+      {%- assign rel_prefix_str = rel_chain_p | split: rel_marker | first -%}
+      {%- if rel_prefix_str == "" -%}
+        {%- assign rel_idx = 0 -%}
+      {%- else -%}
+        {%- assign rel_idx = rel_prefix_str | split: "^" | size | minus: 1 -%}
+      {%- endif -%}
+    {%- endif -%}
+    {%- assign rel_len = rel_all | size | minus: 1 -%}
+    {%- if rel_all.last != "" -%}{%- assign rel_len = rel_all | size -%}{%- endif -%}
+    {%- if rel_idx >= 0 and rel_len > 3 -%}
+      {%- assign rel_skip_prev = rel_idx | minus: 1 -%}
+      {%- assign rel_skip_next = rel_idx | plus: 1 -%}
+      {%- assign rel_picked = "|" -%}
+      {%- assign rel_offsets = "-2,2,-3,3,-4,4,-5,5,-6,6" | split: "," -%}
+      {%- for off_s in rel_offsets -%}
+        {%- if rel_count >= 4 -%}{%- break -%}{%- endif -%}
+        {%- assign off = off_s | plus: 0 -%}
+        {%- assign cand = rel_idx | plus: off -%}
+        {%- if cand >= 0 and cand < rel_len and cand != rel_idx and cand != rel_skip_prev and cand != rel_skip_next -%}
+          {%- assign token = "|" | append: cand | append: "|" -%}
+          {%- unless rel_picked contains token -%}
+            {%- assign rel_row = rel_all[cand] -%}
+            {%- assign cells = rel_row | split: "~" -%}
+            {%- if cells[1] and cells[2] -%}
+              {%- assign rel_picked = rel_picked | append: cand | append: "|" -%}
+              {%- assign rel_items = rel_items | append: cells[1] | append: "~" | append: cells[2] | append: "~" | append: cells[3] | append: "^" -%}
+              {%- assign rel_count = rel_count | plus: 1 -%}
+            {%- endif -%}
+          {%- endunless -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+  {%- elsif page.entrance == "choose" -%}
+    {%- capture rel_chain -%}{%- include_cached chain.html entrance="open" lang=lang -%}{%- endcapture -%}
+    {%- assign rel_all = rel_chain | split: "^" -%}
+    {%- for row in rel_all limit: 4 -%}
+      {%- if row != "" -%}
+        {%- assign cells = row | split: "~" -%}
+        {%- if cells[1] and cells[2] and cells[1] != page.url -%}
+          {%- assign rel_items = rel_items | append: cells[1] | append: "~" | append: cells[2] | append: "~" | append: cells[3] | append: "^" -%}
+          {%- assign rel_count = rel_count | plus: 1 -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- else -%}
+    {%- assign rel_folder = page.path | split: "/" | first -%}
+    {%- assign rel_folders = "|vpn|proxies|gateway|phone|automation|program|" -%}
+    {%- assign rel_ftoken = "|" | append: rel_folder | append: "|" -%}
+    {%- if rel_folders contains rel_ftoken -%}
+      {%- capture rel_list -%}{%- include_cached folder-docs.html folder=rel_folder -%}{%- endcapture -%}
+      {%- assign rel_raw = rel_list | split: "^" -%}
+      {%- assign rel_filtered = "" -%}
+      {%- assign rel_here_url = page.url | relative_url -%}
+      {%- for row in rel_raw -%}
+        {%- if row != "" -%}
+          {%- assign cells = row | split: "~" -%}
+          {%- if cells[2] == lang and cells[0] != "" and cells[1] != "" -%}
+            {%- assign rel_filtered = rel_filtered | append: cells[0] | append: "~" | append: cells[1] | append: "^" -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- assign rel_docs = rel_filtered | split: "^" -%}
+      {%- assign rel_len = 0 -%}
+      {%- assign rel_idx = -1 -%}
+      {%- for row in rel_docs -%}
+        {%- if row != "" -%}
+          {%- assign cells = row | split: "~" -%}
+          {%- if cells[0] == rel_here_url -%}{%- assign rel_idx = rel_len -%}{%- endif -%}
+          {%- assign rel_len = rel_len | plus: 1 -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- if rel_len > 1 -%}
+        {%- if rel_idx < 0 -%}{%- assign rel_idx = 0 -%}{%- endif -%}
+        {%- assign rel_picked = "|" -%}
+        {%- for off in (1..4) -%}
+          {%- if rel_count >= 4 -%}{%- break -%}{%- endif -%}
+          {%- assign cand = rel_idx | plus: off | modulo: rel_len -%}
+          {%- if cand != rel_idx -%}
+            {%- assign token = "|" | append: cand | append: "|" -%}
+            {%- unless rel_picked contains token -%}
+              {%- assign cells = rel_docs[cand] | split: "~" -%}
+              {%- if cells[0] and cells[1] and cells[0] != rel_here_url -%}
+                {%- assign rel_picked = rel_picked | append: cand | append: "|" -%}
+                {%- assign rel_items = rel_items | append: cells[0] | append: "~" | append: cells[1] | append: "~^" -%}
+                {%- assign rel_count = rel_count | plus: 1 -%}
+              {%- endif -%}
+            {%- endunless -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- if rel_count > 0 -%}
+    {%- assign rel_heading = "Related guides" -%}
+    {%- case lang -%}
+      {%- when "ru" -%}{%- assign rel_heading = "Рядом по теме" -%}
+      {%- when "uk" -%}{%- assign rel_heading = "Поруч за темою" -%}
+      {%- when "pl" -%}{%- assign rel_heading = "Pokrewne poradniki" -%}
+      {%- when "de" -%}{%- assign rel_heading = "Verwandte Anleitungen" -%}
+      {%- when "fr" -%}{%- assign rel_heading = "Guides associés" -%}
+      {%- when "es" -%}{%- assign rel_heading = "Guías relacionadas" -%}
+      {%- when "pt" -%}{%- assign rel_heading = "Guias relacionados" -%}
+      {%- when "it" -%}{%- assign rel_heading = "Guide correlate" -%}
+      {%- when "tr" -%}{%- assign rel_heading = "İlgili rehberler" -%}
+      {%- when "ja" -%}{%- assign rel_heading = "関連ガイド" -%}
+      {%- when "zh-CN" -%}{%- assign rel_heading = "相关指南" -%}
+      {%- when "fa" -%}{%- assign rel_heading = "راهنماهای مرتبط" -%}
+      {%- when "ar" -%}{%- assign rel_heading = "أدلة ذات صلة" -%}
+      {%- when "hi" -%}{%- assign rel_heading = "संबंधित गाइड" -%}
+      {%- when "id" -%}{%- assign rel_heading = "Panduan terkait" -%}
+      {%- when "vi" -%}{%- assign rel_heading = "Hướng dẫn liên quan" -%}
+      {%- when "ko" -%}{%- assign rel_heading = "관련 가이드" -%}
+      {%- when "ur" -%}{%- assign rel_heading = "متعلقہ رہنما" -%}
+      {%- when "bn" -%}{%- assign rel_heading = "সম্পর্কিত নির্দেশিকা" -%}
+      {%- when "uz" -%}{%- assign rel_heading = "Shu mavzudagi qoʻllanmalar" -%}
+      {%- when "kk" -%}{%- assign rel_heading = "Осы тақырыптағы нұсқаулықтар" -%}
+      {%- when "az" -%}{%- assign rel_heading = "Əlaqəli bələdçilər" -%}
+      {%- when "my" -%}{%- assign rel_heading = "ဆက်စပ်လမ်းညွှန်များ" -%}
+    {%- endcase %}
+    <nav class="doc-related" aria-labelledby="doc-related-title">
+      <h2 id="doc-related-title">{{ rel_heading }}</h2>
+      <ul>
+        {%- assign rel_out = rel_items | split: "^" -%}
+        {%- for row in rel_out -%}
+          {%- if row != "" -%}
+            {%- assign cells = row | split: "~" -%}
+            {%- assign is_en_rel = false -%}
+            {%- if cells[2] == "EN" -%}{%- assign is_en_rel = true -%}{%- endif %}
+        <li><a href="{{ cells[0] }}"{% if is_en_rel %} dir="ltr"{% endif %}>{{ cells[1] }}{% if is_en_rel %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></li>
+          {%- endif -%}
+        {%- endfor %}
+      </ul>
+    </nav>
+  {%- endif -%}
+{%- endunless -%}
