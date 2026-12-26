@@ -25,6 +25,7 @@ import java.util.function.Consumer;
 import org.json.JSONObject;
 import org.proxyworkbench.vpn.PassingStore;
 import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.check.Checkup;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.check.Safety;
 import org.proxyworkbench.vpn.search.AutoRun;
@@ -292,6 +293,19 @@ public final class CoreSession implements Runnable {
         return new String(body, StandardCharsets.UTF_8);
     }
 
+    // The private DNS check runs under our excluded UID. It can beat Android installing the VPN for other apps.
+    private void waitForRoutes() throws IOException, InterruptedException {
+        long deadline = SystemClock.elapsedRealtime() + 5_000;
+        while (!Boolean.TRUE.equals(Checkup.routes(context, true))) {
+            if (cancelled || !core.alive()) throw new IOException();
+            if (SystemClock.elapsedRealtime() >= deadline) {
+                if (Boolean.FALSE.equals(Checkup.routes(context, false))) throw new IOException();
+                return; // This Android does not tell. The check of DNS has passed, as it was enough before.
+            }
+            Thread.sleep(100);
+        }
+    }
+
     @Override public void run() {
         if (expired()) return;
         Pool.Check result = Pool.Check.ERROR;
@@ -351,6 +365,7 @@ public final class CoreSession implements Runnable {
                     result = Pool.Check.PASSED;
                     break;
                 }
+                if (!heeds && open == null) waitForRoutes();
                 control(output); // private sessions also accept an immediate check on wake
                 // The person may have closed connections without encryption again while the core was starting and heard nothing.
                 if (open != null && !heeds && allowed != Safety.plain()) plain(!allowed);

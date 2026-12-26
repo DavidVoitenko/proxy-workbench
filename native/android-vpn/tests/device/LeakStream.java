@@ -65,7 +65,9 @@ public final class LeakStream extends Instrumentation {
         String id = String.format(Locale.ROOT, "%08x", seq);
         try {
             ok = udp ? dns(id, seq) : tcp(id);
-        } catch (IOException blocked) { /* A missing route and a timeout are both expected during outages. */ }
+        } catch (IOException blocked) {
+            if (seq == 1) android.util.Log.i("LeakStream", (udp ? "DNS " : "TCP ") + blocked);
+        }
         int result = 2 * seq + (udp ? 1 : 0);
         synchronized (out) {
             try { out.writeInt(ok ? result : -result); }
@@ -73,15 +75,42 @@ public final class LeakStream extends Instrumentation {
         }
     }
 
+    // Only packets routed outside the TUN reach this loopback socket. adb reverse has no UDP transport.
+    private void forward(DatagramSocket listener, int relay) {
+        byte[] query = new byte[39];
+        while (!listener.isClosed()) {
+            try {
+                DatagramPacket packet = new DatagramPacket(query, query.length);
+                listener.receive(packet);
+                if (packet.getLength() != 38) continue;
+                try (Socket bridge = new Socket()) {
+                    bridge.connect(new InetSocketAddress("127.0.0.1", relay), 800);
+                    bridge.setSoTimeout(800);
+                    bridge.getOutputStream().write(query, 0, 38);
+                    byte[] reply = new byte[54];
+                    new DataInputStream(bridge.getInputStream()).readFully(reply);
+                    listener.send(new DatagramPacket(reply, reply.length, packet.getSocketAddress()));
+                }
+            } catch (IOException closed) {
+                if (!listener.isClosed()) android.util.Log.e("LeakStream", "DNS bridge " + closed);
+                return;
+            }
+        }
+    }
+
     @Override public void onStart() {
         if (!"org.proxyworkbench.vpn.leak".equals(getTargetContext().getPackageName())) throw new AssertionError();
         ThreadPoolExecutor pool = new ThreadPoolExecutor(16, 16, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(8));
-        try (Socket control = new Socket("127.0.0.1", port)) {
+        try (Socket control = new Socket("127.0.0.1", port);
+             DatagramSocket listener = new DatagramSocket(new InetSocketAddress("127.0.0.1", 0))) {
             control.setSoTimeout(65000); // The VPN controller starts between the control and the stream.
             DataInputStream in = new DataInputStream(control.getInputStream());
             DataOutputStream out = new DataOutputStream(control.getOutputStream());
             out.writeInt(Process.myUid());
+            out.writeShort(listener.getLocalPort());
             site = in.readUnsignedShort();
+            int relay = in.readUnsignedShort();
+            new Thread(() -> forward(listener, relay), "direct-dns").start();
             for (int i = 0; i < 3000; i++) {
                 int seq = in.readInt();
                 if (seq <= 0) break;

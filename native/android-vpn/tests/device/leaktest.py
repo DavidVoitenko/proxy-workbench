@@ -160,20 +160,13 @@ class Device:
         self.client = await self.package_uid(RUNNER)
         require(self.client != self.uid, "The probe must have its own UID")
         # Pool.address rejects LAN endpoints. Never let the synthetic peer escape even if DNAT stops working.
-        # Direct DNS needs a high host port. Packets entering the TUN keep port 53.
-        self.begin("route test server and direct DNS to host loopback")
-        async def route(table, *rule):
-            command = (*self.privileged, "iptables", "-w", "3", "-t", table)
-            await sh(*command, "-I", "OUTPUT", *rule)
-            stack.push_async_callback(sh, *command, "-D", "OUTPUT", *rule)
-
+        self.begin("route test server to host loopback")
+        remote = await self.reverse(stack, 22001, peer.port)
+        print(f"Lab | server {peer.port} via {remote}, HTTP {peer.web}, DNS {peer.dns}", flush=True)
         owner = ("-m", "owner", "--uid-owner", str(self.uid))
-        await route("filter", "-p", "tcp", *owner, "-d", SERVER, "-j", "REJECT")
-        await route("nat", "-p", "tcp", *owner, "-d", SERVER, "--dport", str(peer.port),
-                    "-j", "DNAT", "--to-destination", HOST + ":" + str(peer.port))
-        for uid in (self.client, self.uid):  # Catch a direct dial by either the client or the core.
-            await route("nat", "-p", "udp", "-m", "owner", "--uid-owner", str(uid), "-d", HOST, "--dport", "53",
-                        "!", "-o", "tun+", "-j", "DNAT", "--to-destination", HOST + ":" + str(peer.dns))
+        await self.route(stack, "filter", "-p", "tcp", *owner, "-d", SERVER, "-j", "REJECT")
+        await self.route(stack, "nat", "-p", "tcp", *owner, "-d", SERVER, "--dport", str(peer.port),
+                         "-j", "DNAT", "--to-destination", LOCAL + ":" + remote)
         stack.push_async_callback(sh, "am", "force-stop", APP)
         stack.push_async_callback(sh, "am", "force-stop", RUNNER)
         self.begin("enable Wi-Fi and mobile data")
@@ -182,6 +175,14 @@ class Device:
             stack.push_async_callback(sh, "svc", radio, "disable" if old == "0" else "enable")
             await sh("svc", radio, "enable")
         stack.push_async_callback(self.flight, False)
+        # Some AOSP images ship with deep idle disabled. force-idle can still exit zero.
+        self.begin("check deep idle support")
+        enabled = await sh("dumpsys", "deviceidle", "enabled", "deep")
+        require(enabled in ("0", "1"), f"Unexpected deep idle setting: {enabled[:80]!r}")
+        if enabled == "0":
+            stack.push_async_callback(sh, "dumpsys", "deviceidle", "disable", "deep")
+            await sh("dumpsys", "deviceidle", "enable", "deep")
+            print("Deep idle | enabled for this test", flush=True)
         stack.push_async_callback(self.wake)
         self.begin("check emulator clock for TLS")
         async with asyncio.timeout(35):
@@ -192,6 +193,51 @@ class Device:
                           await self.shell("pm", "list", "packages", "-U", pkg), re.M)
         require(found and 10000 <= int(found[1]) < 100000, "Missing app UID")
         return int(found[1])
+
+    async def route(self, stack, table, *rule):
+        command = (*self.privileged, "iptables", "-w", "3", "-t", table)
+        await self.shell(*command, "-I", "OUTPUT", *rule)
+        stack.push_async_callback(self.shell, *command, "-D", "OUTPUT", *rule)
+
+    async def direct(self, stack, peer, reader, writer):
+        self.begin("route direct probes to host loopback")
+        dns = int.from_bytes(await asyncio.wait_for(reader.readexactly(2), 5), "big")
+        require(dns >= 1024, "Invalid direct DNS port")
+        web = await self.reverse(stack, 22002, peer.web)
+        relay = await self.reverse(stack, 22003, peer.relay_port)
+        print(f"Lab | HTTP via {web}, UDP via {dns} to {relay}", flush=True)
+        # Only after Android chose a non-VPN route. A request entering the TUN keeps its destination and port.
+        for uid in (self.client, self.uid):
+            for protocol, port, target in (("tcp", peer.web, web), ("udp", 53, dns)):
+                await self.route(stack, "nat", "-p", protocol, "-m", "owner", "--uid-owner", str(uid),
+                                 "-d", HOST, "--dport", str(port), "!", "-o", "tun+",
+                                 "-j", "DNAT", "--to-destination", f"{LOCAL}:{target}")
+        writer.write(struct.pack("!HH", peer.web, int(relay)))
+
+    async def reverse(self, stack, remote, port):
+        # adb 37 tracks permissions by the requested device endpoint. Reusing tcp:0 loses earlier mappings.
+        endpoint = f"tcp:{remote}"
+        await self.adb("reverse", "--no-rebind", endpoint, f"tcp:{port}")
+        stack.push_async_callback(self.adb, "reverse", "--remove", endpoint)
+        return str(remote)
+
+    async def check_direct(self):
+        # Count a direct SYN or datagram even if its request never reached the host.
+        output = await self.shell(*self.privileged, "iptables", "-w", "3", "-t", "nat", "-nvx", "-L", "OUTPUT")
+        counts = {}
+        for line in output.splitlines():
+            fields = line.split()
+            if "DNAT" not in fields or HOST not in fields:
+                continue
+            require(len(fields) >= 13 and fields[6] == "!tun+" and fields[9:12] == ["owner", "UID", "match"],
+                    "Unrecognised direct probe rule")
+            key = (int(fields[12]), fields[3])
+            require(key not in counts, "Duplicate direct probe rule")
+            counts[key] = int(fields[0])
+        expected = {(uid, protocol): int(uid == self.client)
+                    for uid in (self.client, self.uid) for protocol in ("tcp", "udp")}
+        require(counts == expected, f"Expected only pre-VPN controls in direct packet counts, got {counts}")
+        print("Direct packet counts | only the two pre-VPN controls", flush=True)
 
     async def instrument(self, stack, name, uid):
         self.begin("start " + name)
@@ -208,9 +254,7 @@ class Device:
         stack.push_async_callback(listener.wait_closed)
         try:
             port = listener.sockets[0].getsockname()[1]
-            remote = await self.adb("reverse", "tcp:0", f"tcp:{port}")
-            require(remote.isdecimal() and 1024 <= int(remote) <= 65535, "adb reverse failed")
-            stack.push_async_callback(self.adb, "reverse", "--remove", "tcp:" + remote)
+            remote = await self.reverse(stack, 22004 if name == "LeakStream" else 22005, port)
             await self.shell("am", "instrument", "--user", "0", "-e", "port", remote, RUNNER + "/." + name)
             reader, writer = await asyncio.wait_for(ready, 20)
         finally:
@@ -484,9 +528,10 @@ class Exercise:
 
         traffic.begin(f"{number} Sleep and wake")
         await device.shell("input", "keyevent", "KEYCODE_SLEEP")
-        await device.shell("dumpsys", "deviceidle", "force-idle")
+        forced = await device.shell("dumpsys", "deviceidle", "force-idle")
         await device.screen(False)
-        require(await device.shell("dumpsys", "deviceidle", "get", "deep") == "IDLE", "Device did not enter idle")
+        deep = await device.shell("dumpsys", "deviceidle", "get", "deep")
+        require(deep == "IDLE", f"Device did not enter idle: {deep[:80]!r}, force-idle: {forced[:120]!r}")
         await traffic.sample()
         start = time.monotonic()
         await device.wake()
@@ -521,6 +566,7 @@ class Exercise:
             self.device.begin("finish protected traffic")
             await self.state()
             await traffic.finish()
+            await self.device.check_direct()
             self.device.begin("disconnect")
             self.channel[1].write(b"D")
             self.protected = False
@@ -542,7 +588,7 @@ async def exercise(device, folder):
                     peer = await stack.enter_async_context(Peer())
                     await device.prepare(stack, folder, peer)
                     reader, writer = await device.instrument(stack, "LeakStream", device.client)
-                    writer.write(struct.pack("!H", peer.web))
+                    await device.direct(stack, peer, reader, writer)
                     traffic = Traffic(peer, reader, writer)
                     await traffic.control("No VPN")
                     channel = await device.instrument(stack, "LeakCheck", device.uid)

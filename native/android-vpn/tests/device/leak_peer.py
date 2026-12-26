@@ -23,6 +23,9 @@ SERVER = "93.184.216.34"  # Same synthetic pool address as guest/TunnelCheck.jav
 VIA = b"via "              # Added only on the hop from the peer to the site, never by Android.
 HTTP = rb"GET /([0-9a-f]{8}) HTTP/1\.0\r\n\r\n"
 REPLY = b"HTTP/1.0 200 OK\r\nContent-Length: 8\r\n\r\n"
+WORKERS = 64
+# A retained TUN can release both probes from every 200 ms tick of a 75 s recovery at once.
+BURST = 750
 
 
 def address(ip, port):
@@ -47,7 +50,7 @@ class Peer(asyncio.DatagramProtocol):
         self.issued = int(time.time())
         self.password = secrets.token_hex(16).encode()
         self.header = hashlib.sha224(self.password).hexdigest().encode() + b"\r\n"
-        self.site = self.udp = self.server = None
+        self.site = self.udp = self.server = self.relay = None
         self.port = 0
         self.checks = 0
         self.seen = []
@@ -74,6 +77,8 @@ class Peer(asyncio.DatagramProtocol):
             self.udp, _ = await asyncio.get_running_loop().create_datagram_endpoint(
                 lambda: self, local_addr=(LOCAL, 0))
             self.dns = self.udp.get_extra_info("sockname")[1]
+            self.relay = await self.listen(self.direct_dns, self.clients)
+            self.relay_port = self.relay.sockets[0].getsockname()[1]
             await self.up()
             return self
         except BaseException:
@@ -87,6 +92,8 @@ class Peer(asyncio.DatagramProtocol):
         await self.down()
         if self.udp:
             self.udp.close()
+        if self.relay:
+            await self.stop(self.relay, self.clients)
         if self.site:
             await self.stop(self.site, self.clients)
 
@@ -111,10 +118,12 @@ class Peer(asyncio.DatagramProtocol):
 
     async def listen(self, handler, tasks, port=0):
         endpoint = "server" if tasks is self.peers else "site"
+        capacity = WORKERS + BURST if tasks is self.peers else WORKERS
+        workers = asyncio.Semaphore(WORKERS)
 
         async def serve(reader, writer):
             try:
-                async with asyncio.timeout(8):
+                async with asyncio.timeout(8), workers:
                     await handler(reader, writer)
                     await writer.drain()
             except (OSError, EOFError, ValueError) as error:
@@ -129,7 +138,7 @@ class Peer(asyncio.DatagramProtocol):
                     writer.transport.abort()
 
         def accepted(reader, writer):
-            if len(tasks) >= 64:
+            if len(tasks) >= capacity:
                 self.failure = "Too many local clients"
                 writer.close()
                 return
@@ -140,11 +149,14 @@ class Peer(asyncio.DatagramProtocol):
             task = asyncio.create_task(serve(reader, writer))
             tasks.add(task)
             def finished(done):
-                writer.close()  # Also when cancelled before the coroutine's first instruction.
+                if done.cancelled():
+                    writer.transport.abort()  # A stopped peer cannot wait for the remote TLS close.
+                else:
+                    writer.close()
                 tasks.discard(done)
             task.add_done_callback(finished)
 
-        return await asyncio.start_server(accepted, LOCAL, port, limit=1024, reuse_address=True)
+        return await asyncio.start_server(accepted, LOCAL, port, limit=1024, reuse_address=True, backlog=capacity)
 
     def record(self, addr, seq, udp, via):
         if len(self.seen) >= 12000:
@@ -172,6 +184,20 @@ class Peer(asyncio.DatagramProtocol):
             self.udp.sendto(answer[1], addr)
         else:
             self.event("site rejected DNS")
+
+    async def query(self, packet):
+        loop = asyncio.get_running_loop()
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.setblocking(False)
+            await loop.sock_connect(sock, (LOCAL, self.dns))
+            await loop.sock_sendall(sock, packet)
+            return await loop.sock_recv(sock, 512)
+
+    async def direct_dns(self, reader, writer):
+        # adb reverse carries streams only. Deliver the exact datagram to the same UDP site, unmarked.
+        packet = await reader.readexactly(38)
+        if not packet.startswith(VIA):
+            writer.write(await self.query(packet))
 
     async def trojan(self, reader, writer):
         # The same wire header as engine/main_test.go. No caller-supplied address is ever dialled.
@@ -217,12 +243,7 @@ class Peer(asyncio.DatagramProtocol):
                 self.event("server rejected UDP frame")
                 return
             packet = await reader.readexactly(size)
-            loop = asyncio.get_running_loop()
-            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-                sock.setblocking(False)
-                await loop.sock_connect(sock, (LOCAL, self.dns))
-                await loop.sock_sendall(sock, VIA + packet)
-                reply = await loop.sock_recv(sock, 512)
-                writer.write(frame[:7] + struct.pack("!H", len(reply)) + b"\r\n" + reply)
+            reply = await self.query(VIA + packet)
+            writer.write(frame[:7] + struct.pack("!H", len(reply)) + b"\r\n" + reply)
         else:
             self.event("server rejected target")

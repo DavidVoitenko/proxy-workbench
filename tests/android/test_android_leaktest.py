@@ -5,20 +5,20 @@ from contextlib import redirect_stdout
 import hashlib
 import io
 from pathlib import Path
-import socket
 import ssl
 import struct
 import subprocess
 import sys
 import time
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 DEVICE = ROOT / "native/android-vpn/tests/device"
 with patch.object(sys, "path", [str(DEVICE)] + sys.path):
     import leaktest as test
+    import leak_peer
     import remote
     from leak_peer import address, DNS, HOST, LOCAL, SERVER
 
@@ -32,9 +32,10 @@ class Adb:
         self.network, self.phase = "wifi", "OFF"
         self.tunnel = None
         self.tasks = []
-        self.installed, self.ports, self.rules = [], set(), set()
+        self.installed, self.ports, self.rules = [], {}, set()
         self.flight = False
         self.awake = True
+        self.deep_enabled = api != 29
         self.rooted = False
         self.root_waits = 0
 
@@ -59,10 +60,14 @@ class Adb:
         self.commands.append(args)
         if args[0] == "reverse":
             if args[1] == "--remove":
-                self.ports.remove(args[2])
+                del self.ports[args[2]]
                 return ""
-            self.ports.add(args[2])
-            return args[2].split(":")[1]
+            if len(args) != 4 or args[1] != "--no-rebind" or args[2] == "tcp:0":
+                raise RuntimeError("Expected a distinct adb endpoint")
+            if args[2] in self.ports or self.mode == "busy" and args[2] == "tcp:22002":
+                raise RuntimeError("Cannot rebind this port")
+            self.ports[args[2]] = int(args[3].split(":")[1])
+            return ""
         if args[0] == "install":
             if self.mode == "install" and self.installed:
                 return "Failure"
@@ -110,8 +115,17 @@ class Adb:
             return f"package:{pkg} uid:{10001 if pkg == APP else 10002}"
         if args[1] == "iptables":
             if "-L" in args:
-                return (f"1 60 DNAT tcp -- * * 0.0.0.0/0 {SERVER} owner UID match 10001 to:{HOST}:12345\n"
-                        "10 600 OTHER tcp -- * * 0.0.0.0/0 0.0.0.0/0")
+                lines = [f"1 60 DNAT tcp -- * * 0.0.0.0/0 {SERVER} owner UID match 10001 to:{LOCAL}:22001",
+                         "10 600 OTHER tcp -- * * 0.0.0.0/0 0.0.0.0/0"]
+                for rule in self.rules:
+                    if HOST not in rule or self.mode == "lost-rule" and "udp" in rule:
+                        continue
+                    uid = rule[rule.index("--uid-owner") + 1]
+                    protocol = rule[rule.index("-p") + 1]
+                    hits = int(uid == "10002") + int(self.mode == "direct-syn" and uid == "10001" and protocol == "tcp")
+                    lines.append(f"{hits} 60 DNAT {protocol} -- * !tun+ 0.0.0.0/0 {HOST} owner UID match {uid} "
+                                 f"{protocol} dpt:{rule[rule.index('--dport') + 1]} to:{rule[-1]}")
+                return "\n".join(lines)
             if args[6] == "-I":
                 self.rules.add(args[7:])
             else:
@@ -119,7 +133,7 @@ class Adb:
             return ""
         if cmd.startswith("am instrument"):
             app = cmd.endswith(".LeakCheck")
-            reader, writer = await asyncio.open_connection(LOCAL, int(args[-2]))
+            reader, writer = await asyncio.open_connection(LOCAL, self.ports["tcp:" + args[-2]])
             writer.write(struct.pack("!I", 10001 if app or self.mode == "uid" else 10002))
             run = self.app if app else self.stream
             self.tasks.append(asyncio.create_task(run(reader, writer)))
@@ -132,6 +146,15 @@ class Adb:
             return ""
         if cmd.startswith("dumpsys power"):
             return "mWakefulness=" + ("Awake" if self.awake else "Asleep")
+        if cmd == "dumpsys deviceidle enabled deep":
+            return "unknown" if self.mode == "bad-idle-setting" else str(int(self.deep_enabled))
+        if cmd in ("dumpsys deviceidle enable deep", "dumpsys deviceidle disable deep"):
+            self.deep_enabled = args[-2] == "enable"
+            return ""
+        if cmd == "dumpsys deviceidle force-idle":
+            return "OK" if self.deep_enabled else "Unable to go deep idle; not enabled"
+        if cmd == "dumpsys deviceidle get deep":
+            return "IDLE" if self.deep_enabled and self.mode != "idle" else "ACTIVE"
         if cmd.startswith("dumpsys connectivity"):
             return "Active default network: 100"
         if cmd.startswith("dumpsys vpn_management"):
@@ -163,8 +186,6 @@ class Adb:
             "settings get global airplane_mode_on": str(int(self.flight)),
             "settings get global wifi_on": "1",
             "settings get global mobile_data": "1",
-            "dumpsys deviceidle force-idle": "OK",
-            "dumpsys deviceidle get deep": "ACTIVE" if self.mode == "idle" else "IDLE",
             "pidof " + APP: "123",
             "ps -A -o PID,PPID,NAME": "888 444 libowned.so\n" + ("" if self.mode == "child" else "567 123 libowned.so"),
         }[cmd]
@@ -223,12 +244,13 @@ class Adb:
         if udp:
             query = struct.pack("!6H", seq, 256, 1, 0, 0, 0) + b"\x08" + tag + b"\x06lab241\x04test\0\0\1\0\1"
             if direct:
-                loop = asyncio.get_running_loop()
-                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-                    sock.setblocking(False)
-                    await loop.sock_connect(sock, (LOCAL, self.peer.dns))
-                    await loop.sock_sendall(sock, query)
-                    answer = await loop.sock_recv(sock, 512)
+                reader, writer = await asyncio.open_connection(LOCAL, self.relay)
+                try:
+                    writer.write(query)
+                    answer = await reader.readexactly(54)
+                finally:
+                    writer.close()
+                    await writer.wait_closed()
             else:
                 dst = address(HOST, 53)
                 frame = dst + struct.pack("!H", len(query)) + b"\r\n" + query
@@ -249,7 +271,9 @@ class Adb:
 
     async def stream(self, reader, writer):
         try:
-            self.web = int.from_bytes(await reader.readexactly(2), "big")
+            writer.write(struct.pack("!H", 53 if self.mode == "bad-dns-port" else 16605))
+            self.web, relay = struct.unpack("!HH", await reader.readexactly(4))
+            self.relay = self.ports[f"tcp:{relay}"]
             while seq := int.from_bytes(await reader.read(4), "big"):
                 for udp in (False, True):
                     try:
@@ -292,7 +316,7 @@ class Emulator(unittest.TestCase):
             else:
                 test.main()
         self.assertFalse(adb.installed or adb.ports or adb.rules or adb.flight or adb.rooted)
-        self.assertFalse(adb.peer.clients or adb.peer.peers or adb.peer.server)
+        self.assertFalse(adb.peer.clients or adb.peer.peers or adb.peer.server or adb.peer.relay.is_serving())
         if message:
             self.assertIn("Failed step |", output.getvalue())
             self.assertIn("Last app state |", output.getvalue())
@@ -324,8 +348,69 @@ class Emulator(unittest.TestCase):
         adb, _ = self.simulate("su", api=29)
         self.assertFalse(any(c[0] in ("root", "unroot") for c in adb.commands))
         self.assertEqual(adb.commands.count(("shell", "su", "0", "kill", "-9", "567")), 3)
-        self.assertEqual(sum(c[:4] == ("shell", "su", "0", "iptables") for c in adb.commands), 8)
+        rules = [c for c in adb.commands if c[:4] == ("shell", "su", "0", "iptables")]
+        self.assertEqual(sum("-L" not in c and (HOST not in c or "udp" in c) for c in rules), 8)
+        self.assertEqual(sum(HOST in c and "tcp" in c for c in rules), 4)
+        self.assertEqual(sum("-L" in c for c in rules), 1)
         self.assertEqual(sum(c[:3] == ("shell", "am", "instrument") for c in adb.commands), 2)
+
+    def test_deep_idle_is_enabled_only_if_needed_and_restored_even_on_failure(self):
+        prefix = ("shell", "dumpsys", "deviceidle")
+        for api, mode in ((29, "ok"), (29, "idle"), (36, "ok")):
+            with self.subTest(api=api, mode=mode):
+                adb, text = self.simulate(mode, "enter idle" if mode == "idle" else None, api)
+                self.assertEqual(adb.deep_enabled, api != 29)
+                self.assertEqual(adb.commands.count((*prefix, "enable", "deep")), int(api == 29))
+                self.assertEqual(adb.commands.count((*prefix, "disable", "deep")), int(api == 29))
+                self.assertEqual(adb.commands.count((*prefix, "get", "deep")), 1 if mode == "idle" else 3)
+                if mode == "idle":
+                    self.assertIn("ACTIVE", text)
+                    self.assertTrue(adb.awake)
+
+    def test_unknown_deep_idle_setting_stops_before_changing_it(self):
+        adb, _ = self.simulate("bad-idle-setting", "Unexpected deep idle setting")
+        idle = [c[3:] for c in adb.commands if c[:3] == ("shell", "dumpsys", "deviceidle")]
+        self.assertEqual(idle, [("enabled", "deep")])
+        self.assertFalse(adb.tasks)
+
+    def test_only_app_server_dial_goes_to_the_assigned_adb_port(self):
+        adb, _ = self.simulate("ok")
+        self.assertIn(("reverse", "--no-rebind", "tcp:22001", f"tcp:{adb.peer.port}"), adb.commands)
+        owner = ("-p", "tcp", "-m", "owner", "--uid-owner", "10001", "-d", SERVER)
+        block = ("shell", "iptables", "-w", "3", "-t", "filter", "-I", "OUTPUT", *owner, "-j", "REJECT")
+        route = ("shell", "iptables", "-w", "3", "-t", "nat", "-I", "OUTPUT", *owner,
+                 "--dport", str(adb.peer.port), "-j", "DNAT", "--to-destination", f"{LOCAL}:22001")
+        self.assertLess(adb.commands.index(block), adb.commands.index(route))
+        self.assertIn(("reverse", "--remove", "tcp:22001"), adb.commands)
+
+    def test_busy_port_is_neither_rebound_nor_removed(self):
+        adb, _ = self.simulate("busy", "Cannot rebind this port")
+        self.assertNotIn(("reverse", "--remove", "tcp:22002"), adb.commands)
+        self.assertFalse(adb.peer.seen)
+
+    def test_both_uids_expose_direct_packets_but_never_redirect_tun(self):
+        adb, _ = self.simulate("ok")
+        self.assertEqual(adb.relay, adb.peer.relay_port)
+        for uid in ("10001", "10002"):
+            for protocol, port, target in (("tcp", adb.peer.web, "22002"), ("udp", 53, "16605")):
+                for action in ("-I", "-D"):
+                    self.assertIn(("shell", "iptables", "-w", "3", "-t", "nat", action, "OUTPUT",
+                                   "-p", protocol, "-m", "owner", "--uid-owner", uid, "-d", HOST,
+                                   "--dport", str(port), "!", "-o", "tun+", "-j", "DNAT",
+                                   "--to-destination", f"{LOCAL}:{target}"), adb.commands)
+
+    def test_untrusted_listener_cannot_redirect_probes_to_system_ports(self):
+        adb, _ = self.simulate("bad-dns-port", "Invalid direct DNS port")
+        self.assertFalse(adb.peer.seen)
+        self.assertFalse(any(HOST in args and "-I" in args for args in adb.commands))
+
+    def test_each_reverse_mapping_keeps_a_distinct_requested_endpoint(self):
+        adb, _ = self.simulate("ok")
+        endpoints = [c[2] for c in adb.commands if c[:2] == ("reverse", "--no-rebind")]
+        self.assertEqual(len(endpoints), 5)
+        self.assertEqual(len(set(endpoints)), 5)
+        self.assertNotIn("tcp:0", endpoints)
+        self.assertEqual([c[2] for c in adb.commands if c[:2] == ("reverse", "--remove")], endpoints[::-1])
 
     def test_root_transport_reconnects_or_fails_before_install(self):
         adb, text = self.simulate("reconnect")
@@ -400,11 +485,66 @@ class Emulator(unittest.TestCase):
             self.assertIn("new=1", peer.summary())
             self.assertNotIn("old", peer.summary())
 
+    def test_recovery_burst_queues_without_running_more_than_64_handlers(self):
+        async def run():
+            peer = test.Peer()
+            gate, ready = asyncio.Event(), asyncio.Event()
+            started = []
+
+            async def handle(number, writer):
+                started.append(number)
+                if len(started) == 64:
+                    ready.set()
+                await gate.wait()
+
+            writer = Mock(drain=AsyncMock(), wait_closed=AsyncMock())
+            with patch.object(asyncio, "start_server", new_callable=AsyncMock) as listen:
+                await peer.listen(handle, peer.peers)
+            accept = listen.await_args.args[0]
+            for number in range(65):
+                accept(number, writer)
+            try:
+                self.assertFalse(peer.failure)
+                await asyncio.wait_for(ready.wait(), 5)
+                self.assertEqual(len(started), 64)
+                self.assertEqual(len(peer.peers), 65)
+            finally:
+                gate.set()
+                await asyncio.gather(*peer.peers)
+            self.assertCountEqual(started, range(65))
+            self.assertFalse(peer.peers)
+
+        asyncio.run(run())
+
+    def test_full_peer_queue_fails_and_shutdown_closes_waiting_sockets(self):
+        async def run():
+            peer = test.Peer()
+            writer = Mock()
+            server = Mock(wait_closed=AsyncMock())
+            with patch.object(leak_peer, "BURST", 1), patch.object(asyncio, "start_server", return_value=server) as listen:
+                peer.server = await peer.listen(peer.trojan, peer.peers)
+            for _ in range(66):
+                listen.await_args.args[0](None, writer)
+            await peer.down()
+            self.assertEqual(peer.failure, "Too many local clients")
+            self.assertFalse(peer.peers)
+            self.assertEqual(writer.transport.abort.call_count, 65)
+            writer.close.assert_called_once()
+
+        asyncio.run(run())
+
     def test_even_one_direct_request_fails(self):
         for mode in ("tcp", "dns"):
             with self.subTest(mode=mode):
                 _, text = self.simulate(mode, "Direct " + mode.upper() + " request")
                 self.assertIn("Data off, flight", text)
+
+    def test_direct_syn_without_payload_or_missing_rule_cannot_pass(self):
+        for mode in ("direct-syn", "lost-rule"):
+            with self.subTest(mode=mode):
+                adb, text = self.simulate(mode, "Expected only pre-VPN controls")
+                self.assertEqual(len([v for v in adb.peer.seen if not v[-1]]), 2)
+                self.assertNotIn("Step | disconnect", text)
 
     def test_invalid_controls_cleanup_and_failed_actions(self):
         for mode, message in (("phone", "disposable"), ("dirty", "without the test"), ("install", "Cannot install"),
@@ -433,6 +573,25 @@ class Emulator(unittest.TestCase):
         traffic.peer.record((LOCAL, 31000), 1, True, False)
         with self.assertRaisesRegex(RuntimeError, "Direct DNS request 1"):
             traffic.check()
+
+    def test_private_core_waits_for_android_routes_before_announcing_success(self):
+        src = DEVICE.parents[1] / "src"
+        session = (src / "session/CoreSession.java").read_text(encoding="utf-8")
+        signal = session[session.index("if (tag != '+')"):session.index("limitMs = BEAT_MS")]
+        self.assertLess(signal.index("if (descriptor == null)"), signal.index("if (!heeds && open == null) waitForRoutes();"))
+        self.assertLess(signal.index("waitForRoutes();"), signal.index("ready.run()"))
+        wait = session[session.index("private void waitForRoutes()"):].split("\n    }", 1)[0]
+        self.assertIn("!Boolean.TRUE.equals(Checkup.routes(context, true))", wait)
+        # Only a plain "no" of Android ends the connection. A phone that does not tell connects as before.
+        self.assertIn("if (Boolean.FALSE.equals(Checkup.routes(context, false))) throw new IOException();", wait)
+        self.assertIn("cancelled || !core.alive()", wait)
+        self.assertIn("SystemClock.elapsedRealtime() >= deadline", wait)
+        self.assertIn("throw new IOException()", wait)
+        check = (src / "check/Checkup.java").read_text(encoding="utf-8")
+        routes = check[check.index("public static Boolean routes("):].split("\n    }", 1)[0]
+        for condition in ("TRANSPORT_VPN", "NET_CAPABILITY_VALIDATED", "198.18.0.1", "route.matches("):
+            self.assertLess(routes.index(condition), routes.index("return true;"))
+        self.assertIn("Boolean routes = routes(context, false);", check)
 
     def test_workflow_uses_the_two_phone_images_and_an_independent_client(self):
         workflow = (ROOT / ".github/workflows/android-tv.yml").read_text(encoding="utf-8")
