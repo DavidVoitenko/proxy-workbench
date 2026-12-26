@@ -1,0 +1,23 @@
+Bepul VPN va bepul proksilar. Bitta ilova ishlaydigan server va proksilarni o‘zi topib, qurilmangizda tekshiradi.
+
+Odamlar ochiq ro‘yxatlarda bepul serverlar va proksilarni ulashadi, ammo ularning ko‘pi hech qachon javob bermaydi. Proxy Workbench ularni kompyuteringiz yoki telefoningizdan to‘g‘ridan-to‘g‘ri tekshiradi va hozir ishlayotganlarini qoldiradi.
+
+- Telefonda ham o‘sha tugma. O‘z ilovamiz, kompyutersiz va hisob ochmasdan, 24 tilda.
+- Mamlakatlar. Eng tezkori yoki istalgan mamlakatni tanlang, saralang va har bir mamlakatdan ishlaydigan 20 tagacha serverni ko‘ring.
+- Ulanishni tekshirish. Tezlik, toza manzil va sizib chiqishlar.
+- Nimalar ochiladi. YouTube, Telegram, Instagram, AI xizmatlari va boshqalarni tekshiradi, ochilmayotganlarini ochadigan serverni topadi.
+- AI xizmatlari. Ilova ChatGPT, Claude, Gemini va boshqalar qabul qiladigan serverni topadi.
+- Bepul proksilar. Mamlakat bo‘yicha hozir ishlayotgan 30 tagacha proksi. Nusxa oling yoki ulardan biri orqali ulaning.
+- Qaysi ilovalar VPNdan foydalanadi. Bank kabi tanlangan ilovalardan boshqasi yoki faqat tanlangan ilovalar.
+- O‘z proksingiz. Sotuvchidan olingan qatorni kiriting yoki kodni skaner qiling.
+- Ikki karra himoya. Ikki mamlakatdagi ikkita server: birinchisi sizni biladi, ammo saytlarni bilmaydi; ikkinchisi esa aksincha.
+- Begona serverlardan himoya. Ulangan paytingizda ilova taniqli saytlarning sertifikatlarini tekshirib turadi va soxta sertifikat ko‘rsatgan serverni uzadi.
+- Reklama va kuzatuvni bloklash. Ro‘yxat ilova bilan birga keladi. Videolardagi reklamalar qolishi mumkin.
+- O‘yinlar va qo‘ng‘iroqlar. Qo‘ng‘iroq va o‘yinlar uchun server javob vaqtini tekshiradi, tezroq server topadi va faqat tanlangan o‘yinni VPN orqali yo‘naltiradi.
+- Android TV va Google TV. Xuddi shu ilova, pult bilan boshqariladi.
+
+Nega bepul? Serverlar boshqa odamlarga tegishli, loyihaning o‘z serverlari yo‘q. Shuning uchun ular orqali parol kiritmang va bank saytlarini ochmang.
+
+Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.
+
+https://proxyworkbench.com

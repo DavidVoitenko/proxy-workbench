@@ -1,0 +1,23 @@
+VPN gratis y proxies gratis. Una aplicación encuentra servidores y proxies activos y los comprueba en su dispositivo.
+
+La gente comparte servidores y proxies gratis en listas públicas, pero la mayoría no responde. Proxy Workbench los prueba desde su ordenador o teléfono y se queda con los que funcionan ahora.
+
+- El mismo botón en el teléfono. Una aplicación nuestra, sin ordenador ni cuenta, en 24 idiomas.
+- Países. El más rápido o cualquier país, con ordenación y hasta 20 servidores activos por país.
+- Comprobar la conexión. Velocidad, una dirección limpia y posibles fugas.
+- Qué se abre. Comprueba YouTube, Telegram, Instagram, servicios de IA y otros sitios, y busca un servidor que abra los que no funcionan.
+- Servicios de IA. La aplicación busca un servidor que acepten ChatGPT, Claude, Gemini y otros servicios.
+- Proxies gratis. Hasta 30 que funcionan en ese momento, por país. Cópielos o conéctese mediante uno.
+- Qué aplicaciones usan la VPN. Todas menos las que elija, como la del banco, o solo las que elija.
+- Su propio proxy. Pegue la línea del vendedor o escanee un código.
+- Doble protección. Dos servidores en dos países: el primero sabe quién es usted, pero no qué sitios visita; el segundo, al revés.
+- Protección contra servidores desconocidos. Mientras esté conectado, la aplicación comprueba los certificados de sitios conocidos y descarta los servidores que los falsifican.
+- Bloquee anuncios y rastreadores. La aplicación incluye la lista. Puede que sigan apareciendo anuncios dentro de los vídeos.
+- Juegos y llamadas. Comprueba el tiempo de respuesta del servidor para llamadas y juegos, busca uno más rápido y permite pasar por la VPN solo un juego elegido.
+- Android TV y Google TV. La misma aplicación, con el mando a distancia.
+
+¿Por qué es gratis? Los servidores son de otras personas; el proyecto no tiene servidores propios. No escriba contraseñas ni acceda a su banco a través de ellos.
+
+Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.
+
+https://proxyworkbench.com

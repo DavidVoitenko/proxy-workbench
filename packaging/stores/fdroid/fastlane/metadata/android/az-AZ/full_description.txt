@@ -1,0 +1,23 @@
+Pulsuz VPN və pulsuz proxy-lər. Tətbiq işlək server və proxy-ləri özü tapıb cihazınızda yoxlayır.
+
+İnsanlar pulsuz server və proxy-ləri açıq siyahılarda paylaşırlar, amma onların çoxu cavab vermir. Proxy Workbench onları birbaşa kompüterinizdə və ya telefonunuzda yoxlayır, hazırda işləyənləri saxlayır.
+
+- Telefonda da eyni düymə. Öz tətbiqimiz, kompüter və hesab olmadan, 24 dildə.
+- Ölkələr. Ən sürətli ölkə və ya istənilən ölkə, sıralama və hər ölkədə işləyən 20-dək server.
+- Bağlantını yoxla. Sürət, ünvanın təmizliyi və sızmalar.
+- Nələr açılır. YouTube, Telegram, Instagram, AI xidmətləri və başqalarını yoxlayır, açılmayanlar üçün server tapır.
+- AI xidmətləri. Tətbiq ChatGPT, Claude, Gemini və başqalarının qəbul etdiyi server axtarır.
+- Pulsuz proxy-lər. İndi işləyən, ölkələr üzrə 30-dək proxy. Onları köçürün və ya biri ilə qoşulun.
+- VPN-dən hansı tətbiqlər istifadə edir. Bank kimi seçdiklərinizdən başqa hamısı, ya da yalnız seçdikləriniz.
+- Öz proxy-niz. Satıcıdan aldığınız sətri yapışdırın və ya kodu skan edin.
+- İkiqat qorunma. İki ölkədə iki server: birincisi sizi tanıyır, saytları yox; ikincisi isə əksinə.
+- Tanımadığınız şəxslərin serverlərindən qorunma. Qoşulu olduğunuz müddətdə tətbiq tanınmış saytların sertifikatlarını yoxlayır və onları saxtalaşdıran serveri ayırır.
+- Reklamları və izləyiciləri bloklayın. Siyahı tətbiqlə birlikdə gəlir. Videoların içindəki reklamlar qala bilər.
+- Oyunlar və zənglər. Serverin zəng və oyunlara cavab vaxtını yoxlayır, daha sürətli server tapır və yalnız seçilmiş oyunu onun üzərindən yönləndirir.
+- Android TV və Google TV. Pultla idarə olunan eyni tətbiq.
+
+Niyə pulsuzdur? Serverlər başqalarına məxsusdur, layihənin öz serverləri yoxdur. Bu serverlərdən istifadə edərkən parol daxil etməyin və bank saytlarını açmayın.
+
+Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.
+
+https://proxyworkbench.com

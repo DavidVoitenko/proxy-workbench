@@ -1,0 +1,23 @@
+VPN gratis dan proxy gratis. Satu aplikasi menemukan server dan proxy yang berfungsi lalu memeriksanya di perangkat Anda.
+
+Orang-orang membagikan server dan proxy gratis di daftar publik, tetapi kebanyakan tidak pernah merespons. Proxy Workbench mengujinya langsung dari komputer atau ponsel Anda dan menyimpan yang saat ini berfungsi.
+
+- Tombol yang sama di ponsel. Aplikasi kami sendiri, tanpa komputer atau akun, tersedia dalam 24 bahasa.
+- Negara. Pilih negara tercepat atau negara mana saja, lalu urutkan daftar dan pilih hingga 20 server yang berfungsi di setiap negara.
+- Periksa koneksi. Kecepatan, kebersihan alamat, dan kebocoran.
+- Situs yang bisa dibuka. Aplikasi memeriksa YouTube, Telegram, Instagram, layanan AI, dan lainnya, lalu mencari server yang bisa membuka situs yang gagal.
+- Layanan AI. Aplikasi mencari server yang diterima ChatGPT, Claude, Gemini, dan layanan lainnya.
+- Proxy gratis. Hingga 30 proxy yang sedang berfungsi, dikelompokkan menurut negara. Salin atau hubungkan lewat salah satunya.
+- Aplikasi yang menggunakan VPN. Semua aplikasi kecuali yang Anda pilih, misalnya bank, atau hanya aplikasi pilihan Anda.
+- Proxy Anda sendiri. Tempelkan baris dari penjual atau pindai kode.
+- Perlindungan ganda. Koneksi melewati dua server di dua negara: server pertama mengetahui alamat Anda, tetapi tidak tahu situs yang Anda buka; server kedua tahu situsnya, tetapi tidak tahu alamat Anda.
+- Perlindungan dari server orang asing. Saat Anda terhubung, aplikasi terus memeriksa sertifikat situs terkenal dan memutus koneksi dari server yang memalsukannya.
+- Blokir iklan dan pelacak. Daftarnya sudah disertakan dalam aplikasi. Iklan di dalam video mungkin tetap muncul.
+- Gim dan panggilan. Aplikasi memeriksa waktu respons server untuk panggilan dan gim, mencari server yang lebih cepat, dan hanya mengarahkan gim pilihan Anda lewat VPN.
+- Android TV dan Google TV. Aplikasi yang sama, dengan kendali jarak jauh.
+
+Mengapa gratis? Server-server ini dikelola orang lain dan proyek ini tidak memiliki server sendiri. Jangan masukkan kata sandi atau buka situs bank melalui server tersebut.
+
+Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.
+
+https://proxyworkbench.com

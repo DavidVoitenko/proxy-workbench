@@ -1,0 +1,23 @@
+VPN gratuit et proxys gratuits. Une seule appli trouve les serveurs et proxys qui marchent et les vérifie sur votre appareil.
+
+Des gens publient des serveurs et des proxys gratuits dans des listes publiques, mais la plupart ne répondent jamais. Proxy Workbench les teste directement depuis votre ordinateur ou votre téléphone et ne garde que ceux qui fonctionnent encore.
+
+- Le même bouton sur votre téléphone. Une application à part, sans ordinateur ni compte, en 24 langues.
+- Pays. Le plus rapide ou n’importe quel pays, avec possibilité de trier et jusqu’à 20 serveurs actifs par pays.
+- Vérifier la connexion. Vitesse, adresse propre et fuites.
+- Sites accessibles. Vérifie YouTube, Telegram, Instagram, les services d’IA et d’autres sites, puis trouve un serveur qui ouvre ceux qui sont bloqués.
+- Services d’IA. L’application cherche un serveur accepté par ChatGPT, Claude, Gemini et les autres.
+- Proxys gratuits. Jusqu’à 30 proxys qui fonctionnent, par pays. Copiez-les ou connectez-vous avec l’un d’eux.
+- Quelles applications utilisent le VPN. Vous pouvez laisser votre banque et d’autres applications en dehors.
+- Votre propre proxy. Collez la ligne du vendeur ou scannez un code.
+- Double protection. Deux serveurs dans deux pays : le premier connaît votre identité, pas les sites ; le second, l’inverse.
+- Protection contre les serveurs d’inconnus. Pendant la connexion, l’application vérifie les certificats de sites connus et écarte tout serveur qui les falsifie.
+- Bloquer les publicités et les traqueurs. La liste est incluse. Les publicités dans les vidéos peuvent rester.
+- Jeux et appels. Vérifie le temps de réponse des serveurs pour les appels et les jeux, trouve un serveur plus rapide et ne fait passer par le VPN que le jeu choisi.
+- Android TV et Google TV. La même application, avec la télécommande.
+
+Pourquoi est-ce gratuit ? Les serveurs appartiennent à d’autres personnes ; le projet n’en possède aucun. N’y saisissez pas de mots de passe et n’y ouvrez pas votre banque.
+
+Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.
+
+https://proxyworkbench.com

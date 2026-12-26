@@ -1,0 +1,23 @@
+Ücretsiz VPN ve ücretsiz proxy’ler. Tek uygulama çalışan sunucuları ve proxy’leri bulur, cihazınızda kontrol eder.
+
+İnsanlar ücretsiz sunucuları ve proxy’leri herkese açık listelerde paylaşır, ama çoğu hiç yanıt vermez. Proxy Workbench onları doğrudan bilgisayarınızdan veya telefonunuzdan test eder ve şu anda çalışanları saklar.
+
+- Telefonda da aynı düğme. Bilgisayar ve hesap gerektirmeyen, 24 dilde kendi uygulamamız.
+- Ülkeler. En hızlı ülkeyi ya da istediğiniz herhangi bir ülkeyi seçin; sıralama yapabilir ve her ülkede çalışan en fazla 20 sunucu görebilirsiniz.
+- Bağlantıyı kontrol edin. Hız, temiz adres ve sızıntılar.
+- Hangi siteler açılıyor. YouTube, Telegram, Instagram, yapay zekâ hizmetleri ve daha fazlasını kontrol eder; açılmayanlar için çalışan bir sunucu bulur.
+- Yapay zekâ hizmetleri. Uygulama ChatGPT, Claude, Gemini ve diğerlerinin kabul ettiği bir sunucu arar.
+- Ücretsiz proxy’ler. Ülkeye göre şu anda çalışan en fazla 30 proxy. Kopyalayın veya birine bağlanın.
+- VPN’i hangi uygulamalar kullanıyor?. Banka ve diğer uygulamaları VPN dışında bırakın.
+- Kendi proxy’niz. Satıcının gönderdiği satırı yapıştırın veya kodu tarayın.
+- Çift koruma. İki ülkede iki sunucu: ilki sizi bilir, siteleri bilmez; ikincisi tersini bilir.
+- Yabancı sunuculara karşı koruma. Bağlıyken uygulama tanınmış sitelerin sertifikalarını kontrol eder ve sahtesini gösteren sunucuyu devre dışı bırakır.
+- Reklamları ve izleyicileri engelleyin. Liste uygulamayla birlikte gelir. Videoların içindeki reklamlar kalabilir.
+- Oyunlar ve aramalar. Aramalar ve oyunlar için sunucu yanıt süresini ölçer, daha hızlı bir sunucu bulur ve yalnızca seçtiğiniz oyunu VPN üzerinden yönlendirir.
+- Android TV ve Google TV. Kumandayla aynı uygulama.
+
+Neden ücretsiz? Sunucular başkalarına ait, projenin kendi sunucusu yok. Bu sunucular üzerinden parola girmeyin veya bankacılık işlemi yapmayın.
+
+Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.
+
+https://proxyworkbench.com

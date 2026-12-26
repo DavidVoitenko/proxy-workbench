@@ -1,0 +1,23 @@
+VPN grátis e proxies grátis. Um aplicativo encontra servidores e proxies ativos e verifica tudo no seu aparelho.
+
+As pessoas publicam servidores e proxies grátis em listas abertas, mas a maioria nunca responde. O Proxy Workbench testa tudo no seu computador ou celular e guarda só o que está funcionando agora.
+
+- O mesmo botão no celular. Um aplicativo nosso, sem computador nem cadastro, em 24 idiomas.
+- Países. Escolha o país mais rápido ou qualquer outro, com ordenação e até 20 servidores ativos por país.
+- Verificar a conexão. Velocidade, segurança do endereço e vazamentos.
+- O que abre. Verifica YouTube, Telegram, Instagram, serviços de IA e outros, e encontra um servidor que abre o que não funcionou.
+- Serviços de IA. O aplicativo procura um servidor aceito por ChatGPT, Claude, Gemini e outros.
+- Proxies grátis. Até 30 que funcionam agora, por país. Copie-os ou conecte por um deles.
+- Quais aplicativos usam a VPN. Deixe o banco e outros de fora.
+- Seu próprio proxy. Cole a linha enviada pelo vendedor ou leia um código.
+- Proteção dupla. Dois servidores em países diferentes: o primeiro sabe quem você é, mas não os sites; o segundo, o contrário.
+- Proteção contra servidores desconhecidos. Enquanto você está conectado, o aplicativo confere os certificados de sites conhecidos e descarta servidores que os falsificam.
+- Bloquear anúncios e rastreadores. A lista já vem com o aplicativo. Anúncios dentro de vídeos podem continuar aparecendo.
+- Jogos e chamadas. Verifica o tempo de resposta dos servidores para chamadas e jogos, encontra um servidor mais rápido e encaminha pela VPN só o jogo escolhido.
+- Android TV e Google TV. O mesmo aplicativo, com o controle remoto.
+
+Por que é grátis? Os servidores pertencem a desconhecidos, e o projeto não tem servidores próprios. Por isso, não digite senhas nem acesse seu banco por eles.
+
+Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.
+
+https://proxyworkbench.com

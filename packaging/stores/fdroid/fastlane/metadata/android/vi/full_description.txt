@@ -1,0 +1,23 @@
+VPN miễn phí và proxy miễn phí. Một ứng dụng tự tìm máy chủ và proxy hoạt động rồi kiểm tra ngay trên thiết bị của bạn.
+
+Mọi người đăng máy chủ và proxy miễn phí lên các danh sách công khai, nhưng phần lớn không phản hồi. Proxy Workbench kiểm tra ngay trên máy tính hoặc điện thoại của bạn và chỉ giữ lại những máy chủ, proxy còn hoạt động.
+
+- Cùng một nút trên điện thoại. Ứng dụng riêng, không cần máy tính hay tài khoản, có 24 ngôn ngữ.
+- Quốc gia. Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào, sắp xếp danh sách và xem tối đa 20 máy chủ đang hoạt động ở mỗi quốc gia.
+- Kiểm tra kết nối. Tốc độ, độ sạch của địa chỉ và rò rỉ.
+- Trang web nào mở được. Kiểm tra YouTube, Telegram, Instagram, dịch vụ AI và nhiều trang khác, rồi tìm máy chủ mở được những trang đang bị lỗi.
+- Dịch vụ AI. Ứng dụng tìm máy chủ được ChatGPT, Claude, Gemini và các dịch vụ khác chấp nhận.
+- Proxy miễn phí. Tối đa 30 proxy đang hoạt động, có thể xem theo quốc gia. Sao chép hoặc kết nối qua một proxy.
+- Ứng dụng nào dùng VPN. Cho tất cả ứng dụng trừ những ứng dụng bạn chọn, chẳng hạn ngân hàng, hoặc chỉ cho các ứng dụng được chọn.
+- Proxy riêng. Dán dòng người bán gửi hoặc quét mã.
+- Bảo vệ hai lớp. Hai máy chủ ở hai quốc gia: máy chủ thứ nhất biết bạn nhưng không biết các trang web, máy chủ thứ hai thì ngược lại.
+- Bảo vệ khỏi máy chủ của người lạ. Khi bạn kết nối, ứng dụng liên tục kiểm tra chứng chỉ của các trang web quen thuộc và ngắt kết nối khỏi máy chủ giả mạo chứng chỉ.
+- Chặn quảng cáo và công cụ theo dõi. Danh sách có sẵn trong ứng dụng. Quảng cáo trong video có thể vẫn còn.
+- Trò chơi và cuộc gọi. Kiểm tra độ trễ của máy chủ khi gọi điện và chơi game, tìm máy chủ nhanh hơn, đồng thời chỉ chuyển lưu lượng của trò chơi đã chọn qua VPN.
+- Android TV và Google TV. Cùng ứng dụng đó, dùng điều khiển từ xa.
+
+Vì sao miễn phí? Máy chủ thuộc về người khác, dự án không có máy chủ riêng. Đừng nhập mật khẩu hoặc truy cập ngân hàng qua các máy chủ này.
+
+Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.
+
+https://proxyworkbench.com
