@@ -56,7 +56,7 @@ class SiteA11yStaticTests(unittest.TestCase):
             self.assertRegex(html, rf'data-copy="#{cmd_id}"[^>]*aria-label="[^"]*{re.escape(label_part)}"')
 
     def test_header_nav_labels_and_offer_focus_return(self):
-        html = (DOCS / '_includes/header.html').read_text(encoding='utf-8')
+        html = ''.join((DOCS / '_includes' / name).read_text(encoding='utf-8') for name in ('header-frame.html', 'header.html'))
         self.assertIn('<nav class="site-nav" aria-label="{{ t.nav.main }}">', html)
         self.assertIn('<nav aria-label="{{ t.nav.menu | default: \'Menu\' }}">', html)
         self.assertIn('fallback.focus({ preventScroll: true })', html)

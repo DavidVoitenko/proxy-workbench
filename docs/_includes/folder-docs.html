@@ -1,26 +1,25 @@
 {%- comment -%}Indexable pages inside one documentation folder, cached once per folder: ^url~title~lang.{%- endcomment -%}
 {%- assign needle = include.folder | append: "/" -%}
-{%- assign sorted_pages = site.pages | sort: "url" -%}
-{%- for p in sorted_pages -%}
-  {%- assign prefix = p.path | slice: 0, needle.size -%}
-  {%- if prefix == needle -%}
-    {%- unless p.noindex or p.sitemap == false or p.canonical_url -%}
-      {%- assign p_title = p.title | default: "" | strip_html | normalize_whitespace | remove: "~" | remove: "^" -%}
+{%- capture list -%}{%- include_cached page-rows.html -%}{%- endcapture -%}
+{%- assign list = list | split: "^" | sort -%}
+{%- for row in list -%}
+  {%- assign cells = row | split: "~" -%}
+  {%- assign prefix = cells[1] | slice: 0, needle.size -%}
+  {%- if prefix == needle and cells[5] == "" -%}
+      {%- assign p_title = cells[6] | default: "" | strip_html | normalize_whitespace -%}
       {%- if p_title != "" -%}
-        {%- assign p_lang = p.lang -%}
-        {%- unless p_lang -%}
-          {%- assign p_stem = p.url | remove_first: "/" | remove: ".html" -%}
-          {%- assign p_tail = p_stem | split: "." | last -%}
+        {%- assign p_lang = cells[2] -%}
+        {%- if p_lang == "" -%}
+          {%- assign p_tail = cells[0] | remove_first: "/" | remove: ".html" | split: "." | last -%}
           {%- for item in site.languages -%}
             {%- if p_tail == item.code -%}{%- assign p_lang = item.code -%}{%- break -%}{%- endif -%}
           {%- endfor -%}
-        {%- endunless -%}
-        {%- unless p_lang -%}
+        {%- endif -%}
+        {%- if p_lang == "" -%}
           {%- assign p_lang = "en" -%}
-          {%- if site.russian_pages contains p.path -%}{%- assign p_lang = "ru" -%}{%- endif -%}
-        {%- endunless -%}
-        {{- "^" -}}{{ p.url | relative_url }}~{{ p_title }}~{{ p_lang }}
+          {%- if site.russian_pages contains cells[1] -%}{%- assign p_lang = "ru" -%}{%- endif -%}
+        {%- endif -%}
+        {{- "^" -}}{{ cells[0] | relative_url }}~{{ p_title }}~{{ p_lang }}
       {%- endif -%}
-    {%- endunless -%}
   {%- endif -%}
 {%- endfor -%}^

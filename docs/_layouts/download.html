@@ -117,20 +117,20 @@ layout: base
   </section>
 
   {%- capture copy_icon -%}<svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg>{%- endcapture -%}
-  {%- assign commands = page -%}
-  {%- unless commands.command_title -%}
-    {%- assign commands = site.pages | where: "path", "pages/download.html" | first -%}
-  {%- endunless -%}
+  {%- comment -%} A page without its own words takes the English ones, read once for all. {%- endcomment -%}
+  {%- capture words -%}{{ page.lang }}~{{ page.command_title }}~{{ page.command_read }}~{{ page.command_guide }}~{{ page.command_more }}{%- endcapture -%}
+  {%- unless page.command_title -%}{%- capture words -%}{%- include_cached command-words.html -%}{%- endcapture -%}{%- endunless -%}
+  {%- assign words = words | strip | split: "~" -%}
   <section class="site-wrap block" id="one-command" aria-labelledby="command-title">
-    <div class="card" lang="{{ commands.lang }}" dir="ltr">
-      <h2 id="command-title">{{ commands.command_title }}</h2>
+    <div class="card" lang="{{ words[0] }}" dir="ltr">
+      <h2 id="command-title">{{ words[1] }}</h2>
       <dl class="commands">
         <dt>macOS · Linux</dt>
         <dd class="cmd-row"><pre tabindex="0" aria-label="macOS · Linux"><code id="install-sh">curl -fsSL https://proxyworkbench.com/install.sh | sh</code></pre><button type="button" class="copy" data-copy="#install-sh" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (macOS, Linux)" hidden>{{ copy_icon }}</button></dd>
         <dt>Windows PowerShell</dt>
         <dd class="cmd-row"><pre tabindex="0" aria-label="Windows PowerShell"><code id="install-ps">irm https://proxyworkbench.com/install.ps1 | iex</code></pre><button type="button" class="copy" data-copy="#install-ps" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (Windows)" hidden>{{ copy_icon }}</button></dd>
       </dl>
-      <p class="small">{{ commands.command_read }} <code>|</code>. <a href="{{ commands.command_guide | relative_url }}#one-command">{{ commands.command_more }}</a></p>
+      <p class="small">{{ words[2] }} <code>|</code>. <a href="{{ words[3] | relative_url }}#one-command">{{ words[4] }}</a></p>
     </div>
   </section>
 

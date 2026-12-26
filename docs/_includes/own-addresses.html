@@ -1,0 +1,10 @@
+{%- comment -%}
+The documents that live at an address of their own: `|vpn/about-page.md>/about-page.html|`. All others keep the name of their file.
+{%- endcomment -%}
+{%- capture list -%}{%- include_cached page-rows.html -%}{%- endcapture -%}
+{%- assign list = list | split: "^" -%}
+{%- capture out -%}|{%- for row in list -%}
+  {%- assign cells = row | split: "~" -%}
+  {%- assign usual = cells[1] | append: "|" | replace: ".md|", ".html" | remove: "|" | prepend: "/" -%}
+  {%- unless row == "" or usual == cells[0] -%}{{ cells[1] }}>{{ cells[0] }}|{%- endunless -%}
+{%- endfor -%}{%- endcapture -%}{{- out -}}

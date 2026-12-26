@@ -185,11 +185,21 @@ class SiteSources(unittest.TestCase):
                     seen.update({(code, title), (code, about)})
         self.assertEqual(len(seen), 2 * len(PAGES) * len(self.languages))
 
+    def test_the_pages_are_read_once_for_the_whole_site(self):
+        """GitHub gives the site ten minutes. A template that walks through all pages is made once, with include_cached."""
+        self.assertIs(load(DOCS / '_config.yml')['relative_links']['enabled'], False)
+        walkers = {path.name for path in (DOCS / '_includes').glob('*.html') if 'site.pages' in path.read_text(encoding='utf-8')}
+        self.assertEqual(walkers, {'page-rows.html', 'command-words.html'})
+        for path in [*(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html')]:
+            text = path.read_text(encoding='utf-8')
+            self.assertNotIn('site.pages', text if path.parent.name == '_layouts' else '', path.name)
+            self.assertNotRegex(text, r'\{%-?\s*include (?:page-rows|command-words|own-addresses|paths|indexable-paths|starts|chain|folder-docs)\.html', path.name)
+
     def test_the_two_parts_have_one_name_each(self):
         for code, data in self.languages.items():
             with self.subTest(code=code):
                 self.assertEqual(set(data['jobs']), {'open', 'proxies'})
-        for name in ('_layouts/home.html', '_includes/header.html', '_includes/guides-index.html', '_layouts/features.html'):
+        for name in ('_layouts/home.html', '_includes/header-frame.html', '_includes/guides-index.html', '_layouts/features.html'):
             text = (DOCS / name).read_text(encoding='utf-8')
             self.assertIn('t.jobs.open', text, name)
             self.assertIn('t.jobs.proxies', text, name)
@@ -204,7 +214,7 @@ class SiteSources(unittest.TestCase):
 
     def test_links_out_of_the_docs_lead_to_github(self):
         layout = (DOCS / '_layouts/doc.html').read_text(encoding='utf-8')
-        self.assertIn('''{%- assign body = content | replace: 'href="../../', root | replace: 'href="../', docs | replace: ''', layout)
+        self.assertIn('''{%- assign body = text | replace: 'href="../../', root | replace: 'href="../', docs | replace: ''', layout)
         self.assertEqual(re.findall(r'\{\{ content', layout), [])
 
     def test_named_pages_exist(self):
@@ -368,7 +378,7 @@ class SiteSources(unittest.TestCase):
         for rel in ('_layouts/servers.html', 'servers.css', 'servers.js'):
             self.assertTrue((DOCS / rel).is_file(), rel)
         self.assertNotRegex((DOCS / 'servers.css').read_text(encoding='utf-8'), OUTSIDE)
-        self.assertIn('path="servers"', (DOCS / '_includes' / 'header.html').read_text(encoding='utf-8'))
+        self.assertIn('path="servers"', (DOCS / '_includes' / 'header-frame.html').read_text(encoding='utf-8'))
         readme_index = (DOCS / 'README.md').read_text(encoding='utf-8')
         self.assertIn('servers.html', readme_index)
         self.assertIn('servers.ru.html', readme_index)
@@ -881,8 +891,11 @@ class BuiltSite(unittest.TestCase):
         self.assertEqual(broken, [])
 
     def test_no_page_leads_out_of_the_site_by_a_relative_link(self):
-        for path in self.folder.glob('*.html'):
-            self.assertNotIn('href="../', path.read_text(encoding='utf-8'), path.name)
+        # _includes/doc-links.html turns "x.md" into an address. A document that the site has not is read on GitHub.
+        for path in self.folder.rglob('*.html'):
+            text = path.read_text(encoding='utf-8')
+            self.assertNotIn('href="../', text, path.name)
+            self.assertNotRegex(text, r'href="(?!https?:|mailto:|data:)[^"]*\.md[#"]', path.name)
 
     def test_every_page_has_its_own_header_title_and_language(self):
         for name, page in self.pages.items():

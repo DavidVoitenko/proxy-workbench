@@ -10,7 +10,9 @@ Skips the current page and the immediate prev/next links shown by .doc-pager.
     {%- assign rel_all = rel_chain | split: "^" -%}
     {%- assign rel_here = page.order | append: "" -%}
     {%- assign rel_chain_p = rel_chain | prepend: "^" -%}
-    {%- assign rel_marker = "^" | append: rel_here | append: "~" -%}
+    {%- comment -%} The address belongs to the mark: two guides may have the same order. {%- endcomment -%}
+    {%- assign rel_address = page.url | relative_url -%}
+    {%- assign rel_marker = "^" | append: rel_here | append: "~" | append: rel_address | append: "~" -%}
     {%- assign rel_idx = -1 -%}
     {%- if rel_chain_p contains rel_marker -%}
       {%- assign rel_prefix_str = rel_chain_p | split: rel_marker | first -%}

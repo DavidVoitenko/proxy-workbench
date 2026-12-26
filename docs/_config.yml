@@ -11,6 +11,11 @@ plugins:
   - jekyll-include-cache
   - jekyll-sitemap
 
+# This plugin of GitHub walks through every page of the site for each link, and with guides in 24 languages the site no longer
+# fits into the ten minutes that GitHub gives it. _includes/doc-links.html does the same in one pass.
+relative_links:
+  enabled: false
+
 # The pages for downloads follow these values.
 # `version` equals proxy_workbench/base/branding.py, `sources` the lists enabled by default.
 release:
