@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only WITH App-Store-exception
 import Foundation
-#if canImport(NetworkExtension)
+#if !BROWSER && canImport(NetworkExtension)
 import NetworkExtension
 #endif
 
@@ -103,7 +103,7 @@ public actor StubVPNManagerController: VPNManagerControlling {
     }
 }
 
-#if canImport(NetworkExtension) && !os(macOS)
+#if !BROWSER && canImport(NetworkExtension) && !os(macOS)
 /// Real iOS NETunnelProviderManager configurator (used on device when signed with Network Extension entitlement).
 public actor AppleVPNManagerController: VPNManagerControlling {
     var manager: NETunnelProviderManager?

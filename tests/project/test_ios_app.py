@@ -4,9 +4,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
+import tempfile
 import unittest
+import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 IOS_DIR = ROOT / "native" / "ios-vpn"
@@ -67,6 +70,13 @@ class IosAppProjectTests(unittest.TestCase):
             self.assertTrue(item["url"].startswith("https://"))
             self.assertRegex(item["commit"], r"^[0-9a-f]{40}$")
             self.assertRegex(item["sha256"], r"^[0-9a-f]{64}$")
+        for key in ("xrayCore", "gomobile"):
+            self.assertRegex(deps[key]["sum"], r"^h1:[A-Za-z0-9+/]{43}=$")
+            self.assertTrue(deps[key]["version"].startswith("v"))
+        build = (IOS_DIR / "scripts/build_cores.sh").read_text(encoding="utf-8")
+        self.assertIn("go install -mod=readonly", build)
+        self.assertIn("read_dep xrayCore sum", build)
+        self.assertIn("read_dep gomobile sum", build)
 
     def test_xcode_project_uses_synchronized_folders_and_supports_ipad(self):
         pbxproj = (IOS_DIR / "WorkbenchVPN.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
@@ -125,6 +135,52 @@ class IosAppProjectTests(unittest.TestCase):
         for match in re.finditer(r"uses:\s+([^@\s]+)@(\S+)", text):
             ref = match.group(2)
             self.assertRegex(ref, r"^[0-9a-f]{40}$", f"Unpinned action: {match.group(0)}")
+
+    def test_device_and_simulator_paths_are_separate(self):
+        app = (IOS_DIR / "App/WorkbenchVPNApp.swift").read_text(encoding="utf-8")
+        self.assertIn("AppViewModel(manager: AppleVPNManagerController())", app)
+        self.assertIn("#if DEBUG && targetEnvironment(simulator)", app)
+        provider = (IOS_DIR / "TunnelExtension/PacketTunnelProvider.swift").read_text(encoding="utf-8")
+        self.assertNotIn("StubCore()", provider)
+        self.assertIn("RealTunnelCore(tunFD:", provider)
+        core = (IOS_DIR / "TunnelExtension/RealTunnelCore.swift").read_text(encoding="utf-8")
+        self.assertNotIn("kCFNetworkProxiesSOCKS", core)
+        self.assertNotIn('exitIP: "verified"', core)
+        self.assertIn("proxy.allowFailover = false", core)
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("simulator.sh", workflow)
+        self.assertIn("_LibXrayInvoke", workflow)
+        self.assertIn("hev_socks5_tunnel_main_from_str", workflow)
+        script = (IOS_DIR / "scripts/simulator.sh").read_text(encoding="utf-8")
+        for action in ("create", "boot", "install", "launch", "io", "delete"):
+            self.assertIn(f"simctl {action} ", script)
+        for name in ("iPhone SE", "iPad", "screenshot", "check-shots", "home-on fa", "xx-large"):
+            self.assertIn(name, script)
+
+    def test_screenshot_check_rejects_solid_and_duplicate_frames(self):
+        checker = IOS_DIR / "scripts/check_shots.swift"
+        self.assertTrue(checker.is_file())
+        if sys.platform != "darwin":
+            return
+
+        def chunk(name: bytes, data: bytes) -> bytes:
+            return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+
+        with tempfile.TemporaryDirectory() as work:
+            binary = Path(work) / "check-shots"
+            subprocess.run(["xcrun", "swiftc", str(checker), "-o", str(binary)], check=True, timeout=120)
+            solid = Path(work) / "solid.png"
+            # Uncompressed rows pass the old 4096-byte check, even for a single colour.
+            solid.write_bytes(
+                b"\x89PNG\r\n\x1a\n"
+                + chunk(b"IHDR", struct.pack(">IIBBBBB", 512, 512, 8, 0, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress((b"\x00" + bytes(512)) * 512, level=0))
+                + chunk(b"IEND", b"")
+            )
+            sample = ROOT / "docs/assets/icon-512.png"
+            for args, code in [([sample], 0), ([solid], 1), ([sample, sample], 1)]:
+                result = subprocess.run([binary, *args], capture_output=True, timeout=15)
+                self.assertEqual(result.returncode, code, result.stdout + result.stderr)
 
     def test_docs_frontmatter_links_and_style(self):
         en = DOC_EN.read_text(encoding="utf-8")
