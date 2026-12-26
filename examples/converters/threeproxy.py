@@ -15,7 +15,8 @@ def convert(lines):
 
     Blank lines, lines with any other scheme, lines without a usable host
     or port and lines with a login are skipped. The shares have to add up
-    to 1000, so only the first 1000 proxies are used.
+    to 1000, so only the first 1000 proxies are used. With no usable proxy
+    it raises ValueError, because 3proxy without a parent connects directly.
     """
     parents = []
 
@@ -32,12 +33,14 @@ def convert(lines):
 
         parents.append(f"{PARENTS[parsed.scheme]} {parsed.hostname} {port}")
 
+    if not parents:
+        raise ValueError("no usable proxies found, so no config was made")
+
     parents = parents[:1000]
+    share, remainder = divmod(1000, len(parents))
     config = ["auth iponly", "allow *"]
-    if parents:
-        share, remainder = divmod(1000, len(parents))
-        for index, parent in enumerate(parents):
-            config.append(f"parent {share + (index < remainder)} {parent}")
+    for index, parent in enumerate(parents):
+        config.append(f"parent {share + (index < remainder)} {parent}")
     config.append("proxy -i127.0.0.1 -p3128")
 
     return "\n".join(config)
@@ -51,7 +54,13 @@ def main():
     filename = Path(sys.argv[1])
     lines = filename.read_text(encoding="utf-8").splitlines()
 
-    print(convert(lines))
+    try:
+        config = convert(lines)
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        raise SystemExit(1)
+
+    print(config)
 
 
 if __name__ == "__main__":
