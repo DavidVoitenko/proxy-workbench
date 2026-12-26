@@ -92,6 +92,12 @@ def prepare(apk, digest, work):
     with zipfile.ZipFile(work / "runner-input.apk", "a", zipfile.ZIP_DEFLATED) as archive:
         archive.write(work / "classes.dex", "classes.dex")
 
+    sign_pair(work, run, java, source)
+    require(payload(work / "app.apk") == original, "Signing changed the app payload")
+    print("Built and verified both test APKs with identical app contents", flush=True)
+
+
+def sign_pair(work, run, java, source):
     # Android requires matching signers for instrumentation. Never keep or reuse a build key.
     password = secrets.token_urlsafe(32)
     with tempfile.TemporaryDirectory(dir=work) as tmp:
@@ -102,8 +108,6 @@ def prepare(apk, digest, work):
             env={**os.environ, "PWB_EPHEMERAL_PASSWORD": password})
         for src, dest in [(source, "app.apk"), ("runner-input.apk", "runner.apk")]:
             run(*java, "TestApk", src, dest, key, input=password.encode("ascii"))
-    require(payload(work / "app.apk") == original, "Signing changed the app payload")
-    print("Built and verified both test APKs with identical app contents", flush=True)
 
 
 def exercise(adb, work):

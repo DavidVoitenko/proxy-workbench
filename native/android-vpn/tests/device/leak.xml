@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.proxyworkbench.vpn.leak">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application android:testOnly="true" android:allowBackup="false" android:label="VPN route test"/>
+    <instrumentation android:name=".LeakCheck" android:targetPackage="org.proxyworkbench.vpn.test"/>
+    <instrumentation android:name=".LeakStream" android:targetPackage="org.proxyworkbench.vpn.leak"/>
+</manifest>
