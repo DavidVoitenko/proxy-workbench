@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import gzip
+import httpx
 import json
 import os
 from pathlib import Path
@@ -139,6 +141,50 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(skipped, [])
         self.assertEqual(self.server.hits, [])
 
+    def test_failed_fetch_does_not_discard_other_proposals(self):
+        fetch = discovery._fetch_text
+
+        async def interrupted(client, url, **kwargs):
+            if url.endswith('/silent.txt'):
+                raise httpx.ReadTimeout('no response')
+            return await fetch(client, url, **kwargs)
+
+        with mock.patch.object(discovery, '_fetch_text', interrupted):
+            proposals = asyncio.run(discovery.discover_candidates(
+                self.home, [self.base + '/open.txt', self.base + '/silent.txt'], sample_size=0,
+                polite=polite.PolitePolicy(min_interval_s=0), allow_private_sources=True,
+                allow_private_endpoints=True, known_urls=set(),
+            ))
+        self.assertEqual([item['url'] for item in proposals], [self.base + '/open.txt'])
+        self.assertEqual(discovery.list_proposals(self.home), proposals)
+
+    def test_compressed_source_uses_bounded_decoder(self):
+        self.server.lists['/compressed'] = (200, {'Content-Encoding': 'gzip'}, gzip.compress(b'x' * 4096))
+        with mock.patch.object(httpx.Response, 'aiter_bytes', side_effect=AssertionError('unbounded decoder')):
+            result = asyncio.run(discovery.discover_candidates(
+                self.home, [self.base + '/compressed'], sample_size=0, max_bytes=128,
+                polite=polite.PolitePolicy(respect_robots=False), allow_private_sources=True, known_urls=set(),
+            ))
+        self.assertEqual(result, [])
+
+    def test_bundled_sources_and_fallbacks_are_skipped_before_dns(self):
+        catalog = discovery.catalog.load_bundled()
+        feeds = {u for item in catalog['sources'] for u in item['data_urls'] + item['fallback_urls']}
+        self.assertTrue(feeds)
+        with mock.patch.object(discovery.source_http, '_validate_source_destination',
+                               side_effect=AssertionError('catalog URL fetched twice')):
+            self.assertEqual(asyncio.run(discovery.discover_candidates(self.home, feeds)), [])
+
+    def test_discovery_does_not_probe_locally_denied_endpoints(self):
+        (self.home / 'denylist.txt').write_text('198.51.100.0/24\n')
+        probe = mock.AsyncMock(return_value={'alive': True})
+        items = asyncio.run(discovery.discover_candidates(
+            self.home, [self.base + '/open.txt'], probe=probe, allow_private_sources=True,
+            allow_private_endpoints=True, known_urls=set(),
+        ))
+        probe.assert_not_awaited()
+        self.assertEqual(items[0]['sampled'], 0)
+
     def test_detect_license_returns_known_or_unknown(self):
         self.assertEqual(discovery.detect_license('SPDX-License-Identifier: Apache-2.0'), 'Apache-2.0')
         self.assertEqual(discovery.detect_license({'license': 'BSD-3-Clause'}), 'BSD-3-Clause')
@@ -167,6 +213,29 @@ class DiscoveryTests(unittest.TestCase):
         path.write_text('{corrupt', encoding='utf-8')
         with self.assertRaises(ValueError):
             discovery._load_proposals(self.home)
+
+    def test_new_proposals_cannot_make_the_saved_list_unreadable(self):
+        first = {'url': self.base + '/open.txt'}
+        discovery._save_proposals(self.home, [first])
+        with mock.patch.object(discovery, 'MAX_PROPOSALS_BYTES', 256):
+            with self.assertRaisesRegex(ValueError, 'proposals_too_large'):
+                discovery._save_proposals(self.home, [first, {'url': self.base + '/' + 'x' * 256}])
+            self.assertEqual(discovery.list_proposals(self.home), [first])
+
+    def test_concurrent_discovery_cannot_revert_an_approval(self):
+        policy = polite.PolitePolicy(min_interval_s=0, respect_robots=False)
+        opts = dict(polite=policy, allow_private_sources=True, allow_private_endpoints=True, known_urls=set())
+        first, = asyncio.run(discovery.discover_candidates(
+            self.home, [self.base + '/open.txt'], sample_size=0, **opts))
+
+        async def approve_while_sampling(proxy):
+            discovery.approve_proposal(self.home, first['id'])
+            return {'alive': False}
+
+        asyncio.run(discovery.discover_candidates(
+            self.home, [self.base + '/huge.txt'], sample_size=1, probe=approve_while_sampling, **opts))
+        items = discovery.list_proposals(self.home)
+        self.assertEqual([item['status'] for item in items], ['approved', 'proposed'])
 
     def test_detect_license_avoids_gpl2_false_positive(self):
         self.assertNotEqual(

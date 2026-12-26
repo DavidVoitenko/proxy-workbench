@@ -1130,13 +1130,11 @@ class JobRunner:
                                               profile_revision=revision,
                                               _sample_spans=self._sample_spans,
                                               active_profile_path=self.data / 'last-profile.txt'))
-                from ..export import post_export
-                extra = post_export.after_scheduled_export(
-                    self.data, schedule_id=filters.get('schedule_id'),
-                    export_dir=self.data / 'exports', result=state,
-                )
-                if extra:
-                    state.update(extra)
+                if schedule_id and filters.get('schedule_run_id'):
+                    from ..export import post_export
+                    state.update(post_export.after_scheduled_export(
+                        self.data, schedule_id=schedule_id, export_dir=self.data / 'exports', result=state,
+                    ))
             else:
                 minimum = _saved_min_success(raw) if named is None else 0.0
                 if job.kind == 'quick_test':

@@ -1167,18 +1167,26 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             _collection_budget_error(collection_budget, 'SOURCE_REQUEST_BUDGET')
                         collection_budget['requests'] += 1
                         async with _source_stream(client, robots_url, allow_private_sources) as robots_resp:
-                            chunks = bytearray()
-                            async for part in robots_resp.aiter_bytes():
-                                chunks.extend(part)
-                                if len(chunks) > MAX_ROBOTS_BYTES:
-                                    raise SourceFetchError('SOURCE_ROBOTS_UNAVAILABLE', retryable=False)
-                            return robots_resp.status_code, robots_resp.headers, bytes(chunks)
+                            body = b''
+                            if 200 <= robots_resp.status_code < 300:
+                                try:
+                                    body = await _read_bounded_body(
+                                        robots_resp, {'used': 0}, MAX_ROBOTS_BYTES, collection_budget=collection_budget)
+                                except SourceFetchError as exc:
+                                    if exc.code in COLLECT_BUDGET_ERRORS:
+                                        raise
+                                    raise SourceFetchError('SOURCE_ROBOTS_UNAVAILABLE') from None
+                            return robots_resp.status_code, robots_resp.headers, body
 
                     async with contextlib.AsyncExitStack() as fetch_stack:
                         if polite is not None:
                             await fetch_stack.enter_async_context(
                                 polite.request(current_url, fetch_robots=_fetch_robots)
                             )
+                            byte_limit = collection_budget['max_bytes']
+                            if ('SOURCE_BYTE_BUDGET' in collection_budget['exhausted']
+                                    or byte_limit is not None and collection_budget['bytes'] >= byte_limit):
+                                _collection_budget_error(collection_budget, 'SOURCE_BYTE_BUDGET')
                         req_limit = collection_budget['max_requests']
                         if req_limit is not None and collection_budget['requests'] >= req_limit:
                             _collection_budget_error(collection_budget, 'SOURCE_REQUEST_BUDGET')

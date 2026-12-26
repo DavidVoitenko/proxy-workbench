@@ -180,6 +180,51 @@ class PostExportTests(unittest.TestCase):
         with mock.patch.object(post_export, 'MAX_EXPORT_JSON_BYTES', 64, create=True):
             self.assertEqual(post_export._read_export_rows(self.export_dir, '.generation-bigtest1'), [])
 
+    def test_unreadable_or_partial_generation_preserves_previous_table(self):
+        target = self.home / 'daily.csv'
+        self._write_cfg(post_export.TABLE_CONFIG_FILE, {'daily': {'path': str(target)}})
+        source = self.gen_dir / 'ranked.json'
+        for raw in ('{bad', '[null]', '[]', '[{},{}]'):
+            with self.subTest(raw=raw):
+                target.write_text('previous')
+                source.write_text(raw)
+                result = post_export.after_scheduled_export(
+                    self.home, schedule_id='daily', export_dir=self.export_dir,
+                    result={'generation': self.gen, 'exported': 1},
+                )
+                self.assertEqual(target.read_text(), 'previous')
+                self.assertNotEqual(result.get('table_status'), 'written')
+
+    def test_unsafe_table_headers_and_duplicate_columns_are_refused(self):
+        for fields in (['=1+2'], ['proxy', 'proxy']):
+            with self.subTest(fields=fields):
+                self._write_cfg(post_export.TABLE_CONFIG_FILE, {
+                    'daily': {'path': str(self.home / 'table.tsv'), 'format': 'tsv', 'fields': fields},
+                })
+                with self.assertRaises(post_export.PostExportError):
+                    post_export.write_table_for_schedule(
+                        self.home, schedule_id='daily', export_dir=self.export_dir, generation=self.gen)
+
+    def test_group_writable_commands_file_is_not_an_owner_allowlist(self):
+        if os.name == 'posix':
+            self._write_cfg(post_export.COMMANDS_CONFIG_FILE, {
+                'commands': {'notify': {'argv': [sys.executable, '-c', 'pass']}},
+            }, mode=0o660)
+            with self.assertRaises(post_export.PostExportError):
+                post_export.run_allowed_command(self.home, 'notify', export_dir=self.export_dir)
+
+    def test_event_command_receives_the_verified_csv(self):
+        ranked = self.gen_dir / 'ranked.csv'
+        ranked.write_text('proxy\n')
+        pointer = {'generation': self.gen, 'kind': 'published'}
+        with (mock.patch.object(export_events, '_pointer', return_value=pointer),
+              mock.patch.object(export_events, '_event', return_value={'exported': 0}),
+              mock.patch.object(post_export, 'run_allowed_command', return_value={'status': 'ok'}) as run,
+              mock.patch('sys.stdout', io.StringIO())):
+            self.assertEqual(export_events.main([
+                '--data', str(self.home), '--once', '--run-command', 'notify']), 0)
+        self.assertEqual(run.call_args.kwargs['csv_path'], ranked)
+
     def test_table_config_rejects_empty_or_non_string_format(self):
         csv_out = self.home / 'out.csv'
         for bad_format in ('', 123, None):
@@ -235,6 +280,36 @@ class PostExportTests(unittest.TestCase):
         self.assertEqual(outcome['status'], 'ok')
         self.assertEqual(outcome['stdout_bytes'], post_export.MAX_OUTPUT_BYTES)
         self.assertEqual(outcome['stderr_bytes'], post_export.MAX_OUTPUT_BYTES)
+
+    def test_inherited_output_handles_do_not_leave_reader_threads(self):
+        import threading
+
+        self._write_cfg(post_export.COMMANDS_CONFIG_FILE, {
+            'commands': {'notify': {'argv': [sys.executable, '-c', 'pass']}},
+        })
+        proc = mock.Mock(returncode=0)
+        proc.wait.return_value = proc.poll.return_value = 0
+        # A helper still holds the write ends after the direct child has exited.
+        writers = []
+        for name in ('stdout', 'stderr'):
+            reader, writer = os.pipe()
+            setattr(proc, name, os.fdopen(reader, 'rb'))
+            writers.append(writer)
+            os.write(writer, b'abc')
+        prior = set(threading.enumerate())
+        try:
+            with mock.patch.object(post_export.subprocess, 'Popen', return_value=proc):
+                result = post_export.run_allowed_command(self.home, 'notify', export_dir=self.export_dir)
+            self.assertTrue(proc.stdout.closed and proc.stderr.closed)
+            self.assertEqual((result['stdout_bytes'], result['stderr_bytes']), (3, 3))
+        finally:
+            for fd in writers:
+                os.close(fd)
+            for worker in set(threading.enumerate()) - prior:
+                if worker.name.endswith('(_drain_pipe)'):
+                    worker.join(timeout=2)
+            proc.stdout.close()
+            proc.stderr.close()
 
     def test_events_cli_run_command_handles_post_export_error(self):
         pointer = {'generation': self.gen, 'kind': 'published'}

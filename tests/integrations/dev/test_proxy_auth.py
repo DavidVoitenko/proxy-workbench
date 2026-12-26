@@ -148,6 +148,13 @@ class ProxyAuthTests(unittest.TestCase):
         self.assertNotIn('порт без пароля', joined)
         self.assertIn('local_key', joined)
 
+    def test_malformed_proxy_url_and_truncated_reply_are_refused(self):
+        with self.subTest('address'), self.assertRaises(proxy_auth.ProxyAuthError):
+            proxy_auth.validate_proxy_url('http://[invalid:8080')
+        port = self._serve(b'HTTP/1.1 200 OK\r\nX-Header: incomplete')
+        with self.subTest('incomplete'), self.assertRaises(proxy_auth.ProxyAuthError):
+            proxy_auth.probe_proxy(f'http://127.0.0.1:{port}', timeout=2.0)
+
     def test_probe_rejects_bool_timeout(self):
         port = self._serve(b'HTTP/1.1 200 OK\r\n\r\n')
         with self.assertRaises(proxy_auth.ProxyAuthError):

@@ -127,6 +127,72 @@ class EmulatorTests(unittest.TestCase):
             self.assertIn('old.proxy:8080', out)
             self.assertEqual(fake.devices['emulator-5554'][1], 'manual:9999')
 
+    def test_manual_changes_during_confirmation_and_restore_are_preserved(self):
+        serial = 'emulator-5554'
+        fake = FakeAdb({serial: ('device', None)})
+
+        def change_during_prompt(_):
+            fake.devices[serial] = ('device', 'manual.proxy:9000')
+            return 'y'
+
+        with patch.object(emulator.subprocess, 'run', fake):
+            with patch('builtins.input', side_effect=change_during_prompt):
+                self.cli('emulator', 'on', '--serial', serial, code=1)
+            self.assertEqual(fake.devices[serial][1], 'manual.proxy:9000')
+            self.assertFalse((self.folder / 'emulator-emulator-5554.json').exists())
+            self.cli('emulator', 'on', '--serial', serial, '--yes')
+            plan = emulator.plan_off(self.folder, serial)
+            fake.devices[serial] = ('device', 'another.proxy:9000')
+            with self.assertRaises(emulator.EmulatorError):
+                emulator.apply_off(plan)
+            self.assertEqual(fake.devices[serial][1], 'another.proxy:9000')
+            self.assertTrue(plan.journal.exists())
+
+    def test_damaged_journal_cannot_claim_a_manual_proxy_as_ours(self):
+        serial = 'emulator-5554'
+        fake = FakeAdb({serial: ('device', 'manual:9000')})
+        self.folder.mkdir(parents=True, exist_ok=True)
+        journal = self.folder / 'emulator-emulator-5554.json'
+        journal.write_text('{"serial":"emulator-5554","before":null,"after":"manual:9000",'
+                           '"source":"gateway","port":8899}')
+        journal.chmod(0o600)
+        with self.assertRaises(emulator.EmulatorError):
+            emulator.plan_off(self.folder, serial, runner=fake)
+        self.assertTrue(journal.exists())
+
+    def test_failed_write_that_took_effect_keeps_undo(self):
+        serial = 'emulator-5554'
+        fake = FakeAdb({serial: ('device', None)})
+        plan = emulator.plan_on(self.folder, serial, self.port, 'gateway', runner=fake)
+
+        def late_failure(cmd, **kwargs):
+            result = fake(cmd, **kwargs)
+            if 'put' in cmd:
+                result.returncode = 1
+            return result
+
+        with self.assertRaises(emulator.EmulatorError):
+            emulator.apply_on(plan, runner=late_failure)
+        self.assertIsNotNone(fake.devices[serial][1])
+        self.assertTrue(plan.journal.exists())
+
+    def test_success_exit_code_without_restoration_keeps_undo(self):
+        serial = 'emulator-5554'
+        fake = FakeAdb({serial: ('device', 'old.proxy:8080')})
+        plan = emulator.plan_on(self.folder, serial, self.port, 'gateway', runner=fake)
+        emulator.apply_on(plan, runner=fake)
+        undo = emulator.plan_off(self.folder, serial, runner=fake)
+
+        def ignored(cmd, **kwargs):
+            if 'put' in cmd:
+                return subprocess.CompletedProcess(cmd, 0)
+            return fake(cmd, **kwargs)
+
+        with self.assertRaises(emulator.EmulatorError):
+            emulator.apply_off(undo, runner=ignored)
+        self.assertTrue(undo.journal.exists())
+        self.assertTrue(emulator.apply_off(undo, runner=fake))
+
     def test_requires_serial_when_multiple_emulators_are_running(self):
         fake = FakeAdb({
             'emulator-5554': ('device', None),

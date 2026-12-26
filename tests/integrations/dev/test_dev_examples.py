@@ -33,6 +33,14 @@ class DevExamplesAndDocsTests(unittest.TestCase):
         self.assertIn('PROXY_WORKBENCH_GATEWAY_TOKEN', mjs)
         self.assertIn('browser.close()', mjs)
 
+    def test_scrapy_retry_flag_is_request_metadata(self):
+        source = (ROOT / 'examples/automation-clients/scrapy_socks5_bridge.py').read_text()
+        call = next(n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call)
+                    and any(k.arg == 'meta' for k in n.keywords))
+        meta = next(k.value for k in call.keywords if k.arg == 'meta')
+        self.assertNotIn('dont_retry', [k.arg for k in call.keywords])
+        self.assertIn('dont_retry', [key.value for key in meta.keys])
+
     def test_new_bilingual_guides_frontmatter_style_and_unique_orders(self):
         orders = []
         for base in DOC_BASES:

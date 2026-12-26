@@ -95,6 +95,17 @@ class ExtraFormatsTests(unittest.TestCase):
         self.assertIn('deny *', empty)
         self.assertNotIn('allow *', empty)
 
+    def test_threeproxy_enables_acl_and_does_not_downgrade_https_parents(self):
+        convert = _load_converter('threeproxy').convert
+        for proxies in ([], ['http://proxy.example:8080'], ['https://proxy.example:443']):
+            for text in (service.render_threeproxy([{'proxy': p} for p in proxies]), convert(proxies)):
+                with self.subTest(proxies=proxies, text=text):
+                    lines = text.splitlines()
+                    self.assertIn('auth iponly', lines)
+                    rule = 'allow *' if proxies and proxies[0].startswith('http://') else 'deny *'
+                    self.assertLess(lines.index('auth iponly'), lines.index(rule))
+                    self.assertNotIn('parent 1000 http proxy.example 443', lines)
+
     def test_nginx_stream_balanced_braces_and_fail_closed(self):
         text = service.render_nginx_stream(SAMPLE_ROWS)
         self.assertNotIn('secret', text)

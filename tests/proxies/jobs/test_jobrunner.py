@@ -328,6 +328,41 @@ class JobRunnerTests(unittest.TestCase):
         self.workbench.conn.rollback()
         self.assertEqual(self.workbench.jobs().items(job.id)[0].state, 'pending')
 
+    def test_only_scheduled_exports_run_default_hooks_with_real_ranked_files(self):
+        from proxy_workbench.proxies.export import post_export
+        path = self.data / 'daily.csv'
+        (self.data / post_export.TABLE_CONFIG_FILE).write_text(json.dumps({
+            'default': {'path': str(path), 'fields': ['proxy']},
+        }))
+        (self.data / post_export.COMMANDS_CONFIG_FILE).write_text(json.dumps({
+            'schedules': {'default': 'notify'},
+        }))
+        self.submit()
+        self.assertEqual(self.runner.run_pending()[0]['state'], 'succeeded')
+        with mock.patch.object(post_export, 'run_allowed_command',
+                               return_value={'status': 'ok', 'returncode': 0}) as hook:
+            self.submit('export', key='manual')
+            self.assertEqual(self.runner.run_pending()[0]['state'], 'succeeded')
+            with self.subTest('manual'):
+                hook.assert_not_called()
+                self.assertFalse(path.exists())
+            hook.reset_mock()
+            engine = scheduler.Scheduler(self.workbench.schedules(), clock=lambda: 1000,
+                                         power_reader=scheduler.PowerSignal.unknown)
+            engine.add(scheduler.ScheduleSpec(id='daily', interval_minutes=1,
+                       collection_id=db.PUBLIC_COLLECTION_ID, action='export'))
+            jobrunner.submit_schedule(self.data, engine.run_now('daily', at=1000))
+            report = self.runner.run_pending()[0]
+            self.assertEqual(report['state'], 'succeeded', report)
+            hook.assert_called_once()
+            with self.subTest('table'):
+                self.assertEqual(path.read_text().splitlines(), ['proxy', self.proxy])
+            with self.subTest('command'):
+                csv_path = hook.call_args.kwargs['csv_path']
+                self.assertIsNotNone(csv_path)
+                self.assertEqual(csv_path.name, 'ranked.csv')
+                self.assertTrue(csv_path.is_file())
+
     def test_schedule_dispatch_deduplicates_and_records_spent_budget(self):
         engine = scheduler.Scheduler(self.workbench.schedules(), clock=lambda: 1000,
                                      power_reader=scheduler.PowerSignal.unknown)

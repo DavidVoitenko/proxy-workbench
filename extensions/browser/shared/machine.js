@@ -42,6 +42,7 @@
     let activeAbort = null;
     let deadSet = new Set();
     let handlingFailure = false;
+    let stopping = false;
     let lastSettings = null;
     let lastList = null;
 
@@ -82,6 +83,8 @@
 
     async function turnOff(errorCode = null, errorDetail = '', status = 'off') {
       cancelPending();
+      const myGen = generation;
+      stopping = true;
       handlingFailure = false;
       try {
         await deps.clearProxy();
@@ -93,6 +96,8 @@
       } catch (_) {
         // Optional permission may not be granted.
       }
+      if (myGen !== generation) return getState();
+      stopping = false;
       return emit({
         status,
         route: null,
@@ -183,6 +188,17 @@
           failover: Boolean(isFailover),
         });
 
+        // The first candidate already routes browser traffic during the probe.
+        if (i === 0) {
+          let protectedNow = false;
+          try {
+            protectedNow = Boolean(await deps.setWebRtcProtected(lastSettings.protectWebRTC !== false));
+          } catch (_) {
+            // The browser may deny the optional setting.
+          }
+          if (myGen !== generation) return getState();
+          state.webrtcProtected = protectedNow;
+        }
         let result;
         try {
           result = await probeCandidate(candidate, settings, isStranger, myGen);
@@ -193,13 +209,6 @@
         if (result.aborted || myGen !== generation) return getState();
 
         if (result.ok) {
-          let webrtcProtected = false;
-          try {
-            webrtcProtected = Boolean(await deps.setWebRtcProtected(lastSettings.protectWebRTC !== false));
-          } catch (_) {
-            webrtcProtected = false;
-          }
-          if (myGen !== generation) return getState();
           return emit({
             status: 'connected',
             source: settings.source,
@@ -209,7 +218,6 @@
             currentProxy: { ...candidate },
             latencyMs: result.latencyMs,
             countryUnverified,
-            webrtcProtected,
             errorCode: null,
             errorDetail: '',
             deadCount: deadSet.size,
@@ -226,6 +234,7 @@
     }
 
     async function connect(settings, options = {}) {
+      if (stopping) return getState();
       const cfg = settings || PwbConstants.cloneDefaultSettings();
       lastSettings = cfg;
       if (!options.keepDead) deadSet = new Set();
@@ -329,7 +338,7 @@
     }
 
     async function handleProxyFailure() {
-      if (handlingFailure) return getState();
+      if (stopping || handlingFailure) return getState();
       if (state.status !== 'connected' || !state.currentProxy) return getState();
       handlingFailure = true;
       try {
@@ -355,7 +364,7 @@
     async function changeWebRTC(enable) {
       if (lastSettings) lastSettings = { ...lastSettings, protectWebRTC: enable };
       if (state.route) state.route = { ...state.route, protectWebRTC: enable };
-      if (state.status !== 'connected' && state.status !== 'searching') return;
+      if (stopping || (state.status !== 'connected' && state.status !== 'searching')) return;
       const myGen = generation;
       let webrtcProtected = false;
       try {
@@ -376,6 +385,7 @@
 
     return {
       getState,
+      isConnected: () => !stopping && state.status === 'connected',
       setMetadata,
       connect,
       disconnect,

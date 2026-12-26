@@ -52,7 +52,10 @@ def validate_proxy_url(proxy_url):
             'Уберите логин и пароль из адреса. Proxy Workbench не спрашивает и не хранит пароль Windows.',
             'Remove the username and password from the address. Proxy Workbench never asks for or stores a Windows password.',
         ))
-    parsed = urlsplit(proxy_url.strip())
+    try:
+        parsed = urlsplit(proxy_url.strip())
+    except ValueError:
+        raise ProxyAuthError(tr('Некорректное имя узла прокси.', 'Invalid proxy host.')) from None
     if parsed.scheme.lower() != 'http' or parsed.username is not None or parsed.password is not None:
         raise ProxyAuthError(tr('Поддерживается только адрес http://HOST:PORT без логина и пароля.',
                                 'Only http://HOST:PORT without credentials is supported.'))
@@ -332,10 +335,7 @@ def probe_proxy(proxy_url, *, timeout=DEFAULT_TIMEOUT, target='example.com:443')
             except TimeoutError:
                 raise ProxyAuthError(tr('Прокси не ответил вовремя.', 'Proxy timed out.')) from None
             if not data:
-                break
+                raise ProxyAuthError(tr('Прокси закрыл соединение до конца ответа.',
+                                        'Proxy closed the connection before the complete response headers.'))
             chunks.extend(data)
-    if not chunks:
-        raise ProxyAuthError(tr('Прокси закрыл соединение без ответа.', 'Proxy closed the connection without replying.'))
-    head_end = chunks.find(b'\r\n\r\n')
-    head = bytes(chunks[:head_end + 4]) if head_end != -1 else bytes(chunks)
-    return inspect_response_head(head)
+    return inspect_response_head(chunks[:head_end + 4])

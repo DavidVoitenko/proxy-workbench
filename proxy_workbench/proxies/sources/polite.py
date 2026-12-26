@@ -15,6 +15,8 @@ import re
 import time
 from urllib.parse import urlsplit
 
+import httpx
+
 from . import desk_feeds
 from .http import SourceFetchError
 
@@ -89,7 +91,7 @@ def parse_robots_txt(text: str, user_agent: str = DEFAULT_USER_AGENT, *, fetched
         raise ValueError('robots_txt exceeds size limit')
     agent = (user_agent or DEFAULT_USER_AGENT).split('/', 1)[0].strip().lower()
     groups: dict[str, dict] = {}
-    current_agents: list[str] = []
+    current_agent = None
     saw_directive = False
 
     def ensure_group(name: str) -> dict:
@@ -110,11 +112,14 @@ def parse_robots_txt(text: str, user_agent: str = DEFAULT_USER_AGENT, *, fetched
             if not token:
                 continue
             if saw_directive:
-                current_agents = []
+                current_agent = None
                 saw_directive = False
-            current_agents.append(token)
-            ensure_group(token)
-        elif field in ('allow', 'disallow') and current_agents:
+            # One group applies once, even with thousands of User-agent lines.
+            if token == '*' or agent.startswith(token):
+                if current_agent in (None, '*') or token != '*' and len(token) > len(current_agent):
+                    current_agent = token
+                    ensure_group(token)
+        elif field in ('allow', 'disallow') and current_agent:
             saw_directive = True
             if field == 'disallow' and not val:
                 continue
@@ -122,14 +127,12 @@ def parse_robots_txt(text: str, user_agent: str = DEFAULT_USER_AGENT, *, fetched
             if not _PATTERN_RE.fullmatch(val):
                 continue
             allow = field == 'allow'
-            for group_name in current_agents:
-                ensure_group(group_name)['rules'].append((val, allow))
-        elif field == 'crawl-delay' and current_agents:
+            groups[current_agent]['rules'].append((val, allow))
+        elif field == 'crawl-delay' and current_agent:
             saw_directive = True
             delay = _parse_crawl_delay(val)
-            for group_name in current_agents:
-                group = ensure_group(group_name)
-                group['crawl_delay'] = max(group['crawl_delay'], delay)
+            group = groups[current_agent]
+            group['crawl_delay'] = max(group['crawl_delay'], delay)
 
     chosen = None
     # Prefer an exact agent token match, then longest prefix match, then "*".
@@ -158,26 +161,28 @@ def _origin_and_path(url: str) -> tuple[str, str, str]:
     scheme = parsed.scheme.lower()
     if scheme not in ('http', 'https') or not parsed.hostname:
         raise SourceFetchError('SOURCE_URL_INVALID')
-    host = parsed.hostname.lower()
+    host = parsed.hostname.lower().removesuffix('.')
     port = parsed.port
     default_port = 443 if scheme == 'https' else 80
     netloc = f'[{host}]' if ':' in host else host
     if port and port != default_port:
         netloc = f'{netloc}:{port}'
     origin = f'{scheme}://{netloc}'
-    path = parsed.path or '/'
-    if parsed.query:
-        path = f'{path}?{parsed.query}'
+    try:
+        path = httpx.URL(url).raw_path.decode('ascii')
+    except (httpx.InvalidURL, ValueError):
+        raise SourceFetchError('SOURCE_URL_INVALID') from None
     return origin, host, path
 
 
 class _HostState:
-    __slots__ = ('last_at', 'retry_until', 'semaphore', 'inflight')
+    __slots__ = ('last_at', 'retry_until', 'semaphore', 'inflight', 'start_lock')
 
     def __init__(self, max_concurrent: int):
         self.last_at: float | None = None
         self.retry_until = 0.0
         self.semaphore = asyncio.Semaphore(max_concurrent)
+        self.start_lock = asyncio.Lock()
         self.inflight = 0
 
 
@@ -328,14 +333,15 @@ class PolitePolicy:
         state.inflight += 1
         try:
             async with state.semaphore:
-                self._check_cooldown(host)
-                interval = max(self.min_interval_s, crawl_delay)
-                if interval > 0 and state.last_at is not None:
-                    wait_s = interval - (self._clock() - state.last_at)
-                    if wait_s > 0:
-                        await self._sleep(wait_s)
-                        self._check_cooldown(host)
-                state.last_at = self._clock()
+                async with state.start_lock:
+                    self._check_cooldown(host)
+                    interval = max(self.min_interval_s, crawl_delay)
+                    if interval > 0 and state.last_at is not None:
+                        wait_s = interval - (self._clock() - state.last_at)
+                        if wait_s > 0:
+                            await self._sleep(wait_s)
+                            self._check_cooldown(host)
+                    state.last_at = self._clock()
                 yield
         finally:
             state.inflight -= 1

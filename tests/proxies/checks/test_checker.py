@@ -195,6 +195,14 @@ class CheckerTests(unittest.TestCase):
                 runner=_fake_runner({}),
             )
 
+    def test_unreadable_denylist_returns_input_error_without_probing(self):
+        (self.home / 'denylist.txt').write_bytes(b'\xff')
+        with mock.patch('sys.stderr', io.StringIO()), mock.patch.object(engine, 'check_proxy') as check:
+            code = checker.main(['http://198.51.100.1:8080', '--allow-private-endpoints',
+                                 '--data', str(self.home)])
+        check.assert_not_awaited()
+        self.assertEqual(code, 2)
+
     def test_invalid_numeric_options_rejected(self):
         for kwargs in (
             {'timeout': -1}, {'timeout': float('nan')}, {'workers': 0},

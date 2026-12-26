@@ -22,6 +22,11 @@ public class GatewayClient {
             builder.authenticator(new Authenticator() {
                 @Override
                 protected PasswordAuthentication getPasswordAuthentication() {
+                    if (getRequestorType() != RequestorType.PROXY
+                            || !gateway.getHost().equalsIgnoreCase(getRequestingHost())
+                            || getRequestingPort() != port) {
+                        return null;
+                    }
                     return new PasswordAuthentication("user", token.toCharArray());
                 }
             });

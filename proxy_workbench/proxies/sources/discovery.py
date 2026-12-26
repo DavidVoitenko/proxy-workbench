@@ -22,10 +22,10 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from proxy_workbench.base import paths, route_policy
+from proxy_workbench.base import maintenance, paths, route_policy
 from proxy_workbench.base.i18n import tr
 from . import catalog, http as source_http
-from .collection_inputs import _local_address, _local_normalizer
+from .collection_inputs import _local_address, _local_normalizer, load_local_denylist
 from .polite import MAX_ROBOTS_BYTES, PolitePolicy
 
 PROPOSALS_FILE = 'source-proposals.json'
@@ -83,17 +83,22 @@ def known_catalog_urls() -> set[str]:
     for item in sources if isinstance(sources, (list, tuple)) else ():
         if not isinstance(item, dict):
             continue
-        url = item.get('url')
-        if isinstance(url, str) and url:
-            urls.add(url.strip())
-        for mirror in item.get('mirrors') or ():
-            if isinstance(mirror, str) and mirror:
-                urls.add(mirror.strip())
+        for field in ('data_urls', 'fallback_urls'):
+            urls.update(item.get(field) or ())
     return urls
 
 
 def _proposals_path(data: Path | str) -> Path:
     return Path(data) / PROPOSALS_FILE
+
+
+@contextlib.contextmanager
+def _edit_proposals(data):
+    # Read again under the lock after sampling. Decisions may have changed.
+    with maintenance.exclusive_lock(_proposals_path(data).with_suffix('.lock')):
+        items = _load_proposals(data)
+        yield items
+        _save_proposals(data, items)
 
 
 def _load_proposals(data: Path | str) -> list[dict]:
@@ -134,6 +139,8 @@ def _save_proposals(data: Path | str, items: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     bounded = items[-MAX_PROPOSALS:]
     raw = json.dumps({'schema_version': 1, 'proposals': bounded}, ensure_ascii=False, indent=2).encode('utf-8')
+    if len(raw) > MAX_PROPOSALS_BYTES:
+        raise ValueError('proposals_too_large')
     stage = path.with_name(f'.{path.name}.{secrets.token_hex(6)}')
     try:
         descriptor = os.open(stage, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o600)
@@ -179,14 +186,11 @@ def _deterministic_sample(proxies: list[str], sample_size: int) -> list[str]:
 
 async def _fetch_text(client: httpx.AsyncClient, url: str, *, max_bytes: int,
                       allow_private_sources: bool) -> tuple[int, dict[str, str], bytes]:
-    async with source_http._source_stream(client, url, allow_private_sources) as resp:
-        chunks = bytearray()
-        async for part in resp.aiter_bytes():
-            chunks.extend(part)
-            if len(chunks) > max_bytes:
-                raise source_http.SourceFetchError('SOURCE_TOO_LARGE')
-        headers = {k: v for k, v in resp.headers.items()}
-        return resp.status_code, headers, bytes(chunks)
+    async with asyncio.timeout(20), source_http._source_stream(client, url, allow_private_sources) as resp:
+        body = b''
+        if 200 <= resp.status_code < 300:
+            body = await source_http._read_bounded_body(resp, {'used': 0}, max_bytes)
+        return resp.status_code, dict(resp.headers), body
 
 
 async def _default_probe(proxy: str) -> dict:
@@ -230,6 +234,9 @@ async def discover_candidates(
     existing_urls = {item['url'] for item in existing}
     catalog_urls = known_catalog_urls() if known_urls is None else set(known_urls)
     skip_urls = existing_urls | catalog_urls
+    denylist = load_local_denylist(data)
+    if denylist.error:
+        raise ValueError('denylist_unreadable')
     policy = polite if polite is not None else PolitePolicy()
     probe_fn = probe or _default_probe
     created: list[dict] = []
@@ -247,8 +254,9 @@ async def discover_candidates(
             if not url or url in skip_urls:
                 continue
             try:
-                await source_http._validate_source_destination(url, allow_private=allow_private_sources)
-            except source_http.SourceFetchError:
+                async with asyncio.timeout(20):
+                    await source_http._validate_source_destination(url, allow_private=allow_private_sources)
+            except (source_http.SourceFetchError, TimeoutError):
                 continue
             try:
                 async with policy.request(url, fetch_robots=fetch_robots):
@@ -257,7 +265,7 @@ async def discover_candidates(
                         allow_private_sources=allow_private_sources,
                     )
                     policy.observe_response(url, status, headers)
-            except source_http.SourceFetchError:
+            except (source_http.SourceFetchError, httpx.HTTPError, httpx.InvalidURL, OSError):
                 continue
             if not 200 <= status < 300:
                 continue
@@ -266,7 +274,7 @@ async def discover_candidates(
                 'text': body[:8192].decode('utf-8', errors='replace'),
             })
             proxies = _parse_proxy_lines(body, allow_private_endpoints=allow_private_endpoints)
-            sample = _deterministic_sample(proxies, sample_size)
+            sample = _deterministic_sample([p for p in proxies if not denylist.match(p)], sample_size)
             alive = forged = 0
             for proxy in sample:
                 try:
@@ -294,12 +302,14 @@ async def discover_candidates(
                 'status': 'proposed',
                 'enabled': False,
             }
-            existing.append(proposal)
             created.append(proposal)
             skip_urls.add(url)
 
     if created:
-        _save_proposals(data, existing)
+        with _edit_proposals(data) as items:
+            current_urls = {item['url'] for item in items}
+            created = [item for item in created if item['url'] not in current_urls]
+            items.extend(created)
     return created
 
 
@@ -310,36 +320,32 @@ def list_proposals(data: Path | str, *, status: str | None = None) -> list[dict]
     return [item for item in items if item.get('status') == status]
 
 
+def _decide(data, proposal_id, status):
+    with _edit_proposals(data) as items:
+        for item in items:
+            if item.get('id') == proposal_id:
+                item.update(status=status, enabled=False)
+                return dict(item)
+        raise ValueError('proposal_not_found')
+
+
 def dismiss_proposal(data: Path | str, proposal_id: str) -> dict:
-    items = _load_proposals(data)
-    for item in items:
-        if item.get('id') == proposal_id:
-            item['status'] = 'dismissed'
-            item['enabled'] = False
-            _save_proposals(data, items)
-            return dict(item)
-    raise ValueError('proposal_not_found')
+    return _decide(data, proposal_id, 'dismissed')
 
 
 def approve_proposal(data: Path | str, proposal_id: str) -> dict:
     """Mark a proposal approved and return a ready source dict (still disabled)."""
-    items = _load_proposals(data)
-    for item in items:
-        if item.get('id') == proposal_id:
-            item['status'] = 'approved'
-            item['enabled'] = False
-            _save_proposals(data, items)
-            return {
-                'proposal': dict(item),
-                'source': {
-                    'id': item['id'],
-                    'name': item.get('name') or item['id'],
-                    'url': item['url'],
-                    'license': item.get('license', 'unknown'),
-                    'enabled': False,
-                },
-            }
-    raise ValueError('proposal_not_found')
+    item = _decide(data, proposal_id, 'approved')
+    return {
+        'proposal': item,
+        'source': {
+            'id': item['id'],
+            'name': item.get('name') or item['id'],
+            'url': item['url'],
+            'license': item.get('license', 'unknown'),
+            'enabled': False,
+        },
+    }
 
 
 def _parser():
@@ -383,7 +389,7 @@ def main(argv=None):
                 allow_private_sources=args.allow_private_sources,
                 allow_private_endpoints=args.allow_private_endpoints,
             ))
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, maintenance.DataBusy) as exc:
         print(str(exc), file=sys.stderr)
         return 2
     sys.stdout.write(json.dumps(result, ensure_ascii=False, indent=2) + '\n')

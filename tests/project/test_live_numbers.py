@@ -34,6 +34,67 @@ NOW = datetime(2026, 12, 25, 12, tzinfo=timezone.utc)
 IDS = ('chatgpt', 'claude', 'gemini', 'copilot', 'instagram', 'reddit', 'google_search')
 
 
+class CountryProbes(unittest.TestCase):
+    def test_country_probe_cache_expires_on_read_and_bounds_distinct_results(self):
+        from proxy_workbench.sites.regions import page_countries as pages
+        data = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with (patch.dict(pages._places, {'old': (0, 'FR')}, clear=True),
+              patch.dict(pages._last, clear=True), patch.object(pages, 'Pool') as pool,
+              patch.object(pages, 'MAX_PLACES', 2, create=True),
+              patch.object(pages, 'MAX_CURSORS', 2, create=True),
+              patch.object(pages, '_where', return_value='FR')):
+            pool.return_value.refresh.return_value = []
+            pages.collection(data)
+            with self.subTest('expired'):
+                self.assertFalse(pages._places)
+            for n in range(3):
+                with patch.object(pages, '_usable', return_value=[(f'proxy-{n}', '')]):
+                    pages.available(data / str(n))
+            self.assertEqual(list(pages._places), ['proxy-1', 'proxy-2'])
+            self.assertEqual(list(pages._last), [data / '1', data / '2'])
+
+    def test_socks_setup_failure_closes_the_stream_for_location_and_page(self):
+        from proxy_workbench.sites.regions import page_countries as pages
+        proxy = 'socks5://127.0.0.1:1080'
+
+        async def exercise():
+            for location in (True, False):
+                client = pages.probe_transport.proxy_client(proxy, dict(timeout=2))
+                backend = client._transport_for_url(httpx.URL(pages.WHERE))._pool._network_backend
+                stream = SimpleNamespace(read=AsyncMock(return_value=b'\xff\xff'),
+                                         write=AsyncMock(), aclose=AsyncMock())
+                with (self.subTest(location=location),
+                      patch.object(backend, 'connect_tcp', AsyncMock(return_value=stream)),
+                      patch.object(pages.probe_transport, 'proxy_client', return_value=client),
+                      patch.object(pages.probe_transport, 'check_cert_forgery_status', return_value='checked')):
+                    if location:
+                        self.assertEqual(await pages._where(proxy), '')
+                    else:
+                        result = await pages._country('FR', [proxy], 'https://shop.example/', '8.8.8.8')
+                        self.assertEqual(result['reason'], 'failed')
+                    stream.aclose.assert_awaited()
+
+        asyncio.run(exercise())
+
+    def test_invalid_country_list_cannot_start_network_discovery(self):
+        from proxy_workbench.sites.regions import page_watch
+        data = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch.object(page_watch.pages, 'available', return_value={}) as poll:
+            for countries in ('US', ['invalid'], [None], ['FR'] * 21):
+                with self.subTest(countries=countries), self.assertRaises(ValueError):
+                    page_watch.action(data, dict(action='check', url='https://shop.example/', countries=countries))
+            poll.assert_not_called()
+
+    def test_waiting_list_falls_back_to_known_countries_if_a_poll_stalls(self):
+        from proxy_workbench.sites.regions import page_countries as pages
+        data = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        waits = []
+        pending = SimpleNamespace(wait=lambda timeout=None: waits.append(timeout))
+        with patch.dict(pages._polls, {data: pending}), patch.object(pages, 'collection', return_value={}):
+            self.assertEqual(pages.available(data), {})
+        self.assertEqual(waits, [pages.TIMEOUT])
+
+
 class PublishedSites(unittest.TestCase):
     def generate(self):
         tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))

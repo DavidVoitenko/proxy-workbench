@@ -11,6 +11,44 @@ from tests.gateway.rotation.test_rotation_gateway import RotationCase, reply
 
 
 class RetryAndSavingsTests(RotationCase):
+    async def test_custom_http_method_is_not_stored_in_paid_events(self):
+        paid = await self.exit()
+        gate = await self.gate([], Policy(tiers=('paid',), budget=Budget(requests=1)),
+                               pools={'paid': FixedPool(self.home, [paid.url])})
+        self.assertIn(b' 200 ', await self.ask(method=b'PRIVATE-CLIENT-MARKER'))
+        self.assertEqual(gate.rotation.paid_events()[0]['method'], 'OTHER')
+        await self.settled()
+
+    async def test_late_dial_failure_does_not_refund_the_next_days_request(self):
+        paid = await self.exit()
+        gate = await self.gate([], Policy(tiers=('paid',), budget=Budget(requests=1)),
+                               pools={'paid': FixedPool(self.home, [paid.url])})
+        ledger = gate.rotation.ledger
+        tomorrow = ledger.snapshot()['reset_at'] + 1
+
+        async def late_failure(*args, **kwargs):
+            ledger._clock = lambda: tomorrow
+            ledger.record_saved(requests_count=1)
+            self.assertTrue(ledger.take())
+            raise ConnectionError
+
+        attempt = gate.rotation.begin(gate, 'site.example', 80, method=b'GET')
+        with mock.patch.object(gate, 'connect', late_failure), self.assertRaises(ConnectionError):
+            await gate._connect_rotating('site.example', 80, attempt=attempt)
+        self.assertTrue(ledger.snapshot()['exhausted'])
+        self.assertFalse(ledger.take())
+
+    def test_ambiguous_or_excessive_budget_files_keep_paid_tier_closed(self):
+        for i, raw in enumerate((
+                '{"day":100,"bytes":0,"requests":10,"requests":0}',
+                '{"day":100,"bytes":0,"requests":0}' + ' ' * 65536,
+                '[' * 2000 + ']' * 2000)):
+            with self.subTest(case=i):
+                path = self.home / f'budget-{i}.json'
+                path.write_text(raw)
+                self.assertFalse(Ledger(Budget(requests=10), path, lambda: 100 * 86400).take())
+                self.assertEqual(path.read_text(), raw)
+
     async def test_default_gateway_does_not_retry_and_turning_off_restores_it(self):
         # Default (rotation off): single attempt returns 407 directly.
         bad, good = await self.exit(reply(407, b'auth')), await self.exit(reply(200, b'ok'))

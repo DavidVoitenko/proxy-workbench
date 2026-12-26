@@ -195,6 +195,7 @@
   function clearPreview() {
     previewSeq += 1;
     preview = null;
+    el('import-btn').disabled = false;
     el('import-preview').hidden = true;
     el('rule-changes').textContent = '';
   }

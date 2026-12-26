@@ -195,6 +195,35 @@ class WatchProxyTests(unittest.TestCase):
         initial = watcher._read_head(_FakeClient(chunks))
         self.assertEqual(initial, b''.join(chunks))
 
+    def test_slow_header_has_a_total_deadline(self):
+        watcher = watch_proxy.WatchProxy(self.upstream.port)
+        now = [0]
+
+        class SlowClient:
+            def settimeout(self, seconds):
+                pass
+
+            def recv(self, size):
+                now[0] += watch_proxy.HEADER_TIMEOUT / 2
+                return b'x' if now[0] <= watch_proxy.HEADER_TIMEOUT * 2 else b''
+
+        with patch.object(watch_proxy.time, 'monotonic', side_effect=lambda: now[0]):
+            with self.assertRaises(TimeoutError):
+                watcher._read_head(SlowClient())
+        self.assertLessEqual(now[0], watch_proxy.HEADER_TIMEOUT)
+
+    def test_accept_thread_start_failure_releases_the_listener(self):
+        watcher = watch_proxy.WatchProxy(self.upstream.port)
+        with patch.object(watch_proxy.threading.Thread, 'start', side_effect=RuntimeError('no threads')):
+            with self.assertRaises(RuntimeError):
+                watcher.start()
+        try:
+            self.assertIsNone(watcher._server)
+            self.assertIsNone(watcher._accept_thread)
+        finally:
+            if watcher._server is not None:
+                watcher._server.close()
+
     def test_worker_start_failure_releases_connection_slot(self):
         with watch_proxy.WatchProxy(self.upstream.port, max_connections=1) as watcher:
             with patch.object(watch_proxy.threading.Thread, 'start', side_effect=RuntimeError('no threads')):
