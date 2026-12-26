@@ -75,12 +75,12 @@
     <string name="health_msg_conn_no_data">VPN включён, но данные сейчас не проходят.</string>
     <string name="health_msg_conn_failed">Последняя попытка подключения не удалась.</string>
     <string name="health_msg_conn_off">Сейчас не подключено.</string>
-    <string name="health_msg_battery_ok">Правила батареи позволяют VPN работать.</string>
+    <string name="health_msg_battery_ok">Android не экономит заряд за счёт этого приложения. У телефона могут быть другие ограничения.</string>
     <string name="health_msg_battery_optimized">Android может остановить VPN ради экономии батареи.</string>
     <string name="health_msg_battery_power_save">Включена экономия батареи, она может остановить VPN.</string>
     <string name="health_msg_battery_data_saver">Ограничение фоновых данных может остановить VPN.</string>
     <string name="health_msg_notif_ok">Уведомления включены.</string>
-    <string name="health_msg_notif_off">Уведомления выключены, можно пропустить отключение VPN.</string>
+    <string name="health_msg_notif_off">Не все уведомления включены. Можно пропустить смену состояния VPN.</string>
     <string name="health_msg_space_unknown">Не удалось проверить свободное место.</string>
     <string name="health_msg_space_critical">Очень мало свободного места (%1$s).</string>
     <string name="health_msg_space_low">Свободного места немного (%1$s).</string>

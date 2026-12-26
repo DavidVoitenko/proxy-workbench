@@ -10,6 +10,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from leaktest import APP, MAIN, Device, require
+from remote import words
 
 RUNNER = "org.proxyworkbench.vpn.life"
 SERVICE = APP + "/org.proxyworkbench.vpn.TunnelService"
@@ -53,8 +54,8 @@ class Phone(Device):
         await self.route(stack, "nat", *target, "-m", "owner", "--uid-owner", str(self.uid),
                          "-j", "DNAT", "--to-destination", "127.0.0.1:21387")
 
-    async def reboot(self):
-        self.begin("reboot")
+    async def reboot(self, label="reboot"):
+        self.begin(label)
         before = await self.shell("cat", "/proc/sys/kernel/random/boot_id")
         require(re.fullmatch(r"[0-9a-f-]{36}", before), "No boot ID")
         await self.adb("reboot")
@@ -69,6 +70,49 @@ class Phone(Device):
                     pass
                 await asyncio.sleep(2)
         await self.wake()
+
+    async def disconnected(self):
+        async with asyncio.timeout(45):
+            while True:
+                status = await self.shell("dumpsys", "activity", "services", APP)
+                if "TunnelService" not in status:
+                    check = await self.adb("shell", "am", "instrument", "-w", RUNNER + "/.LifeProbe", timeout=22)
+                    if "INSTRUMENTATION_RESULT: probe=no VPN" in check.splitlines():
+                        return
+                await asyncio.sleep(1)
+
+    async def manual_stop(self, apk):
+        self.begin("manual disconnect and package replacement")
+        answer = await self.shell(*self.privileged, "am", "startservice", "-n", SERVICE, "-a", "vpn.stop")
+        require("Error" not in answer, answer[:120])
+        await self.disconnected()
+        result = await self.adb("install", "-r", "-t", apk, timeout=60)
+        require("Success" in result.splitlines(), "Update while disconnected failed")
+        idle = await self.adb("shell", "am", "wait-for-broadcast-idle", timeout=90)
+        require("idle" in idle.lower() and "Error" not in idle, "Broadcasts did not finish")
+        await self.disconnected()
+        print("Manual disconnect survived replacement", flush=True)
+
+    async def shortcut(self):
+        await self.shell("input", "keyevent", "KEYCODE_HOME")
+        label = words("values-ru")["discreet_act_start"]
+        require(label.isalpha() and len(label) < 40, "Unexpected launcher label")
+        # Launcher3 can reserve the first page for its initial set of apps.
+        for page in range(3):
+            answer = await self.adb("shell", "am", "instrument", "-w", "-e", "launch", label,
+                                    RUNNER + "/.LifeProbe", timeout=25)
+            if "INSTRUMENTATION_RESULT: shortcut=tapped" in answer.splitlines():
+                print(f"Pinned shortcut tapped on home page {page + 1}", flush=True)
+                return
+            require("INSTRUMENTATION_RESULT: shortcut=another page" in answer.splitlines(),
+                    "Expected the emulator launcher: " + answer[:120])
+            if page < 2:
+                size = await self.shell("wm", "size")
+                bounds = re.fullmatch(r"Physical size: ([0-9]{3,4})x([0-9]{3,4})", size)
+                require(bounds, "Unexpected emulator display")
+                w, h = map(int, bounds.groups())
+                await self.shell("input", "swipe", str(w * 4 // 5), str(h // 2), str(w // 5), str(h // 2), "350")
+        raise RuntimeError("Launcher shortcut missing")
 
     async def dark(self):
         self.begin("10 minutes of deep idle")
@@ -109,18 +153,20 @@ class Phone(Device):
                 require("Success" in result.splitlines(), "Installation failed")
                 cleanup.push_async_callback(self.adb, "uninstall", pkg, timeout=45)
             await sh("appops", "set", APP, "ACTIVATE_VPN", "allow")
+            setting = ("secure", "always_on_vpn_app")
+            require(await sh("settings", "get", *setting) == "null", "Unexpected always-on VPN")
             if int(await sh("getprop", "ro.build.version.sdk")) >= 33:
                 await sh("pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
             await self.wake()
             async with AsyncExitStack() as lab:
                 await self.lab(lab)
-                self.begin("initial open session")
-                result = await self.adb("shell", "am", "instrument", "-w", RUNNER + "/.LifeSetup", timeout=55)
+                self.begin("power guide and initial open session")
+                result = await self.adb("shell", "am", "instrument", "-w", RUNNER + "/.LifeSetup", timeout=75)
                 require("INSTRUMENTATION_RESULT: setup=ready" in result.splitlines(), "Setup failed: " + result[:160])
                 # Instrumentation stops its target on exit. Start the regular app once, then leave it alone.
                 await sh("am", "start", "-W", "-n", f"{APP}/{MAIN}")
-                answer = await sh(*self.privileged, "am", "start-foreground-service", "-n", SERVICE, "-a", "vpn.again")
-                require("Error" not in answer, answer[:120])
+                self.begin("start shortcut")
+                await self.shortcut()
                 await sh("input", "keyevent", "KEYCODE_HOME")
                 pid = await self.report()
                 self.begin("process death")
@@ -136,8 +182,21 @@ class Phone(Device):
                 await self.lab(lab)
                 await self.report()
                 await self.dark()
+                await self.manual_stop(apk)
+            # A stopped session has no saved on flag. Only Android can start it here.
+            cleanup.push_async_callback(sh, "settings", "delete", *setting)
+            await sh("settings", "put", *setting, APP)
+            await self.reboot("Android always-on after reboot")
+            async with AsyncExitStack() as lab:
+                await self.lab(lab)
+                require(await sh("settings", "get", *setting) == APP, "Lost always-on setting")
+                await self.report()
+                self.begin("start shortcut while already connected")
+                await self.shortcut()
+                await self.report()
         print("Android VPN recovery OK", flush=True)
 
 
 if __name__ == "__main__":
     asyncio.run(Phone(sys.argv[2]).run(Path(sys.argv[1])))
+    require(not (Path(sys.argv[1]).parent / "texts-failed").exists(), "JVM TextsTest failed during build")

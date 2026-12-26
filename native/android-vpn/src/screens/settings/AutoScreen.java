@@ -2,17 +2,16 @@
 package org.proxyworkbench.vpn.screens.settings;
 
 import android.content.Intent;
-import android.os.PowerManager;
 import android.provider.Settings;
-import android.view.Gravity;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import org.proxyworkbench.vpn.AutoNetStore;
+import org.proxyworkbench.vpn.QuickConnect;
 import org.proxyworkbench.vpn.QuickTile;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.Widget;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.state.AutoNet;
+import org.proxyworkbench.vpn.state.PowerGuide;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 
@@ -44,14 +43,10 @@ public final class AutoScreen extends Screen {
             t("autonet_title"), t("autonet_row_hint"), AutoNet.summary(net),
             () -> app.open(new AutoNetScreen()));
 
-        boolean quiet = !TunnelService.tells(app), saved = !app.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(app.getPackageName());
-        if (quiet || saved) {
-            LinearLayout list = p.group(page);
-            if (quiet) p.row(list, "help", Parts.AMBER, t("auto_silent"), t("auto_silent_hint"), "", () -> app.launch(
-                new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, app.getPackageName()), -1, "error_generic"));
-            if (saved) p.row(list, "bolt", Parts.AZURE, t("auto_battery"), t("auto_battery_hint"), "", () -> app.launch(
-                new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), -1, "error_generic"));
-        }
+        LinearLayout list = p.group(page);
+        if (!TunnelService.tells(app)) p.row(list, "help", Parts.AMBER, t("auto_silent"), t("auto_silent_hint"), "", () -> app.launch(
+            new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, app.getPackageName()), -1, "error_generic"));
+        p.row(list, "bolt", Parts.AZURE, t("auto_battery"), t("health_btn_battery"), "", () -> app.open(new LifeScreen()));
         if (byHand) {
             p.section(page, t("tile_add"));
             LinearLayout hand = p.group(page);
@@ -65,7 +60,12 @@ public final class AutoScreen extends Screen {
     }
 
     private void widgetRow(Parts p) {
-        p.deed(p.group(page), "power", Parts.GREEN, t("quick_widget_pin"), this::pinWidget);
+        LinearLayout group = p.group(page);
+        p.deed(group, "power", Parts.GREEN, t("quick_widget_pin"), this::pinWidget);
+        String[] shortcut = LifeScreen.items(app, PowerGuide.SHORTCUT);
+        p.row(group, "bolt", Parts.AZURE, shortcut[0], shortcut[1], "", () -> {
+            if (!QuickConnect.offer(app)) app.say(shortcut[2], Ui.WAIT);
+        });
     }
 
     private void pinWidget() {

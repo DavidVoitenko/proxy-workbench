@@ -20,10 +20,10 @@
     <string name="auto_block_hint">Apps that you keep outside the VPN then have no internet. To turn all this off, open the same place.</string>
     <string name="auto_is_on">“Always-on VPN” is on</string>
     <string name="auto_is_locked">“Always-on VPN” is on, and nothing goes past the VPN</string>
-    <string name="auto_silent">Notifications are off</string>
-    <string name="auto_silent_hint">You will not learn when the VPN goes off</string>
+    <string name="auto_silent">Some notifications are off</string>
+    <string name="auto_silent_hint">You might miss a change in VPN status</string>
     <string name="auto_battery">Does the VPN stop by itself?</string>
-    <string name="auto_battery_hint">Let this app work without battery limits</string>
+    <string name="auto_battery_hint">Menu names vary. Allowing background use may use more battery. You can undo each change in the same menu.</string>
     <string name="routes_lock">Also while the app is not running</string>
     <string name="routes_lock_hint">Only Android itself can do that</string>
     <string name="review_over">A list holds up to %1$s servers. Not added: %2$s.</string>

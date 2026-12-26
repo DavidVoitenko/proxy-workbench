@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <!-- Each guide starts with the name of the phone software, followed by its steps. -->
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>In the Workbench VPN app info, open Battery and choose Unrestricted.</item>
+        <item>In Settings, open Battery → Background usage limits. Remove Workbench VPN from Sleeping and Deep sleeping apps. If available, add it to Never sleeping apps.</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>In the Workbench VPN app info, open Battery saver and choose No restrictions.</item>
+        <item>In Settings, open Apps → Permissions → Background autostart. Allow Workbench VPN. On some phones, look for Autostart in Security.</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>In Settings, open Battery → App launch. Find Workbench VPN and turn off automatic management for this app.</item>
+        <item>Under Manage manually, allow auto-launch, secondary launch and running in the background.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>In the Workbench VPN app info, open Battery usage and allow background activity.</item>
+        <item>If Apps → Auto launch is available, allow Workbench VPN there too.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>In Settings, open Battery → Background power consumption management. Choose Workbench VPN and allow background use.</item>
+        <item>Search Settings for Autostart and allow Workbench VPN. On older phones, look in iManager → App manager.</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>In the Workbench VPN app info, open Battery usage and allow background activity.</item>
+        <item>On older versions, open Battery → Battery optimization → All apps. Choose Workbench VPN and select Do not optimize.</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>In the Workbench VPN app info, open Battery and allow background use. If available, choose Unrestricted.</item>
+        <item>On older phones, open Battery settings below. Choose All apps → Workbench VPN → Do not optimize.</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>The notification shows the VPN status. Closing the app window normally leaves the VPN running.</item>
+        <item>If Android ends the process, the app can restore an active connection with your saved settings. After a phone restart, unlock it first. An update can also interrupt the VPN. A private pool needs your approval each time.</item>
+        <item>Some phones can still stop the app. After Force stop, open it again. Without Block connections without VPN, traffic can go outside the VPN during a restart.</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>Add a Start shortcut</item>
+        <item>Starts the saved connection. A second tap opens the app. To remove the shortcut, press and hold it.</item>
+        <item>This home screen cannot add the shortcut. Try the widget.</item>
+    </string-array>
+</resources>

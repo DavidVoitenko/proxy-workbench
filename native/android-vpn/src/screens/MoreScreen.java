@@ -19,6 +19,7 @@ import org.proxyworkbench.vpn.screens.settings.AutoNetScreen;
 import org.proxyworkbench.vpn.screens.settings.AutoScreen;
 import org.proxyworkbench.vpn.screens.settings.ExpertScreen;
 import org.proxyworkbench.vpn.screens.settings.LanguageScreen;
+import org.proxyworkbench.vpn.screens.settings.LifeScreen;
 import org.proxyworkbench.vpn.screens.settings.LicencesScreen;
 import org.proxyworkbench.vpn.screens.settings.MustScreen;
 import org.proxyworkbench.vpn.screens.settings.PhoneScreen;
@@ -155,6 +156,7 @@ public final class MoreScreen extends Screen {
             case "AppsScreen": return new AppsScreen();
             case "AutoNetScreen": return new AutoNetScreen();
             case "AutoScreen": return new AutoScreen();
+            case "LifeScreen": return new LifeScreen();
             case "LanguageScreen": return new LanguageScreen();
             case "ServicesScreen": return new ServicesScreen();
             case "SupportScreen": return new SupportScreen();

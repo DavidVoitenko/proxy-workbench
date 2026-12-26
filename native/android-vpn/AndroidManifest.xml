@@ -98,6 +98,9 @@
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
         </activity>
+        <!-- Pinned shortcuts are launched as the publishing app. No public connection intent. -->
+        <activity android:name=".QuickConnect" android:exported="false" android:excludeFromRecents="true"
+            android:noHistory="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay"/>
         <!-- Exactly one launcher alias is active at a time. See DiscreetStore. -->
         <activity-alias android:name=".DiscreetDefault" android:targetActivity="org.proxyworkbench.vpn.MainActivity"
             android:exported="true" android:enabled="true" android:label="Workbench VPN"
@@ -170,7 +173,7 @@
         <!-- Looks for a new version once a day. Only Android can start it. -->
         <service android:name=".UpdateJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <receiver android:name=".Installed" android:exported="false"/>
-        <!-- After an update of the app the VPN goes on if it was on. After a restart of the phone a notice tells that it is off. -->
+        <!-- Restore an active open session after first unlock or package replacement. -->
         <receiver android:name=".Restarted" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

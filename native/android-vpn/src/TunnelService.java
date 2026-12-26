@@ -708,7 +708,7 @@ public final class TunnelService extends VpnService {
     /** Whether Android would show these notices. A person who has refused notifications learns nothing from them. */
     public static boolean tells(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        for (String name : new String[]{SEEN, LOST}) {
+        for (String name : new String[]{CHANNEL, SEEN, LOST}) {
             NotificationChannel channel = manager.getNotificationChannel(name);
             if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
         }
@@ -1007,12 +1007,20 @@ public final class TunnelService extends VpnService {
                 }
                 AutoRun.halt(false);
             }
+            // Android can kill the process before onDestroy runs.
+            clearSavedOn(this);
             PauseAlarm.cancel(this);
             if (!intent.getBooleanExtra(AutoNetWatch.EXTRA_AUTO, false)) AutoNetWatch.manualOff(this);
         }
         // Android itself starts an always-on VPN with the name of its interface.
         boolean saved = intent == null || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action);
         if (saved && (connection != null || starting())) return kept(); // it runs already, whatever the mode
+        // A system retry can arrive after Disconnect or while an alarm is due.
+        if (intent == null && (!memory(this).getBoolean("on", false)
+                || "pool".equals(memory(this).getString("last", null)) || PauseAlarm.boot(this))) {
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         // Stale notification actions (e.g. Next during recovery) must never act as Disconnect.
         if (!saved && !CONNECT.equals(action) && !STOP.equals(action) && !STOP_PAUSED.equals(action)) {
             if (connection == null && !starting()) stopSelf(startId);
@@ -1163,6 +1171,7 @@ public final class TunnelService extends VpnService {
         main.post(() -> {
             if (worker.isShutdown()) return;
             queued = null;
+            clearSavedOn(this);
             end("note_revoked");
         });
     }

@@ -71,4 +71,9 @@ public final class WidgetFace {
         if (kind == Kind.PAUSED) return asked && permitted && saved ? Tap.RESUME : Tap.OPEN;
         return asked && permitted && saved ? Tap.START : Tap.OPEN;
     }
+
+    /** A second tap on the pinned start button must never stop an existing tunnel. */
+    public Tap shortcut(boolean asked, boolean permitted, boolean saved) {
+        return on ? Tap.OPEN : tap(asked, permitted, saved);
+    }
 }
