@@ -736,6 +736,18 @@ public final class RecoveryTest extends Recovery<String> {
         expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
         vpn.advance(5_000 - SETTLE_MS);
         expect(vpn.phase() == Phase.CHECKING && "wifi".equals(vpn.lastNetwork));
+        // A probe taking 3s counts toward the 5s handover floor measured from resume start.
+        vpn.advance(3_000);
+        vpn.checked(vpn.worker);
+        vpn.selectLink("cell");
+        vpn.advance(SETTLE_MS - 1);
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.advance(1);
+        expect(vpn.phase() == Phase.CHECKING && "cell".equals(vpn.lastNetwork));
+        vpn.checked(vpn.worker);
+        vpn.advance(8_000);
+        vpn.selectLink("wifi");
+        vpn.advance(SETTLE_MS);
         vpn.checked(vpn.worker);
         // The leak test stops the core and reopens the app between radio cycles.
         vpn.advance(8_000);

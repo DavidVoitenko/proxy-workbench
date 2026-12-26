@@ -1313,3 +1313,84 @@ func TestBesideChecksLiveInterfaceBeforeUsingGuestPermission(t *testing.T) {
 	}
 	t.Fatal("missing loopback interface")
 }
+
+func TestBesideUdpChecksLiveInterface(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	cards, err := net.Interfaces()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lo net.Interface
+	for _, card := range cards {
+		if card.Flags&net.FlagLoopback != 0 {
+			lo = card
+			break
+		}
+	}
+	if lo.Name == "" {
+		t.Fatal("missing loopback interface")
+	}
+
+	// Start a real session with a UDP-capable server so carrierHasUDP() is true.
+	list, _ := strangersServers(t, 1)
+	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true})
+	s.until("open", func(event any) bool { return event == byte('+') })
+	defer s.stop()
+
+	hub := activeBeside.Load()
+	if hub == nil {
+		t.Fatal("missing beside hub")
+	}
+	defer hub.stop("stopped")
+
+	hub.handle(besideCommand{
+		Action:    "start",
+		Host:      "127.0.0.1",
+		Port:      freePort(t),
+		Interface: lo.Name,
+		Index:     lo.Index,
+		Allowed:   []string{"127.0.0.1"},
+	})
+	started := s.until("started", func(event any) bool {
+		ev, ok := event.(besideEvent)
+		return ok && ev.Kind == "started"
+	}).(besideEvent)
+
+	assoc := &besideUDPAssoc{
+		hub:     hub,
+		peer:    "127.0.0.1",
+		targets: map[string]time.Time{},
+	}
+	if !hub.allowUDPTarget(assoc, "example.com:443", time.Now()) {
+		t.Fatal("allowUDPTarget refused target on valid interface")
+	}
+
+	// Simulate the interface being recreated with a new index at the same IP.
+	hub.mu.Lock()
+	hub.index++
+	hub.mu.Unlock()
+
+	if hub.allowUDPTarget(assoc, "other.example:443", time.Now()) {
+		t.Fatal("allowUDPTarget allowed target after interface index changed")
+	}
+
+	proxyAddr := net.JoinHostPort(started.Host, strconv.Itoa(started.Port))
+	conn, err := net.DialTimeout("tcp4", proxyAddr, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(2 * time.Second))
+	_, _ = conn.Write([]byte{0x05, 0x01, 0x00})
+	var greet [2]byte
+	if _, err := io.ReadFull(conn, greet[:]); err == nil && greet[0] == 0x05 && greet[1] == 0x00 {
+		_, _ = conn.Write([]byte{0x05, 0x03, 0x00, 0x01, 0, 0, 0, 0, 0, 0})
+		var rep [10]byte
+		if n, rerr := io.ReadFull(conn, rep[:]); rerr == nil && n == 10 && rep[1] == 0x00 {
+			t.Fatal("SOCKS5 UDP ASSOCIATE succeeded after interface index changed")
+		}
+	}
+	if count := hub.udpAssocCount(); count != 0 {
+		t.Fatalf("expected 0 UDP associations after interface change, got %d", count)
+	}
+}

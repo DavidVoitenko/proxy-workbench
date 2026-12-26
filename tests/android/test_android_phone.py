@@ -251,3 +251,34 @@ class PhoneSettings(unittest.TestCase):
             return result
         self.assertEqual(words(''), words('-ru'))
         self.assertIn('state.PhoneOptionsTest', (PHONE / 'build.sh').read_text(encoding='utf-8'))
+
+    def test_tasker_rejected_foreground_start_cancels_cleanly(self):
+        service = source('TunnelService')
+        block = service.split('intent.getBooleanExtra("tasker", false)', 1)[1].split('if (STOP.equals(action))', 1)[0]
+        self.assertIn('AGAIN.equals(action)', block)
+        self.assertIn('stopCancelledStart()', block)
+        self.assertLess(block.index('stopCancelledStart()'), block.index('stopSelf(startId)'))
+
+    def test_block_road_ignores_uninstalled_excluded_apps(self):
+        service = source('TunnelService')
+        block = service.split('private void blockRoad()', 1)[1].split('private void freeze()', 1)[0]
+        self.assertEqual(len(re.findall(r'try\s*\{\s*builder\.addDisallowedApplication\(name\);\s*\}\s*catch', block)), 2)
+
+    def test_beside_clears_guests_on_listener_or_port_loss_and_checks_udp_link(self):
+        beside = source('session/Beside')
+        lost = beside.split('if ("listener_lost".equals(code)', 1)[1].split('if (EVENT_ASK.equals(kind))', 1)[0]
+        self.assertIn('hotspotChanged(null)', lost)
+        err = beside.split('if (CODE_PORT_UNAVAILABLE.equals(code) || CODE_NO_CARRIER.equals(code))', 1)[1].split('phase = Phase.OFF;', 1)[0]
+        self.assertIn('CODE_PORT_UNAVAILABLE', err)
+        self.assertIn('hotspotChanged(null)', err)
+        udp = (PHONE / 'engine/beside_udp.go').read_text(encoding='utf-8')
+        allow = udp.split('func (h *besideHub) allowUDPTarget(', 1)[1].split('if _, ok := a.targets[targetKey]', 1)[0]
+        self.assertIn('h.onLinkLocked()', allow)
+        serve = udp.split('func (h *besideHub) serveSocks5UDP(', 1)[1].split('defer assoc.close()', 1)[0]
+        self.assertGreaterEqual(serve.count('h.onLinkLocked()'), 2)
+
+    def test_network_memory_skips_service_and_pair_preferences(self):
+        where = source('search/Where')
+        pref = where.split('static String preferred(Context context, OpenNodes nodes, boolean hide, String fallback)', 1)[1].split('private static synchronized void change(', 1)[0]
+        self.assertIn('nodes.service != null', pref)
+        self.assertIn('Pairs.chosen(nodes)', pref)

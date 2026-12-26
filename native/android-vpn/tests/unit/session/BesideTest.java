@@ -206,9 +206,16 @@ public final class BesideTest {
         ok(retry.onEvent("{\"kind\":\"stopped\",\"code\":\"listener_lost\"}"), "listener loss");
         ok(retry.snapshot().waiting, "waiting for a listener");
         String again = retry.resumeCommand(Collections.singletonList(first));
-        ok(again.contains(guest) && again.contains("9000"), "same address and port");
+        ok(!again.contains(guest) && again.contains("9000"), "listener loss forgets guests and keeps port");
+        ok(retry.onEvent(up), "restarted listener");
+        retry.allowCommand(guest);
+        retry.suspendForSwitch();
+        ok(retry.resumeCommand(Collections.singletonList(first)).contains(guest), "server switch keeps guest");
         ok(retry.onEvent("{\"kind\":\"error\",\"code\":\"port_unavailable\"}"), "bind failed");
         ok(retry.hasPendingResume(), "still waiting");
+        ok(!retry.resumeCommand(Collections.singletonList(first)).contains(guest), "port_unavailable forgets guests");
+        ok(retry.onEvent(up), "listening again");
+        retry.allowCommand(guest);
         retry.suspendForSwitch();
         retry.hotspotChanged(null);
         ok(!retry.resumeCommand(Collections.singletonList(first)).contains(guest), "new lease at the old address");
@@ -220,8 +227,10 @@ public final class BesideTest {
         ok(moved.contains(next) && !moved.contains(guest), "new hotspot asks again");
         ok(!retry.onEvent("{\"kind\":\"stopped\",\"code\":\"stopped\"}"), "ignore old stop");
         ok(retry.onEvent(up.replace(first, next)), "started on new address");
+        retry.allowCommand(guest);
         retry.onEvent("{\"kind\":\"stopped\",\"code\":\"ended\"}");
         ok(retry.hasPendingResume(), "core ended");
+        ok(retry.resumeCommand(Collections.singletonList(next)).contains(guest), "core end keeps guest on same link");
         retry.stopCommand();
         ok(!retry.hasPendingResume() && !retry.onEvent(up), "cannot resume after explicit stop");
         ok(!retry.onEvent(new String(new char[8193])), "oversized event");
@@ -234,8 +243,13 @@ public final class BesideTest {
         retry.stopCommand();
         ok(!retry.startTimedOut(200_000) && !retry.hasPendingResume(), "never restart after a stop");
         retry.begin(first, 9000);
+        ok(retry.onEvent(up), "ready for no_carrier test");
+        retry.allowCommand(guest);
+        retry.suspendForSwitch();
+        ok(retry.resumeCommand(Collections.singletonList(first)).contains(guest), "switch kept guest before no_carrier");
         ok(retry.onEvent("{\"kind\":\"error\",\"code\":\"no_carrier\"}") && retry.hasPendingResume(),
             "carrier went away during start");
+        ok(retry.resumeCommand(Collections.singletonList(first)).contains(guest), "no_carrier keeps guest on same link");
         // A tap can arrive just after the listener was suspended.
         retry.begin(first, 9000);
         ok(retry.onEvent(up), "ready for a guest");
