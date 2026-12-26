@@ -3,6 +3,7 @@ from contextlib import redirect_stdout
 import hashlib
 from io import StringIO
 import json
+from pathlib import Path
 import re
 import ssl
 from types import SimpleNamespace
@@ -16,6 +17,7 @@ from proxy_workbench.unblock.sharing import share
 from tests.support.offline_guard import offline_network
 
 
+ROOT = Path(__file__).resolve().parents[2]
 HOST = '192.168.40.2'
 DOMAIN = 'relay.example.org'
 WA = ['whatsapp', '--host', HOST]
@@ -285,3 +287,129 @@ class ChatProxy(unittest.TestCase):
         pause.assert_called_once()
         self.assertTrue(report['ready'])
         self.assertEqual([call[1] for call in self.docker.calls if call[1] != 'inspect'], ['pull', 'create', 'start'])
+
+    def test_non_linux_interactive_confirm_does_not_prompt(self):
+        with (patch.object(chat.sys, 'platform', 'darwin'),
+              patch.object(chat.sys, 'stdin', create=True) as stdin,
+              patch.object(chat.sys, 'stdout', create=True) as out,
+              patch('builtins.input') as ask):
+            stdin.isatty.return_value = out.isatty.return_value = True
+            with redirect_stdout(StringIO()) as output:
+                code = __main__.main(['chat-proxy', *WA, '--confirm'])
+            self.assertEqual((code, json.loads(output.getvalue())),
+                             (2, dict(ok=False, error='linux_docker_required')))
+            ask.assert_not_called()
+        self.assertEqual(self.docker.calls, [])
+
+    def test_null_mounts_or_labels_report_container_changed(self):
+        plan = self.cli(SIGNAL)
+        self.cli(SIGNAL, '--confirm', plan['plan_id'])
+        with patch.dict(self.docker.row, {'Mounts': None}):
+            self.cli(SIGNAL, '--stop', ID, error='container_changed')
+        with patch.dict(self.docker.row['Config'], {'Labels': None}):
+            self.cli(SIGNAL, '--stop', ID, error='container_changed')
+        self.assertTrue(self.docker.row['State']['Running'])
+
+    def test_forced_cleanup_with_empty_output_reports_cleanup_unconfirmed(self):
+        def silent_rm(*command):
+            result = self.docker(*command)
+            if command[:3] == ('container', 'rm', '--force'):
+                return b''
+            return result
+
+        self.context.wrap_socket.side_effect = ssl.SSLCertVerificationError()
+        with patch.object(wa, '_docker', side_effect=silent_rm):
+            self.cli(SIGNAL, '--confirm', self.cli(SIGNAL)['plan_id'], error='cleanup_unconfirmed')
+
+    def test_unsupported_architecture_rejected_before_docker(self):
+        with patch.object(wa, '_arch', return_value='mips64'):
+            self.cli(WA, error='unsupported_architecture')
+            self.cli(SIGNAL, error='unsupported_architecture')
+        self.assertEqual(self.docker.calls, [])
+
+    def test_signal_accepts_public_ipv4(self):
+        options = ['signal', '--host', '93.184.216.34', '--domain', DOMAIN]
+        plan = self.cli(options)
+        self.assertTrue(plan['preview'])
+        self.assertEqual(plan['host'], '93.184.216.34')
+        report = self.cli(options, '--confirm', plan['plan_id'])
+        self.assertTrue(report['ready'])
+        self.assertEqual(report['link'], 'https://signal.tube/#' + DOMAIN)
+        self.assertEqual(self.docker.row['NetworkSettings']['Ports'],
+                         {'443/tcp': [dict(HostIp='93.184.216.34', HostPort='443')]})
+        self.assertTrue(self.cli(options, '--stop', ID)['removed'])
+        self.assertIsNone(self.docker.row)
+
+    def test_startup_failed_and_stop_edge_cases(self):
+        for options in (WA, SIGNAL):
+            def exit_on_start(*command):
+                result = self.docker(*command)
+                if command[:2] == ('container', 'start'):
+                    self.docker.row['State'].update(Running=False, Status='exited')
+                return result
+
+            with self.subTest(service=options[0]), patch.object(wa, '_docker', side_effect=exit_on_start):
+                self.cli(options, '--confirm', self.cli(options)['plan_id'], error='startup_failed')
+            self.assertIsNone(self.docker.row)
+            self.assertEqual(self.docker.calls[-1], ('container', 'rm', '--force', ID))
+
+        plan = self.cli(SIGNAL)
+        self.cli(SIGNAL, '--confirm', plan['plan_id'])
+        self.docker.row['State'].update(Running=False, Status='exited')
+        self.docker.calls.clear()
+        self.assertTrue(self.cli(SIGNAL, '--stop', ID)['removed'])
+        self.assertFalse(any(call[1] == 'stop' for call in self.docker.calls))
+        self.assertEqual(self.docker.calls[-1], ('container', 'rm', ID))
+
+        self.cli(SIGNAL, '--confirm', plan['plan_id'])
+
+        def ignore_stop(*command):
+            if command[:2] == ('container', 'stop'):
+                return ID.encode()
+            return self.docker(*command)
+
+        self.docker.calls.clear()
+        with patch.object(wa, '_docker', side_effect=ignore_stop):
+            self.cli(SIGNAL, '--stop', ID, error='stop_unconfirmed')
+        self.assertFalse(any(call[1] == 'rm' for call in self.docker.calls))
+
+        def silent_rm(*command):
+            result = self.docker(*command)
+            if command[:2] == ('container', 'rm'):
+                return b''
+            return result
+
+        with patch.object(wa, '_docker', side_effect=silent_rm):
+            self.cli(SIGNAL, '--stop', ID, error='cleanup_unconfirmed')
+
+    def test_completion_and_docs_rules(self):
+        from proxy_workbench.cli import completion
+
+        _, table = completion._grammar({})
+        self.assertIn('chat-proxy', table['root'])
+        self.assertEqual(table['after/chat-proxy'], ['signal', 'whatsapp'])
+        wa_flags = {'--confirm', '--host', '--status', '--stop', '--json'}
+        self.assertTrue(wa_flags <= set(table['flags/chat-proxy/whatsapp']))
+        self.assertTrue((wa_flags | {'--domain'}) <= set(table['flags/chat-proxy/signal']))
+
+        en_end = ('Something does not work? Ask an AI or write to the project on '
+                  '[Telegram](https://t.me/david1799) or '
+                  '[GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).')
+        ru_end = ('Не получилось? Спросите ИИ или напишите проекту в '
+                  '[Telegram](https://t.me/david1799) или на '
+                  '[GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).')
+        pairs = (
+            ('docs/gateway/whatsapp-proxy.md', 'docs/gateway/whatsapp-proxy.ru.md', 'proxies', '31'),
+            ('docs/start/whatsapp.md', 'docs/start/whatsapp.ru.md', 'open', '30'),
+            ('docs/start/signal.md', 'docs/start/signal.ru.md', 'open', '31'),
+            ('docs/start/telegram.md', 'docs/start/telegram.ru.md', 'open', '7'),
+        )
+        for en_path, ru_path, entrance, order in pairs:
+            for rel, lang, end in ((en_path, 'en', en_end), (ru_path, 'ru', ru_end)):
+                with self.subTest(doc=rel):
+                    text = (ROOT / rel).read_text(encoding='utf-8')
+                    self.assertNotIn('\u2014', text)
+                    self.assertTrue(text.rstrip().endswith(end))
+                    fm = dict(re.findall(r'^(layout|lang|entrance|order):\s*(.+?)\s*$',
+                                         text.split('---', 2)[1], re.M))
+                    self.assertEqual(fm, dict(layout='guide', lang=lang, entrance=entrance, order=order))

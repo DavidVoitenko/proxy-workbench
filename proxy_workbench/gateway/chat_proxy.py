@@ -172,9 +172,14 @@ def _parser():
     services = parser.add_subparsers(dest='service', required=True)
     for service in ('whatsapp', 'signal'):
         cmd = services.add_parser(service, allow_abbrev=False)
-        cmd.add_argument('--host', required=True, help=tr(
-            'IPv4 сервера. Для WhatsApp только в частной сети',
-            'Assigned server IPv4. Private network only for WhatsApp'))
+        host_help = (
+            tr('Частный IPv4 сервера в доверенной сети',
+               'Assigned private IPv4 on a trusted network')
+            if service == 'whatsapp' else
+            tr('Частный или публичный IPv4 сервера',
+               'Assigned private or public server IPv4')
+        )
+        cmd.add_argument('--host', required=True, help=host_help)
         if service == 'signal':
             cmd.add_argument('--domain', required=True, help=tr(
                 'Домен с действующим сертификатом в /etc/letsencrypt/live/',
@@ -232,14 +237,24 @@ def _signal_state(plan, wa, identity=None):
     row = wa._inspect('container', identity or plan['name'])
     config, options, state = row['Config'], row['HostConfig'], row['State']
     ports = {'443/tcp': [dict(HostIp=plan['host'], HostPort='443')]}
-    mounts = sorted((m['Source'], m['Destination'], m['RW'], m['Type']) for m in row['Mounts']
+    labels = config.get('Labels')
+    if labels is None:
+        labels = {}
+    elif not isinstance(labels, dict):
+        raise wa.Error('invalid_docker_response')
+    raw_mounts = row.get('Mounts')
+    if raw_mounts is None:
+        raw_mounts = ()
+    mounts = sorted((m['Source'], m['Destination'], m['RW'], m['Type']) for m in raw_mounts
                     if not (m['Type'] == 'tmpfs' and m['Destination'] == '/tmp'))
     expected = [(src, '/etc/ssl/' + name, False, 'bind')
                 for src, name in zip(plan['tls_files_read_only'], _FILES)]
-    if (not wa._ID.fullmatch(row['Id']) or identity is not None and row['Id'] != identity
-            or row['Name'] != '/' + plan['name'] or config['Labels'].get(_LABEL) != plan['plan_id']
-            or not re.fullmatch(r'sha256:[a-f0-9]{64}', row['Image'])
-            or row['Image'] != config['Labels'].get(_IMAGE_LABEL)
+    row_id, row_image = row.get('Id'), row.get('Image')
+    if (not isinstance(row_id, str) or not wa._ID.fullmatch(row_id)
+            or identity is not None and row_id != identity
+            or row['Name'] != '/' + plan['name'] or labels.get(_LABEL) != plan['plan_id']
+            or not isinstance(row_image, str) or not re.fullmatch(r'sha256:[a-f0-9]{64}', row_image)
+            or row_image != labels.get(_IMAGE_LABEL)
             or config['Image'] != plan['image'] or config['Entrypoint'] != ['/bin/sh']
             or config['Cmd'] != ['-ec', _RUN, 'signal', _nginx_config()]
             or options['NetworkMode'] != 'bridge' or options['Privileged'] or options.get('PublishAllPorts')
@@ -247,15 +262,18 @@ def _signal_state(plan, wa, identity=None):
             or options['ReadonlyRootfs'] is not True or mounts != expected):
         raise wa.Error('container_changed')
     running = state.get('Running') is True and state.get('Status') == 'running'
-    if running and {k: v for k, v in row['NetworkSettings']['Ports'].items() if v} != ports:
-        raise wa.Error('bindings_changed')
-    return dict(container=row['Id'], running=running)
+    if running:
+        ports_map = row['NetworkSettings'].get('Ports') or {}
+        if {k: v for k, v in ports_map.items() if v} != ports:
+            raise wa.Error('bindings_changed')
+    return dict(container=row_id, running=running)
 
 
 def _create_signal(plan, wa):
     image = wa._inspect('image', plan['image'])
+    image_id = image.get('Id')
     if (image.get('Os') != 'linux' or image.get('Architecture') != plan['architecture']
-            or not re.fullmatch(r'sha256:[a-f0-9]{64}', image['Id'])
+            or not isinstance(image_id, str) or not re.fullmatch(r'sha256:[a-f0-9]{64}', image_id)
             or not isinstance(image.get('RepoDigests'), list)
             or not any(prefix + plan['image'] in image['RepoDigests'] for prefix in ('', 'docker.io/library/'))):
         raise wa.Error('image_mismatch')
@@ -263,7 +281,7 @@ def _create_signal(plan, wa):
     for src, name in zip(plan['tls_files_read_only'], _FILES):
         mounts.extend(['--mount', f'type=bind,src={src},dst=/etc/ssl/{name},readonly'])
     raw = wa._docker('container', 'create', '--pull=never', '--name', plan['name'],
-                     '--label', _LABEL + '=' + plan['plan_id'], '--label', _IMAGE_LABEL + '=' + image['Id'],
+                     '--label', _LABEL + '=' + plan['plan_id'], '--label', _IMAGE_LABEL + '=' + image_id,
                      '--restart=no', '--network=bridge',
                      '--security-opt=no-new-privileges', '--cap-drop=ALL', '--cap-add=SETUID',
                      '--cap-add=SETGID', '--cap-add=NET_BIND_SERVICE', '--log-driver=none',
@@ -326,7 +344,8 @@ def _start(plan, wa):
         yield dict(container=identity, ready=True, link=link)
     except BaseException:
         try:
-            wa._docker('container', 'rm', '--force', identity)
+            if wa._docker('container', 'rm', '--force', identity) != identity.encode():
+                raise wa.Error('cleanup_unconfirmed')
         except wa.Error:
             raise wa.Error('cleanup_unconfirmed') from None
         raise
@@ -363,13 +382,14 @@ def _command(args, wa):
     if args.confirm is True:
         if args.json or not sys.stdin.isatty() or not sys.stdout.isatty():
             raise wa.Error('plan_id_required')
-        _preview(plan, False)
-        if input(tr('Для запуска введите yes: ', 'Type yes to start: ')) != 'yes':
-            raise wa.Error('cancelled')
     elif args.confirm is not None and args.confirm != plan['plan_id']:
         raise wa.Error('plan_changed')
     if sys.platform != 'linux':
         raise wa.Error('linux_docker_required')
+    if args.confirm is True:
+        _preview(plan, False)
+        if input(tr('Для запуска введите yes: ', 'Type yes to start: ')) != 'yes':
+            raise wa.Error('cancelled')
     if args.status:
         report = _state(plan, wa)
     elif args.stop is not None:
