@@ -1,0 +1,52 @@
+---
+layout: base
+lang: pt
+title: "Proxies grátis para o Telegram"
+description: "Escolha um proxy SOCKS5 ou MTProto que respondeu duas vezes à solicitação inicial do Telegram. Confira a hora da verificação e abra o proxy no Telegram."
+---
+{% assign feed = site.repo_url | replace: 'https://github.com/', 'https://raw.githubusercontent.com/' | append: '/servers/proxies/telegram' %}
+<main class="site-wrap opening" style="--page: 48rem">
+  <h1>Proxies grátis para o Telegram</h1>
+  <p class="lead">Abra um proxy e confirme a conexão no Telegram. Se ele parar de responder, toque em <strong>Próximo</strong> e confirme o novo endereço.</p>
+  <p class="caution">O dono do proxy vê seu endereço IP e quando você se conecta. O Telegram criptografa as mensagens, por isso o dono do proxy não consegue ler o conteúdo. Nunca compartilhe seu código de login.</p>
+  <section class="card wide" aria-label="Escolher um proxy">
+    <div role="status" aria-atomic="true">
+      <p id="tg-status" data-loading="Carregando a lista…" data-empty="Nenhum proxy passou nas duas verificações até agora. Tente novamente mais tarde."
+         data-error="Não foi possível carregar a lista. Tente de novo ou consulte o guia abaixo.">Se os botões não aparecerem, abra o arquivo TXT abaixo.</p>
+      <p id="tg-check" class="small" hidden>Última verificação: <time id="tg-time"></time></p>
+      <p id="tg-old" class="caution" hidden>A última verificação foi há mais de seis horas. Esses proxies podem ter parado de funcionar.</p>
+      <div id="tg-result" hidden>
+        <span class="site-tag" id="tg-count"></span> <b id="tg-kind"></b>
+        <p><code id="tg-address"></code> · <span id="tg-delay"></span> ms</p>
+        <p id="tg-promo" class="caution" hidden>Se este proxy MTProto promover um canal, você verá esse canal na lista de conversas. Não podemos verificar isso antes do login.</p>
+      </div>
+    </div>
+    <div id="tg-options" hidden>
+      <div class="actions">
+        <a class="button" rel="noreferrer" id="tg-open">Abrir no Telegram</a>
+        <span id="tg-more"><button type="button" class="button quiet" id="tg-next">Próximo</button></span>
+        <a rel="noreferrer" id="tg-web">Abrir pelo t.me</a>
+      </div>
+      <div id="tg-best" hidden>
+        <p>Quer opções de reserva? Adicione até três dos proxies mais rápidos. Confirme cada um no Telegram e volte aqui para adicionar o próximo.</p>
+        <button type="button" class="button quiet" id="tg-add">Adicionar um por vez · <span id="tg-step"></span></button>
+      </div>
+    </div>
+    <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">Tentar de novo</button></div>
+  </section>
+  <p>Para se desconectar, desative <strong>Usar proxy</strong> nas configurações de proxy do Telegram. Para remover um endereço salvo, abra o menu dele e escolha <strong>Excluir</strong>. As configurações dos outros apps não mudam.</p>
+  <p><a href="/start/free-telegram-proxy.pt.html">Outras formas de usar o Telegram</a> ·
+    <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
+  <details>
+    <summary>Como verificamos os proxies e de onde vêm os endereços</summary>
+    <p>O programa de verificação no GitHub envia a primeira solicitação do Telegram pelo proxy. Se receber uma resposta, espera pelo menos 10 segundos e repete o teste. Para SOCKS5, usa os centros de dados 2 e 4 do Telegram. Para MTProto, usa o centro 2 duas vezes.</p>
+    <p>A lista mostra até 20 proxies, começando pelos mais rápidos. Comparamos o maior dos dois tempos de resposta de cada proxy.</p>
+    <p>A verificação termina antes do login. Ela não confirma a identidade do servidor do Telegram nem testa chamadas. Os resultados podem variar na sua rede.</p>
+    <ul class="plain">
+      <li>SOCKS5 · <a href="https://github.com/monosans/proxy-list">monosans/proxy-list</a> · <a href="https://github.com/monosans/proxy-list/blob/main/LICENSE">MIT</a></li>
+      <li>MTProto · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy">0xRadikal/Free-Telegram-Proxy</a> · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE">MIT</a></li>
+    </ul>
+    <a href="/terms.html#your-server">Pedir a remoção do seu servidor</a>
+  </details>
+</main>
+<script>{% include_relative telegram-proxy.js %}</script>

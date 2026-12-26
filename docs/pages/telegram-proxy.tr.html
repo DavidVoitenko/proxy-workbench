@@ -1,0 +1,52 @@
+---
+layout: base
+lang: tr
+title: "Telegram için ücretsiz proxy’ler"
+description: "Telegram’ın ilk isteğine iki kez yanıt veren bir SOCKS5 veya MTProto proxy’si seçin. Kontrol saatine bakın ve proxy’yi Telegram’da açın."
+---
+{% assign feed = site.repo_url | replace: 'https://github.com/', 'https://raw.githubusercontent.com/' | append: '/servers/proxies/telegram' %}
+<main class="site-wrap opening" style="--page: 48rem">
+  <h1>Telegram için ücretsiz proxy’ler</h1>
+  <p class="lead">Bir proxy açın ve Telegram’da bağlantıyı onaylayın. Proxy yanıt vermeyi bırakırsa <strong>Sonraki</strong> düğmesine basıp yeni adresi onaylayın.</p>
+  <p class="caution">Proxy sahibi IP adresinizi ve ne zaman bağlandığınızı görebilir. Telegram mesajlarınızı şifrelediği için proxy sahibi bunları okuyamaz. Giriş kodunuzu kimseyle paylaşmayın.</p>
+  <section class="card wide" aria-label="Proxy seçin">
+    <div role="status" aria-atomic="true">
+      <p id="tg-status" data-loading="Liste yükleniyor…" data-empty="Henüz iki kontrolden de geçen bir proxy yok. Daha sonra tekrar deneyin."
+         data-error="Liste yüklenemedi. Tekrar deneyin veya aşağıdaki kılavuza bakın.">Düğmeler görünmüyorsa aşağıdaki TXT dosyasını açın.</p>
+      <p id="tg-check" class="small" hidden>Son kontrol: <time id="tg-time"></time></p>
+      <p id="tg-old" class="caution" hidden>Son kontrolden bu yana altı saatten fazla geçti. Bu proxy’ler artık çalışmıyor olabilir.</p>
+      <div id="tg-result" hidden>
+        <span class="site-tag" id="tg-count"></span> <b id="tg-kind"></b>
+        <p><code id="tg-address"></code> · <span id="tg-delay"></span> ms</p>
+        <p id="tg-promo" class="caution" hidden>Bu MTProto proxy’si bir kanalın tanıtımını yapıyorsa kanal sohbet listenizde görünür. Giriş yapmadan önce bunu kontrol edemeyiz.</p>
+      </div>
+    </div>
+    <div id="tg-options" hidden>
+      <div class="actions">
+        <a class="button" rel="noreferrer" id="tg-open">Telegram’da aç</a>
+        <span id="tg-more"><button type="button" class="button quiet" id="tg-next">Sonraki</button></span>
+        <a rel="noreferrer" id="tg-web">t.me üzerinden aç</a>
+      </div>
+      <div id="tg-best" hidden>
+        <p>Yedek adres ister misiniz? En hızlı proxy’lerden en fazla üçünü ekleyebilirsiniz. Her birini Telegram’da onaylayıp bir sonraki için buraya dönün.</p>
+        <button type="button" class="button quiet" id="tg-add">Tek tek ekle · <span id="tg-step"></span></button>
+      </div>
+    </div>
+    <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">Tekrar dene</button></div>
+  </section>
+  <p>Bağlantıyı kesmek için Telegram’ın proxy ayarlarında <strong>Proxy Kullan</strong> seçeneğini kapatın. Kayıtlı bir adresi kaldırmak için adresin menüsünü açıp <strong>Sil</strong> seçeneğini seçin. Diğer uygulamaların ayarları değişmez.</p>
+  <p><a href="/start/free-telegram-proxy.tr.html">Telegram’ı kullanmanın diğer yolları</a> ·
+    <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
+  <details>
+    <summary>Proxy’leri nasıl kontrol ediyoruz ve adresleri nereden alıyoruz?</summary>
+    <p>GitHub’da çalışan program Telegram’ın ilk isteğini proxy üzerinden gönderir. Yanıt alırsa en az 10 saniye sonra kontrolü tekrarlar. SOCKS5 için Telegram’ın 2 ve 4 numaralı veri merkezlerini, MTProto içinse 2 numaralı merkezi iki kez kullanır.</p>
+    <p>Listede en hızlıdan başlayarak en fazla 20 proxy gösterilir. Her proxy için ölçülen iki yanıt süresinden daha uzun olanı karşılaştırırız.</p>
+    <p>Kontrol, hesaba giriş yapmadan önce sona erer. Telegram sunucusunun kimliğini doğrulamaz ve aramaları test etmez. Kendi ağınızda farklı sonuçlar alabilirsiniz.</p>
+    <ul class="plain">
+      <li>SOCKS5 · <a href="https://github.com/monosans/proxy-list">monosans/proxy-list</a> · <a href="https://github.com/monosans/proxy-list/blob/main/LICENSE">MIT</a></li>
+      <li>MTProto · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy">0xRadikal/Free-Telegram-Proxy</a> · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE">MIT</a></li>
+    </ul>
+    <a href="/terms.html#your-server">Sunucunuzun listeden çıkarılmasını isteyin</a>
+  </details>
+</main>
+<script>{% include_relative telegram-proxy.js %}</script>

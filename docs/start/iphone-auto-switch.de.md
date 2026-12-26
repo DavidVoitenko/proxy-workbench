@@ -1,0 +1,63 @@
+---
+layout: guide
+lang: de
+title: "VPN auf dem iPhone mit automatischem Serverwechsel"
+description: "Fügen Sie einmal ein Profil zu einer kostenlosen App hinzu. Danach aktualisiert sie die Serverliste und wechselt bei Ausfällen selbstständig den Server."
+entrance: open
+order: 14.05
+---
+
+# VPN auf dem iPhone mit automatischem Serverwechsel
+
+[English](iphone-auto-switch.md)
+
+Ein kostenloser Server kann jederzeit ausfallen. Mit unserem Profil stehen der App bis zu 48 geprüfte Server zur Auswahl. Sie prüft deren Erreichbarkeit und wechselt zu einem verfügbaren Server. Das Profil aktualisiert sich selbst.
+
+## So geht’s
+
+Öffnen Sie in Safari die [VPN-Seite fürs iPhone](https://proxyworkbench.com/iphone.html).
+
+1. Tippen Sie auf **sing-box aus dem App Store installieren**. Ist die App schon installiert, gehen Sie zum nächsten Schritt.
+2. Lassen Sie **Alle Länder** ausgewählt oder tippen Sie auf **Land auswählen**. Tippen Sie auf **Zu sing-box hinzufügen**, dann auf **Öffnen** und bestätigen Sie den Import.
+3. Wählen Sie in sing-box das neue Profil, schalten Sie das VPN ein und tippen Sie auf **Erlauben**. Tippen Sie auf der Einrichtungsseite auf **VPN prüfen**.
+
+Möchten Sie für einzelne Websites ein Land wählen oder Werbung blockieren? Lassen Sie in Schritt 2 **Alle Länder** ausgewählt und setzen Sie das Häkchen bei **Profil mit zusätzlichen Optionen**. Anfangs ist die Option aus. Die Seite prüft die Liste auf GitHub. Fehlt das Profil, bleibt das Standardprofil ausgewählt. Entfernen Sie das Häkchen, um zum Standardprofil zurückzukehren.
+
+Sie können auch Karing, Hiddify oder Clash Mi wählen. Auf der Taste erscheint der App-Name. Das Profil mit zusätzlichen Optionen gibt es für sing-box und Clash Mi.
+
+## Einstellungen im selben Profil ändern
+
+Öffnen Sie in sing-box 1.14 **Groups** oder in Clash Mi die Proxy-Gruppen. Das Standardprofil unter der bisherigen Adresse bleibt unverändert. Mit dem erweiterten Profil prüft die App weitere Server und lädt über das VPN eine Liste mit Werbeadressen von GitHub. Ist sie nicht verfügbar, kann der erste Start fehlschlagen.
+
+- **Land**. Voreingestellt ist **Am schnellsten**. Jede Flagge steht für mindestens zwei Server im jeweiligen Land. Die App wählt einen davon aus. Die Ländernamen erscheinen jetzt in der Sprache des Profils. Steht nach einem Update statt des bisherigen Ländercodes **Am schnellsten** da, wählen Sie das Land nach Namen aus. Bei Website-Gruppen kann wieder **Wie alle** eingestellt sein.
+- **Websites**. Eigene Gruppen gibt es für YouTube, Instagram und Facebook, TikTok, X, Telegram, ChatGPT und andere KI, Filme und Videos, Musik und Spiele. Wählen Sie ein Land oder wieder **Wie alle**.
+- **Werbung und Tracking**. Voreingestellt ist **Anzeigen**. Mit **Blockieren** unterbinden Sie Verbindungen zu den Adressen auf der Liste. Werbung im Video selbst kann weiterhin erscheinen.
+- **Banken und Shops**. Voreingestellt ist **Über VPN**. Wählen Sie hier oder in einer Website-Gruppe **Direkt**, sehen diese Websites Ihre IP-Adresse. Die Listen erfassen nur bekannte Domainnamen. Andere Adressen und Apps, die sich per IP-Adresse verbinden, nutzen weiterhin das VPN.
+- **Doppelter Schutz** ist anfangs ausgeschaltet. Öffnen Sie auf der Startseite von sing-box **Mode** oder in Clash Mi die Gruppe **Doppelter Schutz**. Nach dem Einschalten laufen neue Verbindungen über zwei Server in verschiedenen Ländern. Die Länderwahl und Ausnahmen für direkte Verbindungen sind dann ausgesetzt, in sing-box auch der Werbeblocker. Steht kein Serverpaar zur Verfügung, warten die Websites. Wir suchen nach Hinweisen auf gemeinsame Eigentümer, können aber nicht sicher feststellen, wem jeder Server gehört.
+
+Schließen Sie nach einem Moduswechsel bestehende Verbindungen und öffnen Sie die Website erneut. Um die ursprünglichen Einstellungen wiederherzustellen, schalten Sie den doppelten Schutz aus und wählen Sie in jeder Gruppe den ersten Eintrag. Wechseln Sie zum Standardprofil, um die zusätzlichen Prüfungen und das Herunterladen der Liste zu beenden.
+
+## VPN automatisch einschalten
+
+Öffnen Sie **Einstellungen**, dann **VPN**. Tippen Sie auf das **i** neben der App und aktivieren Sie **Bei Bedarf verbinden**. Das iPhone schaltet das VPN nach dem Aufwachen und nach einem Netzwechsel wieder ein. Mehr dazu unter [VPN automatisch starten](iphone-auto-vpn.de.md).
+
+## Gut zu wissen
+
+- Fällt bei eingeschaltetem VPN der Server aus, warten die Websites. Ausgenommen sind Websites, für die Sie ausdrücklich **Direkt** gewählt haben.
+- Drucker und Fernseher in Ihrem WLAN bleiben erreichbar.
+- Fremde betreiben die Server und sehen, welche Websites Sie aufrufen. Geben Sie darüber keine Passwörter ein und nutzen Sie kein Onlinebanking. Die Apps stammen von anderen Entwicklern.
+
+## Wenn es nicht klappt
+
+- **Dasselbe Land?** Der Server steht vielleicht in Ihrem Land. Prüfen Sie Profil und VPN-Schalter in sing-box. Wählen Sie ein anderes Land und tippen Sie erneut auf **VPN prüfen**.
+- **Offline?** Verbinden Sie sich mit dem WLAN oder aktivieren Sie mobile Daten und tippen Sie auf **VPN prüfen**.
+- **Liste älter als ein Tag?** Tippen Sie auf **Liste aktualisieren** und aktualisieren Sie das Profil in sing-box.
+- **Nach dem Tippen öffnet sich nichts.** Installieren Sie zuerst die App und tippen Sie dann erneut auf die Taste.
+- **Die Seite lädt die Liste nicht.** Klappen Sie unten auf der Seite den Abschnitt **Taste ohne Funktion?** auf und kopieren Sie die Profiladresse selbst in die App.
+- **Die App behält alte Server.** Öffnen Sie in sing-box das Profil und aktivieren Sie **Auto Update**.
+
+Die Profiladresse für sing-box, Karing und Hiddify lautet `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, die für Clash Mi `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
+
+Siehe auch [VPN auf dem iPhone ohne Computer](iphone-without-computer.de.md) · [kostenlose iPhone-Apps](iphone-apps.de.md).
+
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
