@@ -102,101 +102,38 @@ public enum XrayConfigBuilder {
     }
 
     private static func buildOutbound(for server: ServerNode) -> [String: Any] {
-        var stream = buildStreamSettings(for: server)
-        if stream.isEmpty {
-            stream = ["network": "tcp"]
-        }
+        // Recent Xray versions accept one server per outbound, directly under settings.
+        var settings: [String: Any] = ["address": server.host, "port": server.port]
+        let proto: String
         switch server.proto {
         case .vless:
-            var user: [String: Any] = [
-                "id": server.options["uuid"] ?? "",
-                "encryption": server.options["encryption"] ?? "none",
-            ]
-            if let flow = server.options["flow"], !flow.isEmpty {
-                user["flow"] = flow
-            }
-            return [
-                "tag": "proxy",
-                "protocol": "vless",
-                "settings": [
-                    "vnext": [[
-                        "address": server.host,
-                        "port": server.port,
-                        "users": [user],
-                    ]],
-                ],
-                "streamSettings": stream,
-            ]
+            proto = "vless"
+            settings["id"] = server.options["uuid"] ?? ""
+            settings["encryption"] = server.options["encryption"] ?? "none"
+            if let flow = server.options["flow"], !flow.isEmpty { settings["flow"] = flow }
         case .vmess:
-            return [
-                "tag": "proxy",
-                "protocol": "vmess",
-                "settings": [
-                    "vnext": [[
-                        "address": server.host,
-                        "port": server.port,
-                        "users": [[
-                            "id": server.options["uuid"] ?? "",
-                            "security": server.options["encryption"] ?? "auto",
-                        ]],
-                    ]],
-                ],
-                "streamSettings": stream,
-            ]
+            proto = "vmess"
+            settings["id"] = server.options["uuid"] ?? ""
+            settings["security"] = server.options["encryption"] ?? "auto"
         case .trojan:
-            return [
-                "tag": "proxy",
-                "protocol": "trojan",
-                "settings": [
-                    "servers": [[
-                        "address": server.host,
-                        "port": server.port,
-                        "password": server.options["password"] ?? "",
-                    ]],
-                ],
-                "streamSettings": stream,
-            ]
+            proto = "trojan"
+            settings["password"] = server.options["password"] ?? ""
         case .shadowsocks:
-            return [
-                "tag": "proxy",
-                "protocol": "shadowsocks",
-                "settings": [
-                    "servers": [[
-                        "address": server.host,
-                        "port": server.port,
-                        "method": server.options["cipher"] ?? "aes-256-gcm",
-                        "password": server.options["password"] ?? "",
-                    ]],
-                ],
-            ]
-        case .socks5:
-            var entry: [String: Any] = [
-                "address": server.host,
-                "port": server.port,
-            ]
+            proto = "shadowsocks"
+            settings["method"] = server.options["cipher"] ?? "aes-256-gcm"
+            settings["password"] = server.options["password"] ?? ""
+        case .socks5, .http:
+            proto = server.proto == .socks5 ? "socks" : "http"
             if let user = server.options["username"], let pass = server.options["password"] {
-                entry["users"] = [["user": user, "pass": pass]]
+                settings["user"] = user
+                settings["pass"] = pass
             }
-            return [
-                "tag": "proxy",
-                "protocol": "socks",
-                "settings": ["servers": [entry]],
-            ]
-        case .http:
-            var entry: [String: Any] = [
-                "address": server.host,
-                "port": server.port,
-            ]
-            if let user = server.options["username"], let pass = server.options["password"] {
-                entry["users"] = [["user": user, "pass": pass]]
-            }
-            return [
-                "tag": "proxy",
-                "protocol": "http",
-                "settings": ["servers": [entry]],
-                "streamSettings": stream,
-            ]
         }
+        var outbound: [String: Any] = ["tag": "proxy", "protocol": proto, "settings": settings]
+        if server.proto != .socks5 && server.proto != .shadowsocks {
+            outbound["streamSettings"] = buildStreamSettings(for: server)
+        }
+        return outbound
     }
 
     private static func buildStreamSettings(for server: ServerNode) -> [String: Any] {

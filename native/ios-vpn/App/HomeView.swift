@@ -310,11 +310,19 @@ public struct HomeView: View {
             }
             .buttonStyle(.plain)
             .disabled(viewModel.settings.killSwitchEnabled || viewModel.settings.alwaysOnDemand)
-            .confirmationDialog(L10n.t("quick_pause_hide_ask"), isPresented: $confirmPause, titleVisibility: .visible) {
+            .confirmationDialog(pauseMessage, isPresented: $confirmPause, titleVisibility: .visible) {
                 Button(L10n.t("quick_pause_15")) { viewModel.pause(minutes: 15) }
                 Button(L10n.t("cancel"), role: .cancel) {}
             }
         }
+    }
+
+    private var pauseMessage: String {
+        #if BROWSER
+        return L10n.t("quick_pause") + " · " + L10n.t("browser_wait")
+        #else
+        return L10n.t("quick_pause_hide_ask")
+        #endif
     }
 
     private func errorCard(_ reason: String) -> some View {

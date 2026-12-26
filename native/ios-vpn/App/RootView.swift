@@ -32,6 +32,15 @@ public struct RootView: View {
             }
         }
         .preferredColorScheme(viewModel.preferredColorScheme)
+        #if DEBUG && targetEnvironment(simulator)
+        .onAppear {
+            let args = ProcessInfo.processInfo.arguments
+            guard let i = args.firstIndex(of: "--capture"), args.indices.contains(i + 1),
+                  let id = UUID(uuidString: args[i + 1]) else { return }
+            let path = URL.documentsDirectory.appendingPathComponent("screen-ready")
+            try? Data(id.uuidString.utf8).write(to: path, options: .atomic)
+        }
+        #endif
         .sheet(isPresented: $viewModel.showOwnServerSheet) {
             OwnServerView(viewModel: viewModel, palette: palette)
         }

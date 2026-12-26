@@ -1,10 +1,12 @@
 """Browser target, its local proxy fixture and the unsigned AltStore package."""
 import asyncio
 import importlib.util
+import json
 import plistlib
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,6 +21,22 @@ def script(name):
 
 
 class BrowserTests(unittest.TestCase):
+    def test_browser_icon_has_a_universal_source(self):
+        folder = IOS / "Resources/Assets.xcassets/AppIcon.appiconset"
+        image, = json.loads((folder / "Contents.json").read_text())["images"]
+        self.assertEqual(image["idiom"], "universal")
+        png = (folder / image["filename"]).read_bytes()
+        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(int.from_bytes(png[16:20], "big"), 1024)
+        self.assertEqual(int.from_bytes(png[20:24], "big"), 1024)
+        self.assertEqual(png[25], 2, "RGB app icon without an alpha channel")
+
+    def test_browser_pause_does_not_offer_direct_access(self):
+        home = (IOS / "App/HomeView.swift").read_text()
+        prompt = home.split("private var pauseMessage: String {", 1)[1].split("#else", 1)[0]
+        self.assertIn("browser_wait", prompt)
+        self.assertNotIn("quick_pause_hide_ask", prompt)
+
     def test_target_without_special_entitlements(self):
         project = (IOS / "WorkbenchVPN.xcodeproj/project.pbxproj").read_text()
         target = project.split("T00000000000000000000005 /* WorkbenchBrowser */ = {")[1].split("productType")[0]
@@ -43,6 +61,7 @@ class BrowserTests(unittest.TestCase):
                 self.assertIn(f'"{key}" = "', text, path)
         workflow = (ROOT / ".github/workflows/ios-app.yml").read_text()
         for fragment in ("-scheme WorkbenchBrowser", "browser_source.py", "WorkbenchBrowser-unsigned.ipa",
+                         "browser_host.py --core", "PW_BROWSER_HOST_TEST=1",
                          "apps.json", "LC_CODE_SIGNATURE", "__entitlements"):
             self.assertIn(fragment, workflow)
         simulator = (IOS / "scripts/simulator.sh").read_text()
@@ -75,6 +94,24 @@ class BrowserTests(unittest.TestCase):
                 self.assertEqual(version["size"], path.stat().st_size)
                 self.assertEqual(version["version"], "1.0")
                 self.assertTrue(version["downloadURL"].endswith("/" + path.name))
+                self.assertEqual(app["appPermissions"]["privacy"],
+                                 {"NSCameraUsageDescription": info["NSCameraUsageDescription"]})
+
+            for change in ({"NSExtension": {}}, {"CFBundleVersion": [2]}, {"NSCameraUsageDescription": True}):
+                with ZipFile(path, "w") as archive:
+                    archive.writestr(root + "Info.plist", plistlib.dumps(info | change))
+                    archive.writestr(root + "WorkbenchBrowser", b"fixture")
+                with self.assertRaises(ValueError):
+                    source.source(path)
+
+    def test_both_guides_match_the_altstore_source(self):
+        source = script("browser_source")
+        for suffix in (".md", ".ru.md"):
+            guide = (ROOT / "docs/phone" / ("ios-browser" + suffix)).read_text()
+            for part in ("order: 44", "entrance: open", "https://proxyworkbench.com/iphone.html",
+                         "WorkbenchBrowser-unsigned.ipa", source.BASE + "apps.json", "AltServer",
+                         "Sideloadly", "Apple ID", "WebRTC", "DNS", "Telegram"):
+                self.assertIn(part, guide)
 
     def test_socks_fixture_requires_credentials_and_domain_names(self):
         probe = script("browser_probe")
@@ -111,3 +148,19 @@ class BrowserTests(unittest.TestCase):
             prefix + bytes([5, 1, 0, 3, len(host)]) + host + bytes([0, 80]) + b"GET / HTTP/1.1\r\n\r\n"))
         self.assertEqual(visited, {"probe.invalid"})
         self.assertIn(probe.PAGE, result)
+
+    def test_core_warnings_never_count_as_a_success_signal(self):
+        with patch.dict("sys.modules", browser_probe=script("browser_probe")):
+            host = script("browser_host")
+
+        async def check(lines):
+            reader = asyncio.StreamReader()
+            reader.feed_data(lines)
+            reader.feed_eof()
+            await host.expect_signal(reader, b"loaded\n")
+
+        warning = b"2026/12/26 [Warning] common/errors: deprecated outbound\n"
+        asyncio.run(check(warning + b"loaded\n"))
+        for data in (warning, warning + b"blocked\n", b"failure\nloaded\n", warning * 32 + b"loaded\n"):
+            with self.assertRaises(RuntimeError):
+                asyncio.run(check(data))

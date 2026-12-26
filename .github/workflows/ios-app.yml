@@ -19,7 +19,7 @@ permissions:
 jobs:
   simulator-tests:
     name: iOS / simulator tests & screenshots
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 35
     steps:
       - name: Check out source
@@ -57,7 +57,7 @@ jobs:
 
   build-unsigned-ipa:
     name: iOS / build cores & unsigned IPA
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - name: Check out source
@@ -74,9 +74,12 @@ jobs:
       - name: Build pinned LibXray and HevSocks5Tunnel XCFrameworks
         run: |
           set -euo pipefail
-          native/ios-vpn/scripts/build_cores.sh
+          PW_BROWSER_HOST_TEST=1 native/ios-vpn/scripts/build_cores.sh
           test -d native/ios-vpn/Frameworks/LibXray.xcframework/ios-arm64
           test -d native/ios-vpn/Frameworks/HevSocks5Tunnel.xcframework/ios-arm64
+
+      - name: Run BrowserCore through real libXray and a local authenticated relay
+        run: python3 native/ios-vpn/scripts/browser_host.py --core
 
       - name: Archive unsigned iOS app with real cores
         run: |

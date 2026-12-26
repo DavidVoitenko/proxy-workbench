@@ -17,7 +17,6 @@ struct WorkbenchBrowserApp: App {
             vm.seedSnapshotState(screen)
             if args.contains("--light") { vm.settings.theme = .light }
             if screen == "browser" { vm.selectedTab = .browser }
-            vm.browser.simulatorSetup(args)
         }
         #endif
         _model = StateObject(wrappedValue: vm)
@@ -26,6 +25,14 @@ struct WorkbenchBrowserApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(viewModel: model)
+                #if DEBUG && targetEnvironment(simulator)
+                .onAppear {
+                    let args = ProcessInfo.processInfo.arguments
+                    if args.contains("--screen"), !model.browser.snapshot {
+                        model.browser.simulatorSetup(args)
+                    }
+                }
+                #endif
                 .task(id: phase) {
                     if phase == .active { await model.browser.monitor() }
                 }

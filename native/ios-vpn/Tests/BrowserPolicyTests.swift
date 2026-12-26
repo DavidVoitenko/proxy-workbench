@@ -28,6 +28,26 @@ final class BrowserPolicyTests: XCTestCase {
         }
     }
 
+    func testAdsOnlyWhenSelectedAndDeviceProtectionSurvivesToggle() throws {
+        var preferences = BrowserPreferences()
+        let original = preferences.filters
+        let ad = "https://ad.doubleclick.net:8443/path"
+        func matches(_ url: String) -> Bool {
+            preferences.filters.contains { url.range(of: $0, options: .regularExpression) != nil }
+        }
+        XCTAssertFalse(matches(ad))
+        XCTAssertTrue(matches("http://127.0.0.1:8080/"))
+        preferences.blockAds = true
+        XCTAssertTrue(matches(ad))
+        XCTAssertFalse(matches("https://notdoubleclick.net/"))
+        XCTAssertFalse(matches("https://doubleclick.net.example/"))
+        XCTAssertTrue(matches("http://localhost/"))
+        preferences.blockAds = false
+        XCTAssertEqual(preferences.filters, original)
+        XCTAssertFalse(matches(ad))
+        XCTAssertTrue(matches("http://localhost/"))
+    }
+
     func testPrivateHistoryIsTabLocalAndBounded() {
         var tab = BrowserTab(isPrivate: true)
         tab.visit(site)
@@ -39,6 +59,33 @@ final class BrowserPolicyTests: XCTestCase {
         XCTAssertEqual(tab.url?.lastPathComponent, "79")
         XCTAssertTrue(tab.isPrivate)
         XCTAssertNil(BrowserTab().url)
+    }
+
+    func testPrivateCountrySurvivesBackAndStaysInsideItsTab() {
+        var tab = BrowserTab(isPrivate: true)
+        tab.visit(site)
+        XCTAssertTrue(tab.privatePreferences.setCountry("CA", for: tab.url))
+        tab.visit(URL(string: "https://two.invalid/")!)
+        XCTAssertNil(tab.privatePreferences.country(for: tab.url, fallback: nil))
+        XCTAssertTrue(tab.privatePreferences.setCountry("FR", for: tab.url))
+        tab.back()
+        XCTAssertEqual(tab.privatePreferences.country(for: tab.url, fallback: nil), "CA")
+        XCTAssertEqual(tab.privatePreferences.country(for: URL(string: "https://ONE.invalid./"), fallback: nil), "CA")
+        XCTAssertTrue(BrowserTab(isPrivate: true).privatePreferences.countries.isEmpty)
+        XCTAssertTrue(tab.privatePreferences.setCountry(nil, for: tab.url))
+        XCTAssertNil(tab.privatePreferences.country(for: tab.url, fallback: nil))
+    }
+
+    func testSiteCountryLimitStillAllowsChangesAndRemoval() {
+        var settings = BrowserPreferences()
+        for i in 0..<BrowserPreferences.maxEntries {
+            XCTAssertTrue(settings.setCountry("FR", for: URL(string: "https://site\(i).invalid/")))
+        }
+        XCTAssertFalse(settings.setCountry("CA", for: site))
+        let first = URL(string: "https://site0.invalid/")
+        XCTAssertTrue(settings.setCountry("CA", for: first))
+        XCTAssertTrue(settings.setCountry(nil, for: first))
+        XCTAssertTrue(settings.setCountry("CA", for: site))
     }
 
     func testCountryIsExactAndRemovingRuleRestoresDefault() throws {
@@ -64,6 +111,32 @@ final class BrowserPolicyTests: XCTestCase {
         XCTAssertEqual(BrowserPreferences.load(store), original)
         try store.write(key: BrowserPreferences.key, data: Data(repeating: 0, count: 2_500_001))
         XCTAssertEqual(BrowserPreferences.load(store), original)
+    }
+
+    func testPinnedXraySingleServerSettingsForBrowserAndTunnel() throws {
+        for proto in ServerProtocol.allCases {
+            let node = ServerNode(proto: proto, title: "", host: "server.invalid", port: 8443,
+                                  options: ["uuid": "test", "username": "test", "password": "example"])
+            for proxy in [nil, BrowserProxy()] {
+                let text = try XrayConfigBuilder.buildXrayJSON(for: node, browserProxy: proxy)
+                let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+                let outputs = try XCTUnwrap(json["outbounds"] as? [[String: Any]])
+                let settings = try XCTUnwrap(outputs[0]["settings"] as? [String: Any])
+                XCTAssertNil(settings["servers"])
+                XCTAssertNil(settings["vnext"])
+                XCTAssertEqual(settings["address"] as? String, node.host)
+                XCTAssertEqual(settings["port"] as? Int, node.port)
+                switch proto {
+                case .socks5, .http:
+                    XCTAssertEqual(settings["user"] as? String, "test")
+                    XCTAssertEqual(settings["pass"] as? String, "example")
+                case .vmess, .vless:
+                    XCTAssertEqual(settings["id"] as? String, "test")
+                case .trojan, .shadowsocks:
+                    XCTAssertEqual(settings["password"] as? String, "example")
+                }
+            }
+        }
     }
 
     func testBrowserOnlyHasAuthenticatedLoopbackNoDirectOrUDP() throws {

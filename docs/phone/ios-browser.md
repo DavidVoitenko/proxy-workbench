@@ -25,7 +25,9 @@ You need iOS or iPadOS 17 or later, a Mac or Windows PC, a cable, a free Apple I
 
 A free Apple ID gives the app a **7-day signature**. Refresh it before it expires. For AltStore, keep AltServer running with your computer reachable over USB or Wi-Fi and use **My Apps → Refresh All**. For Sideloadly, enable its automatic refresh or install again with the same account. If the signature expires, repeat the signing step on the computer.
 
-For updates, add the project's published `apps.json` URL in **AltStore → Sources** once the release includes both files. The CI artifact alone does not publish this source. You can also install a newer IPA with the same tool. Installing updates and renewing the signature are separate steps.
+Once the project publishes both files in a release, open **AltStore → Sources → +** and paste the address below. The CI artifact alone does not publish this source. You can also install a newer IPA with the same tool. Installing updates and renewing the signature are separate steps.
+
+`https://github.com/DavidVoitenko/proxy-workbench/releases/latest/download/apps.json`
 
 ## Browse
 
@@ -33,7 +35,8 @@ For updates, add the project's published `apps.json` URL in **AltStore → Sourc
 - Choose a country on the home screen. In **Browser**, enter a web address or a search. Searches go to DuckDuckGo through the selected server. Pages wait if the server is unavailable. Tap **Disconnect** to stop automatic retries.
 - Tap the globe to set a country for the current host. The active tab determines the connection. Other tabs can reload when you return to them. **Use the main setting** clears the rule. A pinned server stays pinned, so a different country may be unavailable.
 - Use the arrow to go back, **+** for a tab, the number to switch or close tabs, and the ribbon to save or remove a bookmark. The menu contains **Bookmarks**, **Private tab**, **Download** and **Block ads and trackers**. The filter starts off and covers a short list of ad networks. Switch it off in the same menu to reload without it.
-- A private tab keeps site data in memory until closed. Bookmarks you explicitly add and files you export stay saved. Downloads use a separate request through the server, up to 64 MiB. Links that require a login or redirect may fail.
+- A private tab keeps site data and country choices in memory until you close that tab. Bookmarks you explicitly add and files you export stay saved. Downloads use a separate request through the server, up to 64 MiB. Links that require a login or redirect may fail.
+- While paused, pages wait for the server. Use **Connect** to resume early. Web addresses that point back to this device cannot use the proxy. On public servers, the app also stops unencrypted traffic on common ports such as HTTP port 80. Try the HTTPS address.
 - iOS may suspend the app in the background. When you return it checks the connection, tries another server if necessary and keeps the address. A reload can lose unsent text. Closing the app completely clears open tabs.
 
 ## What the server can see

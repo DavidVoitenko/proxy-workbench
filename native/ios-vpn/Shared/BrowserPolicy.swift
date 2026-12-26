@@ -3,6 +3,12 @@ import Foundation
 import Darwin
 
 enum BrowserAddress {
+    static func site(_ url: URL?) -> String? {
+        guard var host = url?.host?.lowercased() else { return nil }
+        while host.hasSuffix(".") { host.removeLast() }
+        return host.isEmpty ? nil : host
+    }
+
     // Foundation can connect directly to localhost even with proxy failover disabled.
     static func localDevice(_ url: URL) -> Bool {
         guard var host = url.host(percentEncoded: false)?.lowercased() else { return true }
@@ -67,6 +73,16 @@ struct BrowserPreferences: Codable, Equatable {
     static let maxEntries = 128
     static let key = "browser-preferences-v1"
 
+    var filters: [String] {
+        guard blockAds else { return BrowserAddress.deviceFilters }
+        let hosts = ["doubleclick.net", "googleadservices.com", "googlesyndication.com",
+                     "google-analytics.com", "adservice.google.com", "googletagservices.com",
+                     "amazon-adsystem.com", "adnxs.com", "scorecardresearch.com", "taboola.com", "outbrain.com"]
+        return BrowserAddress.deviceFilters + hosts.map {
+            "^https?://([^/]+\\.)?" + $0.replacingOccurrences(of: ".", with: "\\.") + "[:/]"
+        }
+    }
+
     static func load(_ store: any SecureKeyValueStore) -> Self {
         guard let data = store.read(key: key), data.count <= 2_500_000,
               let value = try? JSONDecoder().decode(Self.self, from: data),
@@ -85,8 +101,15 @@ struct BrowserPreferences: Codable, Equatable {
     }
 
     func country(for url: URL?, fallback: String?) -> String? {
-        guard let host = url?.host?.lowercased() else { return fallback }
+        guard let host = BrowserAddress.site(url) else { return fallback }
         return countries[host] ?? fallback
+    }
+
+    mutating func setCountry(_ code: String?, for url: URL?) -> Bool {
+        guard let host = BrowserAddress.site(url),
+              code == nil || countries[host] != nil || countries.count < Self.maxEntries else { return false }
+        countries[host] = code
+        return true
     }
 }
 
@@ -95,6 +118,8 @@ struct BrowserTab: Identifiable {
     let isPrivate: Bool
     var url: URL?
     private(set) var history: [URL] = []
+    // Kept only in memory. Closing a private tab also removes its site choices.
+    var privatePreferences = BrowserPreferences()
 
     init(isPrivate: Bool = false) { self.isPrivate = isPrivate }
 

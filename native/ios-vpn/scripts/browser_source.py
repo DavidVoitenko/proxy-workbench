@@ -4,6 +4,7 @@ import datetime
 import json
 from pathlib import Path
 import plistlib
+import stat
 import sys
 import zipfile
 
@@ -13,20 +14,28 @@ ICON = "https://proxyworkbench.com/assets/icon-512.png"
 
 
 def source(ipa: Path) -> dict:
+    if ipa.stat().st_size > 256 * 1024 * 1024:
+        raise ValueError("IPA too large")
     with zipfile.ZipFile(ipa) as archive:
         root = "Payload/WorkbenchBrowser.app/"
-        info = archive.getinfo(root + "Info.plist")
-        if info.file_size > 65536 or len(archive.filelist) > 4096:
+        names = set(archive.namelist())
+        if (len(archive.filelist) > 4096 or len(names) != len(archive.filelist)
+                or root + "Info.plist" not in names or root + "WorkbenchBrowser" not in names
+                or archive.getinfo(root + "Info.plist").file_size > 65536):
             raise ValueError("Unexpected IPA structure")
         if any(not entry.filename.startswith(root) and entry.filename != "Payload/"
+               or stat.S_ISLNK(entry.external_attr >> 16)
+               or "\\" in entry.filename
                or any(part in entry.filename.split("/") for part in ("..", "PlugIns", "_CodeSignature"))
                or entry.filename.endswith((".appex", ".entitlements", ".mobileprovision"))
                for entry in archive.filelist):
             raise ValueError("Unexpected extension, signing material or payload")
-        app = plistlib.loads(archive.read(info))
-        if (app.get("CFBundleIdentifier") != BUNDLE or app.get("CFBundleExecutable") != "WorkbenchBrowser"
-                or app.get("MinimumOSVersion") != "17.0" or not app.get("NSCameraUsageDescription")
-                or app.get("UIBackgroundModes") or archive.getinfo(root + "WorkbenchBrowser").file_size < 1):
+        app = plistlib.loads(archive.read(root + "Info.plist"))
+        required = ("CFBundleDisplayName", "CFBundleVersion", "CFBundleShortVersionString", "NSCameraUsageDescription")
+        if (not isinstance(app, dict) or any(not isinstance(app.get(k), str) or not app[k].strip() for k in required)
+                or app.get("CFBundleIdentifier") != BUNDLE or app.get("CFBundleExecutable") != "WorkbenchBrowser"
+                or app.get("MinimumOSVersion") != "17.0" or "NSExtension" in app or "UIBackgroundModes" in app
+                or not 0 < archive.getinfo(root + "WorkbenchBrowser").file_size <= 256 * 1024 * 1024):
             raise ValueError("Invalid browser app")
     version = {
         "version": app["CFBundleShortVersionString"],

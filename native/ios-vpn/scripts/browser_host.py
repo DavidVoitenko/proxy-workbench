@@ -6,11 +6,23 @@ import asyncio
 from pathlib import Path
 import platform
 import subprocess
+import sys
 import tempfile
 
 from browser_probe import serve
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+async def expect_signal(reader: asyncio.StreamReader, expected: bytes) -> None:
+    # libXray can print deprecation warnings on stdout even for a valid test config.
+    for _ in range(32):
+        line = await reader.readline()
+        if line == expected:
+            return
+        if not (b"[Warning]" in line and b"common/errors:" in line):
+            raise RuntimeError(f"Expected {expected!r}, got {line[:100]!r}")
+    raise RuntimeError("Too many libXray warnings")
 
 
 async def check(executable: Path) -> None:
@@ -22,21 +34,28 @@ async def check(executable: Path) -> None:
         writer.close()
 
     async def proxy(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-        await asyncio.wait_for(serve(reader, writer, visited), timeout=12)
+        try:
+            await asyncio.wait_for(serve(reader, writer, visited), timeout=12)
+        except (ConnectionError, asyncio.IncompleteReadError):
+            pass
 
     async with await asyncio.start_server(trap, "127.0.0.1", 0) as listener:
         async with await asyncio.start_server(proxy, "127.0.0.1", 0, limit=16384) as server:
             child = await asyncio.create_subprocess_exec(
                 str(executable), str(server.sockets[0].getsockname()[1]), str(listener.sockets[0].getsockname()[1]),
-                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
+                cwd=executable.parent, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
             try:
-                first = await asyncio.wait_for(child.stdout.readline(), timeout=20)
-                if first != b"loaded\n" or visited != {"probe.invalid"}:
-                    raise RuntimeError(f"Local proxy check failed: {first[:80]!r}")
+                await asyncio.wait_for(expect_signal(child.stdout, b"loaded\n"), timeout=30)
+                if visited != {"probe.invalid"}:
+                    raise RuntimeError(f"Local proxy check failed: visited={visited}")
                 server.close()
                 await server.wait_closed()
-                output, _ = await asyncio.wait_for(child.communicate(b"stopped\n"), timeout=20)
-                if direct.is_set() or child.returncode != 0 or output != b"blocked\n":
+                child.stdin.write(b"stopped\n")
+                await child.stdin.drain()
+                child.stdin.close()
+                await asyncio.wait_for(expect_signal(child.stdout, b"blocked\n"), timeout=20)
+                await asyncio.wait_for(child.wait(), timeout=10)
+                if direct.is_set() or child.returncode != 0:
                     raise RuntimeError(f"Direct={direct.is_set()}, exit={child.returncode}")
             finally:
                 if child.returncode is None:
@@ -48,7 +67,18 @@ async def check(executable: Path) -> None:
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as work:
         binary = Path(work) / "browser-host"
-        subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-target", f"{platform.machine()}-apple-macos14.0",
-                        *sorted((ROOT / "Shared").glob("*.swift")), ROOT / "scripts/browser_host.swift",
+        flags = []
+        if sys.argv[1:] == ["--core"]:
+            framework, = (ROOT / "Frameworks/LibXray.xcframework").glob("macos-*/LibXray.framework")
+            flags = ["-D", "BROWSER", "-F", framework.parent, "-framework", "LibXray", "-lresolv",
+                     ROOT / "Browser/BrowserCore.swift"]
+        elif sys.argv[1:]:
+            raise SystemExit("Expected --core or no arguments")
+        target = f"{platform.machine()}-apple-macos" + ("15.0" if flags else "14.0")
+        subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-target", target,
+                        *flags, *sorted((ROOT / "Shared").glob("*.swift")), ROOT / "Browser/BrowserDownload.swift",
+                        ROOT / "scripts/browser_host.swift",
                         "-o", binary], check=True, timeout=120)
         asyncio.run(check(binary))
+        if flags:
+            print("PASS: BrowserCore started libXray, forwarded to the local SOCKS fixture and stopped")

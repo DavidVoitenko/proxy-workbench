@@ -70,8 +70,12 @@ rm -rf "$OUT_FW/LibXray.xcframework"
   cd "$WORK/libxray"
   # Install both tools inside the checksum-verified module, without resolving @latest.
   go install -mod=readonly "$GOMOBILE_MOD" "$GOMOBILE_BIND"
+  targets=ios/arm64
+  if [[ "${PW_BROWSER_HOST_TEST:-}" == 1 ]]; then
+    targets="$targets,macos/$(go env GOARCH)"
+  fi
   gomobile bind \
-    -target ios/arm64 \
+    -target "$targets" \
     -iosversion "$MIN_IOS" \
     -ldflags="-s -w -buildid=" \
     -o "$OUT_FW/LibXray.xcframework" \

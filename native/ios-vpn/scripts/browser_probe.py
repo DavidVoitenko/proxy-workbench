@@ -42,8 +42,14 @@ async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, visi
         if host not in ("probe.invalid", "assets.invalid") or int.from_bytes(await read(2), "big") != 80:
             raise ValueError("Unexpected destination")
         writer.write(b"\x05\x00\x00\x01\x7f\x00\x00\x01\x00\x50")
-        await reader.readuntil(b"\r\n\r\n")
+        request = await reader.readuntil(b"\r\n\r\n")
         visited.add(host)
+        if request.startswith(b"GET /too-large "):
+            writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n"
+                         b"Content-Length: 67108865\r\nConnection: close\r\n\r\n" + bytes(32768))
+            await writer.drain()
+            await asyncio.wait_for(reader.read(1), timeout=10)
+            return
         mime, data = ("text/html", PAGE) if host == "probe.invalid" else ("text/javascript", b"window.viaProxy=true")
         writer.write((f"HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nContent-Length: {len(data)}\r\n"
                       "Connection: close\r\nCache-Control: no-store\r\n\r\n").encode() + data)
@@ -73,12 +79,14 @@ async def run(device: str, folder: Path) -> None:
     async def wait_for(name: str) -> None:
         deadline = time.monotonic() + 55
         while time.monotonic() < deadline:
-            if direct.is_set() or failures or (documents / "probe-failure").exists():
-                raise RuntimeError(f"WebKit probe failed, direct={direct.is_set()}, errors={failures[:3]}")
+            failure = next(documents.glob("probe-failure*"), None)
+            if direct.is_set() or failures or failure:
+                raise RuntimeError(f"WebKit probe failed: {failure}, direct={direct.is_set()}, "
+                                   f"visited={visited}, errors={failures[:3]}")
             if (documents / name).exists():
                 return
             await asyncio.sleep(0.1)
-        raise TimeoutError(name)
+        raise TimeoutError(f"{name}, visited={visited}")
 
     documents = Path(simctl("get_app_container", device, BUNDLE, "data")) / "Documents"
     if any(documents.glob("probe-*")):
@@ -97,11 +105,12 @@ async def run(device: str, folder: Path) -> None:
         simctl("io", device, "screenshot", str(folder / "browser-no-proxy.png"))
         if direct.is_set():
             raise RuntimeError("Direct TCP connection after proxy shutdown")
-        print("PASS: authenticated SOCKS names, subresource, WebRTC in two frames, no direct fallback")
+        print("PASS: waiting, restore, filter toggle, private tab, bookmark, authenticated SOCKS names, "
+              "subresource, WebRTC in two frames, no direct fallback")
 
 
 if __name__ == "__main__":
     try:
         asyncio.run(run(sys.argv[1], Path(sys.argv[2])))
     finally:
-        simctl("terminate", sys.argv[1], BUNDLE)
+        subprocess.run(["xcrun", "simctl", "terminate", sys.argv[1], BUNDLE], timeout=40)

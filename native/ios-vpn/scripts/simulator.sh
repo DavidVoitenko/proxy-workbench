@@ -18,16 +18,37 @@ echo "Simulator SDK $SDK_VERSION, runtime $RUNTIME"
 UDID=""
 test_result=0
 bounded() {
-  python3 -I -c 'import subprocess,sys; subprocess.run(sys.argv[1:], timeout=180, check=True)' "$@"
+  python3 -I -c 'import subprocess,sys; subprocess.run(sys.argv[1:], timeout=420, check=True)' "$@"
 }
 cleanup() {
   if [[ -n "$UDID" ]]; then
+    if [[ "${GITHUB_ACTIONS:-}" == true && ("$test_result" != 0 || "$1" != 0) ]]; then
+      xcrun simctl spawn "$UDID" log show --last 5m --style compact \
+        --predicate 'process == "WorkbenchBrowser" OR eventMessage CONTAINS "org.proxyworkbench.browser"' \
+        | grep -Ei 'fatal|crash|termination|error|exited|exception|denied|abort|dyld|signal' | tail -24 || true
+      python3 -I - <<'PY' || true
+import json
+from pathlib import Path
+reports = (Path.home() / "Library/Logs/DiagnosticReports").glob("WorkbenchBrowser*.ips")
+for path in sorted(reports)[-2:]:
+    if path.stat().st_size > 8_000_000:
+        continue
+    with path.open() as stream:
+        stream.readline()
+        crash = json.load(stream)
+    for key in ("exception", "termination", "asi", "lastExceptionBacktrace"):
+        print(key, str(crash.get(key))[:1200])
+    for thread in crash.get("threads", []):
+        if thread.get("triggered"):
+            print([frame.get("symbol", frame.get("imageOffset")) for frame in thread.get("frames", [])[:18]])
+PY
+    fi
     xcrun simctl shutdown "$UDID" || true
     xcrun simctl delete "$UDID"
     UDID=""
   fi
 }
-trap cleanup EXIT
+trap 'cleanup $?' EXIT
 capture() {
   local screen="$1" lang="$2" theme="$3" size="${4:-large}"
   local target="${5:-vpn}"
@@ -38,7 +59,19 @@ capture() {
   if [[ "$size" != large ]]; then
     xcrun simctl ui "$UDID" content_size "$size" || xcrun simctl ui "$UDID" content_size extra-extra-large
   fi
-  xcrun simctl launch --terminate-running-process "$UDID" "$bundle" --screen "$screen" ${light:+"$light"} -AppleLanguages "($lang)" -AppleLocale "$lang"
+  local nonce marker
+  nonce="$(uuidgen)"
+  marker="$(xcrun simctl get_app_container "$UDID" "$bundle" data)/Documents/screen-ready"
+  xcrun simctl launch --terminate-running-process --stderr="$RUNNER_TEMP/launch.log" "$UDID" "$bundle" --screen "$screen" --capture "$nonce" ${light:+"$light"} -AppleLanguages "($lang)" -AppleLocale "$lang" || {
+    tail -40 "$RUNNER_TEMP/launch.log" || true
+    return 1
+  }
+  # A screenshot of SpringBoard can pass the colour check if the app hasn't opened.
+  for attempt in {1..100}; do
+    if [[ -f "$marker" ]] && grep -Fqx "$nonce" "$marker"; then break; fi
+    sleep 0.25
+  done
+  grep -Fqx "$nonce" "$marker" || return 1
   for attempt in {1..10}; do
     sleep 2
     xcrun simctl io "$UDID" screenshot "$file"
@@ -68,7 +101,7 @@ for device in iphone ipad se; do
     xcodebuild build -jobs 2 \
       -project native/ios-vpn/WorkbenchVPN.xcodeproj \
       -scheme WorkbenchBrowser -configuration Debug \
-      -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd-browser" CODE_SIGNING_ALLOWED=NO
+      -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd-browser" CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO
   fi
   xcrun simctl install "$UDID" "$RUNNER_TEMP/dd-browser/Build/Products/Debug-iphonesimulator/WorkbenchBrowser.app"
   if [[ "$device" == iphone ]]; then
@@ -78,6 +111,7 @@ for device in iphone ipad se; do
   capture home-on en light large browser
   capture browser fa dark large browser
   capture browser ru light large browser
+  capture countries ru dark large browser
   capture more ru dark large browser
   if [[ "$device" == iphone ]]; then
     xcodebuild test -jobs 2 \
@@ -101,7 +135,7 @@ for device in iphone ipad se; do
   capture home-on fa light xx-large browser
   capture home-on ru dark xx-large
   capture more en light xx-large
-  cleanup
+  cleanup 0
 done
 "$RUNNER_TEMP/check-shots" "$SHOTS_DIR"/*.png
 exit "$test_result"

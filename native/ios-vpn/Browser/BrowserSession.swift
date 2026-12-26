@@ -9,10 +9,11 @@ final class BrowserSession: NSObject, ObservableObject {
     private var endpoint: BrowserProxy?
     private var route: String?
     private var privateStores: [UUID: WKWebsiteDataStore] = [:]
-    private var privateCountries: [UUID: String] = [:]
     private var ruleList: WKContentRuleList?
     private var ruleTask: Task<Void, Never>?
     private var checking = false
+    private var restorePage = false
+    private var lastRecovery: Date?
     private var lastSiteCheck = Date()
     private var retryAfter: Date?
     @Published private(set) var preferences: BrowserPreferences
@@ -38,14 +39,11 @@ final class BrowserSession: NSObject, ObservableObject {
         #endif
         preferences = BrowserPreferences.load(store)
         super.init()
-        compileRules()
     }
 
     var tab: BrowserTab { tabs[index] }
-    var siteCountry: String? {
-        guard let host = tab.url?.host?.lowercased() else { return nil }
-        return tab.isPrivate ? privateCountries[tab.id] : preferences.countries[host]
-    }
+    private var sitePreferences: BrowserPreferences { tab.isPrivate ? tab.privatePreferences : preferences }
+    var siteCountry: String? { sitePreferences.country(for: tab.url, fallback: nil) }
     var requestedCountry: String? { country(for: tab.url) }
     var connectLabel: String {
         if case .failed = model.connectionState { return "disconnect" }
@@ -55,26 +53,20 @@ final class BrowserSession: NSObject, ObservableObject {
     var isBookmarked: Bool { tab.url.map(preferences.bookmarks.contains) ?? false }
 
     private func country(for url: URL?) -> String? {
-        if tab.isPrivate {
-            return (url?.host?.lowercased() == tab.url?.host?.lowercased() ? privateCountries[tab.id] : nil)
-                ?? model.settings.selectedCountryCode
-        }
-        return preferences.country(for: url, fallback: model.settings.selectedCountryCode)
+        sitePreferences.country(for: url, fallback: model.settings.selectedCountryCode)
     }
 
     func chooseCountry(_ code: String?) {
-        guard let host = tab.url?.host?.lowercased() else { return }
+        var choices = sitePreferences
+        guard choices.setCountry(code, for: tab.url) else {
+            error = L10n.t("error_storage")
+            return
+        }
         if tab.isPrivate {
-            privateCountries[tab.id] = code
-            objectWillChange.send()
+            tabs[index].privatePreferences = choices
         } else {
-            guard code == nil || preferences.countries[host] != nil ||
-                    preferences.countries.count < BrowserPreferences.maxEntries else {
-                error = L10n.t("error_storage")
-                return
-            }
-            preferences.countries[host] = code
-            persist()
+            do { try choices.save(store) } catch { self.error = L10n.t("error_storage"); return }
+            preferences = choices
         }
         navigate()
     }
@@ -111,7 +103,6 @@ final class BrowserSession: NSObject, ObservableObject {
     func close(_ id: UUID) {
         guard let i = tabs.firstIndex(where: { $0.id == id }) else { return }
         privateStores[id] = nil
-        privateCountries[id] = nil
         let current = i == index
         if current { discardPage() }
         if tabs.count == 1 { tabs = [BrowserTab()] }
@@ -132,15 +123,12 @@ final class BrowserSession: NSObject, ObservableObject {
 
     func visit(_ url: URL) {
         guard BrowserAddress.allowed(url) else { return }
-        if tab.url?.host?.lowercased() != url.host?.lowercased() { privateCountries[tab.id] = nil }
         tabs[index].visit(url)
         navigate()
     }
 
     func back() {
-        let host = tab.url?.host
         tabs[index].back()
-        if tab.url?.host != host { privateCountries[tab.id] = nil }
         navigate()
     }
 
@@ -153,6 +141,7 @@ final class BrowserSession: NSObject, ObservableObject {
     }
 
     private func discardPage() {
+        restorePage = false
         web?.navigationDelegate = nil
         web?.uiDelegate = nil
         web?.stopLoading()
@@ -167,6 +156,7 @@ final class BrowserSession: NSObject, ObservableObject {
     }
 
     func navigate() {
+        restorePage = false
         error = nil
         address = tab.url?.absoluteString ?? ""
         guard let url = tab.url else { return }
@@ -174,7 +164,11 @@ final class BrowserSession: NSObject, ObservableObject {
             model.beginConnection()
             return
         }
-        guard ready, let endpoint, let ruleList else { return }
+        guard ready, let endpoint else { return }
+        guard let ruleList else {
+            if ruleTask == nil { compileRules() }
+            return
+        }
         if web == nil {
             let store: WKWebsiteDataStore
             if tab.isPrivate {
@@ -225,24 +219,23 @@ final class BrowserSession: NSObject, ObservableObject {
     private func compileRules() {
         ruleList = nil
         let ads = preferences.blockAds
+        let patterns = preferences.filters
         ruleTask = Task { [weak self] in
-            let hosts = ["doubleclick.net", "googleadservices.com", "googlesyndication.com",
-                         "google-analytics.com", "adservice.google.com", "googletagservices.com",
-                         "amazon-adsystem.com", "adnxs.com", "scorecardresearch.com", "taboola.com", "outbrain.com"]
-            let patterns = BrowserAddress.deviceFilters + (ads ? hosts.map {
-                "^https?://([^/]+\\.)?" + $0.replacingOccurrences(of: ".", with: "\\.") + "/"
-            } : [])
             let filters = patterns.map { ["trigger": ["url-filter": $0], "action": ["type": "block"]] }
             do {
                 let rules = String(decoding: try JSONSerialization.data(withJSONObject: filters), as: UTF8.self)
                 let list = try await WKContentRuleListStore.default().compileContentRuleList(
                     forIdentifier: ads ? "browser-ads-v2" : "browser-safe-v2", encodedContentRuleList: rules)
                 guard !Task.isCancelled, let self else { return }
+                self.ruleTask = nil
                 self.ruleList = list
                 self.navigate()
             } catch {
                 guard !Task.isCancelled, let self else { return }
-                if ads { self.setAds(false) }
+                self.ruleTask = nil
+                #if DEBUG && targetEnvironment(simulator)
+                self.probe?.failed("rules")
+                #endif
                 self.error = L10n.t("error_generic")
             }
         }
@@ -280,7 +273,11 @@ final class BrowserSession: NSObject, ObservableObject {
         let reason = await manager.recheck(expectedCountry: route, checkSites: sites)
         guard !Task.isCancelled, current == endpoint, ready else { return }
         if sites { lastSiteCheck = Date() }
-        if let reason { model.relayFailed(reason) }
+        if let reason {
+            model.relayFailed(reason)
+        } else if restorePage {
+            navigate()
+        }
     }
 }
 
@@ -345,7 +342,6 @@ extension BrowserSession: WKNavigationDelegate, WKUIDelegate {
 
     func webView(_ view: WKWebView, didCommit navigation: WKNavigation!) {
         guard view === web, let url = view.url, BrowserAddress.allowed(url) else { return }
-        if tab.url?.host?.lowercased() != url.host?.lowercased() { privateCountries[tab.id] = nil }
         tabs[index].visit(url)
         address = url.absoluteString
         error = nil
@@ -369,9 +365,11 @@ extension BrowserSession: WKNavigationDelegate, WKUIDelegate {
         let ns = failure as NSError
         guard view === web, ready, ns.code != NSURLErrorCancelled,
               !(ns.domain == WKError.errorDomain && ns.code == 102) else { return }
+        // Do not display the previous site under the address that failed to load.
+        discardPage()
         error = L10n.t("error_no_network")
         #if DEBUG && targetEnvironment(simulator)
-        if let probe { probe.failed(); return }
+        if let probe { probe.failed("navigation-\(ns.code)"); return }
         #endif
         Task { await checkRelay() }
     }
@@ -379,7 +377,16 @@ extension BrowserSession: WKNavigationDelegate, WKUIDelegate {
     func webViewWebContentProcessDidTerminate(_ view: WKWebView) {
         guard view === web, ready else { return }
         discardPage()
-        error = L10n.t("error_generic")
+        // iOS can evict a background page. Avoid looping on a page that keeps crashing.
+        if let lastRecovery, Date().timeIntervalSince(lastRecovery) < 60 {
+            error = L10n.t("error_generic")
+            return
+        }
+        lastRecovery = Date()
+        restorePage = true
+        if UIApplication.shared.applicationState == .active {
+            Task { await checkRelay() }
+        }
     }
 
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
