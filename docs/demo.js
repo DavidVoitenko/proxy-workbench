@@ -14756,14 +14756,6 @@ const SETTINGS_FORM_WRITES = {
 let settingsWritesInFlight = 0;
 
 async function api(path, body, opts) {
-  if (path === '/api/unblock' && body && typeof body === 'object') {
-    const sent = typeof beforeUnblockApi === 'function' ? beforeUnblockApi(body) : body;
-    const reply = await requestApi(path, sent, opts);
-    if (typeof afterUnblockApi === 'function') {
-      try { afterUnblockApi(sent, reply); } catch (error) { console.error(error); }
-    }
-    return reply;
-  }
   const startsScan = path === '/api/start' && body && body.action !== 'export' && body.quick_start !== true;
   const write = body === undefined ? null : startsScan ? 'form' : SETTINGS_FORM_WRITES[path];
   if (!write) return requestApi(path, body, opts);
@@ -18248,13 +18240,14 @@ function createSiteSets({el, node, write, siteName, mode, protectedRoute}) {
   const selected = () => checks.filter(row => row.check.checked).map(row => row.item.id);
   let prior, language;
   function load(saved) {
+    const previousIds = prior?.ids;
     prior = personalSites(saved);
     const {base, ids} = prior;
     el('routes-form').elements['ob-mode'].value = base.mode;
     el('domains').value = base.domains.join('\n');
     el('direct').value = base.direct_domains.join('\n');
     for (const {check} of checks) check.checked = ids.includes(check.value);
-    el('sets').open = ids.length > 0;
+    if (ids.length && !previousIds?.length) el('sets').open = true;
     el('set-agree').checked = false;
   }
   function read() {
@@ -18268,7 +18261,9 @@ function createSiteSets({el, node, write, siteName, mode, protectedRoute}) {
       }
       if (value.length > 256 * 1024) return {box, wrong: value.slice(0, 80)};
       const lines = value.split(/[\s,;]+/).filter(Boolean);
-      const names = lines.map(line => siteName(line).replace(/^www\./, ''));
+      // Editing a neighbour must not strip an existing network prefix or broaden a www rule.
+      const saved = new Set(prior?.base[field]);
+      const names = lines.map(line => saved.has(line) ? line : siteName(line).replace(/^www\./, ''));
       const bad = names.indexOf('');
       if (bad >= 0) return {box, wrong: lines[bad].slice(0, 80)};
       base[field] = [...new Set(names)];
@@ -18413,7 +18408,14 @@ function setupServerQr(el, isSubscription) {
     const after = field.value.slice(field.selectionEnd);
     const prefix = before && !before.endsWith('\n') ? '\n' : '';
     const suffix = after && !after.startsWith('\n') ? '\n' : '';
-    field.setRangeText(prefix + link + suffix, field.selectionStart, field.selectionEnd, 'end');
+    const insert = prefix + link + suffix;
+    // setRangeText does not enforce the same limit as typing or pasting.
+    if (before.length + insert.length + after.length > field.maxLength) {
+      status.dataset.i18n = 'workspace.unblock.err.tooMany';
+      status.textContent = t(status.dataset.i18n);
+      return;
+    }
+    field.setRangeText(insert, field.selectionStart, field.selectionEnd, 'end');
     field.dispatchEvent(new Event('input', {bubbles: true}));
     field.focus();
     message('ready');
@@ -18523,10 +18525,7 @@ const NET_MODE_KEYS = ['weak_link', 'strict_network', 'two_paths'];
 const NET_SUGGEST_KEY = 'proxy-workbench-net-suggest-dismissed-v1';
 const NET_VIDEO_MAX = 8000000;
 
-let beforeUnblockApi = null;
-let afterUnblockApi = null;
-
-function setupNetworkUi() {
+function setupNetworkUi(refresh) {
   const page = $('page-unblock');
   if (!page) return;
   const el = id => $('ob-' + id);
@@ -18558,9 +18557,6 @@ function setupNetworkUi() {
   let netView = null;
   let heroPlaced = false;
   let modesDirty = false;
-  let routesSubmitPending = false;
-  let routesSubmitTimer = null;
-  let internalSave = false;
 
   function placeInHero() {
     if (heroPlaced || !page.classList.contains('ob-ready')) return;
@@ -18591,6 +18587,7 @@ function setupNetworkUi() {
   // VPN check state
   let vpnJob = '';
   let vpnStarting = false;
+  let vpnShow = false;
   let vpnCancelPending = false;
   let vpnState = null; // {tone, key, text, report, show}
 
@@ -18609,9 +18606,7 @@ function setupNetworkUi() {
   let suggestLastFailureKey = '';
 
   // OONI & antivirus state
-  let diagnoseJob = '';
   let lastOoni = null; // {url, domain}
-  let repairJob = '';
   let lastAntivirus = null; // {advice, products}
 
   const readDismissed = () => {
@@ -18636,28 +18631,19 @@ function setupNetworkUi() {
     }
   }
   function schedulePoll() {
-    if (!isTabVisible() || !(videoJob || vpnJob || conflictJob || diagnoseJob || repairJob)) return clearPoll();
-    if (pollTimer !== null) return;
+    if (!isTabVisible() || !(videoJob || vpnJob || conflictJob)) return clearPoll();
+    if (pollTimer !== null || pollBusy) return;
     pollTimer = setTimeout(async () => {
       pollTimer = null;
-      if (pollBusy || !isTabVisible()) return;
+      if (!isTabVisible()) return;
       pollBusy = true;
       try {
-        await api('/api/unblock', {action: 'state'}, {timeoutMs: 12000});
-      } catch { /* Retry on next poll if still waiting. */ }
-      finally {
+        await refresh();
+      } finally {
         pollBusy = false;
         schedulePoll();
       }
     }, 400);
-  }
-  function stopTimers() {
-    clearPoll();
-    if (routesSubmitTimer !== null) {
-      clearTimeout(routesSubmitTimer);
-      routesSubmitTimer = null;
-    }
-    routesSubmitPending = false;
   }
 
   function validateOoniUrl(raw) {
@@ -18896,20 +18882,17 @@ function setupNetworkUi() {
   async function acceptSuggestion(mode) {
     if (suggestBusy || (mode !== 'weak_link' && mode !== 'strict_network')) return;
     suggestBusy = true;
-    internalSave = true;
     try {
       const reply = await api('/api/unblock', {action: 'save_options', [mode]: true}, {timeoutMs: 15000});
       if (reply?.ok === true) {
         const box = modeCheckboxes()[mode];
         if (box) box.checked = true;
-        modesDirty = false;
         suggestResult = {mode, hourly: null, saved: true};
         renderSuggest();
-        api('/api/unblock', {action: 'state'}, {timeoutMs: 10000}).catch(() => {});
+        await refresh();
       }
     } catch { /* Keep the offer visible if save failed. */ }
     finally {
-      internalSave = false;
       suggestBusy = false;
     }
   }
@@ -19060,6 +19043,10 @@ function setupNetworkUi() {
     const advice = el('vpn-check-advice'), obsBox = el('vpn-check-observed'), obsList = el('vpn-check-observed-list');
     if (!run || !verdict) return;
     const busy = Boolean(vpnStarting || vpnJob);
+    if (!vpnState?.show) {
+      obsBox.open = false;
+      obsList.replaceChildren();
+    }
     run.disabled = busy;
     cancel.hidden = !busy;
     if (busy) {
@@ -19095,7 +19082,8 @@ function setupNetworkUi() {
     const hasLeak = ['ipv4', 'ipv6', 'dns'].some(ch => rep[ch] === 'same');
     const badCert = ['mismatch', 'replacement'].includes(certState);
     const warnCert = ['clock', 'dates', 'local_trust', 'untrusted', 'unknown'].includes(certState);
-    const summaryTone = hasLeak || badCert ? 'bad' : warnCert ? 'warn' : 'good';
+    const compared = ['ipv4', 'ipv6'].some(ch => rep[ch] === 'different');
+    const summaryTone = hasLeak || badCert ? 'bad' : warnCert || !compared ? 'warn' : 'good';
     const summaryKey = summaryTone === 'bad' ? 'vpnCheck.summaryBad' : summaryTone === 'warn' ? 'vpnCheck.summaryWarn' : 'vpnCheck.summaryOk';
     verdict.dataset.tone = summaryTone;
     write(verdict, netLabel(summaryKey));
@@ -19137,43 +19125,47 @@ function setupNetworkUi() {
     renderVpnCheck();
   }
 
+  function setVpnReport(report) {
+    const {observed, ...summary} = report;
+    vpnState = {report: vpnShow ? report : summary, show: vpnShow};
+    renderVpnCheck();
+  }
+
   function handleVpnJob(job) {
     if (!job || job.id !== vpnJob) return;
     if (job.state === 'running') return;
     const finishedId = vpnJob;
     vpnJob = '';
-    vpnCancelPending = false;
-    if (job.state === 'done') {
-      if (job.more) {
-        api('/api/unblock', {action: 'answer', job: finishedId}, {timeoutMs: 12000}).then(reply => {
-          if (reply?.ok === true && reply.certificate) {
-            vpnState = {report: reply, show: Boolean(el('vpn-check-show')?.checked)};
-            renderVpnCheck();
-          } else {
-            finishVpnError(reply?.code);
-          }
-        }).catch(error => finishVpnError(error?.code));
-      } else if (job.result && typeof job.result === 'object') {
-        vpnState = {report: job.result, show: Boolean(el('vpn-check-show')?.checked)};
+    if (job.state !== 'done' || vpnCancelPending) {
+      finishVpnError(vpnCancelPending || job.state === 'cancelled' ? 'cancelled' : job.code);
+    } else if (job.more) {
+      // Keep the run locked until its private result arrives.
+      vpnStarting = true;
+      api('/api/unblock', {action: 'answer', job: finishedId}, {timeoutMs: 12000}).then(reply => {
+        if (vpnCancelPending) finishVpnError('cancelled');
+        else if (reply?.ok === true && reply.certificate) setVpnReport(reply);
+        else finishVpnError(reply?.code);
+      }).catch(error => finishVpnError(error?.code)).finally(() => {
+        vpnStarting = false;
         renderVpnCheck();
-      } else {
-        finishVpnError('check_failed');
-      }
+      });
+    } else if (job.result && typeof job.result === 'object') {
+      setVpnReport(job.result);
     } else {
-      finishVpnError(job.state === 'cancelled' ? 'cancelled' : job.code);
+      finishVpnError('check_failed');
     }
     schedulePoll();
   }
 
   async function runVpnCheck() {
     if (vpnStarting || vpnJob) return;
-    const show = Boolean(el('vpn-check-show')?.checked);
+    vpnShow = Boolean(el('vpn-check-show')?.checked);
     vpnStarting = true;
     vpnCancelPending = false;
     vpnState = null;
     renderVpnCheck();
     try {
-      const reply = await api('/api/unblock', {action: 'check.vpn', agree: true, show}, {timeoutMs: 30000});
+      const reply = await api('/api/unblock', {action: 'check.vpn', async: true, agree: true, show: vpnShow}, {timeoutMs: 30000});
       if (reply?.ok !== true) {
         finishVpnError(reply?.code);
         return;
@@ -19181,14 +19173,14 @@ function setupNetworkUi() {
       if (reply.job) {
         vpnJob = String(reply.job);
         if (vpnCancelPending) {
-          vpnCancelPending = false;
           api('/api/unblock', {action: 'cancel', job: vpnJob}).catch(() => {});
         }
         renderVpnCheck();
         schedulePoll();
         return;
       }
-      vpnState = {report: reply, show};
+      if (vpnCancelPending) finishVpnError('cancelled');
+      else setVpnReport(reply);
     } catch (error) {
       finishVpnError(error?.code);
     } finally {
@@ -19199,6 +19191,7 @@ function setupNetworkUi() {
 
   function cancelVpnCheck() {
     if (vpnJob) {
+      vpnCancelPending = true;
       api('/api/unblock', {action: 'cancel', job: vpnJob}).catch(() => {});
       return;
     }
@@ -19278,9 +19271,31 @@ function setupNetworkUi() {
     renderAntivirus();
   }
 
-  // ---- State & API hooks -----------------------------------------------------
+  // ---- State -----------------------------------------------------------------
+
+  // A service restart or a long absence can evict a finished job from history.
+  const missed = new Map();
+  function checkJobs(jobs) {
+    const pending = [videoJob, vpnJob, conflictJob].filter(Boolean);
+    for (const id of missed.keys()) if (!pending.includes(id)) missed.delete(id);
+    for (const id of pending) {
+      let job = jobs.find(row => row.id === id);
+      if (!job) {
+        const count = (missed.get(id) || 0) + 1;
+        missed.set(id, count);
+        if (count < 3) continue;
+        job = {id, state: 'failed'};
+      }
+      missed.delete(id);
+      if (id === videoJob) handleVideoJob(job);
+      if (id === conflictJob) handleConflictJob(job);
+      if (id === vpnJob) handleVpnJob(job);
+    }
+    schedulePoll();
+  }
 
   function applyState(reply) {
+    if (!reply) return checkJobs([]);
     netView = reply;
     placeInHero();
     if (!heroPlaced) queueMicrotask(placeInHero);
@@ -19295,27 +19310,7 @@ function setupNetworkUi() {
     }
     lastIdle = idle;
 
-    for (const job of list(reply.jobs)) {
-      if (job.id === videoJob) handleVideoJob(job);
-      if (job.id === conflictJob) handleConflictJob(job);
-      if (job.id === vpnJob) handleVpnJob(job);
-      if (job.id === diagnoseJob && job.state !== 'running') {
-        diagnoseJob = '';
-        if (job.state === 'done') setOoniFromResult(job.result);
-      }
-      if (job.id === repairJob && job.state !== 'running') {
-        const doneId = repairJob;
-        repairJob = '';
-        if (job.state === 'done' && job.result?.antivirus) {
-          setAntivirusFromResult(job.result);
-        } else if (job.state === 'done' && job.more) {
-          api('/api/unblock', {action: 'answer', job: doneId}, {timeoutMs: 12000})
-            .then(ans => setAntivirusFromResult(ans))
-            .catch(() => {});
-        }
-      }
-    }
-
+    checkJobs(list(reply.jobs));
     renderModes();
     if (hasModes(reply) && isTabVisible()) {
       if (idle) runConflicts(false);
@@ -19325,81 +19320,21 @@ function setupNetworkUi() {
       suggestResult = null;
       renderSuggest();
     }
-    schedulePoll();
   }
 
-  beforeUnblockApi = body => {
-    const action = body.action;
-    if (action === 'diagnose') {
-      diagnoseJob = '';
-      lastOoni = null;
-      renderOoni();
-    }
-    if (action === 'repair.inspect' || action === 'repair.change') {
-      repairJob = '';
-      lastAntivirus = null;
-      renderAntivirus();
-    }
-    if (action === 'start' || action === 'auto.start') {
-      clearConflicts();
-    }
-    if (!hasModes(netView) || body.without_server === true || internalSave) return body;
-    if (routesSubmitPending && (action === 'save_options' || action === 'start')) {
-      routesSubmitPending = false;
-      if (routesSubmitTimer !== null) {
-        clearTimeout(routesSubmitTimer);
-        routesSubmitTimer = null;
-      }
-      const boxes = modeCheckboxes();
-      return {
-        ...body,
-        weak_link: Boolean(boxes.weak_link?.checked),
-        strict_network: Boolean(boxes.strict_network?.checked),
-        two_paths: Boolean(boxes.two_paths?.checked),
-      };
-    }
-    if (action === 'start' || action === 'auto.start') {
-      const opts = netView.options || {};
-      const next = {...body};
-      for (const key of NET_MODE_KEYS) {
-        if (!(key in next)) next[key] = opts[key] === true;
-      }
-      return next;
-    }
-    return body;
-  };
+  function routeModes() {
+    if (!hasModes(netView) || !modesDirty) return {};
+    const boxes = modeCheckboxes();
+    return Object.fromEntries(NET_MODE_KEYS.filter(key => key in netView.options)
+      .map(key => [key, boxes[key].checked]));
+  }
 
-  afterUnblockApi = (sent, reply) => {
-    if (!reply || typeof reply !== 'object') return;
-    const action = sent.action;
-    if (action === 'state' && reply.ok === true) {
-      applyState(reply);
-      return;
-    }
-    if ((action === 'save_options' || action === 'start') && reply.ok === true) {
+  function modesSaved(sent) {
+    if (Object.entries(routeModes()).every(([key, value]) => sent[key] === value)) {
       modesDirty = false;
+      renderModes();
     }
-    if (action === 'diagnose' && reply.ok === true) {
-      if (reply.job) {
-        diagnoseJob = String(reply.job);
-        schedulePoll();
-      } else {
-        setOoniFromResult(reply);
-      }
-    }
-    if (action === 'repair.inspect' && reply.ok === true) {
-      if (reply.job) {
-        repairJob = String(reply.job);
-        schedulePoll();
-      } else {
-        setAntivirusFromResult(reply);
-      }
-    }
-    if (action === 'answer' && reply.ok === true) {
-      if (reply.antivirus) setAntivirusFromResult(reply);
-      if (reply.ooni_url) setOoniFromResult(reply);
-    }
-  };
+  }
 
   // ---- Wiring ----------------------------------------------------------------
 
@@ -19414,25 +19349,12 @@ function setupNetworkUi() {
       renderModes();
     });
   }
-  el('routes-form')?.addEventListener('submit', () => {
-    routesSubmitPending = true;
-    if (routesSubmitTimer !== null) clearTimeout(routesSubmitTimer);
-    // Use a macrotask: Chromium drains microtasks between capture and bubble listeners.
-    routesSubmitTimer = setTimeout(() => {
-      routesSubmitTimer = null;
-      routesSubmitPending = false;
-    }, 0);
-  }, {capture: true});
-
-  const whyResult = el('why-result');
-  if (whyResult && typeof MutationObserver === 'function') {
-    new MutationObserver(() => {
-      if (!diagnoseJob && !whyResult.childNodes.length && lastOoni) {
-        lastOoni = null;
-        renderOoni();
-      }
-    }).observe(whyResult, {childList: true});
-  }
+  el('vpn-check-show')?.addEventListener('change', event => {
+    if (event.target.checked) return;
+    vpnShow = false;
+    if (vpnState?.report) setVpnReport(vpnState.report);
+    else renderVpnCheck();
+  });
 
   document.addEventListener('pwb:language', () => {
     renderVideo();
@@ -19445,14 +19367,15 @@ function setupNetworkUi() {
   });
   document.addEventListener('pwb:tab', () => {
     if (!isTabVisible()) {
-      stopTimers();
+      clearPoll();
     } else if (netView) {
       if (hasModes(netView) && lastIdle) runConflicts(false);
       checkSuggestion();
       schedulePoll();
     }
   });
-  window.addEventListener('pagehide', stopTimers);
+  window.addEventListener('pagehide', clearPoll);
+  return {applyState, clearConflicts, routeModes, modesSaved, setOoniFromResult, setAntivirusFromResult};
 }
 
 // "How safe is it?": who sees what with every kind of server, what protects the person, what nobody can promise, and
@@ -31229,7 +31152,6 @@ if (initToast) {
 }
 
 setupStartChoice();
-setupNetworkUi();
 
 // The advanced mode and "More settings" hold many tools. They stand in groups with a plain name, the most
 // used first. Scripts that add a tool later put it beside its neighbour, so it lands in the right group.
@@ -40774,6 +40696,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
   function refresh() {
     clearTimeout(timer);
     reading ??= read().then(accept, error => {
+      networkUi.applyState(null);
       // Nothing is known any more, so the last state must not stay on the card as if it were true.
       failed = true;
       page.toggleAttribute('data-ob-disabled', ['disabled', 'forbidden'].includes(error.code));
@@ -40804,6 +40727,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     globalThis.pwbGuardState?.(view);
     countFlow();
     if (!homeReady && 'auto' in view) prepareHome();
+    networkUi.applyState(view);
     failed = false;
     page.removeAttribute('data-ob-disabled');
     if (notices.get('main')?.state) notice('main');
@@ -40841,6 +40765,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     }
   }
   async function act(action, fields = {}) {
+    if (action === 'start' || action === 'auto.start') networkUi.clearConflicts();
     let reply;
     try {
       reply = await api('/api/unblock', {action, ...fields}, {timeoutMs: 60000});
@@ -42190,6 +42115,10 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     renderRoutes();
     (chainFields().find(missingServer) || el('chain-first')).focus();
   }
+  // A different window may have changed protection or withdrawn consent while this form was open.
+  let loadedRoutes;
+  const routeVersion = () => JSON.stringify([options(), view?.options?.kill_switch,
+    view?.options?.use_tor, view?.options?.use_warp, view?.options?.shield]);
   function renderRoutes() {
     const saved = options();
     write(el('routes-now'), view ? label('routes.' + (['all', 'blocked', 'except'].includes(saved.mode) ? saved.mode : 'all')) : '');
@@ -42214,6 +42143,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     el('reach-open').hidden = !(saved.device === false && view?.capabilities?.device === true && session().phase === 'connected' && !bypassing());
     if (!view) return;
     if (routesDirty) return sets.show();
+    loadedRoutes = routeVersion();
     sets.load(saved);
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
     const stays = view.options?.kill_switch === true;
@@ -42221,8 +42151,8 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     el('kill').dataset.own = stays ? 'yes' : '';
     el('tell').checked = saved.tell_lost === true;
     el('strangers').checked = saved.allow_public;
-    el('use-tor').checked = saved.use_tor === true;
-    el('use-warp').checked = saved.use_warp === true;
+    el('use-tor').checked = view.options?.use_tor === true;
+    el('use-warp').checked = view.options?.use_warp === true;
     el('hide').checked = saved.hide_address === true;
     showKill();
     el('use-desync').checked = saved.use_desync;
@@ -42230,6 +42160,11 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     sets.show();
   }
   function saveRoutes() {
+    if (!view || loadedRoutes !== routeVersion()) {
+      routesDirty = false;
+      renderRoutes();
+      return notice('routes', {key: 'err.expired', tone: 'bad'});
+    }
     const {box, wrong, base, ids, plan} = sets.read();
     if (box) {
       el(box + '-box').hidden = false;
@@ -42252,10 +42187,17 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     }
     return work('routes', async () => {
       const reach = el('routes-form').elements['ob-reach'].value;
-      await apply({...plan, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), ...(!el('hide').checked && el('kill').checked !== Boolean(options().kill_switch) && {kill_switch: el('kill').checked}), allow_public: el('strangers').checked, ...('use_tor' in options() && {use_tor: el('use-tor').checked, use_warp: el('use-warp').checked}),
+      const modes = networkUi.routeModes();
+      const saved = view.options || {};
+      await apply({...plan, ...modes, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}),
+        ...(!el('hide').checked && el('kill').checked !== Boolean(saved.kill_switch) && {kill_switch: el('kill').checked}),
+        allow_public: el('strangers').checked,
+        ...('use_tor' in saved && saved.use_tor !== el('use-tor').checked && {use_tor: el('use-tor').checked}),
+        ...('use_warp' in saved && saved.use_warp !== el('use-warp').checked && {use_warp: el('use-warp').checked}),
         ...('hide_address' in options() && {hide_address: el('hide').checked}), ...('tell_lost' in options() && {tell_lost: el('tell').checked}),
         use_desync: el('use-desync').checked, strategy: el('strategy').value,
         chain: pair[0] ? pair : []});
+      networkUi.modesSaved(modes);
       const remembered = rememberSiteSets(base, ids);
       routesDirty = false;
       if (!remembered && ids.length) return notice('routes', {text: uiLabel('siteSets.storage'), tone: 'bad'});
@@ -42391,8 +42333,20 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       return row;
     }));
   }
-  const saveSiteCountries = next => work('site-countries', async () => {
+  const saveSiteCountries = (host, code, rawHost) => work('site-countries', async () => {
+    // A previous edit may have finished while this one waited for its turn.
+    const next = siteCountriesMap();
+    if (code) next[host] = code;
+    else delete next[host];
+    if (Object.keys(next).length > 20) {
+      return notice('site-countries', {key: 'siteCountry.tooManySites', tone: 'bad'});
+    }
+    if (new Set(Object.values(next)).size > 4) {
+      return notice('site-countries', {key: 'siteCountry.tooManyCountries', tone: 'bad'});
+    }
     await act('save_options', {site_countries: next});
+    const field = el('site-country-host');
+    if (code && field.value.trim() === rawHost && el('site-country-code').value === code) field.value = '';
     notice('site-countries', {key: 'saved', tone: 'good'});
   });
   function addSiteCountry() {
@@ -42407,22 +42361,10 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       el('site-country-code').focus();
       return notice('site-countries', {key: 'siteCountry.needCountry', tone: 'bad'});
     }
-    const next = siteCountriesMap();
-    if (!(host in next) && Object.keys(next).length >= 20) {
-      return notice('site-countries', {key: 'siteCountry.tooManySites', tone: 'bad'});
-    }
-    next[host] = code;
-    if (new Set(Object.values(next)).size > 4) {
-      return notice('site-countries', {key: 'siteCountry.tooManyCountries', tone: 'bad'});
-    }
-    return saveSiteCountries(next).then(() => {
-      el('site-country-host').value = '';
-    });
+    return saveSiteCountries(host, code, rawHost);
   }
   function removeSiteCountry(host) {
-    const next = siteCountriesMap();
-    delete next[host];
-    return saveSiteCountries(next);
+    return saveSiteCountries(host);
   }
   function findSiteCountry(code) {
     const place = countryName(code);
@@ -42850,6 +42792,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
   const noSuchSite = result => ['dns_not_found', 'nxdomain', 'no_such_site'].includes(result.code) || (result.code === 'unknown' &&
     ['nxdomain', 'not_found'].every(word => list(result.evidence).some(item => item?.outcome === word)));
   function renderFinding() {
+    networkUi.setOoniFromResult(finding?.result);
     const box = el('why-result');
     if (!finding) return box.replaceChildren();
     const {host, result} = finding, absent = noSuchSite(result), code = findings.has(result.code) ? result.code : 'unknown';
@@ -42905,6 +42848,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     el('repair-undo').disabled = !selectedRepairs(true).length;
   }
   function showRepair(result) {
+    networkUi.setAntivirusFromResult(result);
     repairPlan = result;
     const box = el('repair-list'), choices = el('repair-choices');
     box.replaceChildren();
@@ -44770,6 +44714,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }
   el('text').addEventListener('input', updatePasteBadge);
   const stopQr = setupServerQr(el, isSubscription);
+  const networkUi = setupNetworkUi(refresh);
   click('add-server', openAdd);
   click('add-only', () => { addConnectMode = false; work('main', () => submitKeys()); });
   submit('add', () => {
