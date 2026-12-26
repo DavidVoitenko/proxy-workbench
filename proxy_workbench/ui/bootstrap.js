@@ -9,6 +9,13 @@ const pwbSetTheme = theme => {
 try {
   if (localStorage.getItem('proxy-workbench-theme') === 'light') pwbSetTheme('light');
 } catch {}
+try {
+  const savedLang = String(localStorage.getItem('proxy-workbench-lang') || '').trim().toLowerCase().split(/[-_]/)[0];
+  if (savedLang === 'fa' || savedLang === 'ar' || savedLang === 'ur' || savedLang === 'prs' || savedLang === 'pes') {
+    document.documentElement.lang = savedLang === 'prs' || savedLang === 'pes' ? 'fa' : savedLang;
+    document.documentElement.dir = 'rtl';
+  }
+} catch {}
 
 // Terminal height controller
 document.addEventListener('DOMContentLoaded', function() {

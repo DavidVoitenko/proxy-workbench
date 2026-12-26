@@ -45,8 +45,10 @@ async function failure(body, status=400, path='/api/demo') {
 
     def test_api_codes_and_unknown_fallback_use_the_selected_pack(self):
         self.run_js(r"""
-assert.equal(Object.keys(languages).length, 12);
-for (const [locale, pack] of Object.entries(languages)) {
+assert.equal(Object.keys(languages).length, 24);
+const completeLocales = ['en','ru','uk','de','es','fr','pt','it','pl','tr','zh','ja'];
+for (const locale of completeLocales) {
+  const pack = languages[locale];
   lang = locale;
   for (const key of [...Object.values(serverErrorKeys), ...Object.values(legacyServerKeys),
                      'error.unexpected', 'error.logHidden', 'error.retryAfter', 'targetHealth.tip.dns']) {
@@ -68,25 +70,35 @@ for (const [locale, pack] of Object.entries(languages)) {
   assert.equal((await failure({error:'Не удалось создать резервную копию: ' + raw})).message,
     t('maint.backupCreateFailed',{error:pack['error.storage']}));
 }
+const partialLocales = ['fa','ar','hi','id','vi','ko','ur','bn','uz','kk','az','my'];
+for (const locale of partialLocales) {
+  assert.ok(Object.hasOwn(languages, locale), 'missing prepared pack ' + locale);
+  lang = locale;
+  assert.equal((await failure({code:'DNS_ERROR',error:raw})).message,
+    messages.en['targetHealth.dns'] + ' · ' + messages.en['targetHealth.tip.dns']);
+  assert.equal((await failure({code:'session_required',error:raw},403)).message,messages.en['error.session']);
+  assert.equal((await failure({code:'NOT_IN_THE_CATALOG',error:raw},500)).message,messages.en['error.unexpected']);
+}
 """)
 
     def test_cli_error_codes_and_wait_time_keep_bounded_context(self):
         self.run_js(r"""
 for (const [locale, pack] of Object.entries(languages)) {
   lang = locale;
+  const pick = key => pack[key] || messages.en[key];
   const source = serverLog('Источник 4: строк 19, заблокировано 3, страниц 2, ошибка SOURCE_DNS_ERROR');
   assert.equal(source,serverLog('Source 4: rows 19, blocked 3, pages 2, error SOURCE_DNS_ERROR'));
-  assert.ok(source.includes('SOURCE_DNS_ERROR') && source.includes(pack['targetHealth.tip.dns']));
+  assert.ok(source.includes('SOURCE_DNS_ERROR') && source.includes(pick('targetHealth.tip.dns')));
   for (const digit of ['4','19','3','2']) assert.ok(source.includes(digit));
   const pause = serverLog('Цель 2 вернула HTTP 429. Незавершённые проверки отложены. Повторите не раньше чем через 73 с.');
   assert.equal(pause,serverLog('Target 2 returned HTTP 429. Unfinished checks were deferred. Wait at least 73 seconds before retrying.'));
   assert.ok(pause.includes(t('error.retryAfter',{seconds:73})));
-  assert.ok(pause.includes(pack['targetHealth.tip.rate_limit']));
-  assert.ok(serverLog('Ошибка: TLS_CERT_INVALID: ' + raw).includes(pack['targetHealth.tip.tls']));
+  assert.ok(pause.includes(pick('targetHealth.tip.rate_limit')));
+  assert.ok(serverLog('Ошибка: TLS_CERT_INVALID: ' + raw).includes(pick('targetHealth.tip.tls')));
   const text = serverLog(['Ошибка экспорта: ' + raw, 'Error: ' + raw, 'Warning: ' + raw,
     'Источник 8: строк 15, заблокировано 0, страниц 1, ошибка ' + raw, raw].join('\n'));
   assert.doesNotMatch(text,/PRIVATE-MARKER|fixture\.invalid|\/Users\/|password/);
-  assert.ok(text.endsWith(pack['error.logHidden']));
+  assert.ok(text.endsWith(pick('error.logHidden')));
 }
 """)
 
