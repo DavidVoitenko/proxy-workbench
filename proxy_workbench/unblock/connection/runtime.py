@@ -313,7 +313,15 @@ class Session(Guests, Apart, Spare, Ruled):
                 raise UnblockError('unknown_node')      # An inner link of a chain is not an exit.
             self._chosen = node and node.key
             if self._state == 'on' and self._core is not None and self._core.alive():
-                self._route_to(node.name if node else (AUTO if AUTO in self._groups else self._best()))
+                if node:
+                    target = node.name
+                elif AUTO in self._groups:
+                    inner = self._core.controller.current(AUTO)
+                    target = (AUTO if not self._ordered() or (inner is not None and self._may_auto(inner))
+                              else (inner if inner in self._members() else self._best()))
+                else:
+                    target = self._best()
+                self._route_to(target)
             self._event('selected', node)
             self._next, self._failed = 0.0, 0
             self._sweep_now = self._sweep_now or self._state != 'on'
@@ -840,6 +848,8 @@ class Session(Guests, Apart, Spare, Ruled):
         with self._lock:
             self._pool, self._live, self._options = pool, live, options
             self._groups, self._named, self._dns, self._current = groups, named, dns, keep
+            if keep or self.closes or stay_direct:
+                self._target = keep or (REJECT if self.closes else 'DIRECT')
             # Without the old node the first answer must open the way, not the end of the whole test.
             self._seek = self._seek or keep is None
             if keep is None:
@@ -1251,7 +1261,10 @@ class Session(Guests, Apart, Spare, Ruled):
                               and proven(working[target].node) and not proven(working[inner].node)
                               and (working[target].delay or 0) <= (working[inner].delay or 0) + UNVERIFIED_PENALTY_MS)
                 if not raw_better and (inner is None or inner in working):
-                    target = AUTO
+                    if self._may_auto(inner or target):
+                        target = AUTO
+                    elif self._ordered() and inner in working:
+                        target = inner
             self._route_to(target, broken=self._named.keys() - working.keys())
             self._failed, self._scans, self._mute, self._seek = 0, 0, 0, False
             self._next = time.monotonic() + self.timing.probe
@@ -1268,6 +1281,9 @@ class Session(Guests, Apart, Spare, Ruled):
         self._end_spare(self._core)
         self._target = target
         before, after = self._current, controller.current(OPEN)
+        if target == AUTO and after is not None and not self._may_auto(after):
+            controller.select(OPEN, after)
+            self._target = target = after
         with self._lock:
             self._current = after
         if after is not None and before != after:
@@ -1334,9 +1350,12 @@ class Session(Guests, Apart, Spare, Ruled):
         after = core.controller.current(OPEN)
         self._failed = self._mute = 0
         self._next = time.monotonic() + self.timing.probe
+        node = self._node(after)
+        if self._target == AUTO and node and not self._may_auto(after):
+            core.controller.select(OPEN, after)
+            self._target = after
         with self._lock:
             before, self._current = self._current, after
-        node = self._node(after)
         if node:
             self._remember([Result(node, delay)])
         if after != before and node:

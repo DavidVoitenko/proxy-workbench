@@ -783,10 +783,36 @@ class Service:
         a site that sees another address every minute asks for the password again.
         """
         with suppress(UnblockError):
-            ident = node.key[:16]
-            return (node.source == 'personal' or ident in self.private.get('stars', {})
-                    or ident == self.private.get('selected') or self.options()['strategy'] == 'fallback')
+            settings = self.connection.settings if self.connection.session is not None else self.options()
+            if self._chosen_order(settings):
+                return True
+            stars, selected = self.private.get('stars', {}), self.private.get('selected')
+            first = self._pair_first(node, settings)
+            return any(
+                item.source == 'personal' or item.key[:16] in stars or item.key[:16] == selected
+                for item in (node, first) if item is not None
+            )
         return False
+
+    @staticmethod
+    def _chosen_order(settings):
+        """Whether the person asked for the list order in this session, not an internal fallback."""
+        return (settings.get('strategy') == 'fallback'
+                and not settings.get('ladder')
+                and settings.get('only') != 'public'
+                and not settings.get('pairs')
+                and not settings.get('steady_ai'))
+
+    def _pair_first(self, node, settings):
+        """The first server of the pair whose exit is `node`, or None."""
+        for ident in settings.get('pairs') or ():
+            first_id, _, second_id = ident.partition(':')
+            if second_id in (node.key, node.key[:16]):
+                if (pair := self.shield.pair(ident)) is not None:
+                    return pair.first.node
+                with suppress(UnblockError):
+                    return self.find(first_id)
+        return None
 
     def _session_event(self, row):
         if row['event'] in ('offline', 'online', 'network_changed', 'woke', 'core_stopped', 'core_restarted'):

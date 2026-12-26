@@ -35,8 +35,8 @@ from proxy_workbench.unblock.connection import controller, pins, runtime
 from proxy_workbench.unblock.nodes import seed
 from proxy_workbench.unblock.servers import server
 from proxy_workbench.unblock.service import (
-    service, auto as service_auto, exit as service_exit, guard as service_guard, jobs as service_jobs,
-    promise as service_promise, truth as service_truth,
+    service, auto as service_auto, connection as service_connection, exit as service_exit, guard as service_guard,
+    jobs as service_jobs, promise as service_promise, shield as service_shield, truth as service_truth,
 )
 from proxy_workbench.proxies.export import antidetect
 from proxy_workbench.gateway.rotation import automatic as rotation, mobile as rotation_mobile, modem as rotation_modem
@@ -325,6 +325,116 @@ class PreferenceTests(Case):
         self.assertFalse(self.service._prefers(stranger))
         with mock.patch.object(self.service, 'options', lambda: dict(strategy='fallback')):
             self.assertTrue(self.service._prefers(stranger), 'the first of an order of his own')
+
+    def test_session_strategy_counts_and_internal_fallbacks_do_not(self):
+        own = Node('Own', parse_link(link('Own', 443, host='192.0.2.1')).options, 'personal')
+        stranger = Node('Stranger', parse_link(link('Stranger', 444, host='192.0.2.2')).options, 'public')
+        stranger2 = Node('Stranger2', parse_link(link('Stranger2', 445, host='192.0.2.3')).options, 'public')
+        self.service.store.save_public([stranger, stranger2])
+        self.assertEqual(self.service.options()['strategy'], 'auto')
+
+        # Unsaved fallback in the current session (as `unblock up --strategy fallback`) counts as the person's choice.
+        with mock.patch.object(self.service.sites, 'choose', lambda nodes, *args, **kwargs: list(nodes)):
+            Session.alive = {'Stranger', 'Stranger2'}
+            self.ok('start', strategy='fallback', remember=False, allow_public=True, system_proxy=False)
+            self.phase('connected')
+            self.assertEqual(self.service.options()['strategy'], 'auto')
+            self.assertTrue(self.service._prefers(stranger))
+
+            # Internal fallback added for AI services is not the person's choice.
+            self.ok('start', strategy='auto', must_open=['chatgpt'], remember=False, allow_public=True,
+                    system_proxy=False)
+            self.phase('connected')
+            self.assertEqual(self.service.connection.settings['strategy'], 'fallback')
+            self.assertFalse(self.service._prefers(stranger))
+            self.assertTrue(self.service._prefers(own))
+
+            # Explicit fallback together with AI services IS the person's choice.
+            self.ok('start', strategy='fallback', must_open=['chatgpt'], remember=False, allow_public=True,
+                    system_proxy=False)
+            self.phase('connected')
+            self.assertTrue(self.service._prefers(stranger))
+
+        # Even if saved strategy is fallback, internal ladder / only='public' / pairs do not make strangers preferred.
+        with mock.patch.object(self.service, 'options', lambda: {**service_connection.OPTIONS, 'strategy': 'fallback'}):
+            for extra in (dict(ladder=True), dict(only='public'), dict(pairs=['aaa:bbb'])):
+                self.service.connection.settings = {**service_connection.OPTIONS, 'strategy': 'fallback', **extra}
+                self.assertFalse(self.service._prefers(stranger), extra)
+                self.assertTrue(self.service._prefers(own), extra)
+            self.service.private.set(stars={stranger.key[:16]: 1})
+            self.service.connection.settings = {**service_connection.OPTIONS, 'strategy': 'fallback', 'ladder': True}
+            self.assertTrue(self.service._prefers(stranger))
+
+    def test_double_pair_with_own_first_server_keeps_return_and_stranger_pair_does_not(self):
+        from tests.unblock.connection import test_unblock_runtime as rt
+        own_entry = Node('OwnEntry', parse_link(link('OwnEntry', 443, host='192.0.2.10')).options, 'personal')
+        stranger_entry = Node('StrEntry', parse_link(link('StrEntry', 444, host='192.0.2.11')).options, 'public')
+        stranger_entry2 = Node('StrEntry2', parse_link(link('StrEntry2', 445, host='192.0.2.12')).options, 'public')
+        exit1 = Node.build(dict(type='ss', server='exit1.test', port=443, cipher='aes-128-gcm',
+                                password='secret-of-node'), 'exit1', 'public')
+        exit2 = Node.build(dict(type='ss', server='exit2.test', port=443, cipher='aes-128-gcm',
+                                password='secret-of-node'), 'exit2', 'public')
+        pair_own = service_shield.Pair(service_shield.Seen(own_entry, 10), service_shield.Seen(exit1, 20))
+        pair_str = service_shield.Pair(service_shield.Seen(stranger_entry, 10), service_shield.Seen(exit2, 20))
+        pair_str1 = service_shield.Pair(service_shield.Seen(stranger_entry2, 10), service_shield.Seen(exit1, 20))
+        self.service.shield.keep([pair_own, pair_str, pair_str1])
+        self.service.connection.session = mock.Mock()
+        self.service.connection.settings = {
+            **service_connection.OPTIONS, 'only': 'double', 'strategy': 'fallback', 'ladder': True,
+            'pairs': [pair_own.ident, pair_str.ident],
+        }
+        self.assertTrue(self.service._prefers(exit1))
+        self.assertFalse(self.service._prefers(exit2))
+        self.service.private.set(stars={stranger_entry.key[:16]: 1})
+        self.assertTrue(self.service._prefers(exit2))
+        self.service.private.set(stars={})
+
+        # Verify through a real Session with the fake core.
+        cores = rt.SessionCase()
+        cores.setUp()
+        self.addCleanup(cores.doCleanups)
+
+        def run_pair_case(pairs, expect_after_recovery):
+            self.service.connection.settings = {
+                **service_connection.OPTIONS, 'only': 'double', 'strategy': 'fallback', 'ladder': True,
+                'pairs': [pair.ident for pair in pairs],
+            }
+            cores.health(exit1=1, exit2=30)
+            session = cores.session(timing=replace(rt.FAST, probe=3600, hesitate=.1, spare=.05))
+            session.prefers = self.service._prefers
+            self.service.connection.session = session
+            with mock.patch.object(pins, 'look', lambda nodes: tuple(nodes)), mock.patch.object(
+                    pins, 'table', lambda nodes: {'exit1.test': ('192.0.2.13',), 'exit2.test': ('192.0.2.14',)}):
+                session.start([exit1, exit2], rt.Options(strategy='fallback'))
+                cores.wait(lambda: cores.current(session) == 'exit1' and session._heard)
+                cores.health(exit1='error', exit2=30, logs=rt.SessionTests.REFUSED.replace('a.test', 'exit1.test'))
+                cores.wait(lambda: cores.current(session) == 'exit2')
+                try:
+                    session._core.controller.delay('exit1', rt.URL)
+                except UnblockError:
+                    pass
+                cores.health(exit1=1, exit2=30)
+                session._core.controller.delay('exit1', rt.URL)
+                looked, look = threading.Event(), session._look_home
+
+                def watch(core):
+                    before = session._home_at
+                    look(core)
+                    if session._home_at != before:
+                        looked.set()
+                session._look_home = watch
+                session._home_at = 0.0
+                session._kick.set()
+                self.assertTrue(looked.wait(5))
+                if expect_after_recovery == 'exit1':
+                    cores.wait(lambda: cores.current(session) == 'exit1')
+                else:
+                    self.assertEqual(cores.current(session), 'exit2')
+                    self.assertEqual(session._core.controller.proxy('Open').get('now'), 'exit2')
+                session.stop()
+
+        run_pair_case([pair_own, pair_str], 'exit1')
+        run_pair_case([pair_str1, pair_str], 'exit2')
 
 
 class JobTests(unittest.TestCase):

@@ -150,6 +150,18 @@ class Spare:
         """Whether this server gets the traffic back from another one that works as well. The owner of the session knows."""
         return True
 
+    def _may_auto(self, name):
+        """Whether the core's ordered group may carry traffic from `name` without jumping back to an unpreferred server."""
+        if not self._ordered():
+            return True
+        if AUTO not in self._groups:
+            return False
+        order = self._groups[AUTO].members
+        if name not in order:
+            return False
+        return all((node := self._node(other)) is not None and self.prefers(node)
+                   for other in order[:order.index(name)])
+
     def _look_home(self, core):
         """Back to the order after a quick change, or after a new document. `OPEN` names one server then and not the group,
         so the core cannot go back by itself, and a stranger would keep what he was given for a moment.
@@ -163,23 +175,36 @@ class Spare:
         self._home_at = now + self.timing.spare
         if core.controller.proxy(OPEN).get('now') == AUTO:
             return
-        core.controller.release(AUTO)
-        first, order, epoch = core.controller.current(AUTO), self._groups[AUTO].members, self._epoch
-        node = self._node(first)
-        if node is None or self._current not in order or order.index(first) > order.index(self._current):
+        order, current, epoch = self._groups[AUTO].members, self._current, self._epoch
+        if current not in order:
             return
-        if first == self._current:
-            return self._return_home(epoch, node)
-        if not self.prefers(node):
-            return                          # Both work, and a way back would only show the sites another address.
+        ahead = order[:order.index(current)]
+        wanted = [(name, node) for name in ahead
+                  if (node := self._node(name)) is not None and self.prefers(node) and self.permitted(node, self._options)]
+        if not wanted:
+            if self._may_auto(current):
+                core.controller.release(AUTO)
+                if core.controller.current(AUTO) == current and (node := self._node(current)) is not None:
+                    self._return_home(epoch, node)
+            return
 
         def ask():
             try:
-                if self._ask_one(core, first, node, epoch):
-                    self._home = epoch, node
-                    self._kick.set()
-                elif epoch == self._epoch and core.controller.current(AUTO) != first:
-                    self._home_at = 0.0         # It is dead, and the group names the next one of the order now.
+                for name, node in wanted:
+                    if self._current != current:
+                        return
+                    answer = self._ask_one(core, name, node, epoch)
+                    if answer is True:
+                        self._home = epoch, node
+                        self._kick.set()
+                        return
+                    if answer is None:
+                        return
+                if epoch == self._epoch and self._current == current and self._may_auto(current):
+                    core.controller.release(AUTO)
+                    if core.controller.current(AUTO) == current and (node := self._node(current)) is not None:
+                        self._home = epoch, node
+                        self._kick.set()
             except UnblockError:                # The core has gone meanwhile.
                 pass
             finally:
@@ -192,10 +217,19 @@ class Spare:
         with self._op:
             if self._stop.is_set() or epoch != self._epoch or self._state != 'on' or not self.permitted(node, self._options):
                 return
+            if AUTO in self._groups:
+                order = self._groups[AUTO].members
+                if self._current in order and node.name in order and order.index(node.name) > order.index(self._current):
+                    return
             # Inside the group the core changes by itself, so everybody there has to be allowed.
             whole = all(self.permitted(other, self._options) for other in self._named.values())
             moved = node.name != self._current
-            self._route_to(AUTO if whole and self._core.controller.current(AUTO) == node.name else node.name)
+            if whole and self._may_auto(node.name):
+                self._core.controller.release(AUTO)
+                target = AUTO if self._core.controller.current(AUTO) == node.name else node.name
+            else:
+                target = node.name
+            self._route_to(target)
             if moved:
                 self._came_home = time.monotonic()
 

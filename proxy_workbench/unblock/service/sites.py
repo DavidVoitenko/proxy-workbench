@@ -538,7 +538,7 @@ class Sites:
 
     def steady(self, settings):
         """Settings that keep one address while it works: AI services end sessions whose address keeps changing."""
-        return dict(strategy='fallback') if settings['strategy'] == 'auto' and ai_services.chosen(
+        return dict(strategy='fallback', steady_ai=True) if settings['strategy'] == 'auto' and ai_services.chosen(
             settings['must_open']) else {}
 
     # Before a start
