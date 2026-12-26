@@ -20,9 +20,9 @@ Non puoi installare un’app VPN su Nintendo Switch o Switch 2, ma nelle imposta
 ## Con un telefono Android
 
 1. Connetti **Workbench VPN** sul telefono tramite un server. La modalità diretta senza server non può essere condivisa. Ecco [come installare l’app](phone-android.it.md).
-2. Apri **Altro → Condividi la VPN** e tocca **Condividi**. Lascia aperta questa pagina: **Indirizzo** e **Porta** si trovano subito sotto i passaggi (di solito la porta è `8899`).
+2. Nella schermata principale tocca **Condividi la VPN con una TV** (oppure apri **Altro → Condividi la VPN**) e tocca **Condividi**. Lascia aperta questa pagina: **Indirizzo** e **Porta** si trovano subito sotto i passaggi (di solito la porta è `8899`).
 3. Collega la Switch o Switch 2 allo stesso Wi-Fi, all’hotspot del telefono o allo stesso router con un cavo LAN.
-4. Apri le impostazioni del proxy: Menu HOME → Impostazioni di sistema → Internet → Impostazioni Internet. In Reti registrate seleziona la rete salvata, scegli Modifica impostazioni, scorri fino a Impostazioni proxy e impostala su Attiva. Se il nome di una voce cambia leggermente tra gli aggiornamenti di Switch e Switch 2, apri le impostazioni della rete salvata e cerca Proxy.
+4. Apri le impostazioni del proxy ([guida Nintendo](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22411)): Menu HOME → Impostazioni di sistema → Internet → Impostazioni Internet. Per il Wi-Fi seleziona la tua rete in Reti registrate; su Switch 2 con cavo LAN tramite dock seleziona Connessione cablata in Reti salvate. Scegli Modifica impostazioni → Impostazioni proxy → Attiva.
 5. Inserisci l’indirizzo del telefono in Server e la porta in Porta. Lascia Autenticazione automatica su No (lascia vuoti nome utente e password). Seleziona Salva, poi **OK**.
 6. Connettiti alla rete o avvia il test della connessione. Sul telefono compare la richiesta di confermare che il dispositivo è tuo: tocca **Sì**. Esegui di nuovo il test della connessione sulla console.
 
@@ -32,7 +32,7 @@ Non puoi installare un’app VPN su Nintendo Switch o Switch 2, ma nelle imposta
 
 1. Apri Proxy Workbench sul computer e scegli **Internet** a sinistra. Non hai ancora l’app? [Scaricala](https://proxyworkbench.com/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download). Premi **Connetti**.
 2. Premi **Tutti i metodi e le impostazioni → Connetti un telefono, una TV, una console o un router**, poi **TV e console**, **Console o TV con impostazione proxy** e **Mostra indirizzo e porta**. In quella pagina appaiono **Indirizzo** e **Porta** (di solito la porta è `8888`, `8080` o `3128`). Su una rete Wi-Fi pubblica senza password, l’app chiede prima conferma perché la rete è condivisa con altre persone.
-3. Inserisci questo indirizzo e questa porta sulla Switch o Switch 2 in Impostazioni proxy, lascia Autenticazione automatica su Off e seleziona Salva, poi **OK**.
+3. Inserisci questo indirizzo e questa porta sulla Switch o Switch 2 in Impostazioni proxy, lascia Autenticazione automatica su No e seleziona Salva, poi **OK**.
 4. Esegui il test della connessione sulla console. Premi **Sì, consenti** sul computer, poi ripeti il test della connessione.
 
 **Come verificare che funzioni:** accanto all’indirizzo della console, il computer mostra **Funziona tramite questo computer.** e il test della connessione riesce.
@@ -52,4 +52,4 @@ Non puoi installare un’app VPN su Nintendo Switch o Switch 2, ma nelle imposta
 - **eShop si apre, il gioco online no.** Il traffico dei giochi usa UDP e aggira il proxy. Per giocare online serve un router con un tuo server.
 - **Internet non funziona dopo aver interrotto la condivisione.** Reimposta Impostazioni proxy su Disattivato sulla Switch o Switch 2 e salva.
 
-Qualcosa non funziona? Chiedi a un’IA o [scrivi al progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

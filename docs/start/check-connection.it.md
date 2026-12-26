@@ -44,4 +44,4 @@ Sei connesso e vuoi sapere se il server è buono? Un solo pulsante risponde a tr
 - **Un sito non ti fa entrare anche se l’indirizzo è pulito.** Potrebbe rifiutare tutti gli indirizzi dei centri dati. [Un tuo proxy](own-proxy.it.md) con indirizzo di casa spesso aiuta di più.
 - **Chiamate nel browser.** Il controllo sul telefono non vede le perdite dentro un browser. Quello sul computer controlla solo il browser in cui apri la pagina.
 
-Qualcosa non funziona? Chiedi a un’IA o [scrivi al progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

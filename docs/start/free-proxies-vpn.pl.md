@@ -45,4 +45,4 @@ Te proxy prowadzą nieznajome osoby. Właściciel widzi Twój adres i strony, kt
 - **Działało, ale przestało.** Darmowe proxy działają przez godziny, nie miesiące. Wyszukaj ponownie.
 - **Potrzebujesz samych adresów.** Zobacz [znajdź działające darmowe proxy](find-free-proxies.pl.md).
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -40,4 +40,4 @@ Uygulama sizin için bir sunucu kurdu mu? 1. adımdan önce [burada anlatıldı�
 - **Programı zaten sildiniz.** Yeniden yükleyin, 1–3. adımları uygulayın ve bir kez daha silin.
 - **Telegram bağlanmıyor.** Proxy hâlâ etkin: 5. adımı uygulayın.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

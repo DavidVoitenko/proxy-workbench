@@ -71,4 +71,4 @@ Alquilará dos servidores: uno en el extranjero y otro dentro del país. Cuesta 
 - **Ayer funcionaba.** La lista cambia. Pruebe otra vez con la otra red.
 - **Solo necesita llamar o escribir.** Las llamadas normales y los SMS no necesitan internet.
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

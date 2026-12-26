@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">ফোনের সেটিংস</string>
+    <string name="phone_simple">সহজ দৃশ্য</string>
+    <string name="phone_simple_hint">একটি বড় বোতাম। ফিরে আসতে “সব সুবিধা” চাপুন।</string>
+    <string name="phone_full">সব সুবিধা</string>
+    <string name="phone_network">প্রতিটি নেটওয়ার্কের সার্ভার মনে রাখুন</string>
+    <string name="phone_network_hint">আগে সর্বশেষ কাজ করা সার্ভার চেষ্টা করা হবে। এই ফোন ৩০ দিনের জন্য ২৪টি পর্যন্ত নেটওয়ার্ক মনে রাখে। সার্ভারগুলো ভুলে যেতে এটি বন্ধ করুন।</string>
+    <string name="phone_road">পথে</string>
+    <string name="phone_road_hint">এই অ্যাপগুলো VPN-এর বাইরে গিয়ে আপনার ঠিকানা দেখতে পারবে, পরে ইনস্টল করলেও। আপনার অন্য পছন্দগুলো একই থাকবে।\n%1$s</string>
+    <string name="phone_road_direct">ম্যাপ ও গান VPN-এর বাইরে</string>
+    <string name="phone_road_guard">শুধু সব সাইটের জন্য VPN থাকলে কাজ করে। VPN শুধু বেছে নেওয়া অ্যাপে সীমিত করলে, সব সময় ঠিকানা লুকালে, দুটি সার্ভার বা Tor ব্যবহার করলে, বা Android অন্য সংযোগ বন্ধ রাখলে এটি অপেক্ষা করে।</string>
+    <string name="phone_road_none">এই সেটিং এখন কোনো অ্যাপ যোগ করছে না।</string>
+    <string name="phone_road_next">পরের সংযোগে VPN-এর বাইরে\n%1$s</string>
+    <string name="phone_outside">এখন VPN-এর বাইরে\n%1$s</string>
+    <string name="phone_data">মোবাইল ডেটা</string>
+    <string name="phone_save">মোবাইল ডেটা বাঁচান</string>
+    <string name="phone_save_hint">VPN-এ বিজ্ঞাপন ও নজরদারি বন্ধ করুন। সার্ভারের তালিকা ও অ্যাপের স্বয়ংক্রিয় আপডেট Wi-Fi-এর জন্য অপেক্ষা করে। নিচে থেকে যেকোনোটি এখনই শুরু করতে পারেন।</string>
+    <string name="phone_ads">ডেটা বাঁচানো চালু থাকলে ফিল্টার চালু থাকে। পরে কী হবে তা এই সুইচ ঠিক করে।</string>
+    <string name="phone_lists">এখনই সার্ভারের তালিকা আপডেট করুন</string>
+    <string name="phone_lists_done">সার্ভারের তালিকা পরীক্ষা হয়েছে।</string>
+    <string name="phone_tasker">Tasker-কে VPN নিয়ন্ত্রণ করতে দিন</string>
+    <string name="phone_tasker_hint">শুধু এই ফোনের Tasker-এর জন্য। Android-এর অনুমতি দিতে আগে অ্যাপে সংযোগ করুন। Tasker সুরক্ষিত সংযোগ বন্ধ করতে পারে না।</string>
+    <string name="phone_tasker_missing">আগে Tasker ইনস্টল বা চালু করুন।</string>
+    <string name="phone_tasker_use">Tasker-এ %1$s সহ Java Function এবং ContentResolver.call ব্যবহার করুন। মেথড হিসেবে on বা off, আর্গুমেন্ট হিসেবে null, এবং টেক্সট ফিল্ড %2$s সহ একটি Bundle দিন। ওপরে দেখানো কোডটি লিখুন। এখান থেকে চলে গেলে কোডটি মুছে যাবে। নতুন কোডের জন্য এই অপশনটি বন্ধ করে আবার চালু করুন।</string>
+    <string name="phone_share_wait">শেয়ারিং আবার শুরু করতে VPN ও স্থানীয় নেটওয়ার্কের জন্য অপেক্ষা করা হচ্ছে</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">Setelan ponsel</string>
+    <string name="phone_simple">Tampilan sederhana</string>
+    <string name="phone_simple_hint">Satu tombol besar. Ketuk “Semua fitur” untuk kembali.</string>
+    <string name="phone_full">Semua fitur</string>
+    <string name="phone_network">Ingat server untuk tiap jaringan</string>
+    <string name="phone_network_hint">Coba server terakhir yang berhasil terlebih dahulu. Ponsel ini mengingat hingga 24 jaringan selama 30 hari. Matikan untuk melupakan server.</string>
+    <string name="phone_road">Di perjalanan</string>
+    <string name="phone_road_hint">Aplikasi ini bisa lewat di luar VPN dan melihat alamat Anda, meski dipasang nanti. Pilihan lain Anda tetap sama.\n%1$s</string>
+    <string name="phone_road_direct">Peta dan musik di luar VPN</string>
+    <string name="phone_road_guard">Hanya dengan VPN untuk semua situs. Dijeda saat VPN dibatasi ke aplikasi terpilih, Anda selalu menyembunyikan alamat, memakai dua server atau Tor, atau Android memblokir koneksi lain.</string>
+    <string name="phone_road_none">Saat ini setelan ini tidak menambah pengecualian.</string>
+    <string name="phone_road_next">Di luar VPN saat koneksi berikutnya\n%1$s</string>
+    <string name="phone_outside">Di luar VPN sekarang\n%1$s</string>
+    <string name="phone_data">Data seluler</string>
+    <string name="phone_save">Hemat data seluler</string>
+    <string name="phone_save_hint">Blokir iklan dan pelacak di VPN. Daftar server dan aplikasi diperbarui otomatis hanya lewat Wi-Fi. Anda bisa memulainya langsung di bawah.</string>
+    <string name="phone_ads">Selama hemat data aktif, filter tetap menyala. Sakelar ini mengatur apa yang terjadi sesudahnya.</string>
+    <string name="phone_lists">Perbarui daftar server sekarang</string>
+    <string name="phone_lists_done">Daftar server sudah diperiksa.</string>
+    <string name="phone_tasker">Izinkan Tasker mengatur VPN</string>
+    <string name="phone_tasker_hint">Hanya untuk Tasker di ponsel ini. Hubungkan di aplikasi dulu untuk memberi izin Android. Tasker tidak bisa mematikan koneksi dengan perlindungan lebih kuat.</string>
+    <string name="phone_tasker_missing">Pasang atau aktifkan Tasker terlebih dahulu.</string>
+    <string name="phone_tasker_use">Di Tasker, pilih Java Function lalu panggil ContentResolver.call dengan %1$s. Gunakan metode on atau off dan argumen null. Tambahkan bidang teks %2$s berisi kode di atas ke Bundle. Kode hilang saat Anda keluar. Matikan lalu nyalakan lagi opsi ini untuk kode baru.</string>
+    <string name="phone_share_wait">Menunggu VPN dan jaringan lokal untuk melanjutkan berbagi</string>
+</resources>

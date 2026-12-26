@@ -44,4 +44,4 @@ order: 32
 - **刚才能用，后来不行了。** 打开同一部分并重新检测。应用会告诉您哪台服务器没有响应。
 - **您决定不继续了。** 在主机服务商网站上删除两台服务器，否则还会继续收费。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

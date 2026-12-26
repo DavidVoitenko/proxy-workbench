@@ -9,9 +9,11 @@ order: 20
 
 # Android TV, Google TV, TV kutuları, Apple TV, Samsung ve LG
 
-[Русский](android-tv.ru.md)
+[Русский](android-tv.tr.md)
 
 Android TV, Google TV, TV kutuları ve Fire TV'de (APK yüklenebilen modellerde) uygulamayı doğrudan TV'ye yükleyebilirsiniz. Android olmayan TV'lerde ve Apple TV'de, varsa yönlendirici, ekranın tamamını yansıtma, HDMI kablosu veya proxy ayarı kullanın.
+
+Televizyonunuzda hangi sistemin olduğunu bilmiyor musunuz? [Televizyonuma hangi yöntem uyar](tv-brands.tr.md). Fire TV Stick için [Fire TV](fire-tv.tr.md) sayfasına bakın (Fire OS 8 veya daha yeni bir sürüm gerekir). Tizen ve webOS için [Samsung ve LG](tv-samsung-lg.tr.md) sayfasına bakın.
 
 **Gereken düğme: Bağlan**
 
@@ -22,7 +24,7 @@ Android 10 veya daha yeni bir sürüm gerekir. `android-arm64.apk` dosyasını i
 ### APK'yı TV'ye nasıl aktarabilirsiniz
 
 - **TV'deki tarayıcı veya Downloader ile.** TV'de tarayıcıyı ya da Downloader uygulamasını açın, [indirme sayfasına](https://proxyworkbench.com/download.tr.html) gidin ve Android APK'sını indirin.
-- **USB belleğiyle.** APK'yı bilgisayara indirin, USB belleğe kopyalayın, belleği TV'ye takın ve dosya yöneticisinde açın.
+- **USB bellekle.** APK'yı bilgisayara indirin, USB belleğe kopyalayın, belleği TV'ye takın ve dosya yöneticisinde açın.
 - **Android telefondan Wi-Fi ile paylaşarak.** Telefonda **Workbench VPN**'i açın, **Daha fazla → Uygulamayı paylaşın → GitHub açılmıyor mu? → Wi-Fi ile paylaş**'a dokunun. Aynı Wi-Fi ağındaki TV tarayıcısında veya Downloader'da telefonda gösterilen adresi açın, kodu girin ve internet bağlantısı olmasa bile APK'yı indirin.
 
 ### Kuruluma izin verin ve uzaktan kumandayla bağlanın
@@ -46,9 +48,10 @@ Uygulamayı yüklemek istemiyorsanız Android TV ve Google TV'de elle proxy ayar
 
 Ev tipi Samsung (Tizen) ve LG (webOS) TV'lerin çoğunda ağ menüsünde proxy ayarı yoktur, yalnızca IP ve DNS bulunur. Elle proxy ayarı yalnızca bazı eski veya ticari modellerde vardır.
 
-- **Apple TV (tvOS).** Ev tipi Apple TV modellerinde Wi-Fi veya Ağ ayarları altında elle proxy menüsü yoktur (tvOS'te proxy'ler yalnızca MDM veya Apple Configurator yapılandırma profilleriyle ayarlanır). [Kendi sunucunuz](i-have-a-key.tr.md) ile çalışan bir yönlendirici, VPN'e bağlı bilgisayar veya telefondan AirPlay ile ekranın tamamını yansıtma ya da bilgisayardan HDMI kablosu kullanın.
+- **Apple TV (tvOS).** Ev tipi Apple TV modellerinde Wi-Fi veya Ağ ayarları altında elle proxy menüsü yoktur (tvOS'te proxy'ler yalnızca MDM veya Apple Configurator yapılandırma profilleriyle ayarlanır). Ücretsiz bir App Store VPN uygulaması (tvOS 17 veya daha yenisi), ev ağ geçidi, yönlendirici, AirPlay ile ekranın tamamını yansıtma veya HDMI kablosu kullanın. Bkz. [VPN üzerinden Apple TV](apple-tv.tr.md).
 - **TV'de proxy ayarı varsa.** VPN'i Android telefondan (**Daha fazla → VPN'i paylaş**) veya bilgisayardan (**Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın → TV ve oyun konsolu**) paylaşın. TV'nin proxy menüsüne adresi ve bağlantı noktasını girin, kullanıcı adı ile parola alanlarını boş bırakın ve **Evet**'e dokunun. Proxy üzerinden mağaza, video ve indirmeler geçer (yalnızca TCP). UDP kullanan çevrimiçi oyunlar ve TV proxy'sini kullanmayan uygulamalar bu bağlantıdan geçmez. Paylaşım durduğunda TV'nin yeniden internete bağlanabilmesi için TV'deki proxy'yi kapatın.
 - **HDMI kablosu veya ekranın tamamını yansıtma.** Proxy Workbench çalıştıran bilgisayarı HDMI kablosuyla TV'ye bağlayın ve videoyu bilgisayarda açın. Video oynatıcıdaki yayın veya AirPlay düğmesi işe yaramaz, çünkü videoyu TV kendisi VPN'i kullanmadan yükler. Bunun yerine ekranın tamamını yansıtın (bazı ücretli hizmetler yansıtmayı yasaklar).
+- **Linux'ta ev ağ geçidi.** Yönlendiriciye Ethernet kablosuyla bağlı, Docker kurulu ve sürekli açık bir Linux bilgisayarınız varsa yönlendiriciye dokunmadan [Tüm ev için VPN](home-gateway.tr.md) çalıştırabilir ve Samsung, LG veya Apple TV'ye yalnızca IP, Ağ Geçidi ve DNS girebilirsiniz.
 - **Yönlendirici.** WireGuard veya OpenClash kullanan bir yönlendirici ve [kendi sunucunuz](i-have-a-key.tr.md), bilgisayar kapalıyken de çalışır. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) kılavuzuna bakın.
 
 ## Çalışmadıysa
@@ -58,4 +61,4 @@ Ev tipi Samsung (Tizen) ve LG (webOS) TV'lerin çoğunda ağ menüsünde proxy a
 - **Samsung, LG veya Apple TV'de proxy menüsü yok.** Tizen, webOS ve tvOS kullanan ev tipi modellerde bu normaldir. Yönlendirici, ekranın tamamını yansıtma veya HDMI kablosu kullanın.
 - **Paylaşım durduktan sonra TV internetini kaybetti.** TV'nin ağ ayarlarında elle girilen proxy'yi kapatın.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [projeye yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

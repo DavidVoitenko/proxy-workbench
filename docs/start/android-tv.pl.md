@@ -13,6 +13,8 @@ order: 20
 
 Na Android TV, Google TV, przystawkach i Fire TV, na którym można instalować pliki APK, aplikację instaluje się bezpośrednio na telewizorze. W telewizorach bez Androida i Apple TV można użyć routera, wyświetlić cały ekran, podłączyć kabel HDMI albo skonfigurować proxy, jeśli jest dostępne.
 
+Nie wiesz, jaki system ma Twój telewizor? [Który sposób pasuje do mojego telewizora](tv-brands.pl.md). Dla Fire TV Stick zobacz [Fire TV](fire-tv.pl.md) (wymaga Fire OS 8 lub nowszego). Dla Tizen i webOS zobacz [Samsung i LG](tv-samsung-lg.pl.md).
+
 **Potrzebny przycisk: Połącz**
 
 ## Android TV, Google TV, przystawka lub Fire TV
@@ -36,7 +38,7 @@ Nazwy menu mogą się nieco różnić w zależności od wersji systemu.
 2. Jasna ramka wskazuje zaznaczony element. Najpierw zaznaczony jest duży przycisk **Połącz**: naciśnij **OK**.
 3. Strzałkami wybierz **Rozumiem, połącz** albo **Bez serwerów innych osób**, a następnie potwierdź systemowy komunikat o uprawnieniach VPN. Przycisk Wstecz wraca do poprzedniego ekranu. Strzałka w dół pod ostatnim wierszem prowadzi do kart na dole.
 4. Po instalacji wyłącz zgodę na instalowanie aplikacji z nieznanych źródeł dla przeglądarki lub aplikacji Downloader.
-5. Aby VPN włączał się po ponownym uruchomieniu telewizora, otwórz **Więcej → Włączaj automatycznie** i włącz **Zawsze włączony VPN** w ustawieniach Androida.
+5. Aby VPN włączał się po ponownym uruchomieniu telewizora, otwórz **Więcej → Włączaj automatycznie** i włącz **Stały VPN** w ustawieniach Androida.
 
 Gdy aplikacja działa bezpośrednio na telewizorze, sklep, filmy, pobierane pliki i aplikacje korzystają z VPN. Aplikacje wyłączone w **Więcej → Aplikacje przez VPN** łączą się bezpośrednio. Gry online korzystające z UDP działają, jeśli wybrany serwer obsługuje UDP.
 
@@ -46,9 +48,10 @@ Jeśli nie chcesz instalować aplikacji, Android TV i Google TV mają też ręcz
 
 W większości domowych telewizorów Samsung (Tizen) i LG (webOS) w ustawieniach sieci nie ma opcji proxy. Można tam ustawić tylko adres IP i DNS. Ręczne proxy jest dostępne tylko w niektórych starszych lub komercyjnych modelach.
 
-- **Apple TV (tvOS).** Konsumenckie modele Apple TV nie mają ręcznego proxy w ustawieniach Wi-Fi ani sieci. Proxy w tvOS można ustawić tylko za pomocą profili konfiguracyjnych MDM lub Apple Configurator. Użyj routera z [własnym serwerem](i-have-a-key.pl.md), wyświetl cały ekran przez AirPlay z komputera lub telefonu połączonego z VPN albo podłącz komputer kablem HDMI.
+- **Apple TV (tvOS).** Konsumenckie modele Apple TV nie mają ręcznego proxy w ustawieniach Wi-Fi ani sieci. Proxy w tvOS można ustawić tylko za pomocą profili konfiguracyjnych MDM lub Apple Configurator. Użyj darmowej aplikacji VPN z App Store (tvOS 17 lub nowszy), bramy domowej, routera, klonowania całego ekranu przez AirPlay albo kabla HDMI. Zobacz [Apple TV przez VPN](apple-tv.pl.md).
 - **Jeśli telewizor ma ustawienie proxy.** Udostępnij VPN z telefonu z Androidem (**Więcej → Udostępnij VPN**) albo z komputera (**Wszystkie sposoby i ustawienia → Połącz telefon, telewizor, konsolę lub router → Telewizor i konsola**). Wpisz adres i port w menu proxy telewizora, pozostaw puste pola nazwy użytkownika i hasła, a następnie naciśnij **Tak**. Przez proxy sklep, filmy i pobierane pliki przechodzą przez VPN (tylko TCP). Gry online korzystające z UDP i aplikacje ignorujące proxy telewizora omijają je. Po zakończeniu udostępniania wyłącz proxy w telewizorze, aby znów miał dostęp do internetu.
 - **Kabel HDMI lub wyświetlanie całego ekranu.** Podłącz komputer z Proxy Workbench do telewizora kablem HDMI i odtwórz film na komputerze. Przycisk przesyłania obrazu lub AirPlay w odtwarzaczu nie pomoże, bo telewizor sam pobiera film, z pominięciem VPN. Zamiast tego wyświetl cały ekran (niektóre płatne usługi zabraniają wyświetlania ekranu).
+- **Brama domowa na Linuksie.** Jeśli masz stale włączony komputer z Linuksem podłączony do routera kablem Ethernet z Dockerem, możesz uruchomić [VPN dla całego domu](home-gateway.pl.md) i wpisać tylko IP, bramę i DNS na telewizorze Samsung, LG lub Apple TV bez zmieniania ustawień routera.
 - **Router.** Router z WireGuard lub OpenClash i [własnym serwerem](i-have-a-key.pl.md) działa także przy wyłączonym komputerze. Zobacz [telewizor, konsola albo router](tv-console-router.pl.md).
 
 ## Jeśli się nie udało
@@ -58,4 +61,4 @@ W większości domowych telewizorów Samsung (Tizen) i LG (webOS) w ustawieniach
 - **W telewizorze Samsung, LG lub Apple TV nie ma menu proxy.** W domowych modelach z Tizen, webOS i tvOS to normalne. Użyj routera, wyświetlania całego ekranu albo kabla HDMI.
 - **Po zakończeniu udostępniania telewizor stracił dostęp do internetu.** Wyłącz ręczne proxy w ustawieniach sieci telewizora.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -42,7 +42,7 @@ VPN’i kapatmak onu cihazda bırakır. Kaldırmak ise siler. Ücretli abonelik 
 ## Mac
 
 1. **Sistem Ayarları**’nı açın ve soldan **VPN** bölümüne tıklayın. Anahtarı kapatın.
-2. Kaldırmak için yanındaki “i” simgesine, ardından **Konfigürasyonu Sil** seçeneğine tıklayın ([Apple](https://support.apple.com/guide/mac-help/change-vpn-settings-on-mac-mchlp1579/mac)). **İstek üzerine bağlan** da aynı sayfada bulunur: VPN geri geliyorsa onu kapatın.
+2. Kaldırmak için yanındaki “i” simgesine, ardından **Konfigürasyonu Kaldır** seçeneğine tıklayın ([Apple](https://support.apple.com/guide/mac-help/change-vpn-settings-on-mac-mchlp1579/mac)). **İstek üzerine bağlan** da aynı sayfada bulunur: VPN geri geliyorsa onu kapatın.
 3. Profil için: **Sistem Ayarları → Genel → Aygıt Yönetimi** bölümünde profili seçip kaldırın ([Apple](https://support.apple.com/guide/personal-safety/review-and-delete-configuration-profiles-ips327569a75/web)).
 4. Uygulama için: varsa kendi kaldırıcısını çalıştırın, yoksa **Uygulamalar** klasöründen **Çöp Sepeti**’ne sürükleyin ([Apple](https://support.apple.com/en-us/102610)).
 

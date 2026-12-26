@@ -44,4 +44,4 @@ Un serveur vous fournit un lien qui commence par `vless://`, `vmess://`, `ss://`
 - **Le serveur vous refuse l’accès.** Le lien n’est plus à jour. Récupérez-en un nouveau auprès du serveur.
 - **Vous avez un proxy avec identifiant et mot de passe.** Consultez [Me connecter avec mon proxy](own-proxy.fr.md).
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Cela n’a pas marché ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

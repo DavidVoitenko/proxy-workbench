@@ -11,7 +11,7 @@ order: 7
 
 [English](telegram.md)
 
-Bilgisayarda sunucu gerekmez. Uygulama Telegram'ı kendi sitesinin kullandığı adres üzerinden taşır; başkasının sunucusu kullanılmaz. İnternet sağlayıcınız bu adresi görebilir. Telegram mesajlarınızı her zamanki gibi kendisi şifreler. Bu yöntem mesajlar içindir. Aramalar için [tek düğmeyle bağlanın](connect.tr.md) ve [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın.
+Bilgisayarda sunucu gerekmez. Uygulama, `127.0.0.1` üzerinde yerel bir web-proxy (MTProto/SOCKS5) başlatır ve Telegram’ı başkasının sunucusu olmadan TLS WebSocket içinde resmi web girişine (`web.telegram.org`, [Telegram MTProto transports](https://core.telegram.org/mtproto/mtproto-transports)) taşır. Sunucusuz engel aşma etkinken web girişini onun üzerinden yönlendirir; VPN bağlıyken web adresleri çalışmazsa çalışan VPN’e geri döner. İnternet sağlayıcınız bu adresi görebilir. Telegram mesajlarınızı her zamanki gibi kendisi şifreler. Bu yöntem mesajlar içindir. Aramalar için [tek düğmeyle bağlanın](connect.tr.md) ve [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın. Bunun yerine denetlenmiş bir SOCKS5 proxy mi gerekiyor? [Telegram için çalışan ücretsiz proxy](free-telegram-proxy.tr.md) sayfasına bakın.
 
 **İhtiyacınız olan düğme: Telegram için aç**
 
@@ -47,4 +47,4 @@ Telegram'da **Ayarlar → Gelişmiş → Bağlantı türü** bölümünü açıp
 - **Uygulamayı kapattıktan veya bilgisayarı yeniden başlattıktan sonra Telegram durdu.** Uygulamayı açın, aynı yere gidip **Telegram için aç** düğmesine yeniden basın. Telegram kendi kendine yeniden bağlanır. İsterseniz yukarıda anlatıldığı gibi proxy'yi kapatın.
 - **Hiçbiri işe yaramıyor.** Ağınız Telegram'ın sitesini de engelliyor olabilir. Bu durumda [tek düğmeyle bağlanın](connect.tr.md).
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

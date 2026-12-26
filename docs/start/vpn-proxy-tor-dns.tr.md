@@ -34,6 +34,6 @@ VPN, cihazınızdan başka bir bilgisayara, yani sunucuya giden şifreli bir yol
 
 **Şifreli DNS.** Yalnızca “bu sitenin adresi nedir” sorusunu gizler ve yanıtın değiştirilmesini önler. Basit engellere karşı işe yarar ama VPN değildir.
 
-Her yöntemde giriş yaptığınız anda site sizi tanır. `https://` ile sunucu sahibi sitenin adını görür, okuduğunuzu ve yazdığınızı görmez. Ücretsiz sunucular yabancılara aittir: bunlar üzerinden banka açmayın ve parola girmeyin. Daha fazlası: [Bu güvenli mi?](is-it-safe.tr.md)
+Her yöntemde giriş yaptığınız anda site sizi tanır. `https://` ile sunucu sahibi sitenin adını görür, okuduğunuzu ve yazdığınızı görmez. Ücretsiz sunucular yabancılara aittir: bunlar üzerinden banka açmayın ve parola girmeyin. Daha fazlası: [Ne kadar güvenli?](is-it-safe.tr.md)
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

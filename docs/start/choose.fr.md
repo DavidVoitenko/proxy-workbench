@@ -20,7 +20,7 @@ Choisissez la phrase qui vous ressemble. Chaque guide explique les étapes en qu
 - **Sur cet ordinateur :** [se connecter en un clic](connect.fr.md).
 - **Dans le navigateur seulement, sans installation :** [extension de navigateur](extension.fr.md).
 - **Sur un téléphone Android :** [faire la même chose sur le téléphone](phone-android.fr.md).
-- **Sur un iPhone :** [choisir l’une des trois méthodes](phone-iphone.fr.md).
+- **Sur un iPhone :** [répondre à trois questions pour choisir une méthode](iphone.fr.md) (toutes les options : [avec un ordinateur](phone-iphone.fr.md) ou [sans ordinateur](iphone-without-computer.fr.md)).
 - **Avec un proxy acheté :** [vous connecter avec votre propre proxy](own-proxy.fr.md).
 - **ChatGPT et autres services d’IA :** [trouver une adresse qu’ils acceptent](ai-services.fr.md).
 - **Telegram :** [retrouver vos conversations](telegram.fr.md).
@@ -30,6 +30,7 @@ Choisissez la phrase qui vous ressemble. Chaque guide explique les étapes en qu
 - **Un pays précis :** [choisir un pays](choose-country.fr.md).
 - **Ce serveur est-il correct ?** [Vérifier sa vitesse et son adresse](check-connection.fr.md).
 - **Est-ce sûr ?** [Qui voit quoi](is-it-safe.fr.md).
+- **Qu’est-ce qu’un VPN ?** [Proxy, VPN, Tor ou DNS](vpn-proxy-tor-dns.fr.md).
 - **Liste des serveurs vérifiés en direct :** [serveurs actifs maintenant et carte](https://proxyworkbench.com/servers.fr.html).
 
 ## 2. Il me faut des proxys, pas un VPN
@@ -49,6 +50,12 @@ Choisissez la phrase qui vous ressemble. Chaque guide explique les étapes en qu
 - **Seuls quelques sites fonctionnent, comme les banques :** [les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.fr.md).
 - **Un site ne s’ouvre pas :** [chercher pourquoi](site-does-not-open.fr.md).
 - **L’application ne fonctionne pas :** [trouver le message affiché](it-does-not-work.fr.md).
+- **Connecté, mais rien ne s’ouvre :** [cinq raisons](connected-but-nothing-opens.fr.md).
+
+## Un autre VPN
+
+- **Il gêne :** [désactivez-le ou supprimez-le](turn-off-vpn.fr.md).
+- **Il prélève de l’argent :** [annulez l’abonnement](cancel-vpn-subscription.fr.md).
 
 ## L’application est déjà installée
 

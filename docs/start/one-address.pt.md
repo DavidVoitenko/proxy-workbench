@@ -42,10 +42,10 @@ Deixe o Proxy Workbench aberto enquanto usa o programa. Você pode fechar a pág
 ## Se não funcionou
 
 - **“Proxies no pool” mostra 0.** Essa informação aparece em **Mais configurações**. Nenhum proxy está funcionando no momento: pesquise ou verifique de novo.
-- **Os nomes à esquerda estão diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visão simples descrita nesta página.
 - **O programa não consegue se conectar.** Compare o endereço, a porta, o login e a senha com os que aparecem no aplicativo e confira se **Gateway** está ligado. Tente o outro tipo, HTTP ou SOCKS5.
 - **Alguns sites abrem, outros não.** Um proxy que abre um site pode ser bloqueado por outro. Verifique os proxies com o site de que precisa.
 - **Seu programa é um script.** Veja exemplos prontos para [várias linguagens](../automation/clients-other-languages.md) ou [conecte-o à API](api-mcp-n8n.pt.md).
+- **Os nomes à esquerda estão diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visão simples descrita nesta página.
 - **Você quer voltar ao normal.** Desative o proxy nas configurações do programa.
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Não deu certo? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

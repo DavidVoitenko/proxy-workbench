@@ -35,8 +35,8 @@ order: 6
 
 ## Windows
 
-1. Щоб вимкнути VPN, натисніть іконку мережі на панелі завдань і перемкніть VPN. Ті самі VPN є в **Налаштування → Мережа й інтернет → VPN** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/connect-to-a-vpn-in-windows)).
-2. VPN зі своєю програмою: відкрийте **Налаштування → Програми → Інстальовані програми**, знайдіть її, натисніть три крапки та **Видалити** ([Microsoft](https://support.microsoft.com/en-us/windows/uninstall-or-remove-apps-and-programs-in-windows-4b55f974-2cc6-2d2b-d092-5905080eaf98)).
+1. Щоб вимкнути VPN, натисніть іконку мережі на панелі завдань і перемкніть VPN. Ті самі VPN є в **Параметри → Мережа й Інтернет → VPN** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/connect-to-a-vpn-in-windows)).
+2. VPN зі своєю програмою: відкрийте **Параметри → Програми → Інстальовані програми**, знайдіть її, натисніть три крапки та **Видалити** ([Microsoft](https://support.microsoft.com/en-us/windows/uninstall-or-remove-apps-and-programs-in-windows-4b55f974-2cc6-2d2b-d092-5905080eaf98)).
 3. Підключення, додане у Windows вручну, можна видалити в PowerShell: `Get-VpnConnection` показує назви, `Remove-VpnConnection -Name "назва"` видаляє потрібне ([Microsoft](https://learn.microsoft.com/en-us/powershell/module/vpnclient/remove-vpnconnection)).
 
 ## Mac
@@ -50,8 +50,8 @@ order: 6
 
 VPN міг залишити після себе налаштування проксі або DNS. Спершу перезапустіть комп’ютер, а потім подивіться сюди. На робочому комп’ютері ці налаштування можуть бути потрібні навмисно.
 
-- **Windows, проксі.** **Налаштування → Мережа й інтернет → Проксі-сервер**: натисніть **Налаштувати** поруч із **Використовувати проксі-сервер**, вимкніть і натисніть **Зберегти**. Зробіть те саме для **Використовувати сценарій налаштування** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
-- **Windows, DNS.** **Налаштування → Мережа й інтернет → Wi-Fi** або **Ethernet**, відкрийте свою мережу, натисніть **Редагувати** поруч із **Призначення IP**, виберіть **Автоматично (DHCP)** і натисніть **Зберегти** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). Спершу запишіть старі значення.
+- **Windows, проксі.** **Параметри → Мережа й Інтернет → Проксі-сервер**: натисніть **Налаштувати** поруч із **Використовувати проксі-сервер**, вимкніть і натисніть **Зберегти**. Зробіть те саме для **Використовувати сценарій налаштування** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
+- **Windows, DNS.** **Параметри → Мережа й Інтернет → Wi-Fi** або **Ethernet**, відкрийте свою мережу, натисніть **Редагувати** поруч із **Призначення IP**, виберіть **Автоматично (DHCP)** і натисніть **Зберегти** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). Спершу запишіть старі значення.
 - **Mac, проксі.** **Системні параметри → Мережа**, ваше з’єднання, **Деталі → Проксі**: вимкніть проксі, які ви не налаштовували, потім натисніть **OK**.
 - **Mac, DNS.** У тих самих **Деталі**, потім **DNS**: виберіть сервер, який ви не додавали, і натисніть кнопку «мінус» ([Apple](https://support.apple.com/guide/mac-help/mh14127/mac)).
 

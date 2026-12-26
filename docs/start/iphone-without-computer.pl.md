@@ -9,7 +9,9 @@ order: 14
 
 # Darmowy VPN na iPhone’a bez komputera
 
-W ten sposób otworzysz zablokowane strony na iPhonie lub iPadzie, gdy nie masz komputera. To nic nie kosztuje. Potrzebujesz darmowej aplikacji z App Store oraz adresu naszej otwartej listy serwerów, która jest sprawdzana co 3 godziny. Aplikację tworzą inne osoby i ten projekt nie ma nad nią kontroli.
+[English](iphone-without-computer.md)
+
+W ten sposób otworzysz zablokowane strony na iPhonie lub [iPadzie](tablet.pl.md), gdy nie masz komputera. Nie wiesz, który sposób pasuje? [Odpowiedz na trzy krótkie pytania](iphone.pl.md). To nic nie kosztuje. Potrzebujesz darmowej aplikacji z App Store oraz adresu naszej otwartej listy serwerów, która jest sprawdzana co 3 godziny. Aplikację tworzą inne osoby i ten projekt nie ma nad nią kontroli.
 
 Te serwery prowadzą nieznajomi i widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie otwieraj banku.
 
@@ -49,4 +51,4 @@ Aby wyłączyć VPN, naciśnij tę samą tarczę. Karing sam aktualizuje listę 
 
 Zobacz też: [tabelę pięciu darmowych aplikacji](iphone-apps.pl.md) · [instrukcję dla starszego iPhone’a](iphone-old.pl.md) · [pomoc po aktualizacji iOS](iphone-after-update.pl.md).
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

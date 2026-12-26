@@ -27,7 +27,7 @@ order: 33
 6. Windows 或 macOS 会询问是否允许传入连接，请同意。
 7. 点击 **复制邀请**，只发给这位亲友。请使用对方确定能收到的方式，例如电子邮件。
 
-<img src="../assets/screenshots/open/help-sharing.webp" alt="共享已开启，显示“复制邀请”和“停止共享”按钮" width="440">
+<img src="../assets/screenshots/open/help-sharing.webp" alt="共享已开启，显示“复制邀请”和“停止分享”按钮" width="440">
 
 不要把邀请发到群聊里：任何拿到邀请的人都能使用您的网络。不要让电脑进入睡眠。要结束共享，请点击 **停止分享**。
 
@@ -37,7 +37,7 @@ order: 33
 2. 粘贴完整邀请，然后点击 **添加**。
 3. 回到首页并点击 **连接**。
 
-在 Android 手机上，点击 **更多**，再点击 **自己的服务器或代理** 并粘贴邀请。在 iPhone 上，请看[第三种方法](phone-iphone.zh-CN.md)。对方没有应用，也无法下载？请[在没有互联网时传递应用](without-internet.zh-CN.md)。
+在 Android 手机上，点击 **更多**，再点击 **自己的服务器或代理** 并粘贴邀请。在 iPhone 上，请看[第三种方法](phone-iphone.zh-CN.md#3-使用自己的代理)。对方没有应用，也无法下载？请[在没有互联网时传递应用](without-internet.zh-CN.md)。
 
 ## 如果还是不行
 
@@ -46,4 +46,4 @@ order: 33
 - **速度很慢。** 每个网页都要经过您的网络两次：传入和传出。
 - **您和亲友所在的地方都屏蔽了网站。** 共享网络帮不上忙。如果您有可用服务器，请[传给亲友](without-internet.zh-CN.md)。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

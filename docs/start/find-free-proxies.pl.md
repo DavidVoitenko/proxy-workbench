@@ -17,9 +17,9 @@ Aplikacja zaczyna od listy sprawdzonej kilka godzin wcześniej, a gdy jej brakuj
 
 > **Chcesz tylko otworzyć zablokowane strony?** [Naciśnij jeden przycisk](connect.pl.md). To prostsze i szybsze.
 
-**Potrzebny przycisk: Szukaj**
-
 Działa to na komputerze i [na telefonie z Androidem](#na-telefonie-z-androidem).
+
+**Potrzebny przycisk: Szukaj**
 
 ## Co zrobić
 
@@ -31,14 +31,14 @@ Działa to na komputerze i [na telefonie z Androidem](#na-telefonie-z-androidem)
 
 ![Aplikacja znalazła działające proxy](../assets/screenshots/open/quick-start-found.pl.webp)
 
-**Warto wiedzieć.** Darmowe proxy prowadzą nieznane osoby. Nigdy nie wpisuj przez nie haseł ani nie otwieraj strony swojego banku.
-
 ## Na telefonie z Androidem
 
 1. W aplikacji [Workbench VPN](phone-android.pl.md) naciśnij **Więcej**, a potem **Darmowe proxy**.
 2. Naciśnij **Znajdź proxy**. Pierwsze zwykle pojawiają się w ciągu dziesięciu sekund. Wyszukiwanie kończy się po znalezieniu 30 proxy, po czterech minutach albo po opuszczeniu strony.
 3. Potrzebujesz proxy z konkretnego kraju albo tylko **HTTP** lub **SOCKS5**? Wybierz odpowiednią opcję nad listą.
 4. Naciśnij proxy, aby skopiować jego adres lub połączyć się przez nie. **Kopiuj wszystko** kopiuje całą listę.
+
+**Warto wiedzieć.** Darmowe proxy prowadzą nieznane osoby. Nigdy nie wpisuj przez nie haseł ani nie otwieraj strony swojego banku.
 
 ## Jeśli się nie udało
 
@@ -48,7 +48,7 @@ Działa to na komputerze i [na telefonie z Androidem](#na-telefonie-z-androidem)
 - **„Usługa niedostępna”.** Strona nie odpowiada albo prosi o odczekanie. Sprawdź jej adres i spróbuj później.
 - **Godzinę temu działały, a teraz nie.** Darmowe proxy często tak działają. Sprawdź je ponownie tuż przed użyciem.
 - **Chcesz wiedzieć, dlaczego proxy nie działa.** Wybierz po lewej **Proxy**, otwórz **Więcej ustawień** i wybierz **Nieudane**.
-- **Nazwy po lewej są inne.** Jest włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
 - **Podczas wyszukiwania domowy internet działa wolniej.** Wiele połączeń naraz obciąża router. Gdy router odrzuca połączenia, aplikacja zwalnia. Poczekaj na zakończenie wyszukiwania.
+- **Nazwy po lewej są inne.** Jest włączony **Zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

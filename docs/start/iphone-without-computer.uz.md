@@ -9,7 +9,9 @@ order: 14
 
 # iPhone’da kompyutersiz bepul VPN
 
-Kompyuteringiz bo‘lmaganda iPhone yoki iPad’da bloklangan saytlar shunday ochiladi. Bu bepul. Sizga App Store’dagi bepul ilova va har 3 soatda tekshiriladigan ochiq serverlar ro‘yxatimizning manzili kerak. Ilovani boshqa odamlar yaratadi va bu loyiha uni nazorat qilmaydi.
+[English](iphone-without-computer.md)
+
+Kompyuteringiz bo‘lmaganda iPhone yoki [iPad](tablet.uz.md)’da bloklangan saytlar shunday ochiladi. Qaysi usul mos kelishiga ishonchingiz komil emasmi? [Uchta qisqa savolga javob bering](iphone.uz.md). Bu bepul. Sizga App Store’dagi bepul ilova va har 3 soatda tekshiriladigan ochiq serverlar ro‘yxatimizning manzili kerak. Ilovani boshqa odamlar yaratadi va bu loyiha uni nazorat qilmaydi.
 
 Bu serverlarni begona odamlar yuritadi va qaysi saytlarni ochganingizni ko‘radi. Ular orqali parol kiritmang va bankingizni ochmang.
 
@@ -44,7 +46,9 @@ VPN’ni o‘chirish uchun o‘sha qalqonni bosing. Karing ro‘yxatni har 12 so
 - **Ilova profil qo‘shib bo‘lmaganini aytadi.** Serverlar sahifasida **Nusxalash** tugmasi yonida shu ro‘yxatning boshqa manzildagi **oyna** havolasi bor. Barmog‘ingizni uning ustida bosib turing, havoladan nusxa oling va asosiy havola o‘rniga ilovaga qo‘shing.
 - **Ulanish tugamayapti yoki avval ishlab, keyin to‘xtab qoldi.** Ro‘yxatingizdagi bepul serverlar ishlamay qolgan bo‘lishi mumkin, shuning uchun yangisini oling. Hiddify’da profil kartasidagi ikki strelkali tugmani bosing. Karing’da **My Profiles** bo‘limini oching va strelkali bulut belgisini bosing. O‘zgarish yo‘qmi? Boshqa mamlakat havolasidan nusxa olib, xuddi shunday qo‘shing. Karing’da uning **Remark** maydoniga boshqa nom yozing.
 - **Ulangan, lekin sayt ochilmayapti.** Boshqa serverni o‘zingiz tanlang. Hiddify’da katta tugma ostidagi server kartasini bosing. Karing’da eng pastdagi server yozilgan qatorni bosing.
-- **App Store’ingizda Hiddify ham, Karing ham yo‘q.** Mavjudlik Apple hisobingiz mamlakatiga bog‘liq. Kompyuterdan foydalanish imkoningiz bo‘lsa, [kompyuter orqali uchta usulni](phone-iphone.md) sinab ko‘ring, ularning orasida umuman ilovasiz usul ham bor.
+- **App Store’ingizda Hiddify ham, Karing ham yo‘q.** Mavjudlik Apple hisobingiz mamlakatiga bog‘liq. Kompyuterdan foydalanish imkoningiz bo‘lsa, [kompyuter orqali uchta usulni](phone-iphone.uz.md) sinab ko‘ring, ularning orasida umuman ilovasiz usul ham bor.
 - **Ilova pul so‘rayapti.** Hiddify Proxy & VPN ham, Karing ham bepul. App Store’da ishlab chiquvchi nomini tekshiring (Hiddify uchun Holistic Resilience, Karing uchun Supernova Nebula LLC): o‘xshash soxta ilovalar bor.
 
-Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki [loyiha muhokamasiga yozing](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Shuningdek qarang: [beshta bepul ilova jadvali](iphone-apps.uz.md) · [eski iPhone uchun qo‘llanma](iphone-old.uz.md) · [iOS yangilanishidan keyingi yordam](iphone-after-update.uz.md).
+
+Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

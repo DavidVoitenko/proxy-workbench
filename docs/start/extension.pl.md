@@ -84,7 +84,7 @@ Domyślnie wybrane są **Wszystkie strony**. Localhost, adresy prywatne i wpisy 
 
 ## Użyj proxy Workbench w Omega
 
-Najpierw zrób kopię zapasową w Omega. W aplikacji na komputer sprawdź adres i port działającej bramy HTTP. W SwitchyOmega lub ZeroOmega utwórz profil „Proxy”, wpisz HTTP, `127.0.0.1` i ten port, zastosuj zmiany i wybierz profil. Proxy powinno sterować tylko jedno rozszerzenie.
+Najpierw zrób kopię zapasową w Omega. W aplikacji na komputerze sprawdź adres i port działającej bramy HTTP. W SwitchyOmega lub ZeroOmega utwórz profil „Proxy”, wpisz HTTP, `127.0.0.1` i ten port, zastosuj zmiany i wybierz profil. Tylko jedno rozszerzenie powinno sterować proxy.
 
 Dla ZeroOmega możesz [pobrać profil bramy](../gateway/omega-profile.md#download-from-desktop) w „Brama -> Narzędzia dla programistów -> ZeroOmega”. Wybierz zachowanie obecnych ustawień, sprawdź zmiany i wczytaj nowy plik przez „Import/Export -> Restore from file”. Przywracanie zastępuje ustawienia. Aby wrócić, przywróć pierwotną kopię i wybierz poprzedni profil.
 
@@ -92,7 +92,7 @@ Dla ZeroOmega możesz [pobrać profil bramy](../gateway/omega-profile.md#downloa
 
 W sekcji **Moje proxy** wybierz HTTP i wpisz adres, port, nazwę użytkownika oraz hasło. Kliknij **Zezwól na logowanie do proxy**. Dostęp do wszystkich stron pozwala przeglądarce zgłaszać prośby o logowanie do proxy dla dowolnego celu. Rozszerzenie odpowiada tylko wybranemu serwerowi i portowi, raz na żądanie. W razie odrzucenia sprawdź dane. Chrome nie obsługuje tej metody logowania dla SOCKS5.
 
-Profil przeglądarki zapisuje te dane. Aby trzymać hasło w aplikacji na komputer, użyj sekcji **Brama** z prywatnym lokalnym portem niewymagającym hasła. Trzymaj ten port zamknięty dla innych urządzeń.
+Profil przeglądarki zapisuje te dane. Aby trzymać hasło w aplikacji na komputerze, użyj sekcji **Brama** z prywatnym lokalnym portem niewymagającym hasła. Trzymaj ten port zamknięty dla innych urządzeń.
 
 ## Co widzą strony
 
@@ -117,7 +117,7 @@ Sprawdzenie WebRTC szuka lokalnych adresów bez zewnętrznego serwera. Przegląd
 - **Proxy przestało działać podczas używania.** W przypadku darmowych proxy rozszerzenie próbuje kolejnego adresu i aktualizuje plakietkę (`...` podczas wyszukiwania, `WŁ.` po połączeniu, `X` po błędzie). Własne proxy i lokalna brama nie przełączają się na serwer innej osoby.
 - **Bank albo lokalna strona nie działa.** Dodaj jej domenę do **Pomijaj proxy** i kliknij **Zapisz**.
 - **Własne proxy z hasłem nie działa.** Sprawdź nazwę użytkownika i hasło, a następnie kliknij **Zezwól na logowanie do proxy**.
-- **Potrzebujesz VPN dla całego komputera.** Użyj aplikacji Proxy Workbench na komputer: [Otwórz zablokowane strony jednym przyciskiem](connect.pl.md).
+- **Potrzebujesz VPN dla całego komputera.** Użyj aplikacji Proxy Workbench na komputerze: [Otwórz zablokowane strony jednym przyciskiem](connect.pl.md).
 
 ## Zbuduj samodzielnie
 
@@ -127,4 +127,4 @@ Archiwa są tworzone z folderu [extensions/browser](https://github.com/DavidVoit
 python3 packaging/build_extension.py --target all --out dist/extension --unpack
 ```
 
-Coś nie działa? Zapytaj AI albo [napisz do projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

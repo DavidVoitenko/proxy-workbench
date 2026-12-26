@@ -41,7 +41,7 @@ iPad’i [bilgisayar üzerinden](phone-iphone.tr.md) veya [Android telefondan](a
 
 ## Bilmeniz gerekenler
 
-- Ücretsiz sunucular yabancılara aittir ve sahipleri hangi siteleri açtığınızı görür. Siteler ve videolar için uygundurlar; parolalar, bankacılık veya belgeler için uygun değildir. [Bu güvenli mi?](is-it-safe.tr.md) sayfasına bakın.
+- Ücretsiz sunucular yabancılara aittir ve sahipleri hangi siteleri açtığınızı görür. Siteler ve videolar için uygundurlar; parolalar, bankacılık veya belgeler için uygun değildir. [Ne kadar güvenli?](is-it-safe.tr.md) sayfasına bakın.
 - Kendi sunucularınızı Android cihazlar arasında taşımak için **Daha fazla → Başka telefona aktar** yolunu kullanın (tabletlerde de çalışır).
 - Ücretsiz sunucular gelip gider. Her gün düzenli bir bağlantı için [kendi sunucunuzu](i-have-a-key.tr.md) veya [kendi proxynizi](own-proxy.tr.md) ekleyin.
 

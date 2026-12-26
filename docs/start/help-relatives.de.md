@@ -46,4 +46,4 @@ Tippen Sie auf einem Android-Handy auf **Mehr**, dann auf **Eigener Server oder 
 - **Es ist langsam.** Jede Seite läuft zweimal über Ihre Verbindung: hin und zurück.
 - **Bei Ihnen beiden sind Websites gesperrt.** Teilen hilft dann nicht. Wenn Sie einen funktionierenden Server haben, [geben Sie ihn weiter](without-internet.de.md).
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

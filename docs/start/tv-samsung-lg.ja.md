@@ -15,14 +15,14 @@ Samsung のテレビは Tizen、LG のテレビは webOS で動いています�
 
 ## ホームゲートウェイ経由でつなぐ
 
-<b>必要なもの：</b>ルーターに有線ケーブルでつながり、常時起動している Linux パソコン。先に[ホームゲートウェイを設定](home-gateway.md)すると、テレビに入力する 4 つの数字が表示されます。
+<b>必要なもの：</b>ルーターに有線ケーブルでつながり、常時起動している Linux パソコン。先に[ホームゲートウェイを設定](home-gateway.ja.md)すると、テレビに入力する 4 つの数字が表示されます。
 
 1. Samsung：Settings → General（または Connection）→ Network → Network Status → IP Settings を開きます。IP setting と DNS setting を Enter manually にします。
 2. webOS 6 以降の LG：All Settings → General → Network を開き、有線または Wi-Fi 接続を選んで Edit（Wi-Fi は Advanced Wi-Fi Settings）を開きます。Set Automatically をオフにします。古いモデルでは All Settings → Network または Connection から開きます。
 3. ゲートウェイが表示した IP アドレス、サブネットマスク、ゲートウェイ、DNS を入力して接続します。
 4. 元に戻すときは、すべてを自動に戻します。
 
-ルーターの [IPv6 も確認](home-gateway.md#check-ipv6)してください。確認しないと、一部の通信が VPN を通り抜けます。
+ルーターの [IPv6 も確認](home-gateway.ja.md#check-ipv6)してください。確認しないと、一部の通信が VPN を通り抜けます。
 
 <a id="through-a-windows-computer"></a>
 

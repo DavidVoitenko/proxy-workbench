@@ -71,4 +71,4 @@ Você aluga dois servidores: um no exterior e outro dentro do país. Isso custa 
 - **Funcionava ontem.** A lista muda. Tente outra rede mais uma vez.
 - **Você só precisa ligar ou mandar uma mensagem.** Ligações comuns e SMS não precisam de internet.
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

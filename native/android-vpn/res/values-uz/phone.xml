@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">Telefon sozlamalari</string>
+    <string name="phone_simple">Oddiy ko‘rinish</string>
+    <string name="phone_simple_hint">Bitta katta tugma. Qaytish uchun “Barcha imkoniyatlar”ni bosing.</string>
+    <string name="phone_full">Barcha imkoniyatlar</string>
+    <string name="phone_network">Har bir tarmoq uchun serverni eslab qolish</string>
+    <string name="phone_network_hint">Avval oxirgi ishlagan server sinaladi. Bu telefon 30 kun davomida 24 tagacha tarmoqni eslab qoladi. Serverlarni unutish uchun o‘chiring.</string>
+    <string name="phone_road">Yo‘lda</string>
+    <string name="phone_road_hint">Bu ilovalar keyinroq o‘rnatilsa ham VPN’dan tashqarida ishlab, manzilingizni ko‘rishi mumkin. Boshqa tanlovlaringiz o‘zgarmaydi.\n%1$s</string>
+    <string name="phone_road_direct">Xaritalar va musiqa VPN’dan tashqarida</string>
+    <string name="phone_road_guard">Faqat barcha saytlar uchun VPN bilan ishlaydi. VPN’ni tanlangan ilovalar bilan cheklaganingizda, manzilingizni doim yashirganingizda, ikkita server yoki Tor ishlatganingizda yoki Android boshqa ulanishlarni to‘sganida to‘xtatib turiladi.</string>
+    <string name="phone_road_none">Bu sozlama hozircha birorta ham ilova qo‘shmaydi.</string>
+    <string name="phone_road_next">Keyingi ulanishda VPN’dan tashqarida\n%1$s</string>
+    <string name="phone_outside">Hozir VPN’dan tashqarida\n%1$s</string>
+    <string name="phone_data">Mobil internet</string>
+    <string name="phone_save">Mobil internetni tejash</string>
+    <string name="phone_save_hint">VPN’da reklama va kuzatuvni to‘sing. Serverlar ro‘yxati va ilovaning avtomatik yangilanishi Wi-Fi’ni kutadi. Ikkalasini ham pastda boshlashingiz mumkin.</string>
+    <string name="phone_ads">Internetni tejash yoqilganida filtr ishlaydi. Bu tugma keyin nima bo‘lishini belgilaydi.</string>
+    <string name="phone_lists">Serverlar ro‘yxatini hozir yangilash</string>
+    <string name="phone_lists_done">Serverlar ro‘yxati tekshirildi.</string>
+    <string name="phone_tasker">Tasker’ga VPN’ni boshqarishga ruxsat berish</string>
+    <string name="phone_tasker_hint">Faqat shu telefondagi Tasker. Android ruxsatini berish uchun avval ilovada ulaning. Tasker himoyalangan ulanishni o‘chira olmaydi.</string>
+    <string name="phone_tasker_missing">Avval Tasker’ni o‘rnating yoki yoqing.</string>
+    <string name="phone_tasker_use">Tasker’da Java Function va %1$s bilan ContentResolver.call’dan foydalaning. Metod sifatida on yoki off, argument sifatida null va %2$s matn maydoniga ega Bundle kiriting. Yuqoridagi kodni yozing. Chiqqaningizda u yo‘qoladi. Yangi kod uchun bu sozlamani o‘chirib qayta yoqing.</string>
+    <string name="phone_share_wait">Ulashishni davom ettirish uchun VPN va mahalliy tarmoq kutilmoqda</string>
+</resources>

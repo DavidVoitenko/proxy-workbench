@@ -20,7 +20,7 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 - **Na tym komputerze:** [połącz się jednym przyciskiem](connect.pl.md).
 - **Tylko w przeglądarce, bez instalowania:** [rozszerzenie do przeglądarki](extension.pl.md).
 - **Na telefonie z Androidem:** [ten sam przycisk w telefonie](phone-android.pl.md).
-- **Na iPhonie:** [trzy sposoby](phone-iphone.pl.md).
+- **Na iPhonie:** [odpowiedz na trzy pytania i wybierz jeden sposób](iphone.pl.md) (wszystkie opcje: [z komputerem](phone-iphone.pl.md) albo [bez komputera](iphone-without-computer.pl.md)).
 - **Przez kupione proxy:** [połącz się przez własne proxy](own-proxy.pl.md).
 - **ChatGPT i inne usługi AI:** [znajdź adres, który zaakceptują](ai-services.pl.md).
 - **Telegram:** [przywróć wiadomości](telegram.pl.md).
@@ -30,6 +30,7 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 - **Konkretny kraj:** [wybierz kraj](choose-country.pl.md).
 - **Czy ten serwer jest dobry?** [Sprawdź szybkość i adres](check-connection.pl.md).
 - **Czy to jest bezpieczne?** [Kto co widzi](is-it-safe.pl.md).
+- **Czym jest VPN?** [Proxy, VPN, Tor lub DNS](vpn-proxy-tor-dns.pl.md).
 - **Aktualna lista sprawdzonych serwerów:** [działające serwery i mapa](https://proxyworkbench.com/servers.pl.html).
 
 ## 2. Potrzebuję proxy, a nie VPN
@@ -49,6 +50,12 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 - **Działają tylko niektóre strony, na przykład banki:** [otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
 - **Nie otwiera się jedna strona:** [znajdź przyczynę](site-does-not-open.pl.md).
 - **Aplikacja nie działa:** [znajdź swój komunikat](it-does-not-work.pl.md).
+- **Połączono, ale nic się nie otwiera:** [pięć przyczyn](connected-but-nothing-opens.pl.md).
+
+## Inny VPN
+
+- **Przeszkadza:** [wyłącz go lub usuń](turn-off-vpn.pl.md).
+- **Pobiera opłatę:** [anuluj subskrypcję](cancel-vpn-subscription.pl.md).
 
 ## Aplikacja już jest na komputerze
 
