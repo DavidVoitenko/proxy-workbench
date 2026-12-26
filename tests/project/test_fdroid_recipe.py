@@ -23,7 +23,7 @@ class FdroidRecipeTests(unittest.TestCase):
     def test_rejects_bad_metadata_cases(self):
         base = check_recipe.METADATA_PATH.read_text(encoding='utf-8')
         cases = (
-            ('versionCode mismatch', base.replace('versionCode: 4004000', 'versionCode: 123'), 'versionCode'),
+            ('versionCode mismatch', base.replace('versionCode: 4005000', 'versionCode: 123'), 'versionCode'),
             ('summary too long', base.replace(
                 'One-button free VPN and proxy client without an account',
                 'A' * 85), 'Summary'),
@@ -31,9 +31,9 @@ class FdroidRecipeTests(unittest.TestCase):
             ('wrong license', base.replace('License: GPL-3.0-only', 'License: Proprietary'), 'GPL-3.0-only'),
             ('unknown category', base.replace('  - Connectivity', '  - NotACategory'), 'Unknown F-Droid categories'),
             ('missing WITHOUT_TOR=1', base.replace('WITHOUT_TOR=1 ', ''), 'WITHOUT_TOR=1'),
-            ('forbidden term in build', base.replace('bash packaging/fdroid/build.sh v4.4.0',
-                                                   'curl -s x && bash packaging/fdroid/build.sh v4.4.0'), 'curl'),
-            ('current version mismatch', base.replace('CurrentVersion: 4.4.0', 'CurrentVersion: 4.3.0'), 'CurrentVersion'),
+            ('forbidden term in build', base.replace('bash packaging/fdroid/build.sh v4.5.0',
+                                                   'curl -s x && bash packaging/fdroid/build.sh v4.5.0'), 'curl'),
+            ('current version mismatch', base.replace('CurrentVersion: 4.5.0', 'CurrentVersion: 4.3.0'), 'CurrentVersion'),
             ('path traversal output', base.replace('build/fdroid/workbench-vpn-arm64-unsigned.apk',
                                                    '../escape.apk'), 'Unsafe build output path'),
         )
