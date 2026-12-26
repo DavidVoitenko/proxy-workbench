@@ -37,6 +37,15 @@
   });
 
   const SITE_PRESETS = Object.freeze([
+    { id: 'video', labelKey: 'group_video', domains: [
+      'youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com', 'vimeo.com', 'vimeocdn.com',
+    ] },
+    { id: 'ai', labelKey: 'group_ai', domains: [
+      'chatgpt.com', 'openai.com', 'oaistatic.com', 'oaiusercontent.com', 'claude.ai', 'gemini.google.com',
+    ] },
+    { id: 'social', labelKey: 'group_social', domains: [
+      'instagram.com', 'cdninstagram.com', 'fbcdn.net', 'x.com', 'twitter.com', 'twimg.com', 't.co', 'facebook.com',
+    ] },
     Object.freeze({
       id: 'youtube',
       label: 'YouTube',
@@ -113,6 +122,7 @@
     source: 'free',
     country: 'auto',
     mode: 'all',
+    protectWebRTC: true,
     presets: Object.freeze([]),
     customSites: Object.freeze([]),
     bypass: Object.freeze([]),
@@ -175,6 +185,7 @@
       source: DEFAULT_SETTINGS.source,
       country: DEFAULT_SETTINGS.country,
       mode: DEFAULT_SETTINGS.mode,
+      protectWebRTC: DEFAULT_SETTINGS.protectWebRTC,
       presets: [],
       customSites: [],
       bypass: [],

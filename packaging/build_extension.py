@@ -55,7 +55,9 @@ SHARED_STATIC_MEMBERS = (
     'shared/popup.css',
     'shared/popup.html',
     'shared/popup.js',
+    'shared/rules.js',
     'shared/runtime.js',
+    'shared/visibility.js',
 )
 
 # Compatibility alias for callers inspecting the static shared file list.

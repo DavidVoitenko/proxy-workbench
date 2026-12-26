@@ -115,7 +115,7 @@
     "message": "Pomijaj proxy"
   },
   "bypass_hint": {
-    "message": "Banki i adresy lokalne łączą się bezpośrednio. localhost i prywatne zakresy zawsze łączą się bezpośrednio."
+    "message": "Te strony i adresy lokalne otwierają się bezpośrednio bez ochrony proxy."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "WebRTC może nadal ujawnić Twój prawdziwy adres, jeśli przeglądarka blokuje to ustawienie."
   },
   "honest_nothing_sent": {
-    "message": "Żadne dane nie są zbierane ani wysyłane."
+    "message": "Ustawienia zostają w tej przeglądarce."
   },
   "theme_toggle_label": {
     "message": "Motyw"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "Tylko ta strona"
+  },
+  "only_tab": {
+    "message": "Tylko ta karta"
+  },
+  "direct_warning": {
+    "message": "Reszta ruchu idzie bezpośrednio. To proxy jej NIE chroni."
+  },
+  "group_video": {
+    "message": "Wideo"
+  },
+  "group_ai": {
+    "message": "AI"
+  },
+  "group_social": {
+    "message": "Społeczności"
+  },
+  "import_rules": {
+    "message": "Importuj reguły"
+  },
+  "domains_only": {
+    "message": "Tylko domeny i subdomeny. Sprawdź zmiany przed zapisem."
+  },
+  "skipped": {
+    "message": "Pominięto (profil / reguła lub wiersz)"
+  },
+  "add_rules": {
+    "message": "Dodaj do listy"
+  },
+  "invalid_rules": {
+    "message": "Sprawdź plik i limity (1 MiB, 4096 reguł)."
+  },
+  "err_invalid_scope": {
+    "message": "Wybierz publiczną stronę spoza wyjątków."
+  },
+  "err_auth_required": {
+    "message": "Zezwól na logowanie do proxy i wybierz HTTP."
+  },
+  "rtc_limit": {
+    "message": "Ogranicz WebRTC podczas połączenia"
+  },
+  "visibility": {
+    "message": "Co widzą strony"
+  },
+  "check_note": {
+    "message": "ipify zobaczy IP tej strony. Żądanie może iść bezpośrednio. WebRTC sprawdza tylko adresy lokalne."
+  },
+  "check_ip": {
+    "message": "Sprawdź IP i WebRTC"
+  },
+  "unavailable": {
+    "message": "Niewidoczne lub niedostępne"
   }
 }

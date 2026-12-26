@@ -115,7 +115,7 @@
     "message": "Proksidən yan keç"
   },
   "bypass_hint": {
-    "message": "Banklar və lokal ünvanlar birbaşa açılır. Bu kompüterin və şəxsi şəbəkələrin ünvanları həmişə birbaşa açılır."
+    "message": "Bu saytlar və yerli ünvanlar proksi qoruması olmadan birbaşa açılır."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "Brauzer bu ayarı dəyişməyə icazə verməsə, WebRTC həqiqi ünvanınızı göstərə bilər."
   },
   "honest_nothing_sent": {
-    "message": "Heç nə toplanmır və heç yerə göndərilmir."
+    "message": "Ayarlar bu brauzerdə qalır."
   },
   "theme_toggle_label": {
     "message": "Mövzu"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "Yalnız bu sayt"
+  },
+  "only_tab": {
+    "message": "Yalnız bu vərəq"
+  },
+  "direct_warning": {
+    "message": "Qalan trafik birbaşa gedir. Bu proksi onu QORUMUR."
+  },
+  "group_video": {
+    "message": "Video"
+  },
+  "group_ai": {
+    "message": "Süni intellekt"
+  },
+  "group_social": {
+    "message": "Sosial şəbəkələr"
+  },
+  "import_rules": {
+    "message": "Qaydaları idxal et"
+  },
+  "domains_only": {
+    "message": "Yalnız domen və alt domenlər. Yadda saxlamadan əvvəl dəyişiklikləri yoxlayın."
+  },
+  "skipped": {
+    "message": "Keçildi (profil / qayda və ya sətir)"
+  },
+  "add_rules": {
+    "message": "Siyahıya əlavə et"
+  },
+  "invalid_rules": {
+    "message": "Faylı və hədləri yoxlayın (1 MiB, 4096 qayda)."
+  },
+  "err_invalid_scope": {
+    "message": "İstisnalardan kənar açıq sayt seçin."
+  },
+  "err_auth_required": {
+    "message": "Proksiyə girişə icazə verin və HTTP seçin."
+  },
+  "rtc_limit": {
+    "message": "Qoşulduqda WebRTC-ni məhdudlaşdır"
+  },
+  "visibility": {
+    "message": "Saytlar nə görür"
+  },
+  "check_note": {
+    "message": "ipify bu səhifənin IP ünvanını görür. Sorğu birbaşa gedə bilər. WebRTC yalnız yerli ünvanları yoxlayır."
+  },
+  "check_ip": {
+    "message": "IP və WebRTC-ni yoxla"
+  },
+  "unavailable": {
+    "message": "Gizli və ya əlçatmaz"
   }
 }

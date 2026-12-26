@@ -115,7 +115,7 @@
     "message": "Lewati proxy"
   },
   "bypass_hint": {
-    "message": "Bank dan alamat lokal terhubung langsung. localhost dan rentang privat selalu terhubung langsung."
+    "message": "Situs ini dan alamat lokal dibuka langsung tanpa perlindungan proksi."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "WebRTC masih dapat menampilkan alamat asli Anda jika browser memblokir pengaturan ini."
   },
   "honest_nothing_sent": {
-    "message": "Tidak ada yang dikumpulkan atau dikirim ke mana pun."
+    "message": "Setelan tetap di peramban ini."
   },
   "theme_toggle_label": {
     "message": "Tema"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "Hanya situs ini"
+  },
+  "only_tab": {
+    "message": "Hanya tab ini"
+  },
+  "direct_warning": {
+    "message": "Trafik lain lewat langsung dan TIDAK dilindungi proksi ini."
+  },
+  "group_video": {
+    "message": "Video"
+  },
+  "group_ai": {
+    "message": "AI"
+  },
+  "group_social": {
+    "message": "Media sosial"
+  },
+  "import_rules": {
+    "message": "Impor aturan"
+  },
+  "domains_only": {
+    "message": "Hanya domain dan subdomain. Periksa perubahan sebelum menyimpan."
+  },
+  "skipped": {
+    "message": "Dilewati (profil / aturan atau baris)"
+  },
+  "add_rules": {
+    "message": "Tambah ke daftar"
+  },
+  "invalid_rules": {
+    "message": "Periksa berkas dan batas (1 MiB, 4096 aturan)."
+  },
+  "err_invalid_scope": {
+    "message": "Pilih situs publik di luar pengecualian."
+  },
+  "err_auth_required": {
+    "message": "Izinkan login proksi dan pilih HTTP."
+  },
+  "rtc_limit": {
+    "message": "Batasi WebRTC saat terhubung"
+  },
+  "visibility": {
+    "message": "Yang terlihat oleh situs"
+  },
+  "check_note": {
+    "message": "ipify melihat IP halaman ini. Permintaan bisa lewat langsung. WebRTC hanya memeriksa alamat lokal."
+  },
+  "check_ip": {
+    "message": "Periksa IP dan WebRTC"
+  },
+  "unavailable": {
+    "message": "Tersembunyi atau tidak tersedia"
   }
 }

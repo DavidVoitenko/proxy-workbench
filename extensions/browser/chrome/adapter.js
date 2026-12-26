@@ -6,7 +6,10 @@
 
   function createAdapter() {
     let activeAuth = null;
-    let authAttempts = new Map();
+    let ready = Promise.resolve();
+    const attempts = new Set();
+    let pending = Promise.resolve();
+    const attemptKey = 'pwb_proxy_attempts';
     let authListenerInstalled = false;
 
     // The language of the browser. The words are those of the window of the extension.
@@ -57,80 +60,69 @@
       }
     }
 
-    function onAuthRequired(details, callback) {
-      if (!activeAuth || !details || !details.isProxy || !details.challenger) {
-        callback({});
-        return;
+    async function answerChallenge(details) {
+      await ready;
+      const proxy = activeAuth;
+      if (!proxy || PwbPac.stripBrackets(details.challenger.host) !== proxy.host.toLowerCase() ||
+          Number(details.challenger.port) !== proxy.port || !await isControllingProxy()) return {};
+      const id = String(details.requestId);
+      // A repeated 407 can wake a different instance of the worker.
+      const session = chrome.storage.session;
+      if (session) {
+        const saved = (await session.get(attemptKey))[attemptKey];
+        if (Array.isArray(saved)) saved.slice(-256).forEach((value) => attempts.add(value));
       }
-      const chHost = String(details.challenger.host || '').toLowerCase();
-      const chPort = Number(details.challenger.port || 0);
-      if (chHost !== activeAuth.host.toLowerCase() || chPort !== Number(activeAuth.port)) {
-        callback({});
-        return;
-      }
-      const reqId = String(details.requestId || '');
-      const count = authAttempts.get(reqId) || 0;
-      if (count >= 2) {
-        authAttempts.delete(reqId);
-        callback({ cancel: true });
-        return;
-      }
-      authAttempts.set(reqId, count + 1);
-      callback({
-        authCredentials: {
-          username: activeAuth.username,
-          password: activeAuth.password,
-        },
-      });
+      if (attempts.has(id)) return { cancel: true };
+      attempts.add(id);
+      if (attempts.size > 256) attempts.delete(attempts.values().next().value);
+      if (session) await session.set({ [attemptKey]: [...attempts] });
+      if (proxy !== activeAuth) return { cancel: true };
+      return { authCredentials: { username: proxy.username, password: proxy.password || '' } };
     }
 
-    function syncAuthListener(proxy, isStranger) {
-      const needsAuth = Boolean(
-        !isStranger &&
-        proxy &&
-        proxy.username &&
-        typeof chrome.webRequest === 'object' &&
-        chrome.webRequest &&
-        chrome.webRequest.onAuthRequired
-      );
-
-      if (needsAuth) {
-        activeAuth = {
-          host: proxy.host,
-          port: proxy.port,
-          username: proxy.username,
-          password: proxy.password || '',
-        };
-        authAttempts = new Map();
-        if (!authListenerInstalled) {
-          try {
-            chrome.webRequest.onAuthRequired.addListener(
-              onAuthRequired,
-              { urls: ['<all_urls>'] },
-              ['asyncBlocking']
-            );
-            authListenerInstalled = true;
-          } catch (_) {
-            // Optional permission may not be granted yet.
-          }
-        }
-      } else {
-        activeAuth = null;
-        authAttempts = new Map();
-        if (authListenerInstalled && chrome.webRequest && chrome.webRequest.onAuthRequired) {
-          try {
-            chrome.webRequest.onAuthRequired.removeListener(onAuthRequired);
-          } catch (_) {
-            // Ignore remove errors.
-          }
-          authListenerInstalled = false;
-        }
+    function onAuthRequired(details, callback) {
+      if (details?.isProxy !== true || !details.challenger) {
+        callback({});
+        return;
       }
+      pending = pending.then(() => answerChallenge(details))
+        .then(callback, () => callback({ cancel: true }));
+    }
+
+    function installListener() {
+      const event = chrome.webRequest?.onAuthRequired;
+      if (!event) return false;
+      if (authListenerInstalled && event.hasListener(onAuthRequired)) return true;
+      try {
+        chrome.webRequest.onAuthRequired.addListener(
+          onAuthRequired, { urls: ['<all_urls>'] }, ['asyncBlocking']
+        );
+        authListenerInstalled = true;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    // Register synchronously so Chrome can deliver the first event after sleep.
+    installListener();
+
+    function restoreAuth(proxy, isStranger) {
+      activeAuth = !isStranger && proxy?.kind === 'http' && proxy.username ? proxy : null;
+    }
+
+    async function checkAuth(proxy) {
+      if (!proxy.username && !proxy.password) return;
+      if (!proxy.username || proxy.kind !== 'http' || !installListener() ||
+          !await chrome.permissions.contains({
+            permissions: ['webRequest', 'webRequestAuthProvider'], origins: ['<all_urls>'],
+          })) throw new Error('auth_required');
     }
 
     async function applyProxy(config) {
       const script = PwbPac.buildPacScript(config);
-      syncAuthListener(config.proxy, config.isStranger);
+      if (!config.isStranger) await checkAuth(config.proxy);
+      restoreAuth(config.proxy, config.isStranger);
       await new Promise((resolve, reject) => {
         chrome.proxy.settings.set(
           {
@@ -149,11 +141,12 @@
           }
         );
       });
+      if (!await isControllingProxy()) throw new Error('proxy_stopped');
       ensureHealthAlarm(true);
     }
 
     async function clearProxy() {
-      syncAuthListener(null, false);
+      activeAuth = null;
       ensureHealthAlarm(false);
       await new Promise((resolve) => {
         chrome.proxy.settings.clear({ scope: 'regular' }, () => resolve());
@@ -182,7 +175,10 @@
       return new Promise((resolve) => {
         if (enable) {
           policy.set({ value: 'disable_non_proxied_udp', scope: 'regular' }, () => {
-            resolve(!chrome.runtime.lastError);
+            if (chrome.runtime.lastError) return resolve(false);
+            policy.get({ incognito: false }, (actual) => {
+              resolve(!chrome.runtime.lastError && actual?.value === 'disable_non_proxied_udp');
+            });
           });
         } else {
           policy.clear({ scope: 'regular' }, () => resolve(false));
@@ -237,23 +233,10 @@
       }
     }
 
-    async function requestAuthPermission() {
-      if (!chrome.permissions || typeof chrome.permissions.request !== 'function') {
-        return false;
-      }
-      return new Promise((resolve) => {
-        chrome.permissions.request(
-          {
-            permissions: ['webRequest', 'webRequestAuthProvider'],
-            origins: ['<all_urls>'],
-          },
-          (granted) => resolve(Boolean(granted))
-        );
-      });
-    }
-
     return {
       supportsAuthPermission: true,
+      waitForAuth: (promise) => { ready = promise; },
+      restoreAuth,
       applyProxy,
       clearProxy,
       isControllingProxy,
@@ -264,7 +247,6 @@
       onMessage,
       onProxyError,
       onAlarm,
-      requestAuthPermission,
     };
   }
 

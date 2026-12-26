@@ -54,5 +54,5 @@
       "48": "icons/icon-48.png"
     }
   },
-  "content_security_policy": "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'none'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://raw.githack.com https://cdn.jsdelivr.net https://www.gstatic.com http://127.0.0.1:* http://localhost:* https://*.test"
+  "content_security_policy": "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'none'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://api64.ipify.org https://raw.githubusercontent.com https://raw.githack.com https://cdn.jsdelivr.net https://www.gstatic.com http://127.0.0.1:* http://localhost:* https://*.test"
 }

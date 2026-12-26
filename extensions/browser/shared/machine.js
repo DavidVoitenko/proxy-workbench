@@ -17,6 +17,7 @@
   function initialState() {
     return {
       status: 'off',
+      route: null,
       source: 'free',
       isStranger: false,
       attempt: 0,
@@ -94,6 +95,7 @@
       }
       return emit({
         status,
+        route: null,
         isStranger: false,
         attempt: 0,
         total: 0,
@@ -114,7 +116,8 @@
       await deps.applyProxy({
         proxy: candidate,
         isStranger,
-        mode: settings.mode === 'sites' ? 'sites' : 'all',
+        mode: settings.mode,
+        tabId: settings.tabId,
         sites,
         bypass,
       });
@@ -180,13 +183,19 @@
           failover: Boolean(isFailover),
         });
 
-        const result = await probeCandidate(candidate, settings, isStranger, myGen);
+        let result;
+        try {
+          result = await probeCandidate(candidate, settings, isStranger, myGen);
+        } catch (error) {
+          if (myGen !== generation) return getState();
+          return turnOff(error.message === 'auth_required' ? 'auth_required' : 'proxy_stopped', '', 'failed');
+        }
         if (result.aborted || myGen !== generation) return getState();
 
         if (result.ok) {
           let webrtcProtected = false;
           try {
-            webrtcProtected = Boolean(await deps.setWebRtcProtected(true));
+            webrtcProtected = Boolean(await deps.setWebRtcProtected(lastSettings.protectWebRTC !== false));
           } catch (_) {
             webrtcProtected = false;
           }
@@ -219,6 +228,12 @@
     async function connect(settings, options = {}) {
       const cfg = settings || PwbConstants.cloneDefaultSettings();
       lastSettings = cfg;
+      // Keep the live route separate from edits for the next connection.
+      state.route = {
+        source: cfg.source, country: cfg.country, mode: cfg.mode, tabId: cfg.tabId,
+        site: cfg.site, presets: cfg.presets, customSites: cfg.customSites, bypass: cfg.bypass,
+        protectWebRTC: cfg.protectWebRTC,
+      };
       if (!options.keepDead) deadSet = new Set();
 
       if (cfg.source === 'free') {
@@ -317,7 +332,8 @@
         }
         // Own proxy or local gateway: verify once, never fall back to a stranger's proxy.
         const myGen = generation;
-        const check = await probeCandidate(activeProxy, cfg, false, myGen);
+        const check = await probeCandidate(activeProxy, cfg, false, myGen).catch(() => ({ ok: false }));
+        if (myGen !== generation) return getState();
         if (check.ok) {
           return emit({ latencyMs: check.latencyMs });
         }
@@ -327,8 +343,17 @@
       }
     }
 
+    async function changeWebRTC(enable) {
+      if (lastSettings) lastSettings = { ...lastSettings, protectWebRTC: enable };
+      if (state.route) state.route = { ...state.route, protectWebRTC: enable };
+      if (state.status !== 'connected' && state.status !== 'searching') return;
+      const myGen = generation;
+      const webrtcProtected = await deps.setWebRtcProtected(enable);
+      if (myGen === generation) emit({ webrtcProtected });
+    }
+
     function restore(savedState, savedSettings) {
-      if (savedSettings) lastSettings = savedSettings;
+      if (savedSettings) lastSettings = { ...savedSettings, ...savedState?.route };
       if (savedState && typeof savedState === 'object') {
         state = { ...initialState(), ...savedState };
       }
@@ -341,6 +366,7 @@
       connect,
       disconnect,
       handleProxyFailure,
+      changeWebRTC,
       restore,
     };
   }

@@ -667,3 +667,347 @@ test('manifests, locales, popup markup, and accessibility wiring are complete fo
   assert.match(js, /End/);
   assert.match(js, /Escape/);
 });
+
+function extensionContext(files, globals = {}) {
+  const ctx = vm.createContext({
+    URL, TextDecoder, TextEncoder, AbortController, atob, setTimeout, clearTimeout,
+    PwbConstants: C, PwbList: L, PwbPac: P, PwbMachine: M,
+    fetch: () => { throw new Error('unexpected network request'); },
+    ...globals,
+  });
+  for (const file of files) vm.runInContext(fs.readFileSync(path.join(EXT_ROOT, file), 'utf8'), ctx);
+  return ctx;
+}
+
+test('Omega schema 2 preview preserves existing sites, marks unknown rules and never displays endpoints', () => {
+  const rules = extensionContext(['shared/rules.js']).PwbRules;
+  const rule = (pattern, profileName = 'remote') => ({
+    condition: { conditionType: 'HostWildcardCondition', pattern }, profileName,
+  });
+  const backup = JSON.stringify({
+    schemaVersion: 2,
+    '+remote': {
+      profileType: 'FixedProfile', fallbackProxy: { host: 'endpoint.example', port: 8888 },
+      bypassList: [{ conditionType: 'BypassCondition', pattern: 'localbank.example' }],
+    },
+    '+switch': {
+      profileType: 'SwitchProfile', defaultProfileName: 'direct',
+      rules: [
+        rule('*.video.example'), rule('news.example', 'direct'), rule('unknown.example', 'missing'),
+        rule('previous.example', 'direct'), rule('*.invalid.example/path'), rule('a.bypass.example'),
+        rule('child.previous.example', 'direct'), rule('parent.example', 'direct'),
+      ],
+    },
+    '+list': { profileType: 'RuleListProfile', format: 'AutoProxy', ruleList: '||listed.example^',
+      matchProfileName: 'remote', defaultProfileName: 'direct' },
+    '+unsupported': { profileType: 'PacProfile', pacScript: 'throw 1' },
+  });
+  const before = ['previous.example', 'keep.parent.example'];
+  const result = rules.preview(rules.parse(backup), before, ['bypass.example']);
+  assert.deepEqual([...result.sites], ['video.example', 'listed.example']);
+  assert.deepEqual([...result.bypass], ['localbank.example', 'news.example']);
+  assert.deepEqual([...result.skipped].sort(), ['#1', '#2/3', '#2/4', '#2/5', '#2/6', '#2/7', '#2/8', '#4']);
+  assert.deepEqual(before, ['previous.example', 'keep.parent.example']);
+  assert.doesNotMatch(JSON.stringify(result), /endpoint|throw/);
+});
+
+test('AutoProxy text and base64 keep exceptions and line numbers, reject oversized and malformed inputs', async () => {
+  const rules = extensionContext(['shared/rules.js']).PwbRules;
+  const text = '[AutoProxy 0.2.9]\n! list\n||sample.example^\n@@||skip.sample.example^\n/unsupported/\n||127.0.0.1^\n||sample.example^';
+  for (const source of [text, Buffer.from(text).toString('base64')]) {
+    const file = new Blob([source]);
+    const result = rules.preview(await rules.read(file), [], []);
+    assert.deepEqual([...result.sites], ['sample.example']);
+    assert.deepEqual([...result.bypass], ['skip.sample.example']);
+    assert.deepEqual([...result.skipped], [5, 6]);
+  }
+  let opened = false;
+  await assert.rejects(rules.read({ size: rules.MAX_BYTES + 1, arrayBuffer() { opened = true; } }));
+  assert.equal(opened, false);
+  await assert.rejects(rules.read(new Blob([new Uint8Array([0xff])])));
+  for (const bad of [null, '{', '{"schemaVersion":3}', 'x'.repeat(rules.MAX_BYTES + 1),
+    '||a.example^\n'.repeat(rules.MAX_RULES + 1), 'a\n'.repeat(17000)]) {
+    assert.throws(() => rules.parse(bad));
+  }
+  const mixed = rules.preview(rules.parse('||foo.example^\n@@||foo.example^'), [], []);
+  assert.deepEqual([...mixed.sites], ['foo.example']);
+  assert.equal(mixed.bypass.length, 0);
+  assert.equal(mixed.skipped.length, 1);
+});
+
+test('Chrome PAC sees the stripped HTTPS probe, supports grouped sites and rejects tab mode', () => {
+  const proxy = { kind: 'http', host: 'proxy.example', port: 8080 };
+  const sites = C.expandSiteDomains(['video', 'ai', 'social'], []);
+  for (const name of ['youtube.com', 'chatgpt.com', 'instagram.com']) assert.ok(sites.includes(name));
+  const script = P.buildPacScript({ mode: 'sites', sites, proxy, testUrl: C.DEFAULT_TEST_URL });
+  assert.equal(evalPac(script, 'https://www.gstatic.com/', 'www.gstatic.com'), 'PROXY proxy.example:8080');
+  assert.equal(evalPac(script, 'https://notyoutube.com/', 'notyoutube.com'), 'DIRECT');
+  assert.throws(() => P.buildPacScript({ mode: 'tab', proxy }), /unsupported_scope/);
+});
+
+function event() {
+  return {
+    addListener(handler, filter, extra) { Object.assign(this, { handler, filter, extra }); },
+    hasListener(handler) { return handler === this.handler; },
+    removeListener(handler) { if (this.handler === handler) this.handler = null; },
+  };
+}
+
+const ownSettings = { ...C.cloneDefaultSettings(), source: 'own',
+  ownProxy: { scheme: 'http', host: 'proxy.example', port: 8080 } };
+
+test('Firefox routes only the selected tab, follows navigation, stops on close and restores ordinary mode', async () => {
+  const onRequest = event();
+  const onRemoved = event();
+  let policy;
+  const browser = {
+    runtime: { onMessage: event() }, proxy: { onRequest }, browserAction: {},
+    tabs: { onRemoved, query: async () => [{ id: 8, url: 'https://tab.example/' }] },
+    storage: { local: { get: async () => ({}), set: async () => {} } },
+    privacy: { network: { webRTCIPHandlingPolicy: {
+      set: async ({ value }) => { policy = value; }, get: async () => ({ value: policy }),
+      clear: async () => { policy = null; },
+    } } },
+  };
+  const ctx = extensionContext(['firefox/adapter.js', 'shared/runtime.js'], {
+    browser, fetch: async () => ({ status: 204 }),
+  });
+  const adapter = ctx.PwbFirefoxAdapter.createAdapter();
+  const runtime = ctx.PwbRuntime.start(adapter);
+  const connect = (scope) => runtime.handleMessage({ action: 'connect', settings: ownSettings, scope });
+  assert.equal((await connect({ tabId: 9 })).error, 'invalid_scope');
+  const live = await connect({ tabId: 8 });
+  assert.equal(live.settings.mode, 'all');
+  assert.equal(live.state.route.tabId, 8);
+  const route = (tabId, url = 'https://new.example/') => onRequest.handler({ tabId, url }).type;
+  assert.equal(route(8), 'http');
+  assert.equal(route(8, 'https://localhost/'), 'direct');
+  assert.equal(route(9), 'direct');
+  assert.equal(route(9, C.DEFAULT_TEST_URL), 'direct');
+  assert.equal(route(-1, C.DEFAULT_TEST_URL), 'http');
+  assert.equal(route(-1), 'direct');
+  assert.equal(policy, 'disable_non_proxied_udp');
+  await runtime.handleMessage({ action: 'changeWebRTC', enable: false });
+  assert.equal(policy, null);
+  assert.equal(runtime.machine.getState().webrtcProtected, false);
+  await runtime.handleMessage({ action: 'changeWebRTC', enable: true });
+  assert.equal(policy, 'disable_non_proxied_udp');
+  onRemoved.handler(9);
+  assert.equal(route(8), 'http');
+  await onRemoved.handler(8);
+  assert.equal(onRequest.handler, null);
+  assert.equal(policy, null);
+  assert.equal(runtime.machine.getState().status, 'off');
+  await connect();
+  assert.equal(route(9), 'http');
+  await runtime.handleMessage({ action: 'disconnect' });
+  assert.equal(onRequest.handler, null);
+});
+
+function chromeWorker(local, session, options = {}) {
+  const onAuthRequired = event();
+  const chrome = {
+    runtime: { onMessage: event() }, action: {}, webRequest: { onAuthRequired },
+    permissions: { contains: async () => options.granted !== false },
+    proxy: { settings: {
+      get: (_, reply) => reply({ levelOfControl: local.script ? 'controlled_by_this_extension' : 'controllable_by_this_extension' }),
+      set: ({ value }, reply) => { local.script = value.pacScript.data; reply(); },
+      clear: (_, reply) => { delete local.script; reply(); },
+    } },
+    storage: {
+      local: {
+        get: (key, reply) => reply({ [key]: local[key] }),
+        set: (patch, reply) => { Object.assign(local, patch); reply(); },
+      },
+      session: {
+        get: async (key) => ({ [key]: session[key] }),
+        set: async (patch) => { Object.assign(session, patch); },
+      },
+    },
+  };
+  const ctx = extensionContext(['chrome/adapter.js', 'shared/runtime.js'], {
+    chrome, fetch: async () => ({ status: 204 }),
+    console: { log: assert.fail, warn: assert.fail, error: assert.fail },
+  });
+  const adapter = ctx.PwbChromeAdapter.createAdapter();
+  const runtime = ctx.PwbRuntime.start(adapter);
+  const challenge = (requestId, changes) => new Promise((reply) => onAuthRequired.handler({
+    isProxy: true, requestId, challenger: { host: 'proxy.example', port: 8080 }, ...changes,
+  }, reply));
+  return { runtime, challenge, onAuthRequired };
+}
+
+test('Chrome worker answers only the active HTTP proxy once per request across cold wakes', async () => {
+  const local = {};
+  const session = {};
+  const first = chromeWorker(local, session);
+  const ownProxy = { ...ownSettings.ownProxy, username: 'fixture', password: 'synthetic-value' };
+  const settings = { ...ownSettings, ownProxy, customSites: ['saved.example'], bypass: ['direct.example'] };
+  const connect = (scope) => first.runtime.handleMessage({ action: 'connect', settings, scope });
+  for (const scope of [{ tabId: 12 }, { site: 'localhost' }, { site: 'direct.example' }]) {
+    assert.equal((await connect(scope)).error, 'invalid_scope');
+    assert.equal(local.script, undefined);
+  }
+  const res = await connect({ site: 'one.example' });
+  assert.equal(res.state.status, 'connected');
+  assert.equal(res.settings.mode, 'all');
+  assert.equal(res.settings.customSites[0], 'saved.example');
+  assert.equal(res.state.currentProxy.password, undefined);
+  assert.doesNotMatch(local.script, /synthetic-value|fixture/);
+  const route = (host) => evalPac(local.script, 'https://' + host + '/', host);
+  assert.equal(route('a.one.example'), 'PROXY proxy.example:8080');
+  assert.equal(route('other.example'), 'DIRECT');
+  local[C.STORAGE_KEYS.LIST_CACHE] = { metadata: { countries: {} }, entries: [] };
+  const second = chromeWorker(local, session);
+  assert.deepEqual([...second.onAuthRequired.extra], ['asyncBlocking']);
+  const answers = await Promise.all([second.challenge('A'), second.challenge('A')]);
+  assert.equal(answers[0].authCredentials.password, ownProxy.password);
+  assert.equal(answers[1].cancel, true);
+  assert.doesNotMatch(JSON.stringify(session), /synthetic-value|fixture/);
+  const third = chromeWorker(local, session);
+  assert.equal((await third.challenge('A')).cancel, true);
+  assert.equal((await third.challenge('B', { isProxy: false })).authCredentials, undefined);
+  assert.equal((await third.challenge('B', { challenger: { host: 'else.example', port: 8080 } })).authCredentials, undefined);
+  assert.equal((await third.challenge('B', { challenger: { host: 'proxy.example', port: 80 } })).authCredentials, undefined);
+  assert.equal((await third.challenge('B')).authCredentials.username, 'fixture');
+  await third.runtime.machine.handleProxyFailure();
+  assert.equal(route('other.example'), 'DIRECT');
+  await third.runtime.handleMessage({ action: 'disconnect' });
+  assert.equal(local.script, undefined);
+  assert.equal((await third.challenge('C')).authCredentials, undefined);
+  await third.runtime.handleMessage({ action: 'connect' });
+  assert.equal(route('other.example'), 'PROXY proxy.example:8080');
+  await third.runtime.handleMessage({ action: 'disconnect' });
+});
+
+test('Chrome refuses missing permission and password-protected SOCKS before installing a PAC', async () => {
+  for (const scheme of ['http', 'socks5']) {
+    const local = {};
+    const { runtime } = chromeWorker(local, {}, { granted: scheme !== 'http' });
+    const ownProxy = { ...ownSettings.ownProxy, scheme, username: 'fixture' };
+    const res = await runtime.handleMessage({ action: 'connect', settings: { ...ownSettings, ownProxy } });
+    assert.equal(res.state.errorCode, 'auth_required');
+    assert.equal(local.script, undefined);
+  }
+});
+
+test('visibility check is opt-in, bounds IP input and closes local ICE on completion or cancellation', async () => {
+  let opened = 0;
+  let closed = 0;
+  let body = '2001:db8::1';
+  let stalled = false;
+  class Peer {
+    constructor(options) {
+      assert.equal(options.iceServers.length, 0);
+      opened++;
+    }
+    createDataChannel() {}
+    async createOffer() { return {}; }
+    async setLocalDescription() {
+      if (stalled) return;
+      for (const address of ['192.168.1.1', 'anon.local', 'bogus']) this.onicecandidate({ candidate: { address } });
+      this.onicecandidate({ candidate: null });
+    }
+    close() { closed++; }
+  }
+  const api = extensionContext(['shared/visibility.js'], {
+    RTCPeerConnection: Peer,
+    fetch: async (url, options) => {
+      assert.equal(url, 'https://api64.ipify.org/');
+      assert.equal(options.credentials, 'omit');
+      assert.equal(options.redirect, 'error');
+      return new Response(body);
+    },
+  }).PwbVisibility;
+  assert.equal(opened, 0);
+  const result = await api.check(new AbortController());
+  assert.equal(result.ip, body);
+  assert.deepEqual([...result.ice], ['192.168.1.1', 'anon.local']);
+  for (body of ['invalid', ' '.repeat(65) + '1.2.3.4', '<html>', 'a:b:c:d']) {
+    assert.equal((await api.check(new AbortController())).ip, '');
+  }
+  stalled = true;
+  const cancel = new AbortController();
+  const pending = api.check(cancel);
+  cancel.abort();
+  await pending;
+  assert.equal(closed, opened);
+});
+
+test('popup shows scope warning, imports into a draft and requests login rights from a click only', async () => {
+  const html = fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.html'), 'utf8');
+  const nodes = new Map();
+  const ready = Promise.withResolvers();
+  function element(id) {
+    return {
+      id, hidden: true, value: '', dataset: {}, style: {}, handlers: {}, options: [],
+      appendChild(item) { this.options.push(item); },
+      addEventListener(name, fn) { this.handlers[name] = fn; },
+      setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; },
+      click() { return this.handlers.click?.(); },
+    };
+  }
+  for (const [, id] of html.matchAll(/ id="([^"]+)"/g)) nodes.set(id, element(id));
+  const node = (id) => nodes.get(id);
+  const document = {
+    documentElement: element(), getElementById: node, createElement: () => element(),
+    querySelectorAll: () => [], addEventListener() {},
+  };
+  const messages = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, '_locales/ru/messages.json'), 'utf8'));
+  let saved = C.cloneDefaultSettings();
+  saved.customSites.push('existing.example');
+  let permission;
+  let requests = 0;
+  const browser = {
+    tabs: { query: async () => [{ id: 43, url: 'https://demo.example/path' }] },
+    proxy: { onRequest: event() },
+    permissions: { request: async (p) => { permission = p; return true; } },
+    runtime: {
+      getURL: (url) => url,
+      sendMessage: async (msg) => {
+        if (msg.action === 'saveSettings') saved = structuredClone(msg.settings);
+        else assert.equal(msg.action, 'getState');
+        return { state: { status: 'off' }, settings: structuredClone(saved) };
+      },
+    },
+  };
+  const ctx = extensionContext(['shared/rules.js', 'shared/visibility.js'], {
+    document, browser, navigator: { languages: ['ru'], language: 'ru' },
+    fetch: async (url) => {
+      requests++;
+      assert.equal(url, '_locales/ru/messages.json');
+      return { ok: true, json: async () => messages };
+    },
+    addEventListener: (name) => { if (name === 'pagehide') ready.resolve(); },
+    setTimeout: (fn) => { fn(); },
+  });
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.js'), 'utf8'), ctx);
+  await ready.promise;
+  assert.match(node('only-site').textContent, /demo\.example/);
+  assert.equal(node('only-tab').hidden, false);
+  node('only-tab').click();
+  assert.match(node('scope-note').textContent, /НЕ защищает/);
+  node('only-tab').click();
+  assert.equal(node('scope-note').hidden, true);
+  assert.match(node('browser-info').textContent, /ru/);
+  assert.ok(node('preset-grid').options.some((btn) => btn.textContent === 'Видео'));
+  node('rules-file').files = [new Blob(['||add.example^\n@@||direct.example^\n/other/'])];
+  await node('rules-file').handlers.change();
+  assert.match(node('rule-changes').textContent, /add\.example/);
+  assert.match(node('rule-changes').textContent, /Пропущено/);
+  assert.equal(node('custom-sites').value, 'existing.example');
+  node('cancel-rules').click();
+  assert.equal(node('import-preview').hidden, true);
+  await node('rules-file').handlers.change();
+  node('add-rules').click();
+  assert.equal(node('custom-sites').value, 'existing.example\nadd.example');
+  assert.equal(node('bypass-sites').value, 'direct.example');
+  assert.equal(saved.mode, 'all');
+  await node('save-btn').click();
+  assert.equal(saved.mode, 'sites');
+  assert.equal(permission, undefined);
+  await node('auth-perm-btn').click();
+  assert.deepEqual([...permission.permissions], ['webRequest', 'webRequestBlocking']);
+  assert.equal(requests, 1);
+});

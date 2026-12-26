@@ -75,15 +75,18 @@
         proxy: activeConfig.proxy,
         isStranger: activeConfig.isStranger,
         mode: activeConfig.mode,
+        tabId: activeConfig.tabId,
+        requestTabId: requestInfo.tabId,
         sites: activeConfig.sites,
         bypass: activeConfig.bypass,
-        testUrl: activeConfig.testUrl,
+        testUrl: requestInfo.tabId >= 0 ? '' : activeConfig.testUrl,
       });
       if (decision.action === 'direct') {
         return { type: 'direct' };
       }
       if (decision.action === 'block_http') {
-        return { cancel: true };
+        // proxy.onRequest takes ProxyInfo, not a blocking webRequest response.
+        return { type: 'http', host: '127.0.0.1', port: 1 };
       }
       if (activeConfig.proxy.kind === 'socks5') {
         return {
@@ -111,17 +114,20 @@
       }
       const reqId = String(details.requestId || '');
       const count = authAttempts.get(reqId) || 0;
-      if (count >= 2) {
-        authAttempts.delete(reqId);
+      if (count || authAttempts.size >= 512) {
         return { cancel: true };
       }
-      authAttempts.set(reqId, count + 1);
+      authAttempts.set(reqId, 1);
       return {
         authCredentials: {
           username: activeAuth.username,
           password: activeAuth.password,
         },
       };
+    }
+
+    function forgetRequest(details) {
+      authAttempts.delete(String(details.requestId));
     }
 
     function syncAuthListener(proxy, isStranger) {
@@ -148,6 +154,8 @@
               { urls: ['<all_urls>'] },
               ['blocking']
             );
+            browser.webRequest.onCompleted.addListener(forgetRequest, { urls: ['<all_urls>'] });
+            browser.webRequest.onErrorOccurred.addListener(forgetRequest, { urls: ['<all_urls>'] });
             authListenerInstalled = true;
           } catch (_) {
             // Optional permission may not be granted yet.
@@ -159,6 +167,8 @@
         if (authListenerInstalled && browser.webRequest && browser.webRequest.onAuthRequired) {
           try {
             browser.webRequest.onAuthRequired.removeListener(onAuthRequired);
+            browser.webRequest.onCompleted.removeListener(forgetRequest);
+            browser.webRequest.onErrorOccurred.removeListener(forgetRequest);
           } catch (_) {
             // Ignore remove errors.
           }
@@ -171,7 +181,8 @@
       activeConfig = {
         proxy: config.proxy,
         isStranger: Boolean(config.isStranger),
-        mode: config.mode === 'sites' ? 'sites' : 'all',
+        mode: config.mode,
+        tabId: config.tabId,
         sites: Array.isArray(config.sites) ? config.sites : [],
         bypass: Array.isArray(config.bypass) ? config.bypass : [],
         testUrl: config.testUrl || PwbConstants.DEFAULT_TEST_URL,
@@ -208,7 +219,7 @@
       try {
         if (enable) {
           await policy.set({ value: 'disable_non_proxied_udp' });
-          return true;
+          return (await policy.get({})).value === 'disable_non_proxied_udp';
         }
         await policy.clear({});
         return false;
@@ -249,22 +260,13 @@
       }
     }
 
-    async function requestAuthPermission() {
-      if (!browser.permissions || typeof browser.permissions.request !== 'function') {
-        return false;
-      }
-      try {
-        return Boolean(await browser.permissions.request({
-          permissions: ['webRequest', 'webRequestBlocking'],
-          origins: ['<all_urls>'],
-        }));
-      } catch (_) {
-        return false;
-      }
-    }
-
     return {
       supportsAuthPermission: true,
+      isActiveTab: async (id) => {
+        const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+        return tab?.id === id && /^https?:\/\//i.test(tab.url || '');
+      },
+      onTabRemoved: (handler) => browser.tabs.onRemoved.addListener(handler),
       applyProxy,
       clearProxy,
       isControllingProxy,
@@ -275,7 +277,6 @@
       onMessage,
       onProxyError,
       onAlarm,
-      requestAuthPermission,
     };
   }
 

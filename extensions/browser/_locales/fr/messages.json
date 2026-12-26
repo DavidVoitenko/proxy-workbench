@@ -115,7 +115,7 @@
     "message": "Contourner le proxy"
   },
   "bypass_hint": {
-    "message": "Les banques et adresses locales passent directement. localhost et les plages privées passent toujours directement."
+    "message": "Ces sites et les adresses locales passent en direct sans protection du proxy."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "WebRTC peut tout de même révéler votre adresse réelle si le navigateur bloque ce réglage."
   },
   "honest_nothing_sent": {
-    "message": "Aucune donnée n’est collectée ni envoyée."
+    "message": "Les réglages restent dans ce navigateur."
   },
   "theme_toggle_label": {
     "message": "Thème"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "Ce site uniquement"
+  },
+  "only_tab": {
+    "message": "Cet onglet uniquement"
+  },
+  "direct_warning": {
+    "message": "Le reste passe en direct, SANS protection de ce proxy."
+  },
+  "group_video": {
+    "message": "Vidéo"
+  },
+  "group_ai": {
+    "message": "IA"
+  },
+  "group_social": {
+    "message": "Réseaux sociaux"
+  },
+  "import_rules": {
+    "message": "Importer des règles"
+  },
+  "domains_only": {
+    "message": "Domaines et sous-domaines uniquement. Vérifiez avant d’enregistrer."
+  },
+  "skipped": {
+    "message": "Ignorés (profil / règle ou ligne)"
+  },
+  "add_rules": {
+    "message": "Ajouter à la liste"
+  },
+  "invalid_rules": {
+    "message": "Vérifiez le fichier et les limites (1 Mio, 4096 règles)."
+  },
+  "err_invalid_scope": {
+    "message": "Choisissez un site public hors des exceptions."
+  },
+  "err_auth_required": {
+    "message": "Autorisez la connexion au proxy et choisissez HTTP."
+  },
+  "rtc_limit": {
+    "message": "Limiter WebRTC pendant la connexion"
+  },
+  "visibility": {
+    "message": "Ce que voient les sites"
+  },
+  "check_note": {
+    "message": "ipify voit l’IP de cette page. La requête peut passer en direct. WebRTC ne vérifie que les adresses locales."
+  },
+  "check_ip": {
+    "message": "Vérifier IP et WebRTC"
+  },
+  "unavailable": {
+    "message": "Invisible ou indisponible"
   }
 }

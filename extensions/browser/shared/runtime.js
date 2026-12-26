@@ -97,6 +97,7 @@
         : PwbConstants.LOCAL_GATEWAY_DEFAULT.host;
       base.gateway = { scheme, host, port: portNum };
     }
+    base.protectWebRTC = raw.protectWebRTC !== false;
     base.consentAccepted = raw.consentAccepted === true;
     if (raw.theme === 'auto' || raw.theme === 'dark' || raw.theme === 'light') {
       base.theme = raw.theme;
@@ -231,6 +232,14 @@
       return payload;
     }
 
+    // A late settings read or permission check must not put a proxy back after disconnect.
+    let changes = Promise.resolve();
+    function changeProxy(operation) {
+      const result = changes.then(operation);
+      changes = result.catch(() => {});
+      return result;
+    }
+
     function persistState(nextState) {
       adapter.storageSet(PwbConstants.STORAGE_KEYS.STATE, nextState).catch(() => {});
     }
@@ -240,11 +249,11 @@
       onState: persistState,
       setBadge: (st) => adapter.setBadge(st),
       loadList,
-      applyProxy: async (cfg) => {
+      applyProxy: (cfg) => changeProxy(async () => {
         const testUrl = await getTestUrl();
         await adapter.applyProxy({ ...cfg, testUrl });
-      },
-      clearProxy: () => adapter.clearProxy(),
+      }),
+      clearProxy: () => changeProxy(() => adapter.clearProxy()),
       setWebRtcProtected: (enable) => adapter.setWebRtcProtected(enable),
       probe: async (_candidate, signal) => {
         const testUrl = await getTestUrl();
@@ -265,17 +274,19 @@
           await readOverride();
           const savedSettings = await adapter.storageGet(PwbConstants.STORAGE_KEYS.SETTINGS);
           settings = sanitizeSettings(savedSettings);
-          const cachedList = await adapter.storageGet(PwbConstants.STORAGE_KEYS.LIST_CACHE);
-          if (cachedList && cachedList.metadata && Array.isArray(cachedList.entries)) {
-            machine.setMetadata(cachedList.metadata, cachedList.entries.length);
-          }
+          // setMetadata emits a state. Restore before it can overwrite a live connection.
           const savedState = await adapter.storageGet(PwbConstants.STORAGE_KEYS.STATE);
           const ownsProxy = await adapter.isControllingProxy();
           if (savedState && savedState.status === 'connected' && ownsProxy) {
             machine.restore(savedState, settings);
+            if (savedState.source === 'own') adapter.restoreAuth?.(savedState.currentProxy, savedState.isStranger);
             adapter.setBadge(machine.getState());
           } else {
             await machine.disconnect();
+          }
+          const cachedList = await adapter.storageGet(PwbConstants.STORAGE_KEYS.LIST_CACHE);
+          if (cachedList && cachedList.metadata && Array.isArray(cachedList.entries)) {
+            machine.setMetadata(cachedList.metadata, cachedList.entries.length);
           }
         })();
       }
@@ -283,8 +294,14 @@
     }
 
     function publicSnapshot() {
+      const state = machine.getState();
+      if (state.currentProxy) {
+        state.currentProxy = { ...state.currentProxy };
+        delete state.currentProxy.password;
+        delete state.currentProxy.username;
+      }
       return {
-        state: machine.getState(),
+        state,
         settings: {
           ...settings,
           presets: [...settings.presets],
@@ -303,9 +320,17 @@
       if (action === 'getState') {
         return publicSnapshot();
       }
-      if (action === 'saveSettings') {
-        settings = sanitizeSettings({ ...settings, ...(msg.settings || {}) });
+      if (action === 'changeWebRTC') {
+        if (typeof msg.enable !== 'boolean') throw new Error('invalid_setting');
+        settings = { ...settings, protectWebRTC: msg.enable };
         await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, settings);
+        await machine.changeWebRTC(msg.enable);
+        return publicSnapshot();
+      }
+      if (action === 'saveSettings') {
+        const next = sanitizeSettings({ ...settings, ...(msg.settings || {}) });
+        await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, next);
+        settings = next;
         return publicSnapshot();
       }
       if (action === 'acceptConsent') {
@@ -327,11 +352,28 @@
         }
       }
       if (action === 'connect') {
+        const current = machine.getState();
+        if (current.status === 'connected' || current.status === 'searching') return publicSnapshot();
         if (msg.settings) {
           settings = sanitizeSettings({ ...settings, ...msg.settings });
           await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, settings);
         }
-        await machine.connect(settings, { refresh: Boolean(msg.refresh) });
+        let live = settings;
+        if (msg.scope) {
+          const { site, tabId } = msg.scope;
+          if (site && PwbList.normalizeDomain(site) === site && !PwbPac.isLocalOrPrivateHost(site) &&
+              !settings.bypass.some((d) => PwbPac.hostMatchesDomain(site, d))) {
+            live = { ...settings, mode: 'sites', site, presets: [], customSites: [site] };
+          } else if (!site && Number.isInteger(tabId) && tabId >= 0 && await adapter.isActiveTab?.(tabId)) {
+            live = { ...settings, mode: 'tab', tabId };
+          } else {
+            return { ...publicSnapshot(), ok: false, error: 'invalid_scope' };
+          }
+        }
+        if (live.mode === 'sites' && !live.presets.length && !live.customSites.length) {
+          return { ...publicSnapshot(), ok: false, error: 'invalid_scope' };
+        }
+        await machine.connect(live, { refresh: Boolean(msg.refresh) });
         return publicSnapshot();
       }
       if (action === 'disconnect') {
@@ -364,12 +406,6 @@
           }
         }
         return publicSnapshot();
-      }
-      if (action === 'requestAuthPermission') {
-        const granted = typeof adapter.requestAuthPermission === 'function'
-          ? await adapter.requestAuthPermission()
-          : false;
-        return { ...publicSnapshot(), granted: Boolean(granted) };
       }
       return publicSnapshot();
     }
@@ -406,7 +442,11 @@
       });
     }
 
-    ensureInit();
+    adapter.onTabRemoved?.((id) => {
+      if (machine.getState().route?.tabId === id) return machine.disconnect();
+    });
+    const ready = ensureInit();
+    adapter.waitForAuth?.(ready);
     return { ensureInit, handleMessage, machine };
   }
 
