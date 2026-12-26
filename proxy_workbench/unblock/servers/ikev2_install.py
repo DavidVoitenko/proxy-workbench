@@ -148,8 +148,9 @@ def system():
 def detect_unit():
     result = tool('systemctl', 'list-unit-files', '--no-legend', 'strongswan-swanctl.service', 'strongswan.service')
     out = result.stdout if result and result.returncode == 0 else ''
+    # Debian also lists strongswan-swanctl.service as an alias. enable refuses aliases.
     for name in ('strongswan-swanctl', 'strongswan'):
-        if re.search(r'^' + re.escape(name) + r'\.service\b', out, re.M):
+        if re.search(r'^' + re.escape(name) + r'\.service\s+(?!alias\b)\S+', out, re.M):
             return name
     return 'strongswan-swanctl'
 
@@ -203,6 +204,17 @@ def ip_forward_value():
             return stream.read().strip()
     except OSError:
         return '0'
+
+
+def forwarding(value):
+    # Minimal Debian systems have /proc/sys but may not have the sysctl binary.
+    if ip_forward_value() != value:
+        try:
+            with open(at('/proc/sys/net/ipv4/ip_forward'), 'w') as stream:
+                stream.write(value + '\n')
+        except OSError:
+            raise Stop('sysctl_failed')
+        require(ip_forward_value() == value, 'sysctl_failed')
 
 
 def saved_rules():
@@ -344,7 +356,7 @@ def erase():
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(candidate)
     if marker and marker.get('prev_ip_forward') in ('0', '1'):
-        tool('sysctl', '-w', 'net.ipv4.ip_forward=' + marker['prev_ip_forward'])
+        forwarding(marker['prev_ip_forward'])
     for path in glob.glob(at(SETTINGS) + '/backup/*Z'):
         shutil.rmtree(path, ignore_errors=True)
     left = []
@@ -356,12 +368,20 @@ def erase():
         except OSError:
             left.append(path)
     installed_pkgs = (marker or {}).get('packages') or []
-    if installed_pkgs:
+    if 'charon-systemd' in installed_pkgs:
         tool('systemctl', 'disable', '--now', unit)
+    else:
+        # Installing only an EAP plugin does not give us ownership of the daemon.
+        previous = (marker or {}).get('prev_service') or {}
+        if previous.get('enabled') is False:
+            tool('systemctl', 'disable', unit)
+        if previous.get('active') is False:
+            tool('systemctl', 'stop', unit)
+        else:
+            tool('swanctl', '--load-all')
+    if installed_pkgs:
         tool('apt-get', 'remove', '-y', *installed_pkgs, extra_env={'DEBIAN_FRONTEND': 'noninteractive'})
         tool('systemctl', 'daemon-reload')
-    else:
-        tool('swanctl', '--load-all')
     return left
 
 
@@ -405,6 +425,8 @@ def apply(request):
             schema=1,
             unit=unit,
             prev_ip_forward=prev_ip_forward,
+            prev_service=(prior_marker.get('prev_service') if prior_marker else
+                          dict(active=before_state['active'], enabled=before_state['enabled'])),
             packages=list(dict.fromkeys(prev_packages + newly_installed)),
             le_domain=domain if cert_mode == 'letsencrypt' else None,
         )
@@ -436,8 +458,7 @@ def apply(request):
         if cert_mode == 'letsencrypt':
             copy_le_certs(domain)
             certs_changed = certs_changed or not le_present
-        if SYSCTL in changed or ip_forward_value() != '1':
-            run('sysctl_failed', 'sysctl', '-p', at(SYSCTL))
+        forwarding('1')
         opened = firewall_apply(request['firewall'])
         run('service_failed', 'systemctl', 'daemon-reload')
         run('service_failed', 'systemctl', 'enable', unit)

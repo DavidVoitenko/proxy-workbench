@@ -1,0 +1,65 @@
+name: IKEv2 live
+
+on:
+  push:
+    branches: [ci/ikev2live]
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+
+jobs:
+  tunnel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements.txt
+      - name: Install using the real worker and test IPsec in Docker
+        run: python -u -m tests.unblock.servers.ikev2_live
+
+  profiles:
+    needs: tunnel
+    runs-on: macos-26
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements.txt
+      - name: Check both kinds of profile with Apple plutil
+        run: |
+          command -v plutil
+          python -m unittest -v tests.unblock.sharing.test_ikev2_profile
+      - name: Check support for unattended VPN setup
+        run: |
+          scutil --nc list | awk 'NR > 1 {n++} END {print "Configured VPN services", n+0}'
+          scutil --nc help 2>&1 || true
+          networksetup -help | grep -Ei 'vpn|ikev2|createnetworkservice' || true
+          profiles help 2>&1 | grep -i 'install configuration profiles' || true
+          echo "This runner checks the exported profile and IPsec trust. It does not install a profile."
+      - name: Check the official Apple VPN and root certificate schemas and IPsec trust
+        env:
+          APPLE_REVISION: 4247d8083a5d86f9e10df303ba5f60d7e5f48f3c
+        run: |
+          set -o pipefail
+          for payload in com.apple.vpn.managed com.apple.security.root; do
+            curl -fsSL --retry 2 --max-time 30 --max-filesize 524288 \
+              "https://raw.githubusercontent.com/apple/device-management/$APPLE_REVISION/mdm/profiles/$payload.yaml" \
+              -o "$RUNNER_TEMP/$payload.yaml"
+          done
+          ruby -ryaml -rjson -e '
+            puts JSON.generate(ARGV.map { |path| YAML.safe_load(File.read(path), aliases: true) })
+          ' "$RUNNER_TEMP/com.apple.vpn.managed.yaml" "$RUNNER_TEMP/com.apple.security.root.yaml" \
+            | python -m tests.unblock.sharing.ikev2_apple
