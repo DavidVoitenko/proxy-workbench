@@ -722,6 +722,46 @@ public final class RecoveryTest extends Recovery<String> {
         }
     }
 
+    private static void privateNetworkHandover() {
+        RecoveryTest vpn = new RecoveryTest(0, false);
+        vpn.link("wifi");
+        vpn.link("cell");
+        vpn.selectLink("wifi");
+        vpn.checked(vpn.worker);
+        vpn.selectLink("cell");
+        vpn.advance(SETTLE_MS);
+        vpn.checked(vpn.worker);
+        vpn.selectLink("wifi");
+        vpn.advance(SETTLE_MS);
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.advance(5_000 - SETTLE_MS);
+        expect(vpn.phase() == Phase.CHECKING && "wifi".equals(vpn.lastNetwork));
+        vpn.checked(vpn.worker);
+        // The leak test stops the core and reopens the app between radio cycles.
+        vpn.advance(8_000);
+        vpn.fail(false);
+        expect(!vpn.checkNow() && vpn.worker != null);
+        Pool.Selection old = vpn.worker;
+        vpn.checked(old);
+        vpn.removedLink("wifi");
+        vpn.selectLink("cell");
+        vpn.checked(old);
+        vpn.advance(SETTLE_MS - 1);
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.advance(1);
+        expect(vpn.phase() == Phase.CHECKING && "cell".equals(vpn.lastNetwork));
+        vpn.checked(old);
+        expect(vpn.phase() == Phase.CHECKING);
+        // A failed pass still throttles the next network, even if it is different.
+        vpn.fail(true);
+        vpn.link("wifi");
+        vpn.selectLink("wifi");
+        vpn.advance(RESUME_LIMIT_MS - 1);
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.advance(1);
+        expect(vpn.phase() == Phase.CHECKING);
+    }
+
     private static void wifiToMobileTransitions() {
         // (a) Mobile comes up before Wi-Fi drops.
         RecoveryTest vpn = new RecoveryTest(0, false);
@@ -930,6 +970,7 @@ public final class RecoveryTest extends Recovery<String> {
         wakeGrace();
         sleepSettleOverdue();
         wifiToMobileTransitions();
+        privateNetworkHandover();
         failedReplacement();
         captivePortalValidated();
         leavingHome();
