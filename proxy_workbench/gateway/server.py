@@ -69,7 +69,7 @@ from proxy_workbench.proxies.checks import reputation as reputation
 from proxy_workbench.web.api.server import Exports as Exports, select as select
 from .clients import (
     GatewayClientMixin, POOL_OPTION as POOL_OPTION, SESSION as SESSION,
-    _left as _left, _relay_destination as _relay_destination,
+    _left as _left, _relay_destination as _relay_destination, _valid_target_host,
     client_options as client_options, split_target as split_target,
 )
 from .pool import (
@@ -369,6 +369,14 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
     listener supplies ``connect_address`` and can distinguish an explicit
     refusal from a lost route or a destination error without exposing details.
     """
+    if not _valid_target_host(host) or isinstance(port, bool):
+        raise UpstreamError('BAD_TARGET')
+    try:
+        port = int(port)
+    except (TypeError, ValueError):
+        raise UpstreamError('BAD_TARGET') from None
+    if not 1 <= port <= 65535:
+        raise UpstreamError('BAD_TARGET')
     scheme, _, address = proxy.partition('://')
     if scheme not in SUPPORTED:
         # Refused before any socket is opened, so an address the gateway cannot

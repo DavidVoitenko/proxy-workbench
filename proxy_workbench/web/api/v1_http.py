@@ -1,6 +1,7 @@
 """Network checks, CORS, TLS and HTTP transport for the /v1 control API."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
 import select
@@ -32,24 +33,49 @@ def bad_framing(headers):
     return None
 
 
+_BRACKETED_HOST = re.compile(r'^\[([^\[\]]+)\](?::([0-9]{1,5}))?$')
+_PORT_TEXT = re.compile(r'^[0-9]{1,5}$')
+
+
+def _valid_port(text):
+    return bool(_PORT_TEXT.fullmatch(text)) and 1 <= int(text) <= 65535
+
+
 def host_header_name(host):
     """The name part of a ``Host`` header: no port, no IPv6 brackets, lower case."""
-    name = (host or '').strip()
+    name = (host or '').strip(' \t')
+    if not name or any(ord(ch) <= 0x20 or ord(ch) == 0x7f for ch in name):
+        return ''
     if name.startswith('['):
-        return (name[1:name.index(']')] if ']' in name else name[1:]).lower()
+        match = _BRACKETED_HOST.fullmatch(name)
+        if not match or ':' not in match.group(1):
+            return ''
+        if match.group(2) is not None and not _valid_port(match.group(2)):
+            return ''
+        try:
+            ipaddress.IPv6Address(match.group(1))
+        except ValueError:
+            return ''
+        return match.group(1).lower()
+    if ']' in name or '[' in name:
+        return ''
     if name.count(':') == 1:
-        name = name.rsplit(':', 1)[0]
+        host_part, port_part = name.rsplit(':', 1)
+        if not host_part or not _valid_port(port_part):
+            return ''
+        return host_part.lower()
+    if ':' in name:
+        try:
+            ipaddress.IPv6Address(name)
+        except ValueError:
+            return ''
+        return name.lower()
     return name.lower()
 
 
 def is_loopback_host(host):
-    """True for localhost, 127.0.0.1 and ::1, with or without a port."""
-    name = (host or '').strip()
-    if name.startswith('['):
-        name = name[1:name.index(']')] if ']' in name else name[1:]
-    elif name.count(':') == 1:
-        name = name.rsplit(':', 1)[0]
-    return name.lower() in LOOPBACK_HOSTS
+    """True for localhost, 127.0.0.1 and ::1, with or without a valid port."""
+    return host_header_name(host) in LOOPBACK_HOSTS
 
 
 class ControlHTTPServer(BoundedLocalHTTPServer):
