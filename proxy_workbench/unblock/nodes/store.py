@@ -26,7 +26,7 @@ from urllib.parse import unquote
 
 from proxy_workbench.base.held import patiently as _patiently
 from proxy_workbench.base.maintenance import exclusive_lock
-from . import public_nodes
+from . import modern, public_nodes
 from .model import MAX_NAME, MAX_NODES, Node, UnblockError, unique
 
 
@@ -585,7 +585,10 @@ class Store:
             given.add(key)
             if record is None:
                 added += 1
-                state.nodes[key] = _Record(node, [owner], added=int(self._clock()))
+                # Keep the choice of plain proxies supplied explicitly or requested with allow_plain.
+                explicit_proxy = node.kind in ('http', 'socks5') and owner in GROUPS
+                enabled = explicit_proxy or not modern.warning(node)
+                state.nodes[key] = _Record(node, [owner], enabled=enabled, added=int(self._clock()))
                 continue
             if owner not in record.owners:
                 record.owners.append(owner)

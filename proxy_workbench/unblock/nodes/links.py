@@ -11,7 +11,8 @@ import json
 import re
 from urllib.parse import quote, unquote, urlencode
 
-from .model import FIELDS, Node, UnblockError
+from . import modern
+from .model import IMPORT_FIELDS, Node, UnblockError
 from .options import BROKEN, EARLY, MIERU, OPTIONS, REALITY_NAMES, XHTTP, XMUX, decode, key32, literal, make, on, wire
 
 
@@ -20,9 +21,11 @@ MAX_PORTS = 64                              # Nodes of one Mieru link.
 #: Schemes of one node. `http` and `https` may also be a web page or a subscription.
 SCHEMES = ('vless', 'vmess', 'trojan', 'ss', 'ssr', 'hysteria2', 'hy2', 'hysteria2+realm', 'hy2+realm',
            'hysteria2+realm+http', 'hy2+realm+http', 'hysteria', 'tuic', 'wireguard', 'wg', 'anytls', 'mierus',
-           'mieru', 'socks5h', 'socks5', 'socks', 'https', 'http', 'ssh')
-_KINDS = {'hy2': 'hysteria2', 'wg': 'wireguard', 'https': 'http', 'socks': 'socks5', 'socks5h': 'socks5'}
-_PORTS = {'ssh': 22, 'hysteria2': 443, 'tuic': 443, 'anytls': 443, 'wireguard': 51820}
+           'mieru', 'socks5h', 'socks5', 'socks', 'https', 'http', 'ssh', 'awg', 'amneziawg',
+           'naive', 'naive+https', 'naive+quic')
+_KINDS = {'hy2': 'hysteria2', 'wg': 'wireguard', 'https': 'http', 'socks': 'socks5', 'socks5h': 'socks5',
+          'awg': 'wireguard', 'amneziawg': 'wireguard', 'naive+https': 'naive', 'naive+quic': 'naive'}
+_PORTS = {'ssh': 22, 'hysteria2': 443, 'tuic': 443, 'anytls': 443, 'wireguard': 51820, 'naive': 443}
 _XRAY = ('vless', 'vmess', 'trojan')
 _UTLS = (*_XRAY, 'anytls')
 _UDP = (*_XRAY, 'ss', 'ssr', 'mieru', 'anytls', 'wireguard')
@@ -44,7 +47,16 @@ def security(o, q):
     mode = str(q.get('security') or '').lower()
     mode = {'xtls': 'tls', 'true': 'tls', '1': 'tls', 'false': 'none', '0': 'none',
             '': 'reality' if q.get('pbk') else ''}.get(mode, mode)
-    if mode not in ('', 'none', 'tls', 'reality') or mode == 'none' and kind == 'trojan':
+    hybrid = modern.reality_flag(q)
+    if mode != 'reality' and on(hybrid):
+        raise UnblockError('invalid_reality')
+    if mode == 'shadowtls' and kind in _UTLS:
+        if q.get('pbk'):
+            raise UnblockError('unsupported_security')
+        o['shadow-tls-opts'] = {'password': q.get('shadow-tls-password'), 'version': q.get('shadow-tls-version', 3)}
+    elif mode not in ('', 'none', 'tls', 'reality') or mode == 'none' and kind == 'trojan':
+        raise UnblockError('unsupported_security')
+    elif q.get('shadow-tls-password') or q.get('shadow-tls-version'):
         raise UnblockError('unsupported_security')
     o['sni'] = q.get('sni') or q.get('peer')
     if kind in ('vless', 'vmess'):
@@ -54,7 +66,7 @@ def security(o, q):
     if mode == 'reality':
         if not q.get('pbk'):
             raise UnblockError('invalid_reality')
-        o['reality-opts'] = _renamed(q, REALITY_NAMES)
+        o['reality-opts'] = {**_renamed(q, REALITY_NAMES), modern.HYBRID: hybrid}
     if kind in _UTLS:
         o['client-fingerprint'] = q.get('fp') or (None if q.get('utls') == '0' else 'chrome')
     o['alpn'] = q.get('alpn') or None
@@ -164,9 +176,15 @@ def _xhttp_options(extra):
                      **extra}, XHTTP)
     opts['reuse-settings'] = _renamed(extra.get('xmux') or {}, XMUX)
     down = extra.get('downloadSettings')
-    if not down:
+    if down is None or down == {}:
         return opts
     mode = str(down.get('security') or 'none').lower()
+    if mode not in ('none', 'tls', 'reality'):
+        raise UnblockError('unsupported_security')
+    if str(down.get('network') or 'xhttp').lower() not in ('xhttp', 'splithttp'):
+        raise UnblockError('unsupported_transport')
+    if 'port' in down:
+        modern.check_download({'port': down['port']})
     inner, tls = down.get('xhttpSettings') or down.get('splithttpSettings') or {}, down.get(mode + 'Settings') or {}
     name = tls.get('serverName') or down.get('address')
     result = {**_xhttp_options({**(inner.get('extra') or inner), 'downloadSettings': None}), 'path': inner.get('path'),
@@ -184,7 +202,8 @@ def _xhttp_options(extra):
         result['ech-opts'] = _ech(tls.get('echConfigList')) or result['ech-opts']
     if mode == 'reality':
         key = key32(tls.get('publicKey') or tls.get('password') or '', 'invalid_reality', urlsafe=True)
-        result['reality-opts'] = {'public-key': key, 'short-id': tls.get('shortId')}
+        result['reality-opts'] = {'public-key': key, 'short-id': tls.get('shortId'),
+                                  modern.HYBRID: modern.reality_flag(tls)}
     opts['download-settings'] = result
     return opts
 
@@ -210,6 +229,8 @@ def plugin(o, text):
         opts[key] = re.sub(r'\\(.)', r'\1', value) if mark else True
     if name == 'obfs':
         opts = {'mode': opts.get('obfs'), 'host': opts.get('obfs-host')}
+    elif name == 'shadow-tls' and opts.get('version') == '3' and not opts.get('password'):
+        raise UnblockError('invalid_plugin')
     elif name == 'v2ray-plugin':
         opts['mode'] = opts.get('mode') or opts.get('obfs')
         opts['host'] = opts.get('host') or opts.get('obfs-host')
@@ -285,8 +306,10 @@ def endpoint(text, default=None):
 
 def _pairs(text):
     """Percent-decoding only. Unescaped keys keep their `+`."""
-    parts = (part.partition('=') for part in text.replace('&amp;', '&').split('&', 256) if part)
-    return [(unquote(key), unquote(value)) for key, _, value in parts]
+    parts = text.replace('&amp;', '&').split('&', 256)
+    if len(parts) > 256:
+        raise UnblockError('invalid_link')
+    return [(unquote(key), unquote(value)) for key, _, value in (part.partition('=') for part in parts if part)]
 
 
 def _vmess_json(text, name):
@@ -368,7 +391,7 @@ def _account(o, q, user):
         o['cipher'], o['password'] = first, second
     elif kind == 'tuic':
         o.update({'uuid': first, 'password': second} if colon else {'token': first})
-    elif kind in ('http', 'socks5', 'ssh'):
+    elif kind in ('http', 'socks5', 'ssh', 'naive'):
         o['username'], o['password'] = first, second
     elif kind in ('vless', 'vmess'):    # Shadowrocket puts the cipher first.
         o['uuid'] = second or first
@@ -395,6 +418,11 @@ def _finish(o, q, name):
         o['remote-dns-resolve'] = bool(o['dns'])
     elif kind == 'ss':
         shadowsocks_query(o, q)
+    elif kind == 'naive':
+        modern.naive_fields(q, {'sni', 'ech', 'insecure-concurrency', 'idle-timeout', 'tunnel-timeout',
+                                'udp', 'uot', 'udp-over-tcp', 'udp-over-tcp-version', 'ip-version', 'tfo', 'mptcp',
+                                'remark', 'remarks'})
+        o.update({'sni': q.get('sni'), 'ech-opts': _ech(q.get('ech'))})
     elif kind == 'hysteria':
         o['auth-str'] = q.get('auth') or q.get('auth_str') or o.get('password')
         o['obfs'] = q.get('obfsParam') or (q.get('obfs') if q.get('obfs') not in ('xplus', 'none', 'plain') else None)
@@ -407,7 +435,7 @@ def _finish(o, q, name):
     for key, value in q.items():
         key = key.lower().replace('_', '-')
         key = _NAMES.get(key, key)
-        if key in _COPIED and key in FIELDS[kind] and value != '':
+        if key in _COPIED and key in IMPORT_FIELDS[kind] and value != '':
             o.setdefault(key, value)
     if kind in _UDP:
         o.setdefault('udp', True)
@@ -428,7 +456,10 @@ def _parse(text):
         raise UnblockError('unsupported_type')
     body, _, fragment = body.partition('#')
     body, _, query = body.partition('?')
-    name, q = unquote(fragment), dict(_pairs(query))
+    pairs = _pairs(query)
+    name, q = unquote(fragment), dict(pairs)
+    if kind in _UTLS and len(q) != len(pairs):
+        modern.reality_flag(pairs)     # A duplicate parameter must not hide a required signature.
     if kind == 'ssr':
         return _ssr_link(body, name)
     if kind == 'mieru':
@@ -437,7 +468,7 @@ def _parse(text):
         return _mieru_link(body, query, name)
     if '+' in kind:
         o = {'type': 'hysteria2', 'password': q.pop('auth', None)}
-        _realm(o, f'{scheme}://{body}', [value for key, value in _pairs(query) if key == 'stun'])
+        _realm(o, f'{scheme}://{body}', [value for key, value in pairs if key == 'stun'])
         return _finish(o, q, name)
     if '@' not in body and (kind in ('vless', 'vmess', 'ss') or kind == 'socks5' and ':' not in body):
         plain = (decode(unquote(body)) or decode(unquote(body).rstrip('/'))).decode()
@@ -449,12 +480,16 @@ def _parse(text):
     else:
         user, at, address = body.rpartition('@')
         address, _, path = address.partition('/')
+        if kind == 'naive' and (not at or path):
+            raise UnblockError('unsupported_type' if not at else 'invalid_link')
         if kind == 'http' and (path or not re.search(r':\d+$', address)):
             raise UnblockError('subscription_link')
     if not at and kind not in ('http', 'socks5', 'hysteria', 'hysteria2', 'wireguard'):
         raise UnblockError('invalid_credentials')
     server, number = endpoint(address, _PORTS.get(kind))
     o = {'type': kind, 'server': server, 'port': number}
+    if kind == 'naive':
+        o['protocol'] = 'quic' if scheme == 'naive+quic' else 'https'
     if kind in ('hysteria', 'hysteria2') and not str(number or 0).isdigit():
         o['ports'], o['port'] = number, re.split('[,;:-]', number)[0]
     if kind in ('http', 'socks5'):
@@ -502,6 +537,8 @@ def _xhttp_extra(opts):
             'ech': 'echConfigList'})
         if reality:
             tls.update(publicKey=reality['public-key'], shortId=reality.get('short-id', ''))
+            if reality.get(modern.HYBRID):
+                tls['supportX25519MLKEM768'] = True
         extra['downloadSettings'] = {
             **_renamed(down, {field: key for key, field in _DOWN.items()}), 'network': 'xhttp', 'security': mode,
             **({mode + 'Settings': tls} if mode != 'none' else {}), 'xhttpSettings': {
@@ -540,6 +577,10 @@ def _security_params(node, q):
     o, kind = node.options, node.kind
     if kind in _XRAY:
         q['security'] = node.security
+    if shadow := o.get('shadow-tls-opts'):
+        q.update({'security': 'shadowtls', 'shadow-tls-password': shadow['password']})
+        if 'version' in shadow:
+            q['shadow-tls-version'] = shadow['version']
     if node.security == 'none':
         if node.sni:
             q['sni'] = node.sni
@@ -602,7 +643,7 @@ def _user(o, q):
             q['obfs'], q['obfsParam'] = 'xplus', o['obfs']
         return ''
     login = o.get('username') or o.get('uuid') or o.get('token')
-    if kind in ('http', 'socks5', 'ssh', 'tuic', 'mieru') and 'password' in o:
+    if kind in ('http', 'socks5', 'ssh', 'tuic', 'mieru', 'naive') and 'password' in o:
         return quote(login or '', safe='') + ':' + quote(o['password'], safe='')
     return quote(login or o.get('password', ''), safe='') + (':' if kind == 'socks5' and login else '')
 
@@ -660,6 +701,8 @@ def _export(node):
         q.setdefault('packetEncoding', 'none')
         return _vmess_link(node, q)
     scheme = 'https' if kind == 'http' and o.get('tls') else kind
+    if kind == 'naive':
+        scheme = 'naive+' + q.pop('protocol')
     if kind == 'socks5' and o.get('tls'):
         q['tls'] = '1'
     server = f'[{node.server}]' if ':' in node.server else node.server

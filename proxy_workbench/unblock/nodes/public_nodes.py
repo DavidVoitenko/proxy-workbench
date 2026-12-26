@@ -30,6 +30,7 @@ import zlib
 import httpx
 
 from proxy_workbench.network import pace
+from . import modern
 from .model import MAX_NAME, MAX_NODES, Node, UnblockError, unique
 
 
@@ -638,25 +639,12 @@ class Collected:
                     complete=self.complete)
 
 
-def _download(node):
-    """The second server of an XHTTP node. Replies may arrive from there, with TLS switched off."""
-    return node.options.get('xhttp-opts', {}).get('download-settings') or {}
-
-
 def plain(node):
     """True if the link to the server itself is readable on the way: it hides nothing from a provider."""
-    options = node.options
-    if node.kind in ('http', 'socks5'):
-        return not options.get('tls')
-    if node.kind == 'vless':
-        return ((node.security == 'none' or _download(node).get('tls') is False)
-                and options.get('encryption', 'none') in ('', 'none'))
-    if node.kind == 'vmess':
-        return node.security == 'none' and options.get('cipher') in ('none', 'zero')
     if node.kind == 'hysteria2':
-        realm = options.get('realm-opts') or {}
+        realm = node.options.get('realm-opts') or {}
         return bool(realm.get('enable') and str(realm.get('server-url') or '').lower().startswith('http://'))
-    return node.kind == 'ss' and options.get('cipher') in ('none', 'plain', 'dummy')
+    return modern.unencrypted(node)
 
 
 def _whole(raw):
@@ -680,6 +668,8 @@ def _usable(raw, allow_plain):
         code = None
         if not all(map(public_host, dial_hosts(node))):
             code = 'local_server'       # a public list must not point the core at this network
+        elif (reason := modern.warning(node)) in ('rc4', 'legacy_vmess', 'unsupported_version'):
+            code = reason
         elif not allow_plain and plain(node):
             code = 'not_encrypted'
         if code:
