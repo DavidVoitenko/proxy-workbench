@@ -155,6 +155,8 @@ const host = {
   connected: () => true,
   connectFirst: () => {},
   goodKeys: keys => keys,
+  task: async () => ({}),
+  jobs: () => [],
 };
 
 const devices = context.window.homeDevices(host);
