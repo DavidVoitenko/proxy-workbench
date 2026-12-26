@@ -67,7 +67,7 @@ type arrived struct {
 	From int `json:"from"` // original address index, before sorting
 	At          int    `json:"at"`
 	Size        int    `json:"size"`
-	Whole       bool   `json:"whole"` // false when the network or the limit has cut it
+	Whole       bool   `json:"whole"` // enough bytes to end the race
 	ETag        string `json:"etag,omitempty"`
 	Modified    string `json:"modified,omitempty"`
 	NotModified bool   `json:"not_modified,omitempty"`
@@ -421,7 +421,11 @@ func (t *gatherTask) load(ctx context.Context, hosts *hosts, dial dialing, addre
 		into.mu.Lock()
 		into.body = append(into.body, part[:min(int64(n), t.Limit-int64(len(into.body)))]...)
 		full := int64(len(into.body)) == t.Limit
-		into.whole = err == io.EOF && int64(len(into.body)) < t.Limit || full && response.ContentLength == t.Limit
+		into.whole = err == io.EOF || full && err == nil
+		// The requested prefix is enough, but only a full file may be reused on a 304.
+		if full && response.ContentLength != t.Limit {
+			into.etag, into.modified = "", ""
+		}
 		into.mu.Unlock()
 		if err != nil || full {
 			return

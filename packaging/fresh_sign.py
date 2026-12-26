@@ -34,6 +34,10 @@ from proxy_workbench.unblock.nodes import signed_list  # noqa: E402
 MANIFEST_VERSION = 1
 MANIFEST_NAME = 'manifest.txt'
 SIGNATURE_NAME = 'manifest.sig'
+# Match the readers in opens.py and public_nodes.py without importing the network stack on the signing runner.
+MANIFEST_MAX_BYTES = 256 * 1024
+SIG_MAX_BYTES = 1024
+LIST_MAX_BYTES = 8 * 1024 * 1024
 ENV_KEY = 'LIST_SIGNING_KEY'
 #: Hours between two renewals, for the apps that take a list by its address. Hiddify never renews a list without this line.
 #: A new list appears every three hours, but Hiddify connects again after each renewal, so it is asked half as often.
@@ -103,11 +107,15 @@ def build_manifest(directory: Path, *, timestamp: str | None = None) -> bytes:
             continue
         digest, size = _sha256_and_size(directory / rel_path)
         lines.append(f'{digest} {size} {rel_path}')
-    return ('\n'.join(lines) + '\n').encode('utf-8')
+    raw = ('\n'.join(lines) + '\n').encode('utf-8')
+    parse_manifest(raw)
+    return raw
 
 
 def parse_manifest(raw: bytes) -> tuple[int, str, list[tuple[str, int, str]]]:
     """Validate and parse manifest.txt bytes into (version, time, [(sha256, size, rel_path)])."""
+    if len(raw) > MANIFEST_MAX_BYTES:
+        raise ValueError('Manifest too large')
     try:
         text = raw.decode('utf-8')
     except UnicodeDecodeError as exc:
@@ -198,8 +206,15 @@ def sign_lists(directory: Path, private_key: Ed25519PrivateKey, timestamp: str |
         if rel_path not in ('fresh.txt', 'reliable.txt') and not (rel_path.startswith('servers/') and rel_path.endswith('.txt')):
             continue            # JSON/YAML profiles and proxy lists must stay free of comment headers
         path = directory / rel_path
-        body = RENEW + re.sub(rb'\A(?:#[^\n]*\n)+', b'', path.read_bytes())       # a list kept from the last time has both lines
-        _atomic_write_bytes(path, signed_list.head(rel_path, body, stamp, private_key.sign) + body)
+        with path.open('rb') as stream:
+            raw = stream.read(LIST_MAX_BYTES + 1)
+        if len(raw) > LIST_MAX_BYTES:
+            raise ValueError('Server list too large')
+        body = RENEW + re.sub(rb'\A(?:#[^\n]*\n)+', b'', raw)  # a retained list has both headers
+        signed = signed_list.head(rel_path, body, stamp, private_key.sign) + body
+        if len(signed) > LIST_MAX_BYTES:
+            raise ValueError('Signed server list too large')
+        _atomic_write_bytes(path, signed)
 
 
 def _atomic_write_bytes(path: Path, data: bytes) -> None:
@@ -232,9 +247,14 @@ def verify_directory(directory: Path, public_key: Ed25519PublicKey) -> tuple[boo
     if not sig_path.is_file() or sig_path.is_symlink():
         return False, 'Missing manifest.sig.'
 
-    manifest_bytes = manifest_path.read_bytes()
     try:
-        sig_text = sig_path.read_text(encoding='ascii').strip()
+        with manifest_path.open('rb') as stream:
+            manifest_bytes = stream.read(MANIFEST_MAX_BYTES + 1)
+        with sig_path.open('rb') as stream:
+            signature = stream.read(SIG_MAX_BYTES + 1)
+        if len(manifest_bytes) > MANIFEST_MAX_BYTES or len(signature) > SIG_MAX_BYTES:
+            return False, 'Manifest or signature too large.'
+        sig_text = signature.decode('ascii').strip()
         sig_bytes = base64.b64decode(sig_text.encode('ascii'), validate=True)
     except (OSError, UnicodeError, binascii.Error, ValueError):
         return False, 'Invalid manifest.sig encoding.'
@@ -250,9 +270,16 @@ def verify_directory(directory: Path, public_key: Ed25519PublicKey) -> tuple[boo
     except ValueError as exc:
         return False, f'Invalid manifest: {exc}.'
 
-    listed_paths: set[str] = set()
+    # Check membership before opening a file. Its parent directory may be a link.
+    actual_paths = set(collect_manifest_files(directory))
+    listed_paths = {path for _, _, path in entries}
+    missing = sorted(listed_paths - actual_paths)
+    if missing:
+        return False, f'Missing file: {missing[0]}.'
+    extra = sorted(actual_paths - listed_paths)
+    if extra:
+        return False, f'Extra file: {extra[0]}.'
     for expected_hash, expected_size, rel_path in entries:
-        listed_paths.add(rel_path)
         target = directory / rel_path
         if not target.is_file() or target.is_symlink():
             return False, f'Missing file: {rel_path}.'
@@ -262,10 +289,6 @@ def verify_directory(directory: Path, public_key: Ed25519PublicKey) -> tuple[boo
         if actual_hash != expected_hash:
             return False, f'Hash mismatch: {rel_path}.'
 
-    actual_paths = set(collect_manifest_files(directory))
-    extra = sorted(actual_paths - listed_paths)
-    if extra:
-        return False, f'Extra file: {extra[0]}.'
     return True, 'Manifest and signature are valid.'
 
 
@@ -310,10 +333,15 @@ def _cmd_sign(directory: Path, timestamp: str | None) -> int:
         _remove_if_exists(sig_path)
         print(f'{ENV_KEY} is not a valid Ed25519 private key.', file=sys.stderr)
         return 1
-    if private_key is not None:
-        sign_lists(directory, private_key, timestamp)
-    manifest_bytes = build_manifest(directory, timestamp=timestamp)
-    _atomic_write_bytes(directory / MANIFEST_NAME, manifest_bytes)
+    try:
+        if private_key is not None:
+            sign_lists(directory, private_key, timestamp)
+        manifest_bytes = build_manifest(directory, timestamp=timestamp)
+        _atomic_write_bytes(directory / MANIFEST_NAME, manifest_bytes)
+    except (OSError, ValueError):
+        _remove_if_exists(sig_path)
+        print('Cannot prepare the server lists or manifest.', file=sys.stderr)
+        return 1
     if private_key is None:
         _remove_if_exists(sig_path)
         print(f'{ENV_KEY} is not set; wrote {MANIFEST_NAME} without {SIGNATURE_NAME}.')

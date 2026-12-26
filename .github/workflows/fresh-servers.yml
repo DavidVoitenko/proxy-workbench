@@ -29,9 +29,11 @@ env:
 
 jobs:
   due:
-    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    if: >-
+      github.repository == 'DavidVoitenko/proxy-workbench' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 2
     permissions:
       contents: read
     outputs:
@@ -66,6 +68,7 @@ jobs:
     outputs:
       publish: ${{ steps.check.outputs.publish }}
       hard_fail: ${{ steps.check.outputs.hard_fail }}
+      snapshot: ${{ steps.snapshot.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -231,16 +234,50 @@ jobs:
           test -s "$OUT/history.json"
           test -s "$OUT/README.md"
           test -s "$OUT/servers/badge.svg"
-      - name: Sign branch manifest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: snapshot
         if: steps.check.outputs.publish == 'true'
+        with:
+          name: unsigned-servers
+          path: ${{ runner.temp }}/publish
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  # Never expose signing credentials on the machine that visited third-party servers.
+  sign:
+    needs: collect
+    if: needs.collect.outputs.publish == 'true' && needs.collect.outputs.snapshot != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      signed: ${{ steps.signed.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install only the signing dependency
+        run: |
+          python -m pip install --no-cache-dir --only-binary=:all: "$(grep '^cryptography==' requirements.txt)"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.collect.outputs.snapshot }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/publish
+      - name: Sign branch manifest
         env:
           LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}
         run: |
           set -eu
-          python packaging/fresh_sign.py sign --dir "$RUNNER_TEMP/publish"
+          python -I packaging/fresh_sign.py sign --dir "$RUNNER_TEMP/publish"
           test -s "$RUNNER_TEMP/publish/manifest.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: steps.check.outputs.publish == 'true'
+        id: signed
         with:
           name: fresh-servers
           path: ${{ runner.temp }}/publish
@@ -249,16 +286,17 @@ jobs:
           overwrite: true
 
   publish:
-    needs: collect
-    if: needs.collect.outputs.publish == 'true'
+    needs: [collect, sign]
+    if: needs.collect.outputs.publish == 'true' && needs.sign.outputs.signed != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 2
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          name: fresh-servers
+          artifact-ids: ${{ needs.sign.outputs.signed }}
+          merge-multiple: true
           path: ${{ runner.temp }}/publish-servers
       - name: Replace the orphan servers branch with a single commit
         env:

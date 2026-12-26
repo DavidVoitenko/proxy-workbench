@@ -91,7 +91,9 @@ class SignedList(unittest.TestCase):
                 raise public_nodes.UnblockError('source_timeout')
             return SIGNED if 'gcore' in url else forged
 
-        with mock.patch.object(signed_list, 'KEYS', (PUBLIC,)), mock.patch.object(signed_list.proved, '__defaults__', ((PUBLIC,),)):
+        with (mock.patch.object(signed_list, 'KEYS', (PUBLIC,)), mock.patch.object(signed_list.proved, '__defaults__', ((PUBLIC,),)),
+              mock.patch.object(signed_list, 'time') as clock):
+            clock.time.return_value = 1798048800 + 3600  # one hour after the shared Android fixture
             result = asyncio.run(public_nodes.collect(fetch, consent=True, sources=(source,)))
         self.assertEqual(len(result.nodes), 120)
         self.assertNotIn('forged.example', {node.options['server'] for node in result.nodes})

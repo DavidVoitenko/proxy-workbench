@@ -41,7 +41,7 @@
             <action android:name="*"/>
         </intent>
     </queries>
-    <application android:allowBackup="false" android:extractNativeLibs="true"
+    <application android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules" android:extractNativeLibs="true"
         android:usesCleartextTraffic="true" android:label="Workbench VPN"
         android:icon="@mipmap/workbench" android:roundIcon="@mipmap/workbench" android:banner="@drawable/banner"
         android:supportsRtl="true" android:theme="@style/App">

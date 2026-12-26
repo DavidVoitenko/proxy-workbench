@@ -483,7 +483,7 @@ func TestListsBackoffAndConditionalGet(t *testing.T) {
 	}
 	body2, info2 := task.raceMeta(context.Background(), h, []string{busy + "/2", good + "/2"}, direct, nil, false)
 	if !info2.Whole || info2.From != 1 || len(body2) == 0 || busyHits.Load() != 1 || mirrorHits.Load() != 2 {
-		t.Fatalf("expected backoff to skip repeated 429 hits: busy=%d mirror=%d whole=%v", busyHits.Load(), mirrorHits.Load(), whole2)
+		t.Fatalf("expected backoff to skip repeated 429 hits: busy=%d mirror=%d whole=%v", busyHits.Load(), mirrorHits.Load(), info2.Whole)
 	}
 
 	// Second gather sends If-None-Match / If-Modified-Since and receives NotModified frame with size 0.

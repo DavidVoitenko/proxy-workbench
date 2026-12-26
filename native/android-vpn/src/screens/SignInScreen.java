@@ -3,6 +3,7 @@ package org.proxyworkbench.vpn.screens;
 
 import android.content.Intent;
 import android.net.ConnectivityManager;
+import android.net.InetAddresses;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
@@ -20,7 +21,6 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import java.io.ByteArrayInputStream;
-import java.net.InetAddress;
 import java.util.Collections;
 import java.util.Locale;
 import org.proxyworkbench.vpn.MainActivity;
@@ -87,14 +87,11 @@ public final class SignInScreen extends Screen {
         view.setWebViewClient(new WebViewClient() {
             /** Only pages. No other app opens from here. */
             @Override public boolean shouldOverrideUrlLoading(WebView from, WebResourceRequest request) {
-                String scheme = request.getUrl().getScheme();
-                return !"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme);
+                return blocked(request.getUrl());
             }
             /** Block non-HTTP(S) schemes and loopback, unspecified or core fake-IP subresources. */
             @Override public WebResourceResponse shouldInterceptRequest(WebView from, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                String scheme = uri.getScheme();
-                if ((!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) || blockedHost(uri.getHost())) {
+                if (blocked(request.getUrl())) {
                     return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden",
                         Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
                 }
@@ -148,17 +145,22 @@ public final class SignInScreen extends Screen {
         old.destroy();
     }
 
+    // Interception sees only the first URL of a redirect chain.
+    private static boolean blocked(Uri uri) {
+        String scheme = uri.getScheme();
+        return (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) || blockedHost(uri.getHost());
+    }
+
     private static boolean blockedHost(String rawHost) {
-        if (rawHost == null || rawHost.isEmpty()) return true;
+        if (rawHost == null || rawHost.isEmpty() || rawHost.length() > 255) return true;
         String host = rawHost.toLowerCase(Locale.ROOT);
         if (host.startsWith("[") && host.endsWith("]")) host = host.substring(1, host.length() - 1);
         while (host.endsWith(".")) host = host.substring(0, host.length() - 1);
         if (host.isEmpty() || host.equals("localhost") || host.endsWith(".localhost")) return true;
-        boolean ipv4Literal = host.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}");
-        boolean ipv6Literal = host.indexOf(':') >= 0 && host.matches("[0-9a-f:.]+");
-        if (!ipv4Literal && !ipv6Literal) return false;
+        // Browsers also accept short, octal and hexadecimal forms. Never resolve a name here.
+        if (host.indexOf(':') < 0 && !host.matches("(?:[0-9]+|0x[0-9a-f]*)(?:\\.(?:[0-9]+|0x[0-9a-f]*)){0,3}")) return false;
         try {
-            byte[] addr = InetAddress.getByName(host).getAddress();
+            byte[] addr = InetAddresses.parseNumericAddress(host).getAddress();
             if (addr.length == 16) {
                 boolean mapped = true;
                 for (int i = 0; i < 10; i++) if (addr[i] != 0) mapped = false;
@@ -174,7 +176,7 @@ public final class SignInScreen extends Screen {
                 int a = addr[0] & 0xFF, b = addr[1] & 0xFF;
                 return a == 127 || a == 0 || (a == 198 && (b == 18 || b == 19));
             }
-        } catch (Exception invalid) {
+        } catch (IllegalArgumentException invalid) {
             return true;
         }
         return false;

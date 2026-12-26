@@ -10,6 +10,7 @@ import (
 )
 
 func TestListValidation(t *testing.T) {
+	swap(t, &listKeys, []string{sampleKey})
 	swap(t, &signedNow, func() time.Time { return time.Date(2026, 12, 23, 19, 0, 0, 0, time.UTC) })
 	const path = "/gh/DavidVoitenko/proxy-workbench@servers/fresh.txt"
 	_, stale := host(t, func(w http.ResponseWriter, r *http.Request) {
@@ -47,5 +48,18 @@ func TestListRedirect(t *testing.T) {
 	other, _ := http.NewRequest("GET", "https://mirror.example/list", nil)
 	if check(other, []*http.Request{start}) == nil {
 		t.Error("the unsigned GitHub exception followed a redirect")
+	}
+}
+
+func TestListAtByteLimitKeepsNoValidator(t *testing.T) {
+	_, server := host(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("ETag", `"v1"`)
+		w.Header().Set("Last-Modified", "Wed, 23 Dec 2026 12:00:00 GMT")
+		w.Write([]byte("first\nsecond\n"))
+	})
+	task := &gatherTask{Lists: [][]string{{server + "/list"}}, Limit: 6, Wait: 5}
+	list := gather(t, task)
+	if len(list) != 1 || !list[0].Whole || list[0].text != "first\n" || list[0].ETag != "" || list[0].Modified != "" {
+		t.Fatal("a requested prefix should end the race without marking the entire file as cached")
 	}
 }

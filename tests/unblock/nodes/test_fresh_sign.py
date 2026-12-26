@@ -12,6 +12,7 @@ import stat
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -42,6 +43,64 @@ def _populate_branch(directory: Path) -> None:
 
 
 class ManifestSigningTests(unittest.TestCase):
+    def test_verification_rejects_a_list_reached_through_a_directory_link(self):
+        with tempfile.TemporaryDirectory() as work, contextlib.ExitStack() as stack:
+            branch = Path(work) / 'branch'
+            _populate_branch(branch)
+            signer = fresh_sign.Ed25519PrivateKey.generate()
+            manifest = fresh_sign.build_manifest(branch)
+            (branch / 'manifest.txt').write_bytes(manifest)
+            (branch / 'manifest.sig').write_text(fresh_sign.sign_bytes(signer, manifest), encoding='ascii')
+            self.assertTrue(fresh_sign.verify_directory(branch, signer.public_key())[0])
+            if os.name == 'nt':  # Windows can require administrator rights to create links.
+                stack.enter_context(mock.patch.object(Path, 'is_symlink', lambda path: path == branch / 'servers'))
+            else:
+                outside = Path(work) / 'outside'
+                (branch / 'servers').rename(outside)
+                (branch / 'servers').symlink_to(outside, target_is_directory=True)
+            self.assertFalse(fresh_sign.verify_directory(branch, signer.public_key())[0])
+
+    def test_signature_and_manifest_fit_the_client_limits(self):
+        from proxy_workbench.unblock.nodes import opens
+        with tempfile.TemporaryDirectory() as work:
+            branch = Path(work)
+            _populate_branch(branch)
+            signer = fresh_sign.Ed25519PrivateKey.generate()
+            manifest = fresh_sign.build_manifest(branch)
+            (branch / 'manifest.txt').write_bytes(manifest)
+            signature = fresh_sign.sign_bytes(signer, manifest)
+            (branch / 'manifest.sig').write_text(signature + ' ' * opens.SIG_MAX_BYTES, encoding='ascii')
+            self.assertFalse(fresh_sign.verify_directory(branch, signer.public_key())[0])
+            path = 'proxies/' + 'a' * 64
+            rows = ''.join('0' * 64 + f' 1 {path}{i:04d}.txt\n' for i in range(2000))
+            oversized = b'version 1\ntime 2026-12-23T12:00:00Z\n' + rows.encode('ascii')
+            self.assertGreater(len(oversized), opens.MANIFEST_MAX_BYTES)
+            with self.assertRaises(ValueError):
+                fresh_sign.parse_manifest(oversized)
+
+    def test_signed_list_limit_includes_the_header(self):
+        from proxy_workbench.unblock.nodes import public_nodes
+        self.assertEqual(fresh_sign.LIST_MAX_BYTES, public_nodes.MAX_BYTES)
+        with tempfile.TemporaryDirectory() as work, mock.patch.object(fresh_sign, 'LIST_MAX_BYTES', 128):
+            folder = Path(work)
+            path = folder / 'fresh.txt'
+            signer = fresh_sign.Ed25519PrivateKey.generate()
+            for size in (110, 129):
+                path.write_bytes(b'a' * size)
+                with self.assertRaises(ValueError):
+                    fresh_sign.sign_lists(folder, signer)
+                self.assertEqual(path.read_bytes(), b'a' * size)
+
+    def test_bad_snapshot_cannot_leave_a_previous_signature(self):
+        with tempfile.TemporaryDirectory() as work, mock.patch.dict(os.environ, {fresh_sign.ENV_KEY: ''}):
+            folder = Path(work)
+            _populate_branch(folder)
+            (folder / 'manifest.sig').write_text('stale', encoding='ascii')
+            (folder / 'proxies' / 'two words.txt').write_bytes(b'data')
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(fresh_sign.main(['sign', '--dir', work]), 1)
+            self.assertFalse((folder / 'manifest.sig').exists())
+
     def _set_env_key(self, value: str | None):
         old = os.environ.get(fresh_sign.ENV_KEY)
         if value is None:

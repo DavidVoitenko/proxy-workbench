@@ -131,7 +131,7 @@ public final class Handoff implements java.io.Closeable {
     private ByteBuffer at(long position, int size) throws IOException {
         ByteBuffer block = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN);
         source.position(position);
-        while (block.hasRemaining()) if (source.read(block) < 0) throw new EOFException();
+        while (block.hasRemaining()) if (source.read(block) <= 0) throw new EOFException();
         block.flip();
         return block;
     }
@@ -210,7 +210,11 @@ public final class Handoff implements java.io.Closeable {
     public static void receive(java.io.InputStream source, OutputStream target, long limit) throws IOException {
         byte[] block = new byte[64 << 10];
         long left = limit;
-        for (int size; (size = source.read(block)) >= 0; target.write(block, 0, size)) if ((left -= size) < 0) throw bad("bundle_too_large");
+        for (int size; (size = source.read(block)) >= 0; ) {
+            require(size > 0);
+            if ((left -= size) < 0) throw bad("bundle_too_large");
+            target.write(block, 0, size);
+        }
     }
 
     public boolean expired(long unixTime) { return expires > 0 && unixTime >= expires; }

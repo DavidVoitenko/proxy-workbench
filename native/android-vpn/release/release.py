@@ -18,6 +18,7 @@ NS = 'http://schemas.android.com/apk/res/android'
 PACKAGE = 'org.proxyworkbench.vpn'
 APKSIG = 'c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89'
 COMPILED = b'\x03\x00\x08\x00'         # the head of an XML file that aapt2 has compiled
+MAX_SEEDS = 2 << 20                  # ReserveKeeper.asset and OpenNodes.MAX_BYTES
 
 
 def packed(folder):
@@ -76,8 +77,22 @@ def seeded(data):
     Where no list can be downloaded, the servers in the package are the only ones. A release without them is a broken build.
     Seeds.java reads the file of seeds.py ("open") and the one of the computer ("nodes"), which build.sh takes when there is no other.
     """
-    found = json.loads(data)
-    if not found.get('open') and all(row.get('limited') for row in found.get('nodes', ())):
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError('Duplicate field in the server list')
+        return obj
+
+    if len(data) > MAX_SEEDS:
+        raise ValueError('Server list too large for the app')
+    found = json.loads(data.decode('utf-8'), object_pairs_hook=unique)
+    if (not isinstance(found, dict) or type(found.get('schema')) is not int or found['schema'] != 1
+            or 'open' in found and 'nodes' in found):
+        raise ValueError('Unexpected server list format')
+    rows = found.get('nodes', found.get('open', []))
+    if not isinstance(rows, list) or not all(isinstance(row, dict) and isinstance(row.get('limited', False), bool) for row in rows):
+        raise ValueError('Unexpected server list entries')
+    if not rows or 'nodes' in found and all(row.get('limited') for row in rows):
         raise ValueError('The app has no servers for the first press: set SEEDS to a file of release/seeds.py')
 
 
@@ -89,12 +104,15 @@ def inspect(apk, aapt, tag, kind='arm64'):
     if (f"package: name='{PACKAGE}' versionCode='{code}' versionName='{name}'" not in badging or
             not re.search(r'android:name(?:\([^)]*\))?="\.DiscreetDefault"', tree) or
             not re.search(rf'android:targetActivity(?:\([^)]*\))?="{re.escape(PACKAGE)}\.MainActivity"', tree) or
+            not re.search(r'android:allowBackup(?:\([^)]*\))?=false$', tree, re.M) or
+            not re.search(r'android:dataExtractionRules(?:\([^)]*\))?=@0x[0-9a-f]+$', tree, re.M) or
             f"native-code: '{ABIS[kind]}'\n" not in badging + '\n' or "minSdkVersion:'29'" not in badging or
             "targetSdkVersion:'35'" not in badging or 'android:testOnly' in tree or
             'android:debuggable' in tree or 'android.permission.BIND_VPN_SERVICE' not in tree):
         raise ValueError('Unexpected Android manifest')
     with zipfile.ZipFile(apk) as z:
-        if (set(z.namelist()) != payload or len(z.namelist()) != len(payload) or z.testzip() or
+        if (set(z.namelist()) != payload or len(z.namelist()) != len(payload) or
+                z.getinfo('assets/seed_servers.json').file_size > MAX_SEEDS or z.testzip() or
                 any(not z.read(name).startswith(COMPILED) if name.endswith('.xml') else z.read(name) != source.read_bytes()
                     for name, source in PICTURES.items())):
             raise ValueError('Unexpected release APK contents')
@@ -165,7 +183,8 @@ if __name__ == '__main__':
     if opts.action == 'manifest':
         manifest(opts.tag, opts.build / 'AndroidManifest.xml')
     elif opts.action == 'seeds':
-        seeded((opts.build / 'seed_servers.json').read_bytes())
+        with (opts.build / 'seed_servers.json').open('rb') as stream:
+            seeded(stream.read(MAX_SEEDS + 1))
     elif opts.dest:
         sign(opts.tag, opts.build.resolve(strict=True), opts.dest)
     else:
