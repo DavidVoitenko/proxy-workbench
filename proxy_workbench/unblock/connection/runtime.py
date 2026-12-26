@@ -160,12 +160,16 @@ class Session(Guests, Apart, Spare, Ruled):
     """
 
     def __init__(self, data, *, port=0, password=None, kill_switch=True, on_event=None, timing=None,
-                 cores=None, profile=None, route=local_network.route_addresses, device=None, warm=None):
+                 cores=None, profile=None, route=local_network.route_addresses, device=None,
+                 warm=None, transferable=None):
+        from . import handover as connection_handover
         self.data, self.kill_switch, self.port = data, kill_switch, _port(port) if port else 0
         self.timing = self._normal = timing or Timing()
         self._password, self._on_event, self._route = password, on_event, route
-        self._make_cores, self._profile = cores or (lambda: Cores(data)), profile
         self._warm = warm
+        self._transferable = (connection_handover.is_enabled_for_data(data)
+                              if transferable is None else bool(transferable))
+        self._make_cores, self._profile = cores or (lambda: Cores(data, transferable=self._transferable)), profile
         # Tests bring cores of their own. Those need no administrator's process unless the test brings that too.
         self._make_device = None if device is False else (device or (None if cores else _device))
         self.rule = None                    # See `Ruled`. Asked at every opening and once a second.
@@ -205,6 +209,7 @@ class Session(Guests, Apart, Spare, Ruled):
         self._spared, self._spare_at = False, None      # See `runtime_apart`, also for the next two.
         self._direct_names, self._tidy = False, 0.0
         self._country_probe_at = 0.0
+        self._handed_over, self._adopted = False, False
         self._instance = secrets.token_hex(16)
 
     # -- public ------------------------------------------------------------
@@ -245,14 +250,119 @@ class Session(Guests, Apart, Spare, Ruled):
         self._first.wait()
         return self.state()
 
+    def handover_eligibility(self, *, platform=None):
+        """Report whether this live session can be handed over to an updated process."""
+        from proxy_workbench.delivery import handover as delivery_handover
+        from ..nodes.profile import is_local
+        with self._op:
+            if (self._thread is None or self._stop.is_set() or self._core is None
+                    or not self._core.alive() or self._walled):
+                return dict(supported=False, code='not_running', reason='')
+            elevated = self._device is not None or bool(getattr(self._options, 'tun', False))
+            local_helper = (getattr(self._options, 'desync_port', None) is not None
+                            or any(is_local(node.server) for node in self._live))
+            sys_active = (self._system is not None
+                          and self._system.status()['state'] in ('active', 'starting'))
+            status = delivery_handover.support_status(
+                platform, elevated=elevated, system_proxy=sys_active,
+                kill_switch=self.closes, local_helper=local_helper,
+            )
+            if not status['supported']:
+                return status
+            if not getattr(self._core, 'transferable', False):
+                return dict(supported=False, code='core_not_transferable', reason='')
+            return status
+
+    def prepare_handover(self, *, update_token=''):
+        """Detach supervision without stopping the core or dropping kill switch, returning a HandoverLease."""
+        from proxy_workbench.delivery.handover import HandoverError
+        from . import handover as connection_handover
+        with self._op:
+            elig = self.handover_eligibility()
+            if not elig['supported']:
+                raise HandoverError(elig['code'], elig.get('reason', ''))
+            self._stop.set()
+            self._kick.set()
+            if self._closer is not None:
+                self._closer.set()
+            thread, self._thread = self._thread, None
+        # Release _op before joining so _watch() can exit any in-flight step cleanly.
+        self._join(thread)
+        with self._op:
+            if self._core is None or not self._core.alive():
+                raise HandoverError('core_unverified')
+            core = self._core
+            keepalive_fd = core.detach()
+            if self._cores is not None and hasattr(self._cores, 'detach'):
+                self._cores.detach()
+            snapshot = connection_handover.serialize_session(self, update_token=update_token)
+            self._handed_over = True
+            return connection_handover.HandoverLease(snapshot=snapshot, keepalive_fd=keepalive_fd, core=core)
+
+    def _reclaim_handover(self, core):
+        """Resume supervising `core` after an aborted handover without dropping the connection."""
+        with self._op:
+            self._handed_over = False
+            self._adopted = True
+            self._core = core
+            self._stop.clear()
+            self._kick.clear()
+            self._closer = Closer()
+            threading.Thread(target=self._meter, args=(core, self._closer), name='unblock-traffic', daemon=True).start()
+            threading.Thread(target=self._overhear, args=(core, self._closer), name='unblock-doubts', daemon=True).start()
+            if self.seen is not None:
+                threading.Thread(target=self._register, args=(core, self._closer), name='unblock-visits', daemon=True).start()
+            self._thread = threading.Thread(target=self._watch, name='unblock-session', daemon=True)
+            self._first.set()
+            self._thread.start()
+
+    def adopt(self, adoption):
+        """Adopt a verified running core from a previous process without disrupting traffic."""
+        with self._op:
+            if self._thread is not None:
+                raise UnblockError('already_running')
+            self._reset()
+            for event in (self._stop, self._kick, self._first):
+                event.clear()
+            self._stack = ExitStack()
+            self._core = adoption.core
+            self.port = adoption.port
+            self._password = adoption.password
+            self.kill_switch = adoption.kill_switch
+            self._pool = adoption.pool
+            self._live = adoption.live
+            self._options = adoption.options
+            self._loaded = adoption.options
+            self._groups = adoption.groups
+            self._named = {node.name: node for node in adoption.live}
+            self._current = adoption.current
+            self._chosen = adoption.chosen
+            self._target = adoption.target
+            self._state = adoption.state
+            self._started = adoption.started_at or time.time()
+            self._instance = adoption.instance or secrets.token_hex(16)
+            self._locked = adoption.closes
+            self._adopted = True
+            self._set_timing(adoption.options)
+            self._closer = Closer()
+            threading.Thread(target=self._meter, args=(adoption.core, self._closer), name='unblock-traffic', daemon=True).start()
+            threading.Thread(target=self._overhear, args=(adoption.core, self._closer), name='unblock-doubts', daemon=True).start()
+            if self.seen is not None:
+                threading.Thread(target=self._register, args=(adoption.core, self._closer), name='unblock-visits', daemon=True).start()
+            self._first.set()
+            self._thread = threading.Thread(target=self._watch, name='unblock-session', daemon=True)
+            self._thread.start()
+            self._event('adopted')
+            return self.state()
+
     def stop(self):
         """Give back the system proxy first, then stop the core and close the port."""
-        if self._system is not None:
+        if self._system is not None and not self._handed_over:
             self._system.disable()
         self._stop.set()
         self._kick.set()
         core, thread = self._core, self._thread
-        if core is not None:
+        if core is not None and not self._handed_over:
             core.close()                    # Calls in progress fail now instead of at their timeout.
         self._join(thread)
         with self._op:
@@ -857,7 +967,7 @@ class Session(Guests, Apart, Spare, Ruled):
         _past_the_adapter(captures)
         if self._device is not None and captures:
             return self._device.core()
-        if not captures and self._warm is not None:
+        if not captures and not self._transferable and self._warm is not None:
             claimed = self._warm.claim(wait=True, refill=False)
             if claimed is not None:
                 return claimed
@@ -1018,14 +1128,17 @@ class Session(Guests, Apart, Spare, Ruled):
     def _shutdown(self):
         if self._closer is not None:
             self._closer.set()
-        if self._core is not None:
-            self._core.close()
-        if self._device is not None:
-            self._device.close()            # Returns when the network is as it was.
-        _past_the_adapter(False)
-        if self._barrier is not None:
-            self._barrier.close()
-        if self._stack is not None:
+        if not self._handed_over:
+            if self._core is not None:
+                self._core.close()
+            if self._device is not None:
+                self._device.close()            # Returns when the network is as it was.
+            _past_the_adapter(False)
+            if self._barrier is not None:
+                self._barrier.close()
+            if self._stack is not None:
+                self._stack.close()
+        elif self._stack is not None:
             self._stack.close()
         with self._lock:
             self._core = self._barrier = self._stack = self._cores = self._thread = self._current = None
@@ -1054,7 +1167,10 @@ class Session(Guests, Apart, Spare, Ruled):
         return now, now
 
     def _watch(self):
-        self._sweep_now, network, me = True, None, threading.current_thread()
+        self._sweep_now = not (self._adopted and self._state == 'on' and self._current is not None)
+        if not self._sweep_now:
+            self._next = time.monotonic() + self.timing.probe
+        network, me = None, threading.current_thread()
         while not self._stop.is_set() and self._thread is me:       # After `_fall` a new session may start at once.
             epoch = self._epoch
             try:

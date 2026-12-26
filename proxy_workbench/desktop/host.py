@@ -386,6 +386,8 @@ class DesktopHost:
                                    network_state='')
         self._quitting = False
         self.quit_reason, self.updater = '', None
+        self._handover_lease = None
+        self._pending_adoption = None
         self.farewell = None                    # `removal.Farewell`: delete the data after the end
         self._spoken = {}
         language = read_preferences(layout).get('language')
@@ -503,6 +505,9 @@ class DesktopHost:
         return 0
 
     def release(self):
+        if self._pending_adoption is not None:
+            pending, self._pending_adoption = self._pending_adoption, None
+            pending.reject('startup_aborted')
         if self.tray is not None:
             self.tray.stop()
         if self.observer is not None:
@@ -608,8 +613,17 @@ class DesktopHost:
             self.app._node_port = NodePanel(self)
             from proxy_workbench.vpn.ssh.port_panel import Panel as SshPanel
             self.app._ssh_port = SshPanel(self)
-            from proxy_workbench.unblock.service.service import Panel as UnblockPanel
-            self.app._unblock = UnblockPanel(self)
+            from proxy_workbench.delivery import handover as delivery_handover
+            from .updates import handover as update_handover
+            pending = None
+            if os.path.lexists(self.layout.data / delivery_handover.TICKET_NAME):
+                pending = update_handover.prepare_receive(self.layout.data, version=_product_version())
+            if pending is not None:
+                self._pending_adoption = pending
+                self.app._unblock = update_handover.attach_panel(self, pending)
+            else:
+                from proxy_workbench.unblock.service.service import Panel as UnblockPanel
+                self.app._unblock = UnblockPanel(self)
         if self.app is not None and self.platform in ('win32', 'linux'):
             self.app._desktop_host = self
             if self.platform == 'linux' and sys.platform == 'linux' and os.getenv('PROXY_WORKBENCH_HOST_VPN') == '1':
@@ -627,6 +641,10 @@ class DesktopHost:
                 self.app.gateway_bind = dict(host='127.0.0.1', port=gateway.DEFAULT_PORT)
         if self.updater is not None and self.app is not None:
             self.app.version_notice.bind(self.updater)
+        if self._pending_adoption is not None:
+            pending, self._pending_adoption = self._pending_adoption, None
+            pending.confirm()
+            journal(self.layout, 'update.handover.adopted', pid=pending.core_pid)
         url = f'http://127.0.0.1:{server.server_port}/'
         self.url = url
         if self.instance is not None:
@@ -985,6 +1003,22 @@ class DesktopHost:
         if self._quitting:
             return False
         self._quitting, self.quit_reason = True, reason
+        if (reason == 'update' and self.updater is not None and self.updater.keep_connection
+                and self.updater.wanted()):
+            session = getattr(getattr(getattr(getattr(self.app, '_unblock', None), 'service', None),
+                                      'connection', None), 'session', None)
+            if session is not None:
+                elig = session.handover_eligibility()
+                if elig['supported']:
+                    try:
+                        self._handover_lease = session.prepare_handover()
+                        self.updater.attach_handover(self._handover_lease)
+                        journal(self.layout, 'update.handover.prepared', pid=self._handover_lease.core_pid)
+                    except Exception:
+                        self._handover_lease = None
+                        journal(self.layout, 'update.handover.skipped', code='prepare_failed')
+                else:
+                    journal(self.layout, 'update.handover.skipped', code=elig['code'])
         if self.updater is not None:
             self.updater.close()
         clients = self.connected_clients()
