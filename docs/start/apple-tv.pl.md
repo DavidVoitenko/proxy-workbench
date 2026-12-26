@@ -1,0 +1,51 @@
+---
+layout: guide
+lang: pl
+title: "Apple TV przez VPN"
+description: "Skonfiguruj VPN na Apple TV (tvOS 17 lub nowszym) w darmowej aplikacji z App Store dla własnego serwera albo użyj domowej bramy Linux bez instalowania aplikacji."
+entrance: open
+order: 20.8
+---
+
+# Apple TV przez VPN
+
+[English](apple-tv.md)
+
+Nasza aplikacja nie działa na Apple TV. Masz dwie główne możliwości: zainstalować na Apple TV (tvOS 17 lub nowszy) darmową zewnętrzną aplikację VPN i dodać swój serwer albo naszą otwartą listę, lub uruchomić naszą [bramę domową](home-gateway.md) na przewodowym komputerze z Linuxem bez instalowania czegokolwiek na Apple TV.
+
+## 1. Darmowa aplikacja z App Store na Apple TV (tvOS 17 lub nowszy)
+
+Od wersji [tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes) Apple TV HD i Apple TV 4K obsługują natywne aplikacje VPN. Te aplikacje są darmowe w App Store bez zakupów wewnątrz (sprawdzone w amerykańskim sklepie; powstają poza tym projektem, a dostępność zależy od kraju konta Apple):
+
+- **Karing** ([App Store](https://apps.apple.com/app/id6472431552), deweloper Supernova Nebula LLC, tvOS 17.0 lub nowszy).
+- **Happ - Proxy Utility for TV** ([App Store](https://apps.apple.com/app/id6748297274), deweloper Flyfrog LLC, tvOS 17.6 lub nowszy).
+
+Kroki:
+
+1. Otwórz App Store na Apple TV i zainstaluj **Karing** albo **Happ - Proxy Utility for TV**. Sprawdź nazwę dewelopera, aby nie zainstalować podobnej aplikacji.
+2. Przygotuj link do [własnego serwera](i-have-a-key.pl.md) albo skopiuj link listy kraju ze [strony serwerów](https://proxyworkbench.com/servers.pl.html).
+3. Na ekranie importu w aplikacji (z telefonu lub z adresu internetowego) dodaj swój link do Apple TV.
+4. Uruchom połączenie i zaakceptuj prośbę systemu tvOS o VPN.
+
+Darmowe serwery z otwartej listy należą do nieznajomych, którzy widzą otwierane strony: nie loguj się przez nie do ważnych kont ani banku ([Czy to bezpieczne?](is-it-safe.pl.md)).
+
+## 2. Brama domowa na Linuxie (bez aplikacji na Apple TV)
+
+Działa na każdym modelu Apple TV, także starszym, bez zmieniania routera. Potrzebujesz stale włączonego komputera z Linuxem podłączonego do routera kablem Ethernet z uruchomionym Dockerem. Najpierw sprawdź, [czy to rozwiązanie pasuje do Ciebie](home-gateway.md#will-it-fit-me).
+
+1. Uruchom kontener i wykonaj polecenie `steps` z instrukcji [VPN dla całego domu](home-gateway.md#setup).
+2. Na Apple TV otwórz **Ustawienia → Sieć** i wybierz połączenie **Wi-Fi** albo **Ethernet**.
+3. Otwórz **Konfiguruj IP**, wybierz **Ręcznie** i wpisz adres IP urządzenia, maskę podsieci oraz router (adres kontenera) pokazane przez `steps`.
+4. Otwórz **Konfiguruj DNS**, wybierz **Ręcznie** i wpisz adres kontenera.
+5. Wyłącz IPv6 w ustawieniach routera, aby ruch nie omijał bramy działającej tylko po IPv4 ([sprawdź IPv6](home-gateway.md#check-ipv6)).
+
+Aby przywrócić na Apple TV zwykły internet, przestaw **Konfiguruj IP** i **Konfiguruj DNS** z powrotem na **Automatycznie**.
+
+## Inne sposoby
+
+- **Klonowanie całego ekranu przez AirPlay:** włącz VPN na Macu, iPhonie lub iPadzie i przekaż cały ekran na Apple TV ([Apple AirPlay](https://support.apple.com/en-us/102661)). Przycisk AirPlay wewnątrz odtwarzacza wideo omija VPN, bo Apple TV samo pobiera film.
+- **Kabel HDMI albo router:** podłącz komputer przez HDMI albo skonfiguruj [router z własnym serwerem](tv-console-router.pl.md#dla-zaawansowanych-router).
+
+Domowe modele Apple TV nie mają menu ręcznego proxy w ustawieniach Wi-Fi; ręczne proxy w tvOS wymaga profili konfiguracyjnych MDM.
+
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).
