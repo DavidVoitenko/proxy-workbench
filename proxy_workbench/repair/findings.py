@@ -65,6 +65,7 @@ class Report:
         self.before_write = before_write
         self.rows = []
         self.controls = {}
+        self.antivirus = []
         self.blocked = ''
         self.listeners = None
         self.dns_listener = None

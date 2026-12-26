@@ -22,6 +22,7 @@ import secrets
 import sys
 
 from ..nodes import model
+from . import trust
 from .diagnose_net import ANSWERED, DNS, RESOLVERS, SAMPLE, Ask, Network, Visit
 
 
@@ -136,10 +137,18 @@ class Report:
         return any(item.probe == probe and item.outcome == outcome for item in self.evidence)
 
     def public(self):
-        return dict(host=self.host, port=self.port, code=self.code, confidence=self.confidence, also=list(self.also),
+        body = dict(host=self.host, port=self.port, code=self.code, confidence=self.confidence, also=list(self.also),
                     udp=self.udp, retry_after=self.retry_after, addresses=list(self.addresses),
                     via_tunnel=self.via_tunnel, evidence=[item.public() for item in self.evidence],
                     whitelist=self.whitelist and self.whitelist.public(), redirect=self.redirect)
+        # The existing desktop also shows the details as plain text. Never load the link here.
+        if issue := trust.site_issue(self):
+            body['certificate'] = dict(issue=issue, advice=trust.certificate_advice(issue))
+            body['evidence'].append(Evidence('certificate_help', 'tls', issue, detail=body['certificate']['advice']).public())
+        if self.code != 'ok' and (url := trust.measurements(self.redirect or self.host)):
+            body['ooni_url'] = url
+            body['evidence'].append(Evidence('OONI', 'link', '', detail=url).public())
+        return body
 
 
 @dataclass(frozen=True)
@@ -875,6 +884,8 @@ def advise(report, *, has_nodes, has_own_server, has_domain) -> tuple[Advice, ..
     if isinstance(report, WhitelistReport):
         codes, udp, rules = ('whitelist_only',) if report.active else (), 'unknown', report
     else:
+        if report.code == 'unknown' and trust.site_issue(report) in ('clock', 'dates', 'mismatch'):
+            return ()
         codes, udp, rules = report.codes, report.udp, report.whitelist
     steps = []
     asked = [item.outcome for item in report.evidence if item.probe == 'doh']

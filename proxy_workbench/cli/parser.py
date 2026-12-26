@@ -22,6 +22,9 @@ Additional commands (use COMMAND --help)
   doctor, explain-check, source-assessment       installation and saved evidence
   web-bot-auth                                  sign and verify requests for your HTTPS service
   diagnose vpn-error 809                         explain a Windows VPN error offline
+  diagnose antivirus                             detect installed antivirus and safe steps offline
+  diagnose vpn-check [show] --yes                check the active VPN (under 1 MB, read-only)
+  where                                          list addresses the program can contact and why
   tools list|on|off|status|run                   proxy settings for developer tools
   group-metrics, dev-clients                     group usage and developer tools
   node-port                                     check personal TLS nodes and open a port for one HTTPS service
@@ -100,6 +103,9 @@ EPILOG_RU = """примеры:
   doctor, explain-check, source-assessment       установка и сохранённые результаты
   web-bot-auth                                  подпись и проверка запросов своего HTTPS-клиента
   diagnose vpn-error 809                         что значит ошибка VPN в Windows и что нажать
+  diagnose antivirus                             узнать антивирус и безопасные шаги (без сети)
+  diagnose vpn-check [show] --yes                проверить включённый VPN (до 1 МБ, только чтение)
+  where                                          показать все адреса программы и зачем они нужны
   tools list|on|off|status|run                   прокси для инструментов разработчика
   group-metrics, dev-clients                     трафик групп и инструменты разработчика
   node-port                                     проверка своих узлов TLS и порт для одного HTTPS-сервиса
@@ -193,7 +199,7 @@ def parser(*, defaults=True):
     p.add_argument('command', type=lambda value: 'source' if value == 'sources' else value,
                    choices=['collect', 'scan', 'run', 'export', 'get', 'test', 'serve', 'gateway', 'clear-data', 'update-geoip',
                                       'import', 'source', 'api-key', 'pool', 'schedule', 'profile',
-                                      'preset', 'backup', 'geo', 'diagnose', 'doctor', 'bench'],
+                                      'preset', 'backup', 'geo', 'diagnose', 'doctor', 'bench', 'where'],
                    help=tr('run — собрать и проверить; collect — только собрать; scan — только проверить; '
                            'export — пересобрать файлы; get — вывести готовые прокси; test — проверить свои прокси; '
                            'serve — локальное API; gateway — ротирующий прокси; '
@@ -201,6 +207,7 @@ def parser(*, defaults=True):
                            'import/source — свои списки и подписки; api-key — ключи локального API; '
                            'pool/schedule — постоянные пулы и расписания; profile/preset — профили и наборы сервисов; '
                            'backup — резервные копии; geo — состояние базы стран; doctor — проверка установки; '
+                           'where — адреса, с которыми связывается программа; '
                            'clear-data — удалить результаты',
                            'run: collect and check; collect: only collect; scan: only check; '
                            'export: rebuild the files; get: print working proxies; test: check given proxies; '
@@ -209,6 +216,7 @@ def parser(*, defaults=True):
                            'import/source: your own lists and subscriptions; api-key: local API keys; '
                            'pool/schedule: steady pools and schedules; profile/preset: profiles and service sets; '
                            'backup: database backups; geo: country database state; doctor: offline installation check; '
+                           'where: list addresses the program can contact; '
                            'clear-data: delete results'))
     p.add_argument('items', nargs='*', metavar='PROXY',
                    help=tr('test — адреса для проверки в формате схема://хост:порт', 'test — addresses to check in scheme://host:port format'))
