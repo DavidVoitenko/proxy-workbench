@@ -1,4 +1,4 @@
-"""Build reproducible Chrome (MV3) and Firefox (MV2) ZIP packages for extensions/browser/.
+"""Build reproducible Manifest V3 ZIP packages for Chrome, Edge and Firefox.
 
     python3 packaging/build_extension.py --target all --out dist/extension --unpack
 
@@ -50,6 +50,8 @@ SHARED_STATIC_MEMBERS = (
     'icons/icon-32.png',
     'icons/icon-48.png',
     'shared/constants.js',
+    'shared/countries.js',
+    'shared/country-text.js',
     'shared/list.js',
     'shared/machine.js',
     'shared/pac.js',
@@ -130,22 +132,17 @@ def _prepare_manifest(raw: bytes, target: str, version: str, *, store: bool = Fa
     doc = json.loads(raw.decode('utf-8'))
     if not isinstance(doc, dict):
         raise ValueError(f'Invalid manifest object for {target}')
+    if doc.get('manifest_version') != 3:
+        raise ValueError(f'{target} manifest must be manifest_version 3')
+    if store:
+        csp_obj = doc['content_security_policy']
+        csp_obj['extension_pages'] = _strip_test_csp(csp_obj['extension_pages'])
     if target == 'chrome':
-        if doc.get('manifest_version') != 3:
-            raise ValueError('Chrome manifest must be manifest_version 3')
         doc['version'] = chrome_numeric_version(version)
         doc['version_name'] = version
-        if store:
-            csp_obj = doc.get('content_security_policy')
-            if isinstance(csp_obj, dict) and isinstance(csp_obj.get('extension_pages'), str):
-                csp_obj['extension_pages'] = _strip_test_csp(csp_obj['extension_pages'])
     else:
-        if doc.get('manifest_version') != 2:
-            raise ValueError('Firefox manifest must be manifest_version 2')
         doc['version'] = version
         if store:
-            if isinstance(doc.get('content_security_policy'), str):
-                doc['content_security_policy'] = _strip_test_csp(doc['content_security_policy'])
             bss = doc.setdefault('browser_specific_settings', {})
             gecko = bss.setdefault('gecko', {})
             gecko['data_collection_permissions'] = {'required': ['none']}
@@ -231,8 +228,7 @@ def _validate_manifest_locales(manifest_bytes: bytes, target: str, en_doc: dict)
     doc = json.loads(manifest_bytes.decode('utf-8'))
     if doc.get('default_locale') != 'en':
         raise ValueError(f'{target} manifest default_locale must be "en"')
-    action_key = 'action' if target == 'chrome' else 'browser_action'
-    action = doc.get(action_key)
+    action = doc.get('action')
     candidates = [doc.get('name'), doc.get('description')]
     if isinstance(action, dict):
         candidates.append(action.get('default_title'))

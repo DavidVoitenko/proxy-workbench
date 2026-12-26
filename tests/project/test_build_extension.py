@@ -61,7 +61,14 @@ class BuildExtensionTests(unittest.TestCase):
                         self.assertEqual(manifest['manifest_version'], 3)
                         self.assertEqual(manifest['version_name'], rep1['version'])
                     else:
-                        self.assertEqual(manifest['manifest_version'], 2)
+                        self.assertEqual(manifest['manifest_version'], 3)
+                        self.assertNotIn('browser_action', manifest)
+                        self.assertEqual(manifest['action']['default_popup'], 'shared/popup.html')
+                        self.assertIs(manifest['background']['persistent'], False)
+                        self.assertEqual(manifest['host_permissions'], ['<all_urls>'])
+                        self.assertEqual(manifest['permissions'], ['proxy', 'storage', 'alarms', 'privacy'])
+                        for script in manifest['background']['scripts']:
+                            self.assertIn(script, names)
                         self.assertEqual(manifest['version'], rep1['version'])
 
                     unpacked = Path(a1['unpacked_dir'])
