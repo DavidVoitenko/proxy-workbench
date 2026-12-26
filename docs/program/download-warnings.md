@@ -21,13 +21,13 @@ The browser holds the file back and says that it is rarely downloaded or not ver
 
 A checksum is a line of 64 letters and digits, like a fingerprint of the file. Your computer works it out, and you look for the same line on the release page.
 
-1. Open a window for commands. **Windows:** click Start, type `powershell` and press Enter. **Mac:** press Cmd and Space, type `Terminal` and press Enter.
-2. Type the command for your system and press Enter. You do not have to change anything in it.
+1. On **Windows**, click Start, type `cmd` and press Enter. On a **Mac**, press Cmd and Space, type `Terminal` and press Enter.
+2. Enter the command for your system and press Enter.
 
-   Windows:
+   On **Windows**, type `certutil.exe -hashfile` and a space. In File Explorer, hold Shift, right-click the installer or ZIP and choose **Copy as path**. Paste the path with its quotes into Command Prompt, add a space and type `SHA256`. Your path replaces `"FILE"` below. This also works if you saved the file in OneDrive.
 
-   ```powershell
-   Get-FileHash ~\Downloads\*workbench* | Format-List
+   ```bat
+   certutil.exe -hashfile "FILE" SHA256
    ```
 
    Mac:
@@ -37,7 +37,7 @@ A checksum is a line of 64 letters and digits, like a fingerprint of the file. Y
    ```
 
    The Mac may ask whether Terminal may look into the Downloads folder. Allow it. If the Mac does not let you paste the command, type it by hand.
-3. You see a line of 64 letters and digits: after the word `Hash` on Windows, before the name of the file on a Mac. Select it with the mouse and copy it.
+3. Copy the 64 letters and digits. Windows shows them on the line below the file name. On a Mac they come before the name.
 4. In the browser, open the [releases page](https://github.com/DavidVoitenko/proxy-workbench/releases) and find your version. If the list of files under it is shortened, open all of it.
 5. Press Ctrl+F (Cmd+F on a Mac) and paste the line. Capital and small letters do not matter.
 
@@ -47,9 +47,9 @@ A checksum is a line of 64 letters and digits, like a fingerprint of the file. Y
 
 A checksum does not say who made the file or whether it is safe. Here you trust the project and its page on GitHub.
 
-Is the file in another folder? Open the window for commands there and put the exact name of the file instead of `FILE`. Keep the quotes:
+You can also open a terminal in the folder with the file. Replace `FILE` with the exact file name and keep the quotes.
 
-- Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`
+- PowerShell 7 · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`
 - macOS Terminal · `shasum -a 256 'FILE'`
 - Linux terminal · `sha256sum 'FILE'`
 
@@ -59,10 +59,11 @@ The same checksums are in the file `SHA256SUMS` on the release page. To open it,
 
 **Windows**
 
-1. Start the downloaded file. A blue window says “Windows protected your PC”.
-2. Click **More info**. You see the name of the file and the words “Unknown publisher”.
-3. Click **Run anyway**. The installer opens.
-4. Click **Next**, then **Install** and **Finish**. The app opens as a page in your browser. Later you find it in the Start menu under Proxy Workbench.
+For a ZIP, [extract the whole folder](../start/free-vpn-windows.md#how-to-run-the-zip-without-installing). For an installer, open the file ending in `setup.exe`.
+
+1. If SmartScreen says “Windows protected your PC”, click **More info** and check the file name.
+2. Choose **Run anyway** only if the checksum matches, you trust the source and the warning is about an unrecognised app or unknown publisher. If Windows names a threat, [stop here](#if-something-is-wrong).
+3. Keep the suggested folder. Click **Next**, then **Install** and **Finish**. Installation under your own account needs no administrator password. The app opens in your browser. You can find it again in the Start menu under Proxy Workbench.
 
 There is no such button, and Windows mentions Smart App Control? This protection does not let programs without a signature in. Do not turn it off for us. Use another computer or an [Android phone](../start/phone-android.md).
 
@@ -94,9 +95,8 @@ The app opens as a page in your browser. The Mac does not ask again until the ne
 The Windows, Mac and Linux downloads hold a separate program of other authors: [Mihomo](../development/vpn-distribution.md#inside-the-desktop-downloads). The app starts it to connect you. Attackers use programs of this kind too, so some antivirus products take every one of them away. The app itself stays and offers to install the component again.
 
 1. Open the log of your antivirus and look at the file name. On Windows it is **Windows Security → Virus & threat protection → Protection history**.
-2. The name begins with `mihomo-`, and the file lies beside Proxy Workbench or in the folder `vpn-core` of your data folder? Then this is it. Any other name means [stop](#if-something-is-wrong).
-3. Press the connect button in the app. If the component is no longer beside the program, the app downloads it again, about 20 MB. Before every installation it compares the SHA-256 with the release of the authors, so a replaced file never starts.
-4. The file is gone again? If you trust Mihomo, restore it from quarantine or allow this one file in your antivirus. Do not turn the antivirus off and do not exclude whole folders. `mihomo-SOURCE.txt` beside the program names the authors, the exact source code and the checksum.
+2. The name usually starts with `mihomo-`. The archive sits beside the app and the program goes in `vpn-core` inside your data folder. The name alone cannot identify a file. If your antivirus names a threat, leave the file in quarantine and [report the warning](#if-something-is-wrong).
+3. On Windows, `mihomo-SOURCE.txt` beside the app lists the source and the archive checksum. If the component is missing and you have resolved the warning, press **Connect**. The app checks the bundled archive first and can download a new copy if needed. It verifies the checksum before installation. Keep antivirus protection on.
 
 You would rather not allow it? Proxy lists, checks and the rest work without it. Connecting with a key and the free VPN do not.
 

@@ -112,7 +112,13 @@ def _resolve_home(environ, home):
 def _per_user_bases(environ, home, platform):
     """Standard per-user data, cache and log roots, in that order."""
     if platform == 'win32':
-        local = environ.get('LOCALAPPDATA') or str(_resolve_home(environ, home) / 'AppData' / 'Local')
+        local = environ.get('LOCALAPPDATA')
+        if not local:
+            local = _resolve_home(environ, home) / 'AppData' / 'Local'
+            # A shell can redirect HOME to OneDrive. Keep an existing profile at the old fallback.
+            if (home is None and environ.get('USERPROFILE') and environ.get('HOME')
+                    and not (local / 'proxy-workbench').exists()):
+                local = Path(environ['USERPROFILE']) / 'AppData' / 'Local'
         roaming = environ.get('APPDATA') or local
         return (Path(local) / 'proxy-workbench',
                 Path(local) / 'proxy-workbench' / 'Cache',

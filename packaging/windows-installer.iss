@@ -131,10 +131,8 @@ Name: "{autodesktop}\{#AppName} command line"; Filename: "{cmd}"; Parameters: "/
 ; Only remove a Path entry that Setup actually added, including after an update.
 Root: HKCU; Subkey: "Software\Proxy Workbench"; ValueType: string; ValueName: "AddedPath"; \
   ValueData: "{app}"; Check: NeedsAddPath(ExpandConstant('{app}')); Tasks: addtopath; Flags: uninsdeletevalue uninsdeletekeyifempty
-Root: HKCU; Subkey: "Environment"; ValueType: string; ValueName: "Path"; \
-  ValueData: "{olddata};{app}"; Check: PlainPath and NeedsAddPath(ExpandConstant('{app}')); Tasks: addtopath
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; \
-  ValueData: "{olddata};{app}"; Check: not PlainPath and NeedsAddPath(ExpandConstant('{app}')); Tasks: addtopath
+  ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}')); Tasks: addtopath; Flags: preservestringtype
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent; Check: OrdinaryInstall
@@ -212,19 +210,6 @@ begin
   end;
 end;
 
-// REG_SZ entries may contain literal percent signs. Do not start expanding them.
-function RegGetValue(Key: Integer; Subkey, Name: String; Flags: Cardinal;
-                     var Kind: Cardinal; Data, Size: Integer): Integer;
-  external 'RegGetValueW@advapi32.dll stdcall';
-
-function PlainPath: Boolean;
-var
-  Kind: Cardinal;
-begin
-  Result := (RegGetValue(HKEY_CURRENT_USER, 'Environment', 'Path', $1000FFFF, Kind, 0, 0) = 0)
-            and (Kind = 1);
-end;
-
 function NeedsAddPath(Param: string): boolean;
 var
   OrigPath: string;
@@ -239,6 +224,7 @@ end;
 
 // [Registry] can only delete the whole Path, so the uninstaller takes out its own
 // entry. Every other character stays, including the empty entries of other programs.
+// RegWriteStringValue preserves an existing REG_EXPAND_SZ and leaves REG_SZ literal.
 procedure RemoveFromPath(Param: string);
 var
   Rest, Entry, Kept: string;
@@ -266,7 +252,7 @@ begin
   if Kept = '' then
     RegDeleteValue(HKEY_CURRENT_USER, 'Environment', 'Path')
   else
-    RegWriteExpandStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Kept);
+    RegWriteStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Kept);
 end;
 
 // Run one of our own programs without a window and wait. Anything but 0 is a failure.
@@ -299,17 +285,13 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  Added, Kept: string;
-  Plain: Boolean;
+  Added: string;
 begin
   if CurUninstallStep <> usUninstall then exit;
   PutBack;
   if not RegQueryStringValue(HKEY_CURRENT_USER, 'Software\Proxy Workbench', 'AddedPath', Added)
-     or (CompareText(Added, ExpandConstant('{app}')) <> 0) or NeedsAddPath(Added) then exit;
-  Plain := PlainPath;
+     or (CompareText(Added, ExpandConstant('{app}')) <> 0) then exit;
   if CurUninstallStep = usUninstall then
     RemoveFromPath(ExpandConstant('{app}'));
-  if Plain and RegQueryStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Kept) then
-    RegWriteStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Kept);
 end;
 #endif
