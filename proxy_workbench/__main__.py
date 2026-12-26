@@ -363,6 +363,9 @@ def main(argv=None):
     if argv[:1] == ['tailnet-exit']:
         from .network import tailnet_exit
         return tailnet_exit.main(argv[1:])
+    if argv[:1] == ['peers']:
+        from .vpn import peers as vpn_peers
+        return vpn_peers.main(argv[1:])
     if argv[:1] == ['reference-pack']:
         from .sites import reference_pack
         return reference_pack.main(argv[1:])
