@@ -482,7 +482,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock[data-ob-disabled] #ob-home { display: none; }
 #page-unblock.ob-ready .page-heading { margin: 0 !important; padding: 0 !important; }
 #page-unblock.ob-ready #ob-main {
-  container-type: inline-size; display: block; padding: 0; overflow: visible; isolation: isolate;
+  container-type: inline-size; display: block; position: relative; padding: 0; overflow: visible; isolation: isolate;
 }
 /* The first screen: a night scene, one living button, large words */
 #page-unblock.ob-ready .ob-hero {
@@ -1311,3 +1311,27 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 .own-ports p { margin: 0; }
 .own-port { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
 .own-port > * { overflow-wrap: anywhere; }
+
+/* Keep the same connection button, including its progress and safety messages. */
+#page-unblock #ob-simple {
+  position: absolute; z-index: 3; top: 2px; right: 0;
+  border: 1px solid rgb(255 255 255 / 30%); border-radius: 24px;
+  background: #10352f; color: #f0fffa; padding: 8px 15px; min-height: 40px;
+}
+#page-unblock #ob-simple:hover { background: #205047; }
+#page-unblock.ob-simple :is(#ob-home, #ob-tile-country, #ob-check-open, #ob-flow, #ob-tip) { display: none !important; }
+#page-unblock.ob-ready .ob-hero { padding-top: 50px; }
+#page-unblock .ob-server-place { display: block; grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
+#page-unblock #ob-qr-read, #page-unblock #ob-sets {
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; min-width: 0;
+}
+#page-unblock :is(#ob-qr-read, #ob-sets) > summary { cursor: pointer; color: var(--pw-accent); font-weight: 650; }
+#ob-qr-tools:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#ob-qr-file { max-width: 100%; min-width: 0; height: auto; white-space: normal; }
+#ob-qr-video { width: min(100%, 360px); max-height: 260px; border-radius: 12px; }
+#ob-qr-status:empty { display: none; }
+#ob-set-list span, #ob-set-plan, #ob-set-approval span { min-width: 0; overflow-wrap: anywhere; }
+#ob-set-list label:has(input:disabled) { cursor: default; opacity: .75; }
+#ob-set-plan:not([hidden]) { display: block; margin-block: 10px; }
+#ob-set-plan .hint { margin: 6px 0; }
+#ob-domains-box small, #ob-direct-box small { display: block; margin-bottom: 6px; }
