@@ -48,6 +48,39 @@ class ProfileTests(unittest.TestCase):
                     done = subprocess.run([plutil, '-lint', str(path)], capture_output=True, text=True, timeout=10)
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_apple_sa_parameters_match_server(self):
+        for plan in (self.ca_plan, self.le_plan):
+            doc = plistlib.loads(ikev2_profile.build_profile(plan, plan.devices[0]))
+            ike = doc['PayloadContent'][-1]['IKEv2']
+            self.assertEqual(ike['EnablePFS'], 1)
+            for name in ('IKESecurityAssociationParameters', 'ChildSecurityAssociationParameters'):
+                self.assertEqual(ike[name], dict(EncryptionAlgorithm='AES-256-GCM', IntegrityAlgorithm='SHA2-384',
+                                                 DiffieHellmanGroup=20, LifeTimeInMinutes=1440))
+        stored = self.ca_plan.to_dict()
+        stored.pop('modern', None)
+        old = ikev2.Ikev2Plan.from_dict(stored)
+        body = ikev2_profile.build_profile(old, 'iPhone')
+        self.assertTrue(ikev2_profile.validate_profile(body)['has_root_ca'])
+        self.assertEqual(plistlib.loads(body)['PayloadContent'][-1]['IKEv2'][
+            'IKESecurityAssociationParameters']['DiffieHellmanGroup'], 19)
+
+    def test_apple_schema_and_pfs_are_enforced(self):
+        body = ikev2_profile.build_profile(self.ca_plan, 'iPhone')
+        for key, value in (('LocalIdentifier', None), ('EnablePFS', 0), ('EnablePFS', True),
+                           ('ExtendedAuthEnabled', True), ('IncludeAllNetworks', '1'),
+                           ('LifeTimeInMinutes', 9), ('DiffieHellmanGroup', 99),
+                           ('IntegrityAlgorithm', 'SHA2-256'), ('EncryptionAlgorithm', 'AES-256'),
+                           ('EncryptionAlgorithm', []), ('OnDemandRules', [{'Action': {}}])):
+            doc = plistlib.loads(body)
+            ike = doc['PayloadContent'][-1]['IKEv2']
+            target = ike if key in ike else ike['ChildSecurityAssociationParameters']
+            if value is None:
+                del target[key]
+            else:
+                target[key] = value
+            with self.subTest(key=key, value=value), self.assertRaisesRegex(UnblockError, 'invalid_profile'):
+                ikev2_profile.validate_profile(plistlib.dumps(doc))
+
     def test_validate_rejects_broken_profiles(self):
         good = plistlib.loads(ikev2_profile.build_profile(self.ca_plan, 'iPhone'))
 

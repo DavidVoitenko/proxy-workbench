@@ -177,7 +177,10 @@ class PlanTests(unittest.TestCase):
         files = ikev2.render_server(plan)
         swan = files['swanctl.conf'].decode('utf-8')
         self.assertIn('version = 2', swan)
-        self.assertIn('aes256gcm16-prfsha256-ecp256', swan)
+        self.assertEqual([row.strip() for row in swan.splitlines() if 'proposals =' in row], [
+            'proposals = aes256gcm16-prfsha384-ecp384-curve25519',
+            'esp_proposals = aes256gcm16-ecp384-curve25519',
+        ])
         self.assertIn('auth = eap-mschapv2', swan)
         self.assertIn(f'id = "{DOMAIN}"', swan)
         self.assertEqual(files['sysctl.conf'], b'net.ipv4.ip_forward = 1\n')
@@ -187,6 +190,39 @@ class PlanTests(unittest.TestCase):
         fw = json.loads(files['firewall.json'])
         self.assertEqual(fw['ufw'], ['allow 500/udp', 'allow 4500/udp', 'allow 80/tcp'])
         self.assertIn('masquerade', fw['table'])
+
+    def test_existing_plan_preserves_installed_suite(self):
+        stored = make_plan(domain=DOMAIN, cert_mode='letsencrypt').to_dict()
+        stored.pop('modern', None)
+        legacy = ikev2.Ikev2Plan.from_dict(stored)
+        swan = ikev2.render_swanctl(legacy).decode()
+        self.assertIn('aes256gcm16-prfsha256-ecp256', swan)
+        self.assertIn('esp_proposals = aes256gcm16-ecp256\n', swan)
+        self.assertEqual(ikev2.Ikev2Plan.from_dict(legacy.to_dict()), legacy)
+        self.refused('invalid_plan', ikev2.Ikev2Plan.from_dict, dict(stored, modern='false'))
+
+    def test_renew_only_leaf_and_bound_it_to_ca(self):
+        plan = make_plan()
+        ca = x509.load_pem_x509_certificate(plan.ca_certificate.encode())
+        leaf = x509.load_pem_x509_certificate(plan.server_certificate.encode())
+        renewed = ikev2.renew_certificate(plan, now=int(leaf.not_valid_after_utc.timestamp()) - 86400)
+        new = x509.load_pem_x509_certificate(renewed.server_certificate.encode())
+        for cert in (ca, leaf, new):
+            self.assertEqual(cert.signature_hash_algorithm.name, 'sha384')
+            self.assertEqual(cert.public_key().key_size, 384)
+        new.verify_directly_issued_by(ca)
+        self.assertGreater(new.not_valid_after_utc, leaf.not_valid_after_utc)
+        self.assertNotEqual(new.serial_number, leaf.serial_number)
+        self.assertTrue(renewed.server_key != plan.server_key)
+        self.assertEqual(renewed.ca_fingerprint, plan.ca_fingerprint)
+        self.assertEqual(renewed.devices, plan.devices)
+        end = int(ca.not_valid_after_utc.timestamp())
+        last = ikev2.renew_certificate(plan, now=end - 86400)
+        last_cert = x509.load_pem_x509_certificate(last.server_certificate.encode())
+        self.assertEqual(last_cert.not_valid_after_utc, ca.not_valid_after_utc)
+        self.refused('invalid_plan', ikev2.renew_certificate, plan, now=end)
+        self.refused('invalid_cert_mode', ikev2.renew_certificate,
+                     make_plan(domain=DOMAIN, cert_mode='letsencrypt'))
 
 
 TOOLS = {
@@ -269,7 +305,8 @@ esac''',
 idle() { rm -rf "$R/proc/4242"; cp "$C/tcp" "$C/udp" "$R/proc/net/"
   printf 'MainPID=0\nActiveState=%s\n' "$1" > "$C/show"; }
 case "$1" in
-list-unit-files) echo "strongswan-swanctl.service disabled";;
+list-unit-files)
+  if [ -f "$C/units" ]; then cat "$C/units"; else echo "strongswan-swanctl.service disabled"; fi;;
 show) cat "$C/show"; [ -f "$C/enabled" ] && echo UnitFileState=enabled; echo NRestarts=0;;
 enable) touch "$C/enabled";;
 disable) rm -f "$C/enabled"; idle inactive;;
@@ -380,6 +417,117 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(self.tree(), before)
         self.assertIn('ca_profile_required', review.warnings)
 
+    def test_minimal_debian_without_sysctl_binary(self):
+        # A minimal server has the kernel setting but no procps package.
+        tools = self.root / 'minimal'
+        tools.mkdir()
+        (tools / 'sysctl').write_text('#!/bin/sh\nexit 127\n')
+        (tools / 'sysctl').chmod(0o755)
+        path = self.root / 'proc/sys/net/ipv4/ip_forward'
+        with patch.dict(ikev2_install._REMOTE, PATH=f"{tools}:{ikev2_install._REMOTE['PATH']}"):
+            self.install()
+            self.assertEqual(path.read_text().strip(), '1')
+            asyncio.run(ikev2_install.uninstall(self.access))
+            self.assertEqual(path.read_text().strip(), '0')
+
+    def test_enable_uses_real_unit_not_a_systemd_alias(self):
+        (self.control / 'units').write_text(
+            'strongswan-swanctl.service  alias    -\n'
+            'strongswan.service          disabled enabled\n'
+        )
+        self.install()
+        self.assertIn('systemctl enable strongswan', self.log())
+        self.assertIn('systemctl restart strongswan', self.log())
+        self.assertEqual(asyncio.run(ikev2_install.status(self.access))['unit'], 'strongswan')
+
+    def test_existing_strongswan_missing_only_the_password_plugin(self):
+        plugin = 'libcharon-extauth-plugins'
+        installed = sorted(set(ikev2.PACKAGES) - {plugin})
+        packages = self.control / 'pkgs'
+        packages.write_text(''.join(f'{name}\n' for name in installed))
+        (self.control / 'enabled').touch()
+        (self.control / 'show').write_text('MainPID=4242\nActiveState=active\n')
+        review = self.preview()
+        self.assertEqual(review.packages, (plugin,))
+        self.assertEqual(packages.read_text().splitlines(), installed)
+        self.install(review=review)
+        self.assertIn(plugin, packages.read_text().splitlines())
+        self.assertEqual(self.preview().changes, ())
+        asyncio.run(ikev2_install.uninstall(self.access))
+        self.assertEqual(packages.read_text().splitlines(), installed)
+        status = asyncio.run(ikev2_install.status(self.access))
+        self.assertTrue(status['enabled'] and status['active'])
+
+    def test_preinstalled_inactive_daemon_and_forwarding_restored_after_sync(self):
+        packages = self.control / 'pkgs'
+        packages.write_text(''.join(f'{name}\n' for name in ikev2.PACKAGES))
+        forwarding = self.root / 'proc/sys/net/ipv4/ip_forward'
+        forwarding.write_text('1\n')
+        self.install()
+        asyncio.run(ikev2_install.sync(self.access, ikev2.add_device(self.plan, 'Mac')))
+        asyncio.run(ikev2_install.uninstall(self.access))
+        status = asyncio.run(ikev2_install.status(self.access))
+        self.assertFalse(status['enabled'] or status['active'])
+        self.assertEqual(forwarding.read_text().strip(), '1')
+        self.assertEqual(packages.read_text().splitlines(), list(ikev2.PACKAGES))
+
+    def test_revoke_on_existing_server_does_not_provision_it_again(self):
+        self.install()
+        packages = self.control / 'pkgs'
+        packages.write_text(''.join(f'{name}\n' for name in ikev2.PACKAGES if name != 'libcharon-extauth-plugins'))
+        forwarding = self.root / 'proc/sys/net/ipv4/ip_forward'
+        forwarding.write_text('0\n')
+        (self.control / 'enabled').unlink()
+        before = len(self.log())
+        plan, removed = ikev2.revoke_device(self.plan, 'iPhone')
+        (self.control / 'sas').write_text(f"{ikev2.SERVICE}: #11, ESTABLISHED\n  remote-eap-id: '{removed.username}'\n")
+        result = asyncio.run(ikev2_install.sync(self.access, plan, terminate=(removed.username,)))
+        self.assertEqual(result['terminated'], ['11'])
+        self.assertFalse(any(line.startswith(('apt-get ', 'systemctl enable', 'systemctl restart'))
+                             for line in self.log()[before:]))
+        self.assertFalse((self.control / 'enabled').exists())
+        self.assertEqual(forwarding.read_text().strip(), '0')
+        self.assertEqual(self.preview(plan).packages, ('libcharon-extauth-plugins',))
+
+    def test_sync_cannot_install_an_absent_server(self):
+        before = self.tree()
+        with self.assertRaisesRegex(UnblockError, 'review_required'):
+            asyncio.run(ikev2_install.sync(self.access, self.plan))
+        self.assertEqual(self.tree(), before)
+
+    def test_sync_updates_credentials_without_starting_a_stopped_service(self):
+        self.install()
+        (self.control / 'show').write_text('MainPID=0\nActiveState=inactive\n')
+        shutil.copy(self.control / 'udp', self.root / 'proc/net/udp')
+        before = len(self.log())
+        plan = ikev2.add_device(self.plan, 'Tablet')
+        asyncio.run(ikev2_install.sync(self.access, plan))
+        status = asyncio.run(ikev2_install.status(self.access, plan))
+        self.assertTrue(status['current'])
+        self.assertFalse(status['active'])
+        self.assertFalse(any(line.startswith(('swanctl ', 'systemctl restart')) for line in self.log()[before:]))
+
+    def test_package_set_cannot_expand_after_review(self):
+        packages = self.control / 'pkgs'
+        packages.write_text('libcharon-extauth-plugins\n')
+        review = self.preview()
+        packages.write_text('')
+        with self.assertRaisesRegex(UnblockError, 'review_changed'):
+            self.install(review=review)
+        self.assertFalse(any(line.startswith('apt-get ') for line in self.log()))
+
+    def test_disappearing_certificate_cannot_trigger_unreviewed_issuance(self):
+        plan = make_plan(domain=DOMAIN, cert_mode='letsencrypt')
+        live = self.root / 'etc/letsencrypt/live' / DOMAIN
+        live.mkdir(parents=True)
+        leaf = live / 'fullchain.pem'
+        leaf.write_bytes(b'existing')
+        review = self.preview(plan)
+        leaf.unlink()
+        with self.assertRaisesRegex(UnblockError, 'review_changed'):
+            self.install(plan, review)
+        self.assertFalse(any(line.startswith(('apt-get ', 'certbot ')) for line in self.log()))
+
     def test_install_idempotent_status_and_no_secret_leaks(self):
         (self.control / 'ufw').write_text('allow 22/tcp\n')
         done = self.install()
@@ -421,6 +569,63 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue(hook.exists())
         self.assertEqual(stat.S_IMODE(hook.stat().st_mode), 0o755)
 
+    def test_status_distinguishes_pending_and_installed_renewal(self):
+        self.install()
+        renewed = ikev2.renew_certificate(self.plan, now=self.plan.created + 800 * 86400)
+        self.assertFalse(asyncio.run(ikev2_install.status(self.access, renewed))['current'])
+        self.assertTrue(asyncio.run(ikev2_install.status(self.access, self.plan))['current'])
+        asyncio.run(ikev2_install.sync(self.access, renewed))
+        self.assertTrue(asyncio.run(ikev2_install.status(self.access, renewed))['current'])
+        self.assertFalse(asyncio.run(ikev2_install.status(self.access, self.plan))['current'])
+        self.assertEqual(self.preview(renewed).changes, ())
+
+    def test_certbot_archive_and_renewal_hook(self):
+        plan = make_plan(domain=DOMAIN, cert_mode='letsencrypt')
+        live = self.root / 'etc/letsencrypt/live' / DOMAIN
+        archive = self.root / 'etc/letsencrypt/archive' / DOMAIN
+        live.mkdir(parents=True)
+        archive.mkdir(parents=True)
+
+        def issue(number):
+            for kind in ('fullchain', 'privkey', 'chain'):
+                filename = f'{kind}{number}.pem'
+                (archive / filename).write_text(f'{kind}-{number}')
+                path = live / f'{kind}.pem'
+                path.unlink(missing_ok=True)
+                path.symlink_to(f'../../archive/{DOMAIN}/{filename}')
+
+        issue(1)
+        review = self.preview(plan)
+        self.assertNotIn('issue_certificate', [row['action'] for row in review.changes])
+        self.install(plan, review)
+        self.assertFalse(any(line.startswith('certbot ') for line in self.log()))
+        leaf = self.root / ikev2.SERVER_CERT.lstrip('/')
+        self.assertEqual(leaf.read_text(), 'fullchain-1')
+        issue(2)
+        # Run the installed hook entirely in the simulated server tree.
+        hook = self.root / ikev2.LE_HOOK.lstrip('/')
+        script = hook.read_text().replace('"/etc/', f'"{self.root}/etc/')
+        for lineage, expected in ((live.parent / 'other.example.org', 1), (live, 2)):
+            subprocess.run(['/bin/sh'], input=script, text=True, check=True, timeout=10,
+                           env=dict(PATH=ikev2_install._REMOTE['PATH'], RENEWED_LINEAGE=str(lineage)))
+            self.assertEqual(leaf.read_text(), f'fullchain-{expected}')
+        self.assertEqual(self.log()[-2:], ['swanctl --load-creds', 'swanctl --load-conns'])
+        self.assertEqual(self.preview(plan).changes, ())
+
+    def test_certbot_rejects_other_lineages_and_wrong_file_types(self):
+        plan = make_plan(domain=DOMAIN, cert_mode='letsencrypt')
+        live = self.root / 'etc/letsencrypt/live' / DOMAIN
+        live.mkdir(parents=True)
+        for relative in ('other.example.org/fullchain1.pem', f'{DOMAIN}/privkey1.pem'):
+            target = self.root / 'etc/letsencrypt/archive' / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b'wrong')
+            link = live / 'fullchain.pem'
+            link.symlink_to(target)
+            with self.subTest(target=relative), self.assertRaisesRegex(UnblockError, 'unsafe_path'):
+                self.preview(plan)
+            link.unlink()
+
     def test_add_and_revoke_terminates_only_revoked_session(self):
         self.install()
         dev1, dev2 = self.plan.devices
@@ -440,6 +645,21 @@ class InstallerTests(unittest.TestCase):
         self.assertNotIn('--ike-id 22', term_log)
         backups = list((self.root / 'etc/proxy-workbench-ikev2/backup').glob('*Z/*'))
         self.assertTrue(backups)
+
+    def test_revoke_matches_actual_eap_identity_and_our_connection_only(self):
+        self.install()
+        removed, other = self.plan.devices
+        (self.control / 'sas').write_text(
+            f"{ikev2.SERVICE}: #31, ESTABLISHED, IKEv2\n"
+            f"  remote 'phone' @ 192.0.2.3[4500] EAP: '{removed.username}' [10.66.0.1]\n"
+            f"{ikev2.SERVICE}: #32, ESTABLISHED, IKEv2\n"
+            f"  remote '{removed.username}' @ 192.0.2.4[4500] EAP: '{other.username}' [10.66.0.2]\n"
+            f"another: #33, ESTABLISHED, IKEv2\n"
+            f"  remote '{removed.username}' @ 192.0.2.5[4500]\n"
+        )
+        updated, _ = ikev2.revoke_device(self.plan, removed.name)
+        done = asyncio.run(ikev2_install.sync(self.access, updated, terminate=(removed.username,)))
+        self.assertEqual(done['terminated'], ['31'])
 
     def test_rollback_on_fresh_and_update_failure(self):
         before = self.tree()
