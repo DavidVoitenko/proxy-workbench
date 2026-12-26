@@ -183,6 +183,8 @@ def _host_command(argv):
         print(json.dumps(answer, ensure_ascii=False, indent=2, default=str), flush=True)
         return 0 if answer.get('ok') else 2
     if command == '--quit':
+        if sys.platform == 'win32' and len(argv) == 3 and argv[1] == '--for-setup':
+            return _quit_running(layout, reason='uninstall', expected_program=argv[2])
         return _quit_running(layout, reason='uninstall' if argv[1:] == ['--uninstall'] else 'command')
     if command == '--new-gateway-password':
         return _new_gateway_password(layout)
@@ -207,7 +209,7 @@ def _host_command(argv):
     return 0
 
 
-def _quit_running(layout, *, timeout=QUIT_WAIT_S, reason='command'):
+def _quit_running(layout, *, timeout=QUIT_WAIT_S, reason='command', expected_program=None):
     """Ask the running instance to quit, and wait until it has let go of its folder.
 
     The menu bar's Quit item does the same over the same channel.  Windows has
@@ -222,6 +224,15 @@ def _quit_running(layout, *, timeout=QUIT_WAIT_S, reason='command'):
     if running is None:
         print(tr('Приложение не запущено.', 'The application is not running.'), flush=True)
         return 0
+    if expected_program is not None:
+        # A ZIP copy can own the same profile while an antivirus holds the installed EXE.
+        from .updates.self_install import _process
+        try:
+            image = _process(running.pid)
+            if not image or not os.path.samefile(image[1], expected_program):
+                return 2
+        except (OSError, ValueError, OverflowError):
+            return 2
     answer = control_request(running.control, running.token, dict(action='quit', reason=reason))
     if not answer.get('bye'):
         print(tr(f'Приложение не ответило на запрос выхода: {answer.get("error") or answer}',

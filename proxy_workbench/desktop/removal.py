@@ -100,7 +100,8 @@ def layout_of(data=None):
 def places(layout, *, home=None, environ=None, platform=None, waiting=()):
     """Every place with something of the application. `waiting` names records that are still needed: `dns`, `proxy`."""
     environ, platform = os.environ if environ is None else environ, platform or sys.platform
-    home = Path(home or environ.get('HOME') or Path.home())
+    # Windows recovery uses Path.home(). A shell can set HOME to a different profile.
+    home = Path(home or environ.get('USERPROFILE' if platform == 'win32' else 'HOME') or Path.home())
     usual = {Path(os.path.abspath(path)) for path in desktop_profile._per_user_bases(environ, home, platform)}
     result, seen = [], set()
 

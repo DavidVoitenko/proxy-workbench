@@ -92,6 +92,11 @@ class Gateway(socketserver.ThreadingTCPServer):
         self.port = self.server_address[1]
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
+    def __exit__(self, *exc):
+        # Stop the selector before closing the socket on Windows.
+        self.shutdown()
+        super().__exit__(*exc)
+
 
 class Owner:
     """The desktop process under test, with a private home and one session."""

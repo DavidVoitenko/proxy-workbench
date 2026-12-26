@@ -17,8 +17,8 @@ Proxy Workbench is a free, open-source VPN for Windows 10 and 11 (64-bit) with n
 
 ## How to connect on Windows
 
-1. Download the Windows installer (or portable archive) from the [download page](https://proxyworkbench.com/download.html) and compare its SHA-256 checksum before opening it. You can also use PowerShell: `irm https://proxyworkbench.com/install.ps1 | iex` ([one-command details](connect.md#one-command)).
-2. Run the file. If Windows shows “Windows protected your PC”, click **More info** and **Run anyway** ([why it warns](../program/download-warnings.md#if-your-system-warns-about-a-download)).
+1. Open **Settings → System → About → System type**. On the [download page](https://proxyworkbench.com/download.html), choose a file with `windows-x64` for an x64 processor. For ARM, choose `windows-arm64` if the release includes it. Windows 11 on ARM can also run the x64 build through emulation. Windows 10 on ARM cannot.
+2. [Check the SHA-256](../program/download-warnings.md) for that exact file. Run the installer ending in `setup.exe` from your own account. Keep the suggested folder. Installation needs no administrator rights. You can also [install with one command](connect.md#one-command).
 3. Open Proxy Workbench, choose **Internet** on the left and press **Connect**.
 4. Read the first-time notice about free servers: strangers run them and see which sites you open. Press **Got it, connect**, or **Only without other people’s servers** to skip them.
 5. Wait for **You are connected** or **On, without a server**. For apps outside the browser, turn on [**Entire computer**](whole-computer.md). Press **Disconnect** when finished.
@@ -27,7 +27,19 @@ Free servers belong to strangers: fine for public pages and video, not for passw
 
 ## Why does Windows SmartScreen warn about the installer?
 
-The Windows build does not have a paid publisher signature yet, so SmartScreen shows “Unknown publisher” even for the real file. Check the SHA-256 checksum on the download page first, and never disable Smart App Control or antivirus warnings.
+SmartScreen may show “Unknown publisher” for an unsigned program. If the checksum matches, you trust the source and the only warning is about an unknown publisher, choose **More info → Run anyway**. If your antivirus names a threat, stop and [check the warning](../program/download-warnings.md). Keep your protection on.
+
+## How to run the ZIP without installing
+
+Choose **Extract all** and open `proxy-workbench-gui.exe` in the extracted folder. Keep all the files together, including the Mihomo archive. By default, the ZIP and installed app share the current Windows user's data in `%LOCALAPPDATA%\proxy-workbench`. Another user can sign in to their own Windows account for a separate profile.
+
+Want to keep data beside the program? Before the first launch, extract the ZIP to a private local folder outside OneDrive. Open PowerShell in that folder and run `.\proxy-workbench-cli.exe --portable`. The folder now holds your settings too. Keep it private. If OneDrive stores files online only, download the whole ZIP and extract it again to an empty local folder.
+
+## How to update or uninstall
+
+Closing the browser tab leaves the app running. Save your work and press **Disconnect** before updating. If Setup asks to close the app, **Yes** continues the update and **No** leaves the app running. You can also choose **Start → Quit Proxy Workbench**. Wait for any commands in open terminals to finish.
+
+When uninstalling from **Settings → Apps**, choose **No** when asked to delete data if you want to keep your servers and settings. To remove them too, first [restore your computer settings and delete your data](remove-the-app.md). For a ZIP copy, you can then delete the extracted folder.
 
 ## Does it work on Windows 7 or with Smart App Control?
 
@@ -41,6 +53,9 @@ Yes. Under **All ways and settings → Choose which sites go through the connect
 
 - **The antivirus removes `mihomo-`.** That is the open-source network helper bundled with the app. Follow [the exact steps](../program/download-warnings.md#the-antivirus-removes-only-the-network-component) rather than turning off the antivirus.
 - **Only the browser uses the VPN.** Turn on [**Entire computer**](whole-computer.md) and confirm the Windows permission dialog.
-- **No internet after a crash.** Reopen Proxy Workbench so it restores your proxy settings, or read [Fix internet after a VPN](fix-internet.md).
+- **After sleep or a Wi-Fi change.** Wait for the network to connect and check the status under **Internet**. If the network asks you to sign in, follow the app's instructions. Keep the kill switch on while troubleshooting.
+- **No internet after a crash, power loss or Windows update.** Reopen the same copy under the same Windows account. The app will try to restore your previous proxy. If another program changed it, open [Fix internet after a VPN](fix-internet.md) and press **Inspect**. This changes nothing.
+- **Work proxy and IPv6.** Leave company settings and IPv6 in place. If a policy or configuration script controls the proxy, ask your administrator how to use a VPN on that network.
+- **Sites open in Windows but fail in WSL 2.** On Windows 11 build 22621 or later you can [apply the WSL 2 settings](fix-internet.md#4-wsl-2-and-docker) separately and reverse them with **Undo**. Save your work and restart WSL after either change.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

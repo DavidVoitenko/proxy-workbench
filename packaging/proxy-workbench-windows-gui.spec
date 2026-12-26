@@ -24,7 +24,7 @@ package_files = runpy.run_path(str(root / 'packaging' / 'package_files.py'))
 analysis = Analysis(
     [str(root / 'packaging' / 'desktop_launcher.py')],
     pathex=[str(root)],
-    datas=package_files['frozen_data'](),
+    datas=package_files['frozen_data'](windows=True),
     hiddenimports=[*package_files['frozen_imports'](), 'pystray._win32', 'PIL.PngImagePlugin'],
     excludes=[*package_files['UNUSED']],
 )

@@ -53,9 +53,14 @@ def frozen_files(root=ROOT):
     return {**data_files(root), **{name: root / name for name in SCRIPTS}}
 
 
-def frozen_data(root=ROOT):
+def frozen_data(root=ROOT, *, windows=False):
     """The `datas` of a PyInstaller spec."""
-    return [(str(path), str(PurePosixPath(name).parent)) for name, path in frozen_files(root).items()]
+    files = frozen_files(root)
+    if windows:
+        # Older wheel manifests omit this script required by the bundled index.
+        name = 'proxy_workbench/ui/vault.js'
+        files.setdefault(name, root / name)
+    return [(str(path), str(PurePosixPath(name).parent)) for name, path in files.items()]
 
 
 def frozen_imports(root=ROOT):
