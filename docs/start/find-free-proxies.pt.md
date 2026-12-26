@@ -31,14 +31,14 @@ Isso funciona no computador e [em um celular Android](#em-um-celular-android).
 
 ![O aplicativo encontrou proxies que funcionam](../assets/screenshots/open/quick-start-found.pt.webp)
 
-**É bom saber.** Os proxies gratuitos são mantidos por desconhecidos. Nunca digite senhas nem acesse o banco por eles.
-
 ## Em um celular Android
 
 1. No [Workbench VPN](phone-android.pt.md), toque em **Mais** e depois em **Proxies gratuitos**.
 2. Toque em **Encontrar proxies**. Os primeiros costumam aparecer em dez segundos. A busca termina ao encontrar 30 proxies, depois de quatro minutos ou quando você sair da página.
 3. Precisa de um país específico ou só de **HTTP** ou **SOCKS5**? Escolha acima da lista.
 4. Toque em um proxy para copiar o endereço ou conectar por ele. **Copiar tudo** copia a lista inteira.
+
+**É bom saber.** Os proxies gratuitos são mantidos por desconhecidos. Nunca digite senhas nem acesse o banco por eles.
 
 ## Se não funcionou
 
@@ -51,4 +51,4 @@ Isso funciona no computador e [em um celular Android](#em-um-celular-android).
 - **A internet de casa fica lenta durante a busca.** Muitas conexões ao mesmo tempo sobrecarregam roteadores pequenos. O aplicativo reduz o ritmo quando o roteador recusa conexões. Espere a busca terminar.
 - **Os nomes à esquerda são diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visualização simples descrita nesta página.
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

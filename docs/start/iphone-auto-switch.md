@@ -15,19 +15,21 @@ A free server can fall silent at any minute. Add our profile to let the app choo
 
 ## What to do
 
-1. Open the [page VPN on iPhone](https://proxyworkbench.com/iphone.html) on the iPhone.
-2. Install the free app **sing-box** from the App Store. **Karing**, **Hiddify** or **Clash Mi** will do too.
-3. Choose a country or leave **All countries** selected. To switch countries inside the app, keep **All countries**, choose sing-box or Clash Mi and tick **Add the profile with these controls**.
-4. Tap **Add to sing-box** or the button for your chosen app and confirm.
-5. Turn the VPN on. The first time the iPhone asks for permission. Tap **Allow** and enter the passcode.
+Open the [iPhone VPN page](https://proxyworkbench.com/iphone.html) in Safari.
 
-If a server stops answering, the app looks for another one.
+1. Tap **Install sing-box from the App Store**. If it’s already installed, continue to the next step.
+2. Keep **All countries** or tap **Choose a country**. Tap **Add to sing-box**, then **Open** and confirm the import.
+3. In sing-box, select the new profile, turn on VPN and tap **Allow**. On the setup page, tap **Check VPN**.
+
+Want to pick countries for individual sites or block ads? In step 2, keep **All countries** and select **Profile with controls**. This option starts off. The page checks the list on GitHub. If the profile is missing, the regular one stays selected. Clear the checkbox to choose the regular profile again.
+
+You can also choose Karing, Hiddify or Clash Mi. The button will show the app’s name. The profile with controls is available for sing-box and Clash Mi.
 
 ## Change settings in one profile
 
 Open **Groups** in sing-box 1.14 or the proxy groups in Clash Mi. The ordinary profile at the old address stays the same. The profile with controls checks extra servers and downloads an ad list from GitHub through the VPN. The first start may fail if the list is unavailable.
 
-- **Country** starts at **Fastest**. Each flag represents at least two servers in that country. The app chooses between them.
+- **Country** starts at **Fastest**. Each flag represents at least two servers in that country. The app chooses between them. Country names now use the profile language. If an update resets an old country code to **Fastest**, select the country by name. Site groups may return to **Same as all**.
 - **Sites** have separate groups for YouTube, Instagram and Facebook, TikTok, X, Telegram, ChatGPT and other AI, movies and video, music and games. Pick a country or return to **Same as all**.
 - **Ads and tracking** starts at **Show**. Choose **Block** to stop connections to listed addresses. Ads inside a video may still play.
 - **Banks and shops** starts at **Via VPN**. If you choose **Direct** here or in a site group, those sites see your IP address. These lists cover known site names only. Other addresses and apps that connect by IP stay on the VPN.
@@ -47,6 +49,9 @@ Open **Settings**, then **VPN**, tap the **i** next to the app and turn on **Con
 
 ## If it did not work
 
+- **Same country?** The server may be in your country. Check the profile and VPN switch in sing-box. Choose another country and tap **Check VPN** again.
+- **Offline?** Connect to Wi-Fi or turn on mobile data and tap **Check VPN**.
+- **List over a day old?** Tap **Update list** and refresh the profile in sing-box.
 - **Nothing opened after the tap.** Install the app first, then tap again.
 - **The page does not load the list.** At the bottom of the page open “Button did not work?” and copy the address of the profile into the app yourself.
 - **The app keeps old servers.** In sing-box open the profile and turn on **Auto Update**.

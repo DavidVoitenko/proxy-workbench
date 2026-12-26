@@ -26,7 +26,7 @@ import argparse
 import asyncio
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import hashlib
 import json
 import math
@@ -53,6 +53,7 @@ WINDOW = 8                          # weeks that one summary covers
 OLD = 6                             # weeks after which a hint is called old
 MAX_PER_ORIGIN = 4                  # networks one sender can report in a week: two SIM cards, home, work
 MAX_BYTES = 4 * 1024 * 1024
+MAX_ISSUES_BYTES = 32 * 1024 * 1024
 MAX_REPORTS = 100_000
 _DOMAIN = b'proxy-workbench/field-summary/v1\0'
 _PLACE = ('country', 'operator', 'region', 'network', 'whitelist', 'method')
@@ -406,17 +407,73 @@ class Merged:
         return dict(self.summary.public(), used=self.used, skipped=dict(self.skipped), review=list(self.review))
 
 
-def from_issues(rows):
+def cell_status(works: int, unstable: int, fails: int) -> str:
+    """Summarize aggregate counts for one operator and method."""
+    total = works + unstable + fails
+    if total <= 0 or (works == 0 and unstable == 0):
+        return 'fails'
+    if (works + unstable) * 10 >= total * 7 and works * 2 >= total:
+        return 'works'
+    return 'unstable'
+
+
+def from_issues(rows, *, now=None, weeks=None):
     """(text, author) pairs from `gh issue list --json number,author,body`, the oldest issue first.
 
     The order matters, because a later report of one person corrects the earlier one and `gh`
     lists the newest first. Deleted accounts share one label. No author reaches the summary.
     """
+    if not isinstance(rows, (list, tuple)):
+        raise UnblockError('issues_invalid')
+    if len(rows) > MAX_REPORTS:
+        raise UnblockError('too_many_reports')
+    if weeks is not None and (type(weeks) is not int or not 1 <= weeks <= 52):
+        raise UnblockError('invalid_window')
+    moment = reports_format.clock(now) if weeks is not None else None
+    oldest = moment - timedelta(weeks=weeks) if moment is not None else None
+    selected = []
     try:
-        return [(row['body'], f"github:{(row['author'] or {}).get('login') or 'ghost'}")
-                for row in sorted(rows, key=lambda row: row['number'])]
-    except (AttributeError, KeyError, TypeError):
+        for row in rows:
+            if type(row) is not dict or 'number' not in row or 'body' not in row:
+                raise ValueError
+            number = row['number']
+            body = row['body']
+            if type(number) is not int or (body is not None and type(body) is not str):
+                raise ValueError
+            author = row.get('author')
+            if author is not None:
+                if type(author) is not dict:
+                    raise ValueError
+                login = author.get('login')
+                if login is not None and type(login) is not str:
+                    raise ValueError
+            labels = row.get('labels')
+            if labels is not None:
+                if not isinstance(labels, (list, tuple)):
+                    raise ValueError
+                skip = False
+                for label in labels:
+                    if type(label) is not dict or type(label.get('name')) is not str:
+                        raise ValueError
+                    if label['name'] in ('invalid', 'duplicate'):
+                        skip = True
+                if skip:
+                    continue
+            if oldest is not None and row.get('createdAt') is not None:
+                created_raw = row['createdAt']
+                if type(created_raw) is not str:
+                    raise ValueError
+                created = datetime.fromisoformat(created_raw.replace('Z', '+00:00'))
+                if created.tzinfo is None:
+                    raise ValueError
+                created = created.astimezone(timezone.utc)
+                if not oldest <= created <= moment + timedelta(days=1):
+                    continue
+            selected.append((number, body or '', ((author or {}).get('login') or 'ghost')))
+    except (AttributeError, KeyError, OverflowError, TypeError, ValueError):
         raise UnblockError('issues_invalid') from None
+    selected.sort(key=lambda item: item[0])
+    return [(body, f'github:{login}') for _, body, login in selected]
 
 
 def _incoming(item, now):
@@ -623,8 +680,11 @@ def main(argv=None):
                  *((path, f'folder:{path.parent.name}') for path in sorted(args.folder.glob('*/*.txt')))]
         if args.issues:
             try:
-                rows = json.loads(args.issues.read_text(encoding='utf-8'))
-            except (OSError, ValueError):
+                raw = _bounded(args.issues, MAX_ISSUES_BYTES)
+                if len(raw) > MAX_ISSUES_BYTES:
+                    raise ValueError
+                rows = json.loads(raw.decode('utf-8'))
+            except (OSError, RecursionError, UnicodeDecodeError, ValueError):
                 raise UnblockError('issues_invalid') from None
             items += from_issues(rows)
         if not items:

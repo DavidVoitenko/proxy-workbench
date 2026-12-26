@@ -33,7 +33,7 @@ order: 5
 ## 在手机上操作
 
 - **Android：** 打开 Workbench VPN，点按 **断开连接**，然后像删除其他应用一样将它删除。
-- **iPhone：** 从 App Store 删除应用。如果您使用的是免安装应用的方式，请打开 **设置 → Wi-Fi**，点按当前网络旁的“i”，再依次选择 **配置代理 → 已关闭**。
+- **iPhone：** 从 App Store 删除应用。如果您使用的是免安装应用的方式，请打开 **设置 → Wi-Fi**，点按当前网络旁的“i”，再依次选择 **配置代理 → 关闭**。
 
 ## 如果没有成功
 
@@ -41,4 +41,4 @@ order: 5
 - **您已经删除了程序。** 重新安装，完成第 1 至第 3 步，再删除一次。
 - **Telegram 连不上。** 它的代理还开着，请按第 5 步操作。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

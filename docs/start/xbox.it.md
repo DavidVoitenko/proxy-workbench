@@ -36,15 +36,20 @@ In alcune versioni di Windows, l’hotspot mobile condivide direttamente l’ada
 
 È il modo più affidabile per Xbox e il computer può restare spento. Serve [un tuo server](i-have-a-key.it.md). In Proxy Workbench apri **Tutti i metodi e le impostazioni → Connetti un telefono, una TV, una console o un router** → **Router** e salva un file per WireGuard o OpenClash. Vedi [TV, console o router](tv-console-router.it.md) e [configurare il router](../phone/other-devices.md#router).
 
+Se hai un computer Linux sempre acceso collegato al router con un cavo Ethernet e con Docker, puoi usare anche [VPN per tutta la casa](home-gateway.it.md): imposta IP, gateway e DNS della Xbox verso quel container senza modificare il router. Per il gioco online e la chat vocale su UDP, un tuo server resta migliore di uno gratuito.
+
+## Xbox Cloud Gaming
+
+Secondo i [requisiti di Microsoft](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming), il cloud gaming richiede almeno 20 Mbps in download (fino a 18 Mbps per 1080p e fino a 30 Mbps per 1440p), bassa latenza e poca perdita di pacchetti via Ethernet o Wi-Fi a 5 GHz. Sul computer controlla [Velocità e indirizzo](check-connection.it.md); su Android apri **Altro → Giochi e chiamate** e **Altro → Velocità e indirizzo** ([Android](phone-android.it.md)). I server gratuiti raramente reggono uno streaming stabile; usa [un tuo server](i-have-a-key.it.md).
+
 ## Come verificare che funzioni
 
 Esegui Test connessione di rete nelle Impostazioni di rete Xbox, poi apri il negozio o un’app video. Se il negozio o il servizio rileva il paese della VPN e non il tuo indirizzo abituale, il traffico passa dalla VPN.
 
 ## Cosa passa e come tornare indietro
 
-- Quando il tunnel di Windows o il router gestisce il traffico della Xbox, il negozio, le app video e i download passano dalla VPN.
-- I giochi online e la chat di gruppo usano UDP. Con i server gratuiti UDP può essere lento o il NAT può risultare stretto. Per giocare online tramite UDP, la soluzione più affidabile è un router con un tuo server.
-- Xbox non ha un’impostazione proxy da disattivare. Quando hai finito, disattiva Hotspot mobile o la condivisione della connessione Internet in Windows e ricollega Xbox al normale Wi-Fi o router di casa.
+- Quando il tunnel di Windows o il router gestisce il traffico della Xbox, il negozio, i video e i download passano dalla VPN; il gioco online e la chat vocale su UDP funzionano meglio con un tuo server sul router.
+- Quando hai finito, disattiva Hotspot mobile o la condivisione della connessione Internet in Windows e ricollega Xbox al Wi-Fi di casa.
 
 ## Se non ha funzionato
 
@@ -52,4 +57,4 @@ Esegui Test connessione di rete nelle Impostazioni di rete Xbox, poi apri il neg
 - **Il gioco online o la chat vocale non funziona.** Spesso dipende da UDP o dal NAT di un server gratuito. Prova un altro server o un tuo server sul router.
 - **Internet non funziona dopo aver scollegato il cavo.** Ricollega Xbox al Wi-Fi di casa e controlla che Impostazioni IP e Impostazioni DNS siano su Automatico.
 
-Qualcosa non funziona? Chiedi a un’IA o [scrivi al progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

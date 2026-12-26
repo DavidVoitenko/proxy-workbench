@@ -4,11 +4,13 @@ import http.client
 from itertools import count
 import json
 from pathlib import Path
+import socket
 import sqlite3
 import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 from proxy_workbench.web.api import server as api, v1 as apiv1
 from proxy_workbench.base.storage import db
@@ -170,6 +172,23 @@ class ResilienceTests(unittest.TestCase):
         thread.join(2)
         self.assertFalse(thread.is_alive())
         self.assertFalse(store._flights)
+
+    def test_disconnect_sending_event_headers_releases_slot_on_both_listeners(self):
+        for legacy in (False, True):
+            with self.subTest(legacy=legacy):
+                control = apiv1.ApiV1(self.service, Keys(concurrency=1), apiv1.ApiConfig(port=0))
+                with control.make_server() as server:
+                    handler = (api._legacy_handler(None, '127.0.0.1', None, self.service, None, control)
+                               if legacy else server.RequestHandlerClass)
+                    client, peer = socket.socketpair()
+                    with client, peer, patch.object(handler, 'end_headers', side_effect=BrokenPipeError) as send:
+                        peer.settimeout(2)
+                        client.sendall(b'GET /v1/events HTTP/1.1\r\nHost: localhost\r\n'
+                                       b'Authorization: Bearer test-key\r\nConnection: close\r\n\r\n')
+                        server.RequestHandlerClass = handler
+                        server.finish_request(peer, ('127.0.0.1', 12345))
+                        send.assert_called_once()
+                    self.assertEqual(control.key_quota.active('reader'), 0)
 
     def test_head_event_stream_releases_key_slot_and_sends_no_body(self):
         control = apiv1.ApiV1(self.service, Keys(concurrency=1),

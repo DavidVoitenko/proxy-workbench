@@ -6,7 +6,7 @@ const lang = page.endsWith('/my.ru.html') ? 'ru' : 'en';
 const stem = lang === 'ru' ? 'my.ru' : 'my';
 const prefix = 'pw-my-' + lang + '-';
 // Bump when changing the offline page or its assets.
-const version = prefix + '1';
+const version = prefix + '2';
 const files = [
   stem + '.html', 'my.js', 'my.css', 'assets/' + stem + '.webmanifest',
   'assets/apple-touch-icon.png', 'assets/icon.png', 'assets/icon-512.png',

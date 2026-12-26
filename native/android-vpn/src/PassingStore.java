@@ -81,6 +81,7 @@ public final class PassingStore {
         Set<String> found = new LinkedHashSet<>();
         for (Passing.Who who : Passing.Who.values())
             if (place(context, state, who) == Passing.Place.PAST) found.addAll(new AndroidApps(context).of(who));
+        found.addAll(PhoneOptions.outside(context, state));
         return found;
     }
 

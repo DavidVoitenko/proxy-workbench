@@ -44,4 +44,6 @@ order: 2.2
 
 不要通过陌生人的免费服务器打开银行网站或输入密码（[它安全吗？](is-it-safe.zh-CN.md)）。
 
+如需连接第二部手机、通过 USB 数据线连接电脑、将手机用作代理，或使用 iPhone 的三种方式，请参阅[将手机 VPN 共享给另一部手机或电脑](share-from-phone.zh-CN.md)。
+
 遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

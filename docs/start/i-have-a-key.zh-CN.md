@@ -25,7 +25,6 @@ order: 30
 4. 点击 **检查并连接**。
 5. 看到 **您已连接** 后，打开之前打不开的网站。
 
-
 <img src="../assets/screenshots/open/own-server-added.webp" alt="已粘贴链接的输入框和“检查并连接”按钮" width="440">
 
 **请留意**。服务器托管公司能看到服务器流量的去向。这个链接可以打开您的服务器，请妥善保管，不要转发给别人。
@@ -45,4 +44,4 @@ order: 30
 - **服务器拒绝连接。** 链接已过期。请从服务器获取新链接。
 - **您的代理带用户名和密码。** 请看[自己的代理](own-proxy.zh-CN.md)。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

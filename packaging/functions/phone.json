@@ -1733,10 +1733,10 @@
   "level": "simple",
   "ru": "Раздать VPN телевизору, приставке, компьютеру или второму телефону",
   "en": "Share the VPN with a TV, console, computer or another phone",
-  "what_ru": "Показывает QR-код для второго телефона, а для телевизора, приставки и компьютера адрес и порт. Каждое устройство вы разрешаете на один сеанс.",
-  "what_en": "Shows a QR code for another phone, and the address and port for a TV, a console or a computer. You allow each device for one session.",
+  "what_ru": "Показывает QR-код, адрес и порт. После сбоя телефон пробует продолжить раздачу. При смене адреса точки доступа разрешите гостей заново.",
+  "what_en": "Shows a QR code, address and port. The phone tries to resume sharing after a fault. Approve guests again if the hotspot address changes.",
   "where": "Ещё → Раздать VPN",
-  "guide": "docs/start/tv-console-router.md",
+  "guide": "docs/start/share-from-phone.ru.md",
   "guide_ok": true
  },
  {
@@ -2073,6 +2073,66 @@
   "what_en": "An overdue check after sleep runs right away without periodic alarms, and a brief failure on a slow network retries while traffic stays blocked instead of dropping the VPN into an error.",
   "where": "Автоматически в Android VPN",
   "guide": "docs/phone/phone-networks.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-45-simple",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Включить простой вид на Android",
+  "en": "Use Simple view on Android",
+  "what_ru": "Оставляет большую кнопку и состояние связи. Нажмите «Все функции», чтобы вернуться.",
+  "what_en": "Keeps one large button and the connection status. Tap All features to return.",
+  "where": "Ещё → Телефон → Настройки телефона → Простой вид",
+  "guide": "docs/program/manual.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-45-network",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Запоминать сервер для каждой сети",
+  "en": "Remember a server for each network",
+  "what_ru": "Телефон сначала пробует прежний сервер. Он помнит до 24 сетей 30 дней и стирает записи, когда вы выключаете эту настройку.",
+  "what_en": "The phone tries the previous server first. It remembers up to 24 networks for 30 days. Turning this setting off clears the records.",
+  "where": "Ещё → Телефон → Настройки телефона → Запоминать сервер для каждой сети",
+  "guide": "docs/program/manual.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-45-road",
+  "group": "Правила сайтов и приложений",
+  "level": "simple",
+  "ru": "Пустить карты и музыку мимо VPN в дороге",
+  "en": "Let maps and music bypass the VPN on the road",
+  "what_ru": "Показывает приложения, которым вы разрешаете видеть ваш адрес. Усиленная защита важнее этих исключений.",
+  "what_en": "Review the apps you allow to see your address. Stronger protection overrides these exceptions.",
+  "where": "Ещё → Телефон → Настройки телефона → В дороге → Карты и музыка мимо VPN",
+  "guide": "docs/program/manual.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-45-save",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Экономить мобильный трафик",
+  "en": "Save mobile data",
+  "what_ru": "Включает фильтр рекламы и слежки. Обновления приложения и списков ждут Wi-Fi, но их можно запустить вручную.",
+  "what_en": "Enables the ad and tracker filter. App and server list updates wait for Wi-Fi unless you start them manually.",
+  "where": "Ещё → Телефон → Настройки телефона → Экономить трафик",
+  "guide": "docs/program/manual.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-45-tasker",
+  "group": "Подключение",
+  "level": "expert",
+  "ru": "Управлять VPN из Tasker",
+  "en": "Control the VPN from Tasker",
+  "what_ru": "Разрешает Tasker на этом телефоне включать и выключать VPN по коду. При усиленной защите Tasker не может отключить VPN.",
+  "what_en": "Allow Tasker on this phone to start and stop the VPN using a code. Tasker cannot disconnect the VPN while stronger protection is active.",
+  "where": "Ещё → Телефон → Настройки телефона → Разрешить Tasker управлять VPN",
+  "guide": "docs/program/manual.ru.md",
   "guide_ok": true
  }
 ]

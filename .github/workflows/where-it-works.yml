@@ -67,7 +67,7 @@ jobs:
           python -m unittest tests.project.test_readme_build
       - name: Commit when something has changed
         run: |
-          git add README.md docs/readme docs/works.json packaging/readme/works.json packaging/readme/people.json
+          git add README.md docs/readme docs/works.json docs/networks.json packaging/readme/works.json packaging/readme/people.json
           # Nothing else may change here. If something did, a person has to look.
           test -z "$(git status --porcelain | grep -v '^M  ')"
           git diff --cached --quiet && exit 0

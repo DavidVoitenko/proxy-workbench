@@ -6,17 +6,17 @@
 
 **[Все функции](program/functions.ru.md) · [All functions](program/functions.md)** · [VPN и устройства](development/vpn-preview.ru.md)
 
-[Proxy Workbench 4.4.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.4.0) · [Roadmap](development/next.md#en) · [Будущие обновления](development/next.md#ru) · [Состояние всех требований](development/implementation.ru.md)
+[Proxy Workbench 4.5.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.5.0) · [Roadmap](development/next.md#en) · [Будущие обновления](development/next.md#ru) · [Состояние всех требований](development/implementation.ru.md)
 
 Native clients, optional dependencies and system services have separate installation guides.
 
-**The 4.4.0 installers have no publisher signature.** [Check SHA-256](program/download-warnings.md#if-your-system-warns-about-a-download) ([RU](program/download-warnings.ru.md)) before opening a file. Back up your workspace before installing.
+**The 4.5.0 installers have no publisher signature.** [Check SHA-256](program/download-warnings.md#if-your-system-warns-about-a-download) ([RU](program/download-warnings.ru.md)) before opening a file. Back up your workspace before installing.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-arm64.AppImage)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy_workbench-4.4.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-v4.4.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/SHA256SUMS)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-arm64.AppImage)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy_workbench-4.5.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-v4.5.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/SHA256SUMS)
 
 ## Начните с задачи · Start here
 
@@ -270,7 +270,7 @@ Native clients, optional dependencies and system services have separate installa
 | Connect IPRoyal | [Residential API](proxies/iproyal.md#connect-iproyal-residential-by-api) · [Datacenter export](proxies/iproyal.md#connect-a-local-export) |
 | Resume and diagnose | [Next service on a node](proxies/personal-nodes.md#resume-at-the-next-service) · [DNS and HTTPS evidence](vpn/target-health.md#compare-a-job-with-saved-dns-replies) · [Two IPv6 runs](proxies/personal-history.md#download-rows-confirmed-in-the-last-two-runs) · [HTTP judge results](automation/proxybroker.md#filter-by-saved-http-level) |
 | Choose local settings | [Android apps](phone/personal-vpn-android.md#choose-apps-for-one-session) · [Country mirror order](proxies/region-presets.md#compare-and-replace-mirrors-in-desktop) · [Prepare downloads](development/asset-catalog.md#prepare-updates-in-desktop) |
-| Upgrade to 4.4.0 | [Install 4.4.0](program/manual.en.md#install) · [Resume a provider list](proxies/provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](proxies/owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](gateway/telegram-profile.md#add-mtproto-to-the-desktop-page) |
+| Upgrade to 4.5.0 | [Install 4.5.0](program/manual.en.md#install) · [Resume a provider list](proxies/provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](proxies/owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](gateway/telegram-profile.md#add-mtproto-to-the-desktop-page) |
 | Update personal VPN clients | [Import sing-box](proxies/personal-nodes.md#import-a-sing-box-json-list) · [Reissue selected profiles](phone/device-bundle.md#reissue-different-selections-after-an-update) · [Switch Android servers](phone/personal-vpn-android.md#switch-servers-without-disconnecting) |
 | Check a private Desktop build | [Verify both publisher fingerprints](development/asset-catalog.md#verify-the-publishers-in-a-desktop-build) |
 | Require a running VPN for updates | [Bind to the existing personal tunnel](development/asset-catalog.md#require-an-existing-personal-tunnel-for-the-last-mirror) |

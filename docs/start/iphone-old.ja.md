@@ -27,7 +27,7 @@ order: 14.2
 
 1. [Fair VPN](https://apps.apple.com/app/id1533873488)（iOS 12 以降）または [OneClick](https://apps.apple.com/app/id1545555197)（iOS 14 以降）をインストールします。使えるアプリは Apple アカウントの国によって変わります。
 2. [サーバーページ](https://proxyworkbench.com/servers.ja.html)を開き、自分の国以外の国のリンクをコピーするか、自分のサーバーキーを貼り付けます。古いアプリは新しいプロトコル（REALITY や Hysteria2 など）を飛ばすことがあるため、通常の VLESS、VMess、Trojan、Shadowsocks の項目か自分のサーバーを選んでください。
-3. iPhone にアプリが入らない場合は、パソコンから<b>アプリなしで、この Wi-Fi 経由</b>（[手順](phone-iphone.ja.md#2-アプリなしでこのwi-fiを使う)）または Linux の[ホームゲートウェイ](home-gateway.md)を使ってください。どちらも Wi-Fi があるどの iOS バージョンでも動きます。
+3. iPhone にアプリが入らない場合は、パソコンから<b>アプリなしで、この Wi-Fi 経由</b>（[手順](phone-iphone.ja.md#2-アプリなしでこのwi-fiを使う)）または Linux の[ホームゲートウェイ](home-gateway.ja.md)を使ってください。どちらも Wi-Fi があるどの iOS バージョンでも動きます。
 
 これらのアプリはほかの人が作っており、このプロジェクトでは管理していません。有料の偽物を入れないように、App Store で開発元名を確認してください。
 

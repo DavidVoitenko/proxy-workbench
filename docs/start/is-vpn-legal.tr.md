@@ -24,7 +24,7 @@ VPN ve proxy yasaları ülkeden ülkeye değişir ve zamanla güncellenir. Birç
 - Proxy Workbench genel amaçlı, açık kaynaklı ve garantisiz bir ağ aracıdır ([Kullanım koşulları](../terms.md)).
 - Uygulama sizin adınıza yerel yasaları kontrol etmez ve belirli bir kullanımın bulunduğunuz yerde izinli olup olmadığını söyleyemez.
 - Ülkenizin yasalarına, ağınızın kurallarına ve ziyaret ettiğiniz web sitelerinin koşullarına uymaktan siz sorumlusunuz.
-- Başkalarının sunucularına saygı gösterin: ücretsiz listeler üzerinden saldırı, spam, yetkisiz erişim veya ağır indirme yapmayın ([Bu güvenli mi?](is-it-safe.tr.md)).
+- Başkalarının sunucularına saygı gösterin: ücretsiz listeler üzerinden saldırı, spam, yetkisiz erişim veya ağır indirme yapmayın ([Ne kadar güvenli?](is-it-safe.tr.md)).
 
 ## VPN’i açmadan önce sorulacak sorular
 

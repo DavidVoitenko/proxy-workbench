@@ -768,6 +768,8 @@ def collect_chunks(texts) -> Collected:
         try:
             if not match or f'{zlib.crc32((match[1] + match[6]).encode()):08x}' != match[5]:
                 raise ValueError
+            if len(match[6]) > 4 * ((MAX_QR + 64) // 3):
+                raise ValueError
             part = base64.b64decode(match[6] + '=' * (-len(match[6]) % 4), b'-_', validate=True)
         except ValueError:
             damaged += 1
@@ -775,6 +777,8 @@ def collect_chunks(texts) -> Collected:
         ident, number, total = match[2], int(match[3]), int(match[4])
         if series not in (None, (ident, total)) or number > total or parts.setdefault(number, part) != part:
             raise UnblockError('different_series')
+        if sum(len(item) for item in parts.values()) > MAX_QR + 64:
+            raise UnblockError('chunk_damaged')
         series = ident, total
     if series is None:
         raise UnblockError('chunk_damaged' if damaged else 'no_chunks')
@@ -787,10 +791,14 @@ def join_chunks(texts) -> bytes:
     if found.missing:
         raise UnblockError('chunk_damaged' if found.damaged else 'chunks_missing', ', '.join(map(str, found.missing)))
     body = b''.join(found.parts[number] for number in range(1, found.total + 1))
+    if body[:1] not in (b'z', b'r'):
+        raise UnblockError('chunk_damaged')
     data, unpacker = body[1:], zlib.decompressobj()
     if body[:1] == b'z':
         try:
             data = unpacker.decompress(data, MAX_QR + 1)
+            if not unpacker.eof or unpacker.unused_data:
+                data = b''
         except zlib.error:
             data = b''
     if not 0 < len(data) <= MAX_QR or hashlib.sha256(data).hexdigest()[:16] != found.ident:

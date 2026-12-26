@@ -4,6 +4,52 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [4.5.0] — 2026-12-26
+
+**Каждый сайт из своей страны, и понятно, что сейчас мешает.**
+
+**Главное**
+
+- **Сайт из выбранной страны.** Один сайт открывается из Германии, другой из Польши, остальные идут как шли. Нет рабочего сервера этой страны, и сайт подождёт, а мимо VPN не пойдёт. [Подробнее](docs/vpn/site-country.ru.md)
+- **VPN на iPhone с одной страницы.** Выберите страну, поставьте бесплатное приложение и добавьте серверы одним нажатием. [Открыть страницу](https://proxyworkbench.com/iphone.ru.html)
+- **Проверки одной кнопкой.** Идёт ли видео через этот сервер, скрывает ли адрес любой VPN, который у вас включён, и какой другой VPN мешает подключиться. [Как это работает](docs/vpn/trust-and-checks.ru.md)
+- **Плохой интернет.** Режимы «Слабая связь» и «Строгая сеть» для дороги, самолёта, офиса и гостиницы. Программа один раз предложит нужный, включаете вы. [Подробнее](docs/vpn/network-modes.ru.md)
+- **Android.** Телефон помнит, какой сервер работал в этой сети, в дороге пускает карты и музыку напрямую, экономит мобильный трафик. Связь возвращается быстрее после смены сети. Всё новое включаете вы.
+- **Все инструкции на 24 языках, и 43 новых:** Steam Deck, Chromebook, WhatsApp, Discord, Spotify, поездки, учёба, небольшая команда и другие. [Все инструкции](https://proxyworkbench.com/guides.ru.html)
+
+**Остальное**
+
+- **Готовые правила для сайтов:** работа, игры, видео, соцсети. До включения видно весь список и то, какие сайты увидят ваш адрес.
+- **Большая кнопка для близких.** Простой вид включается и выключается в одно касание, все функции остаются на месте.
+- **Сервер с картинки QR** открывается и на компьютере. В списке видно, откуда известна страна сервера и когда её проверили.
+- **«Проверить глубже»** на странице [«Включён ли VPN?»](https://proxyworkbench.com/vpn-check.ru.html): кто отвечает за адреса сайтов и не выдаёт ли вас браузер.
+- **Что работает у разных операторов.** Люди сами делятся результатом без адресов и имён, а [таблица](https://proxyworkbench.com/networks.ru.html) видна всем.
+- **Обновления осторожнее.** Новую версию сначала получает небольшая часть людей, неудачную можно остановить для всех.
+- **С клавиатуры и с программой чтения экрана** удобнее и программа, и сайт.
+- **Безопасность.** Программа строже проверяет чужие данные и защищает своё окно от других сайтов. Обновитесь, даже если всё работает.
+
+**Every site from its own country, and a clear answer to what is in the way.**
+
+**The main things**
+
+- **A site from the country you choose.** One site opens from Germany, another from Poland, the others go as before. When no server of that country works, the site waits and never goes past the VPN. [More](docs/vpn/site-country.md)
+- **VPN on an iPhone from one page.** Choose a country, install a free app and add the servers with one tap. [Open the page](https://proxyworkbench.com/iphone.html)
+- **Checks with one button.** Does a video really play through this server, does any VPN that you have on hide your address, and which other VPN is in the way. [How it works](docs/vpn/trust-and-checks.md)
+- **Bad internet.** The modes “Weak connection” and “Strict network” for the road, a plane, an office or a hotel. The app offers the right one once, you turn it on. [More](docs/vpn/network-modes.md)
+- **Android.** The phone remembers which server worked in this network, lets maps and music go directly on the road, and saves mobile data. The connection comes back faster after a change of network. You turn on everything new.
+- **Every guide in 24 languages, and 43 new ones:** Steam Deck, Chromebook, WhatsApp, Discord, Spotify, trips, studies, a small team and others. [All guides](https://proxyworkbench.com/guides.html)
+
+**The rest**
+
+- **Ready rules for sites:** work, games, video, social networks. Before you turn one on, you see the whole list and which sites will see your address.
+- **One big button for your family.** The simple view goes on and off with one tap, and every function stays.
+- **A server from a QR picture** opens on a computer too. The list tells how the country of a server is known and when it was checked.
+- **“Check deeper”** on the page [“Is the VPN on?”](https://proxyworkbench.com/vpn-check.html): who answers for the addresses of sites and whether the browser gives you away.
+- **What works with each operator.** People share a result themselves, without addresses and names, and everybody can see the [table](https://proxyworkbench.com/networks.html).
+- **More careful updates.** A small part of people gets a new version first, and a bad one can be stopped for everybody.
+- **With a keyboard and a screen reader** both the app and the site are easier to use.
+- **Security.** The app checks foreign data more strictly and guards its window from other sites. Update even if everything works.
+
 ## [4.4.0] — 2026-12-26
 
 **Интернет, который чинится сам, и подключение, которое не прыгает.**

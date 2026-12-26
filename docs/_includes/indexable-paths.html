@@ -1,0 +1,7 @@
+{%- comment -%}Indexable page addresses in one line for hreflang, cached once per build.{%- endcomment -%}
+{%- capture list -%}{%- include_cached page-rows.html -%}{%- endcapture -%}
+{%- assign list = list | split: "^" -%}
+{%- capture out -%}|{%- for row in list -%}
+  {%- assign cells = row | split: "~" -%}
+  {%- unless row == "" or cells[5] == "1" or cells[0] == "/404.html" or cells[0] == "/demo.html" -%}{{ cells[0] | remove_first: "/" | default: "index.html" }}|{%- endunless -%}
+{%- endfor -%}{%- endcapture -%}{{- out | replace: "||", "|index.html|" -}}

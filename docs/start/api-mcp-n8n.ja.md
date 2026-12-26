@@ -32,7 +32,7 @@ order: 23
 
 ## さらに使いたいとき
 
-- <b>プログラムからチェックを始め、結果を読み取る。</b> 上にある<b>詳細モード</b>をオンにし、<b>キー</b>を開いて<b>最初のキーを発行</b>を押します。シークレットは一度しか表示されません。そのあとは [API ガイド](../automation/api.md)（英語）に従ってください。
+- <b>プログラムからチェックを始め、結果を読み取る。</b> 上にある<b>詳細モード</b>をオンにし、<b>API キー</b>を開いて<b>最初のキーを発行</b>を押します。シークレットは一度しか表示されません。そのあとは [API ガイド](../automation/api.md)（英語）に従ってください。
 - <b>AI エージェント。</b> 使えるプロキシの数やチェックの進み具合を、ローカルの MCP サーバーがエージェントに伝えます。あなたが許可を広げるまでは、読み取りしかしません。[MCP ガイド](../automation/mcp-status.md)（英語）
 - <b>n8n。</b> 自分の n8n サーバーに、コミュニティノード `n8n-nodes-proxy-workbench` をインストールします。[n8n ガイド](../automation/n8n.md)（英語）
 
@@ -44,4 +44,4 @@ order: 23
 - <b>Docker を使っている。</b> コンテナーの中では、`127.0.0.1` はコンテナー自身を指します。[Docker ガイド](../automation/docker.md)（英語）を見てください。
 - <b>左側の名前が違う。</b> <b>詳細モード</b>がオンです。上部で押すと、このページで説明している簡単な画面に戻ります。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに書いてください。

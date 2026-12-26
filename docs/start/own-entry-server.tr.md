@@ -26,11 +26,11 @@ Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama hen�
 1. **Ağı denetleyin.** VPN varsa kapatın ve bilgisayarı [telefonunuzun erişim noktasına](allowed-sites-only.tr.md#bilgisayarda) bağlayın. **Bu bilgisayardan denetle** düğmesine basın.
 2. **Yurt dışında bir sunucu.** Yurt dışındaki sunucunuzu seçip **Devam et** düğmesine basın.
 3. **Sunucu kimin adına.** Uyarıyı okuyun. Kabul ediyorsanız **Sağlayıcının kim olduğumu bildiğini anlıyorum** kutusunu işaretleyip **Devam et** düğmesine basın.
-4. **Ülke içinde sunucu kirala.** Saatlik kiralayabileceğiniz en ucuz sunucuyu alın. Uygulamanın gösterdiği `ssh-ed25519` ile başlayan satırı, sipariş sırasında SSH anahtarı sorulan yere yapıştırın. Yeni sunucunun adresini yazıp **Devam et** düğmesine basın.
+4. **Ülke içinde sunucu kiralayın.** Saatlik kiralayabileceğiniz en ucuz sunucuyu alın. Uygulamanın gösterdiği `ssh-ed25519` ile başlayan satırı, sipariş sırasında SSH anahtarı sorulan yere yapıştırın. Yeni sunucunun adresini yazıp **Devam et** düğmesine basın.
 5. **Adresini denetleyin.** Telefonun erişim noktasına yeniden bağlanıp **Bu bilgisayardan denetle** düğmesine basın. Bu denetim belirleyicidir.
    - **Adres açılıyor.** 6. adıma geçin.
    - **Açılmıyor.** Önce yeni bir adres alın, sonra eski sunucuyu silin. Yoksa aynı adresi yeniden alabilirsiniz. Yeni adresi yazıp **Başka adres al** düğmesine basın.
-6. **Sunucuyu ayarlayın.** Bilgisayarı her zamanki internetine bağlayıp **Ayarlamaya başla** düğmesine basın. Parmak izini barındırma sitesindekilerle karşılaştırın. Aynıysa **Aynılar** düğmesine basın, değişiklik listesini okuyun ve **Sunucuyu ayarla** düğmesine basın.
+6. **Sunucuyu ayarlayın.** Bilgisayarı her zamanki internetine bağlayıp **Ayarlamaya başla** düğmesine basın. Parmak izini barındırma sitesindekiyle karşılaştırın. Aynıysa **Aynılar** düğmesine basın, değişiklik listesini okuyun ve **Sunucuyu ayarla** düğmesine basın.
 7. **İki sunucuyu birlikte denetleyin.** Erişim noktasına dönüp **Bu bilgisayardan denetle** düğmesine basın. **Her şey çalışıyor** yazdığında **Bağlan** düğmesine basın.
 
 <!-- screenshot: ../assets/screenshots/open/entry-check.png | alt: Uygulama, ağın giriş sunucusunun adresine izin verip vermediğini gösteriyor -->
@@ -44,4 +44,4 @@ Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama hen�
 - **Çalışıyordu, sonra durdu.** Aynı bölümü açıp yeniden denetleyin. Uygulama iki sunucudan hangisinin yanıt vermediğini söyler.
 - **Vazgeçtiniz.** Ödemeye devam etmemek için barındırma sitelerinden iki sunucuyu da silin.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

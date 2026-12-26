@@ -143,8 +143,8 @@ Sul telefono, dopo la configurazione premi **Mostra il codice al telefono** e in
 
 - **«Il server non ha permesso l’accesso all’app. Controlla il nome utente: alcuni venditori usano ubuntu, debian o admin invece di root. Controlla anche che la chiave dell’app sia sul server.»** Controlla il nome utente e la chiave. Premi di nuovo **Crea una chiave per il server**: la chiave è la stessa. Incolla il comando nella console del server. Il nome nell’app deve essere quello usato per accedere alla console.
 - **La console chiede una password.** Si trova nel pannello dell’hosting o nell’email sul server; spesso puoi reimpostarla lì. La console non accetta il testo incollato? Digita il comando.
-- **«Il server è configurato, ma da qui non risponde. Apri queste porte nel firewall del pannello di hosting, poi premi “Connetti”: {ports}.»** Il sito dell’hosting ha un firewall proprio. Apri lì le porte indicate dall’app. All’inizio Amazon Lightsail apre solo le porte 22 e 80 per Ubuntu e Debian.
-- **«Questo server non va bene. Prendi un normale server virtuale con Debian o Ubuntu»** oppure **«Un altro programma sul server, spesso un server web, occupa già una porta necessaria alla VPN. Reinstalla Ubuntu o Debian senza modifiche dal pannello di hosting (il server verrà cancellato), poi configurala di nuovo»**. Installa di nuovo Ubuntu o Debian senza programmi aggiuntivi dal pannello dell’hosting. Tutto ciò che c’è sul server verrà cancellato.
+- **«Il server è configurato, ma da qui non risponde.»** Il sito dell’hosting ha un firewall proprio. Apri lì le porte indicate dall’app. All’inizio Amazon Lightsail apre solo le porte 22 e 80 per Ubuntu e Debian.
+- **«Questo server non va bene. Prendi un normale server virtuale con Debian o Ubuntu.»** oppure **«Un altro programma sul server, spesso un server web, occupa già una porta necessaria alla VPN. Reinstalla Ubuntu o Debian senza modifiche dal pannello di hosting (il server verrà cancellato), poi configurala di nuovo.»** Installa di nuovo Ubuntu o Debian senza programmi aggiuntivi dal pannello dell’hosting. Tutto ciò che c’è sul server verrà cancellato.
 - **Un sito che ti serve rifiuta la connessione.** Prova un altro paese o venditore. Per i servizi di IA c’è un [controllo specifico](ai-services.it.md).
 - **Non ti serve più.** Elimina il server dal sito dell’hosting, altrimenti continuerai a pagare.
 
@@ -154,7 +154,7 @@ Altre domande: [Configura un tuo server](own-server.it.md).
 
 - **Aggiorna il sistema una volta al mese.** L’app non lo fa. Nella console del server digita `sudo -i`, poi `apt update && apt upgrade`, e riavvia il server dal pannello dell’hosting.
 - **Proteggi l’account dell’hosting.** Chi riesce a entrarci controlla il server. Scegli una password che non usi altrove e attiva l’accesso in due passaggi.
-- **Non dare a nessuno il file della chiave o la password del server.** Per un amico basta il codice o il collegamento dell’app. Ti chiederemo conto di quello che farà tramite il tuo server.
+- **Non dare a nessuno il file della chiave o la password del server.** Per un amico basta il codice o il collegamento dell’app. Dovrai rispondere di quello che farà tramite il tuo server.
 
 ## Se ti serve un proxy, non una VPN
 
@@ -195,4 +195,4 @@ Non abbiamo fatto supposizioni: «non indicato» significa che le pagine lette n
 
 Non funziona? Scrivi subito al venditore: spesso hai solo uno o due giorni per chiedere il rimborso.
 
-Qualcosa non funziona? Chiedi a un’IA o [scrivi al progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

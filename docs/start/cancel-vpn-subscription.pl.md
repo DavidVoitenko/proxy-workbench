@@ -37,7 +37,7 @@ Zwrot nie jest gwarantowany: zależy od zakupu i kraju.
 
 - **Apple:** zaloguj się na [reportaproblem.apple.com](https://reportaproblem.apple.com/), wybierz **Poproś o zwrot pieniędzy**, podaj powód, wskaż pozycję i wyślij zgłoszenie. Odpowiedź zwykle przychodzi w ciągu 24 do 48 godzin. Opłata, która nadal oczekuje na rozliczenie, nie może jeszcze zostać zwrócona ([Apple](https://support.apple.com/en-us/118223)).
 - **Google Play, w ciągu 48 godzin od zakupu:** możesz dostać zwrot od Google. Na [play.google.com](https://play.google.com/) naciśnij swoje zdjęcie profilowe, **Płatności i subskrypcje**, **Budżet i historia zamówień**, a potem **Zgłoś problem** obok zamówienia ([Google](https://support.google.com/googleplay/answer/15574897)). Później napisz do twórcy aplikacji ([zasady](https://support.google.com/googleplay/answer/15574908)).
-- **Opłata, której nie robiłeś:** możesz zgłosić ją do Google w ciągu 120 dni ([Google](https://support.google.com/googleplay/answer/2479637)).
+- **Opłata, której nie dokonywałeś:** możesz zgłosić ją do Google w ciągu 120 dni ([Google](https://support.google.com/googleplay/answer/2479637)).
 
 Zwrot i anulowanie to dwie różne rzeczy: pamiętaj, żeby też anulować subskrypcję.
 

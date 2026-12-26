@@ -44,13 +44,13 @@ Wyłączenie VPN zostawia go na urządzeniu. Usunięcie kasuje go z urządzenia.
 1. Otwórz **Ustawienia systemowe** i kliknij **VPN** po lewej. Wyłącz przełącznik.
 2. Aby usunąć VPN, kliknij „i” obok niego, potem **Usuń konfigurację** ([Apple](https://support.apple.com/guide/mac-help/change-vpn-settings-on-mac-mchlp1579/mac)). Na tej samej stronie znajdziesz **Łącz na żądanie**: wyłącz tę opcję, jeśli VPN wraca.
 3. Profil: **Ustawienia systemowe → Ogólne → Zarządzanie urządzeniami**, wybierz go i usuń ([Apple](https://support.apple.com/guide/personal-safety/review-and-delete-configuration-profiles-ips327569a75/web)).
-4. Aplikacja: uruchom jej deinstalator, jeśli go ma, albo przeciągnij ją z folderu **Programy** do Kosza ([Apple](https://support.apple.com/en-us/102610)).
+4. Aplikacja: uruchom jej deinstalator, jeśli go ma, albo przeciągnij ją z folderu **Aplikacje** do Kosza ([Apple](https://support.apple.com/en-us/102610)).
 
 ## Brak internetu po wyłączeniu VPN
 
 VPN może zostawić po sobie ustawienie proxy albo DNS. Najpierw uruchom komputer ponownie, a potem sprawdź te miejsca. Na komputerze służbowym takie ustawienia mogą być celowe.
 
-- **Windows, proxy.** **Ustawienia → Sieć i internet → Proxy**: naciśnij **Konfiguruj** obok **Użyj serwera proxy**, wyłącz opcję i naciśnij **Zapisz**. Zrób to samo dla **Użyj skryptu konfiguracji** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
+- **Windows, proxy.** **Ustawienia → Sieć i internet → Proxy**: naciśnij **Konfiguruj** obok **Użyj serwera proxy**, wyłącz opcję i naciśnij **Zapisz**. Zrób to samo dla **Użyj skryptu instalacyjnego** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
 - **Windows, DNS.** **Ustawienia → Sieć i internet → Wi-Fi** albo **Ethernet**, otwórz swoją sieć, naciśnij **Edytuj** obok **Przypisanie IP**, wybierz **Automatycznie (DHCP)** i naciśnij **Zapisz** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). Najpierw zapisz stare wartości.
 - **Mac, proxy.** **Ustawienia systemowe → Sieć**, Twoje połączenie, **Szczegóły → Proxy**: wyłącz serwery proxy, których nie ustawiałeś samodzielnie, i naciśnij **OK**.
 - **Mac, DNS.** Te same **Szczegóły**, potem **DNS**: zaznacz serwer, którego nie dodawałeś, i naciśnij przycisk minusa ([Apple](https://support.apple.com/guide/mac-help/mh14127/mac)).

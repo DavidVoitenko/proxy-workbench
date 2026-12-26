@@ -20,7 +20,7 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 - **Su questo computer:** [premi un pulsante](connect.it.md).
 - **Solo nel browser, senza installare nulla:** [estensione per il browser](extension.it.md).
 - **Su un telefono Android:** [lo stesso pulsante sul telefono](phone-android.it.md).
-- **Su un iPhone:** [tre modi](phone-iphone.it.md).
+- **Su un iPhone:** [rispondi a tre domande per scegliere un metodo](iphone.it.md) (tutte le opzioni: [con un computer](phone-iphone.it.md) o [senza computer](iphone-without-computer.it.md)).
 - **Con un proxy che ho comprato:** [collegati con il tuo proxy](own-proxy.it.md).
 - **ChatGPT e altri servizi di IA:** [trova un indirizzo che accettano](ai-services.it.md).
 - **Telegram:** [ritrova i messaggi](telegram.it.md).
@@ -30,6 +30,7 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 - **Un paese preciso:** [scegli un paese](choose-country.it.md).
 - **Questo server è valido?** [Controlla velocità e indirizzo](check-connection.it.md).
 - **È sicuro?** [Chi vede cosa](is-it-safe.it.md).
+- **Cos’è una VPN?** [Proxy, VPN, Tor o DNS](vpn-proxy-tor-dns.it.md).
 - **Elenco in tempo reale dei server verificati:** [server funzionanti ora con una mappa](https://proxyworkbench.com/servers.it.html).
 
 ## 2. Mi servono proxy, non una VPN
@@ -49,6 +50,12 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 - **Si aprono solo pochi siti, per esempio le banche:** [si aprono solo i siti consentiti](allowed-sites-only.it.md).
 - **Non si apre un sito:** [scopri il motivo](site-does-not-open.it.md).
 - **L’app non funziona:** [trova il messaggio che vedi](it-does-not-work.it.md).
+- **Connesso, ma non si apre nulla:** [cinque motivi](connected-but-nothing-opens.it.md).
+
+## Un’altra VPN
+
+- **Dà fastidio:** [disattivala o rimuovila](turn-off-vpn.it.md).
+- **Prende soldi:** [annulla l’abbonamento](cancel-vpn-subscription.it.md).
 
 ## L’app è già installata
 

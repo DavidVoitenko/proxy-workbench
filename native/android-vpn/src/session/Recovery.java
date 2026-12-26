@@ -8,13 +8,13 @@ import org.proxyworkbench.vpn.servers.Pool;
 /** One approved tunnel. Android callbacks, timers and worker results are serialized on main. */
 public abstract class Recovery<N> {
     public static final long RETRY_MS = 15 * 60_000L;
-    static final long SETTLE_MS = 2_000L, RESUME_LIMIT_MS = 60_000L;
+    static final long SETTLE_MS = 2_000L, HANDOVER_LIMIT_MS = 5_000L, RESUME_LIMIT_MS = 60_000L;
 
     public final boolean cellularOnly;
     private N network;
     private boolean capable, blocked, stopped, verified;
     private boolean validated, validationLost, immediateStart;
-    private long nextResume;
+    private long nextResume, resumedAt;
     private Pool.Selection choice;
     private final WakeGrace wakeGrace = new WakeGrace();
     private Runnable pending;
@@ -94,7 +94,7 @@ public abstract class Recovery<N> {
             boolean resumed = pendingResumed;
             boolean wake = pendingWake;
             cancel();
-            if (resumed) nextResume = now() + resumeLimitMs();
+            if (resumed) markResumed();
             if (wake) wakeGrace.onRetryStarted();
             choice = choice.restart();
             startProbe();
@@ -342,6 +342,11 @@ public abstract class Recovery<N> {
         cancel();
     }
 
+    private void markResumed() {
+        resumedAt = now();
+        nextResume = resumedAt + resumeLimitMs();
+    }
+
     private void later(long delay, boolean resumed) {
         pendingAt = now() + Math.max(0L, delay);
         pendingResumed = resumed;
@@ -353,7 +358,7 @@ public abstract class Recovery<N> {
                 pendingAt = 0L;
                 pendingResumed = false;
                 pendingWake = false;
-                if (resumed) nextResume = now() + resumeLimitMs();
+                if (resumed) markResumed();
                 choice = choice.restart();
                 startProbe();
             }
@@ -391,6 +396,9 @@ public abstract class Recovery<N> {
         }
         manual = Manual.NONE;
         verified = true;
+        // A healthy handover does not keep the full failure throttle against the next network switch.
+        if (!cellularOnly && nextResume > resumedAt)
+            nextResume = Math.min(nextResume, resumedAt + Math.min(resumeLimitMs(), HANDOVER_LIMIT_MS));
         wakeGrace.onSuccess();
         tell(Phase.WORKS, "note_dns_works");
     }

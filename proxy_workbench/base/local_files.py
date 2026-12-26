@@ -101,8 +101,12 @@ def local_path(value):
     if str(value).startswith(('//', '\\\\')) or '://' in str(value) or '..' in path.parts:
         raise ValueError
     path = path.absolute()
-    if sys.platform == 'darwin' and path.parts[1:2] in (('tmp',), ('var',)):
-        path = Path('/private', *path.parts[1:])
+    if os.name == 'posix' and path.parts[:2] in (('/', 'tmp'), ('/', 'var')):
+        head = path.parts[1]
+        root = Path('/', head)
+        with suppress(OSError):
+            if root.is_symlink() and os.readlink(root) in (f'private/{head}', f'/private/{head}'):
+                path = Path('/private', *path.parts[1:])
     if str(path).startswith(('//', '\\\\')) or not path.name:
         raise ValueError
     for parent in reversed(path.parents):

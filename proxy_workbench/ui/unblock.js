@@ -3329,6 +3329,7 @@
   function prepareHome() {
     homeReady = true;
     page.classList.add('ob-ready');
+    setupSimpleView(page, el('simple'));
     page.querySelector('.page-heading').classList.add('ob-sr');
     el('main').classList.remove('card');
     const connect = el('connect');
@@ -3462,6 +3463,7 @@
       if (!places) loadCountries();
     }
     const previous = sheet, switched = inWays !== ways;
+    if (previous === 'more-keys' && previous !== id) stopQr();
     if (previous && previous !== id && previous !== 'connection') el(previous).open = false;
     if (previous === 'phone' && previous !== id) leavePhone();
     if (previous === 'avoid' && previous !== id) leaveAvoid();
@@ -3731,9 +3733,18 @@
 
   const countryOf = item => {
     const code = item?.country || nodes().find(row => row.id === item?.id)?.country;
-    return /^[A-Za-z]{2}$/.test(code || '') ? code.toUpperCase() : '';
+    return typeof code === 'string' && /^[A-Za-z]{2}$/.test(code) ? code.toUpperCase() : '';
   };
   const countryName = code => new Intl.DisplayNames([lang], {type: 'region'}).of(code);
+  function serverPlace(item, {code = countryOf(item), showCountry = true, showTime = true} = {}) {
+    const at = item.last?.at ?? item.at;
+    const verified = item.country_checked === true || item.checked === true;
+    // The service gives the last server test, not a separate timestamp for geolocation.
+    const source = !code ? 'unknown' : verified ? 'exit' : (item.promised || item.source === 'public' || item.own === false) ? 'list' : 'name';
+    const when = showTime ? (Number.isFinite(at) && at > 0 && at <= Date.now() / 1000 + 60
+      ? uiLabel('serverPlace.test', {time: moment(at)}) : uiLabel('serverPlace.noTime')) : '';
+    return [showCountry && code && countryName(code), uiLabel('serverPlace.' + source), when].filter(Boolean).join(' · ');
+  }
   /** Without a list of the person the service opens about eighty names. Their number says enough. */
   const bypassText = () => listedSites().length > 3 ? label('home.bypassMany', {count: listedSites().length}) :
     label(addressHidden() === false ? 'home.bypass' : 'note.bypass', {sites: siteNames(listedSites())});      // The line with the shield says the rest.
@@ -4063,7 +4074,8 @@
       putFlag(el('flag'), code || '');
       el('flag').classList.toggle('ob-globe', !code);
       write(el('place-name'), name);
-      write(el('place-speed'), label(!code ? 'home.countryUnchecked' : current.latency_ms <= 120 ? 'home.fastNow' : current.latency_ms <= 280 ? 'home.normalNow' : 'home.slowNow'));
+      const pace = label(!code ? 'home.countryUnchecked' : current.latency_ms <= 120 ? 'home.fastNow' : current.latency_ms <= 280 ? 'home.normalNow' : 'home.slowNow');
+      write(el('place-speed'), row ? [pace, serverPlace(row, {showCountry: false})].filter(Boolean).join(' · ') : pace);
       el('place').title = [speed(current.latency_ms), stranger ? label('home.freeServer') : nameOf(current)].filter(Boolean).join(' · ');
     }
     renderFlow(on);
@@ -4266,6 +4278,7 @@
   function refresh() {
     clearTimeout(timer);
     reading ??= read().then(accept, error => {
+      networkUi.applyState(null);
       // Nothing is known any more, so the last state must not stay on the card as if it were true.
       failed = true;
       page.toggleAttribute('data-ob-disabled', ['disabled', 'forbidden'].includes(error.code));
@@ -4296,6 +4309,7 @@
     globalThis.pwbGuardState?.(view);
     countFlow();
     if (!homeReady && 'auto' in view) prepareHome();
+    networkUi.applyState(view);
     failed = false;
     page.removeAttribute('data-ob-disabled');
     if (notices.get('main')?.state) notice('main');
@@ -4333,6 +4347,7 @@
     }
   }
   async function act(action, fields = {}) {
+    if (action === 'start' || action === 'auto.start') networkUi.clearConflicts();
     let reply;
     try {
       reply = await api('/api/unblock', {action, ...fields}, {timeoutMs: 60000});
@@ -5217,7 +5232,8 @@
     const box = node('div', 'ob-server' + (hasBan ? ' ob-has-ban' : '')), star = node('button', 'ob-star'), current = session().current?.id === item.id;
     const when = item.ok ? checkedAgo(item.at) : '';
     const speedy = item.ok ? item.checked ? [speedWord(item.latency_ms), speed(item.latency_ms), when].filter(Boolean).join(' · ') : [label('countries.unproven', {speed: speedWord(item.latency_ms)}), speed(item.latency_ms), when].filter(Boolean).join(' · ') : label(item.ok === null ? 'countries.new' : 'countries.silent');
-    const line = placeRow({code: countryCode, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: speedy, ms: item.ok ? item.latency_ms : NaN, chosen: current,
+    const detail = nodes().find(row => row.id === item.id);
+    const line = placeRow({code: countryCode, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: [speedy, serverPlace({...detail, ...item}, {code: countryCode, showCountry: false, showTime: !when})].filter(Boolean).join(' · '), ms: item.ok ? item.latency_ms : NaN, chosen: current,
       run: () => current ? goTo('', false, true) : work(sheet === 'country' ? 'country' : 'countries', async () => {
         if (item.extra) {
           await act('countries.pick', {id: item.id});
@@ -5354,7 +5370,7 @@
     };
     // Servers of the person come first and are named as the person knows them.
     block('countries.own', own.filter(item => fits(nameOf(item)) || (countryOf(item) && countryFits(typed, countryOf(item)))).slice(0, 30).map(item => ({code: countryOf(item), title: nameOf(item),
-      small: item.last?.ok ? speedWord(item.last.latency_ms) : label(item.last ? 'countries.silent' : 'countries.new'), ms: item.last?.ok ? item.last.latency_ms : NaN,
+      small: [item.last?.ok ? speedWord(item.last.latency_ms) : label(item.last ? 'countries.silent' : 'countries.new'), serverPlace(item)].join(' · '), ms: item.last?.ok ? item.last.latency_ms : NaN,
       chosen: options().strategy === 'manual' && view.session.selected === item.id, run: () => work('countries', async () => {
         goTo('', false, true);
         try { await useKey(item.id); } catch (error) {
@@ -5650,10 +5666,12 @@
   // ---- Which sites ------------------------------------------------------------
 
   const mode = () => el('routes-form').elements['ob-mode'].value;
-  function showDomainFields() {
-    el('domains-box').hidden = mode() !== 'blocked';
-    el('direct-box').hidden = mode() !== 'except';
-  }
+  const sets = createSiteSets({el, node, write, siteName, mode, protectedRoute: () =>
+    el('hide').checked || el('kill').checked || el('use-desync').checked || chainFields().some(field => field.value) ||
+    view?.options?.hide_address === true || view?.options?.kill_switch === true || session().kill_switch === true ||
+    [view?.options?.shield, view?.shield?.level, view?.shield?.now].some(value => value && value !== 'one') ||
+    ['chain', 'double', 'sealed', 'tor', 'without_server'].includes(session().way) ||
+    session().current?.tool === 'tor' || appsMode() === 'only'});
   function fillKeys(select, first, chosen) {
     const signature = lang + JSON.stringify([first, nodes().map(item => [item.id, item.name, item.enabled])]);
     if (select.dataset.signature === signature) return;
@@ -5679,6 +5697,10 @@
     renderRoutes();
     (chainFields().find(missingServer) || el('chain-first')).focus();
   }
+  // A different window may have changed protection or withdrawn consent while this form was open.
+  let loadedRoutes;
+  const routeVersion = () => JSON.stringify([options(), view?.options?.kill_switch,
+    view?.options?.use_tor, view?.options?.use_warp, view?.options?.shield]);
   function renderRoutes() {
     const saved = options();
     write(el('routes-now'), view ? label('routes.' + (['all', 'blocked', 'except'].includes(saved.mode) ? saved.mode : 'all')) : '');
@@ -5701,40 +5723,41 @@
     el('reach-best').hidden = view?.capabilities?.device !== true;
     // The way without a password is on, and this computer can do more.
     el('reach-open').hidden = !(saved.device === false && view?.capabilities?.device === true && session().phase === 'connected' && !bypassing());
-    if (routesDirty || !view) return;
-    el('routes-form').elements['ob-mode'].value = saved.mode;
-    el('domains').value = saved.domains.join('\n');
-    el('direct').value = saved.direct_domains.join('\n');
+    if (!view) return;
+    if (routesDirty) return sets.show();
+    loadedRoutes = routeVersion();
+    sets.load(saved);
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
     const stays = view.options?.kill_switch === true;
     el('kill').checked = stays;
     el('kill').dataset.own = stays ? 'yes' : '';
     el('tell').checked = saved.tell_lost === true;
     el('strangers').checked = saved.allow_public;
-    el('use-tor').checked = saved.use_tor === true;
-    el('use-warp').checked = saved.use_warp === true;
+    el('use-tor').checked = view.options?.use_tor === true;
+    el('use-warp').checked = view.options?.use_warp === true;
     el('hide').checked = saved.hide_address === true;
     showKill();
     el('use-desync').checked = saved.use_desync;
     el('strategy').value = saved.strategy;
-    showDomainFields();
+    sets.show();
   }
   function saveRoutes() {
-    const sites = {};
-    for (const [field, box] of [['domains', 'domains'], ['direct_domains', 'direct']]) {
-      const lines = el(box).value.split(/[\s,;]+/).filter(Boolean);
-      const wrong = lines.find(line => !siteName(line));
-      if (wrong && !el(box + '-box').hidden) {
-        el(box).focus();
-        return notice('routes', {key: 'routes.badSite', values: {value: quoted(wrong.slice(0, 80))}, tone: 'bad'});
-      }
-      // A rule covers subdomains, so `www.` would only narrow it.
-      sites[field] = [...new Set(lines.map(line => siteName(line).replace(/^www\./, '')).filter(Boolean))];
+    if (!view || loadedRoutes !== routeVersion()) {
+      routesDirty = false;
+      renderRoutes();
+      return notice('routes', {key: 'err.expired', tone: 'bad'});
     }
-    if (mode() === 'blocked' && !sites.domains.length) {
+    const {box, wrong, base, ids, plan} = sets.read();
+    if (box) {
+      el(box + '-box').hidden = false;
+      el(box).focus();
+      return notice('routes', {key: 'routes.badSite', values: {value: quoted(wrong)}, tone: 'bad'});
+    }
+    if (plan.mode === 'blocked' && !plan.domains.length) {
       el('domains').focus();
       return notice('routes', {key: 'routes.needSite', tone: 'bad'});
     }
+    if (!sets.ready(ids)) return;
     const fields = chainFields(), pair = fields.map(field => field.value);
     if (pair.some(Boolean)) {
       const missing = fields.find(missingServer);
@@ -5746,11 +5769,20 @@
     }
     return work('routes', async () => {
       const reach = el('routes-form').elements['ob-reach'].value;
-      await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), ...(!el('hide').checked && el('kill').checked !== Boolean(options().kill_switch) && {kill_switch: el('kill').checked}), allow_public: el('strangers').checked, ...('use_tor' in options() && {use_tor: el('use-tor').checked, use_warp: el('use-warp').checked}),
+      const modes = networkUi.routeModes();
+      const saved = view.options || {};
+      await apply({...plan, ...modes, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}),
+        ...(!el('hide').checked && el('kill').checked !== Boolean(saved.kill_switch) && {kill_switch: el('kill').checked}),
+        allow_public: el('strangers').checked,
+        ...('use_tor' in saved && saved.use_tor !== el('use-tor').checked && {use_tor: el('use-tor').checked}),
+        ...('use_warp' in saved && saved.use_warp !== el('use-warp').checked && {use_warp: el('use-warp').checked}),
         ...('hide_address' in options() && {hide_address: el('hide').checked}), ...('tell_lost' in options() && {tell_lost: el('tell').checked}),
         use_desync: el('use-desync').checked, strategy: el('strategy').value,
         chain: pair[0] ? pair : []});
+      networkUi.modesSaved(modes);
+      const remembered = rememberSiteSets(base, ids);
       routesDirty = false;
+      if (!remembered && ids.length) return notice('routes', {text: uiLabel('siteSets.storage'), tone: 'bad'});
       if (notices.get('main')?.key === 'err.chainMissing') notice('main');
       notice('routes', {key: 'saved', tone: 'good'});
     });
@@ -5803,19 +5835,128 @@
     el('ads').setAttribute('aria-busy', String(busy));
     write(el('ads-hint'), label(busy && on ? 'ads.loading' : 'ads.hint'));
     const signature = JSON.stringify([lang, listed]), box = el('programs-list');
-    if (box.dataset.signature === signature) return;
-    box.dataset.signature = signature;
-    box.hidden = !listed.length;
-    box.replaceChildren(...listed.map(item => {
-      const row = node('li'), name = node('b', '', item.name), path = node('small', '', item.path);
-      const remove = button('programs.remove', () => savePrograms(listed.filter(other => other !== item)), 'button light compact');
-      name.dir = 'auto';
-      path.dir = 'ltr';
-      remove.setAttribute('aria-label', label('programs.removeOne', {name: quoted(item.name)}));
-      if (!item.found) name.append(badge('warn', label('programs.gone')));
-      row.append(name, remove, path);
+    if (box.dataset.signature !== signature) {
+      box.dataset.signature = signature;
+      box.hidden = !listed.length;
+      box.replaceChildren(...listed.map(item => {
+        const row = node('li'), name = node('b', '', item.name), path = node('small', '', item.path);
+        const remove = button('programs.remove', () => savePrograms(listed.filter(other => other !== item)), 'button light compact');
+        name.dir = 'auto';
+        path.dir = 'ltr';
+        remove.setAttribute('aria-label', label('programs.removeOne', {name: quoted(item.name)}));
+        if (!item.found) name.append(badge('warn', label('programs.gone')));
+        row.append(name, remove, path);
+        return row;
+      }));
+    }
+    renderSiteCountries();
+  }
+  const siteCountryWaits = {
+    hide: 'siteCountry.waitHide', shield: 'siteCountry.waitShield', tor: 'siteCountry.waitTor',
+    chain: 'siteCountry.waitChain', pinned: 'siteCountry.waitPinned', apps: 'siteCountry.waitApps',
+    without_server: 'siteCountry.waitWithout', gateway: 'siteCountry.waitGateway',
+  };
+  const siteCountriesMap = () => {
+    const raw = view?.options?.site_countries;
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? {...raw} : {};
+  };
+  function fillSiteCountrySelect() {
+    const select = el('site-country-code');
+    if (!select) return;
+    const codes = [...new Set([...COUNTRIES_LIST.map(item => item.code), ...list(places?.countries).map(item => item.country)])];
+    const items = codes.map(code => ({code, title: countryName(code)})).sort((a, b) => a.title.localeCompare(b.title, lang));
+    const signature = lang + JSON.stringify(items.map(item => item.code));
+    if (select.dataset.signature === signature || document.activeElement === select) return;
+    const current = select.value;
+    select.dataset.signature = signature;
+    select.replaceChildren(new Option(label('siteCountry.chooseCountry'), ''),
+      ...items.map(item => new Option(item.title, item.code)));
+    select.value = current;
+    if (select.selectedIndex < 0) select.selectedIndex = 0;
+  }
+  function renderSiteCountries() {
+    const box = el('site-countries'), now = rules();
+    if (!box) return;
+    const known = Boolean(now) && Boolean(view?.options && 'site_countries' in view.options);
+    box.hidden = !known;
+    if (!known) return;
+    fillSiteCountrySelect();
+    const waitKey = siteCountryWaits[now.site_countries_waits];
+    const waitEl = el('site-countries-wait');
+    waitEl.hidden = !waitKey;
+    write(waitEl, waitKey ? label(waitKey) : '');
+    const items = list(now.site_countries);
+    const listEl = el('site-countries-list');
+    const signature = JSON.stringify([lang, items, working.has('site-countries')]);
+    if (listEl.dataset.signature === signature) return;
+    listEl.dataset.signature = signature;
+    listEl.hidden = !items.length;
+    listEl.replaceChildren(...items.map(item => {
+      const row = node('li'), name = node('b', '', item.site), status = node('span', 'ob-site-country-status');
+      const flag = node('span', 'ob-flag'), actions = node('span', 'ob-site-country-actions');
+      const place = countryName(item.country);
+      name.dir = 'ltr';
+      putFlag(flag, item.country);
+      const text = item.state === 'active' ? label('siteCountry.goesFrom', {country: place})
+        : item.state === 'missing' ? label('siteCountry.missing', {country: place})
+        : item.state === 'ignored' ? label('siteCountry.ignored')
+        : item.state === 'paused' ? label(waitKey || 'siteCountry.saved', {country: place})
+        : label('siteCountry.saved', {country: place});
+      status.append(flag, node('small', item.state === 'missing' ? 'ob-programs-wait' : '', text));
+      if (item.state === 'missing') {
+        const find = button('siteCountry.find', () => findSiteCountry(item.country), 'button light compact');
+        find.disabled = working.has('site-countries');
+        actions.append(find);
+      }
+      const remove = button('siteCountry.remove', () => removeSiteCountry(item.site), 'button light compact');
+      remove.setAttribute('aria-label', label('siteCountry.removeOne', {site: item.site}));
+      actions.append(remove);
+      row.append(name, status, actions);
       return row;
     }));
+  }
+  const saveSiteCountries = (host, code, rawHost) => work('site-countries', async () => {
+    // A previous edit may have finished while this one waited for its turn.
+    const next = siteCountriesMap();
+    if (code) next[host] = code;
+    else delete next[host];
+    if (Object.keys(next).length > 20) {
+      return notice('site-countries', {key: 'siteCountry.tooManySites', tone: 'bad'});
+    }
+    if (new Set(Object.values(next)).size > 4) {
+      return notice('site-countries', {key: 'siteCountry.tooManyCountries', tone: 'bad'});
+    }
+    await act('save_options', {site_countries: next});
+    const field = el('site-country-host');
+    if (code && field.value.trim() === rawHost && el('site-country-code').value === code) field.value = '';
+    notice('site-countries', {key: 'saved', tone: 'good'});
+  });
+  function addSiteCountry() {
+    const rawHost = el('site-country-host').value.trim();
+    const host = siteName(rawHost).replace(/^www\./, '').toLowerCase();
+    const code = el('site-country-code').value.trim().toUpperCase();
+    if (!host || host.includes(':') || !host.includes('.') || host.endsWith('.')) {
+      el('site-country-host').focus();
+      return notice('site-countries', {key: 'siteCountry.badSite', tone: 'bad'});
+    }
+    if (!/^[A-Z]{2}$/.test(code)) {
+      el('site-country-code').focus();
+      return notice('site-countries', {key: 'siteCountry.needCountry', tone: 'bad'});
+    }
+    return saveSiteCountries(host, code, rawHost);
+  }
+  function removeSiteCountry(host) {
+    return saveSiteCountries(host);
+  }
+  function findSiteCountry(code) {
+    const place = countryName(code);
+    notice('site-countries', {key: 'siteCountry.finding', values: {country: place}});
+    return work('site-countries', async () => {
+      const reply = await task('site_countries.find', {country: code});
+      if (reply?.need_public) return notice('site-countries', {key: 'siteCountry.needPublic', values: {country: place}, tone: 'bad'});
+      if (reply?.found > 0) return notice('site-countries', {key: 'siteCountry.found', values: {country: place}, tone: 'good'});
+      return notice('site-countries', {key: 'siteCountry.notFound', values: {country: place}, tone: 'bad'});
+    });
   }
   const savePrograms = rows => work('programs', async () => {
     await act('save_options', {direct_apps: rows.map(item => item.path)});
@@ -5990,7 +6131,8 @@
     name.dir = 'auto';
     use.type = 'button';
     use.addEventListener('click', () => work('keys', () => useKey(id), 'use'));
-    const row = {root, name, marks, use, more, title, item: null, signature: '', body: null};
+    const place = node('small', 'ob-server-place hint');
+    const row = {root, name, place, marks, use, more, title, item: null, signature: '', body: null};
     more.append(title);
     more.addEventListener('toggle', () => {
       if (more.open && !row.body) {
@@ -5999,7 +6141,7 @@
         fillBody(row);
       }
     });
-    root.append(name, marks, use, more);
+    root.append(name, marks, use, place, more);
     return row;
   }
   function makeBody(row) {
@@ -6064,6 +6206,7 @@
     if (row.signature === signature) return;
     row.signature = signature;
     write(row.name, nameOf(item));
+    write(row.place, serverPlace(item));
     const marks = [];
     if (current) marks.push(badge('pass', label('keys.current')));
     if (item.enabled === false) marks.push(badge('subtle', label('keys.off')));
@@ -6231,6 +6374,7 @@
   const noSuchSite = result => ['dns_not_found', 'nxdomain', 'no_such_site'].includes(result.code) || (result.code === 'unknown' &&
     ['nxdomain', 'not_found'].every(word => list(result.evidence).some(item => item?.outcome === word)));
   function renderFinding() {
+    networkUi.setOoniFromResult(finding?.result);
     const box = el('why-result');
     if (!finding) return box.replaceChildren();
     const {host, result} = finding, absent = noSuchSite(result), code = findings.has(result.code) ? result.code : 'unknown';
@@ -6286,6 +6430,7 @@
     el('repair-undo').disabled = !selectedRepairs(true).length;
   }
   function showRepair(result) {
+    networkUi.setAntivirusFromResult(result);
     repairPlan = result;
     const box = el('repair-list'), choices = el('repair-choices');
     box.replaceChildren();
@@ -8150,6 +8295,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     write(badge, kind ? label(kind) : '');
   }
   el('text').addEventListener('input', updatePasteBadge);
+  const stopQr = setupServerQr(el, isSubscription);
+  const networkUi = setupNetworkUi(refresh);
+  click('add-server', openAdd);
   click('add-only', () => { addConnectMode = false; work('main', () => submitKeys()); });
   submit('add', () => {
     const shouldConnect = !running() && (homeReady || Boolean(view?.core?.installed)) && !addConnectMode;
@@ -8271,7 +8419,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       openSection('routes');
       el('routes-form').elements['ob-mode'].value = 'except';
       routesDirty = true;
-      showDomainFields();
+      if (event.target !== el('set-agree')) el('set-agree').checked = false;
+      sets.show();
       return void el('direct').focus();
     }
     el(action).click();
@@ -8295,6 +8444,13 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('lost-add', openAdd);
   click('lost-why', () => openSection('why', 'host'));
   submit('routes-form', saveRoutes);
+  click('site-country-add', addSiteCountry);
+  el('site-country-host')?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      addSiteCountry();
+    }
+  });
   click('programs-add', addProgram);
   click('programs-turn-device', turnOnDeviceForPrograms);
   el('programs-mode').addEventListener('change', event => {
@@ -8304,10 +8460,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
   el('avoid-find').addEventListener('input', renderAvoid);
   el('routes-form').addEventListener('input', event => {
-    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks')) return;     // Saved at once.
+    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks') || event.target?.closest('#ob-site-countries')) return;     // Saved at once.
     routesDirty = true;
     notice('routes');
-    showDomainFields();
+    if (event.target !== el('set-agree')) el('set-agree').checked = false;
+    sets.show();
   });
   click('test-all', () => work('keys', () => task('test'), 'test'));
   click('auto', () => work('keys', async () => {

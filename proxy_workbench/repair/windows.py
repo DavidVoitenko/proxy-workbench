@@ -8,9 +8,10 @@ from proxy_workbench.network import system_proxy_windows as win
 from proxy_workbench.network.dns import system
 from proxy_workbench.unblock.nodes.model import UnblockError
 
+from . import antivirus
 from .findings import VPN, label, local_dns
 
-_SCAN = r'''
+_SCAN = antivirus.WINDOWS + r'''
 function TryRead([scriptblock]$read) {
   try { & $read } catch { $null }
 }
@@ -71,7 +72,7 @@ $winhttp = TryRead {
   $text = (& "$env:SystemRoot\System32\netsh.exe" winhttp show proxy) -join ' '
   if ($LASTEXITCODE -eq 0) { [regex]::Match($text,'[a-zA-Z0-9._\-\[\]:]+:\d{1,5}').Value }
 }
-@{ managed=$managed; proxy=$proxy; adapter=$nic; route=$routes; dns=$dns; nrpt=$rules; startup=$startup; task=$tasks
+@{ antivirus=@($av); managed=$managed; proxy=$proxy; adapter=$nic; route=$routes; dns=$dns; nrpt=$rules; startup=$startup; task=$tasks
    service=$services; wsl=$wsl; build=[int][Environment]::OSVersion.Version.Build; winhttp=$winhttp
    ports=TryRead { @{ items=@(Get-NetTCPConnection -State Listen | Select-Object -First 2048 -ExpandProperty LocalPort) } }
    resolver=TryRead { [bool](@(Get-NetUDPEndpoint | Where-Object { $_.LocalPort -eq 53 }).Count) }
@@ -151,6 +152,7 @@ def inspect(host, report):
     data = json.loads(done.out)
     if type(data) is not dict:
         raise ValueError
+    report.antivirus = antivirus.products(data.get('antivirus'))
     if data.get('managed') is not False or type(data.get('nrpt')) is not int or data['nrpt'] != 0:
         report.blocked = 'managed' if data.get('managed') or data.get('nrpt') else 'unknown'
     ports = (data.get('ports') or {}).get('items')

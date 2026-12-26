@@ -615,6 +615,24 @@ def merge_published(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> dict
     }
 
 
+async def _optional_telegram(folder):
+    # Fit both rounds inside the 120-second upstream collection window.
+    try:
+        telegram = fresh_servers._load_sibling('fresh_telegram', 'fresh_telegram.py')
+        async with asyncio.timeout(100):
+            await telegram.run_async(folder)
+    except Exception as exc:
+        print(f'Telegram check skipped ({type(exc).__name__}).', file=sys.stderr)
+
+
+async def _collect_lists(collector, telegram_dir):
+    if telegram_dir is None:
+        return await collect_upstream_proxies(collector=collector)
+    async with asyncio.TaskGroup() as group:
+        group.create_task(_optional_telegram(telegram_dir))
+        return await collect_upstream_proxies(collector=collector)
+
+
 def main(
     argv=None,
     *,
@@ -633,10 +651,11 @@ def main(
     parser.add_argument('--max-candidates', type=int, default=MAX_CANDIDATES, help='max upstream proxies to probe')
     parser.add_argument('--batch', type=int, default=BATCH_SIZE, help='proxies per engine invocation')
     parser.add_argument('--budget', type=int, default=BUDGET_SECONDS, help='total probe time budget in seconds')
+    parser.add_argument('--telegram', action='store_true', help='also check public Telegram proxies twice (separate budget)')
     args = parser.parse_args(argv)
 
     try:
-        collected = asyncio.run(collect_upstream_proxies(collector=collector))
+        collected = asyncio.run(_collect_lists(collector, args.out_dir if args.telegram else None))
     except Exception as exc:
         print(f'Upstream proxy lists unavailable ({type(exc).__name__}): keeping the previous list.', file=sys.stderr)
         return 2

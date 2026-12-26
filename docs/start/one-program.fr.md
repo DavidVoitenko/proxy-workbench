@@ -41,4 +41,4 @@ Le navigateur et tous les autres programmes se connectent alors comme avant.
 - **La ligne indique « Introuvable ».** Une mise à jour a déplacé le programme. Supprimez la ligne et choisissez-le de nouveau.
 - **Le programme n’a pas de champ pour un proxy.** Dans ce cas, [**Tout l’ordinateur**](whole-computer.fr.md) avec une liste de programmes à exclure est plus simple.
 
-Un problème ? Demandez à une IA ou [écrivez au projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Un problème ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

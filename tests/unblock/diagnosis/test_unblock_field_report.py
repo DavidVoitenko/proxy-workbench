@@ -666,8 +666,65 @@ class Merge(Case):
                 for number, author in enumerate((None, {'login': ''}, {'login': 'ghost'}, {}))]
         self.assertEqual({sender for _, sender in field_data.from_issues(gone)}, {'github:ghost'})
         for rows in ([{'body': 'x', 'author': None}], [None], 5, [dict(issue(1, 'works'), author='anna')],
-                     [issue(1, 'works'), issue('2', 'works')]):
+                     [issue(1, 'works'), issue('2', 'works')],
+                     [dict(issue(1, 'works'), number=True)],
+                     [dict(issue(1, 'works'), body=123)],
+                     [dict(issue(1, 'works'), labels='invalid')],
+                     [dict(issue(1, 'works'), labels=[{'name': 123}])]):
             self.fails('issues_invalid', field_data.from_issues, rows)
+
+    def test_from_issues_filters_labels_dates_and_bounds(self):
+        def make_issue(number, result, login='anna', labels=(), days_ago=1):
+            created = (NOW - timedelta(days=days_ago)).isoformat().replace('+00:00', 'Z')
+            return dict(number=number, author=dict(login=login),
+                        labels=[dict(name=name) for name in labels],
+                        createdAt=created,
+                        body=field_report.text_of(report(('turn', result)), now=NOW))
+
+        rows = [
+            make_issue(1, 'works', 'good'),
+            make_issue(2, 'fails', 'bad-label', labels=['invalid']),
+            make_issue(3, 'fails', 'dup-label', labels=['duplicate']),
+            make_issue(4, 'works', 'too-old', days_ago=90),
+        ]
+        found = field_data.from_issues(rows, now=NOW, weeks=8)
+        self.assertEqual([sender for _, sender in found], ['github:good'])
+        self.fails('too_many_reports', field_data.from_issues, [make_issue(1, 'works')] * (field_data.MAX_REPORTS + 1))
+
+    def test_parse_rejects_oversized_inputs_before_normalizing(self):
+        huge = 'x' * (field_report.MAX_TEXT * 2 + 1)
+        self.fails('report_invalid', field_report.parse, huge, now=NOW)
+        self.fails('report_invalid', field_report.parse, huge.encode('ascii'), now=NOW)
+
+    def test_invalid_issue_dates_and_excessive_nesting_are_reported(self):
+        with self.subTest('decoder recursion limit'):
+            folder = self.folder()
+            issues, output = folder / 'input.json', folder / 'report.json'
+            issues.write_text('[]')
+            with mock.patch.object(field_data.json, 'loads', side_effect=RecursionError), redirect_stdout(io.StringIO()) as shown:
+                self.assertEqual(field_data.main([str(folder), str(output), '--issues', str(issues)]), 1)
+            self.assertEqual(json.loads(shown.getvalue())['code'], 'issues_invalid')
+            self.assertFalse(output.exists())
+        with self.subTest('date'):
+            row = dict(number=1, body='', createdAt='0001-01-01T00:00:00+01:00')
+            self.fails('issues_invalid', field_data.from_issues, [row], now=NOW, weeks=8)
+        with self.subTest('nesting'):
+            folder = self.folder()
+            issues, output = folder / 'issues.json', folder / 'output.json'
+            issues.write_text('[' * 3000 + ']' * 3000)
+            with redirect_stdout(io.StringIO()) as shown:
+                self.assertEqual(field_data.main([str(folder), str(output), '--issues', str(issues)]), 1)
+            self.assertEqual(json.loads(shown.getvalue())['code'], 'issues_invalid')
+            self.assertFalse(output.exists())
+
+    def test_cell_status_boundaries(self):
+        self.assertEqual(field_data.cell_status(0, 0, 5), 'fails')
+        self.assertEqual(field_data.cell_status(0, 0, 0), 'fails')
+        self.assertEqual(field_data.cell_status(5, 0, 0), 'works')
+        self.assertEqual(field_data.cell_status(5, 2, 3), 'works')       # 7/10 ok, 5/10 works
+        self.assertEqual(field_data.cell_status(4, 3, 3), 'unstable')    # 7/10 ok, 4/10 works
+        self.assertEqual(field_data.cell_status(5, 1, 4), 'unstable')    # 6/10 ok
+        self.assertEqual(field_data.cell_status(0, 5, 0), 'unstable')
 
     def test_old_and_broken_reports(self):
         rows = [report(week='2026-W45'), report(week='2026-W44'), 'hello', None, b'\xff', Path('/no/such/file'),

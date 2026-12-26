@@ -10,6 +10,7 @@ the long lists. Links into the repository are made whole: a relative one leads n
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 import re
 from runpy import run_path
@@ -87,6 +88,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     load = run_path(str(ROOT / 'packaging/readme/build.py'))['load']
     thanks = args.thanks.read_text(encoding='utf-8') if args.thanks and args.thanks.is_file() else ''
+    share = os.environ.get('PWB_ROLLOUT', '')
+    if share and re.fullmatch(r'v[0-9]{1,9}(?:\.[0-9]{1,9}){2}', args.tag):
+        if not re.fullmatch(r'stop|[1-9]|10', share):
+            parser.error('Expected PWB_ROLLOUT of 1 to 10 or stop')
+        print(f'<!-- pwb-rollout-v1 {args.tag} {share} -->')
     print(page(args.tag, (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'), {code: load(f'{code}.yml') for code in WORDS}, thanks), end='')
     return 0
 

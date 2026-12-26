@@ -261,12 +261,6 @@ links:
     default: docs/start/phone-iphone.md
   start_iphone_alone:
     default: docs/start/iphone-without-computer.md
-  start_iphone_telegram:
-    default: docs/start/iphone-telegram.md
-  start_iphone_switch:
-    default: docs/start/iphone-auto-switch.md
-  start_iphone_home:
-    default: docs/start/iphone-home-screen.md
   start_iphoneapps:
     default: docs/start/iphone-apps.md
   start_iphoneold:
@@ -327,6 +321,58 @@ links:
     default: docs/start/apple-tv.md
   start_tablet:
     default: docs/start/tablet.md
+  start_amazon_fire_tablet:
+    default: docs/start/amazon-fire-tablet.md
+  start_android_permissions:
+    default: docs/start/android-permissions.md
+  start_capcut:
+    default: docs/start/capcut.md
+  start_carplay:
+    default: docs/start/carplay.md
+  start_certificate_error:
+    default: docs/start/certificate-error.md
+  start_chromebook:
+    default: docs/start/chromebook.md
+  start_discord:
+    default: docs/start/discord.md
+  start_for_journalists:
+    default: docs/start/for-journalists.md
+  start_gemini:
+    default: docs/start/gemini.md
+  start_help_others_connect:
+    default: docs/start/help-others-connect.md
+  start_huawei:
+    default: docs/start/huawei.md
+  start_instagram_music:
+    default: docs/start/instagram-music.md
+  start_minecraft:
+    default: docs/start/minecraft.md
+  start_pubg_free_fire:
+    default: docs/start/pubg-free-fire.md
+  start_roblox:
+    default: docs/start/roblox.md
+  start_share_from_phone:
+    default: docs/start/share-from-phone.md
+  start_signal:
+    default: docs/start/signal.md
+  start_small_team:
+    default: docs/start/small-team.md
+  start_spotify:
+    default: docs/start/spotify.md
+  start_steam_deck:
+    default: docs/start/steam-deck.md
+  start_teachers_and_libraries:
+    default: docs/start/teachers-and-libraries.md
+  start_tiktok:
+    default: docs/start/tiktok.md
+  start_video_services:
+    default: docs/start/video-services.md
+  start_whatsapp:
+    default: docs/start/whatsapp.md
+  start_who_we_are:
+    default: docs/start/who-we-are.md
+  start_zoom:
+    default: docs/start/zoom.md
   start_hotspot:
     default: docs/start/android-hotspot-vpn.md
   start_bycountry:
@@ -345,6 +391,44 @@ links:
     default: docs/start/fire-tv.md
   start_brands:
     default: docs/start/tv-brands.md
+  start_before_a_trip:
+    default: docs/start/before-a-trip.md
+  start_cruise_wifi:
+    default: docs/start/cruise-wifi.md
+  start_free_residential_proxies:
+    default: docs/start/free-residential-proxies.md
+  start_hotel_wifi:
+    default: docs/start/hotel-wifi.md
+  start_iphone_built_in_vpn:
+    default: docs/start/iphone-built-in-vpn.md
+  start_iphone_telegram:
+    default: docs/start/iphone-telegram.md
+  start_iphone_switch:
+    default: docs/start/iphone-auto-switch.md
+  start_iphone_home:
+    default: docs/start/iphone-home-screen.md
+  start_janitor_ai_proxy:
+    default: docs/start/janitor-ai-proxy.md
+  start_linux_whole_system:
+    default: docs/start/linux-whole-system.md
+  start_move_from_another_app:
+    default: docs/start/move-from-another-app.md
+  start_prices_across_countries:
+    default: docs/start/prices-across-countries.md
+  start_safari_mac:
+    default: docs/start/safari-mac.md
+  start_school_or_university_block:
+    default: docs/start/school-or-university-block.md
+  start_terminal_control:
+    default: docs/start/terminal-control.md
+  start_university_vpn:
+    default: docs/start/university-vpn.md
+  start_vpn_gate:
+    default: docs/start/vpn-gate.md
+  start_windows_7:
+    default: docs/start/windows-7.md
+  start_wireguard_linux_window:
+    default: docs/start/wireguard-linux-window.md
   ownproxies:
     default: docs/proxies/own-proxies.md
   tools:

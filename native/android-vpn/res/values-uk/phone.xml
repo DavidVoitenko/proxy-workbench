@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">Налаштування телефона</string>
+    <string name="phone_simple">Простий вигляд</string>
+    <string name="phone_simple_hint">Одна велика кнопка. Щоб повернутися, натисніть «Усі функції».</string>
+    <string name="phone_full">Усі функції</string>
+    <string name="phone_network">Запам’ятовувати сервер для кожної мережі</string>
+    <string name="phone_network_hint">Спершу пробуємо останній робочий сервер. Телефон пам’ятає до 24 мереж 30 днів. Вимкніть, щоб забути сервери.</string>
+    <string name="phone_road">У дорозі</string>
+    <string name="phone_road_hint">Ці застосунки можуть іти поза VPN і бачити вашу адресу, навіть якщо встановити їх пізніше. Інші налаштування збережуться.\n%1$s</string>
+    <string name="phone_road_direct">Карти й музика поза VPN</string>
+    <string name="phone_road_guard">Лише з VPN для всіх сайтів. На паузі, коли VPN обмежено вибраними застосунками, ви завжди приховуєте адресу, використовуєте два сервери чи Tor або Android блокує інші з’єднання.</string>
+    <string name="phone_road_none">Зараз цей режим не додає застосунків.</string>
+    <string name="phone_road_next">Поза VPN під час наступного підключення\n%1$s</string>
+    <string name="phone_outside">Зараз поза VPN\n%1$s</string>
+    <string name="phone_data">Мобільний інтернет</string>
+    <string name="phone_save">Заощаджувати трафік</string>
+    <string name="phone_save_hint">Блокуємо рекламу й стеження у VPN. Автоматичне оновлення списків серверів і застосунку чекає на Wi-Fi. Нижче можна запустити будь-яке з них.</string>
+    <string name="phone_ads">Поки ввімкнено заощадження трафіку, фільтр працює. Цей перемикач визначає, що буде потім.</string>
+    <string name="phone_lists">Оновити списки серверів зараз</string>
+    <string name="phone_lists_done">Списки серверів перевірено.</string>
+    <string name="phone_tasker">Дозволити Tasker керувати VPN</string>
+    <string name="phone_tasker_hint">Лише Tasker на цьому телефоні. Спершу підключіться в застосунку, щоб дати дозвіл Android. Tasker не може вимкнути захищене з’єднання.</string>
+    <string name="phone_tasker_missing">Спершу встановіть або ввімкніть Tasker.</string>
+    <string name="phone_tasker_use">У Tasker виберіть Java Function і ContentResolver.call для %1$s. Метод — on або off, аргумент — null, а в Bundle додайте текстове поле %2$s. Введіть код вище. При виході він зникне. Для нового коду вимкніть і знову ввімкніть цей параметр.</string>
+    <string name="phone_share_wait">Чекаємо на VPN і місцеву мережу, щоб відновити роздачу</string>
+</resources>

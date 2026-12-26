@@ -127,4 +127,4 @@ WebRTC 检查会在不连接外部服务器的情况下查找本地地址。浏�
 python3 packaging/build_extension.py --target all --out dist/extension --unpack
 ```
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

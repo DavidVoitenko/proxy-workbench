@@ -13,6 +13,8 @@ order: 3
 
 iPhone'da engellenen siteleri böyle açabilirsiniz. Kendi iPhone uygulamamız yok: her şeyi bilgisayarınız hazırlar, iPhone da bir kodu tarar. İkisi de aynı Wi-Fi ağına bağlı olmalı.
 
+Bilgisayarınız yok mu? [iPhone’da bilgisayarsız ücretsiz VPN kurun](iphone-without-computer.tr.md). Hangi yöntemin uygun olduğundan emin değil misiniz? [Üç kısa soruyu yanıtlayın](iphone.tr.md).
+
 **Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın** ve **iPhone** seçeneklerine basın. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Gerekenler | Ev dışındayken çalışır mı? |
@@ -67,10 +69,10 @@ Bundan sonra telefon bilgisayar olmadan çalışır. Kod proxy'nize erişim veri
 - **Uygulama hemen para istiyor.** Geliştiricinin adını sayfadaki adla karşılaştırın; benzer adla sahte uygulamalar olabilir. Güvenilir uygulamaların bazıları da ücretlidir, bu yüzden başka birini seçin.
 - **Telefon bağlı ama siteler açılmıyor.** Kodu yeniden gösterip yeni bir liste aktarın veya ikinci yolu deneyin.
 - **Kendi proxy'niz uyumlu değil.** Bilgisayar nedenini söyler. **Başka bir uygulama seçin** düğmesine basın.
-- **Bilgisayarınız yok.** İlk ve üçüncü yöntem için yakındaki birinin bilgisayarı yeterlidir; telefonun bilgisayara yalnızca bir kez ihtiyacı olur.
+- **Bilgisayarınız yok.** [Bilgisayarsız ücretsiz VPN kurma rehberini](iphone-without-computer.tr.md) kullanın. Kendi proxy'nizle üçüncü yöntem için yakındaki birinin bilgisayarı bir kez yeterlidir.
 
 Bu uygulamaları başkaları yapar; bu proje onları denetlemez.
 
 Ayrıca bakın: [tek dosyada şifreli DNS ve Wi-Fi proxy’si](iphone-dns-proxy.tr.md) · [bilgisayarsız beş ücretsiz uygulama](iphone-apps.tr.md).
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

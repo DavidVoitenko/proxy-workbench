@@ -27,7 +27,7 @@ from . import (
 from ..nodes.model import MAX_NAME, UnblockError
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
-from .rules import APPS, clean_apps_mode, clean_programs
+from .rules import APPS, clean_apps_mode, clean_programs, clean_site_countries
 from .tools import Tool, agreed, given, stopper
 
 
@@ -219,7 +219,8 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
                  direct_apps=(list, None), apps_mode=(str, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None),
                  shield=(str, None), entry_country=(str, None), own_place=(str, None), checked_only=(bool, None),
-                 strange_on=(bool, None), home_off=(bool, None))
+                 strange_on=(bool, None), home_off=(bool, None), weak_link=(bool, None),
+                 strict_network=(bool, None), two_paths=(bool, None), site_countries=(dict, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), loyal=(bool, False),
@@ -252,6 +253,8 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         changes['direct_apps'] = clean_programs(changes['direct_apps'], service.options()['direct_apps'])
     if 'apps_mode' in changes:
         changes['apps_mode'] = clean_apps_mode(changes['apps_mode'])
+    if 'site_countries' in changes:
+        changes['site_countries'] = clean_site_countries(changes['site_countries'])
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
@@ -269,6 +272,8 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         without_server or only or asked['chain'] or service.usable(False, country=asked['country']))
     if not (search or asked['chain']) and changes.get('mode') == 'blocked' and changes.get('use_desync'):
         without_server = without_server or not service.usable(True)     # The same wish in the words of the settings.
+    if without_server and asked['strict_network']:
+        raise UnblockError('invalid_mode')
     if without_server and (code := broken_promise(asked) or not remember and broken_promise(service.options())):
         raise UnblockError(code)                # Only the person can take a promise back. What runs now goes on.
     service.loop.run(service.auto.leave())
@@ -309,8 +314,14 @@ def tell(service, before):
         service.jobs.cancel_all('countries_more')
         if service._lists is not None:
             service._lists._found.clear()
+    if any(now[name] != before[name] for name in (
+            'allow_public', 'avoid_countries', 'site_countries', 'checked_only', 'strict_network',
+            'kill_switch', 'hide_address', 'shield', 'chain')):
+        service.jobs.cancel_all('site_country')
     if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public', 'checked_only')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
+    if now['site_countries'] != before['site_countries'] or now['avoid_countries'] != before['avoid_countries']:
+        service.connection.look()
 
 
 @action('ai.services')
@@ -333,6 +344,7 @@ def stop(service):
 async def _stopped(service):
     service.returning, service.coming = None, False
     service.jobs.cancel_all('countries_more')
+    service.jobs.cancel_all('site_country')
     if service._lists is not None:
         service._lists._found.clear()
     service.promise.disconnect()                # The one word that gives the direct way back.
@@ -389,7 +401,7 @@ async def diagnose(service, job, host, country, agree):
 
     The site is asked past the server, so it sees the address of the person: see `service_truth.ask_first`.
     """
-    from ..diagnosis import diagnose as module
+    from ..diagnosis import diagnose as module, trust
     from .sites import typed
     host = typed(host)
     service_truth.ask_first(service, agree)
@@ -398,7 +410,7 @@ async def diagnose(service, job, host, country, agree):
     server = service.private.get('server')
     advice = module.advise(report, has_nodes=bool(service.usable(True)), has_own_server=bool(server),
                            has_domain=bool(server and server.get('domain')))
-    shown = dict(report.public(), advice=[item.public() for item in advice])
+    shown = trust.desktop_report(report, advice)
     if _no_such_name(report):
         shown.update(code='dns_not_found', confidence='high', advice=[])
     return shown

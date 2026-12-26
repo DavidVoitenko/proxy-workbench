@@ -47,4 +47,4 @@ Hai comprato un proxy e vuoi che il computer o il telefono si colleghino a inter
 - **SOCKS4.** La VPN non può usare questo vecchio tipo. Chiedi al venditore un SOCKS5.
 - **Un sito rifiuta l’indirizzo.** Molte persone usano lo stesso proxy. Chiedi un altro indirizzo.
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

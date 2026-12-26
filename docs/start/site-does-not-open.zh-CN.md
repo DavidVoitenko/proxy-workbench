@@ -17,7 +17,7 @@ order: 2
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。如果使用 Android 手机，请打开 [Workbench VPN](phone-android.zh-CN.md)，点按 **更多**，再点按 **帮助** 和 **网站打不开？**。输入网站并点按 **检测**，应用会告诉您该怎么做。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。如果使用 Android 手机，请打开 [Workbench VPN](phone-android.zh-CN.md)，点按 **更多**，再点按 **网站打不开？**。输入网站并点按 **检查**，应用会告诉您该怎么做。
 2. 点击 **所有方式与设置**，然后点击 **查找网站打不开的原因**。
 3. 输入网站地址，例如 `example.org`。如果是聊天应用，请输入它的网址：`whatsapp.com`、`signal.org` 或 `discord.com`。Telegram 有[自己的按钮](telegram.zh-CN.md)。
 4. 点击 **查找原因**。稍等片刻，应用会用简单的话说明原因，例如 **您的网络屏蔽了此网站**。
@@ -43,4 +43,4 @@ order: 2
 - **AI 服务拒绝连接。** 请看[ChatGPT 和其他 AI 服务](ai-services.zh-CN.md)。
 - **其他情况。** 请看[不管用时怎么办](it-does-not-work.zh-CN.md)。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

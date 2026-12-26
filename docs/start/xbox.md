@@ -38,20 +38,23 @@ This is the most reliable way for Xbox, and the computer can stay off. You need 
 
 If you have an always-on Linux computer connected to the router by Ethernet cable with Docker, you can also use [VPN for the whole home](home-gateway.md): point Xbox's IP, Gateway and DNS to that container without changing the router. For online play and voice chat over UDP, your own server is still better than a free server.
 
+## Xbox Cloud Gaming
+
+According to [Microsoft’s requirements](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming), cloud gaming needs at least 20 Mbps download speed (up to 18 Mbps for 1080p and up to 30 Mbps for 1440p), low latency and low packet loss over Ethernet or 5 GHz Wi-Fi. On a computer check [Speed and address](check-connection.md); on Android open **More → Games and calls** and **More → Speed and address** ([Android](phone-android.md)). Free servers seldom hold a steady stream; use [your own server](i-have-a-key.md).
+
 ## How to see that it works
 
-Run Test network connection in Xbox Network settings, then open the store or a video app. If the store or service sees the VPN country and not your regular address, traffic goes through the VPN.
+Run Test network connection on Xbox and open the store or a video app: it should see the VPN country.
 
 ## What goes through and how to switch back
 
-- When the Windows tunnel or router carries Xbox traffic, the store, video apps and downloads go through the VPN.
-- Online play and party chat use UDP. On free servers UDP can be slow or give strict NAT. For online play over UDP, a router with your own server is the most reliable choice.
-- An Xbox has no proxy setting to switch off. When you finish, turn off Mobile hotspot or internet connection sharing on Windows and reconnect Xbox to your regular home Wi-Fi or router.
+- Through a Windows tunnel or router, the store, video and downloads use the VPN; online play and voice over UDP work best with your own server on a router.
+- When you finish, turn off Mobile hotspot or internet sharing on Windows and reconnect Xbox to your home Wi-Fi.
 
 ## If it did not work
 
-- **Xbox still sees your regular address.** Windows Mobile hotspot may have bypassed the VPN adapter. Use Ethernet cable sharing from the VPN adapter or a router.
-- **Online play or voice chat fails.** This is often UDP or NAT on a free server. Try another server or your own server on a router.
-- **No internet after unplugging the cable.** Reconnect Xbox to your home Wi-Fi and check that IP settings and DNS settings are set to Automatic.
+- **Xbox sees your regular address.** Windows Mobile hotspot bypassed the VPN: use Ethernet cable sharing or a router.
+- **Online play or voice chat fails.** Often UDP or NAT on a free server: try another server or your own server on a router.
+- **No internet after unplugging the cable.** Reconnect Xbox to home Wi-Fi with automatic IP and DNS.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

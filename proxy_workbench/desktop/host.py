@@ -536,9 +536,20 @@ class DesktopHost:
         original = gui.make_server
 
         def capture(data, port=0, **options):
+            # A saved remote catalog can start a request as soon as the GUI is built.
+            defer = getattr(self, 'updater', None) is not None
+            if defer:
+                options['defer_updates'] = True
             server = original(data, port, **options)
-            server.app._speak = self.speak      # The page names its language with each request.
-            self.adopt(server)
+            try:
+                server.app._speak = self.speak      # The page names its language with each request.
+                self.adopt(server)
+                if defer:
+                    server.app.version_notice.start()
+            except BaseException:
+                server.server_close()
+                server.app.close()
+                raise
             return server
 
         gui.make_server = capture

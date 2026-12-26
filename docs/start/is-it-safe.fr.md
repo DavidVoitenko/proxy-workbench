@@ -17,6 +17,8 @@ Des inconnus gèrent les serveurs et proxys gratuits. Nous ne les connaissons pa
 
 ## Qui voit quoi
 
+<!-- who-sees -->
+
 | Méthode | Qui voit les sites que vous ouvrez | Adapté à | À éviter pour |
 | --- | --- | --- | --- |
 | **Serveur gratuit** | Son propriétaire, un inconnu. Il voit aussi votre adresse. | Les sites et vidéos sans vous connecter à un compte | Les mots de passe, votre banque, le travail, les documents, les torrents |
@@ -37,8 +39,6 @@ Pourquoi éviter les torrents ? Toutes les personnes qui partagent le même fich
 - **Vérification des certificats.** Avant de se connecter, l’application ouvre un vrai site via le serveur et vérifie son certificat. Elle n’utilise pas un serveur qui le remplace.
 - **Pages non chiffrées.** L’application ne laisse pas passer les pages ordinaires en `http://` via les serveurs et proxys gratuits qu’elle trouve : leur propriétaire pourrait les lire et les modifier. Sur téléphone, vous pouvez les autoriser jusqu’à votre déconnexion : **Plus → Pour les utilisateurs avertis → Ce qui est protégé actuellement**. Elles s’ouvrent avec une clé que vous ajoutez vous-même.
 - **Deux serveurs.** La connexion peut passer par deux serveurs successifs. Le premier voit votre adresse, mais pas les sites ; le second voit les sites, mais pas votre adresse. C’est plus lent. Cela n’aide pas si les deux serveurs appartiennent à la même personne ou si le second est un proxy non chiffré. Il y a aussi **Cloisonnée**, sur ordinateur dans **Toutes les méthodes et réglages → Protection : normale, cloisonnée ou double**, et sur Android dans **Plus → Protection** : un serveur avec Cloudflare WARP derrière lui, de sorte que le propriétaire du serveur ne voit pas les sites que vous consultez et que Cloudflare ne voit pas votre adresse. [En savoir plus](../vpn/double-protection.md)
-
-Quand vous masquez toujours votre adresse ou utilisez la protection double, la vérification directe du réseau est ignorée, sauf si vous l’autorisez.
 
 ## Ce que l’application ne peut pas faire
 
@@ -61,7 +61,9 @@ Si l’adresse du site était correcte et que le navigateur ne l’a ni signalé
 
 ## Ce qui dépend de vous
 
-- **La loi.** Les lois sur les VPN et les proxys varient selon les pays. Renseignez-vous sur celles qui s’appliquent : vous êtes responsable de votre utilisation de l’application.
+- **La loi.** Les lois sur les VPN et les proxys varient selon les pays. Renseignez-vous sur celles qui s’appliquent : vous êtes responsable de votre utilisation de l’application ([Un VPN est-il légal là où vous vivez ?](is-vpn-legal.fr.md)).
+- **Au travail.** L’usage commercial et interne est autorisé selon nos licences ; demandez d’abord à votre administrateur informatique ([Puis-je l’utiliser au travail ?](use-at-work.fr.md)).
+- **Sans compte ni publicité.** L’application ne demande ni inscription, ni publicité, ni pièces d’identité ([Un VPN sans inscription, publicité ni pièce d’identité](no-account-no-ads.fr.md)).
 - **Les serveurs d’autres personnes.** N’y faites pas d’attaques, n’envoyez pas de spam, ne tentez pas de vous introduire dans des systèmes et n’effectuez pas de téléchargements massifs. D’autres personnes les utilisent aussi.
 - **Aucune garantie.** L’application est gratuite et fournie sans garantie, comme indiqué dans ses licences : [pour ordinateur](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) et [pour Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Cette page ne constitue pas un conseil juridique. [Conditions d’utilisation](../terms.md)
 
@@ -78,6 +80,8 @@ Sur Android, ouvrez **Plus → Une application qui passe inaperçue** :
 - **Verrouillage de l’application.** Demandez le verrouillage du téléphone par empreinte, visage, PIN ou schéma à l’ouverture, tout de suite ou après 1 ou 5 minutes en arrière-plan. Les pages de l’application n’apparaissent jamais dans la liste des applications récentes. La connexion, le bouton des réglages rapides et les boutons de notification restent actifs afin que vous puissiez toujours couper la connexion.
 - **Effacer les données.** Après une confirmation, supprime du téléphone toutes les connexions, tous les réglages, listes et journaux enregistrés, puis ferme l’application comme après son installation.
 
+Vous ne savez pas ce qu’il vous faut ? [Proxy, VPN, Tor ou DNS](vpn-proxy-tor-dns.fr.md). Vous voulez vous débarrasser d’un VPN ? [Désactivez-le ou supprimez-le](turn-off-vpn.fr.md) et [annulez l’abonnement](cancel-vpn-subscription.fr.md).
+
 Vous préférez éviter complètement les inconnus ? Prenez [un proxy ou un VPN auprès d’une personne de confiance](i-have-a-key.fr.md) ou configurez [votre propre serveur](own-server.fr.md). Les adresses auxquelles l’application elle-même fait appel sont indiquées dans [Confidentialité](../privacy.md).
 
-Un problème ? Demandez à une IA ou [écrivez au projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Un problème ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

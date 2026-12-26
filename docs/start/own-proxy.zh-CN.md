@@ -47,4 +47,4 @@ order: 10
 - **SOCKS4。** VPN 不能使用这种较旧的类型。请向卖家索要 SOCKS5。
 - **网站拒绝这个地址。** 许多人可能共用同一个代理。请向卖家换一个地址。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

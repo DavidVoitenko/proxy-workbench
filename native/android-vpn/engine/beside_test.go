@@ -1213,3 +1213,240 @@ func TestBesideSecondPhonePrivateProxyAndDns(t *testing.T) {
 	}
 	first.stop()
 }
+
+func TestBesideListenerGeneration(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	hub, events := makeTestHub(t, true, func() int { return 0 })
+	check := func(kind string, want int) besideEvent {
+		t.Helper()
+		event := readBesideEvents(t, events, kind)
+		data, err := json.Marshal(event)
+		var wire struct{ Generation int }
+		if err != nil || json.Unmarshal(data, &wire) != nil || wire.Generation != want {
+			t.Fatalf("%s arrived for generation %d, want %d", kind, wire.Generation, want)
+		}
+		return event
+	}
+	var start besideCommand
+	if err := json.Unmarshal([]byte(`{"action":"start","host":"127.0.0.1","generation":7}`), &start); err != nil {
+		t.Fatal(err)
+	}
+	start.Port = freePort(t)
+	hub.handle(start)
+	started := check("started", 7)
+	conn, err := net.DialTimeout("tcp4", net.JoinHostPort(started.Host, strconv.Itoa(started.Port)), time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := conn.Write([]byte{0x05}); err != nil {
+		t.Fatal(err)
+	}
+	check("ask", 7)
+	hub.stop("stopped")
+	check("stopped", 7)
+	start.Host = ""
+	hub.handle(start)
+	check("error", 7)
+}
+
+func TestBesideListenerLossAndLateClose(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	hub, events := makeTestHub(t, true, func() int { return 0 })
+	cmd := besideCommand{Action: "start", Host: "127.0.0.1", Port: freePort(t)}
+	hub.handle(cmd)
+	readBesideEvents(t, events, "started")
+	hub.mu.Lock()
+	old := hub.listener
+	hub.mu.Unlock()
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if stopped := readBesideEvents(t, events, "stopped"); stopped.Code != "listener_lost" {
+		t.Fatalf("unexpected stop: %v", stopped)
+	}
+	hub.handle(cmd)
+	next := readBesideEvents(t, events, "started")
+	hub.listenerLost(old)
+	hub.mu.Lock()
+	active := hub.listener != nil && hub.listener != old && hub.port == next.Port
+	hub.mu.Unlock()
+	if !active || next.Port != cmd.Port {
+		t.Fatal("replacement listener lost")
+	}
+	hub.handle(besideCommand{Action: "stop"})
+	if stopped := readBesideEvents(t, events, "stopped"); stopped.Code != "stopped" {
+		t.Fatal("manual stop should not trigger recovery")
+	}
+}
+
+func TestBesideResumeGuestLimit(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	hub, events := makeTestHub(t, true, func() int { return 0 })
+	cmd := besideCommand{Action: "start", Host: "127.0.0.1", Port: freePort(t)}
+	for n := 1; n <= 33; n++ {
+		cmd.Allowed = append(cmd.Allowed, fmt.Sprintf("192.168.43.%d", n))
+	}
+	hub.handle(cmd)
+	started := readBesideEvents(t, events, "started")
+	if len(started.Allowed) != 32 || hub.isAllowed(cmd.Allowed[32]) {
+		t.Fatal("restored too many guests")
+	}
+	hub.allow(cmd.Allowed[32])
+	if hub.isAllowed(cmd.Allowed[32]) {
+		t.Fatal("accepted a guest above the limit")
+	}
+	hub.revoke(cmd.Allowed[0])
+	hub.allow(cmd.Allowed[32])
+	if !hub.isAllowed(cmd.Allowed[32]) || hub.isAllowed(cmd.Allowed[0]) {
+		t.Fatal("revocation did not release a place")
+	}
+}
+
+func TestBesideGuestCannotFollowRecreatedInterface(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	hub, events := makeTestHub(t, true, func() int { return 0 })
+	// Same listening address after a restart, but the old interface no longer exists.
+	var cmd besideCommand
+	if err := json.Unmarshal([]byte(`{"action":"start","host":"127.0.0.1","interface":"ap0","index":2147483647,"allowed":["192.168.43.2"]}`), &cmd); err != nil {
+		t.Fatal(err)
+	}
+	cmd.Port = freePort(t)
+	hub.handle(cmd)
+	if hub.isAllowed("192.168.43.2") {
+		t.Fatal("a new interface inherited the previous guest")
+	}
+	if ev := readBesideEvents(t, events, "error"); ev.Code != "port_unavailable" {
+		t.Fatal("interface change must wait for a fresh address check")
+	}
+}
+
+func TestBesideChecksLiveInterfaceBeforeUsingGuestPermission(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	cards, err := net.Interfaces()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, card := range cards {
+		if card.Flags&net.FlagLoopback == 0 {
+			continue
+		}
+		hub, events := makeTestHub(t, true, func() int { return 0 })
+		const guest = "192.168.43.2"
+		hub.handle(besideCommand{Action: "start", Host: "127.0.0.1", Port: freePort(t),
+			Interface: card.Name, Index: card.Index, Allowed: []string{guest}})
+		readBesideEvents(t, events, "started")
+		if !hub.isAllowed(guest) {
+			t.Fatal("existing interface lost its guest")
+		}
+		hub.mu.Lock()
+		hub.index++ // Simulate the old listener surviving a change of index.
+		hub.mu.Unlock()
+		if hub.isAllowed(guest) {
+			t.Fatal("guest accepted before Java noticed the interface change")
+		}
+		// The same interface number and IP can be reused before the next Java check.
+		hub.mu.Lock()
+		hub.index = card.Index
+		hub.mu.Unlock()
+		if hub.isAllowed(guest) {
+			t.Fatal("reused address restored a permission after observed link loss")
+		}
+		if ev := readBesideEvents(t, events, "stopped"); ev.Code != "listener_lost" {
+			t.Fatal("the phone must discard the previous guest list")
+		}
+		hub.handle(besideCommand{Action: "start", Host: "127.0.0.1", Port: freePort(t),
+			Interface: card.Name, Index: card.Index})
+		readBesideEvents(t, events, "started")
+		if hub.isAllowed(guest) {
+			t.Fatal("new link inherited old grants")
+		}
+		hub.allow(guest)
+		if !hub.isAllowed(guest) {
+			t.Fatal("a fresh grant on the new listener failed")
+		}
+		return
+	}
+	t.Fatal("missing loopback interface")
+}
+
+func TestBesideUdpChecksLiveInterface(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	cards, err := net.Interfaces()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lo net.Interface
+	for _, card := range cards {
+		if card.Flags&net.FlagLoopback != 0 {
+			lo = card
+			break
+		}
+	}
+	if lo.Name == "" {
+		t.Fatal("missing loopback interface")
+	}
+
+	// Start a real session with a UDP-capable server so carrierHasUDP() is true.
+	list, _ := strangersServers(t, 1)
+	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true})
+	s.until("open", func(event any) bool { return event == byte('+') })
+	defer s.stop()
+
+	hub := activeBeside.Load()
+	if hub == nil {
+		t.Fatal("missing beside hub")
+	}
+	defer hub.stop("stopped")
+
+	hub.handle(besideCommand{
+		Action:    "start",
+		Host:      "127.0.0.1",
+		Port:      freePort(t),
+		Interface: lo.Name,
+		Index:     lo.Index,
+		Allowed:   []string{"127.0.0.1"},
+	})
+	started := s.until("started", func(event any) bool {
+		ev, ok := event.(besideEvent)
+		return ok && ev.Kind == "started"
+	}).(besideEvent)
+
+	assoc := &besideUDPAssoc{
+		hub:     hub,
+		peer:    "127.0.0.1",
+		targets: map[string]time.Time{},
+	}
+	if !hub.allowUDPTarget(assoc, "example.com:443", time.Now()) {
+		t.Fatal("allowUDPTarget refused target on valid interface")
+	}
+
+	// Simulate the interface being recreated with a new index at the same IP.
+	hub.mu.Lock()
+	hub.index++
+	hub.mu.Unlock()
+
+	if hub.allowUDPTarget(assoc, "other.example:443", time.Now()) {
+		t.Fatal("allowUDPTarget allowed target after interface index changed")
+	}
+
+	proxyAddr := net.JoinHostPort(started.Host, strconv.Itoa(started.Port))
+	conn, err := net.DialTimeout("tcp4", proxyAddr, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(2 * time.Second))
+	_, _ = conn.Write([]byte{0x05, 0x01, 0x00})
+	var greet [2]byte
+	if _, err := io.ReadFull(conn, greet[:]); err == nil && greet[0] == 0x05 && greet[1] == 0x00 {
+		_, _ = conn.Write([]byte{0x05, 0x03, 0x00, 0x01, 0, 0, 0, 0, 0, 0})
+		var rep [10]byte
+		if n, rerr := io.ReadFull(conn, rep[:]); rerr == nil && n == 10 && rep[1] == 0x00 {
+			t.Fatal("SOCKS5 UDP ASSOCIATE succeeded after interface index changed")
+		}
+	}
+	if count := hub.udpAssocCount(); count != 0 {
+		t.Fatalf("expected 0 UDP associations after interface change, got %d", count)
+	}
+}

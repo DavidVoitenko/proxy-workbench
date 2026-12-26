@@ -1,0 +1,52 @@
+---
+layout: base
+lang: ru
+title: "Бесплатные прокси для Telegram"
+description: "Выберите прокси SOCKS5 или MTProto, который дважды ответил на первый запрос Telegram. Посмотрите время проверки и откройте прокси в Telegram."
+---
+{% assign feed = site.repo_url | replace: 'https://github.com/', 'https://raw.githubusercontent.com/' | append: '/servers/proxies/telegram' %}
+<main class="site-wrap opening" style="--page: 48rem">
+  <h1>Бесплатные прокси для Telegram</h1>
+  <p class="lead">Откройте прокси и подтвердите подключение в Telegram. Если он перестал отвечать, нажмите <strong>Следующий</strong> и подтвердите новый адрес.</p>
+  <p class="caution">Владелец прокси видит ваш IP-адрес и время подключения. Telegram шифрует переписку, поэтому владелец не может её прочитать. Никому не сообщайте код входа.</p>
+  <section class="card wide" aria-label="Выбор прокси">
+    <div role="status" aria-atomic="true">
+      <p id="tg-status" data-loading="Загружаем список…" data-empty="Пока нет прокси с двумя успешными проверками. Попробуйте позже."
+         data-error="Не удалось загрузить список. Попробуйте ещё раз или откройте инструкцию ниже.">Если кнопки не появились, откройте файл TXT ниже.</p>
+      <p id="tg-check" class="small" hidden>Проверено <time id="tg-time"></time></p>
+      <p id="tg-old" class="caution" hidden>С проверки прошло больше шести часов. Эти прокси могли перестать работать.</p>
+      <div id="tg-result" hidden>
+        <span class="site-tag" id="tg-count"></span> <b id="tg-kind"></b>
+        <p><code id="tg-address"></code> · <span id="tg-delay"></span> мс</p>
+        <p id="tg-promo" class="caution" hidden>Если у этого прокси MTProto есть рекламный канал, вы увидите чужой канал в списке чатов. До входа в Telegram робот не может это проверить.</p>
+      </div>
+    </div>
+    <div id="tg-options" hidden>
+      <div class="actions">
+        <a class="button" rel="noreferrer" id="tg-open">Открыть в Telegram</a>
+        <span id="tg-more"><button type="button" class="button quiet" id="tg-next">Следующий</button></span>
+        <a rel="noreferrer" id="tg-web">Открыть через t.me</a>
+      </div>
+      <div id="tg-best" hidden>
+        <p>Нужны запасные адреса? Можно добавить до трёх самых быстрых прокси. Подтвердите каждый в Telegram и вернитесь за следующим.</p>
+        <button type="button" class="button quiet" id="tg-add">Добавить лучшие по одному · <span id="tg-step"></span></button>
+      </div>
+    </div>
+    <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">Ещё раз</button></div>
+  </section>
+  <p>Чтобы отключиться, выключите <strong>Использовать прокси</strong> в настройках прокси Telegram. Чтобы убрать сохранённый адрес, откройте его меню и выберите <strong>Удалить</strong>. Настройки других приложений останутся прежними.</p>
+  <p><a href="/start/free-telegram-proxy.ru.html">Другие способы открыть Telegram</a> ·
+    <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
+  <details>
+    <summary>Как проходит проверка и откуда берутся адреса</summary>
+    <p>Робот на GitHub отправляет первый запрос Telegram через прокси. Через 10 секунд или позже он повторяет проверку. Для SOCKS5 робот обращается к центрам данных Telegram 2 и 4. Для MTProto оба запроса идут в центр 2.</p>
+    <p>В список попадают до 20 самых быстрых прокси. Для сравнения берём большее из двух значений задержки.</p>
+    <p>Робот останавливается до входа в аккаунт. Такая проверка не подтверждает подлинность сервера Telegram и не проверяет звонки. В вашей сети результат может отличаться.</p>
+    <ul class="plain">
+      <li>SOCKS5 · <a href="https://github.com/monosans/proxy-list">monosans/proxy-list</a> · <a href="https://github.com/monosans/proxy-list/blob/main/LICENSE">MIT</a></li>
+      <li>MTProto · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy">0xRadikal/Free-Telegram-Proxy</a> · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE">MIT</a></li>
+    </ul>
+    <a href="/terms.ru.html#your-server">Попросить убрать свой сервер</a>
+  </details>
+</main>
+<script>{% include_relative telegram-proxy.js %}</script>

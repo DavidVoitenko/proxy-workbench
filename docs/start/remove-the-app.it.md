@@ -21,7 +21,7 @@ Non ti serve più Proxy Workbench? Prima ripristina le impostazioni originali de
 2. Premi **Ripristina tutto**. L’app si disconnette, ripristina le impostazioni internet, chiude l’accesso agli altri e non si avvia più con il computer. Controlla ogni passaggio.
 3. Aspetta **Il computer è configurato come prima**. Una riga senza spunta indica cosa resta da fare.
 4. Non ti servono più neanche server, password e risultati? Seleziona **Ho capito che non si può tornare indietro** e premi **Elimina tutto e chiudi l'app**. Non potrai recuperarli.
-5. Hai attivato Telegram qui? In Telegram scegli **Impostazioni → Avanzato → Tipo di connessione** e **Disattiva proxy**.
+5. Hai attivato Telegram qui? In Telegram scegli **Impostazioni → Avanzate → Tipo di connessione** e **Disattiva proxy**.
 6. Chiudi l’app ed elimina il programma.
    - **Windows:** apri **Impostazioni → App → App installate**, cerca **Proxy Workbench** e premi **Disinstalla**. Usi la versione portatile? Elimina la sua cartella.
    - **Mac:** in **Applicazioni**, trascina **Proxy Workbench** nel Cestino.
@@ -40,4 +40,4 @@ L’app ha configurato un server per te? Prima del passaggio 1, premi **Rimuovi 
 - **Hai già eliminato il programma.** Installalo di nuovo, segui i passaggi da 1 a 3 ed eliminalo ancora.
 - **Telegram non si connette.** Il proxy è ancora attivo: ripeti il passaggio 5.
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

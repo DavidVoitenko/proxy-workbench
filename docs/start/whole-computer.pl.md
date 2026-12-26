@@ -39,6 +39,27 @@ Gdy przełącznik jest włączony, aplikacja korzysta tylko ze sposobów prowadz
 
 Strony otwierane bezpośrednio zawsze widzą Twój adres.
 
+## Tylko niektóre programy
+
+W Windows i Linuksie możesz wybrać, jak działa lista programów:
+
+1. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Wybierz, które strony idą przez połączenie**.
+2. W sekcji **Programy** wybierz jedną z dwóch opcji:
+   - **Te programy bez VPN.** Łączą się bezpośrednio, a wszystko inne korzysta z VPN.
+   - **Tylko te programy przez VPN.** Wszystko inne łączy się bezpośrednio, w tym jego DNS.
+3. Dodaj programy przyciskiem **Wybierz program**. Jeśli program uruchamia inny plik, na przykład launcher gry lub proces pomocniczy, dodaj również ten plik.
+4. Dla opcji **Tylko te programy przez VPN** włącz także **Cały komputer, wszystkie programy (VPN)** i naciśnij **Zapisz**. Proxy systemowe nie rozróżnia programów.
+
+Gdy opcja **Tylko te programy przez VPN** jest włączona i żaden serwer nie odpowiada, połączenie tracą tylko wybrane programy. Zostaw zaznaczone **Nie wychodź do internetu, gdy połączenie zniknie**: wtedy nie połączą się też bezpośrednio podczas restartu VPN. Przeglądarka ręcznie skierowana na lokalny port aplikacji również korzysta w tym trybie z VPN. Przy pustej liście przycisk **Połącz** pozostaje wyłączony, dopóki nie dodasz programu.
+
+W macOS system nie informuje aplikacji wiarygodnie, który program otworzył połączenie, więc ten wybór jest tam ukryty. Użyj zamiast tego list stron powyżej.
+
+W wierszu poleceń przekaż `--device` oraz jedną lub więcej ścieżek `--only-app`:
+
+```sh
+proxy-workbench unblock up --device --only-app /usr/lib/firefox/firefox
+```
+
 ## Gdy VPN przestanie działać
 
 Żeby strony nie widziały Twojego prawdziwego adresu, gdy VPN przestanie działać, otwórz **Wszystkie sposoby i ustawienia → Wybierz, które strony idą przez połączenie**, zaznacz **Nie wychodź do internetu, gdy połączenie zniknie** i naciśnij **Zapisz**. Strony w przeglądarce zaczekają, aż VPN znów będzie działać. Programy, które ignorują VPN, nadal będą łączyć się poza nim: włącz też dla nich **Cały komputer**. Zamknięcie aplikacji albo naciśnięcie **Rozłącz** wyłącza tę ochronę.
@@ -51,4 +72,4 @@ Strony otwierane bezpośrednio zawsze widzą Twój adres.
 - **Linux nie pokazuje przełącznika.** Środowisko graficzne potrzebuje programu `pkexec`. Zainstaluj pakiet `polkit` (w niektórych systemach `pkexec`) i ponownie uruchom aplikację.
 - **Strona nie chce się otworzyć.** Dodaj ją do listy **Wszystkie oprócz**.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

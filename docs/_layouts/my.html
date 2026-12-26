@@ -1,6 +1,15 @@
 {%- include setup.html -%}
 {%- assign p = site.data.my[lang] -%}
 {%- assign check = t.vpn_check -%}
+{%- assign ip = site.data.iphone[lang] -%}
+{%- capture controls -%}
+  <div class="my-controls" hidden>
+    <label><input class="smart" type="checkbox" autocomplete="off">{{ ip.smart_choose }}</label>
+    <p class="hint">{{ ip.smart_hint }}</p>
+    <p class="hint smart-load" hidden>{{ ip.smart_load }}</p>
+    <p class="smart-result" role="status" hidden></p>
+  </div>
+{%- endcapture -%}
 {%- assign own = p -%}
 {%- assign title = p.title -%}
 {%- assign description = p.description -%}
@@ -53,7 +62,7 @@
   <script defer src="{{ '/my.js' | relative_url }}"></script>
 </head>
 <body>
-<main id="main" data-base="{{ raw }}">
+<main id="main" data-base="{{ raw }}" data-smart="{{ ip.smart_choose }}" data-missing="{{ ip.smart_missing }}" data-loading="{{ ip.smart_pending }}">
   <header>
     <h1><img src="{{ '/assets/apple-touch-icon.png' | relative_url }}" alt="" width="32" height="32" loading="eager" decoding="async">Proxy Workbench</h1>
     <a class="to-home" href="#home" aria-label="{{ p.home }}">
@@ -70,8 +79,21 @@
     <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4v19M13 11a18 18 0 1 0 22 0"/></svg>
     <span>{{ p.setup }}</span>
   </a>
-  <p id="pending" role="status" hidden>{{ p.pending }}</p>
   <noscript><a href="start/iphone-home-screen{{ suffix }}.html">{{ p.guide }}</a></noscript>
+  <details class="panel" id="setup">
+    <summary>{{ p.first }}</summary>
+    <div class="body">
+      <ol>
+        <li><a href="https://apps.apple.com/app/id6785326793" rel="noreferrer">{{ p.install }}</a></li>
+        <li>{{ p.pick }}
+          <a id="setup-country" href="#profiles">{{ p.countries }}</a>
+          {{ controls }}<p class="warning">{{ p.warning }}</p>
+          <a class="action import" href="{{ profile_link }}">{{ p.add }}</a>
+        </li>
+        <li>{{ p.start }}</li>
+      </ol>
+    </div>
+  </details>
   <details class="panel" id="profiles">
     <summary>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>
@@ -87,14 +109,17 @@
       <p id="list-note" class="hint">{{ p.list_note }}</p>
       <button id="refresh" type="button" hidden>{{ p.refresh }}</button>
       <p id="list-error" role="status" hidden></p>
+      {{ controls }}
       <p>{{ p.after_import }}</p>
       <p class="warning">{{ p.warning }}</p>
       <a class="action import" href="{{ profile_link }}">{{ p.add }}</a>
     </div>
   </details>
   <section class="panel body check" aria-label="{{ p.check }}">
+    <p id="pending" role="status" hidden>{{ p.pending }}</p>
     <button id="check" type="button" aria-describedby="privacy">{{ p.check }}</button>
     <p id="privacy" class="hint">{{ p.privacy }}</p>
+    <p id="check-stale" class="warning" hidden>{{ p.stale }} <button type="button" id="check-refresh">{{ p.refresh_again }}</button></p>
     <p id="check-error" role="status" hidden>{{ p.failed }}</p>
     <div id="compare" hidden>
       <p id="difference"></p>
@@ -116,18 +141,6 @@
     <button id="dismiss" type="button">{{ p.close }}</button>
   </aside>
   <p id="share-result" role="status"></p>
-  <details class="panel" id="setup">
-    <summary>{{ p.first }}</summary>
-    <div class="body">
-      <ol>
-        <li><a href="https://apps.apple.com/app/id6785326793" rel="noreferrer">{{ p.install }}</a></li>
-        <li>{{ p.pick }}<p class="warning">{{ p.warning }}</p>
-          <a class="action import" href="{{ profile_link }}">{{ p.add }}</a>
-        </li>
-        <li>{{ p.start }}</li>
-      </ol>
-    </div>
-  </details>
   <details class="panel" id="shortcut">
     <summary>{{ p.shortcut }}</summary>
     <div class="body">

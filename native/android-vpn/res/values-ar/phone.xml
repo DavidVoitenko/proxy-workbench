@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">إعدادات الهاتف</string>
+    <string name="phone_simple">العرض البسيط</string>
+    <string name="phone_simple_hint">زر واحد كبير. اضغط «كل الميزات» للعودة.</string>
+    <string name="phone_full">كل الميزات</string>
+    <string name="phone_network">تذكّر خادمًا لكل شبكة</string>
+    <string name="phone_network_hint">جرّب آخر خادم عمل أولًا. يتذكّر هذا الهاتف حتى 24 شبكة لمدة 30 يومًا. أوقف هذا الخيار لنسيان الخوادم.</string>
+    <string name="phone_road">في الطريق</string>
+    <string name="phone_road_hint">يمكن لهذه التطبيقات المرور خارج VPN ورؤية عنوانك، حتى لو ثُبّتت لاحقًا. تبقى خياراتك الأخرى كما هي.\n%1$s</string>
+    <string name="phone_road_direct">الخرائط والموسيقى خارج VPN</string>
+    <string name="phone_road_guard">فقط مع VPN لكل المواقع. يتوقف مؤقتًا عند قصر VPN على التطبيقات المحددة، أو إخفاء عنوانك دائمًا، أو استخدام خادمين أو Tor، أو عندما يحظر Android الاتصالات الأخرى.</string>
+    <string name="phone_road_none">لا يضيف هذا الإعداد أي تطبيقات حاليًا.</string>
+    <string name="phone_road_next">خارج VPN عند الاتصال التالي\n%1$s</string>
+    <string name="phone_outside">خارج VPN الآن\n%1$s</string>
+    <string name="phone_data">بيانات الهاتف</string>
+    <string name="phone_save">توفير بيانات الهاتف</string>
+    <string name="phone_save_hint">حظر الإعلانات وأدوات التتبع في VPN. تنتظر التحديثات التلقائية لقوائم الخوادم والتطبيق شبكة Wi-Fi. يمكنك تشغيل أي منهما أدناه.</string>
+    <string name="phone_ads">يبقي توفير البيانات الفلتر مشغّلًا. يحدد هذا الخيار ما يحدث بعد ذلك.</string>
+    <string name="phone_lists">تحديث قوائم الخوادم الآن</string>
+    <string name="phone_lists_done">تم فحص قوائم الخوادم.</string>
+    <string name="phone_tasker">السماح لـ Tasker بالتحكم في VPN</string>
+    <string name="phone_tasker_hint">لـ Tasker على هذا الهاتف فقط. اتصل في التطبيق أولًا لمنح إذن Android. لا يمكن لـ Tasker إيقاف اتصال محمي.</string>
+    <string name="phone_tasker_missing">ثبّت Tasker أو فعّله أولًا.</string>
+    <string name="phone_tasker_use">في Tasker استخدم Java Function وContentResolver.call مع %1$s. استخدم on أو off كأسلوب، وnull كوسيط، وBundle يحتوي على الحقل النصي %2$s. أدخل الرمز الظاهر أعلاه. يختفي عند المغادرة. أوقف هذا الخيار وشغّله للحصول على رمز جديد.</string>
+    <string name="phone_share_wait">بانتظار VPN والشبكة المحلية لاستئناف المشاركة</string>
+</resources>

@@ -34,6 +34,7 @@ import org.proxyworkbench.vpn.search.PublicLists;
 import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.servers.ProxyFinder;
 import org.proxyworkbench.vpn.session.CoreProcess;
 import org.proxyworkbench.vpn.session.CoreSession;
@@ -63,6 +64,7 @@ public final class Look {
     private final Context context;
     private final ConnectivityManager networks;
     private final Map<String, Object> request;
+    private boolean automaticDownload, onlyThroughServer;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CancellationSignal questions = new CancellationSignal();
     private final CoreProcess core;
@@ -254,7 +256,12 @@ public final class Look {
         private volatile Look running;
         private volatile boolean cancelled;
         private OpenNodes.Node carrier;
-        private boolean only, every;
+        private boolean only, every, automatic, requireSession;
+
+        /** Manual updates do not wait for Wi-Fi. */
+        public Download automatic() { automatic = true; return this; }
+
+        public void sessionOnly() { requireSession = true; }
         private Map<String, Map<String, String>> validators;
         private MetaListener meta;
 
@@ -264,6 +271,22 @@ public final class Look {
             this.keys = keys;
             this.limitMs = limitMs;
             this.progress = progress;
+            requireSession = TunnelService.openSession() && protectedRoute();
+        }
+
+        private boolean protectedRoute() {
+            return protectedRoute(context, keys) || automatic && avoidDirect(context);
+        }
+
+        private static boolean protectedRoute(Context context, OpenNodes keys) {
+            return keys.hide || keys.tor() || Pairs.chosen(keys) || Shield.doubled(context) || TunnelService.health.pair
+                || TunnelService.openSession() && TunnelService.protectsSession(context);
+        }
+
+        /** Background workers may have an empty or outdated list from before the last choice. */
+        public static boolean avoidDirect(Context context) {
+            try { return protectedRoute(context, OpenStore.load(context).state); }
+            catch (Exception unreadable) { return true; }
         }
 
         /**
@@ -297,11 +320,16 @@ public final class Look {
 
         /** The core may have moved to a reserve pair since the download was scheduled. Never retry outside it. */
         private void protect() throws IOException {
-            if (TunnelService.openSession() && (Shield.doubled(context) || keys.hide || TunnelService.health.pair)) {
+            if (automatic && org.proxyworkbench.vpn.PhoneOptions.defer(context)) throw new IOException();
+            // Only a manual request can confirm showing the address before a tunnel exists.
+            if ((automatic || TunnelService.openSession()) && protectedRoute()) requireSession = true;
+            if (requireSession && !TunnelService.openSession()) throw new IOException();
+            if (requireSession) {
                 String key = TunnelService.lastKey();
                 if (TunnelService.health.state != Health.State.CONNECTED) throw new IOException();
+                if (keys.tor() && !Tor.on(context)) throw new IOException();
                 carrier = null;
-                for (OpenNodes.Node candidate : keys.nodes) if (candidate.key.equals(key)) carrier = candidate;
+                for (OpenNodes.Node candidate : keys.used()) if (candidate.key.equals(key)) carrier = candidate;
                 if (carrier == null || Shield.doubled(context) && !Pairs.pair(carrier)) throw new IOException();
                 if (Shield.doubled(context) && Pairs.warp(carrier) != Shield.sealed(context)) throw new IOException();
                 only = true;
@@ -312,6 +340,7 @@ public final class Look {
         private Map<String, Object> fetch(String address, long limit, boolean follow, OutputStream target) throws IOException {
             protect();
             Look look = new Look(context, "fetch");
+            look.automaticDownload = automatic;
             Map<String, Object> task = new LinkedHashMap<>();
             task.put("URL", address);
             task.put("Limit", limit);
@@ -319,6 +348,7 @@ public final class Look {
             look.request.put("Fetch", task);
             List<OpenNodes.Node> nodes = new ArrayList<>();
             if (carrier != null) {
+                look.onlyThroughServer = only;
                 task.put("Through", true);
                 if (only) task.put("Only", true);
                 nodes.add(carrier);
@@ -350,6 +380,8 @@ public final class Look {
             if (!AutoRun.strangers(context)) throw new IOException();
             protect();
             Look look = new Look(context, "lists");
+            look.automaticDownload = automatic;
+            look.onlyThroughServer = only;
             Map<String, Object> task = new LinkedHashMap<>();
             task.put("Lists", new ArrayList<Object>(lists));
             task.put("Limit", (long) limit);
@@ -407,7 +439,10 @@ public final class Look {
 
         /** IPv4 addresses of names, from the encrypted resolvers first. Without an answer the name is missing. */
         public Map<String, String> addresses(java.util.Collection<String> names) {
+            if (requireSession || protectedRoute() || automatic && org.proxyworkbench.vpn.PhoneOptions.defer(context))
+                return java.util.Collections.emptyMap();
             Look look = new Look(context, "names");
+            if (automatic) look.automaticDownload = true;
             look.request.put("Names", new ArrayList<Object>(names));
             Map<String, String> result = new LinkedHashMap<>();
             running = look;
@@ -442,6 +477,11 @@ public final class Look {
 
     private boolean expired() { return cancelled || SystemClock.elapsedRealtime() >= deadline; }
 
+    // The core can still be trying other mirrors when the person turns protection on.
+    private boolean directBlocked() {
+        return automaticDownload && !onlyThroughServer && Download.avoidDirect(context);
+    }
+
     private Map<String, Object> ask(long limitMs) throws IOException {
         // Check just before starting the process. Losing permission must not turn a request through a server into a direct one.
         if (selected != null) Proof.carriers(request, source, selected,
@@ -451,6 +491,7 @@ public final class Look {
         if (link == null || link.equals("vpn")) throw new OpenNodes.Failure(link == null ? "no_network" : "vpn_is_on");
         network = networks.getActiveNetwork();
         if (!CoreSession.current(networks, network, false)) throw new OpenNodes.Failure("no_network");
+        if (automaticDownload && org.proxyworkbench.vpn.PhoneOptions.defer(context)) throw new IOException();
         List<Object> resolvers = new ArrayList<>();
         LinkProperties properties = networks.getLinkProperties(network);
         if (properties != null) for (InetAddress server : properties.getDnsServers())
@@ -467,7 +508,8 @@ public final class Look {
                 channel.setSoTimeout((int) Math.max(1, Math.min(Integer.MAX_VALUE, deadline - SystemClock.elapsedRealtime())));
                 int tag = input.read();
                 if (tag == 'B') {
-                    CoreProcess.bind(channel, networks, network, false, this::expired);
+                    CoreProcess.bind(channel, networks, network, false,
+                        () -> expired() || automaticDownload && org.proxyworkbench.vpn.PhoneOptions.defer(context) || directBlocked());
                     continue;
                 }
                 if (tag != 'D' && tag != 'F' && tag != 'L' && tag != 'P' && tag != 'R') break;
@@ -484,6 +526,7 @@ public final class Look {
                         main.post(() -> { if (!cancelled) tried.at(done, total); });
                     }
                 } else if (tag == 'D') {
+                    if (directBlocked()) throw new IOException();
                     resolve(channel, Json.read(new String(body, StandardCharsets.UTF_8)));
                 } else if (tag == 'L') {
                     Map<String, Object> head = Json.read(new String(body, StandardCharsets.UTF_8));

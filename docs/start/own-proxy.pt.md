@@ -47,4 +47,4 @@ Você comprou um proxy e quer que o computador ou o celular acesse a internet po
 - **SOCKS4.** A VPN não aceita esse tipo antigo. Peça SOCKS5 ao vendedor.
 - **Um site recusa o endereço.** Muita gente usa o mesmo proxy. Peça outro endereço.
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Não deu certo? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

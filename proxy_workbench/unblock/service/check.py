@@ -5,6 +5,7 @@ they are kept here and not in the list of jobs: they hold the address of the per
 The address is forgotten with the next check and with the application, and it is never written to the disk.
 
 `check.proxies` asks chosen proxies side by side. Its results are kept for a day, because the list shows them.
+`check.video` downloads one sample from Cloudflare or CacheFly, through the current server only.
 What is asked, and whom, is written in `proxy_workbench.network.line_check` and in docs/privacy.md.
 """
 from __future__ import annotations
@@ -14,6 +15,7 @@ from contextlib import suppress
 import ipaddress
 import re
 import time
+from urllib.parse import urlsplit
 from weakref import WeakKeyDictionary
 
 from proxy_workbench.network import line_check
@@ -280,3 +282,113 @@ async def check_proxies(service, job, proxies, speed, clean):
 def check_known(service):
     """The results of the last day for the list, and from which speed a proxy is called fast."""
     return dict(rows=_desk(service).known(), fast=line_check.FAST)
+
+
+# A continuous download, using the same two sources as the Android speed check.
+_VIDEO_BYTES, _VIDEO_SECONDS = 8_000_000, 15.0
+_video_clock = time.monotonic
+
+
+def _video_reply(reply, ranged):
+    headers = reply.headers
+    if reply.status_code != (206 if ranged else 200) or headers.get('content-encoding', 'identity').lower() != 'identity':
+        return False
+    if headers.get('content-type', '').partition(';')[0].strip().lower() not in (
+            'application/octet-stream', 'application/binary', 'binary/octet-stream'):
+        return False
+    if headers.get('content-length', str(_VIDEO_BYTES)) != str(_VIDEO_BYTES):
+        return False
+    if not ranged:
+        return True
+    match = re.fullmatch(rf'bytes 0-{_VIDEO_BYTES - 1}/([0-9]{{7,12}})', headers.get('content-range', ''))
+    return match is not None and int(match[1]) >= _VIDEO_BYTES
+
+
+async def _video(way, job, check, end, excluded, countries):
+    import httpx
+    from ..nodes.profile import _under
+    sources = (f'{line_check.SPEED}/__down?bytes={_VIDEO_BYTES}', 'https://cachefly.cachefly.net/50mb.test')
+    allowed = [(i, url) for i, url in enumerate(sources)
+               if (host := urlsplit(url).hostname) not in excluded and not _under(host, countries)]
+    if not allowed:
+        raise UnblockError('shield_on')
+    total = 0
+    for number, url in allowed:
+        check()
+        last = start = _video_clock()
+        pause, broken = 0.0, True
+        headers = {'Range': f'bytes=0-{_VIDEO_BYTES - 1}'} if number else {}
+        try:
+            # Leave time for the second host if the first never sends a block.
+            limit = end if number or len(allowed) == 1 else min(end, asyncio.get_running_loop().time() + 5)
+            async with asyncio.timeout_at(limit) as opening:
+                async with way.stream('GET', url, headers=headers) as reply:
+                    if not _video_reply(reply, number):
+                        raise line_check.NoAnswer('refused')
+                    # A buffered read can hide a partial block on timeout and wrongly start another download.
+                    async for part in reply.aiter_raw(None):
+                        await asyncio.sleep(0)      # Even a buffered stream must honour cancellation and the deadline.
+                        if job.stopped():
+                            raise asyncio.CancelledError
+                        if not part:
+                            continue
+                        if not total and not number:
+                            opening.reschedule(end)
+                        now = _video_clock()
+                        pause, last = max(pause, now - last), now
+                        left = _VIDEO_BYTES - total
+                        total += min(len(part), left)
+                        job.progress(total, _VIDEO_BYTES)
+                        if len(part) > left:
+                            raise line_check.NoAnswer('refused')
+                        if total == _VIDEO_BYTES:
+                            break
+                    broken = total < _VIDEO_BYTES
+        except TimeoutError:
+            # A continuous slow transfer can reach the deadline without a stall.
+            broken = not opening.expired() or not total
+        except (line_check.NoAnswer, httpx.HTTPError, OSError):
+            pass
+        now = _video_clock()
+        if total or asyncio.get_running_loop().time() >= end:
+            break
+    return total, max(.001, now - start), max(pause, now - last), broken
+
+
+@job('check.video', key='check')
+async def video(service, job):
+    """Measure sustained HD transfer through the current server. Never retry a broken stream on another route."""
+    import httpx
+
+    from .fit import _held
+
+    end = asyncio.get_running_loop().time() + _VIDEO_SECONDS
+    async with _held(service, changing=False) as current:
+        connection = service.connection
+        session, generation, here = connection.session, connection.generation, service.exits.here()
+        paths = service.sites.active_paths()
+        excluded = {name for name, ident in paths.items() if ident != current['id']}
+        countries = (connection.extras or {}).get('site_countries', {})
+
+        def check():
+            if (job.stopped() or connection.stopping or generation != connection.generation
+                    or session is not connection.session or service.exits.here() != here or paths != service.sites.active_paths()
+                    or (session.state()['current'] or {}).get('id') != current['id']):
+                raise asyncio.CancelledError
+
+        check()
+        job.progress(0, _VIDEO_BYTES)
+        proxy = connection.through()
+        if login := session.credentials():
+            # line_check.client takes a URL. Keep the local password out of it.
+            from proxy_workbench.base import tls
+            client = httpx.AsyncClient(proxy=httpx.Proxy(proxy, auth=login), verify=tls.default_context(),
+                                       timeout=_VIDEO_SECONDS, trust_env=False, headers={'Accept-Encoding': 'identity'})
+        else:
+            client = line_check.client(proxy, _VIDEO_SECONDS)
+        async with client as way:
+            total, duration, pause, broken = await _video(way, job, check, end, excluded, countries)
+        check()
+        mbps = total * 8 / 1e6 / duration
+        status = 'stalls' if broken or pause >= 2 else 'slow' if mbps < line_check.FAST else 'ok'
+        return {'status': status, 'mbps': round(mbps, 2), 'bytes': total, 'max_pause_ms': round(1000 * pause)}

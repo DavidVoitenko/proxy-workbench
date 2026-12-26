@@ -34,7 +34,7 @@ layout: base
     </div>
   </section>
 
-  <section class="site-wrap vc-results-wrap" id="vc-results" hidden aria-live="polite">
+  <section class="site-wrap vc-results-wrap" id="vc-results" hidden>
     <div class="vc-grid">
       <article class="card vc-card" id="vc-card-ip">
         <h2>{{ p.card_ip_title }}</h2>
@@ -51,7 +51,7 @@ layout: base
             <dd>
               <div class="well vc-readout">
                 <code id="vc-ip" dir="ltr"></code>
-                <button type="button" class="station vc-toggle" id="vc-ip-toggle" aria-pressed="false">{{ p.btn_show_ip }}</button>
+                <button type="button" class="station vc-toggle" id="vc-ip-toggle" aria-pressed="false" aria-label="{{ p.btn_show_ip | escape }}: {{ p.card_ip_title | escape }}">{{ p.btn_show_ip }}</button>
               </div>
             </dd>
           </div>
@@ -77,7 +77,7 @@ layout: base
         </p>
         <div class="well vc-readout" id="vc-rtc-extra" hidden>
           <code id="vc-rtc-ip" dir="ltr"></code>
-          <button type="button" class="station vc-toggle" id="vc-rtc-toggle" aria-pressed="false">{{ p.btn_show_ip }}</button>
+          <button type="button" class="station vc-toggle" id="vc-rtc-toggle" aria-pressed="false" aria-label="{{ p.btn_show_ip | escape }}: {{ p.card_rtc_title | escape }}">{{ p.btn_show_ip }}</button>
         </div>
       </article>
 
@@ -88,7 +88,7 @@ layout: base
           <button type="button" class="station vc-choice" id="vc-ans-yes" data-answer="yes" aria-pressed="false">{{ p.ask_yes }}</button>
           <button type="button" class="station vc-choice" id="vc-ans-no" data-answer="no" aria-pressed="false">{{ p.ask_no }}</button>
         </div>
-        <div class="vc-answer" id="vc-answer" hidden>
+        <div class="vc-answer" id="vc-answer" role="status" aria-live="polite" hidden>
           <p id="vc-answer-text"></p>
           <p class="vc-links">
             {%- include link.html path="start/whole-computer" -%}
@@ -100,5 +100,90 @@ layout: base
       </article>
     </div>
   </section>
+
+  {%- assign deep = site.data.vpn_check_deep[lang] -%}
+  {%- if deep %}
+  <section class="site-wrap vc-deep-wrap" id="vc-deep" aria-labelledby="vc-deep-heading">
+    <div class="plate vc-deep-plate">
+      <h2 id="vc-deep-heading">{{ deep.heading }}</h2>
+      <p class="vc-deep-lead">{{ deep.lead }}</p>
+      <div class="vc-interactive">
+        <div class="vc-action-row">
+          <button type="button" class="button quiet vc-deep-btn" id="vc-deep-start" aria-describedby="vc-deep-privacy">{{ deep.btn_run }}</button>
+          <p class="vc-status" id="vc-deep-status" role="status" aria-live="polite">
+            <i class="lamp" id="vc-deep-lamp" aria-hidden="true"></i>
+            <span id="vc-deep-status-text">{{ deep.status_idle }}</span>
+          </p>
+        </div>
+        <p class="small vc-privacy" id="vc-deep-privacy">{% include text.html s=deep.privacy_note %}</p>
+      </div>
+      <noscript>
+        <div class="well vc-noscript" role="note">
+          <p>{% include text.html s=deep.noscript_text %}</p>
+          <p class="actions"><a class="button quiet" href="https://bash.ws/dnsleak" rel="noopener noreferrer">{{ deep.noscript_link }}</a></p>
+        </div>
+      </noscript>
+
+      <div class="vc-deep-results" id="vc-deep-results" hidden aria-live="polite">
+        <div class="vc-grid">
+          <article class="card vc-card vc-deep-card" id="vc-deep-dns">
+            <h3>{{ deep.dns_title }}</h3>
+            <p class="vc-verdict">
+              <i class="lamp" id="vc-dns-lamp" aria-hidden="true"></i>
+              <strong id="vc-dns-verdict"></strong>
+            </p>
+            <p class="vc-deep-detail" id="vc-dns-detail"></p>
+            <p class="vc-sub-label" id="vc-dns-exit" hidden></p>
+            <div class="vc-dns-list-wrap" id="vc-dns-list-wrap" hidden>
+              <div class="vc-dns-head">
+                <span class="vc-sub-label">{{ deep.dns_seen_label }}</span>
+                <button type="button" class="station vc-toggle" id="vc-dns-toggle" aria-pressed="false">{{ deep.btn_show_ips }}</button>
+              </div>
+              <ul class="well vc-dns-list" id="vc-dns-list"></ul>
+            </div>
+            <div class="vc-deep-advice" id="vc-dns-advice" hidden>
+              <p class="vc-sub-label">{{ deep.dns_action_title }}</p>
+              <p class="vc-deep-action-text">{{ deep.dns_action_text }}</p>
+            </div>
+            <p class="small vc-note">{{ deep.dns_explain }}</p>
+          </article>
+
+          <article class="card vc-card vc-deep-card" id="vc-deep-rtc">
+            <h3>{{ deep.rtc_title }}</h3>
+            <p class="vc-verdict">
+              <i class="lamp" id="vc-deep-rtc-lamp" aria-hidden="true"></i>
+              <strong id="vc-deep-rtc-verdict"></strong>
+            </p>
+            <p class="vc-deep-detail" id="vc-deep-rtc-detail"></p>
+            <div class="vc-dns-list-wrap" id="vc-deep-rtc-extra" hidden>
+              <span class="vc-sub-label">{{ deep.rtc_seen_label }}</span>
+              <div class="well vc-readout">
+                <code id="vc-deep-rtc-ip" dir="ltr"></code>
+                <button type="button" class="station vc-toggle" id="vc-deep-rtc-toggle" aria-pressed="false">{{ deep.btn_show_ips }}</button>
+              </div>
+            </div>
+            <div class="vc-deep-advice" id="vc-deep-rtc-action" hidden>
+              <p class="vc-sub-label">{{ deep.dns_action_title }}</p>
+              <p class="vc-deep-action-text">{{ deep.rtc_action_leak }}</p>
+            </div>
+            <p class="small vc-note">{{ deep.rtc_explain }}</p>
+          </article>
+        </div>
+
+        <p class="vc-links vc-deep-links">
+          {%- include link.html path="start/whole-computer" -%}
+          {%- unless url == "" %}<a href="{{ url }}">{{ deep.link_whole }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless -%}
+          {%- include link.html path="start/is-it-safe" -%}
+          {%- unless url == "" %}<a href="{{ url }}">{{ deep.link_safety }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless -%}
+          {%- include link.html path="trust-and-checks" -%}
+          {%- unless url == "" %}<a href="{{ url }}">{{ deep.link_app_check }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless -%}
+        </p>
+      </div>
+    </div>
+  </section>
+  {%- endif %}
 </main>
 <script id="vc-i18n" type="application/json">{{ p | jsonify }}</script>
+{%- if deep %}
+<script id="vc-deep-i18n" type="application/json">{{ deep | jsonify }}</script>
+{%- endif %}

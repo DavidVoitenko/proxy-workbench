@@ -22,7 +22,7 @@ Abra la [página de servidores](https://proxyworkbench.com/servers.es.html) actu
 3. Mire las columnas Servidores VPN, Proxies y Más rápido. También puede pulsar un filtro de servicio arriba para ver qué países abrieron ese servicio en la última comprobación.
 4. Use los botones de la fila para añadir un país directamente a **Hiddify**, copiar su enlace de lista (**Copiar enlace**) o usar el enlace **espejo** si GitHub no abre.
 
-En esa página se guardan hasta 100 servidores VPN más rápidos por país.
+En esa página se guardan hasta 100 de los servidores VPN más rápidos por país.
 
 ## Conectarse a ese país
 

@@ -31,7 +31,7 @@ Si l’horloge est fausse, les sites et les serveurs ne répondent pas. L’appl
 Lisez la grande ligne d’état. Un serveur gratuit peut marcher à la connexion puis s’arrêter une minute plus tard.
 
 - **Connexion faible :** attendez une minute, l’application choisit un autre serveur.
-- **Vous êtes connecté :** cliquez sur **Vitesse et réputation**, puis sur **Un autre serveur** dans une carte défaillante. [Ce que signifient les cartes](check-connection.fr.md).
+- **Vous êtes connecté :** cliquez sur **Vitesse et réputation**, puis sur **Autre serveur** dans une carte défaillante. [Ce que signifient les cartes](check-connection.fr.md).
 - **Activé, sans serveur :** aucun serveur ne fait relais, donc seule une partie des blocages peut être contournée. Cliquez sur **Se connecter par un serveur**.
 
 ## 4. Un autre VPN ou un filtre

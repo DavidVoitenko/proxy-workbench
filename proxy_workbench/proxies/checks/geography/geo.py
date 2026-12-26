@@ -33,7 +33,6 @@ import gzip
 import hashlib
 import ipaddress
 import json
-import os
 import time
 from pathlib import Path
 
@@ -1165,9 +1164,7 @@ def _write_meta(path, kind, version, at):
     payload = {'kind': kind, 'version': version, 'installed_at': time.time() if at is None else float(at)}
     target = meta_path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_name(target.name + '.tmp')
-    temporary.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
-    os.replace(temporary, target)
+    geoip.replace_file(target, json.dumps(payload, ensure_ascii=False).encode('utf-8'))
     return payload
 
 
@@ -1225,9 +1222,7 @@ def install_database(path, body, kind, version, validate, at=None):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with geoip.country_update(path):
-        temporary = path.with_name(path.name + '.tmp')
-        temporary.write_bytes(body)
-        os.replace(temporary, path)
+        geoip.replace_file(path, body)
         _write_meta(path, kind, version, at)
     return version
 

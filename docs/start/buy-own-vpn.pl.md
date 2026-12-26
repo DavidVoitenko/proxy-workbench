@@ -203,4 +203,4 @@ Nie zgadujemy: „brak informacji” znaczy, że nie znaleźliśmy danej ceny na
 
 Nie działa? Od razu napisz do sprzedawcy. Na zwrot często masz tylko dzień lub dwa.
 
-Coś nie działa? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

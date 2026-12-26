@@ -765,6 +765,15 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
                 (out_dir / 'servers').mkdir(exist_ok=True)
                 fresh_servers._atomic_write(out_dir / 'servers' / f'{code}.reliable.txt', text)
                 branch_bytes += size
+    # An optional Telegram snapshot must never displace country lists or profiles.
+    try:
+        if (new_dir / 'telegram.json').is_file():
+            telegram = _load_sibling('fresh_telegram', 'fresh_telegram.py')
+            telegram.sync(new_dir, out_dir, fresh_history.parse_utc(now) or datetime.datetime.now(datetime.UTC),
+                          max_bytes=fresh_quality.BRANCH_MAX_BYTES - branch_bytes)
+            branch_bytes = fresh_quality.branch_size_bytes(out_dir)
+    except Exception as exc:
+        print(f'Telegram snapshot skipped ({type(exc).__name__}).', file=sys.stderr)
     return {
         **merge_info,
         'countries': len(server_files),

@@ -9,7 +9,9 @@ order: 14
 
 # 컴퓨터 없이 iPhone에서 무료 VPN 사용하기
 
-컴퓨터가 없을 때 iPhone이나 iPad에서 차단된 사이트를 여는 방법이에요. 비용은 들지 않아요. App Store의 무료 앱과 이 프로젝트가 3시간마다 확인하는 공개 서버 목록 주소가 필요해요. 앱은 다른 사람이 만들며, 이 프로젝트는 앱을 관리하지 않아요.
+[English](iphone-without-computer.md)
+
+컴퓨터가 없을 때 iPhone이나 [iPad](tablet.ko.md)에서 차단된 사이트를 여는 방법이에요. 어떤 방법이 맞는지 잘 모르겠나요? [간단한 질문 세 개에 답해 보세요](iphone.ko.md). 비용은 들지 않아요. App Store의 무료 앱과 이 프로젝트가 3시간마다 확인하는 공개 서버 목록 주소가 필요해요. 앱은 다른 사람이 만들며, 이 프로젝트는 앱을 관리하지 않아요.
 
 이 서버들은 낯선 사람이 운영하며, 어떤 사이트를 여는지 볼 수 있어요. 이 서버를 통해 비밀번호를 입력하거나 은행을 이용하지 마세요.
 
@@ -44,7 +46,9 @@ VPN을 끄려면 같은 방패 버튼을 누르세요. Karing은 12시간마다 
 - **앱에서 프로필을 추가하지 못했다고 표시돼요.** 서버 페이지의 **링크 복사** 옆에 다른 주소로 같은 목록을 제공하는 **미러** 링크가 있어요. 링크를 길게 눌러 복사한 다음 대신 이 링크를 앱에 추가하세요.
 - **계속 연결만 시도하거나, 잘 되다가 멈췄어요.** 목록에 있는 무료 서버가 사라졌을 수 있으니 새 목록을 받아 오세요. Hiddify에서는 프로필 카드의 화살표 두 개 버튼을 누르세요. Karing에서는 **내 프로필** (My Profiles)을 열고 화살표가 있는 구름 아이콘을 누르세요. 달라지지 않나요? 다른 국가의 링크를 복사해 같은 방법으로 추가하세요. Karing에서는 **메모** (Remark)에 다른 이름을 입력하세요.
 - **연결은 됐지만 사이트가 열리지 않아요.** 다른 서버를 직접 고르세요. Hiddify에서는 큰 버튼 아래의 서버 카드를 누르세요. Karing에서는 맨 아래에 있는 서버 줄을 누르세요.
-- **App Store에 Hiddify도 Karing도 없어요.** 이용 가능 여부는 Apple 계정의 국가에 따라 달라요. 컴퓨터를 쓸 수 있다면 앱을 전혀 쓰지 않는 방법까지 포함한 [컴퓨터를 쓰는 세 가지 방법](phone-iphone.md)을 시도해 보세요.
+- **App Store에 Hiddify도 Karing도 없어요.** 이용 가능 여부는 Apple 계정의 국가에 따라 달라요. 컴퓨터를 쓸 수 있다면 앱을 전혀 쓰지 않는 방법까지 포함한 [컴퓨터를 쓰는 세 가지 방법](phone-iphone.ko.md)을 시도해 보세요.
 - **앱이 결제를 요구해요.** Hiddify Proxy & VPN과 Karing은 모두 무료예요. 비슷한 가짜 앱이 있으니 App Store에서 개발자 이름을 확인하세요(Hiddify는 Holistic Resilience, Karing은 Supernova Nebula LLC).
 
-문제가 해결되지 않았나요? AI에 물어보거나 [프로젝트에 문의하세요](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+함께 보기: [무료 앱 다섯 개 비교표](iphone-apps.ko.md) · [구형 iPhone 안내](iphone-old.ko.md) · [iOS 업데이트 후 도움말](iphone-after-update.ko.md).
+
+문제가 해결되지 않았나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

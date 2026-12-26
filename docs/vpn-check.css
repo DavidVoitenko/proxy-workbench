@@ -162,3 +162,54 @@ html:not(.js) .vc-interactive { display: none; }
   .vc-bench, .vc-card { padding: 1.15rem; border-radius: 18px; }
   .vc-opening h1 { overflow-wrap: anywhere; }
 }
+
+/* Deeper check block: quiet secondary plate for DNS leak and WebRTC inspection. */
+.vc-deep-wrap { margin-top: 1.5rem; }
+.vc-deep-plate h2 { margin: 0 0 .5rem; font-size: clamp(1.45rem, 1.15rem + 1.2vw, 2rem); font-weight: 760; letter-spacing: -.025em; }
+.vc-deep-lead { max-width: 64ch; margin: 0 0 1.15rem; color: var(--pw-text); }
+.vc-deep-btn { min-width: 11.5rem; justify-content: center; }
+.vc-deep-btn:disabled { opacity: .75; cursor: progress; filter: none; }
+.vc-deep-results { margin-top: 1.35rem; padding-top: 1.35rem; border-top: 1px solid var(--pw-line); }
+.vc-deep-card { background: var(--pw-paper); }
+.vc-deep-card h3 { margin: 0 0 .85rem; font-size: clamp(1.15rem, 1rem + .55vw, 1.4rem); letter-spacing: -.018em; }
+.vc-deep-detail { margin: 0 0 .9rem; color: var(--pw-text); font-size: .9688rem; line-height: 1.5; }
+.vc-dns-list-wrap { display: grid; gap: .5rem; margin: 0 0 .9rem; min-width: 0; }
+.vc-dns-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; }
+.vc-dns-head .vc-sub-label { margin: 0; }
+.vc-dns-list { margin: 0; padding: .45rem .85rem; border-radius: 14px; list-style: none; }
+.vc-dns-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .3rem .85rem;
+  padding: .55rem 0;
+  border-top: 1px solid var(--pw-line);
+  min-width: 0;
+}
+.vc-dns-item:first-child { border-top: 0; }
+.vc-dns-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .55rem; min-width: 0; }
+.vc-dns-org { color: var(--pw-ink); font-size: .9375rem; font-weight: 600; overflow-wrap: anywhere; }
+.vc-dns-ip {
+  padding: 0;
+  background: none;
+  color: var(--pw-muted);
+  font: 600 .875rem/1.4 var(--pw-mono);
+  direction: ltr;
+  unicode-bidi: isolate;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.vc-deep-advice { margin: 0 0 .85rem; padding-top: .75rem; border-top: 1px solid var(--pw-line); }
+.vc-deep-action-text { margin: 0; color: var(--pw-text); font-size: .9375rem; line-height: 1.5; }
+.vc-deep-links { margin: 1.15rem 0 0; }
+.vc-deep-plate .vc-noscript { margin-top: .75rem; }
+
+@media (max-width: 47.99rem) {
+  .vc-deep-btn { width: 100%; }
+  .vc-dns-head { flex-direction: column; align-items: flex-start; }
+  .vc-dns-item { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 35rem) {
+  .vc-deep-plate { padding: 1.15rem; border-radius: 18px; }
+}

@@ -59,12 +59,57 @@ def client_options(username):
     return request, session, pool
 
 
+_BRACKETED_HOST = re.compile(r'^\[([^\[\]]+)\](?::([0-9]{1,5}))?$')
+_PORT_TEXT = re.compile(r'^[0-9]{1,5}$')
+
+
+def _valid_target_host(host: str) -> bool:
+    """Reject control bytes, whitespace and authority delimiters in target hosts."""
+    if type(host) is not str or not 1 <= len(host) <= 253:
+        return False
+    if any(ord(ch) <= 0x20 or ord(ch) == 0x7f or ch in '/@?#\\[]%,' for ch in host):
+        return False
+    if ':' in host:
+        try:
+            ipaddress.IPv6Address(host)
+        except ValueError:
+            return False
+    return True
+
+
+def _is_loopback_host_header(raw: bytes, listen_host: str) -> bool:
+    """Strict RFC 9110 Host check for loopback-only direct gateway endpoints."""
+    text = raw.decode('latin-1').strip(' \t')
+    if not text or any(ord(ch) <= 0x20 or ord(ch) == 0x7f for ch in text):
+        return False
+    if text.startswith('['):
+        match = _BRACKETED_HOST.fullmatch(text)
+        if not match or ':' not in match.group(1):
+            return False
+        if match.group(2) is not None and not (_PORT_TEXT.fullmatch(match.group(2)) and 1 <= int(match.group(2)) <= 65535):
+            return False
+        try:
+            return '%' not in match[1] and ipaddress.IPv6Address(match[1]).is_loopback
+        except ValueError:
+            return False
+    if ']' in text or '[' in text:
+        return False
+    if text.count(':') == 1:
+        host_part, port_part = text.rsplit(':', 1)
+        if not _PORT_TEXT.fullmatch(port_part) or not 1 <= int(port_part) <= 65535:
+            return False
+        text = host_part
+    elif ':' in text:
+        return text == '::1'
+    return text.lower() in ('127.0.0.1', 'localhost', listen_host)
+
+
 def split_target(value, default_port):
     host, sep, port = value.rpartition(':')
     if not sep or not port.isdigit() or ']' in port:
         host, port = value, default_port
     host = host.strip('[]')
-    if not host or not 0 < int(port) < 65536:
+    if not host or not _valid_target_host(host) or not 0 < int(port) < 65536:
         raise ValueError('bad target')
     return host, int(port)
 
@@ -372,14 +417,28 @@ class GatewayClientMixin:
         return b'\r\n'.join([b' '.join([method, target.encode('ascii'), version or b'HTTP/1.1']),
                              *kept, *extra, b'Connection: close']) + b'\r\n\r\n'
 
-    async def _rotate_request(self, headers, user, body_size, reader, writer):
+    def _direct_request_allowed(self, fields, *, mutate=False) -> bool:
+        """Block DNS rebinding and browser-initiated cross-origin requests to direct endpoints."""
+        hosts = [line.partition(b':')[2].strip() for name, line in fields if name == b'host']
+        origins = [line.partition(b':')[2].strip() for name, line in fields if name == b'origin']
+        sites = [line.partition(b':')[2].strip().lower() for name, line in fields if name == b'sec-fetch-site']
+        if len(hosts) > 1 or len(origins) > 1 or len(sites) > 1:
+            return False
+        if origins:
+            return False
+        if sites and (mutate or sites[0] != b'none'):
+            return False
+        if hosts and self.bind.local and not _is_loopback_host_header(hosts[0], self.bind.listen_host):
+            return False
+        return True
+
+    async def _rotate_request(self, fields, user, body_size, reader, writer):
         """``POST /rotate``: the client saw a refusal inside HTTPS and asks for another exit.
 
         The body is empty or ``{"host": "...", "session": "...", "close": true}``.
         The reply holds counts only, never an address.
         """
-        origin = headers.get(b'origin', b'').lower()
-        if origin == b'null' or origin.startswith((b'http://', b'https://')):
+        if not self._direct_request_allowed(fields, mutate=True):
             # A web page can post here without reading the reply. It is not the owner.
             return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n', b'')
         try:
@@ -400,6 +459,7 @@ class GatewayClientMixin:
             return await self._refuse(writer, b'HTTP/1.1 400 Bad Request\r\n', b'')
         body = json.dumps(result).encode() + b'\n'
         writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n'
+                     b'X-Content-Type-Options: nosniff\r\nCross-Origin-Resource-Policy: same-origin\r\n'
                      b'Content-Length: %d\r\nConnection: close\r\n\r\n' % len(body) + body)
         return await writer.drain()
 
@@ -452,24 +512,31 @@ class GatewayClientMixin:
                          b'Proxy-Authenticate: Basic realm="proxy-workbench"\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
         if metrics:
+            if not self._direct_request_allowed(fields):
+                return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n', b'')
             use_openmetrics = openmetrics_requested(headers.get(b'accept', b''))
             content_type = (b'application/openmetrics-text; version=1.0.0' if use_openmetrics
                             else b'text/plain; version=0.0.4')
             body = await asyncio.to_thread(self._traffic.prometheus, self.pool,
                                            openmetrics=use_openmetrics, refresh=True)
             writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: %s; charset=utf-8\r\nVary: Accept\r\n'
-                         b'Cache-Control: no-store\r\nContent-Length: %d\r\nConnection: close\r\n\r\n'
+                         b'Cache-Control: no-store\r\n'
+                         b'X-Content-Type-Options: nosniff\r\nCross-Origin-Resource-Policy: same-origin\r\n'
+                         b'Content-Length: %d\r\nConnection: close\r\n\r\n'
                          % (content_type, len(body)) + body)
             return await writer.drain()
         if rotate:
-            return await self._rotate_request(headers, user, body_size, reader, writer)
+            return await self._rotate_request(fields, user, body_size, reader, writer)
         if method == b'GET' and target.split(b'?')[0] in (b'/', b'/status'):
+            if not self._direct_request_allowed(fields):
+                return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n', b'')
             # Asked directly rather than as a proxy: show the pool state.
             state = await self.pool.asnapshot(0 if self._traffic.private else 20)
             if self.rotation is not None:
                 state['rotation'] = self.rotation.snapshot()
             body = json.dumps(state, indent=1).encode() + b'\n'
             writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n'
+                         b'X-Content-Type-Options: nosniff\r\nCross-Origin-Resource-Policy: same-origin\r\n'
                          b'Content-Length: %d\r\nConnection: close\r\n\r\n' % len(body) + body)
             return await writer.drain()
         try:
@@ -668,7 +735,10 @@ class GatewayClientMixin:
         elif kind == 3:
             domain = await reader.readexactly((await reader.readexactly(1))[0])
             if policy is None:
-                host = domain.decode('idna')
+                try:
+                    host = domain.decode('idna')
+                except UnicodeError:
+                    host = None
             else:
                 # Match the same ASCII labels as HTTP and CONNECT. An invalid
                 # IDNA name cannot become another destination on re-encoding.
@@ -677,6 +747,8 @@ class GatewayClientMixin:
                     host = domain.decode('ascii') if domain.decode('idna').encode('idna') == domain else None
                 except UnicodeError:
                     host = None
+            if host is not None and (':' in host or not _valid_target_host(host)):
+                host = None
         else:
             host = None
         port = struct.unpack('>H', await reader.readexactly(2))[0]

@@ -40,4 +40,4 @@ O aplicativo configurou um servidor para você? Antes da etapa 1, pressione **Re
 - **Você já apagou o programa.** Instale-o de novo, siga as etapas 1 a 3 e apague-o mais uma vez.
 - **O Telegram não conecta.** O proxy dele continua ativado: faça a etapa 5.
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

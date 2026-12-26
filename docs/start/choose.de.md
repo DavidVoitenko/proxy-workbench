@@ -20,7 +20,7 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 - **Am Computer:** [Eine Taste drücken](connect.de.md).
 - **Nur im Browser, ohne Installation:** [Browsererweiterung](extension.de.md).
 - **Auf einem Android-Handy:** [Dieselbe Taste auf dem Handy](phone-android.de.md).
-- **Auf einem iPhone:** [Drei Möglichkeiten](phone-iphone.de.md).
+- **Auf einem iPhone:** [drei Fragen beantworten, um einen Weg zu wählen](iphone.de.md) (alle Optionen: [mit Computer](phone-iphone.de.md) oder [ohne Computer](iphone-without-computer.de.md)).
 - **Über einen gekauften Proxy:** [Mit meinem eigenen Proxy verbinden](own-proxy.de.md).
 - **ChatGPT und andere KI-Dienste:** [Eine passende Adresse finden](ai-services.de.md).
 - **Telegram:** [Nachrichten wieder empfangen](telegram.de.md).
@@ -30,6 +30,7 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 - **Ein bestimmtes Land:** [Ein Land auswählen](choose-country.de.md).
 - **Ist dieser Server gut?** [Geschwindigkeit und Adresse prüfen](check-connection.de.md).
 - **Ist es sicher?** [Wer sieht was?](is-it-safe.de.md).
+- **Was ist ein VPN?** [Proxy, VPN, Tor oder DNS](vpn-proxy-tor-dns.de.md).
 - **Live-Liste geprüfter Server:** [Jetzt funktionierende Server mit Karte](https://proxyworkbench.com/servers.de.html).
 
 ## 2. Ich brauche Proxys, kein VPN
@@ -49,6 +50,12 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 - **Nur wenige Websites funktionieren, zum Beispiel Banken:** [Nur erlaubte Websites öffnen](allowed-sites-only.de.md).
 - **Eine Website lässt sich nicht öffnen:** [Den Grund herausfinden](site-does-not-open.de.md).
 - **Die App funktioniert nicht:** [Die angezeigte Meldung finden](it-does-not-work.de.md).
+- **Verbunden, aber nichts öffnet sich:** [fünf Gründe](connected-but-nothing-opens.de.md).
+
+## Ein anderes VPN
+
+- **Es ist im Weg:** [ausschalten oder entfernen](turn-off-vpn.de.md).
+- **Es kostet Geld:** [Abo kündigen](cancel-vpn-subscription.de.md).
 
 ## Die App ist schon da
 
@@ -61,6 +68,6 @@ Das alles brauchen Sie am Anfang nicht.
 
 - **Mit einem Link wie `vless://…` zu einem eigenen Server verbinden:** [Eigener Server](i-have-a-key.de.md).
 - **Was Sie für ein sicheres eigenes VPN mieten sollten:** [Preise und Anbieter](buy-own-vpn.de.md).
-- **Einen Server mieten und von der App einrichten lassen:** [Neuen Server](own-server.de.md).
+- **Einen Server mieten und von der App einrichten lassen:** [Neuer Server](own-server.de.md).
 - **Jemandem über Ihren Computer den Internetzugang ermöglichen:** [Internetverbindung teilen](help-relatives.de.md).
 - **Ein Netz, in dem sich nur genehmigte Websites öffnen:** [Eigener Eingangsserver](own-entry-server.de.md).

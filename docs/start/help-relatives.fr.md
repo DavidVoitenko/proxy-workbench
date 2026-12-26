@@ -21,7 +21,7 @@ Pour les utilisateurs avertis. Vous vivez là où les sites s’ouvrent libremen
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Pour les utilisateurs avertis** et **Partager ma connexion**.
-3. Regardez les trois valeurs : 2000 MB par jour, 30 jours, une personne. Vous pouvez les laisser telles quelles.
+3. Regardez les trois valeurs : 2000 Mo par jour, 30 jours, une personne. Vous pouvez les laisser telles quelles.
 4. Cliquez sur **Voir ce qui va changer**. L’application indique les ports qu’elle ouvrira sur cet ordinateur.
 5. Cochez **Je fais confiance à ces personnes et je comprends le risque**, puis cliquez sur **Commencer le partage**.
 6. Windows ou macOS demande si vous autorisez les connexions entrantes. Acceptez.
@@ -46,4 +46,4 @@ Sur un téléphone Android, elle appuie sur **Plus**, puis sur **Mon serveur ou 
 - **C’est lent.** Chaque page passe deux fois par votre connexion, à l’aller et au retour.
 - **Vous vivez tous les deux là où les sites sont bloqués.** Vous ne pourrez pas l’aider de cette façon. Si vous avez un serveur qui fonctionne, [transmettez-le](without-internet.fr.md).
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Cela n’a pas marché ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

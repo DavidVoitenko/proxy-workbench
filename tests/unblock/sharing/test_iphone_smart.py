@@ -20,6 +20,7 @@ from .test_iphone_profiles import MIHOMO, SING_BOX, UUID, _node, fresh_iphone, i
 
 LOCAL = '127.0.0.1'
 WORDS = fresh_iphone.LABELS['en']
+NAMES = fresh_iphone.COUNTRY_NAMES['en']
 
 
 def _nodes():
@@ -114,7 +115,7 @@ class Loopback(unittest.TestCase):
                 proc.kill()
                 proc.wait(timeout=3)
 
-    def launch(self, pool, *, clash=False):
+    def launch(self, pool, *, clash=False, names=NAMES):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.plain = self.serve(b'direct')
         self.direct = self.plain.server_address[1]
@@ -153,7 +154,7 @@ class Loopback(unittest.TestCase):
                        experimental=dict(clash_api=dict(external_controller=f'{LOCAL}:{peer_api}')))
         self.peers = self.start(service, peer_api, 'peers')
         if clash:
-            cfg = json.loads(ip.smart_profile(pool, WORDS, sing_box=False).split(b'\n', 1)[1])
+            cfg = json.loads(ip.smart_profile(pool, WORDS, country_names=NAMES, sing_box=False).split(b'\n', 1)[1])
             cfg['external-controller'] = f'{LOCAL}:{self.api}'
             cfg['mixed-port'] = self.mixed
             # Make the test upstream, like the real public DNS, subject to the final rules.
@@ -172,7 +173,7 @@ class Loopback(unittest.TestCase):
                     for field in ('tls', 'flow', 'servername', 'reality-opts', 'client-fingerprint'):
                         proxy.pop(field, None)
         else:
-            cfg = json.loads(ip.smart_profile(pool, WORDS, sing_box=True))
+            cfg = json.loads(ip.smart_profile(pool, WORDS, country_names=names, sing_box=True))
             cfg['inbounds'] = [dict(type='mixed', listen=LOCAL, listen_port=self.mixed)]
             cfg['experimental']['clash_api']['external_controller'] = f'{LOCAL}:{self.api}'
             cfg['route']['rule_set'][0]['url'] = f'http://{LOCAL}:{ads}/iphone.srs'
@@ -216,20 +217,78 @@ class Loopback(unittest.TestCase):
     def test_clash_select_and_restore_on_loopback(self):
         self.exercise(True)
 
+    @unittest.skipUnless(SING_BOX, 'needs sing-box 1.14')
+    def test_fastest_recovers_during_use_when_the_selected_peer_goes_away(self):
+        pool = ip.smart_pool(_nodes(), sing_box=True, limit=4)
+        client = self.launch(pool)
+        self.stop(client)
+        cfg = json.loads((self.folder / 'client.json').read_text())
+        for group in cfg['outbounds']:
+            if group['type'] == 'urltest':
+                # Scale the generated timers together, keeping the probe/idle ratio.
+                for field in ('interval', 'idle_timeout'):
+                    group[field] = f"{int(group[field][:-1]) * 10}ms"
+        self.start(cfg, self.api, 'active')
+        first = self.visit('example.org')
+        self.assertIn(first, (b'DE', b'ES'))
+        service = json.loads((self.folder / 'peers.json').read_text())
+        self.stop(self.peers)
+        service['inbounds'] = [peer for peer in service['inbounds'] if peer['tag'] != first.decode()]
+        controller = service['experimental']['clash_api']['external_controller']
+        self.start(service, int(controller.rsplit(':', 1)[1]), 'survivors')
+        deadline = time.monotonic() + 8
+        other = b'ES' if first == b'DE' else b'DE'
+        while time.monotonic() < deadline:
+            reply = self.visit('example.org')
+            if reply == other:
+                break
+            self.assertIn(reply, (first, b'closed'))
+            threading.Event().wait(.05)
+        self.assertEqual(reply, other)
+        self.assertFalse(self.plain.queries)
+
+    @unittest.skipUnless(SING_BOX, 'needs sing-box 1.14')
+    def test_country_rename_with_existing_cache(self):
+        pool = ip.smart_pool(_nodes(), sing_box=True, limit=4)
+        client = self.launch(pool, names={})
+        self.choose('Country', '🇩🇪 DE')
+        self.choose('YouTube', '🇪🇸 ES')
+        self.choose(WORDS['ads'], WORDS['hide'])
+        self.assertEqual(self.visit('example.org'), b'DE')
+        self.assertEqual(self.visit('i.ytimg.com'), b'ES')
+        self.stop(client)
+
+        # Keep the same cache and locally redirected endpoints, change only group names.
+        cfg = json.loads((self.folder / 'client.json').read_text())
+        updated = json.loads(ip.smart_profile(pool, WORDS, country_names=NAMES, sing_box=True))
+        for old, new in zip(cfg['outbounds'], updated['outbounds'], strict=True):
+            for key in ('tag', 'outbounds', 'default'):
+                if key in new:
+                    old[key] = new[key]
+        client = self.start(cfg, self.api, 'localized')
+        for group, default in [('Country', 'Fastest'), ('YouTube', 'Same as all')]:
+            self.assertEqual(json.loads(_http(self.api, '/proxies/' + group)[1])['now'], default)
+        self.assertIn(self.visit('example.org'), (b'DE', b'ES'))
+        self.assertEqual(self.visit('ad.doubleclick.net'), b'closed')
+        self.choose('Country', '🇪🇸 Spain')
+        self.stop(client)
+        self.start(cfg, self.api, 'updated')
+        self.assertEqual(self.visit('example.org'), b'ES')
+
     def exercise(self, clash):
         pool = ip.smart_pool(_nodes(), sing_box=not clash, limit=4)
         client = self.launch(pool, clash=clash)
-        self.choose('Country', '🇩🇪 DE')
+        self.choose('Country', '🇩🇪 Germany')
         self.assertEqual(self.visit('example.org'), b'DE')
-        self.choose('Country', '🇪🇸 ES')
+        self.choose('Country', '🇪🇸 Spain')
         self.assertEqual(self.visit('example.org'), b'ES')
-        self.choose('Country', '🇩🇪 DE')
+        self.choose('Country', '🇩🇪 Germany')
         for group, domain in [('YouTube', 'i.ytimg.com'), ('Instagram + Facebook', 'instagram.com'),
                               ('TikTok', 'www.tiktok.com'), ('X', 'x.com'), ('Telegram', 't.me'),
                               (WORDS['ai'], 'chatgpt.com'), (WORDS['video'], 'netflix.com'),
                               (WORDS['music'], 'spotify.com'), (WORDS['games'], 'steampowered.com')]:
             with self.subTest(group=group):
-                self.choose(group, '🇪🇸 ES')
+                self.choose(group, '🇪🇸 Spain')
                 self.assertEqual(self.visit(domain), b'ES')
                 self.assertEqual(self.visit('example.org'), b'DE')
                 self.choose(group, WORDS['direct'])
@@ -302,7 +361,7 @@ class SmartProfiles(unittest.TestCase):
                 pool = ip.smart_pool(nodes, sing_box=sb, limit=2)
                 self.assertEqual(set(pool.countries), {'DE', 'ES'})
                 # The country supplements are never added to Fastest.
-                body = ip.smart_profile(pool, WORDS, sing_box=sb)
+                body = ip.smart_profile(pool, WORDS, country_names=NAMES, sing_box=sb)
                 if sb:
                     old = ip.build_singbox_profile(nodes, limit=2).config
                     cfg = json.loads(body)
@@ -351,6 +410,26 @@ class SmartProfiles(unittest.TestCase):
                     self.assertEqual(choices[-1], WORDS['direct'])
                     self.assertNotIn(WORDS['direct'], choices[:-1])
 
+    def test_idle_without_slower_failover(self):
+        for size in (2, 48, 60):
+            nodes = [_node('ss', i, name=f'🇩🇪 {i}') for i in range(1, size + 1)]
+            period = max(60, 3 * size)
+            for sb in (True, False):
+                pool = ip.smart_pool(nodes, sing_box=sb, limit=size)
+                smart = ip.smart_profile(pool, WORDS, country_names=NAMES, sing_box=sb)
+                builder = ip.build_singbox_profile if sb else ip.build_clash_profile
+                for cfg in [builder(nodes, limit=size).config, json.loads(smart.removeprefix(ip.YAML_UPDATE_HEADER))]:
+                    for group in cfg['outbounds' if sb else 'proxy-groups']:
+                        if group['type'] == 'urltest':
+                            self.assertEqual(group['interval'], f'{period}s')
+                            self.assertEqual(group['idle_timeout'], f'{period * 2}s')
+                            self.assertEqual(group['tolerance'], 50)
+                            self.assertEqual(len(group['outbounds']), size)
+                        elif group['type'] in ('url-test', 'fallback'):
+                            self.assertTrue(group['lazy'])
+                            self.assertEqual(group['interval'], 180)
+                            self.assertEqual(group['max-failed-times'], 2)
+
     def test_pair_requires_an_independent_unused_exit(self):
         nodes = _nodes()
         first, second = ip.smart_pool(nodes, sing_box=True, limit=4).pair
@@ -359,7 +438,7 @@ class SmartProfiles(unittest.TestCase):
                     nodes[-1].replace(skip_cert_verify=True), nodes[-1].replace(name='Unverified')]:
             pool = ip.smart_pool([*nodes[:-1], bad], sing_box=True, limit=4)
             self.assertIsNone(pool.pair)
-            cfg = json.loads(ip.smart_profile(pool, WORDS, sing_box=True))
+            cfg = json.loads(ip.smart_profile(pool, WORDS, country_names=NAMES, sing_box=True))
             self.assertIn({'type': 'block', 'tag': 'On'}, cfg['outbounds'])
         shared = [nodes[0].replace(name='🇩🇪 @sameowner'), *nodes[1:-1], nodes[-1].replace(name='🇫🇷 @sameowner')]
         self.assertIsNone(ip.smart_pool(shared, sing_box=True, limit=4).pair)
@@ -375,6 +454,13 @@ class SmartProfiles(unittest.TestCase):
             info = fresh_iphone.build(path, all_limit=2)
             self.assertEqual(before, {name: (path / name).read_bytes() for name in before})
             self.assertEqual(len(fresh_iphone.LABELS), 24)
+            names = fresh_iphone.COUNTRY_NAMES
+            self.assertEqual(names['ru']['DE'], 'Германия')
+            self.assertEqual(names['de']['DE'], 'Deutschland')
+            self.assertEqual(names['zh-CN']['DE'], '德国')
+            for table in names.values():
+                self.assertEqual(set(table), set(names['en']))
+                self.assertEqual(len(table), 249)
             folder = path / 'servers'
             for ext in ('json', 'yaml'):
                 self.assertEqual(info['smart'][ext], dict(countries=['DE', 'ES'], double=True))
@@ -383,6 +469,11 @@ class SmartProfiles(unittest.TestCase):
                     data = (folder / f'iphone.{lang}.{ext}').read_bytes()
                     self.assertLessEqual(len(data), ip.MAX_PROFILE_BYTES)
                     config = json.loads(data.removeprefix(ip.YAML_UPDATE_HEADER))
+                    for code, flag in [('DE', '🇩🇪'), ('ES', '🇪🇸')]:
+                        country = fresh_iphone.COUNTRY_NAMES[lang][code]
+                        self.assertNotEqual(country, code)
+                        self.assertIn(flag + ' ' + country, data.decode())
+                        self.assertNotIn(flag + ' ' + code + '"', data.decode())
                     for word in words.values():
                         self.assertIn(word, data.decode())
                     if ext == 'json':
@@ -391,6 +482,7 @@ class SmartProfiles(unittest.TestCase):
             for ext in ('srs', 'mrs'):
                 self.assertLessEqual((folder / f'iphone.{ext}').stat().st_size, fresh_iphone.MAX_RULE_BYTES)
             self.assertTrue((folder / 'iphone.LICENSE').is_file())
+            self.assertIn('UNICODE LICENSE V3', (folder / 'iphone.LICENSE').read_text())
             self.assertEqual(info['total_bytes'], sum(f.stat().st_size for f in path.rglob('iphone.*')))
             (path / 'reliable.txt').write_text('')
             (path / 'fresh.txt').write_text('trojan://test@45.10.1.1:443?sni=changed.example#New\n')

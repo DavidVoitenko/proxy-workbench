@@ -20,7 +20,7 @@ order: 0
 - <b>在这台电脑上：</b>[点一个按钮](connect.zh-CN.md)。
 - <b>只在浏览器中使用，不安装应用：</b>[浏览器扩展](extension.zh-CN.md)。
 - <b>在 Android 手机上：</b>[在手机上点同一个按钮](phone-android.zh-CN.md)。
-- <b>在 iPhone 上：</b>[三种连接方法](phone-iphone.zh-CN.md)。
+- <b>在 iPhone 上：</b>[回答三个问题，选出一种方法](iphone.zh-CN.md)（全部选项：[搭配电脑](phone-iphone.zh-CN.md)或[不用电脑](iphone-without-computer.zh-CN.md)）。
 - <b>通过买来的代理：</b>[连接自己的代理](own-proxy.zh-CN.md)。
 - <b>ChatGPT 和其他 AI 服务：</b>[找一个能用的地址](ai-services.zh-CN.md)。
 - <b>Telegram：</b>[恢复消息连接](telegram.zh-CN.md)。
@@ -30,6 +30,7 @@ order: 0
 - <b>指定国家：</b>[选择国家](choose-country.zh-CN.md)。
 - **这个服务器好用吗？**[检查速度和地址](check-connection.zh-CN.md)。
 - **安全吗？**[谁能看到什么](is-it-safe.zh-CN.md)。
+- <b>什么是 VPN？</b>[代理、VPN、Tor 和 DNS](vpn-proxy-tor-dns.zh-CN.md)。
 - <b>已检查服务器实时列表：</b>[当前可用的服务器和地图](https://proxyworkbench.com/servers.zh-CN.html)。
 
 ## 2. 我需要代理，不需要 VPN
@@ -49,6 +50,12 @@ order: 0
 - <b>只有少数网站能用，例如银行：</b>[只能打开获准的网站](allowed-sites-only.zh-CN.md)。
 - <b>有一个网站打不开：</b>[查找原因](site-does-not-open.zh-CN.md)。
 - <b>应用无法使用：</b>[查找对应的提示](it-does-not-work.zh-CN.md)。
+- <b>已连接，但什么都打不开：</b>[五个原因](connected-but-nothing-opens.zh-CN.md)。
+
+## 其他 VPN
+
+- <b>它挡路了：</b>[关闭或移除它](turn-off-vpn.zh-CN.md)。
+- <b>它在扣费：</b>[取消订阅](cancel-vpn-subscription.zh-CN.md)。
 
 ## 应用已经装好了
 

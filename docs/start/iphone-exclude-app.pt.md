@@ -23,8 +23,8 @@ Se um serviço recusar a VPN, adicione o domínio dele (por exemplo, o do seu ba
 
 Com o app **Atalhos** da Apple ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)) e o **Karing**, crie duas automações:
 
-1. **Automação → + → App**: escolha o app, marque **For Aberto**, selecione **Executar Imediatamente** e adicione a ação do **Karing** para desligar a VPN.
-2. Crie uma segunda automação com **For Fechado** que liga o **Karing** de novo.
+1. **Automação → + → App**: escolha o app, marque **É Aberto**, selecione **Executar Imediatamente** e adicione a ação do **Karing** para desligar a VPN.
+2. Crie uma segunda automação com **É Fechado** que liga o **Karing** de novo.
 
 Veja o passo a passo completo em [Iniciar VPN automaticamente no iPhone](iphone-auto-vpn.pt.md). Note que, enquanto esse app estiver aberto, todo o tráfego do iPhone vai direto sem VPN.
 

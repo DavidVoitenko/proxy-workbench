@@ -79,7 +79,8 @@ class Guests:
 
     def _put(self, core, nodes, options):
         """Another document for the running core. The route is the same before and after it."""
-        strict, closes = self.strict(options), self.closes      # Asked once and remembered as such, see `_load`.
+        nodes, strict = self._document(nodes, options)
+        closes = self.closes
         options = self._hosted(nodes, strict)
         with self._lock:
             self._epoch += 1                        # What was asked meanwhile may belong to either document.
@@ -91,9 +92,16 @@ class Guests:
         else:
             core.controller.load(self._builder().encode(dict(config, **{'mixed-port': self.port})))
         self._keep_spare(core, config)
+        self._restore_paths(core, config, options)
+        if not getattr(strict, 'country_exits', ()):
+            for group in self._countries:
+                core.controller.close_connections(group)
+        self._countries = {}
         with self._lock:
             self._loaded, self._locked = strict, closes
         core.listen(self.port)
         current = self._current if self._current and self._still(self._current, options) else None
         if current or self.closes:
             core.controller.select(OPEN, current or REJECT)
+        if current and self._state == 'on':
+            self._route_countries()

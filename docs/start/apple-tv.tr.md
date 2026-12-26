@@ -11,7 +11,7 @@ order: 20.8
 
 [English](apple-tv.md)
 
-Kendi uygulamamız Apple TV’de çalışmaz. İki ana seçeneğiniz vardır: Apple TV’de (tvOS 17 veya daha yeni) kendi sunucunuzu ya da açık listemizi ekleyeceğiniz ücretsiz bir üçüncü taraf VPN uygulaması yüklemek, veya Apple TV’ye hiçbir şey yüklemeden kablolu bir Linux bilgisayarda [ev ağ geçidimizi](home-gateway.md) çalıştırmak.
+Kendi uygulamamız Apple TV’de çalışmaz. İki ana seçeneğiniz vardır: Apple TV’de (tvOS 17 veya daha yeni) kendi sunucunuzu ya da açık listemizi ekleyeceğiniz ücretsiz bir üçüncü taraf VPN uygulaması yüklemek, veya Apple TV’ye hiçbir şey yüklemeden kablolu bir Linux bilgisayarda [ev ağ geçidimizi](home-gateway.tr.md) çalıştırmak.
 
 ## 1. Apple TV’de ücretsiz App Store uygulaması (tvOS 17 veya daha yeni)
 
@@ -31,13 +31,13 @@ Açık listedeki ücretsiz sunucular hangi sitelerin açıldığını gören yab
 
 ## 2. Linux’ta ev ağ geçidi (Apple TV’de uygulama yok)
 
-Yönlendiricinizi değiştirmeden eskiler dahil tüm Apple TV modellerinde çalışır. Yönlendiriciye Ethernet kablosuyla bağlı, her zaman açık ve Docker çalıştıran bir Linux bilgisayar gerekir. Önce [bana uyar mı](home-gateway.md#will-it-fit-me) bölümünü kontrol edin.
+Yönlendiricinizi değiştirmeden eskiler dahil tüm Apple TV modellerinde çalışır. Yönlendiriciye Ethernet kablosuyla bağlı, her zaman açık ve Docker çalıştıran bir Linux bilgisayar gerekir. Önce [bana uyar mı](home-gateway.tr.md#bana-uyar-mı) bölümünü kontrol edin.
 
-1. Konteyneri başlatın ve [Tüm ev için VPN](home-gateway.md#setup) sayfasındaki `steps` komutunu çalıştırın.
+1. Konteyneri başlatın ve [Tüm ev için VPN](home-gateway.tr.md#kurulum) sayfasındaki `steps` komutunu çalıştırın.
 2. Apple TV’de **Ayarlar → Ağ** bölümünü açın ve **Wi-Fi** veya **Ethernet** bağlantınızı seçin.
 3. **IP’yi Ayarla** bölümünü açın, **Elle** seçeneğini seçin ve `steps` komutunun gösterdiği cihaz IP adresini, alt ağ maskesini ve yönlendiriciyi (konteyner adresi) girin.
 4. **DNS’i Ayarla** bölümünü açın, **Elle** seçeneğini seçin ve konteyner adresini girin.
-5. Trafiğin yalnızca IPv4 kullanan ağ geçidini atlamaması için yönlendirici ayarlarınızda IPv6’yı kapatın ([IPv6’yı kontrol edin](home-gateway.md#check-ipv6)).
+5. Trafiğin yalnızca IPv4 kullanan ağ geçidini atlamaması için yönlendirici ayarlarınızda IPv6’yı kapatın ([IPv6’yı kontrol edin](home-gateway.tr.md#ipv6yı-denetleyin)).
 
 Apple TV’yi normal internete döndürmek için **IP’yi Ayarla** ve **DNS’i Ayarla** seçeneklerini yeniden **Otomatik** yapın.
 

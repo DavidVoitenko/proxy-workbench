@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'native/android-vpn/**'
+      - 'packaging/android_repro.py'
       - '.github/workflows/release.yml'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
@@ -15,7 +16,7 @@ jobs:
   android-apk-prepare:
     name: Android / unsigned release input
     runs-on: ubuntu-latest
-    timeout-minutes: 45  # three cores, each compiled from nothing
+    timeout-minutes: 90  # two clean builds of all three cores
     env:
       TAG: v3.3.3
     steps:
@@ -31,12 +32,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Build and verify unsigned Android input without credentials
+      - name: Build and compare two unsigned Android inputs without credentials
         env:
           OUT_DIR: ${{ runner.temp }}/android
           # As in release.yml. The runner has the Android NDK and names its folder in ANDROID_NDK_HOME.
           ABIS: arm64-v8a armeabi-v7a x86_64
-        run: native/android-vpn/build.sh --prepare-release "$TAG"
+          TZ: UTC
+          LC_ALL: C.UTF-8
+          SOURCE_DATE_EPOCH: '315532800'
+        run: |
+          set -eu
+          native/android-vpn/build.sh --prepare-release "$TAG"
+          mv "$OUT_DIR/release-build-path" "$OUT_DIR/first-build-path"
+          GOCACHE="$OUT_DIR/rebuild-cache" native/android-vpn/build.sh --prepare-release "$TAG"
+          python3 -I -B packaging/android_repro.py "$OUT_DIR"
       - name: Inspect prepared release packages
         env:
           OUT_DIR: ${{ runner.temp }}/android

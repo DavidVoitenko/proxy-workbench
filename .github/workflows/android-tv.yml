@@ -73,7 +73,7 @@ jobs:
           - {name: Android TV, image: 'system-images;android-36;android-tv;x86_64', device: tv_1080p, options: --tv}
           - {name: Google TV with 16 KiB pages, image: 'system-images;android-36;google-tv-ps16k;x86_64', device: tv_1080p, options: --tv}
           - {name: Phone with Android 10, image: 'system-images;android-29;default;x86_64', device: pixel, options: ''}
-          - {name: Phone with Android 16, image: 'system-images;android-36;google_apis;x86_64', device: pixel, options: ''}
+          - {name: Phone with Android 16, image: 'system-images;android-36;google_apis;x86_64', device: pixel, options: '', gpu: swangle_indirect}  # the other one of the emulator crashes with this image
     env:
       SDK: /usr/local/lib/android/sdk
       SERIAL: emulator-5554
@@ -120,7 +120,7 @@ jobs:
           adb start-server
           ready() { [ "$(timeout 20 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
           for attempt in 1 2 3; do
-            nohup emulator -avd walk -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -wipe-data -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+            nohup emulator -avd walk -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -wipe-data -gpu ${{ matrix.gpu || 'swiftshader_indirect' }} -memory 3072 > emulator.log 2>&1 &
             # Count time spent waiting for adb too, so one offline AVD cannot consume the whole job.
             deadline=$((SECONDS + 240))
             while (( SECONDS < deadline )); do

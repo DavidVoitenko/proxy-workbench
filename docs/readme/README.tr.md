@@ -16,7 +16,7 @@
 
 **Engellenen siteleri tek düğmeyle açın**<br>Tek uygulama çalışan sunucuları ve proxy’leri bulur, cihazınızda kontrol eder. Hesap gerekmez, kaynak kodu açıktır.<br>Windows, macOS, Linux ve Android. iPhone için kılavuz var.
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android için indirin" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows için indirin" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac için dosyayı seçin" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux için indirin" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone’u adım adım bağlayın" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.tr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV veya Google TV’li televizyonlarda kendi uygulamamız" width="16.2%"></picture></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android için indirin" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows için indirin" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac için dosyayı seçin" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux için indirin" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.tr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone’u adım adım bağlayın" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.tr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV veya Google TV’li televizyonlarda kendi uygulamamız" width="16.2%"></picture></a>
 
 <sub>Windows ve Mac, henüz yayıncı imzası olmadığı için dosya hakkında uyarı verebilir: [nasıl kontrol edip açacağınızı öğrenin](#check-the-file).<br>Android: [Adım adım kurulum](https://proxyworkbench.com/start/phone-android.tr.html)</sub>
 
@@ -92,7 +92,7 @@ Hesap yok, kullanım istatistiği yok, hata raporu yok. [Uygulamanın bağlandı
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bizi nasıl kontrol edebilirsiniz</b></summary>
 
 - GitHub dosyaları bu koddan oluşturur ve kaydını imzalar: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS ve Linux’ta 19 000 üzerinde otomatik test çalışır. [Çalıştırma kayıtlarına bakın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS ve Linux’ta 20 000 üzerinde otomatik test çalışır. [Çalıştırma kayıtlarına bakın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Bir güvenlik sorunu mu buldunuz? Herkese açık bir sorun bildirimi açmak yerine bize [özel olarak bildirin](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
 
 İçinde VPN bağlantısını sağlayan açık kaynaklı [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) bulunur. pip veya Docker ile kurulumda ilk bağlantıda yaklaşık 20 MB indirilir.
@@ -103,14 +103,14 @@ Hesap yok, kullanım istatistiği yok, hata raporu yok. [Uygulamanın bağlandı
 
 <a id="download"></a>
 
-<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-download-dark.svg"><img src="../assets/readme/signs/chapter-download-light.svg" width="48" alt=""></picture><br>4.4.0 sürümünü indirin</h2>
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-download-dark.svg"><img src="../assets/readme/signs/chapter-download-light.svg" width="48" alt=""></picture><br>4.5.0 sürümünü indirin</h2>
 
 <a id="check-the-file"></a>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/unsigned-dark.svg"><img src="../assets/readme/signs/unsigned-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows veya macOS dosya için uyarı mı veriyor? Nasıl kontrol edip açabilirsiniz</b></summary>
 
-Mac ve Windows için 4.4.0 derlemelerinin yayıncı imzası yoktur. Bu yüzden sistem uyarı verir. Önce dosyanın değiştirilmediğini kontrol edin: 64 karakterlik SHA-256 değeri, [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/SHA256SUMS) dosyasındakiyle aynı olmalı. Sağlama değeri yoksa veya eşleşmiyorsa ya da dosya tanımadığınız bir sitedense **dosyayı açmayın**. Değerlerin aynı olması yayıncıyı doğrulamaz.
+Mac ve Windows için 4.5.0 derlemelerinin yayıncı imzası yoktur. Bu yüzden sistem uyarı verir. Önce dosyanın değiştirilmediğini kontrol edin: 64 karakterlik SHA-256 değeri, [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/SHA256SUMS) dosyasındakiyle aynı olmalı. Sağlama değeri yoksa veya eşleşmiyorsa ya da dosya tanımadığınız bir sitedense **dosyayı açmayın**. Değerlerin aynı olması yayıncıyı doğrulamaz.
 
 `FILE` yerine dosyanın adını yazın:
 
@@ -124,15 +124,15 @@ Linux · `sha256sum 'FILE'`
 
 | Sistem | İndir |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 10 veya sonrası<br><sub>ARM64, çoğu telefon</sub> | [Workbench VPN’i indirin (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk) · [Adım adım kurulum](https://proxyworkbench.com/start/phone-android.tr.html) · [Televizyon, eski telefon, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [Bilgisayarla veya bilgisayarsız, adım adım](https://proxyworkbench.com/start/iphone.html) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Windows**<br><sub>x64, çoğu bilgisayar</sub> | [Yükleyici](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe) · [Taşınabilir ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-portable.zip) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Apple işlemcili<br><sub>M1 ve sonrası</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.zip) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Intel işlemcili | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.zip) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>dosyanın özelliklerinden çalıştırılmasına izin verin, sonra açın</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-arm64.AppImage) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11 veya sonrası olan her sistem | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy_workbench-4.4.0-py3-none-any.whl) · [Kurulum](https://proxyworkbench.com/manual.en.html#install) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 10 veya sonrası<br><sub>ARM64, çoğu telefon</sub> | [Workbench VPN’i indirin (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-arm64.apk) · [Adım adım kurulum](https://proxyworkbench.com/start/phone-android.tr.html) · [Televizyon, eski telefon, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [Bilgisayarla veya bilgisayarsız, adım adım](https://proxyworkbench.com/start/iphone.tr.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Windows**<br><sub>x64, çoğu bilgisayar</sub> | [Yükleyici](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe) · [Taşınabilir ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-portable.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Apple işlemcili<br><sub>M1 ve sonrası</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Intel işlemcili | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>dosyanın özelliklerinden çalıştırılmasına izin verin, sonra açın</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-arm64.AppImage) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11 veya sonrası olan her sistem | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy_workbench-4.5.0-py3-none-any.whl) · [Kurulum](https://proxyworkbench.com/manual.en.html#install) |
 
-[Tüm indirmeler](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.4.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-v4.4.0.tar.gz)
+[Tüm indirmeler](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.5.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-v4.5.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; İşe yaradı mı? [Proje sayfasına](https://github.com/DavidVoitenko/proxy-workbench) yıldız vermek uygulamanın bulunmasını kolaylaştırır. Yıldız veren herkesi herkes görebilir.<br>Birisi sizden uygulamayı mı istedi? Dosyayı değil, bu sayfanın bağlantısını gönderin. [GitHub orada açılmıyorsa](https://proxyworkbench.com/start/without-internet.tr.html)
 
@@ -185,7 +185,7 @@ Linux · `sha256sum 'FILE'`
 - [Sunucu çalışmazsa](https://proxyworkbench.com/start/connect.tr.html), uygulama çalışan bir sonrakine geçer. Size ait sunucuların hiçbiri yanıt vermezse başka birinin sunucusunu kullanmadan önce sorar.
 - [Tüm bilgisayar veya tarayıcı](https://proxyworkbench.com/start/whole-computer.tr.html). Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.
 - [Konsol, televizyon ve yönlendirici](https://proxyworkbench.com/start/tv-console-router.tr.html). Telefondan veya bilgisayardan PlayStation ve Switch’e paylaşın; Xbox için Windows erişim noktası veya kablo; Apple TV, Samsung ve LG için yönlendirici, ekran yansıtma veya HDMI kullanın.
-- [Tüm ev](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Küçük bir Linux bilgisayar VPN’i bir konsola, televizyona ve iPhone’a paylaşır: cihazda yalnızca iki adres değişir.
+- [Tüm ev](https://proxyworkbench.com/start/home-gateway.tr.html). Küçük bir Linux bilgisayar VPN’i bir konsola, televizyona ve iPhone’a paylaşır: cihazda yalnızca iki adres değişir.
 - [Hangi siteler](https://proxyworkbench.com/start/whole-computer.tr.html). Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.
 - [VPN dışında kalan programlar](https://proxyworkbench.com/start/one-program.tr.html). Programın dosyasını seçin (Linux’ta Snap, Flatpak ve AppImage desteklenmez; macOS 27’de bunun yerine sitelerini yazın).
 - [Yalnızca bu programlar](https://proxyworkbench.com/start/whole-computer.tr.html). Windows ve Linux’ta VPN’den yalnızca işaretlediğiniz programları geçirebilirsiniz, örneğin tarayıcıyı.
@@ -286,7 +286,7 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 
 - [Uygulamayı internet olmadan aktarın](https://proxyworkbench.com/start/without-internet.tr.html). USB bellekle, Wi-Fi üzerinden veya ekrandaki kodlarla.
 - [Parolayla korunan dosya](https://proxyworkbench.com/start/without-internet.tr.html). Çalışan sunucular tek bir korumalı dosyada yanınızda gider.
-- [Telefonu bağlayın](https://proxyworkbench.com/start/iphone.html)<sup>EN</sup>; QR kodu kullanın.
+- [Telefonu bağlayın](https://proxyworkbench.com/start/iphone.tr.html); QR kodu kullanın.
 
 </details>
 
@@ -380,7 +380,7 @@ Başlamak için bunlara ihtiyacınız yok.
 - [API](../automation/api.md)<sup>EN</sup>. Yerel HTTP üzerinden kontrol başlatın ve sonuçları okuyun.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Topluluk düğümleri: `n8n-nodes-proxy-workbench`.
-- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Sunucu veya NAS üzerinde kontroller, API ve gateway.
+- [Docker](https://proxyworkbench.com/start/home-gateway.tr.html). Sunucu veya NAS üzerinde kontroller, API ve gateway.
 - [Ekransız Linux sunucusu](../vpn/linux-server.md)<sup>EN</sup>. SSH üzerinden tüm sunucu için VPN ve sistemle birlikte başlatma.
 - [Entegrasyonlar](../automation/home-assistant.md)<sup>EN</sup>. Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> ve [tarayıcı eklentisi](../automation/browser-extension.md)<sup>EN</sup> için hazır dosyalar.
 - [Komut satırı](../program/guide.md)<sup>EN</sup>. Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.
@@ -438,24 +438,43 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 
 - [bu bilgisayarda](https://proxyworkbench.com/start/connect.tr.html)
 - [Android’de](https://proxyworkbench.com/start/phone-android.tr.html)
-- [iPhone’da](https://proxyworkbench.com/start/iphone.html)<sup>EN</sup>
+- [iPhone’da](https://proxyworkbench.com/start/iphone.tr.html)
 - [ülke seçin](https://proxyworkbench.com/start/choose-country.tr.html)
 - [kendi proxy’nizle](https://proxyworkbench.com/start/own-proxy.tr.html)
 - [yapay zekâ hizmetleri](https://proxyworkbench.com/start/ai-services.tr.html)
+- [Gemini](https://proxyworkbench.com/start/gemini.tr.html)
 - [Telegram](https://proxyworkbench.com/start/telegram.tr.html)
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.tr.html)
+- [Signal](https://proxyworkbench.com/start/signal.tr.html)
+- [Zoom](https://proxyworkbench.com/start/zoom.tr.html)
+- [Discord](https://proxyworkbench.com/start/discord.tr.html)
+- [TikTok](https://proxyworkbench.com/start/tiktok.tr.html)
+- [Spotify](https://proxyworkbench.com/start/spotify.tr.html)
+- [CapCut](https://proxyworkbench.com/start/capcut.tr.html)
+- [Instagram müziği](https://proxyworkbench.com/start/instagram-music.tr.html)
+- [video hizmetleri](https://proxyworkbench.com/start/video-services.tr.html)
 - [tüm bilgisayarda](https://proxyworkbench.com/start/whole-computer.tr.html)
 - [tek programda](https://proxyworkbench.com/start/one-program.tr.html)
 - [televizyon, konsol veya yönlendiricide](https://proxyworkbench.com/start/tv-console-router.tr.html)
 - [PlayStation](https://proxyworkbench.com/start/playstation.tr.html)
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.tr.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.tr.html)
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.tr.html)
+- [Roblox](https://proxyworkbench.com/start/roblox.tr.html)
+- [Minecraft](https://proxyworkbench.com/start/minecraft.tr.html)
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.tr.html)
 - [Android TV](https://proxyworkbench.com/start/android-tv.tr.html)
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.tr.html)
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.tr.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.tr.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.tr.html)
 - [tablet](https://proxyworkbench.com/start/tablet.tr.html)
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.tr.html)
+- [Huawei](https://proxyworkbench.com/start/huawei.tr.html)
+- [Chromebook](https://proxyworkbench.com/start/chromebook.tr.html)
+- [CarPlay](https://proxyworkbench.com/start/carplay.tr.html)
 - [Android’den paylaşın](https://proxyworkbench.com/start/android-hotspot-vpn.tr.html)
+- [telefondan paylaşım](https://proxyworkbench.com/start/share-from-phone.tr.html)
 - [tek bir ülkede sunucu](https://proxyworkbench.com/start/free-vpn-by-country.tr.html)
 - [Telegram için proxy](https://proxyworkbench.com/start/free-telegram-proxy.tr.html)
 - [iPhone için beş uygulama](https://proxyworkbench.com/start/iphone-apps.tr.html)
@@ -463,9 +482,18 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [iPhone’da otomatik başlatma](https://proxyworkbench.com/start/iphone-auto-vpn.tr.html)
 - [iPhone’da bir uygulamayı hariç tut](https://proxyworkbench.com/start/iphone-exclude-app.tr.html)
 - [iPhone’da DNS ve Wi-Fi proxy](https://proxyworkbench.com/start/iphone-dns-proxy.tr.html)
-- [Telegram üzerinden iPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [Telegram üzerinden iPhone](https://proxyworkbench.com/start/iphone-telegram.tr.html)
 - [iPhone: sunucu kendiliğinden değişir](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 - [iPhone Ana Ekranında Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
+- [iPhone yerleşik VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.tr.html)
+- [Mac’te Safari](https://proxyworkbench.com/start/safari-mac.tr.html)
+- [Windows 7](https://proxyworkbench.com/start/windows-7.tr.html)
+- [yolculuk öncesi hazırlık](https://proxyworkbench.com/start/before-a-trip.tr.html)
+- [otel Wi-Fi](https://proxyworkbench.com/start/hotel-wifi.tr.html)
+- [gemi turu](https://proxyworkbench.com/start/cruise-wifi.tr.html)
+- [üniversite VPN’i](https://proxyworkbench.com/start/university-vpn.tr.html)
+- [okul veya üniversite engeli](https://proxyworkbench.com/start/school-or-university-block.tr.html)
+- [Janitor AI proxy](https://proxyworkbench.com/start/janitor-ai-proxy.tr.html)
 
 </details>
 
@@ -477,6 +505,8 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [listeyi kontrol edin](https://proxyworkbench.com/start/check-my-list.tr.html)
 - [program için tek adres](https://proxyworkbench.com/start/one-address.tr.html)
 - [betikler, yapay zekâ ajanları, n8n](https://proxyworkbench.com/start/api-mcp-n8n.tr.html)
+- [ücretsiz ev proxy’leri](https://proxyworkbench.com/start/free-residential-proxies.tr.html)
+- [ülkelere göre fiyatlar](https://proxyworkbench.com/start/prices-across-countries.tr.html)
 
 </details>
 
@@ -484,6 +514,7 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Uygulamayı birine verin</b></summary>
 
 - [internet olmadan](https://proxyworkbench.com/start/without-internet.tr.html)
+- [başkalarının Tor’a bağlanmasına yardım edin](https://proxyworkbench.com/start/help-others-connect.tr.html)
 
 </details>
 
@@ -496,15 +527,20 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [VPN aboneliğini iptal etmek](https://proxyworkbench.com/start/cancel-vpn-subscription.tr.html)
 - [proxy, VPN, Tor mu, DNS mi?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.tr.html)
 - [site açılmıyor](https://proxyworkbench.com/start/site-does-not-open.tr.html)
+- [sertifika hatası](https://proxyworkbench.com/start/certificate-error.tr.html)
 - [bu sunucu iyi mi?](https://proxyworkbench.com/start/check-connection.tr.html)
 - [yalnızca birkaç site açılıyor](https://proxyworkbench.com/start/allowed-sites-only.tr.html)
 - [yeni bilgisayara taşıyın](https://proxyworkbench.com/start/new-computer.tr.html)
 - [uygulamayı kaldırın](https://proxyworkbench.com/start/remove-the-app.tr.html)
 - [hesapsız ve reklamsız](https://proxyworkbench.com/start/no-account-no-ads.tr.html)
+- [biz kimiz](https://proxyworkbench.com/start/who-we-are.tr.html)
+- [Android izinleri](https://proxyworkbench.com/start/android-permissions.tr.html)
 - [yasal mı?](https://proxyworkbench.com/start/is-vpn-legal.tr.html)
 - [işte](https://proxyworkbench.com/start/use-at-work.tr.html)
 - [VPN sonrası interneti düzelt](https://proxyworkbench.com/start/fix-internet.tr.html)
 - [güncelleme sonrası iPhone](https://proxyworkbench.com/start/iphone-after-update.tr.html)
+- [başka uygulamadan geçiş](https://proxyworkbench.com/start/move-from-another-app.tr.html)
+- [VPN Gate](https://proxyworkbench.com/start/vpn-gate.tr.html)
 
 </details>
 
@@ -516,8 +552,14 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [yeni sunucu](https://proxyworkbench.com/start/own-server.tr.html)
 - [kendi giriş sunucunuz](https://proxyworkbench.com/start/own-entry-server.tr.html)
 - [internetinizi paylaşın](https://proxyworkbench.com/start/help-relatives.tr.html)
-- [kendi sunucunuz için yönlendirici dosyası](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
-- [Home Assistant proxy](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [kendi sunucunuz için yönlendirici dosyası](https://proxyworkbench.com/start/home-router.tr.html)
+- [Home Assistant proxy](https://proxyworkbench.com/start/home-assistant-vpn.tr.html)
+- [gazeteciler](https://proxyworkbench.com/start/for-journalists.tr.html)
+- [öğretmenler ve kütüphaneler](https://proxyworkbench.com/start/teachers-and-libraries.tr.html)
+- [küçük ekipler](https://proxyworkbench.com/start/small-team.tr.html)
+- [terminalden yönetim](https://proxyworkbench.com/start/terminal-control.tr.html)
+- [tüm Linux](https://proxyworkbench.com/start/linux-whole-system.tr.html)
+- [Linux’ta WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.tr.html)
 
 </details>
 
