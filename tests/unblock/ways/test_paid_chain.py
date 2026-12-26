@@ -71,9 +71,24 @@ class Document(unittest.TestCase):
             with self.assertRaises(UnblockError):
                 self.build(bad)
         for options in (dict(pairs=()), dict(pairs=('a:b',)), dict(mode='except'), dict(guests=('login-test',)),
-                        dict(proving='still-testing'), dict(fail_open=True, gateway=True), dict(tun=True)):
+                        dict(proving='still-testing'), dict(fail_open=True, gateway=True), dict(tun=True),
+                        dict(apps=('browser',)), dict(direct_countries=('US',)),
+                        dict(site_countries={'site.test': 'US'}), dict(domains=('site.test',)),
+                        dict(direct_domains=('site.test',))):
             with self.assertRaises(UnblockError):
                 self.build(self.proxy, **options)
+
+    def test_extra_credential_and_case_insensitive_host_checks(self):
+        with self.assertRaisesRegex(UnblockError, 'invalid_credentials'):
+            self.build(self.proxy.replace(type='http', username='bad:user'))
+        with self.assertRaisesRegex(UnblockError, 'invalid_credentials'):
+            self.build(self.proxy.replace(password='bad\nword'))
+        with self.assertRaisesRegex(UnblockError, 'invalid_proxy'):
+            self.build(self.proxy.replace(type='http', headers={'X-Test': '1'}))
+        with self.assertRaisesRegex(UnblockError, 'chain_repeats'):
+            self.build(self.proxy.replace(server='SECOND.TEST.'))
+        with self.assertRaisesRegex(UnblockError, 'chain_repeats'):
+            self.build(self.proxy.replace(server='Entry.Test'))
 
     def test_pair_consent_and_encryption_still_apply(self):
         self.nodes[0] = replace(self.nodes[0], source='public')
@@ -155,4 +170,56 @@ class Port(runtime.FakeCase):
                 self.health(**health)
                 self.assertEqual(chain.main(args), 1)
         self.assertEqual(self.asked(), ['Open'] * 3)
+        self.assertNotIn('private:word', self.out.getvalue())
+
+    def test_unsupported_pair_with_wireguard_or_public_hostname_never_starts_a_core(self):
+        wg = ('wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=@wg.test:51820'
+              '?publickey=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=&ip=10.0.0.2/32')
+        store_wg = Store(self.folder / 'wg')
+        store_wg.add_text(wg + '\n' + SECOND)
+        wg_pair = pair(store_wg.nodes())
+        status_wg = dict(ok=True, options=dict(checked_only=False, allow_public=False),
+                         session=dict(phase='connected', way='double', stopping=False, device=False),
+                         shield=dict(level='two', now='two', proving=False, pair=dict(id=wg_pair)))
+        with patch.object(chain, 'ask', return_value=status_wg), \
+                self.assertRaisesRegex(UnblockError, 'chain_unsupported'):
+            chain.serve(self.folder / 'wg', links.parse_link(LAST))
+
+        store_pub = Store(self.folder / 'pub')
+        pub_entry = replace(links.parse_link(FIRST), source='public')
+        store_pub.save_public([pub_entry])
+        store_pub.add_text(SECOND)
+        pub_pair = ':'.join((pub_entry.key[:16], links.parse_link(SECOND).key[:16]))
+        status_pub = dict(ok=True, options=dict(checked_only=False, allow_public=True),
+                          session=dict(phase='connected', way='double', stopping=False, device=False),
+                          shield=dict(level='two', now='two', proving=False, pair=dict(id=pub_pair)))
+        with patch.object(chain, 'ask', return_value=status_pub), \
+                self.assertRaisesRegex(UnblockError, 'chain_unsupported'):
+            chain.serve(self.folder / 'pub', links.parse_link(LAST))
+        self.copies.assert_not_called()
+
+    def test_saved_proxy_removed_while_running_closes_the_port(self):
+        self.health(last=10)
+        self.store.add_text(LAST)
+        saved_id = links.parse_link(LAST).key[:16]
+        args = [*self.args, '--proxy-id', saved_id]
+
+        def remove_proxy(_):
+            self.number = int(self.out.getvalue().split('127.0.0.1:')[1].split()[0])
+            self.assertEqual(runtime.request(self.number), 'Proxy')
+            self.store.remove(saved_id)
+
+        with patch.object(chain, 'time') as clock:
+            clock.sleep.side_effect = remove_proxy
+            self.assertEqual(chain.main(args), 1)
+            clock.sleep.assert_called_once()
+        with self.assertRaises(OSError):
+            runtime.request(self.number)
+        self.assertNotIn('private:word', self.out.getvalue())
+
+    def test_core_exit_closes_port_without_leaking_credentials(self):
+        self.health(last=10)
+        with patch.object(controller.Core, 'alive', return_value=False):
+            with self.assertRaisesRegex(UnblockError, 'core_crashed'):
+                chain.serve(self.folder, links.parse_link(LAST))
         self.assertNotIn('private:word', self.out.getvalue())

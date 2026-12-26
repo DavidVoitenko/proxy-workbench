@@ -28,11 +28,14 @@ def build(nodes, options, *, proxy=None, **ports):
     check(proxy)
     if (len(options.pairs) != 1 or options.proving or options.guests or options.gateway or options.tun
             or options.lan or options.desync_port or options.fail_open or options.mode != 'all'
-            or options.direct_apps or options.direct_when_down or options.bypass_addresses or options.local_apps):
+            or options.apps or options.direct_apps or options.direct_when_down or options.bypass_addresses
+            or options.local_apps or options.direct_countries or options.site_countries or options.country_exits
+            or options.domains or options.direct_domains):
         raise UnblockError('no_pair')
     # Keep the pair checks, including consent, encryption of the second hop and UDP compatibility.
     entry, second = (link.node for link in profile.plan(nodes, options).links)
-    if any(proxy.server.rstrip('.') == hop.server.rstrip('.') for hop in (entry, second)):
+    if (proxy.key in (entry.key, second.key)
+            or any(proxy.server.rstrip('.').casefold() == hop.server.rstrip('.').casefold() for hop in (entry, second))):
         raise UnblockError('chain_repeats')
     route = (replace(entry, name='Entry'), replace(second, name='Second'), replace(proxy, name='Proxy'))
     strict = replace(options, pairs=(), chain=tuple(node.key for node in route), strategy='manual',

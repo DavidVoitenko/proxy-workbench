@@ -21,35 +21,42 @@ from .store import MAX_SUBSCRIPTIONS, Store
 
 _HEADERS = ('x-hwid', 'x-device-id', 'x-hardware-id', 'hwid', 'device-id')
 _NOTICE = 4096
+_HEADER_PATTERN = r'x[-_]hwid|x[-_]device[-_]id|x[-_]hardware[-_]id|device[-_]id|hwid'
 _REQUEST = re.compile(
-    r'\b(?:(?:missing|required|provide|send)\W+(?:the\W+)?(?P<before>x-hwid|x-device-id|x-hardware-id|hwid|device-id)'
-    r'|(?P<after>x-hwid|x-device-id|x-hardware-id|hwid|device-id)\W+(?:header\W+)?(?:is\W+)?(?:required|missing|not provided))\b')
+    rf'(?<![a-z0-9])(?:(?:missing|required|provide|send)[\W_]+(?:the[\W_]+)?(?P<before>{_HEADER_PATTERN})'
+    rf'|(?P<after>{_HEADER_PATTERN})[\W_]+(?:header[\W_]+)?(?:is[\W_]+)?(?:required|missing|not[\W_]+provided))(?![a-z0-9])')
 
 
-def requested(headers, body=b''):
+def _normalize_header(name):
+    normalized = name.replace('_', '-')
+    return normalized if normalized in _HEADERS else None
+
+
+def requested(headers, body=b'', *, after_sent=False):
     """Return only a known header name. No server values are copied into a request."""
+    lowered = {str(key).lower(): str(value) for key, value in headers.items()}
     for name in _HEADERS:
-        if headers.get(name + '-required', '').strip().lower() in ('1', 'true', 'yes', 'required'):
+        if not after_sent and lowered.get(name + '-required', '').strip().lower() in ('1', 'true', 'yes', 'required'):
             return name
-        if headers.get(name, '').strip().lower() in ('missing', 'required'):
+        if lowered.get(name, '').strip().lower() in ('missing', 'required'):
             return name
-    if headers.get('x-hwid-error', '').strip().lower() in ('missing', 'required', 'hwid_required', 'missing_hwid'):
+    if lowered.get('x-hwid-error', '').strip().lower() in ('missing', 'required', 'hwid_required', 'missing_hwid'):
         return 'x-hwid'
     if len(body) <= _NOTICE and b'://' not in body:
-        text = body.decode('utf-8', 'replace').lower().replace('_', ' ')
+        text = body.decode('utf-8', 'replace').lower()
         if match := _REQUEST.search(text):
-            return match['before'] or match['after']
+            return _normalize_header(match['before'] or match['after'])
     return None
 
 
 class _Download(public_nodes._Fetcher):
     """Use the regular HTTPS limits, error handling and log suppression, over the active port only."""
 
-    def __init__(self, port, url, accepted):
+    def __init__(self, port, url, accepted, *, allow_private=False, verify=None):
         if type(port) is not int or not 1 <= port <= 65535:
-            raise UnblockError('not_connected')
-        super().__init__(f'http://127.0.0.1:{port}', False, public_nodes.MAX_BYTES,
-                         public_nodes.FETCH_TIMEOUT, None, public_nodes.USER_AGENT)
+            raise UnblockError('disconnected')
+        super().__init__(f'http://127.0.0.1:{port}', allow_private, public_nodes.MAX_BYTES,
+                         public_nodes.FETCH_TIMEOUT, verify, public_nodes.USER_AGENT)
         self.url, self.accepted, self.wanted = url, accepted, None
 
     async def _request(self, client, url, headers, extensions, body):
@@ -62,10 +69,15 @@ class _Download(public_nodes._Fetcher):
         async def challenge(response):
             if response.status_code not in (200, 400, 401, 403, 422, 428):
                 return
-            self.wanted = requested(response.headers)
+            self.wanted = requested(response.headers, after_sent=bool(self.accepted and response.status_code == 200))
             if not self.wanted and response.status_code != 200:
-                notice = await public_nodes._read(response, _NOTICE, bytearray())
-                self.wanted = requested({}, notice)
+                buf = bytearray()
+                try:
+                    await public_nodes._read(response, _NOTICE, buf)
+                except UnblockError:
+                    pass
+                if len(buf) <= _NOTICE:
+                    self.wanted = requested({}, bytes(buf))
             if self.wanted:
                 raise UnblockError('subscription_device_required')
 
@@ -104,6 +116,14 @@ class Devices:
                 raise UnblockError('storage_failed')
         return data
 
+    def state(self, ident):
+        """Safe status without the random value or subscription URL."""
+        url = self.store.secret_url(ident)
+        row = self._load().get(_scope(ident, url))
+        if row is None:
+            return dict(saved=False, header=None)
+        return dict(saved=True, header=row[0])
+
     def _save(self, ident, url, action, header=None):
         try:
             with exclusive_lock(self.path.with_suffix('.lock')):
@@ -113,11 +133,17 @@ class Devices:
                 data = {key: value for key, value in self._load().items() if key in live}
                 key = _scope(ident, url)
                 if action == 'forget':
+                    if key not in data and not self.path.exists():
+                        return
                     data.pop(key, None)
                 elif action == 'rotate':
                     if key not in data:
                         raise UnblockError('subscription_device_required')
-                    data[key] = [data[key][0], secrets.token_hex(16)]
+                    old = data[key][1]
+                    fresh = secrets.token_hex(16)
+                    while fresh == old:
+                        fresh = secrets.token_hex(16)
+                    data[key] = [data[key][0], fresh]
                 elif action == 'allow' and header in _HEADERS:
                     data.setdefault(key, [header, secrets.token_hex(16)])
                 else:
@@ -132,7 +158,7 @@ class Devices:
     def rotate(self, ident):
         self._save(ident, self.store.secret_url(ident), 'rotate')
 
-    async def refresh(self, ident, *, connected_port, confirm):
+    async def refresh(self, ident, *, connected_port, confirm, allow_private=False, verify=None):
         """Prompt outside the fetch timeout and retry at most once, only for this exact saved URL."""
         url = self.store.secret_url(ident)
         for attempt in range(2):
@@ -142,7 +168,7 @@ class Devices:
             accepted = self._load().get(_scope(ident, url))
             if attempt and not accepted:
                 raise UnblockError('confirm_required')
-            fetch = _Download(port, url, accepted)
+            fetch = _Download(port, url, accepted, allow_private=allow_private, verify=verify)
             result, = await self.store.refresh(fetch, only=ident)
             if result.code != 'subscription_device_required' or accepted or attempt or not fetch.wanted:
                 return result
@@ -158,7 +184,7 @@ def _port(folder):
     if (state.get('ok') is not True or type(session) is not dict or session.get('phase') != 'connected'
             or session.get('stopping') is not False or session.get('way') not in ('key', 'public', 'chain', 'double', 'sealed')
             or session.get('mode') != 'all'):
-        raise UnblockError('not_connected')
+        raise UnblockError('disconnected')
     return session.get('port')
 
 
