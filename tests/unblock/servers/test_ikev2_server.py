@@ -471,6 +471,63 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(forwarding.read_text().strip(), '1')
         self.assertEqual(packages.read_text().splitlines(), list(ikev2.PACKAGES))
 
+    def test_revoke_on_existing_server_does_not_provision_it_again(self):
+        self.install()
+        packages = self.control / 'pkgs'
+        packages.write_text(''.join(f'{name}\n' for name in ikev2.PACKAGES if name != 'libcharon-extauth-plugins'))
+        forwarding = self.root / 'proc/sys/net/ipv4/ip_forward'
+        forwarding.write_text('0\n')
+        (self.control / 'enabled').unlink()
+        before = len(self.log())
+        plan, removed = ikev2.revoke_device(self.plan, 'iPhone')
+        (self.control / 'sas').write_text(f"{ikev2.SERVICE}: #11, ESTABLISHED\n  remote-eap-id: '{removed.username}'\n")
+        result = asyncio.run(ikev2_install.sync(self.access, plan, terminate=(removed.username,)))
+        self.assertEqual(result['terminated'], ['11'])
+        self.assertFalse(any(line.startswith(('apt-get ', 'systemctl enable', 'systemctl restart'))
+                             for line in self.log()[before:]))
+        self.assertFalse((self.control / 'enabled').exists())
+        self.assertEqual(forwarding.read_text().strip(), '0')
+        self.assertEqual(self.preview(plan).packages, ('libcharon-extauth-plugins',))
+
+    def test_sync_cannot_install_an_absent_server(self):
+        before = self.tree()
+        with self.assertRaisesRegex(UnblockError, 'review_required'):
+            asyncio.run(ikev2_install.sync(self.access, self.plan))
+        self.assertEqual(self.tree(), before)
+
+    def test_sync_updates_credentials_without_starting_a_stopped_service(self):
+        self.install()
+        (self.control / 'show').write_text('MainPID=0\nActiveState=inactive\n')
+        shutil.copy(self.control / 'udp', self.root / 'proc/net/udp')
+        before = len(self.log())
+        plan = ikev2.add_device(self.plan, 'Tablet')
+        asyncio.run(ikev2_install.sync(self.access, plan))
+        status = asyncio.run(ikev2_install.status(self.access, plan))
+        self.assertTrue(status['current'])
+        self.assertFalse(status['active'])
+        self.assertFalse(any(line.startswith(('swanctl ', 'systemctl restart')) for line in self.log()[before:]))
+
+    def test_package_set_cannot_expand_after_review(self):
+        packages = self.control / 'pkgs'
+        packages.write_text('libcharon-extauth-plugins\n')
+        review = self.preview()
+        packages.write_text('')
+        with self.assertRaisesRegex(UnblockError, 'review_changed'):
+            self.install(review=review)
+        self.assertFalse(any(line.startswith('apt-get ') for line in self.log()))
+
+    def test_disappearing_certificate_cannot_trigger_unreviewed_issuance(self):
+        plan = make_plan(domain=DOMAIN, cert_mode='letsencrypt')
+        live = self.root / 'etc/letsencrypt/live' / DOMAIN
+        live.mkdir(parents=True)
+        leaf = live / 'fullchain.pem'
+        leaf.write_bytes(b'existing')
+        review = self.preview(plan)
+        leaf.unlink()
+        with self.assertRaisesRegex(UnblockError, 'review_changed'):
+            self.install(plan, review)
+        self.assertFalse(any(line.startswith(('apt-get ', 'certbot ')) for line in self.log()))
+
     def test_install_idempotent_status_and_no_secret_leaks(self):
         (self.control / 'ufw').write_text('allow 22/tcp\n')
         done = self.install()
@@ -511,6 +568,63 @@ class InstallerTests(unittest.TestCase):
         hook = self.root / 'etc/letsencrypt/renewal-hooks/deploy/proxy-workbench-ikev2'
         self.assertTrue(hook.exists())
         self.assertEqual(stat.S_IMODE(hook.stat().st_mode), 0o755)
+
+    def test_status_distinguishes_pending_and_installed_renewal(self):
+        self.install()
+        renewed = ikev2.renew_certificate(self.plan, now=self.plan.created + 800 * 86400)
+        self.assertFalse(asyncio.run(ikev2_install.status(self.access, renewed))['current'])
+        self.assertTrue(asyncio.run(ikev2_install.status(self.access, self.plan))['current'])
+        asyncio.run(ikev2_install.sync(self.access, renewed))
+        self.assertTrue(asyncio.run(ikev2_install.status(self.access, renewed))['current'])
+        self.assertFalse(asyncio.run(ikev2_install.status(self.access, self.plan))['current'])
+        self.assertEqual(self.preview(renewed).changes, ())
+
+    def test_certbot_archive_and_renewal_hook(self):
+        plan = make_plan(domain=DOMAIN, cert_mode='letsencrypt')
+        live = self.root / 'etc/letsencrypt/live' / DOMAIN
+        archive = self.root / 'etc/letsencrypt/archive' / DOMAIN
+        live.mkdir(parents=True)
+        archive.mkdir(parents=True)
+
+        def issue(number):
+            for kind in ('fullchain', 'privkey', 'chain'):
+                filename = f'{kind}{number}.pem'
+                (archive / filename).write_text(f'{kind}-{number}')
+                path = live / f'{kind}.pem'
+                path.unlink(missing_ok=True)
+                path.symlink_to(f'../../archive/{DOMAIN}/{filename}')
+
+        issue(1)
+        review = self.preview(plan)
+        self.assertNotIn('issue_certificate', [row['action'] for row in review.changes])
+        self.install(plan, review)
+        self.assertFalse(any(line.startswith('certbot ') for line in self.log()))
+        leaf = self.root / ikev2.SERVER_CERT.lstrip('/')
+        self.assertEqual(leaf.read_text(), 'fullchain-1')
+        issue(2)
+        # Run the installed hook entirely in the simulated server tree.
+        hook = self.root / ikev2.LE_HOOK.lstrip('/')
+        script = hook.read_text().replace('"/etc/', f'"{self.root}/etc/')
+        for lineage, expected in ((live.parent / 'other.example.org', 1), (live, 2)):
+            subprocess.run(['/bin/sh'], input=script, text=True, check=True, timeout=10,
+                           env=dict(PATH=ikev2_install._REMOTE['PATH'], RENEWED_LINEAGE=str(lineage)))
+            self.assertEqual(leaf.read_text(), f'fullchain-{expected}')
+        self.assertEqual(self.log()[-2:], ['swanctl --load-creds', 'swanctl --load-conns'])
+        self.assertEqual(self.preview(plan).changes, ())
+
+    def test_certbot_rejects_other_lineages_and_wrong_file_types(self):
+        plan = make_plan(domain=DOMAIN, cert_mode='letsencrypt')
+        live = self.root / 'etc/letsencrypt/live' / DOMAIN
+        live.mkdir(parents=True)
+        for relative in ('other.example.org/fullchain1.pem', f'{DOMAIN}/privkey1.pem'):
+            target = self.root / 'etc/letsencrypt/archive' / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b'wrong')
+            link = live / 'fullchain.pem'
+            link.symlink_to(target)
+            with self.subTest(target=relative), self.assertRaisesRegex(UnblockError, 'unsafe_path'):
+                self.preview(plan)
+            link.unlink()
 
     def test_add_and_revoke_terminates_only_revoked_session(self):
         self.install()

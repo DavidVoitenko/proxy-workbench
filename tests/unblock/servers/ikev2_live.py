@@ -257,14 +257,17 @@ async def exercise(stack):
           800 < (new.not_valid_after_utc - now).days <= 825, 'renewed certificate lifetime')
     check(old.serial_number != new.serial_number and plan.ca_fingerprint == renewed.ca_fingerprint,
           'renewal must keep the original trust anchor')
+    check(not (await ikev2_install.status(access, renewed))['current'], 'pending certificate reported as installed')
     inside('tablet', 'swanctl', '--terminate', '--ike', 'peer', '--timeout', '10')
     await ikev2_install.sync(access, renewed)
+    check((await ikev2_install.status(access, renewed))['current'], 'wrong deployed certificate')
+    check(not (await ikev2_install.status(access, plan))['current'], 'old certificate still reported as current')
     loaded = inside(GATEWAY, 'swanctl', '--list-certs', '--type', 'x509', '--pem').stdout
     check(renewed.server_certificate.encode().strip() in loaded and plan.server_certificate.encode().strip()
           not in loaded, 'server did not load the renewed certificate')
     connect('tablet')
     check_exit('tablet')
-    print('Certificate renewed, original profile reconnected')
+    print('Certificate renewed, status matches the new certificate, original profile reconnected')
     inside('tablet', 'swanctl', '--terminate', '--ike', 'peer', '--timeout', '10')
     client(stack, plan, 'alternative', '192.0.2.23', device='tablet', x25519=True)
     connect('alternative', b'CURVE_25519')
