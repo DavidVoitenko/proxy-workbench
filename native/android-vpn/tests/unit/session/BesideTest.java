@@ -193,6 +193,49 @@ public final class BesideTest {
         ok(!self.hasPendingResume(), "pending cleared");
         ok(self.resumeCommand(Collections.singletonList("192.168.1.10")) == null, "will not resume after drop");
 
+        // An unplanned listener or core loss keeps permission only on the original link.
+        Beside retry = new Beside();
+        String first = "192.168.43.1", next = "192.168.60.1", guest = "192.168.43.20";
+        String up = "{\"kind\":\"started\",\"host\":\"192.168.43.1\",\"port\":9000}";
+        retry.begin(first, 9000);
+        ok(!retry.onEvent(up.replace("9000", "4294976296")), "oversized port");
+        ok(!retry.onEvent(up.replace(first, next)), "wrong interface");
+        ok(!retry.onEvent(up.replace("9000", "9000,\"allowed\":[false]")), "bad guest list");
+        ok(retry.onEvent(up), "listening");
+        retry.allowCommand(guest);
+        ok(retry.onEvent("{\"kind\":\"stopped\",\"code\":\"listener_lost\"}"), "listener loss");
+        ok(retry.snapshot().waiting, "waiting for a listener");
+        String again = retry.resumeCommand(Collections.singletonList(first));
+        ok(again.contains(guest) && again.contains("9000"), "same address and port");
+        ok(retry.onEvent("{\"kind\":\"error\",\"code\":\"port_unavailable\"}"), "bind failed");
+        ok(retry.hasPendingResume(), "still waiting");
+        retry.suspendForSwitch();
+        retry.hotspotChanged(null);
+        ok(!retry.resumeCommand(Collections.singletonList(first)).contains(guest), "new lease at the old address");
+        ok(retry.onEvent(up), "new listener");
+        retry.allowCommand(guest);
+        retry.suspendForSwitch();
+        retry.hotspotChanged(next);
+        String moved = retry.resumeCommand(Collections.singletonList(next));
+        ok(moved.contains(next) && !moved.contains(guest), "new hotspot asks again");
+        ok(!retry.onEvent("{\"kind\":\"stopped\",\"code\":\"stopped\"}"), "ignore old stop");
+        ok(retry.onEvent(up.replace(first, next)), "started on new address");
+        retry.onEvent("{\"kind\":\"stopped\",\"code\":\"ended\"}");
+        ok(retry.hasPendingResume(), "core ended");
+        retry.stopCommand();
+        ok(!retry.hasPendingResume() && !retry.onEvent(up), "cannot resume after explicit stop");
+        ok(!retry.onEvent(new String(new char[8193])), "oversized event");
+        retry.begin(first, 9000);
+        ok(!retry.startTimedOut(0) && !retry.startTimedOut(14_999), "wait for start");
+        ok(retry.startTimedOut(15_000) && retry.hasPendingResume(), "missing start reply");
+        ok(retry.resumeCommand(Collections.singletonList(first)).contains("9000"), "retry the requested port");
+        ok(!retry.startTimedOut(30_000), "a new attempt has its own deadline");
+        ok(retry.onEvent(up) && !retry.startTimedOut(100_000), "live listener has no time limit");
+        retry.stopCommand();
+        ok(!retry.startTimedOut(200_000) && !retry.hasPendingResume(), "never restart after a stop");
+        retry.begin(first, 9000);
+        ok(retry.onEvent("{\"kind\":\"error\",\"code\":\"no_carrier\"}") && retry.hasPendingResume(),
+            "carrier went away during start");
         System.out.println("Beside OK");
     }
 }

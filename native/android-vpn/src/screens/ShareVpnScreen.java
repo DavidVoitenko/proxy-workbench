@@ -39,7 +39,9 @@ public final class ShareVpnScreen extends Screen {
         List<String> addresses = TunnelService.localAddresses();
         Beside.Snapshot snap = TunnelService.beside();
 
-        if (!canShare) {
+        if (snap.waiting) {
+            p.busy(page, t("phone_share_wait"), TunnelService::stopBeside);
+        } else if (!canShare) {
             LinearLayout card = p.card(page);
             if (pool) {
                 p.hint(card, "warned", t("disconnect_first"), Parts.AMBER);
@@ -176,7 +178,7 @@ public final class ShareVpnScreen extends Screen {
 
     private static String state(boolean canShare, boolean pool, boolean busy, boolean idle, boolean alone, List<String> addresses, Beside.Snapshot snap) {
         return canShare + ":" + pool + ":" + busy + ":" + idle + ":" + alone + ":" + addresses + ":" + snap.phase
-            + ":" + snap.host + ":" + snap.port + ":" + snap.allowed + ":" + snap.asking + ":" + snap.error;
+            + ":" + snap.host + ":" + snap.port + ":" + snap.allowed + ":" + snap.asking + ":" + snap.error + ":" + snap.waiting;
     }
 
     @Override public void refresh() {

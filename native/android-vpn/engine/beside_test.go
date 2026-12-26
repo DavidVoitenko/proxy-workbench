@@ -1213,3 +1213,56 @@ func TestBesideSecondPhonePrivateProxyAndDns(t *testing.T) {
 	}
 	first.stop()
 }
+
+func TestBesideListenerLossAndLateClose(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	hub, events := makeTestHub(t, true, func() int { return 0 })
+	cmd := besideCommand{Action: "start", Host: "127.0.0.1", Port: freePort(t)}
+	hub.handle(cmd)
+	readBesideEvents(t, events, "started")
+	hub.mu.Lock()
+	old := hub.listener
+	hub.mu.Unlock()
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if stopped := readBesideEvents(t, events, "stopped"); stopped.Code != "listener_lost" {
+		t.Fatalf("unexpected stop: %v", stopped)
+	}
+	hub.handle(cmd)
+	next := readBesideEvents(t, events, "started")
+	hub.listenerLost(old)
+	hub.mu.Lock()
+	active := hub.listener != nil && hub.listener != old && hub.port == next.Port
+	hub.mu.Unlock()
+	if !active || next.Port != cmd.Port {
+		t.Fatal("replacement listener lost")
+	}
+	hub.handle(besideCommand{Action: "stop"})
+	if stopped := readBesideEvents(t, events, "stopped"); stopped.Code != "stopped" {
+		t.Fatal("manual stop should not trigger recovery")
+	}
+}
+
+func TestBesideResumeGuestLimit(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	hub, events := makeTestHub(t, true, func() int { return 0 })
+	cmd := besideCommand{Action: "start", Host: "127.0.0.1", Port: freePort(t)}
+	for n := 1; n <= 33; n++ {
+		cmd.Allowed = append(cmd.Allowed, fmt.Sprintf("192.168.43.%d", n))
+	}
+	hub.handle(cmd)
+	started := readBesideEvents(t, events, "started")
+	if len(started.Allowed) != 32 || hub.isAllowed(cmd.Allowed[32]) {
+		t.Fatal("restored too many guests")
+	}
+	hub.allow(cmd.Allowed[32])
+	if hub.isAllowed(cmd.Allowed[32]) {
+		t.Fatal("accepted a guest above the limit")
+	}
+	hub.revoke(cmd.Allowed[0])
+	hub.allow(cmd.Allowed[32])
+	if !hub.isAllowed(cmd.Allowed[32]) || hub.isAllowed(cmd.Allowed[0]) {
+		t.Fatal("revocation did not release a place")
+	}
+}

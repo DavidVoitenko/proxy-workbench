@@ -21,6 +21,7 @@ import org.proxyworkbench.vpn.screens.settings.ExpertScreen;
 import org.proxyworkbench.vpn.screens.settings.LanguageScreen;
 import org.proxyworkbench.vpn.screens.settings.LicencesScreen;
 import org.proxyworkbench.vpn.screens.settings.MustScreen;
+import org.proxyworkbench.vpn.screens.settings.PhoneScreen;
 import org.proxyworkbench.vpn.screens.settings.QuietScreen;
 import org.proxyworkbench.vpn.screens.settings.RotateScreen;
 import org.proxyworkbench.vpn.screens.settings.RoutesScreen;
@@ -74,6 +75,7 @@ public final class MoreScreen extends Screen {
         p.row(way, "swap", Parts.GREEN, t("proxies_title"), () -> app.open(new ProxiesScreen()));
 
         LinearLayout phone = group(p, "more_phone");
+        p.row(phone, "apps", Parts.GREEN, t("phone_options"), () -> app.open(new PhoneScreen()));
         p.row(phone, "phone", Parts.AZURE, t("move_title"), () -> app.open(new MoveScreen()));
         p.row(phone, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
         p.row(phone, "lock", Parts.PURPLE, t("discreet_title"), DiscreetStore.summary(app), "", () -> app.open(new QuietScreen()));
@@ -171,6 +173,7 @@ public final class MoreScreen extends Screen {
             case "ProxiesScreen": return new ProxiesScreen();
             case "TorScreen": return new TorScreen();
             case "WarpScreen": return new WarpScreen();
+            case "PhoneScreen": return new PhoneScreen();
             case "QuietScreen": return new QuietScreen();
             default: return null;
         }

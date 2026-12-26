@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.screens.settings;
 
+import org.proxyworkbench.vpn.PhoneOptions;
+
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -61,10 +63,11 @@ public final class ExpertScreen extends Screen {
         p.row(sites, "check", Parts.GREEN, t("must_title"), t("hint_must"), must > 0 ? Lang.number(must) : "", () -> app.open(new MustScreen()));
         LinearLayout ads = p.bare(sites, null);
         p.tile(ads, "guard", Parts.GREEN, p.large() ? 36 : Parts.TILE);
-        TextView words = (TextView) p.text(ads, t("ads_title"), t(Model.blockAds(app) ? "ads_on" : "ads_hint")).getChildAt(1);
+        TextView words = (TextView) p.text(ads, t("ads_title"), t(PhoneOptions.saving(app) ? "phone_ads"
+            : Model.blockAds(app) ? "ads_on" : "ads_hint")).getChildAt(1);
         p.toggle(ads, Model.blockAds(app), on -> {
             if (!Model.blockAds(app, on)) return false;
-            words.setText(t(on ? "ads_on" : "ads_hint"));
+            words.setText(t(PhoneOptions.saving(app) ? "phone_ads" : on ? "ads_on" : "ads_hint"));
             return true;
         });
 

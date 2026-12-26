@@ -36,6 +36,7 @@ import (
 const (
 	besideDefaultPort       = 8899
 	besideMaxAsking         = 16
+	besideMaxAllowed        = 32
 	besideMaxPerDevice      = 32
 	besideMaxConns          = 128
 	besideMaxUnknownPerDev  = 4
@@ -253,10 +254,11 @@ func fromBeside(m *C.Metadata) bool {
 }
 
 type besideHub struct {
-	out      io.Writer
-	writeMu  sync.Mutex
-	hasGroup bool
-	carrier  func() int
+	out       io.Writer
+	writeMu   sync.Mutex
+	lifecycle sync.Mutex
+	hasGroup  bool
+	carrier   func() int
 
 	mu               sync.Mutex
 	listener         net.Listener
@@ -356,6 +358,8 @@ func (h *besideHub) handle(cmd besideCommand) {
 }
 
 func (h *besideHub) start(cmd besideCommand) {
+	h.lifecycle.Lock()
+	defer h.lifecycle.Unlock()
 	if !h.hasGroup {
 		h.emit(besideEvent{Kind: "error", Code: "no_carrier"})
 		return
@@ -366,7 +370,7 @@ func (h *besideHub) start(cmd besideCommand) {
 		return
 	}
 	// Close any previous listener and connections cleanly before binding anew.
-	h.stop("")
+	h.closeListener("")
 
 	preferred := cmd.Port
 	if preferred <= 0 || preferred > 65535 {
@@ -394,6 +398,9 @@ func (h *besideHub) start(cmd besideCommand) {
 
 	var initialAllowed []string
 	for _, raw := range cmd.Allowed {
+		if len(initialAllowed) >= besideMaxAllowed {
+			break
+		}
 		if a, good := validBesideHost(raw); good && !isBesideSelf(a, ip.String()) {
 			initialAllowed = append(initialAllowed, a.String())
 		}
@@ -419,6 +426,24 @@ func (h *besideHub) start(cmd besideCommand) {
 }
 
 func (h *besideHub) stop(code string) {
+	h.lifecycle.Lock()
+	defer h.lifecycle.Unlock()
+	h.closeListener(code)
+}
+
+// A late error from a replaced listener must not tear down its successor.
+func (h *besideHub) listenerLost(ln net.Listener) {
+	h.lifecycle.Lock()
+	defer h.lifecycle.Unlock()
+	h.mu.Lock()
+	current := h.listener == ln
+	h.mu.Unlock()
+	if current {
+		h.closeListener("listener_lost")
+	}
+}
+
+func (h *besideHub) closeListener(code string) {
 	h.mu.Lock()
 	ln := h.listener
 	h.listener = nil
@@ -458,13 +483,13 @@ func (h *besideHub) allow(raw string) {
 	}
 	addr := ip.String()
 	h.mu.Lock()
-	active, host := h.listener != nil, h.host
+	listener, host := h.listener, h.host
 	h.mu.Unlock()
-	if !active || isBesideSelf(ip, host) {
+	if listener == nil || isBesideSelf(ip, host) {
 		return
 	}
 	h.mu.Lock()
-	if h.listener == nil || h.host != host {
+	if h.listener != listener || len(h.allowed) >= besideMaxAllowed {
 		h.mu.Unlock()
 		return
 	}
@@ -533,6 +558,7 @@ func (h *besideHub) acceptLoop(ln net.Listener) {
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
+			h.listenerLost(ln)
 			return
 		}
 		peerIP, peerPort, ok := validBesidePeer(conn.RemoteAddr())

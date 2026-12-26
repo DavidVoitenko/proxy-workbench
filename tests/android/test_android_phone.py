@@ -1,0 +1,178 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Android wiring for the phone settings. State transitions run in tests/unit on the JVM."""
+from pathlib import Path
+import re
+import unittest
+import xml.etree.ElementTree as ET
+
+PHONE = Path(__file__).resolve().parents[2] / 'native/android-vpn'
+NS = '{http://schemas.android.com/apk/res/android}'
+
+
+def source(name):
+    return (PHONE / 'src' / (name + '.java')).read_text(encoding='utf-8')
+
+
+class PhoneSettings(unittest.TestCase):
+    def test_new_choices_are_local_off_and_cleared(self):
+        options = source('PhoneOptions')
+        for name in ('road', 'saving', 'simple'):
+            self.assertIn(f'getBoolean("{name}", false)', options)
+        self.assertIn('getBoolean("byNetwork", false)', source('search/Where'))
+        clear = source('servers/OpenStore').split('static void clear(Context context)', 1)[1]
+        self.assertIn('PhoneOptions.cleared(context)', clear)
+        self.assertIn('Where.cleared(context)', clear)
+        self.assertIn('TaskerControl.disable(context)', options)
+        self.assertNotIn('PhoneOptions', source('state/PhoneMove'))
+        self.assertNotIn('TaskerControl', source('state/PhoneMove'))
+
+    def test_simple_view_has_a_scalable_control_and_one_press_back(self):
+        more = source('screens/MoreScreen')
+        self.assertIn('app.open(new PhoneScreen())', more)
+        self.assertIn('case "PhoneScreen": return new PhoneScreen();', more)
+        self.assertIn('if (on) app.home("", Ui.IDLE)', source('screens/settings/PhoneScreen'))
+        home = source('screens/HomeScreen')
+        simple = home.split('if (PhoneOptions.simple(app))', 1)[1].split('FrameLayout stage', 1)[0]
+        self.assertEqual(simple.count('Ui.PRIMARY'), 1)
+        self.assertIn('press(app)', simple)
+        self.assertIn('simpleButton.setSingleLine(false)', simple)
+        self.assertIn('simpleButton.setFocusedByDefault(true)', simple)
+        self.assertIn('ACCESSIBILITY_LIVE_REGION_POLITE', simple)
+        self.assertRegex(simple, r'PhoneOptions.simple\(app, false\);\s*redraw\(\)')
+        self.assertIn('screen instanceof HomeScreen && PhoneOptions.simple(this)', source('MainActivity'))
+        self.assertIn('if (simpleButton != null) { simple(); return; }', home)
+        self.assertIn('if (lens != null) lens.active(true)', home)
+        self.assertIn('state.serverless ? t("address_visible")', home)
+        self.assertIn('t("apps_only_hint")', home.split('private void simple()', 1)[1].split('public void refresh()', 1)[0])
+
+    def test_memory_follows_the_working_link_and_only_reorders_allowed_choices(self):
+        where = source('search/Where')
+        self.assertIn('network.equals(cm.getActiveNetwork())', where)
+        self.assertIn('old.carried(server.key', where)
+        self.assertIn('all.forgetServers()', where)
+        self.assertIn('nodes.mode != OpenNodes.Mode.AUTO', where)
+        self.assertIn('Shield.doubled(context)', where)
+        run = source('search/AutoRun')
+        self.assertRegex(run, r'Known.ordered\([^;]+\).first\(preferred\)')
+        self.assertIn('avoid == null && tapped == null', run)
+        self.assertIn('run.remember(Where.preferred(', run)
+        service = source('TunnelService')
+        self.assertIn('Where.carried(TunnelService.this, asked, nodes, current)', service)
+        self.assertIn('Where.preferred(TunnelService.this, nodes, lastKey)', service)
+
+    def test_road_overlays_the_existing_app_selection(self):
+        self.assertIn('found.addAll(PhoneOptions.outside(context, state))', source('PassingStore'))
+        options = source('PhoneOptions')
+        self.assertIn('Phone.allowed(PassingStore.mode(context, state), state.only, state.tor())', options)
+        self.assertIn('apps.find(name)', options)
+        screen = source('screens/settings/PhoneScreen')
+        self.assertIn('Phone.names(Phone.ROAD.keySet())', screen)
+        self.assertIn('PassingStore.changed(app)', screen)
+        self.assertNotIn('saveApps(', screen)
+        service = source('TunnelService')
+        self.assertIn('Phone.names(live.request.passing())', service)
+        self.assertIn('saved.state.only ? String.join(",", request.packageNames())', service)
+        self.assertIn('!nodes.only || !Phone.names(request.passing()).isEmpty()', service)
+        self.assertGreaterEqual(source('screens/HomeScreen').count('t("phone_outside"'), 2)
+
+    def test_app_switches_show_the_road_rule_without_changing_the_manual_list(self):
+        screen = source('screens/settings/AppsScreen')
+        self.assertIn('road = PhoneOptions.outside(app,', screen)
+        self.assertIn('state.apps(only, state.outside, state.inside)', screen)
+        self.assertIn('!road.contains(name)', screen)
+        self.assertIn('t("past_row", t("phone_road"))', screen)
+        self.assertIn('new PhoneScreen()', screen)
+        self.assertIn('if (app.below(PhoneScreen.class)) app.onBackPressed()', screen)
+        self.assertIn('Phone.names(live.request.passing(), live.request.packageNames())', source('TunnelService'))
+        self.assertNotIn('outside.addAll(road)', screen)
+
+    def test_erase_takes_effect_before_another_status_or_option_change(self):
+        clear = source('search/Where').split('void cleared(Context context)', 1)[1]
+        self.assertIn('memory(context).edit().clear().apply()', clear)
+        self.assertNotIn('FILES.execute(() -> memory(app).edit().clear()', clear)
+
+    def test_automatic_downloads_wait_and_buttons_keep_manual_access(self):
+        update = source('update/AutoUpdate')
+        self.assertIn('if (!asked && PhoneOptions.defer(context)) return null;', update)
+        self.assertIn('if (!asked) network.automatic()', update)
+        self.assertIn('.addTransportType(NetworkCapabilities.TRANSPORT_WIFI)', update)
+        self.assertIn('else job.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)', update)
+        self.assertIn('PhoneOptions.saving(context)) base.put("BlockAds", true)', source('session/CoreSession'))
+        self.assertIn('if (!allowGeneral) task.automatic()', source('search/ReserveKeeper'))
+        lists = source('search/Known')
+        self.assertIn('if (!manual) task.automatic()', lists)
+        self.assertIn('app.state(), false, true)', lists)
+        self.assertIn('if (manual || at == null || now - at > HOUR_MS)', lists)
+        self.assertIn('sources = left(context, limited, manual)', lists)
+        self.assertIn('Known.updateNow(app)', source('screens/settings/PhoneScreen'))
+        self.assertIn('Known.updateStatus()', source('screens/settings/PhoneScreen'))
+        self.assertIn('refreshed ? "phone_lists_done" : "proxies_no_lists"', lists)
+        self.assertIn('AutoUpdate.network(owner, 60_000, true, null)', source('screens/settings/UpdateScreen'))
+        look = source('check/Look')
+        self.assertEqual(look.count('look.automaticDownload = automatic;'), 2)
+        self.assertIn('if (automaticDownload && org.proxyworkbench.vpn.PhoneOptions.defer(context))', look)
+        self.assertIn('expired() || automaticDownload && org.proxyworkbench.vpn.PhoneOptions.defer(context)', look)
+        self.assertIn('keys.tor() && !Tor.on(context)', look)
+        self.assertIn('for (OpenNodes.Node candidate : keys.used())', look)
+        self.assertIn('saved.hide || Shield.doubled(context) || saved.tor()', update)
+
+    def test_grant_is_private_and_checks_both_identity_and_consent(self):
+        root = ET.parse(PHONE / 'AndroidManifest.xml').getroot()
+        providers = root.find('application').findall('provider')
+        self.assertEqual(len({p.get(NS + 'authorities') for p in providers}), len(providers))
+        provider = next(p for p in providers if p.get(NS + 'name') == '.TaskerControl')
+        self.assertEqual(provider.get(NS + 'exported'), 'false')
+        self.assertEqual(provider.get(NS + 'grantUriPermissions'), 'true')
+        control = source('TaskerControl')
+        self.assertIn('grantUriPermission(Phone.TASKER, address(context), READ)', control)
+        self.assertIn('revokeUriPermission(Phone.TASKER, address(context), READ)', control)
+        self.assertIn('info.applicationInfo.uid != Binder.getCallingUid()', control)
+        self.assertIn('Phone.accepts(getCallingPackage(), method, digest, extras.getString("key"))', control)
+        self.assertIn('MessageDigest.isEqual(', source('state/Phone'))
+        self.assertLess(control.index('VpnService.prepare(context) == null'), control.index('context.startForegroundService('))
+        self.assertIn('!TunnelService.protectsSession(context)', control)
+        self.assertIn('STOP.equals(action) && protectsSession(this)', source('TunnelService'))
+        self.assertIn('!TunnelService.health.good()', control)
+        self.assertIn('STOP.equals(action) && !health.good()', source('TunnelService'))
+        self.assertNotIn('putExtra("key"', control)
+        self.assertNotIn('app.copy(', source('screens/settings/PhoneScreen'))
+
+    def test_sharing_survives_screen_off_and_waits_for_a_real_carrier(self):
+        service = source('TunnelService')
+        dark = service.split('Intent.ACTION_SCREEN_OFF.equals(action)', 1)[1].split('Intent.ACTION_SCREEN_ON', 1)[0]
+        self.assertIn('sharingAwake = sharing()', dark)
+        self.assertIn('connection.session.screen(sharingAwake)', dark)
+        self.assertIn('scheduleBeside()', dark)
+        self.assertNotIn('removeCallbacks(besideTick)', dark)
+        self.assertIn('live == Connection.this && sharingHotspot == null', service)
+        self.assertIn('beside.hotspotChanged(address)', service)
+        self.assertIn('if (!beside.hasPendingResume() || !canShare()', service)
+        self.assertIn('!sharing() || checkingBeside', service)
+        self.assertIn('snap.waiting', source('screens/ShareVpnScreen'))
+        self.assertIn('if (generation == sharingGeneration)', service)
+        self.assertIn('instance != this || worker.isShutdown() || revoked || !sharing()', service)
+        self.assertIn('beside.startTimedOut(', service)
+        self.assertIn('beside.hotspotChanged(null)', service)
+        self.assertIn('TunnelService.sharing()', source('screens/settings/RotateScreen'))
+        self.assertIn('if (TunnelService.sharing()) return false;', source('update/AutoUpdate'))
+        watch = source('AutoNetWatch')
+        self.assertIn('if (TunnelService.sharing()) return;', watch.split('case DISCONNECT_AUTO:', 1)[1])
+        self.assertIn('if (TunnelService.sharing()) return false;', watch.split('boolean stillAtHome(', 1)[1])
+        core = (PHONE / 'engine/beside.go').read_text(encoding='utf-8')
+        self.assertIn('h.listenerLost(ln)', core)
+        self.assertIn('current := h.listener == ln', core)
+        self.assertIn('h.closeListener("listener_lost")', core)
+
+    def test_phone_words_in_both_languages(self):
+        def words(suffix):
+            rows = ET.parse(PHONE / f'res/values{suffix}/phone.xml').getroot().findall('string')
+            result = {}
+            for row in rows:
+                name = row.get('name')
+                self.assertNotIn(name, result)
+                self.assertNotIn('—', row.text)
+                self.assertTrue(row.text.strip())
+                result[name] = sorted(re.findall(r'%\d+\$s', row.text))
+            return result
+        self.assertEqual(words(''), words('-ru'))
+        self.assertIn('state.PhoneOptionsTest', (PHONE / 'build.sh').read_text(encoding='utf-8'))

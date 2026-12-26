@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.update;
 
+import org.proxyworkbench.vpn.PhoneOptions;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -15,6 +17,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInstaller;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -37,6 +40,7 @@ import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.UpdateJob;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.session.Health;
@@ -85,9 +89,18 @@ public final class AutoUpdate {
         if (!on(context) || test(context)) {
             jobs.cancel(DAILY);
             jobs.cancel(NIGHT);
-        } else if (jobs.getPendingJob(DAILY) == null) {
-            jobs.schedule(new JobInfo.Builder(DAILY, new ComponentName(context, UpdateJob.class))
-                .setPeriodic(DAY_MS).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build());
+        } else {
+            boolean wifi = PhoneOptions.saving(context);
+            JobInfo old = jobs.getPendingJob(DAILY);
+            if (old != null && old.getRequiredNetwork() != null
+                    && old.getRequiredNetwork().hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == wifi) return;
+            JobInfo.Builder job = new JobInfo.Builder(DAILY, new ComponentName(context, UpdateJob.class))
+                .setPeriodic(DAY_MS).setPersisted(true);
+            if (wifi) job.setRequiredNetwork(new NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build());
+            else job.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
+            jobs.schedule(job.build());
         }
     }
 
@@ -194,8 +207,10 @@ public final class AutoUpdate {
         catch (Exception unreadable) {
             if (!asked) return null; // the daily job cannot know whether the person insists on hiding the address
         }
+        if (!asked && PhoneOptions.defer(context)) return null;
         Look.Download network = new Look.Download(context, saved, limitMs, progress);
-        boolean only = saved.hide && !asked;
+        if (!asked) network.automatic();
+        boolean only = (saved.hide || Shield.doubled(context) || saved.tor()) && !asked;
         if (TunnelService.health.state == Health.State.CONNECTED)
             for (OpenNodes.Node node : saved.used()) if (!saved.warp() && node.key.equals(TunnelService.lastKey())) return network.through(node, only);
         return only ? null : network;
@@ -229,7 +244,7 @@ public final class AutoUpdate {
 
     private static void look(Context window, Runnable end) {
         Context context = window.getApplicationContext();
-        if (!on(context) || test(context) || working || connecting()) {
+        if (!on(context) || test(context) || working || connecting() || PhoneOptions.defer(context)) {
             end.run();
             return;
         }
@@ -272,6 +287,8 @@ public final class AutoUpdate {
 
     /** Android 12 is the first one that lets an app replace itself without a question. */
     private static boolean silent(Context context) {
+        // A package replacement would end the session and lose the guests.
+        if (TunnelService.sharing()) return false;
         boolean hide = true;
         try { hide = OpenStore.load(context).state.hide; }
         catch (Exception unreadable) { /* then the person decides */ }
