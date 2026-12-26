@@ -134,7 +134,7 @@ public final class TunnelService extends VpnService {
     /** The state in words of the present language. */
     public static String status() {
         if (active >= 0 && openSession()) {
-            if (phase() == Recovery.Phase.HALTED) return words(notes, 0);
+            if (phase() == Recovery.Phase.HALTED) return Lang.join(words(notes, 0), blockedScope());
             String line = health.line();
             String shared = Beside.statusNote(beside.snapshot());
             return shared.isEmpty() ? line : line + " · " + shared;
@@ -201,6 +201,15 @@ public final class TunnelService extends VpnService {
 
     /** Size of the active list. Zero means all apps, even if a different choice is saved for next time. */
     public static int apart() { return live == null || !live.request.open ? 0 : live.request.count(); }
+
+    /** Only the apps on the retained Android interface are blocked. */
+    public static String blockedScope() {
+        int count = apart();
+        if (count == 0) return "";
+        if (lockdown()) return Lang.t("apps_locked");
+        if (onlyApps()) return Lang.join(Lang.t("note_only_apps", count), Lang.t("apps_only_hint"));
+        return Lang.t("apps_direct") + " (" + Lang.number(count) + ")";
+    }
 
     /** The server that has carried the last connection, or null. */
     public static String lastKey() { return lastKey; }
@@ -833,6 +842,16 @@ public final class TunnelService extends VpnService {
             if (connection == null && !starting()) stopSelf(startId);
             return kept();
         }
+        if (PauseAlarm.AUTO_OFF.equals(action)) {
+            // The alarm may already be queued when a rule change blocks the tunnel.
+            if (connection == null || !connection.request.open || connection.phase() == Recovery.Phase.HALTED
+                    || isLockdownEnabled() || QuickStore.timer(this).kind != PauseTimer.Kind.NONE) {
+                if (connection == null && !starting()) stopSelf(startId);
+                return kept();
+            }
+            AutoRun.halt(false);
+            action = STOP;
+        }
         if (STOP.equals(action)) {
             if (intent.getBooleanExtra(AutoNetWatch.EXTRA_AUTO, false)) {
                 if (!AutoNetWatch.stillAtHome(this)) {
@@ -1197,6 +1216,7 @@ public final class TunnelService extends VpnService {
                     catch (RuntimeException missing) { denied = true; }
                 }
                 refusal = Lang.t(denied ? "trouble_not_allowed" : "vpn_not_started");
+                if (connection != null) connection.refusal = refusal;
                 failedStart(next);
             }
             finally { TunnelService.close(before); }
@@ -1209,6 +1229,7 @@ public final class TunnelService extends VpnService {
             exit = null;
             close();
             resetBeside();
+            PauseAlarm.cancel(TunnelService.this);
             AutoRun.halt(false);
             halt("note_blocked", request.open ? "note_check_keys" : "note_apps_stale");
         }

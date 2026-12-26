@@ -6,6 +6,7 @@ from dataclasses import replace
 import ipaddress
 import json
 import os
+import socket
 import sys
 
 from proxy_workbench.base.i18n import tr, utf8_output
@@ -100,7 +101,7 @@ def _has_local_endpoint(raw):
             if sep and key.strip() == 'Endpoint':
                 val = value.strip()
                 host, sep, _ = val[1:].partition(']:') if val.startswith('[') else val.rpartition(':')
-                if sep and _is_local(host):
+                if sep and local_endpoint(host):
                     return True
     return False
 
@@ -114,7 +115,7 @@ def _wireguard(raw):
                 and _has_local_endpoint(raw)):
             raise _local_endpoint_error() from None
         raise
-    if _is_local(conf.endpoint_host):
+    if local_endpoint(conf.endpoint_host):
         raise _local_endpoint_error()
     if set(wg.audit(raw)['warnings']) - {'ipv6_not_routed', 'ipv6_route_without_address', 'dns_not_set'}:
         raise ValueError
@@ -142,8 +143,12 @@ def _wireguard(raw):
     return body
 
 
-def _is_local(address):
-    return profile.is_local(address.rstrip('.'))
+def local_endpoint(address):
+    address = address.rstrip('.')
+    # Some routers interpret short, octal and hex IPv4 spellings as addresses, without DNS.
+    with suppress(OSError, ValueError):
+        address = socket.inet_ntoa(socket.inet_aton(address))
+    return profile.is_local(address)
 
 
 def _cleanup_folder(folder, parent, created):
@@ -166,9 +171,9 @@ def _openclash(raw):
     node = links.parse_link(link)
     down = (node.options.get('xhttp-opts') or {}).get('download-settings') or {}
     if (node.kind != 'vless' or node.source != 'personal' or node.security not in ('tls', 'reality')
-            or node.options.get('skip-cert-verify') or not profile.proven(node) or _is_local(node.server)
+            or node.options.get('skip-cert-verify') or not profile.proven(node) or local_endpoint(node.server)
             or down.get('tls') is False or down.get('skip-cert-verify')
-            or down.get('server') and _is_local(down['server'])):
+            or down.get('server') and local_endpoint(down['server'])):
         raise ValueError
     parsed = formats.parse(link, 'personal')
     if parsed.kind != 'links' or parsed.skipped or parsed.nodes != (node,):

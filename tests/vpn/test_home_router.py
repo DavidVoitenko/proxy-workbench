@@ -82,6 +82,14 @@ class Router(unittest.TestCase):
         self.assertEqual(result, wg.parse(body))
         self.assertIn('::/0', result.allowed_ips)
 
+    def test_legacy_numeric_endpoints_cannot_point_back_to_the_router(self):
+        for host in ('0x7f000001', '0x0', '127.0x1'):
+            with self.subTest(host=host):
+                with self.assertRaises(ValueError):
+                    home_router._wireguard(self.conf.replace('vpn.example.org', host).encode())
+                with self.assertRaises(ValueError):
+                    home_router._openclash(self.link.replace('vpn.example.org', host).encode())
+
     def test_dual_stack_ipv6_endpoint_and_preshared_key(self):
         private, public, psk = (base64.b64encode(os.urandom(32)).decode() for _ in range(3))
         conf = (f'[Interface]\nPrivateKey = {private}\nAddress = 10.2.0.2/32, fd00::2/128\nDNS = 10.2.0.1, fd00::1\nMTU = 1280\n'

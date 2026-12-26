@@ -411,6 +411,7 @@ public abstract class Recovery<N> {
         }
         if (decision.kind == WakeGrace.Kind.RETRY_LATER) {
             verified = false;
+            choice = choice.restart(); // Ignore any remaining callbacks from the failed attempt.
             laterWake(decision.delayMs);
             tell(Phase.SETTLING, "note_checking_dns", "note_blocked");
             return;
