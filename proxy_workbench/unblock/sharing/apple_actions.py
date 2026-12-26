@@ -42,13 +42,14 @@ def _direct_allowed(service):
 def _check_connection(service, direct):
     from ..service.devices import _upstream
 
+    # Protection itself may have paused the upstream while it looks for another server.
+    if direct and not _direct_allowed(service):
+        raise UnblockError('shield_on')
     upstream = _upstream(service)
     if not upstream:
         raise UnblockError('not_running')
     if not upstream[1]:
         raise UnblockError('invalid_mode')
-    if direct and not _direct_allowed(service):
-        raise UnblockError('shield_on')
 
 
 def _offer(service, file, place, prepare=None):
@@ -56,12 +57,18 @@ def _offer(service, file, place, prepare=None):
     from ..service.tools import Tool
     from .apple import ProfilePage
 
+    def ensure_current():
+        if service.tools.get('apple') is not tool or page.status()['state'] != 'opened':
+            raise UnblockError('cancelled')
+
     def check(peer, original):
         from ..service.files import _place
 
         if _place(False) != place:
             raise UnblockError('address_changed')
-        return prepare(peer) if prepare else original
+        # The window may have withdrawn the code while the OS was looking up the network.
+        ensure_current()
+        return prepare(peer, page, ensure_current) if prepare else original
 
     page = ProfilePage(file, prepare=check, **place)
     expiry = None
@@ -81,11 +88,12 @@ def _offer(service, file, place, prepare=None):
         # Another window can replace the tool while its predecessor is shutting down.
         while 'apple' in service.tools:
             await service.drop('apple')
-        await service.hold('apple', Tool(view, close))
+        await service.hold('apple', tool)
         # An abandoned window cannot keep the service awake after the listener expires.
         loop = asyncio.get_running_loop()
         expiry = loop.call_later(view()['seconds'] + 10, lambda: loop.create_task(_close(service, page.delivery)))
 
+    tool = Tool(view, close)
     try:
         page.start()
         result = dict(delivery=page.delivery, qr_svg=page.qr_svg(), fingerprint=page.fingerprint,
@@ -102,11 +110,13 @@ async def _close(service, delivery):
     tool = service.tools.get('apple')
     if tool and tool.view()['delivery'] == delivery:
         await service.drop('apple')
+        return tool.view()['state']
+    return 'expired'
 
 
 @action('share.apple_close', delivery=str)
 def apple_close(service, delivery):
-    service.loop.run(_close(service, delivery), 10)
+    return dict(state=service.loop.run(_close(service, delivery), 10))
 
 
 @action('share.apple_wifi', ssid=str, password=str, direct=(bool, False))
@@ -119,25 +129,41 @@ def apple_wifi(service, ssid, password, direct):
     place = files._place(False)
     existing = devices._running(service)
 
-    def prepare(peer):
+    def prepare(peer, page, ensure_current):
         # A cancelled or expired code must not start sharing or leave a saved invitation.
         _check_connection(service, direct)
         if devices._running(service) is not existing:
             raise UnblockError('address_changed')
+        ensure_current()
+        previous = service.private.get('home')
         proxy = devices._open(service, 0, False)
-        if proxy.host != place['host']:
-            raise UnblockError('address_changed')
         code = f'wifi{int(direct)}_' + secrets.token_urlsafe(24)
-        body = apple.wifi_profile(ssid, password, f'{proxy.address}/{code}.pac', direct=direct)
 
-        async def pair():
-            _check_connection(service, direct)
+        async def finish(whole):
             if devices._running(service) is not proxy:
                 raise UnblockError('not_running')
-            proxy.profile_direct = lambda: _direct_allowed(service)
-            proxy.admit_profile(code, peer)
+            try:
+                if whole:
+                    _check_connection(service, direct)
+                    proxy.admit_profile(code, peer)
+                    proxy.profile_direct = lambda: _direct_allowed(service)
+            finally:
+                # Only undo an unused listener created for this transfer.
+                if existing is None and not (proxy.devices or proxy.token or proxy.asking):
+                    try:
+                        service.private.set(home=previous)
+                    finally:
+                        await service.drop('wifi')
 
-        service.loop.run(pair(), 5)
+        # A failed write must leave the previous PAC registration intact.
+        page.complete = lambda whole: service.loop.run(finish(whole), 5)
+        ensure_current()
+        _check_connection(service, direct)
+        if proxy.host != place['host']:
+            raise UnblockError('address_changed')
+        if peer not in proxy.devices:
+            proxy._full()
+        body = apple.wifi_profile(ssid, password, f'{proxy.address}/{code}.pac', direct=direct)
         return ios_profile.as_file(body, 'wifi')
 
     return _offer(service, ios_profile.as_file(b'', 'wifi'), place, prepare)

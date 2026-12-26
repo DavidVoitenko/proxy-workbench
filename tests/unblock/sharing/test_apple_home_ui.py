@@ -24,7 +24,8 @@ class AppleWindow(unittest.TestCase):
         from playwright.sync_api import sync_playwright
         self.addCleanup(self.assertEqual, self.enterContext(offline_network()), [])
         self.enterContext(mock.patch.object(OwnerPanelsMixin, '_unblock_enabled', return_value=True))
-        self.server = web_support.ServerFixture(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.server = web_support.ServerFixture(self.folder)
         self.addCleanup(self.server.close)
         self.url = f'http://127.0.0.1:{self.server.server.server_port}/'
         playwright = self.enterContext(sync_playwright())
@@ -45,7 +46,7 @@ class AppleWindow(unittest.TestCase):
 
     def picker(self, width, lang):
         from playwright.sync_api import expect
-        result = dict(ok=True, **apple_actions.apple_options(None))
+        result = dict(ok=True, **apple_actions.apple_options(mock.Mock(folder=self.folder)))
         with self.browser.new_context(locale=lang, viewport=dict(width=width, height=890),
                                       service_workers='block') as context:
             self.stub = ui.Stub()
@@ -55,6 +56,8 @@ class AppleWindow(unittest.TestCase):
             self.stub.replies['share.apple_wifi'] = self.stub.replies['share.apple_ikev2'] = reply
             context.route('**/*', self.route)
             context.add_init_script(f"if (location.hostname === '127.0.0.1') localStorage.setItem('proxy-workbench-lang','{lang}')")
+            context.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
+                value: {writeText: async value => { window.fixtureCopy = value; }}});""")
             self.page = context.new_page()
             self.page.set_default_timeout(10000)
             failures = []
@@ -74,11 +77,34 @@ class AppleWindow(unittest.TestCase):
                 box.locator('#ob-apple-own button').click()
                 expect(box.locator('#ob-apple-private img')).to_be_visible()
                 self.assertIn(dict(action='share.apple_ikev2', device='Tablet'), self.stub.calls)
+                self.stub.replies['share.apple_close'] = dict(ok=False, code='timeout')
                 box.locator('#ob-apple-cancel').click()
-                box.locator('[data-apple=auto]').click()
+                expect(box.locator('#ob-apple-status')).to_contain_text('Не удалось отменить')
+                self.stub.replies['share.apple_close'] = dict(ok=True, state='closed')
+                box.locator('#ob-apple-cancel').click()
+                expect(box.locator('#ob-apple-status')).to_have_text('Выдача отменена.')
+            else:
+                box.locator('[data-apple=own]').click()
+                upload = box.locator('#ob-apple-file')
+                expect(upload).to_be_visible()
+                upload.set_input_files(dict(name='sample.mobileconfig', mimeType='application/xml', buffer=b'<plist/>'))
+                box.locator('#ob-apple-own button').click()
+                expect(box.locator('#ob-apple-private img')).to_be_visible()
+                self.assertIn(dict(action='share.apple_ikev2', profile='<plist/>'), self.stub.calls)
+                self.stub.state['tools']['apple'] = dict(delivery='sample', running=False, state='delivered')
+                expect(box.locator('#ob-apple-status')).to_contain_text('Profile sent')
+                expect(box.locator('#ob-apple-private img')).to_have_count(0)
+                self.stub.state['tools'].pop('apple')
+            box.locator('[data-apple=auto]').click()
             qr = box.locator('#ob-apple-public img')
             expect(qr).to_be_visible()
             self.assertTrue(qr.evaluate('image => image.complete && image.naturalWidth > 0'))
+            box.locator('#ob-apple-copy').click()
+            self.assertEqual(result['url'], self.page.evaluate('window.fixtureCopy'))
+            suffix = '.ru.html' if lang == 'ru' else '.html'
+            for link, guide in [('guide', 'apple-tv'), ('shortcuts', 'iphone-auto-vpn')]:
+                expect(box.locator('#ob-apple-' + link)).to_have_attribute(
+                    'href', 'https://proxyworkbench.com/start/' + guide + suffix)
             self.assert_fits(box, width)
             box.locator('[data-apple=wifi]').click()
             expect(qr).to_be_hidden()
@@ -96,9 +122,12 @@ class AppleWindow(unittest.TestCase):
                                            response.request.post_data_json['action'] == 'share.apple_close'):
                 self.page.locator('#ob-phone-os-tv').click()
             expect(box.locator('#ob-apple-private img')).to_have_count(0)
+            expect(qr).to_have_count(0)
+            expect(box.locator('#ob-apple-device option')).to_have_count(0)
             self.assertEqual([], self.stub.refused)
             self.assertFalse({'start', 'auto.start', 'share.wifi', 'share.find'} & set(self.stub.actions()))
             self.assertEqual([], failures)
+
     def assert_fits(self, box, width):
         self.assertTrue(box.evaluate('node => node.scrollWidth <= node.clientWidth + 1'))
         self.assertLessEqual(box.bounding_box()['x'] + box.bounding_box()['width'], width + 1)

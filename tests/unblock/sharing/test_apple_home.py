@@ -1,10 +1,12 @@
 """One private download, then an ordinary home proxy with the chosen fallback policy."""
 import contextlib
+from concurrent.futures import ThreadPoolExecutor
 import http.client
 import json
 import plistlib
 import shutil
 import subprocess
+import threading
 import unittest
 from unittest import mock
 from urllib.parse import urlsplit
@@ -51,6 +53,7 @@ class ProfileTests(unittest.TestCase):
     def test_only_removable_ikev2_exports(self):
         self.assertEqual(plistlib.loads(ike().encode()), plistlib.loads(apple.ikev2_file(ike()).content))
         for bad in (None, '', '<plist>', '<!ENTITY x>', 'a' * (apple.MAX_PROFILE + 1),
+                    '<?xml version="1.0" encoding="unknown"?><plist/>', '<plist><key>x</key></plist>',
                     apple.wifi_profile(**WIFI, pac_url=PAC).decode(), ike().replace('<string>IKEv2', '<string>Other'),
                     ike().replace('<dict>', '<dict><key>PayloadRemovalDisallowed</key><true/>', 1)):
             with self.assertRaisesRegex(UnblockError, 'invalid_profile'):
@@ -66,6 +69,15 @@ class ProfileTests(unittest.TestCase):
         page._sent(path, False)
         self.assertTrue(page.wait(5))
         self.assertEqual('expired', page.status()['state'])
+
+    def test_cancel_does_not_hide_a_completed_write(self):
+        page = apple.ProfilePage(apple.ikev2_file(ike()), **home.HERE).start()
+        self.addCleanup(page.close)
+        path = urlsplit(page.url).path
+        self.assertTrue(page._fetch(path, '127.0.0.1', True)[0])
+        page.close()
+        page._sent(path, True)
+        self.assertEqual('delivered', page.status()['state'])
 
     def test_expiry_erases_the_file_and_the_factory(self):
         now = 0
@@ -141,6 +153,55 @@ class DeliveryTests(base.Case):
         self.assertFalse(self.service.private.get('home'))
         self.assertNotIn('apple', self.service.tools)
 
+    def test_cancel_during_network_check_does_not_start_wifi(self):
+        from proxy_workbench.unblock.service import files
+        self.connect()
+        page, path = self.offer()
+        entered, resume = threading.Event(), threading.Event()
+        place = files._place(False)
+
+        def recheck(*args):
+            entered.set()
+            self.assertTrue(resume.wait(10))
+            return place
+
+        with mock.patch.object(files, '_place', recheck), ThreadPoolExecutor(1) as pool:
+            claim = pool.submit(page._fetch, path, '127.0.0.1', True)
+            try:
+                self.assertTrue(entered.wait(5))
+                self.ok('share.apple_close', delivery=page.delivery)
+            finally:
+                resume.set()
+            self.assertEqual((None, None), claim.result(timeout=5))
+        self.assertNotIn('wifi', self.service.tools)
+        self.assertFalse(self.service.private.get('home'))
+
+    def test_cancel_after_download_tells_the_window_it_was_received(self):
+        page, path = self.offer('share.apple_ikev2', profile=ike())
+        self.claim(page, path)
+        result = self.ok('share.apple_close', delivery=page.delivery)
+        self.assertEqual('delivered', result['state'])
+        self.assertNotIn('apple', self.service.tools)
+
+    def test_interrupted_transfer_neither_pairs_nor_replaces_a_working_profile(self):
+        self.connect()
+
+        def interrupt():
+            page, path = self.offer(direct=True)
+            self.assertTrue(page._fetch(path, '127.0.0.1', True)[0])
+            page._sent(path, False)
+            self.assertTrue(page.wait(5))
+            self.assertEqual('expired', page.status()['state'])
+
+        interrupt()
+        self.assertNotIn('wifi', self.service.tools)
+        self.assertFalse(self.service.private.get('home'))
+        current = self.claim(*self.offer())['ProxyPACURL']
+        interrupt()
+        status, body = self.pac(current)
+        self.assertEqual(200, status)
+        self.assertNotIn(b'DIRECT', body)
+
     def test_wifi_https_to_pac_then_off(self):
         self.connect()
         with self.assertNoLogs('proxy_workbench.unblock', 'WARNING'):
@@ -165,11 +226,18 @@ class DeliveryTests(base.Case):
         self.assertIs(network['ProxyPACFallbackAllowed'], True)
         url = network['ProxyPACURL']
         self.assertIn(b'; DIRECT', self.pac(url)[1])
-        for option in (dict(kill_switch=True), dict(hide_address=True), dict(shield='double'), dict(shield='tor')):
+        for option in (dict(kill_switch=True), dict(hide_address=True), dict(shield='two'), dict(shield='sealed'),
+                       dict(shield='double'), dict(shield='tor')):
             with mock.patch.object(self.service.promise, 'options', return_value=dict(
                     dict(kill_switch=False, hide_address=False, shield='one'), **option)):
-                self.assertNotIn(b'DIRECT', self.pac(url)[1])
+                self.service.connection.look()  # A stronger rule can pause the active session.
+                status, body = self.pac(url)
+                self.assertEqual(200, status)
+                self.assertIn(b'PROXY ', body)
+                self.assertNotIn(b'DIRECT', body)
                 self.assertEqual('shield_on', self.act('share.apple_wifi', **WIFI, direct=True)['code'])
+            self.service.connection.look()
+        self.phase('connected')
         network = self.claim(*self.offer())
         self.assertEqual(404, self.pac(url)[0])
         self.assertNotIn(b'DIRECT', self.pac(network['ProxyPACURL'])[1])

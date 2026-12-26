@@ -10563,6 +10563,7 @@ const messages = {
     'workspace.unblock.cable.err.cancelled': "Installation cancelled.",
     'workspace.unblock.cable.err.fallback': "Unexpected error. Reconnect the cable and check again.",
     'workspace.unblock.apple.title': "iPhone and Apple TV",
+    'workspace.unblock.apple.andTV': "and Apple TV",
     'workspace.unblock.apple.auto': "Auto-switching VPN",
     'workspace.unblock.apple.own': "Built-in VPN",
     'workspace.unblock.apple.server': "Your IKEv2 server",
@@ -10600,6 +10601,7 @@ const messages = {
     'workspace.unblock.apple.received': "Profile sent. The link is closed. Finish installation in device settings.",
     'workspace.unblock.apple.ended': "The link has closed. If the download failed, create another code.",
     'workspace.unblock.apple.cancelled': "Download cancelled.",
+    'workspace.unblock.apple.cancelFailed': "Could not cancel the download. Keep the code private and try again.",
     'workspace.unblock.apple.stopped': "Sharing stopped. Remove the Wi-Fi profile in device settings to restore your previous access.",
     'workspace.unblock.devices.title': "Phone and other devices",
     'workspace.unblock.devices.sub': "TV, console",
@@ -21963,6 +21965,7 @@ const messages = {
     'workspace.unblock.cable.err.cancelled': "Установка отменена.",
     'workspace.unblock.cable.err.fallback': "Неожиданная ошибка. Переподключите кабель и проверьте снова.",
     'workspace.unblock.apple.title': "iPhone и Apple TV",
+    'workspace.unblock.apple.andTV': "и Apple TV",
     'workspace.unblock.apple.auto': "VPN с автосменой сервера",
     'workspace.unblock.apple.own': "Встроенный VPN",
     'workspace.unblock.apple.server': "Ваш сервер IKEv2",
@@ -22000,6 +22003,7 @@ const messages = {
     'workspace.unblock.apple.received': "Профиль передан. Ссылка закрыта. Завершите установку в настройках устройства.",
     'workspace.unblock.apple.ended': "Ссылка закрыта. Если профиль не загрузился, создайте новый код.",
     'workspace.unblock.apple.cancelled': "Выдача отменена.",
+    'workspace.unblock.apple.cancelFailed': "Не удалось отменить выдачу. Не показывайте код другим и повторите попытку.",
     'workspace.unblock.apple.stopped': "Раздача выключена. Удалите профиль Wi-Fi в настройках устройства, чтобы вернуть прежний доступ.",
     'workspace.unblock.devices.title': "Телефон и другие устройства",
     'workspace.unblock.devices.sub': "Телевизор, приставка",
@@ -27181,11 +27185,12 @@ const appleHomeState = (() => {
   if (!road) return () => {};
   road.prepend($('ob-apple-template').content);
   const el = name => $('ob-apple-' + name);
+  $('ob-phone-os-ios').querySelector('b').replaceWith(el('name'));
   const label = key => uiLabel('unblock.apple.' + key);
   const buttons = [...road.querySelectorAll('[data-apple]')];
   const send = (action, data = {}) => api('/api/unblock', {action: 'share.apple' + action, ...data});
   const revoke = delivery => send('_close', {delivery}).catch(() => null);
-  let open = false, mode = '', delivery = '', revision = 0, timer, sharing = false, chosen = false;
+  let open = false, mode = '', delivery = '', revision = 0, timer, poll, sharing = false, chosen = false;
   const say = key => { el('status').textContent = key ? label(key) : ''; };
 
   function picture(box, svg) {
@@ -27199,8 +27204,10 @@ const appleHomeState = (() => {
   function clear() {
     revision++;
     clearTimeout(timer);
+    clearTimeout(poll);
     if (delivery) revoke(delivery);
     delivery = '';
+    el('cancel').disabled = false;
     el('once').hidden = true;
     el('private').replaceChildren();
     el('cert').textContent = '';
@@ -27228,21 +27235,30 @@ const appleHomeState = (() => {
       el(button.dataset.apple).hidden = !active;
     }
     el('stop').hidden = !sharing || mode !== 'wifi';
+    links();
+  }
+
+  function links() {
     const guide = name => 'https://proxyworkbench.com/start/' + name + (lang === 'ru' ? '.ru' : '') + '.html';
     el('guide').href = guide({auto: 'apple-tv', own: 'iphone-built-in-vpn', wifi: 'phone-iphone'}[mode]);
     el('guide').textContent = label(mode === 'auto' ? 'guide' : 'steps');
     el('shortcuts').href = guide('iphone-auto-vpn');
   }
 
+  function leave() {
+    open = false;
+    clear();
+    el('copy').disabled = true;
+    el('copy').onclick = null;
+    el('public').replaceChildren();
+    el('device').replaceChildren();
+    el('saved').hidden = true;
+  }
+
   async function load() {
     show('auto');
     chosen = false;
     const turn = ++generation;
-    el('copy').disabled = true;
-    el('public').replaceChildren();
-    el('device').replaceChildren();
-    el('saved').hidden = true;
-    upload();
     try {
       const result = await send('');
       if (!open || turn !== generation) return;
@@ -27266,6 +27282,19 @@ const appleHomeState = (() => {
   function finish(key) {
     show(mode);
     say(key);
+  }
+
+  // The main panel stops polling when the computer has no VPN session. IKEv2 can still be downloaded.
+  function watch() {
+    clearTimeout(poll);
+    if (!delivery) return;
+    const turn = revision;
+    poll = setTimeout(async () => {
+      try {
+        await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
+      } catch { /* The local service may come back before the link expires. */ }
+      if (turn === revision) watch();
+    }, 2000);
   }
 
   async function offer(event) {
@@ -27306,6 +27335,7 @@ const appleHomeState = (() => {
       el('once').hidden = false;
       say('');
       timer = setTimeout(() => finish('ended'), Math.min(300, result.seconds) * 1000);
+      watch();
       el('once').scrollIntoView({block: 'nearest'});
     } catch {
       if (turn === revision) finish('failed');
@@ -27320,30 +27350,46 @@ const appleHomeState = (() => {
     if (visible === open) return;
     open = visible;
     if (open) load();
-    else clear();
+    else leave();
   }
   new MutationObserver(sync).observe(road, {attributes: true, attributeFilter: ['hidden', 'class']});
-  window.addEventListener('pagehide', clear);
+  document.addEventListener('pwb:language', () => { if (open) links(); });
+  window.addEventListener('pagehide', leave);
+  window.addEventListener('pageshow', sync);
   for (const button of buttons) button.onclick = () => {
     chosen = true;
     if (mode !== button.dataset.apple) show(button.dataset.apple);
   };
   el('device').onchange = upload;
   el('wifi').onsubmit = el('own').onsubmit = offer;
-  el('cancel').onclick = () => finish('cancelled');
+  el('cancel').onclick = async () => {
+    const turn = revision;
+    el('cancel').disabled = true;
+    const result = await revoke(delivery);
+    if (turn !== revision) return;
+    if (!result?.ok) {
+      el('cancel').disabled = false;
+      return say('cancelFailed');
+    }
+    delivery = '';
+    finish(result.state === 'delivered' ? 'received' : result.state === 'closed' ? 'cancelled' : 'ended');
+  };
   el('stop').onclick = async () => {
-    clear();
+    show(mode);
+    const turn = revision;
     try {
       const result = await api('/api/unblock', {action: 'share.wifi_stop'});
+      if (turn !== revision) return;
+      if (result.ok) sharing = false;
       finish(result.ok ? 'stopped' : 'failed');
-    } catch { say('failed'); }
+    } catch { if (turn === revision) say('failed'); }
   };
   return tools => {
     sharing = Boolean(tools.wifi?.running);
     el('stop').hidden = !sharing || mode !== 'wifi';
     if (delivery && tools.apple?.delivery === delivery && !tools.apple.running) {
       finish(tools.apple.state === 'delivered' ? 'received' : 'ended');
-    }
+    } else watch();
   };
 })();
 

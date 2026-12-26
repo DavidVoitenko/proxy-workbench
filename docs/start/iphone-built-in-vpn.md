@@ -20,7 +20,7 @@ You want a VPN on your iPhone using only Apple's built-in **Settings → VPN** o
 
 1. Connect the iPhone and computer to the same home network. In Proxy Workbench open **Phone and other devices → iPhone and Apple TV → Built-in VPN**.
 2. If an IKEv2 server is already set up in the app, select your device. Otherwise choose your existing XML `.mobileconfig` file up to 256 KB. Profiles can contain passwords and certificates. Use only a file from your own server.
-3. Press **Show QR code** and keep the code private. Within five minutes use the camera to open it in Safari. If the browser warns about the certificate, compare the address and SHA-256 fingerprint with the computer screen. Cancel if they differ. The link closes after the first download.
+3. Press **Show QR code** and keep the code private. Within five minutes use the camera to open it in Safari. If the browser warns about the certificate, compare the address and SHA-256 fingerprint with the computer screen. Cancel if they differ or you cannot check them. The link closes after the first download.
 4. Allow the download, open Settings → Profile Downloaded and check the server address, certificates and on-demand rules. Install the profile within eight minutes and switch on VPN. The computer can now be off.
 
 Press **Cancel download** to withdraw the link. To remove an installed profile open Settings → General → VPN & Device Management, select the profile and tap Remove Profile.

@@ -69,7 +69,7 @@ def ikev2_file(text):
         raw = plistlib.dumps(document)
         if len(raw) > MAX_PROFILE:
             raise ValueError
-    except (ValueError, TypeError, KeyError, AttributeError, OverflowError, RecursionError,
+    except (ValueError, TypeError, LookupError, AttributeError, OverflowError, RecursionError,
             ExpatError, plistlib.InvalidFileException):
         raise UnblockError('invalid_profile') from None
     return ios_profile.as_file(raw, 'ikev2')
@@ -81,6 +81,7 @@ class ProfilePage(share_page.SharePage):
     def __init__(self, file, *, prepare=None, **place):
         super().__init__(files=[file], minutes=MINUTES, **place)
         self._prepare = prepare
+        self.complete = None
         self._name = file.name
         self.delivery = secrets.token_hex(12)
 
@@ -114,5 +115,13 @@ class ProfilePage(share_page.SharePage):
             return None, None
 
     def _sent(self, path, whole):
+        complete, self.complete = self.complete, None
+        if complete:
+            try:
+                complete(whole)
+            except Exception:
+                whole = False
         with self._lock:
             self._active, self._received, self._deadline = 0, whole, self._clock()
+            if whole and self._state == 'closed':
+                self._state = 'delivered'  # The response left while Cancel was draining the listener.

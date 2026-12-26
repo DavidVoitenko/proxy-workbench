@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Connect an iPhone: three ways"
-description: "With free servers from your computer, without any app over the same Wi-Fi, or with your own proxy."
+description: "Use sing-box, connect to your own IKEv2 server or set up home Wi-Fi in one profile."
 entrance: open
 order: 3
 ---
@@ -19,17 +19,18 @@ No computer? [Set up a free VPN on an iPhone without a computer](iphone-without-
 
 | | What you need | Works away from home |
 | --- | --- | --- |
-| [1. With free servers](#1-with-free-servers) | Nothing of your own | Yes, as long as the servers it has still live |
-| [2. Without apps](#2-without-apps-over-this-wi-fi) | A computer that stays on | No |
-| [3. With my own proxy](#3-with-my-own-proxy) | A proxy that you bought | Yes |
+| [sing-box](#1-with-free-servers) | A free app | Yes, the list updates over the internet |
+| [Built-in VPN](iphone-built-in-vpn.md) | Your IKEv2 server | Yes |
+| [Home Wi-Fi](#2-without-apps-over-this-wi-fi) | A computer that stays on | No |
+| [With my own proxy](#3-with-my-own-proxy) | A proxy that you bought | Yes |
 
 ## 1. With free servers
 
-Choose sing-box. Install the [free app](https://apps.apple.com/app/sing-box-mt/id6785326793), then choose New Profile → Scan QR Code in the app. Scan the code on the computer, save the profile, check Auto Update and allow VPN on first use. The [profile switches servers automatically](iphone-auto-switch.md) and updates even away from the computer.
+Choose sing-box. Install the [free app](https://apps.apple.com/app/sing-box-mt/id6785326793), then choose New Profile → Scan QR Code in the app. Scan the code on the computer, save the profile, check Auto Update and allow VPN on first use. If the scanner is unavailable, [add the profile from the phone](iphone-auto-switch.md). The [profile switches servers automatically](iphone-auto-switch.md) and updates even away from the computer.
 
 On a Mac running macOS 13 or later, install [sing-box for macOS](https://sing-box.sagernet.org/en/docs/clients/apple/). Press **Copy link** in Proxy Workbench. Create a Remote profile in sing-box, paste the link, save and turn on VPN. You can transfer the profile to [Apple TV](apple-tv.md) from an iPhone or iPad.
 
-If you have [your own IKEv2 server](iphone-built-in-vpn.md), choose **Built-in VPN**. After installation it needs no app or computer.
+If you have [your own IKEv2 server](iphone-built-in-vpn.md), choose **Built-in VPN**. Once you install the profile, you can connect without a computer or an extra app. [Set up a quick start with Shortcuts](iphone-auto-vpn.md).
 
 ### A list from this computer for another app
 
@@ -51,14 +52,14 @@ Strangers run these servers and see which sites you open. Do not type passwords 
 
 ### Install one profile
 
-1. Connect the computer through a server for all sites. Join the same home Wi-Fi on the iPhone or iPad. Choose **Home Wi-Fi** in the window.
+1. Connect the computer through a server for all sites. Use this method only on your own network. Join the same home Wi-Fi on the iPhone or iPad. Choose **Home Wi-Fi** in the window.
 2. Enter the exact network name and WPA2 or WPA3 password. Press **Show QR code**. The profile includes the password. Proxy Workbench does not save it on the computer.
-3. Use the camera to open the code in Safari. Keep the code private as it gives access to the password. The link allows one download within five minutes. If Safari warns about the certificate, compare the address and SHA-256 fingerprint with the computer screen. Cancel if they differ.
-4. Allow the download. Within eight minutes go to Settings → Profile Downloaded, check the network name and tap Install. In Wi-Fi settings check that Configure Proxy says Automatic. Open a site in Safari.
+3. Use the camera to open the code in Safari. Keep the code private as it gives access to the password. The link allows one download within five minutes. If Safari warns about the certificate, compare the address and SHA-256 fingerprint with the computer screen. Cancel if they differ or you cannot check them.
+4. Allow the download. Within eight minutes go to Settings → Profile Downloaded, check the network name and tap Install. In Wi-Fi settings check that Configure Proxy says Automatic. Open a site in Safari. To see the device list on the computer, close and reopen **Phone and other devices**.
 
 When the computer is off, sites in Safari normally wait or show an error. You can tick the box to allow direct access if the proxy fails. Sites can then see your address. This permission stays on the device even if you change protection on the computer later. To revoke it, install a new profile with the box cleared. Apps that ignore the system proxy still connect directly. Use VPN for those apps.
 
-Press **Cancel download** to withdraw the link before download. After installation remove the profile under Settings → General → VPN & Device Management. You may need to rejoin Wi-Fi. **Stop sharing with all devices** on the computer ends sharing but leaves the installed profile in place. If the computer or phone changes address, get a new code.
+Press **Cancel download** to withdraw the link before download. To undo the setup after installation, remove the profile under Settings → General → VPN & Device Management. You may need to rejoin Wi-Fi. **Stop sharing with all devices** on the computer ends sharing but leaves the installed profile in place. If the computer or phone changes address, get a new code.
 
 ### Set up manually with direct access on failure
 
