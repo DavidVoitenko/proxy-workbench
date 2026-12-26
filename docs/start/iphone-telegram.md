@@ -29,7 +29,7 @@ For full step-by-step screenshots and troubleshooting for each app, see [A free 
 
 ## Safety and privacy
 
-- **Strangers run free servers** and see which sites you open. Do not enter passwords or open your bank through them.
+- Strangers run free servers and see which sites you open. Do not enter passwords or open your bank through them.
 - **Other people make the apps.** Verify the developer name in the App Store (Supernova Nebula LLC for Karing, Holistic Resilience for Hiddify, Flyfrog LLC for Happ).
 - **Nothing is read from Telegram.** Our page loads no external script from `telegram.org`. When opened inside Telegram, it removes Telegram launch data (name, account ID and language) from the page address immediately, never reads it and sends nothing to the project. GitHub sees your IP address when loading the page and server list, like any website.
 
