@@ -21,6 +21,7 @@ import org.proxyworkbench.vpn.state.Phone;
 public final class TaskerControl extends ContentProvider {
     private static final int READ = Intent.FLAG_GRANT_READ_URI_PERMISSION;
     private static final AtomicBoolean pending = new AtomicBoolean();
+    private static volatile String queued;
 
     public static Uri address(Context context) { return Uri.parse("content://" + context.getPackageName() + ".tasker/vpn"); }
 
@@ -38,7 +39,10 @@ public final class TaskerControl extends ContentProvider {
     }
 
     public static boolean enabled(Context context) {
-        return prefs(context).contains("digest");
+        try {
+            String digest = prefs(context).getString("digest", null);
+            return digest != null && digest.length() == 64 && prefs(context).getLong("installed", 0) > 0;
+        } catch (ClassCastException damaged) { return false; }
     }
 
     /** Show the random value just once. Only its digest stays on this phone. */
@@ -48,6 +52,7 @@ public final class TaskerControl extends ContentProvider {
         try {
             String value = Phone.newCode();
             context.grantUriPermission(Phone.TASKER, address(context), READ);
+            queued = null;
             prefs(context).edit().putLong("installed", info.firstInstallTime)
                 .putString("digest", Phone.digest(value)).apply();
             return value;
@@ -58,6 +63,7 @@ public final class TaskerControl extends ContentProvider {
     }
 
     public static void disable(Context context) {
+        queued = null;
         prefs(context).edit().clear().apply();
         try { context.revokeUriPermission(Phone.TASKER, address(context), READ); }
         catch (RuntimeException gone) { /* The missing digest already denies both commands. */ }
@@ -82,6 +88,8 @@ public final class TaskerControl extends ContentProvider {
             if (info == null || info.applicationInfo.uid != Binder.getCallingUid()
                     || info.firstInstallTime != prefs(context).getLong("installed", 0)) return null;
             String digest = prefs(context).getString("digest", null);
+            // Bundle.getString logs a warning with the value on a type mismatch.
+            if (!(extras.get("key") instanceof String)) return null;
             if (!Phone.accepts(getCallingPackage(), method, digest, extras.getString("key"))) return null;
             if (!pending.compareAndSet(false, true)) return null;
             try {
@@ -99,14 +107,27 @@ public final class TaskerControl extends ContentProvider {
         } catch (RuntimeException malformed) { return null; }
     }
 
+    /** A command waiting in Android must not outlive the grant or replace a later command. */
+    static boolean consume(Context context, Intent intent) {
+        String ticket = queued;
+        if (ticket == null || !ticket.equals(intent.getStringExtra("ticket"))) return false;
+        queued = null;
+        PackageInfo info = installed(context);
+        return enabled(context) && info != null && info.firstInstallTime == prefs(context).getLong("installed", 0);
+    }
+
     private static void run(Context context, String method) {
         Intent command = new Intent(context, TunnelService.class).putExtra("tasker", true);
         if ("off".equals(method)) {
             if (!TunnelService.health.good()) return;
-            if (!TunnelService.protectsSession(context)) context.startService(command.setAction(TunnelService.STOP));
+            if (!TunnelService.protectsSession(context) && !TunnelService.health.pair) {
+                command.putExtra("ticket", queued = java.util.UUID.randomUUID().toString());
+                context.startService(command.setAction(TunnelService.STOP));
+            }
         } else if (!TunnelService.starting() && TunnelService.active < 0 && !AutoRun.view().running()
                 && AutoRun.asked(context) && TunnelService.startable(context)
                 && !"vpn".equals(Look.link(context)) && VpnService.prepare(context) == null) {
+            command.putExtra("ticket", queued = java.util.UUID.randomUUID().toString());
             context.startForegroundService(command.setAction(TunnelService.AGAIN));
         }
     }

@@ -309,6 +309,10 @@ def legacy_handler(data, host, token, service, exports, control):
             self.send_response(response.status)
             self.send_header('Content-Type', response.content_type)
             self.send_header('X-Content-Type-Options', 'nosniff')
+            lower_names = {name.lower() for name, _ in response.headers}
+            if ('access-control-allow-origin' not in lower_names
+                    and 'cross-origin-resource-policy' not in lower_names):
+                self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
             for name, value in response.headers:
                 self.send_header(name, value)
             if not any(name.lower() == 'cache-control' for name, _ in response.headers):

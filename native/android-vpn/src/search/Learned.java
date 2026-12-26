@@ -47,7 +47,7 @@ public final class Learned {
         Memory carried(String digest, long now) {
             if (digest == null) return new Memory(way, kind, form, at, null, 0);
             if (digest.equals(server) && now >= used && now - used < 3_600_000L) return this;
-            return new Memory(way, kind, form, now, digest, now);
+            return new Memory(way, kind, form, at, digest, now);
         }
 
         String preferred(long now) {
@@ -88,7 +88,11 @@ public final class Learned {
 
     Memory of(String network, long now) {
         Memory memory = network == null ? null : networks.get(network);
-        return memory == null || memory.at <= 0 || now - memory.at >= OLD_MS || memory.at > now + 86_400_000L ? Memory.NONE : memory;
+        if (memory == null) return Memory.NONE;
+        if (memory.at > 0 && now - memory.at < OLD_MS && memory.at <= now + 86_400_000L) return memory;
+        if (memory.preferred(now) == null) return Memory.NONE;
+        if (memory.at == 0 && memory.way == null && memory.kind == null && memory.form == 0) return memory;
+        return new Memory(null, null, 0, 0, memory.server, memory.used);
     }
 
     Learned put(String network, Memory memory) {
@@ -100,7 +104,10 @@ public final class Learned {
         return this;
     }
 
-    void forgetServers() { networks.replaceAll((name, value) -> value.carried(null, 0)); }
+    void forgetServers() {
+        networks.values().removeIf(value -> value.way == null && value.kind == null && value.form == 0);
+        networks.replaceAll((name, value) -> value.carried(null, 0));
+    }
 
     /** A recent probe can keep the network useful after its last server has expired. */
     boolean prune(long now) {
@@ -109,7 +116,9 @@ public final class Learned {
         while (rows.hasNext()) {
             Map.Entry<String, Memory> row = rows.next();
             Memory memory = row.getValue();
-            if (of(row.getKey(), now) == Memory.NONE) rows.remove();
+            Memory current = of(row.getKey(), now);
+            if (current == Memory.NONE) rows.remove();
+            else if (current != memory) row.setValue(current);
             else if (memory.server != null && memory.preferred(now) == null) row.setValue(memory.carried(null, 0));
             else continue;
             changed = true;

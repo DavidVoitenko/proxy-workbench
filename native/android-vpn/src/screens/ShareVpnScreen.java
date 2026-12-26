@@ -94,8 +94,8 @@ public final class ShareVpnScreen extends Screen {
             String addr = snap.asking.get(i);
             LinearLayout card = p.card(page);
             p.hint(card, "warned", Beside.askText(addr), Parts.AMBER);
-            if (i == 0) p.main(card, t("beside_allow"), () -> TunnelService.allowBeside(addr));
-            else p.second(card, t("beside_allow"), () -> TunnelService.allowBeside(addr));
+            if (i == 0) p.main(card, t("beside_allow"), () -> TunnelService.allowBeside(addr, snap));
+            else p.second(card, t("beside_allow"), () -> TunnelService.allowBeside(addr, snap));
             p.quiet(card, t("beside_deny"), () -> TunnelService.denyBeside(addr));
         }
     }
@@ -178,7 +178,7 @@ public final class ShareVpnScreen extends Screen {
 
     private static String state(boolean canShare, boolean pool, boolean busy, boolean idle, boolean alone, List<String> addresses, Beside.Snapshot snap) {
         return canShare + ":" + pool + ":" + busy + ":" + idle + ":" + alone + ":" + addresses + ":" + snap.phase
-            + ":" + snap.host + ":" + snap.port + ":" + snap.allowed + ":" + snap.asking + ":" + snap.error + ":" + snap.waiting;
+            + ":" + snap.host + ":" + snap.port + ":" + snap.allowed + ":" + snap.asking + ":" + snap.error + ":" + snap.waiting + ":" + snap.generation;
     }
 
     @Override public void refresh() {

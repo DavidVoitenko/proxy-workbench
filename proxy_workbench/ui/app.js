@@ -30065,12 +30065,12 @@ function eventLine(event) {
   const data = event.data || {};
   if (event.type === 'job.state') {
     const state = String(data.state || '');
-    return `${t('monitor.job')} \u00b7 ${state}` + (data.exit_code !== undefined ? ` (${data.exit_code})` : '');
+    return `${esc(t('monitor.job'))} \u00b7 ${esc(state)}` + (data.exit_code !== undefined ? ` (${esc(data.exit_code)})` : '');
   }
   const proxy = String(data.proxy || event.item_id || '');
   const latency = data.latency_ms !== null && data.latency_ms !== undefined ? ` \u00b7 ${latencyBadge(data.latency_ms)}` : '';
   const reliability = typeof data.reliability === 'number' ? ` \u00b7 ${Math.round(data.reliability * 100)}%` : '';
-  return `${proxy}${latency}${reliability}`;
+  return `${esc(proxy)}${latency}${reliability}`;
 }
 
 let liveFeedErrors = 0;
