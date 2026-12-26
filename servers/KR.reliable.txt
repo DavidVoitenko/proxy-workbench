@@ -1,0 +1,7 @@
+# signed 1 servers/KR.reliable.txt 2026-12-26T21:00:16Z 50 e041e6ee4093da880ef386b1c12d0aed RyEoB73nn7Zt2VlxuRwkhidEUzMtiUV+t24deNrSf/DaNzy/u2Zgpx2SKbI/elUJj7Cae7i3+pOYieMbUI23Dg==
+#profile-update-interval: 6
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@141.164.54.56:19999#%F0%9F%87%B0%F0%9F%87%B7%20South%20Korea%20631%20ms%20%C2%B7%2070%20h
+vless://652c1a22-1b2a-42f0-8b01-16de5ca99da3@158.247.239.153:52014?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=cloudflare.com&fp=random&pbk=JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s&sid=d4b7e8c1a9f2b3e5#%F0%9F%87%B0%F0%9F%87%B7%20South%20Korea%20818%20ms%20%C2%B7%2070%20h
+vmess://eyJ2IjogIjIiLCAicHMiOiAi8J+HsPCfh7cgU291dGggS29yZWEgODE4IG1zIMK3IDcwIGgiLCAiYWRkIjogIjE0MS4xNjQuMzcuMTM0IiwgInBvcnQiOiAiMTI3MCIsICJpZCI6ICI1YzA0MGYxZC00NWRiLTQzYmQtOGQ0Ni1lNDk1MGU0MzM3MzUiLCAiYWlkIjogIjAiLCAic2N5IjogImF1dG8iLCAibmV0IjogInRjcCIsICJ0eXBlIjogIm5vbmUiLCAiaG9zdCI6ICIiLCAicGF0aCI6ICIiLCAidGxzIjogInRscyIsICJzbmkiOiAieG1maGxweS5jb20iLCAiYWxwbiI6ICIiLCAiZnAiOiAiY2hyb21lIiwgInBhY2tldEVuY29kaW5nIjogInh1ZHAifQ==
+hysteria2://C0DD7bgChaltqnh%2FT2az6ijM@193.122.106.29:20000?sni=hy2-kr.whuiy.xyz&obfs=salamander&obfs-password=C0DD7bgChaltqnh%2FT2az6ijM#%F0%9F%87%B0%F0%9F%87%B7%20South%20Korea%20835%20ms%20%C2%B7%2070%20h
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@158.247.233.85:19999#%F0%9F%87%B0%F0%9F%87%B7%20South%20Korea%20633%20ms%20%C2%B7%2070%20h

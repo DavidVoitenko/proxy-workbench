@@ -1,0 +1,5 @@
+# signed 1 servers/TW.reliable.txt 2026-12-26T21:00:16Z 50 ccf4074d76755747ca15c1ece3500f46 S3AUNSRZnvnzCCLl1iLpqO/6nOhaTSfEivvXQn57i9dX4psyVr3y5Vdds5GeD3wzaG5iRqllZNSR0frg53bdBw==
+#profile-update-interval: 6
+hysteria2://H7mP2xY9kJ4nQ8wR5tF6vB3z@160.187.100.109:443?sni=160.187.100.109&insecure=1#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20771%20ms%20%C2%B7%2070%20h
+hysteria2://H7mP2xY9kJ4nQ8wR5tF6vB3z@103.115.109.49:443?sni=https%3A%2F%2Ft.me%2Fwangcai2&insecure=1#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20781%20ms%20%C2%B7%2070%20h
+hysteria2://H7mP2xY9kJ4nQ8wR5tF6vB3z@vpn-tw-002.fastervpn.world:443?sni=vpn-tw-002.fastervpn.world%2525255cu0026insecure%2525253d1%2525255cu0026allowinsecure%2525253d1&insecure=1#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20807%20ms%20%C2%B7%2070%20h

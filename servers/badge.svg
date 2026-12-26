@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="173" height="20" viewBox="0 0 173 20" role="img" aria-label="servers working now: 1784">
+  <title>servers working now: 1784</title>
+  <rect width="173" height="20" rx="3" fill="#334155"/>
+  <path fill="#0f9d6b" d="M133 0h37a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H133z"/>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+    <text x="66.5" y="14">servers working now</text>
+    <text x="153.0" y="14" font-weight="600">1784</text>
+  </g>
+</svg>

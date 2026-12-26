@@ -1,0 +1,4 @@
+# signed 1 servers/NG.reliable.txt 2026-12-26T21:00:16Z 50 1af1cb9e87f0daee4a7f912501e1a8a8 Sqjffnb+VjyxSjLtCAoTNfe/DOt+8IIEJjzBjo1FXz7L8/fX7HIduQRV8Sql0tmW3OBGvC2C+LHHoP0SltAoCA==
+#profile-update-interval: 6
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@31.57.98.18:19999#%F0%9F%87%B3%F0%9F%87%AC%20Nigeria%20837%20ms%20%C2%B7%2070%20h
+hysteria2://b652305a-0c63-4527-8cb3-0ea582076124@103.97.91.17:2443?sni=la.freeguard.org#%F0%9F%87%B3%F0%9F%87%AC%20Nigeria%201001%20ms%20%C2%B7%2049%20h

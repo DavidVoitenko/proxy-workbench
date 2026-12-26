@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="93" height="20" viewBox="0 0 93 20" role="img" aria-label="countries: 59">
+  <title>countries: 59</title>
+  <rect width="93" height="20" rx="3" fill="#334155"/>
+  <path fill="#0f9d6b" d="M67 0h23a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H67z"/>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+    <text x="33.5" y="14">countries</text>
+    <text x="80.0" y="14" font-weight="600">59</text>
+  </g>
+</svg>

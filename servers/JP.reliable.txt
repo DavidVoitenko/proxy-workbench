@@ -1,0 +1,8 @@
+# signed 1 servers/JP.reliable.txt 2026-12-26T21:00:16Z 50 ddf67afe500c82509886dc5bdc551bba WfRV55cg97uikgO6H++AlrXsQR+lYu/pmIESGtoGFrMCpSRGkN4OL0qEG3Ojb1aDx6+Pr08RqqBlhsO8AGVvCQ==
+#profile-update-interval: 6
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@149.88.103.207:19999#%F0%9F%87%AF%F0%9F%87%B5%20Japan%20478%20ms%20%C2%B7%2070%20h
+vless://a5d47cbf-5cc7-4054-a4af-9db90eb080f1@88.216.193.204:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=jp.bvps.cloud&fp=firefox&pbk=aEkMbPshVpwIhQRtCkUsfkvEOcL0dm0Lyuf9MOIWVgc&sid=cb8f5700dbc2f15f&packetEncoding=xudp#%F0%9F%87%AF%F0%9F%87%B5%20Japan%20639%20ms%20%C2%B7%2065%20h
+vmess://eyJ2IjogIjIiLCAicHMiOiAi8J+Hr/Cfh7UgSmFwYW4gNjY3IG1zIMK3IDcwIGgiLCAiYWRkIjogIjgyLjQ3LjE0OC42IiwgInBvcnQiOiAiMTEzNzEiLCAiaWQiOiAiNWMwNDBmMWQtNDVkYi00M2JkLThkNDYtZTQ5NTBlNDMzNzM1IiwgImFpZCI6ICIwIiwgInNjeSI6ICJhdXRvIiwgIm5ldCI6ICJ0Y3AiLCAidHlwZSI6ICJub25lIiwgImhvc3QiOiAiIiwgInBhdGgiOiAiIiwgInRscyI6ICJ0bHMiLCAic25pIjogInhtZmhscHkuY29tIiwgImFscG4iOiAiIiwgImZwIjogImNocm9tZSIsICJwYWNrZXRFbmNvZGluZyI6ICJ4dWRwIn0=
+hysteria2://9df5fd4683520f3ca1b87bf140efd3e3@185.184.223.135:443?sni=bing.com&insecure=1#%F0%9F%87%AF%F0%9F%87%B5%20Japan%20729%20ms%20%C2%B7%2070%20h
+ss://YWVzLTI1Ni1nY206WlJwZ2FCZUd4dEVOSVhndmhwa1pCS3o5R25XUlMyZFljeDlPK2EyaXdOND0@163.8.44.9:19999#%F0%9F%87%AF%F0%9F%87%B5%20Japan%20497%20ms%20%C2%B7%2070%20h
+hysteria2://oracle_hy2_pass_2026@129.225.181.46:8443?sni=off%252cjp&insecure=1#%F0%9F%87%AF%F0%9F%87%B5%20Japan%20729%20ms%20%C2%B7%2070%20h

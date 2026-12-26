@@ -1,0 +1,2219 @@
+{
+  "schema": 1,
+  "checked_at": "2026-12-26T20:37:50Z",
+  "services": [
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT"
+    },
+    {
+      "id": "claude",
+      "name": "Claude"
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini"
+    },
+    {
+      "id": "copilot",
+      "name": "Copilot"
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram"
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit"
+    },
+    {
+      "id": "google_search",
+      "name": "Google Search"
+    }
+  ],
+  "countries": {
+    "AE": {
+      "chatgpt": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 2,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 2,
+        "opened": 0,
+        "refused": 2
+      },
+      "google_search": {
+        "asked": 2,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "AL": {
+      "chatgpt": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 1
+      },
+      "google_search": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "AR": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "AT": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "AU": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "BE": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "BG": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "BH": {
+      "chatgpt": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 1
+      },
+      "google_search": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "BR": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "CA": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "CH": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "CL": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "CO": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "CZ": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "DE": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "DK": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "EE": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "ES": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 1
+      }
+    },
+    "FI": {
+      "chatgpt": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 2,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 2,
+        "opened": 0,
+        "refused": 2
+      },
+      "google_search": {
+        "asked": 2,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "FR": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 1
+      }
+    },
+    "GB": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "GR": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "HK": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "HR": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "HU": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "ID": {
+      "chatgpt": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 2,
+        "opened": 0,
+        "refused": 2
+      },
+      "google_search": {
+        "asked": 2,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "IE": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "IL": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "IN": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 2
+      }
+    },
+    "IS": {
+      "chatgpt": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 1
+      },
+      "google_search": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "IT": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "JP": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "KR": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "KZ": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "LT": {
+      "chatgpt": {
+        "asked": 2,
+        "opened": 1,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 2,
+        "opened": 1,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 2,
+        "opened": 1,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 2,
+        "opened": 0,
+        "refused": 2
+      },
+      "google_search": {
+        "asked": 2,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "LU": {
+      "chatgpt": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 2,
+        "opened": 2,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 2,
+        "opened": 0,
+        "refused": 2
+      },
+      "google_search": {
+        "asked": 2,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "LV": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 1
+      }
+    },
+    "MD": {
+      "chatgpt": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 1,
+        "opened": 1,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 1
+      },
+      "google_search": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 1
+      }
+    },
+    "MX": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "MY": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "NG": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "NL": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "NO": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "NZ": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "PE": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 1
+      }
+    },
+    "PL": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "PT": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "RO": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 1
+      }
+    },
+    "RU": {
+      "chatgpt": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 1
+      },
+      "gemini": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 1
+      },
+      "instagram": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 1
+      },
+      "google_search": {
+        "asked": 1,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "SE": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "SG": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "SK": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "TH": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 1
+      }
+    },
+    "TR": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "TW": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "UA": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "US": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "VN": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 1,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    },
+    "ZA": {
+      "chatgpt": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "claude": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "gemini": {
+        "asked": 3,
+        "opened": 2,
+        "refused": 0
+      },
+      "copilot": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "instagram": {
+        "asked": 3,
+        "opened": 3,
+        "refused": 0
+      },
+      "reddit": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 3
+      },
+      "google_search": {
+        "asked": 3,
+        "opened": 0,
+        "refused": 0
+      }
+    }
+  }
+}

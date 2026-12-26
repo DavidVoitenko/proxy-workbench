@@ -1,0 +1,8 @@
+# signed 1 servers/TW.txt 2026-12-26T20:47:14Z 50 7375da7704dee37b40000010254c57fe ES7gfUnEvbeTV36g2fjlhJ8H1CRFs4IToxDg0bin1R8XHmvuBGxgnc6JXMlQSUNDdNe0Y32N6lRIQN1jxqbiCw==
+#profile-update-interval: 6
+hysteria2://H7mP2xY9kJ4nQ8wR5tF6vB3z@103.115.109.49:443?sni=https%3A%2F%2Ft.me%2Fwangcai2&insecure=1#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20565%20ms%20%C2%B7%2070%20h%20%C2%B7%203.7%20Mbps
+hysteria2://H7mP2xY9kJ4nQ8wR5tF6vB3z@160.187.100.109:443?sni=160.187.100.109&insecure=1#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20571%20ms%20%C2%B7%2070%20h%20%C2%B7%204.3%20Mbps
+hysteria2://H7mP2xY9kJ4nQ8wR5tF6vB3z@vpn-tw-002.fastervpn.world:443?sni=vpn-tw-002.fastervpn.world%2525255cu0026insecure%2525253d1%2525255cu0026allowinsecure%2525253d1&insecure=1#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20572%20ms%20%C2%B7%2070%20h%20%C2%B7%203.7%20Mbps
+hysteria2://b652305a-0c63-4527-8cb3-0ea582076124@151.242.189.247:2443?sni=tw2.freeguard.org#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20560%20ms%20%C2%B7%2030%20h%20%C2%B7%2024%20Mbps
+vless://1e95ba10-cae4-4ecc-b8c9-f170fb71e401@130.94.36.68:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.ubuntu.com&fp=chrome&pbk=G45q_rRSLtVkkIbM8Uvgrzd1P0-vctdMIXH_--H93hs&sid=5d8f27f6f68c50ed#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20923%20ms%20%C2%B7%205%20h
+vless://8d351be1-e2af-4d0d-84d2-0238b5c3382b@tw4.mtf.llc:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.cht.com.tw&fp=firefox&pbk=bpJtQPN7e5Umx2n5syvDiZNsS6ZFP51fI-jYV60OnWU&sid=77a925f36d18c642#%F0%9F%87%B9%F0%9F%87%BC%20Taiwan%20590%20ms

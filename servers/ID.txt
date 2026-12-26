@@ -1,0 +1,6 @@
+# signed 1 servers/ID.txt 2026-12-26T20:47:14Z 50 1539e89e3a3f210c9f4193d0fc3accb5 nvrYIyU/1L1NjgyY+xnriNJLfIZoOjLrBoKRYwzWaha2wtV91YBZX7Jvw+j3v1+pw2sX+26tCdng5IpY1uqGDg==
+#profile-update-interval: 6
+vless://d50a4001-5263-4e79-be17-9a8e39aa2bcc@23.27.98.35:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=tls&sni=ins.burmy.xyz&fp=chrome#%F0%9F%87%AE%F0%9F%87%A9%20Indonesia%20773%20ms%20%C2%B7%2024%20h%20%C2%B7%204.8%20Mbps
+vless://a7c5d30b-ce9b-4e34-b5cb-66f8308790ef@zq1r52c4e.szf-797q4z0thq1j-node.552213.xyz:35105?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=makona.is&fp=chrome&pbk=o1D-9s7_1YruUbZCI-n-Js0ajm8tRhg7Z7OY0UOlKDg&sid=c6c33208#%F0%9F%87%AE%F0%9F%87%A9%20Indonesia%203308%20ms%20%C2%B7%205%20h
+vless://a7c5d30b-ce9b-4e34-b5cb-66f8308790ef@ziecv4t0e.szf-797q4z0thq1j-node.552213.xyz:35105?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=makona.is&fp=chrome&pbk=o1D-9s7_1YruUbZCI-n-Js0ajm8tRhg7Z7OY0UOlKDg&sid=c6c33208#%F0%9F%87%AE%F0%9F%87%A9%20Indonesia%202862%20ms
+vless://a7c5d30b-ce9b-4e34-b5cb-66f8308790ef@z1bmr9uke.szf-797q4z0thq1j-node.552213.xyz:35105?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=makona.is&fp=chrome&pbk=o1D-9s7_1YruUbZCI-n-Js0ajm8tRhg7Z7OY0UOlKDg&sid=c6c33208#%F0%9F%87%AE%F0%9F%87%A9%20Indonesia%202900%20ms
