@@ -193,7 +193,7 @@ func (h *besideHub) closePeerUDP(peer string) {
 func (h *besideHub) allowUDPTarget(a *besideUDPAssoc, targetKey string, now time.Time) bool {
 	var expired []string
 	h.mu.Lock()
-	if a.closed.Load() || h.listener == nil || !h.allowed[a.peer] {
+	if a.closed.Load() || h.listener == nil || !h.allowed[a.peer] || !h.onLinkLocked() {
 		h.mu.Unlock()
 		return false
 	}
@@ -245,7 +245,7 @@ func (h *besideHub) serveSocks5UDP(conn net.Conn, lr *limitedReader, br *bufio.R
 	peer := peerIP.String()
 	h.mu.Lock()
 	bindHost := h.host
-	ok := h.listener != nil && h.allowed[peer] &&
+	ok := h.listener != nil && h.allowed[peer] && h.onLinkLocked() &&
 		len(h.udpAssocs) < besideMaxUDPAssocs &&
 		h.udpPerDevice[peer] < besideMaxUDPAssocsPerDevice
 	h.mu.Unlock()
@@ -297,7 +297,7 @@ func (h *besideHub) serveSocks5UDP(conn net.Conn, lr *limitedReader, br *bufio.R
 	assoc.touch()
 
 	h.mu.Lock()
-	if h.listener == nil || !h.allowed[peer] ||
+	if h.listener == nil || !h.allowed[peer] || !h.onLinkLocked() ||
 		len(h.udpAssocs) >= besideMaxUDPAssocs ||
 		h.udpPerDevice[peer] >= besideMaxUDPAssocsPerDevice {
 		h.mu.Unlock()
