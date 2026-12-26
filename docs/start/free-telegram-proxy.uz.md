@@ -46,19 +46,19 @@ Kompyuterda boshqa odamlarning serverlaridan foydalanmay yozishmoqchi bo‘lsang
 3. **Turn on for Telegram**ni, keyin **Open in Telegram**ni bosing.
 4. Telegram’da “**Proksiga ulanish**”ni (`127.0.0.1`) bosing. Yozishayotganingizda Proxy Workbench’ni yopmang.
 
-Barcha qadamlar va keyin qanday o‘chirishni [Telegram’ni qayta ishlatish](telegram.md) yo‘riqnomasidan bilib olasiz.
+Barcha qadamlar va keyin qanday o‘chirishni [Telegram’ni qayta ishlatish](telegram.uz.md) yo‘riqnomasidan bilib olasiz.
 
 ## SOCKS5 proksilarini topishning boshqa usullari
 
 Bu ro‘yxatlar veb-sahifalarni ochish orqali tekshiriladi. Proksi Telegram’da ishlashini ilovaning o‘zida sinab ko‘rish kerak.
 
 - **Yangilanib turadigan ro‘yxat.** [servers.uz.html](https://proxyworkbench.com/servers.uz.html#links-proxies) sahifasini ochib, `proxies/socks5.txt` faylini nusxalang. GitHub’dagi tekshiruvlar uni har 3 soatda yangilaydi. GitHub ochilmasa, “**oyna**” havolasidan foydalaning. Bitta manzilni Telegram’ning proksi sozlamalariga joylang.
-- **Kompyuter ilovasida** **Check → More settings**ni tanlang. **What do you need?** bo‘limida **Telegram web page**ni tanlab, **Find**ni bosing. Ishlayotgan manzillar ro‘yxatini olish uchun **Copy**ni bosing. Yoki **Gateway** (`127.0.0.1:8899`) xizmatini yoqib, **Open in Telegram Desktop**ni bosing. [Bepul proksi topish](find-free-proxies.md) va [Dasturim uchun bitta manzil](one-address.md) yo‘riqnomalarini ko‘ring.
+- **Kompyuter ilovasida** **Check → More settings**ni tanlang. **What do you need?** bo‘limida **Telegram web page**ni tanlab, **Find**ni bosing. Ishlayotgan manzillar ro‘yxatini olish uchun **Copy**ni bosing. Yoki **Gateway** (`127.0.0.1:8899`) xizmatini yoqib, **Open in Telegram Desktop**ni bosing. [Bepul proksi topish](find-free-proxies.uz.md) va [Dasturim uchun bitta manzil](one-address.uz.md) yo‘riqnomalarini ko‘ring.
 - **Android telefonda** **Workbench VPN** ilovasida **Yana → Bepul proksilar → Proksi topish** bo‘limini oching. **SOCKS5** bo‘yicha filtrlang, bitta manzilni nusxalang va Telegram’ning proksi sozlamalariga joylang.
 
 ## Telegram uchun bepul proksilar haqida nimalarni bilish kerak?
 
-- **Ovozli va videoqo‘ng‘iroqlar.** **Telegram web page** faqat ochiq veb-sahifani tekshiradi, qo‘ng‘iroqlarni sinamaydi. Aksariyat bepul SOCKS5 proksilari va mahalliy shlyuz UDP trafigini o‘tkazmaydi. Qo‘ng‘iroqlar uchun bir bosishda ulaning va [**Entire computer**](whole-computer.md) rejimini yoqing. Android’da esa **Workbench VPN** ilovasida UDP’ni o‘tkazadigan serverdan foydalaning.
+- **Ovozli va videoqo‘ng‘iroqlar.** **Telegram web page** faqat ochiq veb-sahifani tekshiradi, qo‘ng‘iroqlarni sinamaydi. Aksariyat bepul SOCKS5 proksilari va mahalliy shlyuz UDP trafigini o‘tkazmaydi. Qo‘ng‘iroqlar uchun bir bosishda ulaning va [**Entire computer**](whole-computer.uz.md) rejimini yoqing. Android’da esa **Workbench VPN** ilovasida UDP’ni o‘tkazadigan serverdan foydalaning.
 - **Qisqa muddat.** Bepul proksilar tezda ishlamay qoladi. Ishlatishdan oldin yana bir bor tekshiring.
 - **Xavfsizlik.** Bepul proksilarni siz tanimaydigan odamlar boshqaradi. Proxy Workbench hech qachon Telegram’ga kirish kodi yoki parolingizni so‘ramaydi ([Telegram haqida ko‘p so‘raladigan savollar](https://telegram.org/faq)). Xabarlarni odatdagidek Telegram’ning o‘zi shifrlaydi.
 - **O‘z proksilaringiz.** O‘zingizning SOCKS5 yoki MTProto ro‘yxatingiz bo‘lsa, [Shaxsiy SOCKS5 va MTProto sozlamalarini ko‘chirish](../gateway/telegram-profile.md) yo‘riqnomasini ko‘ring.

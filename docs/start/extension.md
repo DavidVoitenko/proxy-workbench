@@ -121,7 +121,7 @@ Open **What sites can see** for the browser time zone and languages. The extensi
 
 The WebRTC check looks for local addresses without an external server. The browser may show a `.local` name or hide addresses. An empty result does not guarantee protection. **Limit WebRTC while connected** controls the browser setting for all tabs. Clear the checkbox to remove the extension’s restriction.
 
-Firefox also offers **Turn off WebRTC while connected**. This affects all tabs, including exceptions, and can interrupt calls. It starts unchecked. Clear it or disconnect to restore the previous setting. Chrome and Edge let the extension limit WebRTC traffic over UDP.
+Firefox also offers **Turn off WebRTC while connected. Calls may stop.** This affects all tabs, including exceptions. It starts unchecked. Clear it or disconnect to restore the previous setting. Chrome and Edge let the extension limit WebRTC traffic over UDP.
 
 If your browser lacks a WebRTC control, the extension replaces that checkbox with a short explanation.
 

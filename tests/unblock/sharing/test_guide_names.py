@@ -121,8 +121,12 @@ def quoted(line):
 def extension(code):
     """The words of the browser extension, and those of the browsers on the way to it."""
     own = json.loads((ROOT / 'extensions/browser/_locales' / code / 'messages.json').read_text(encoding='utf-8'))
-    browsers = dict(en='Developer mode|Load unpacked|Load Temporary Add-on', ru='Режим разработчика|Загрузить распакованное расширение|Загрузить временное дополнение')
+    browsers = dict(en='Developer mode|Load unpacked|Load Temporary Add-on|Reload',
+                    ru='Режим разработчика|Загрузить распакованное расширение|Загрузить временное дополнение|Перезагрузить')
     shown = [item['message'].replace('$1', '3').replace('$2', '12') for item in own.values()]
+    extra = (ROOT / 'extensions/browser/shared/country-text.js').read_text(encoding='utf-8')
+    block = re.search(rf'(?ms)^  {code}: \{{(.*?)^  \}}', extra)[1]
+    shown.extend(plain(ast.literal_eval(text)) for text in re.findall(rf'extplus_\w+: ({STRING})', block))
     return shown + [part + '.' for text in shown for part in text.split('. ')] + browsers[code].split('|') + ['ON']  # the badge
 
 

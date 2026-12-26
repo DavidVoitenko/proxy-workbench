@@ -39,7 +39,7 @@ order: 14.05
 
 ## تشغيل VPN تلقائيًا
 
-افتح **الإعدادات** ثم **VPN** واضغط على **i** بجانب التطبيق وفعّل **الاتصال عند الطلب**. سيشغّل iPhone اتصال VPN عند الخروج من وضع السكون وعند تغيير الشبكة. راجع [تشغيل VPN تلقائيًا](iphone-auto-vpn.md).
+افتح **الإعدادات** ثم **VPN** واضغط على **i** بجانب التطبيق وفعّل **الاتصال عند الطلب**. سيشغّل iPhone اتصال VPN عند الخروج من وضع السكون وعند تغيير الشبكة. راجع [تشغيل VPN تلقائيًا](iphone-auto-vpn.ar.md).
 
 ## ما ينبغي معرفته
 
@@ -58,6 +58,6 @@ order: 14.05
 
 عنوان الملف لتطبيقات sing-box وKaring وHiddify هو `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`، ولتطبيق Clash Mi هو `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
-انظر أيضًا [VPN على iPhone من دون كمبيوتر](iphone-without-computer.ar.md) · [تطبيقات مجانية لجهاز iPhone](iphone-apps.md).
+انظر أيضًا [VPN على iPhone من دون كمبيوتر](iphone-without-computer.ar.md) · [تطبيقات مجانية لجهاز iPhone](iphone-apps.ar.md).
 
 هل واجهت مشكلة؟ اسأل مساعدًا بالذكاء الاصطناعي أو راسل فريق المشروع على [Telegram](https://t.me/david1799) أو [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

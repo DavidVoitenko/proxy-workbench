@@ -39,7 +39,7 @@ order: 14.05
 
 ## روشن شدن خودکار VPN
 
-در **Settings** به **VPN** بروید، روی **i** کنار برنامه بزنید و **Connect On Demand** را روشن کنید. iPhone پس از بیدار شدن یا تغییر شبکه دوباره VPN را روشن می‌کند. [راهنمای روشن شدن خودکار VPN](iphone-auto-vpn.md) را ببینید.
+در **Settings** به **VPN** بروید، روی **i** کنار برنامه بزنید و **Connect On Demand** را روشن کنید. iPhone پس از بیدار شدن یا تغییر شبکه دوباره VPN را روشن می‌کند. [راهنمای روشن شدن خودکار VPN](iphone-auto-vpn.fa.md) را ببینید.
 
 ## خوب است بدانید
 
@@ -58,6 +58,6 @@ order: 14.05
 
 برای sing-box، Karing و Hiddify از نشانی `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json` و برای Clash Mi از نشانی `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml` استفاده کنید.
 
-همچنین ببینید: [VPN روی iPhone بدون کامپیوتر](iphone-without-computer.fa.md) · [برنامه‌های رایگان برای iPhone](iphone-apps.md).
+همچنین ببینید: [VPN روی iPhone بدون کامپیوتر](iphone-without-computer.fa.md) · [برنامه‌های رایگان برای iPhone](iphone-apps.fa.md).
 
 چیزی کار نمی‌کند؟ از هوش مصنوعی بپرسید یا در [Telegram](https://t.me/david1799) یا [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) به تیم پروژه پیام بدهید.

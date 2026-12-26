@@ -39,7 +39,7 @@ sing-box 1.14 တွင် **Groups** ကို ဖွင့်ပါ။ Clash M
 
 ## VPN အလိုအလျောက် ပွင့်စေရန်
 
-**Settings**၊ ထို့နောက် **VPN** ကို ဖွင့်ပါ။ အက်ပ်ဘေးရှိ **i** ကိုနှိပ်ပြီး **Connect On Demand** ကို ဖွင့်ပါ။ ထိုအခါ iPhone အိပ်စက်မုဒ်မှ ပြန်နိုးချိန်နှင့် ကွန်ရက်ပြောင်းချိန်တွင် VPN ပြန်ချိတ်ပေးပါမည်။ [VPN အလိုအလျောက် ဖွင့်နည်း](iphone-auto-vpn.md) ကို ဖတ်ပါ။
+**Settings**၊ ထို့နောက် **VPN** ကို ဖွင့်ပါ။ အက်ပ်ဘေးရှိ **i** ကိုနှိပ်ပြီး **Connect On Demand** ကို ဖွင့်ပါ။ ထိုအခါ iPhone အိပ်စက်မုဒ်မှ ပြန်နိုးချိန်နှင့် ကွန်ရက်ပြောင်းချိန်တွင် VPN ပြန်ချိတ်ပေးပါမည်။ [VPN အလိုအလျောက် ဖွင့်နည်း](iphone-auto-vpn.my.md) ကို ဖတ်ပါ။
 
 ## သိထားသင့်သည့်အချက်များ
 
@@ -58,6 +58,6 @@ sing-box 1.14 တွင် **Groups** ကို ဖွင့်ပါ။ Clash M
 
 sing-box၊ Karing နှင့် Hiddify အတွက် ပရိုဖိုင်လိပ်စာမှာ `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json` ဖြစ်ပြီး Clash Mi အတွက်မူ `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml` ဖြစ်ပါသည်။
 
-ဆက်ဖတ်ရန် [ကွန်ပျူတာမပါဘဲ iPhone တွင် VPN သုံးနည်း](iphone-without-computer.my.md) · [iPhone အတွက် အခမဲ့အက်ပ်များ](iphone-apps.md)။
+ဆက်ဖတ်ရန် [ကွန်ပျူတာမပါဘဲ iPhone တွင် VPN သုံးနည်း](iphone-without-computer.my.md) · [iPhone အတွက် အခမဲ့အက်ပ်များ](iphone-apps.my.md)။
 
 အဆင်မပြေဘူးလား။ AI ကို မေးပါ သို့မဟုတ် [Telegram](https://t.me/david1799) သို့မဟုတ် [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) မှတစ်ဆင့် ပရောဂျက်ထံ စာရေးပါ။

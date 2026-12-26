@@ -46,19 +46,19 @@ order: 7.5
 3. اضغط على **Turn on for Telegram** ثم **Open in Telegram**.
 4. في Telegram اضغط على **الاتصال بالبروكسي** (`127.0.0.1`). اترك Proxy Workbench قيد التشغيل أثناء المحادثة.
 
-للتفاصيل وطريقة الإيقاف لاحقًا راجع [إعادة تشغيل Telegram](telegram.md).
+للتفاصيل وطريقة الإيقاف لاحقًا راجع [إعادة تشغيل Telegram](telegram.ar.md).
 
 ## طرق أخرى للعثور على بروكسيات SOCKS5
 
 تعتمد هذه القوائم على فحص صفحات الويب. ما زلت بحاجة إلى تجربة البروكسي في Telegram.
 
 - **من الصفحة المحدّثة:** افتح [servers.html](https://proxyworkbench.com/servers.ar.html#links-proxies) وانسخ `proxies/socks5.txt`. تحدّث فحوص GitHub القائمة كل 3 ساعات. استخدم رابط **مرآة** إذا لم يفتح GitHub. ألصق عنوانًا في إعدادات البروكسي في Telegram.
-- **من تطبيق الكمبيوتر:** اختر **Check → More settings** ثم **Telegram web page** ضمن **What do you need?** واضغط على **Find**. اضغط على **Copy** لنسخ العناوين العاملة، أو شغّل **Gateway** (`127.0.0.1:8899`) واضغط على **Open in Telegram Desktop**. راجع [العثور على بروكسيات مجانية](find-free-proxies.md) و[عنوان واحد لبرنامجي](one-address.md).
+- **من تطبيق الكمبيوتر:** اختر **Check → More settings** ثم **Telegram web page** ضمن **What do you need?** واضغط على **Find**. اضغط على **Copy** لنسخ العناوين العاملة، أو شغّل **Gateway** (`127.0.0.1:8899`) واضغط على **Open in Telegram Desktop**. راجع [العثور على بروكسيات مجانية](find-free-proxies.ar.md) و[عنوان واحد لبرنامجي](one-address.ar.md).
 - **على هاتف Android:** في **Workbench VPN** افتح **المزيد → بروكسيات مجانية → ابحث عن بروكسيات** واعرض **SOCKS5** فقط. انسخ عنوانًا وألصقه في إعدادات البروكسي في Telegram.
 
 ## ما ينبغي معرفته عن بروكسيات Telegram المجانية
 
-- **المكالمات الصوتية والمرئية:** يفحص **Telegram web page** صفحة الويب العامة فقط ولا يختبر المكالمات. لا تدعم معظم بروكسيات SOCKS5 المجانية ولا البوابة المحلية نقل UDP. للمكالمات اتصل بضغطة واحدة وفعّل [**Entire computer**](whole-computer.md) أو استخدم **Workbench VPN** على Android مع خادم يدعم UDP.
+- **المكالمات الصوتية والمرئية:** يفحص **Telegram web page** صفحة الويب العامة فقط ولا يختبر المكالمات. لا تدعم معظم بروكسيات SOCKS5 المجانية ولا البوابة المحلية نقل UDP. للمكالمات اتصل بضغطة واحدة وفعّل [**Entire computer**](whole-computer.ar.md) أو استخدم **Workbench VPN** على Android مع خادم يدعم UDP.
 - **عمر قصير:** تتوقّف البروكسيات المجانية عن العمل بسرعة. أعد فحصها قبل الاستخدام مباشرة.
 - **الأمان:** يدير غرباء البروكسيات المجانية. لا يطلب Proxy Workbench رمز تسجيل الدخول إلى Telegram أو كلمة مرورك أبدًا ([الأسئلة الشائعة في Telegram](https://telegram.org/faq)). يشفّر Telegram رسائلك كالمعتاد.
 - **بروكسياتك الخاصة:** إذا كانت لديك قائمة SOCKS5 أو MTProto فراجع [نقل إعدادات SOCKS5 وMTProto الشخصية](../gateway/telegram-profile.md).

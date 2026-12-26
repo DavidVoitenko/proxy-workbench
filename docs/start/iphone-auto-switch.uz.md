@@ -39,7 +39,7 @@ Rejimni almashtirgach, mavjud ulanishlarni yoping va saytni qayta oching. Dastla
 
 ## VPN o‘zi yoqilishi uchun
 
-**Settings** bo‘limida **VPN**ni oching, ilova yonidagi **i** belgisini bosing va **Connect On Demand**ni yoqing. Shunda iPhone uyqu rejimidan chiqqanda yoki tarmoq almashganda VPN’ga qayta ulanadi. [VPN’ni avtomatik yoqish](iphone-auto-vpn.md) yo‘riqnomasini ko‘ring.
+**Settings** bo‘limida **VPN**ni oching, ilova yonidagi **i** belgisini bosing va **Connect On Demand**ni yoqing. Shunda iPhone uyqu rejimidan chiqqanda yoki tarmoq almashganda VPN’ga qayta ulanadi. [VPN’ni avtomatik yoqish](iphone-auto-vpn.uz.md) yo‘riqnomasini ko‘ring.
 
 ## Nimalarni bilish kerak?
 
@@ -58,6 +58,6 @@ Rejimni almashtirgach, mavjud ulanishlarni yoping va saytni qayta oching. Dastla
 
 sing-box, Karing va Hiddify uchun profil manzili `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, Clash Mi uchun esa `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
-Yana qarang: [iPhone’da kompyutersiz VPN ishlatish](iphone-without-computer.uz.md) · [iPhone uchun bepul ilovalar](iphone-apps.md).
+Yana qarang: [iPhone’da kompyutersiz VPN ishlatish](iphone-without-computer.uz.md) · [iPhone uchun bepul ilovalar](iphone-apps.uz.md).
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoki [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

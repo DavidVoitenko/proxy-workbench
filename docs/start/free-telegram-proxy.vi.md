@@ -46,19 +46,19 @@ Cách này phù hợp nhất khi bạn nhắn tin trên máy tính và không mu
 3. Nhấn **Turn on for Telegram**, sau đó nhấn **Open in Telegram**.
 4. Trong Telegram, nhấn **Kết nối proxy** (`127.0.0.1`). Giữ Proxy Workbench chạy trong khi trò chuyện.
 
-Xem đầy đủ các bước và cách tắt trong [Khôi phục kết nối Telegram](telegram.md).
+Xem đầy đủ các bước và cách tắt trong [Khôi phục kết nối Telegram](telegram.vi.md).
 
 ## Cách khác để tìm proxy SOCKS5
 
 Các danh sách này dựa trên kết quả kiểm tra qua web. Bạn vẫn cần thử proxy trong Telegram.
 
 - **Trên trang cập nhật thường xuyên:** mở [servers.html](https://proxyworkbench.com/servers.vi.html#links-proxies) và sao chép `proxies/socks5.txt`. GitHub kiểm tra và cập nhật danh sách mỗi 3 giờ. Nếu không mở được GitHub, hãy dùng liên kết **bản phản chiếu**. Dán một địa chỉ vào phần cài đặt proxy của Telegram.
-- **Trong ứng dụng máy tính:** chọn **Check → More settings**, chọn **Telegram web page** trong mục **What do you need?** rồi nhấn **Find**. Nhấn **Copy** để sao chép danh sách địa chỉ còn hoạt động hoặc bật **Gateway** (`127.0.0.1:8899`) rồi nhấn **Open in Telegram Desktop**. Xem [Tìm proxy miễn phí](find-free-proxies.md) và [Một địa chỉ cho chương trình của tôi](one-address.md).
+- **Trong ứng dụng máy tính:** chọn **Check → More settings**, chọn **Telegram web page** trong mục **What do you need?** rồi nhấn **Find**. Nhấn **Copy** để sao chép danh sách địa chỉ còn hoạt động hoặc bật **Gateway** (`127.0.0.1:8899`) rồi nhấn **Open in Telegram Desktop**. Xem [Tìm proxy miễn phí](find-free-proxies.vi.md) và [Một địa chỉ cho chương trình của tôi](one-address.vi.md).
 - **Trên điện thoại Android:** trong **Workbench VPN**, mở **Thêm → Proxy miễn phí → Tìm proxy**, lọc theo **SOCKS5**, sao chép một địa chỉ rồi dán vào phần cài đặt proxy của Telegram.
 
 ## Những điều cần biết về proxy miễn phí cho Telegram
 
-- **Cuộc gọi thoại và video:** **Telegram web page** chỉ kiểm tra trang web công khai, không thử cuộc gọi. Hầu hết proxy SOCKS5 miễn phí và cổng cục bộ không chuyển tiếp UDP. Để gọi, hãy kết nối bằng một nút rồi bật [**Entire computer**](whole-computer.md) hoặc dùng **Workbench VPN** trên Android với máy chủ chuyển tiếp được UDP.
+- **Cuộc gọi thoại và video:** **Telegram web page** chỉ kiểm tra trang web công khai, không thử cuộc gọi. Hầu hết proxy SOCKS5 miễn phí và cổng cục bộ không chuyển tiếp UDP. Để gọi, hãy kết nối bằng một nút rồi bật [**Entire computer**](whole-computer.vi.md) hoặc dùng **Workbench VPN** trên Android với máy chủ chuyển tiếp được UDP.
 - **Thời gian hoạt động ngắn:** proxy miễn phí thường nhanh chóng ngừng hoạt động. Hãy kiểm tra lại ngay trước khi dùng.
 - **An toàn:** người lạ vận hành các proxy miễn phí. Proxy Workbench không bao giờ yêu cầu mã đăng nhập hay mật khẩu Telegram của bạn ([Câu hỏi thường gặp của Telegram](https://telegram.org/faq)). Telegram vẫn tự mã hóa tin nhắn như thường lệ.
 - **Proxy riêng:** nếu bạn có danh sách SOCKS5 hoặc MTProto riêng, xem [Chuyển cài đặt SOCKS5 và MTProto cá nhân](../gateway/telegram-profile.md).

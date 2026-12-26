@@ -39,7 +39,7 @@ Setelah mengganti mode, tutup koneksi yang ada dan buka situs kembali. Untuk mem
 
 ## Agar VPN menyala sendiri
 
-Buka **Pengaturan**, pilih **VPN**, ketuk **i** di samping aplikasi, lalu aktifkan **Sambungkan Sesuai Permintaan**. iPhone akan menyalakan VPN kembali saat bangun dari mode tidur atau saat berpindah jaringan. Lihat [VPN yang menyala sendiri](iphone-auto-vpn.md).
+Buka **Pengaturan**, pilih **VPN**, ketuk **i** di samping aplikasi, lalu aktifkan **Sambungkan Sesuai Permintaan**. iPhone akan menyalakan VPN kembali saat bangun dari mode tidur atau saat berpindah jaringan. Lihat [VPN yang menyala sendiri](iphone-auto-vpn.id.md).
 
 ## Perlu diketahui
 
@@ -58,6 +58,6 @@ Buka **Pengaturan**, pilih **VPN**, ketuk **i** di samping aplikasi, lalu aktifk
 
 Alamat profil sing-box, Karing, dan Hiddify adalah `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, sedangkan Clash Mi memakai `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
-Lihat juga [VPN di iPhone tanpa komputer](iphone-without-computer.id.md) · [aplikasi gratis untuk iPhone](iphone-apps.md).
+Lihat juga [VPN di iPhone tanpa komputer](iphone-without-computer.id.md) · [aplikasi gratis untuk iPhone](iphone-apps.id.md).
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau hubungi tim proyek lewat [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

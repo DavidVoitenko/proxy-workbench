@@ -39,7 +39,7 @@ sing-box 1.14 میں **Groups** یا Clash Mi میں پراکسی گروپ کھ�
 
 ## VPN خود آن کرنے کا طریقہ
 
-**Settings** میں **VPN** کھولیں، ایپ کے ساتھ **i** پر ٹیپ کریں اور **Connect On Demand** آن کریں۔ جب iPhone سلیپ سے نکلے گا یا نیٹ ورک بدلے گا تو VPN خود آن ہو جائے گا۔ [خود آن ہونے والا VPN](iphone-auto-vpn.md) دیکھیں۔
+**Settings** میں **VPN** کھولیں، ایپ کے ساتھ **i** پر ٹیپ کریں اور **Connect On Demand** آن کریں۔ جب iPhone سلیپ سے نکلے گا یا نیٹ ورک بدلے گا تو VPN خود آن ہو جائے گا۔ [خود آن ہونے والا VPN](iphone-auto-vpn.ur.md) دیکھیں۔
 
 ## یہ باتیں ذہن میں رکھیں
 
@@ -58,6 +58,6 @@ sing-box 1.14 میں **Groups** یا Clash Mi میں پراکسی گروپ کھ�
 
 sing-box، Karing اور Hiddify کے لیے پروفائل کا پتہ `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json` ہے اور Clash Mi کے لیے `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml` ہے۔
 
-یہ بھی دیکھیں: [کمپیوٹر کے بغیر iPhone پر VPN](iphone-without-computer.ur.md) · [iPhone کے لیے مفت ایپس](iphone-apps.md)۔
+یہ بھی دیکھیں: [کمپیوٹر کے بغیر iPhone پر VPN](iphone-without-computer.ur.md) · [iPhone کے لیے مفت ایپس](iphone-apps.ur.md)۔
 
 کچھ کام نہیں کر رہا؟ AI سے پوچھیں یا [Telegram](https://t.me/david1799) یا [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) پر پروجیکٹ کی ٹیم کو لکھیں۔

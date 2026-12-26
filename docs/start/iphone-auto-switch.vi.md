@@ -39,7 +39,7 @@ Sau khi đổi chế độ, đóng các kết nối hiện tại và mở lại 
 
 ## Để VPN tự bật
 
-Mở **Cài đặt**, chọn **VPN**, chạm vào chữ **i** bên cạnh ứng dụng rồi bật **Kết nối theo yêu cầu**. iPhone sẽ bật lại VPN khi thoát chế độ ngủ hoặc khi đổi mạng. Xem [cách để VPN tự bật](iphone-auto-vpn.md).
+Mở **Cài đặt**, chọn **VPN**, chạm vào chữ **i** bên cạnh ứng dụng rồi bật **Kết nối theo yêu cầu**. iPhone sẽ bật lại VPN khi thoát chế độ ngủ hoặc khi đổi mạng. Xem [cách để VPN tự bật](iphone-auto-vpn.vi.md).
 
 ## Điều cần biết
 
@@ -58,6 +58,6 @@ Mở **Cài đặt**, chọn **VPN**, chạm vào chữ **i** bên cạnh ứng 
 
 Địa chỉ cấu hình cho sing-box, Karing và Hiddify là `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, còn cho Clash Mi là `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
-Xem thêm [VPN trên iPhone không cần máy tính](iphone-without-computer.vi.md) · [ứng dụng miễn phí cho iPhone](iphone-apps.md).
+Xem thêm [VPN trên iPhone không cần máy tính](iphone-without-computer.vi.md) · [ứng dụng miễn phí cho iPhone](iphone-apps.vi.md).
 
 Bạn gặp trục trặc? Hãy hỏi AI hoặc nhắn cho nhóm dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

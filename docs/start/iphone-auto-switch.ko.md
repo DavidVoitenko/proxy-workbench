@@ -39,7 +39,7 @@ sing-box 1.14에서 **Groups**를 열거나 Clash Mi에서 프록시 그룹을 �
 
 ## VPN이 자동으로 켜지게 하려면
 
-**설정**에서 **VPN**을 열고 앱 옆의 **i**를 누른 다음 **요청 시 연결**을 켜세요. iPhone이 잠자기 상태에서 깨어나거나 네트워크가 바뀌면 VPN에 다시 연결돼요. [VPN 자동 연결 방법](iphone-auto-vpn.md)도 참고하세요.
+**설정**에서 **VPN**을 열고 앱 옆의 **i**를 누른 다음 **요청 시 연결**을 켜세요. iPhone이 잠자기 상태에서 깨어나거나 네트워크가 바뀌면 VPN에 다시 연결돼요. [VPN 자동 연결 방법](iphone-auto-vpn.ko.md)도 참고하세요.
 
 ## 알아 두세요
 
@@ -58,6 +58,6 @@ sing-box 1.14에서 **Groups**를 열거나 Clash Mi에서 프록시 그룹을 �
 
 sing-box, Karing, Hiddify의 프로필 주소는 `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`이고, Clash Mi의 주소는 `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`이에요.
 
-함께 보기: [컴퓨터 없이 iPhone에서 VPN 사용하기](iphone-without-computer.ko.md) · [iPhone용 무료 앱](iphone-apps.md)
+함께 보기: [컴퓨터 없이 iPhone에서 VPN 사용하기](iphone-without-computer.ko.md) · [iPhone용 무료 앱](iphone-apps.ko.md)
 
 문제가 해결되지 않았나요? AI에게 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

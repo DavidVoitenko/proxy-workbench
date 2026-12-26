@@ -39,7 +39,7 @@ Rejimi dəyişdikdən sonra mövcud bağlantıları bağlayıb saytı yenidən a
 
 ## VPN özü qoşulsun deyə
 
-**Settings** bölməsində **VPN** seçin, tətbiqin yanındakı **i** işarəsinə toxunun və **Connect On Demand** seçimini yandırın. iPhone yuxu rejimindən çıxanda və şəbəkə dəyişəndə VPN-ə yenidən qoşulacaq. [VPN-in avtomatik qoşulması](iphone-auto-vpn.md) təlimatına baxın.
+**Settings** bölməsində **VPN** seçin, tətbiqin yanındakı **i** işarəsinə toxunun və **Connect On Demand** seçimini yandırın. iPhone yuxu rejimindən çıxanda və şəbəkə dəyişəndə VPN-ə yenidən qoşulacaq. [VPN-in avtomatik qoşulması](iphone-auto-vpn.az.md) təlimatına baxın.
 
 ## Bilmək faydalıdır
 
@@ -58,6 +58,6 @@ Rejimi dəyişdikdən sonra mövcud bağlantıları bağlayıb saytı yenidən a
 
 sing-box, Karing və Hiddify üçün profilin ünvanı `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, Clash Mi üçün isə `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml` ünvanıdır.
 
-Həmçinin baxın: [iPhone-da kompütersiz VPN](iphone-without-computer.az.md) · [iPhone üçün pulsuz tətbiqlər](iphone-apps.md).
+Həmçinin baxın: [iPhone-da kompütersiz VPN](iphone-without-computer.az.md) · [iPhone üçün pulsuz tətbiqlər](iphone-apps.az.md).
 
 Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) vasitəsilə layihəyə yazın.

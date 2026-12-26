@@ -39,7 +39,7 @@ sing-box 1.14 қолданбасында **Groups** бөлімін, ал Clash M
 
 ## VPN өздігінен қосылуы үшін
 
-«**Реттеулер**» → **VPN** бөлімін ашып, қолданба жанындағы **i** белгісін түртіңіз де, «**Талап бойынша қосылу**» параметрін қосыңыз. Енді iPhone ұйқы режимінен шыққанда және желі ауысқанда VPN-ге қайта қосылады. [VPN-ді автоматты түрде қосу](iphone-auto-vpn.md) нұсқаулығын қараңыз.
+«**Реттеулер**» → **VPN** бөлімін ашып, қолданба жанындағы **i** белгісін түртіңіз де, «**Талап бойынша қосылу**» параметрін қосыңыз. Енді iPhone ұйқы режимінен шыққанда және желі ауысқанда VPN-ге қайта қосылады. [VPN-ді автоматты түрде қосу](iphone-auto-vpn.kk.md) нұсқаулығын қараңыз.
 
 ## Ескеретін жайттар
 
@@ -58,6 +58,6 @@ sing-box 1.14 қолданбасында **Groups** бөлімін, ал Clash M
 
 sing-box, Karing және Hiddify үшін профиль мекенжайы `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, ал Clash Mi үшін `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
-Тағы қараңыз: [iPhone-да VPN-ді компьютерсіз қолдану](iphone-without-computer.kk.md) · [iPhone-ға арналған тегін қолданбалар](iphone-apps.md).
+Тағы қараңыз: [iPhone-да VPN-ді компьютерсіз қолдану](iphone-without-computer.kk.md) · [iPhone-ға арналған тегін қолданбалар](iphone-apps.kk.md).
 
 Бірдеңе істемей тұр ма? Жасанды интеллектіден сұраңыз немесе жобаға [Telegram](https://t.me/david1799) не [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) арқылы жазыңыз.

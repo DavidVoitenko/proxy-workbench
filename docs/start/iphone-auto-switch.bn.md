@@ -39,7 +39,7 @@ sing-box 1.14-এ **Groups** বা Clash Mi-তে প্রক্সি গ্
 
 ## VPN যেভাবে নিজে থেকেই চালু হবে
 
-**Settings** থেকে **VPN** খুলে অ্যাপের পাশে **i** চাপুন এবং **Connect On Demand** চালু করুন। স্লিপ মোড থেকে বের হলে বা নেটওয়ার্ক বদলালে iPhone আবার VPN চালু করবে। দেখুন [VPN স্বয়ংক্রিয়ভাবে চালু করার উপায়](iphone-auto-vpn.md)।
+**Settings** থেকে **VPN** খুলে অ্যাপের পাশে **i** চাপুন এবং **Connect On Demand** চালু করুন। স্লিপ মোড থেকে বের হলে বা নেটওয়ার্ক বদলালে iPhone আবার VPN চালু করবে। দেখুন [VPN স্বয়ংক্রিয়ভাবে চালু করার উপায়](iphone-auto-vpn.bn.md)।
 
 ## জানা দরকার
 
@@ -58,6 +58,6 @@ sing-box 1.14-এ **Groups** বা Clash Mi-তে প্রক্সি গ্
 
 sing-box, Karing ও Hiddify-এর ঠিকানা `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, Clash Mi-এর ঠিকানা `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`।
 
-আরও দেখুন [কম্পিউটার ছাড়া iPhone VPN](iphone-without-computer.bn.md) · [iPhone-এর বিনামূল্যের অ্যাপ](iphone-apps.md)।
+আরও দেখুন [কম্পিউটার ছাড়া iPhone VPN](iphone-without-computer.bn.md) · [iPhone-এর বিনামূল্যের অ্যাপ](iphone-apps.bn.md)।
 
 কিছু কাজ করছে না? AI-কে জিজ্ঞেস করুন বা [Telegram](https://t.me/david1799) অথবা [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)-এ প্রকল্পের টিমকে লিখুন।

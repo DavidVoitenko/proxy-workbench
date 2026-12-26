@@ -39,7 +39,7 @@ sing-box 1.14 में **Groups** या Clash Mi में प्रॉक्�
 
 ## VPN अपने आप चालू करें
 
-**सेटिंग्ज़** में **VPN** खोलें, ऐप के पास **i** पर टैप करें और **माँग पर कनेक्ट करें** (Connect On Demand) चालू करें। इसके बाद स्लीप मोड से बाहर आने या नेटवर्क बदलने पर iPhone अपने आप VPN चालू कर देगा। [VPN अपने आप चालू करने की गाइड](iphone-auto-vpn.md) देखें।
+**सेटिंग्ज़** में **VPN** खोलें, ऐप के पास **i** पर टैप करें और **माँग पर कनेक्ट करें** (Connect On Demand) चालू करें। इसके बाद स्लीप मोड से बाहर आने या नेटवर्क बदलने पर iPhone अपने आप VPN चालू कर देगा। [VPN अपने आप चालू करने की गाइड](iphone-auto-vpn.hi.md) देखें।
 
 ## ध्यान रखें
 
@@ -58,6 +58,6 @@ sing-box 1.14 में **Groups** या Clash Mi में प्रॉक्�
 
 sing-box, Karing और Hiddify के लिए प्रोफ़ाइल का पता `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json` है। Clash Mi के लिए `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml` है।
 
-यह भी देखें [बिना कंप्यूटर iPhone VPN](iphone-without-computer.hi.md) · [iPhone के मुफ़्त ऐप](iphone-apps.md)।
+यह भी देखें [बिना कंप्यूटर iPhone VPN](iphone-without-computer.hi.md) · [iPhone के मुफ़्त ऐप](iphone-apps.hi.md)।
 
 कुछ काम नहीं कर रहा? AI से पूछें या [Telegram](https://t.me/david1799) या [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) पर प्रोजेक्ट को लिखें।

@@ -46,19 +46,19 @@ GitHub پر جانچ کا پروگرام ہر SOCKS5 یا MTProto پراکسی �
 3. **Turn on for Telegram** اور پھر **Open in Telegram** دبائیں۔
 4. Telegram میں **پراکسی سے جڑیں** (`127.0.0.1`) دبائیں۔ چیٹ کے دوران Proxy Workbench چلتا رہنے دیں۔
 
-مکمل ہدایات اور بعد میں بند کرنے کا طریقہ [Telegram دوبارہ چلائیں](telegram.md) میں دیکھیں۔
+مکمل ہدایات اور بعد میں بند کرنے کا طریقہ [Telegram دوبارہ چلائیں](telegram.ur.md) میں دیکھیں۔
 
 ## SOCKS5 پراکسی تلاش کرنے کے دوسرے طریقے
 
 یہ فہرستیں ویب کی جانچ پر مبنی ہیں۔ پراکسی Telegram میں بھی آزمانی ہو گی۔
 
 - **تازہ فہرست کے صفحے سے:** [servers.html](https://proxyworkbench.com/servers.ur.html#links-proxies) کھولیں اور `proxies/socks5.txt` کاپی کریں۔ GitHub کی جانچ سے فہرست ہر 3 گھنٹے بعد تازہ ہوتی ہے۔ GitHub نہ کھلے تو **متبادل نقل** کا لنک استعمال کریں۔ ایک پتہ Telegram کی پراکسی ترتیبات میں پیسٹ کریں۔
-- **کمپیوٹر کی ایپ میں:** **Check → More settings** کھولیں، **What do you need?** میں **Telegram web page** منتخب کریں اور **Find** دبائیں۔ فعال پتے کاپی کرنے کے لیے **Copy** دبائیں یا **Gateway** (`127.0.0.1:8899`) آن کر کے **Open in Telegram Desktop** دبائیں۔ [مفت پراکسی تلاش کریں](find-free-proxies.md) اور [میرے پروگرام کے لیے ایک پتہ](one-address.md) دیکھیں۔
+- **کمپیوٹر کی ایپ میں:** **Check → More settings** کھولیں، **What do you need?** میں **Telegram web page** منتخب کریں اور **Find** دبائیں۔ فعال پتے کاپی کرنے کے لیے **Copy** دبائیں یا **Gateway** (`127.0.0.1:8899`) آن کر کے **Open in Telegram Desktop** دبائیں۔ [مفت پراکسی تلاش کریں](find-free-proxies.ur.md) اور [میرے پروگرام کے لیے ایک پتہ](one-address.ur.md) دیکھیں۔
 - **Android فون پر:** **Workbench VPN** میں **مزید → مفت پراکسی → پراکسی تلاش کریں** کھولیں، **SOCKS5** کا فلٹر لگائیں، ایک پتہ کاپی کر کے Telegram کی پراکسی ترتیبات میں پیسٹ کریں۔
 
 ## Telegram کے لیے مفت پراکسی کی حدود
 
-- **آڈیو اور ویڈیو کالز:** **Telegram web page** صرف عوامی ویب صفحہ جانچتا ہے، کالز نہیں۔ بیشتر مفت SOCKS5 پراکسیاں اور مقامی گیٹ وے UDP ٹریفک نہیں گزارتے۔ کالز کے لیے ایک بٹن سے جڑیں اور [**Entire computer**](whole-computer.md) آن کریں، یا Android پر **Workbench VPN** میں ایسا سرور لیں جو UDP کی سہولت دیتا ہو۔
+- **آڈیو اور ویڈیو کالز:** **Telegram web page** صرف عوامی ویب صفحہ جانچتا ہے، کالز نہیں۔ بیشتر مفت SOCKS5 پراکسیاں اور مقامی گیٹ وے UDP ٹریفک نہیں گزارتے۔ کالز کے لیے ایک بٹن سے جڑیں اور [**Entire computer**](whole-computer.ur.md) آن کریں، یا Android پر **Workbench VPN** میں ایسا سرور لیں جو UDP کی سہولت دیتا ہو۔
 - **مختصر مدت:** مفت پراکسی جلد کام کرنا چھوڑ دیتی ہے۔ استعمال سے عین پہلے دوبارہ جانچیں۔
 - **حفاظت:** مفت پراکسیاں اجنبی لوگ چلاتے ہیں۔ Proxy Workbench آپ کا Telegram لاگ اِن کوڈ یا پاس ورڈ کبھی نہیں مانگتا ([Telegram کے عام سوالات](https://telegram.org/faq))۔ Telegram ہمیشہ کی طرح خود پیغامات کو خفیہ بناتا ہے۔
 - **آپ کی اپنی پراکسیاں:** اگر آپ کی اپنی SOCKS5 یا MTProto فہرست ہے تو [ذاتی SOCKS5 اور MTProto ترتیبات منتقل کریں](../gateway/telegram-profile.md) دیکھیں۔
