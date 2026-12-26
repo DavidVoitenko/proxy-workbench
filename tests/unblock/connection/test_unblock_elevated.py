@@ -184,6 +184,12 @@ OPTIONS = dict(tun=True, platform=elevated.PLATFORM)
 
 
 class DeviceDNSTests(unittest.TestCase):
+    def test_exhausted_connection_budget_does_not_start_a_resolver(self):
+        with mock.patch.object(device_dns, '_lookup') as lookup, self.assertRaises(UnblockError) as caught:
+            device_dns.confirm('198.18.0.1/16', threading.Event(), deadline=time.monotonic())
+        self.assertEqual(caught.exception.code, 'tun_failed')
+        lookup.assert_not_called()
+
     def test_only_the_systems_current_fake_range_counts(self):
         def answer(address):
             return (socket.AF_INET, socket.SOCK_STREAM, 6, '', (address, 0))

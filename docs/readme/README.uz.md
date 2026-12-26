@@ -92,7 +92,7 @@ Hisob yo‘q, foydalanish statistikasi yo‘q, nosozlik hisoboti yo‘q. [Ilova 
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bizni qanday tekshirish mumkin</b></summary>
 
 - GitHub fayllarni shu koddan yig‘adi va bu haqdagi yozuvni imzolaydi: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS va Linux’da 20 000 dan ortiq avtomatik sinov ishlaydi. [Natijalarni ko‘ring](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS va Linux’da 21 000 dan ortiq avtomatik sinov ishlaydi. [Natijalarni ko‘ring](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Xavfsizlik muammosini topdingizmi? Bu haqda [maxfiy tarzda](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) xabar bering, ochiq masalada emas.
 
 Ichida VPN ishlashini ta’minlaydigan ochiq kodli [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) dasturi bor. pip yoki Docker orqali o‘rnatilganda, birinchi ulanishda taxminan 20 MB hajmdagi faylni yuklab oladi.

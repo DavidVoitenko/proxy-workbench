@@ -19,7 +19,7 @@ Xbox Series X|S and Xbox One have no proxy setting in their network menu. In Set
 
 ## Mobile hotspot on a Windows computer
 
-On **Windows 11 24H2 or later**, Proxy Workbench can start a temporary Wi-Fi network with the VPN in one button:
+On Windows 11 24H2 or later, Proxy Workbench can start a temporary Wi-Fi network with the VPN in one button:
 
 1. Close Proxy Workbench and run it as administrator.
 2. Connect through a server, turn on **Entire computer** and **Always hide my address**, and remove any app exceptions.

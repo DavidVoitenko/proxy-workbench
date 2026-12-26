@@ -2134,18 +2134,18 @@
     </div>
     <form id="ob-apple-own" autocomplete="off" hidden>
       <p data-i18n="workspace.unblock.apple.ike"></p>
-      <label id="ob-apple-saved" hidden><span data-i18n="workspace.unblock.apple.device"></span><select id="ob-apple-device"></select></label>
-      <label id="ob-apple-upload"><span data-i18n="workspace.unblock.apple.file"></span><input id="ob-apple-file" type="file" accept=".mobileconfig" required></label>
+      <label id="ob-apple-saved" hidden><span data-i18n="workspace.unblock.apple.device">Device</span><select id="ob-apple-device"></select></label>
+      <label id="ob-apple-upload"><span data-i18n="workspace.unblock.apple.file">Existing IKEv2 profile (.mobileconfig, XML)</span><input id="ob-apple-file" type="file" accept=".mobileconfig" required></label>
       <button type="submit" class="button primary" data-i18n="workspace.unblock.phone.show">Show QR code</button>
     </form>
     <form id="ob-apple-wifi" autocomplete="off" hidden>
       <p data-i18n="workspace.unblock.apple.how"></p>
       <div class="ob-fields">
-        <label><span data-i18n="workspace.unblock.apple.ssid"></span><input id="ob-apple-ssid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" required></label>
-        <label><span data-i18n="workspace.unblock.apple.password"></span><input id="ob-apple-password" type="password" autocomplete="new-password" minlength="8" maxlength="63" required></label>
+        <label><span data-i18n="workspace.unblock.apple.ssid">Home Wi-Fi name</span><input id="ob-apple-ssid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" required></label>
+        <label><span data-i18n="workspace.unblock.apple.password">Wi-Fi password (WPA2 or WPA3)</span><input id="ob-apple-password" type="password" autocomplete="new-password" minlength="8" maxlength="63" required></label>
       </div>
       <p class="hint" data-i18n="workspace.unblock.apple.wait"></p>
-      <label class="check-label"><input id="ob-apple-direct" type="checkbox" autocomplete="off"><span data-i18n="workspace.unblock.apple.direct"></span></label>
+      <label class="check-label"><input id="ob-apple-direct" type="checkbox" autocomplete="off"><span data-i18n="workspace.unblock.apple.direct">Allow a direct connection if the proxy fails. Sites will see my address. To undo this choice, replace the profile on the device.</span></label>
       <button type="submit" class="button primary" data-i18n="workspace.unblock.phone.show">Show QR code</button>
     </form>
     <div id="ob-apple-once" class="ob-apple-row" hidden>
@@ -2154,16 +2154,17 @@
         <b data-i18n="workspace.unblock.apple.once"></b>
         <p data-i18n="workspace.unblock.apple.install"></p>
         <code id="ob-apple-cert" dir="ltr" translate="no"></code>
-        <button type="button" class="button light" id="ob-apple-cancel" data-i18n="workspace.unblock.apple.cancel"></button>
+        <button type="button" class="button light" id="ob-apple-cancel" data-i18n="workspace.unblock.apple.cancel">Cancel download</button>
       </div>
     </div>
     <p id="ob-apple-status" role="status"></p>
     <div class="ob-actions">
-      <button type="button" id="ob-apple-stop" class="button light" hidden data-i18n="workspace.unblock.apple.stop"></button>
+      <button type="button" id="ob-apple-stop" class="button light" hidden data-i18n="workspace.unblock.apple.stop">Stop sharing with all devices</button>
       <a class="ob-link" id="ob-apple-guide" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.apple.guide"></a>
       <a class="ob-link" id="ob-apple-shortcuts" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.apple.shortcuts"></a>
     </div>
   </section>
+  <p class="ob-lead" id="ob-apple-manual" data-i18n="workspace.unblock.apple.manual">Other ways using this computer</p>
 </template>
 
     <!-- Page: Scan Dashboard (Dense 1-Screen Dashboard) -->

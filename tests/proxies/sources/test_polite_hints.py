@@ -229,13 +229,13 @@ class PoliteHintsTests(unittest.TestCase):
         conn, _ = schema.open_db(tmp / schema.DB_FILENAME)
         self.addCleanup(conn.close)
 
-        from proxy_workbench.proxies.sources import http as source_http
+        from proxy_workbench.proxies.checks import engine
 
         async def fake_validate(url, allow_private):
             return url, 'service.example.test', 443, '93.184.216.34'
 
         with patch.object(httpx, 'AsyncClient', side_effect=fake_client), \
-                patch.object(source_http, '_validate_source_destination', side_effect=fake_validate):
+                patch.object(engine, '_validate_source_destination', side_effect=fake_validate):
             asyncio.run(collection_run.collect(conn, [ORIGIN + '/proxies-a.txt'], []))
             asyncio.run(collection_run.collect(conn, [ORIGIN + '/proxies-b.txt'], [], bot_signer=self.signer))
 

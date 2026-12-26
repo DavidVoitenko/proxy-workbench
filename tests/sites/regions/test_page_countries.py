@@ -484,6 +484,8 @@ class PageChecks(unittest.TestCase):
 
 class CertificateCheck(unittest.TestCase):
     def test_forgery_is_rejected_before_fetch_and_https_uses_original_name(self):
+        self.addCleanup(certificates.CertForgeryTests.doClassCleanups)
+        certificates.CertForgeryTests.setUpClass()
         fixture = certificates.CertForgeryTests()
         self.addCleanup(fixture.doCleanups)
         fixture.setUp()

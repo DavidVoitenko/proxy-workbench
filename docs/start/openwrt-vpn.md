@@ -30,7 +30,7 @@ Free public server lists are checked and signed by this project, but they can go
 1. Install the core package from your OpenWrt feed (`sing-box` or `mihomo`).
 2. Install `luci-app-proxy-workbench` from your trusted package feed or a verified `.ipk` built by the OpenWrt workflow.
 3. Open LuCI and go to **Services → Proxy Workbench VPN**.
-4. Pick a country (or leave **Auto**). Leave **Block traffic if the VPN drops** turned on.
+4. Pick a country (or leave **Auto (fastest verified)**). Leave **Block traffic if the VPN drops** turned on.
 5. Click **Connect**.
 
 The router downloads the signed server list over HTTPS, verifies the Ed25519 signature with the pinned public keys, tests candidates through a local loopback port, and activates the first working server.

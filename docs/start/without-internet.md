@@ -37,7 +37,9 @@ Use a computer with a trusted Python installation of Proxy Workbench that includ
 
    Nothing starts automatically. [Open the matching file safely](../program/download-warnings.md#step-3-open-the-file). For Android, copy the matching APK to the phone.
 
-3. When internet returns, you can test the servers on the receiving computer. This needs the Workbench network component. The checks run **outside the Workbench VPN**. Public servers can see your address. Only if you agree, run
+3. When internet returns, you can test the servers on the receiving computer. This needs the Workbench network component.
+
+   **The checks run outside the Workbench VPN.** Public servers can see your address. Only if you agree, run
 
    ```sh
    python -m proxy_workbench.delivery.offline_pack check-servers one.pwpack --public-key-file publisher.pub --allow-network

@@ -170,6 +170,8 @@ class WorkspaceUpgradeTests(unittest.TestCase):
         # Simulate real Workbench & GUI usage after initial creation:
         # 1) Open gui.App, change user setting, add denylist, saved view, user group, user subdir/file
         with closing(gui.App(v1_dir)) as app:
+            # The gateway password is now created on first use.
+            self.assertTrue(app.gateway_token)
             settings = app.settings()
             settings['denylist'] = 'manual-deny.example\n'
             source_management.write_settings(v1_dir, settings)

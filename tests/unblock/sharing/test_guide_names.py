@@ -34,7 +34,9 @@ ELSEWHERE = dict(
         |Set up|Use setup script|Wi-Fi|Ethernet|Edit|IP assignment|Automatic (DHCP)|Subscriptions|Cancel Subscription
         |Cancel subscription|Request a refund|Payments & subscriptions|Budget & order history|Report a problem|Happ - Proxy Utility for TV
         |About|Safari|Profile Downloaded|Remove Profile|App store|Add-ons|Proxy Workbench Home|Configuration|Config Manage
-        |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources''',
+        |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources
+        |System type|More info|Run anyway|Extract all|Privacy & Security|Open Anyway|GNOME|KDE Plasma|Services
+        |Advertise exit node|Exit Node|Open to LAN|Multiplayer|Direct Connection|Storage and data''',
     ru='''Дополнительные параметры|Очистить данные для входа|Безопасность|Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
@@ -55,7 +57,10 @@ ELSEWHERE = dict(
         |Изменить|Назначение IP|Автоматически (DHCP)|Подписки|Отменить подписку|Запросить возврат средств|Платежи и подписки
         |Бюджет и история заказов|Сообщить о проблеме|Happ - Proxy Utility for TV|Settings|Network|Configure IP|Manual|Configure DNS|Automatic
         |Об этом устройстве|Safari|Профиль загружен|Магазин приложений|Дополнения|Proxy Workbench Home|Конфигурацию|Запустить|Config Manage|Upload
-        |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources''')
+        |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources
+        |Выполнить в любом случае|Извлечь всё|Yes|No|Пуск|Конфиденциальность и безопасность|Всё равно открыть
+        |GNOME|KDE Plasma|Службы|О системе|Advertise exit node|Exit Node|Открыть для сети|Сетевая игра
+        |Прямое подключение|Данные и хранилище''')
 
 
 def stars(line):
@@ -122,7 +127,18 @@ def extension(code):
 
 def meant(guide, part, line, pages):
     """The pages that a line can mean: the application for Android has words of its own for the same things."""
-    if guide.startswith('extension'):
+    if guide.startswith('openwrt-vpn'):
+        app = ROOT / 'packaging/openwrt/luci-app-proxy-workbench'
+        menu = app / 'files/usr/share/luci/menu.d/luci-app-proxy-workbench.json'
+        title = json.loads(menu.read_text(encoding='utf-8'))['admin/services/proxy-workbench']['title']
+        view = (app / 'htdocs/luci-static/resources/view/proxy-workbench/vpn.js').read_text(encoding='utf-8')
+        labels = re.findall(r"_\('([^']+)'\)", view)
+        if guide.endswith('.ru.md'):
+            po = (app / 'po/ru/proxy-workbench.po').read_text(encoding='utf-8')
+            translations = dict(re.findall(r'msgid "([^"]+)"\nmsgstr "([^"]+)"', po))
+            labels = [translations.get(label, label) for label in labels]
+        return [title, *labels]
+    if guide.startswith(('extension', 'free-vpn-browser')):
         return extension('ru' if guide.endswith('.ru.md') else 'en')
     if guide.startswith('iphone-telegram'):
         from proxy_workbench.integrations import telegram_bot

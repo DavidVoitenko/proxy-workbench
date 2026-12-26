@@ -34,10 +34,12 @@ def _ask(network, ready, stop, deadline, slots):
         slots.release()
 
 
-def confirm(addresses, stop):
+def confirm(addresses, stop, *, deadline=None):
     """Only the fake addresses of this profile count. A stale resolver can time out instead of answering."""
     network = ipaddress.IPv4Network(addresses, strict=False)
-    deadline, ready = time.monotonic() + TIMEOUT, threading.Event()
+    limit = time.monotonic() + TIMEOUT
+    deadline = limit if deadline is None else min(deadline, limit)
+    ready = threading.Event()
     pause = .025
     while not stop.is_set():
         left = deadline - time.monotonic()
@@ -55,6 +57,6 @@ def confirm(addresses, stop):
             except BaseException:
                 _slots.release()
                 raise
-        ready.wait(min(left, pause))
+        ready.wait(min(max(0, deadline - time.monotonic()), pause))
         pause = min(.1, pause * 2)
     raise UnblockError('interrupted')

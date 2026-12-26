@@ -26882,7 +26882,7 @@ html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="bad"
   #page-unblock .ob-net-choice { padding: 12px; }
   #page-unblock .ob-net-choice .button { width: 100%; }
 }
-#ob-road-ios.ob-picked > #ob-apple { display: none; }
+#ob-road-ios.ob-picked > :is(#ob-apple, #ob-apple-manual) { display: none; }
 #ob-apple-name { min-width: 0; font-size: 18px; font-weight: 640; line-height: 1.25; }
 #ob-apple { align-items: stretch; min-width: 0; overflow-wrap: anywhere; }
 #ob-apple .ob-apple-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; }

@@ -39,7 +39,7 @@ You cannot install a VPN app on PlayStation, but you can set a proxy ([Sony guid
 
 **How to see that it works:** the computer shows **It works through this computer.** next to the console address, and the PlayStation test passes.
 
-On **Windows 11 24H2 or later**, you can also share the VPN itself over a temporary Wi-Fi network without a proxy setting: run Proxy Workbench as administrator, connect through a server with **Entire computer** and **Always hide my address**, press **Share VPN over Wi-Fi** under **TV and console**, join that network on PlayStation, and set manual DNS to `1.1.1.1` and `1.0.0.1`. This also carries UDP (online play and voice chat) and blocks direct internet if the VPN drops. To stop, press **Turn off Wi-Fi sharing and restore settings**.
+On Windows 11 24H2 or later, you can also share the VPN itself over a temporary Wi-Fi network without a proxy setting: run Proxy Workbench as administrator, connect through a server with **Entire computer** and **Always hide my address**, press **Share VPN over Wi-Fi** under **TV and console**, join that network on PlayStation, and set manual DNS to `1.1.1.1` and `1.0.0.1`. This also carries UDP (online play and voice chat) and blocks direct internet if the VPN drops. To stop, press **Turn off Wi-Fi sharing and restore settings**.
 
 ## What goes through and how to switch back
 

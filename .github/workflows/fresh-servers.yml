@@ -276,6 +276,7 @@ jobs:
           set -eu
           python -I packaging/fresh_sign.py sign --dir "$RUNNER_TEMP/publish"
           test -s "$RUNNER_TEMP/publish/manifest.txt"
+          test -s "$RUNNER_TEMP/publish/manifest.sig"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         id: signed
         with:
@@ -304,6 +305,8 @@ jobs:
         run: |
           set -eu
           WORK="$RUNNER_TEMP/publish-servers"
+          test -s "$WORK/manifest.txt"
+          test -s "$WORK/manifest.sig"
           test -s "$WORK/fresh.json"
           test -s "$WORK/README.md"
           cd "$WORK"

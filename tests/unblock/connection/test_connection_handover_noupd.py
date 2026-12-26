@@ -313,10 +313,11 @@ class TransferableFakeCores:
                     guard.stdin.close()
                     guard.stdout.close()
             else:
-                try:
-                    os.write(writer, b'D')
-                except OSError:
-                    pass
+                if child is None or child.keepalive_fd is not None:
+                    try:
+                        os.write(writer, b'D')
+                    except OSError:
+                        pass
                 if child is not None:
                     child.close_keepalive()
                 else:
@@ -406,6 +407,7 @@ class ConnectionHandoverTests(unittest.TestCase):
 
         # Prepare handover and serve via HandoverServer.
         lease = session1.prepare_handover(update_token='tok_live')
+        self.addCleanup(lease.abort)
         server = delivery_handover.HandoverServer()
         self.addCleanup(server.close, self.data)
         server.publish(self.data, core_pid=lease.core_pid, core_started=lease.core_started, update_token='tok_live')
@@ -458,6 +460,8 @@ print('ADOPTED_AND_STOPPED')
             stderr=subprocess.PIPE,
             text=True,
         )
+        self.enterContext(child)
+        self.addCleanup(child.kill)
         t.join(timeout=10.0)
         self.assertTrue(box and box[0]['accepted'], box)
         lease.commit()
@@ -489,14 +493,20 @@ print('ADOPTED_AND_STOPPED')
         self.assertIn(b'503', _probe_port(port))
 
         lease = session1.prepare_handover(update_token='ks1')
+        self.addCleanup(lease.abort)
         # Probe DURING handover (after detach, before adopt): MUST STILL refuse (503)!
         self.assertIn(b'503', _probe_port(port))
 
         dup_fd = os.dup(lease.keepalive_fd)
-        os.set_inheritable(dup_fd, False)
-        adoption = connection_handover.verify_and_adopt_core(
-            lease.snapshot, dup_fd, require_closes=True
-        )
+        try:
+            os.set_inheritable(dup_fd, False)
+            adoption = connection_handover.verify_and_adopt_core(
+                lease.snapshot, dup_fd, require_closes=True
+            )
+        except BaseException:
+            os.close(dup_fd)
+            raise
+        self.addCleanup(adoption.core.close)
         self.assertEqual(adoption.state, 'no_node')
         s2 = runtime.Session(
             self.data, port=adoption.port, kill_switch=True, timing=FAST,

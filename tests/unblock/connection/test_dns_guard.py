@@ -144,6 +144,20 @@ class GuardTests(unittest.TestCase):
                     session.stop()
                 self.assertIsNone(guard_check.for_proxy(url))
 
+    def test_guard_check_cannot_report_success_during_adapter_change(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session, _, _ = make_session(folder, [make_node('node-a')], {'node-a': 12},
+                                         options=profile.Options(tun=True, dns_guard=True))
+            session._device = SimpleNamespace(lost=False)
+            check = guard_check._Check(session)
+            self.assertTrue(check.captured())
+            session.notify('network')
+            with self.assertRaises(OSError):
+                check.captured()
+            session._signal, session._dns_pending = None, True
+            with self.assertRaises(OSError):
+                check.current()
+
     def test_guarded_game_wake_flushes_dns_and_rechecks_the_current_path(self):
         with tempfile.TemporaryDirectory() as folder:
             options = profile.Options(dns_guard=True, game_mode=True, dns_search=('old.test',))

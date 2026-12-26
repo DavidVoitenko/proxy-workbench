@@ -645,6 +645,8 @@ _EXPLAIN = {
 }
 
 _NOT_CONTACTED = {
+    'use-application-dns.net': 'blocked_internal',
+    'www.vpngate.net': 'reference',
     # Block-page fingerprints from diagnose_net.py
     **{name: 'block_page' for name in (
         'warning.rt.ru', 'block.rt.ru', 'block.ip.center.rt.ru', 'blocked.mts.ru', 'unblock.mts.ru',

@@ -672,6 +672,7 @@ class AdbProtocolTests(unittest.IsolatedAsyncioTestCase):
                   {'address': TV_IP, 'name': 'Living Room', 'port': 5555, 'pairing': False}
               ]),
               _patch_stream(tv.port),
+              patch.object(android_tv, 'getproxies', return_value={}) as proxies,
               patch.object(cable_install, 'ANDROID_CERT_SHA256', cert_sha),
               patch.object(handoff, 'download', _fake_download_fn(apk, cert_sha, apk_name, called=dl_called)),
               patch.object(handoff, 'fetcher', lambda proxy=None, timeout=90: ('fetcher', proxy))):
@@ -694,6 +695,7 @@ class AdbProtocolTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result, {'installed': True, 'version': branding.PRODUCT_VERSION})
             self.assertEqual(bytes(tv.received_apk), apk)
             self.assertEqual(len(dl_called), 1)
+            proxies.assert_called_once_with()
             self.assertEqual(dl_called[0][1], ('fetcher', None))
 
             # Replaying the same confirm token must fail.

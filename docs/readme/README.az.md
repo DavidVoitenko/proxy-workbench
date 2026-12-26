@@ -92,7 +92,7 @@ Hesab yoxdur, istifadə statistikası və nasazlıq hesabatları toplanmır. [T�
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bizi necə yoxlamaq olar</b></summary>
 
 - GitHub faylları bu koddan yığır və bununla bağlı qeydi imzalayır: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS və Linux-da 20 000-dən çox avtomatik yoxlama aparılır. [İşə salınmalara baxın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS və Linux-da 21 000-dən çox avtomatik yoxlama aparılır. [İşə salınmalara baxın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Təhlükəsizlik problemi tapmısınız? Açıq müzakirədə yazmayın, bizə [məxfi şəkildə](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) bildirin.
 
 İçində VPN-i işlədən açıq mənbəli proqram [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) var. pip və ya Docker ilə quraşdıranda ilk bağlantı zamanı təxminən 20 MB ölçüsündə yüklənir.

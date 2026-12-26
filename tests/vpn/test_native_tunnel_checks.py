@@ -573,18 +573,28 @@ class WindowsMachine(unittest.TestCase):
 
     def test_core_exit_needs_a_new_connection_of_the_core(self):
         old, new = ('10.1.0.4', 50000), ('10.1.0.4', 50001)
-        ours, exit_ = threading.active_count(), ('1.1.1.1', 443)
+        exit_ = ('1.1.1.1', 443)
+        # A previous test's server threads can finish during this check.
+        before = set(threading.enumerate())
         for rows, expected in (([win.Row(5, old, exit_, 77)], False), ([win.Row(5, new, exit_, 78)], False),
                                ([win.Row(5, old, exit_, 77), win.Row(5, new, exit_, 77)], True)):
             tables = iter([[win.Row(5, old, exit_, 77)]])
-            asked = []
+            asked, workers = [], set()
+
+            def probe(*args):
+                workers.add(threading.current_thread())
+                asked.append(args)
+                return 'open'
+
             with (patch.object(self.machine, '_tcp', side_effect=lambda: next(tables, rows)),
                   patch.object(self.machine, 'core_pids', return_value={77}),
-                  patch.object(win, 'probe', side_effect=lambda *a: asked.append(a) or 'open')):
+                  patch.object(win, 'probe', side_effect=probe)):
                 self.assertIs(self.machine.core_exit(0.05), expected)
             # Through the tunnel, so never from the physical address and never to the exit itself.
             self.assertEqual(set(asked), {('tcp', None, '8.8.8.8', 443, 1)})
-            self.assertEqual(threading.active_count(), ours)
+            self.assertEqual(len(workers), 1)
+            self.assertFalse(any(worker.is_alive() for worker in workers))
+            self.assertEqual(set(threading.enumerate()) - before, set())
 
     def test_drop_evidence_never_decides_the_check(self):
         self.machine.folder.mkdir()

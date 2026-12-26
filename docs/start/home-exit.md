@@ -22,7 +22,7 @@ You can lend your home computer's connection to yourself on a trip in two built-
 ### Built-in sharing ("Help someone close")
 
 1. Leave your home computer switched on and connected to your home network.
-2. In Proxy Workbench, open **Internet** and choose **Help someone close** (or run `proxy-workbench unblock sharing start` in a terminal).
+2. In Proxy Workbench, open **Internet** and choose **Help someone close: share your internet** (or run `proxy-workbench unblock sharing start` in a terminal).
 3. Review the ports, daily limit and expiry shown in the preview, then confirm.
 4. Send the generated invitation link to your travel device over a private channel and open it in the app on that device.
 5. When you return, turn sharing off or revoke that device in one tap.
@@ -71,7 +71,7 @@ If you already use Tailscale on your own devices, it handles NAT traversal for y
 ## Honest limits
 
 - Your home computer must stay turned on and awake the whole time.
-- Your travel speed is limited by your home connection's **upload** speed.
+- Your travel speed is limited by your home connection's upload speed.
 - Home ISP traffic counts twice: once downloading from the website, once uploading to you.
 - If your home router is behind carrier NAT (CGNAT) or double NAT, direct WireGuard port forwarding cannot work. Use a Tailscale relay or rent [your own server](own-server.md) and pass `--relay HOST:PORT` to `peers preview`.
 - Active protection modes (kill switch, **Always hide my address**, double protection, or Tor) take priority and block creating or running home exit access.

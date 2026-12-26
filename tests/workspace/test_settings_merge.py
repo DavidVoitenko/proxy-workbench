@@ -106,10 +106,11 @@ class SettingsMerge(unittest.TestCase):
             self.preview(confirm=True, preview_token=token)
         self.assertEqual(pending.read_bytes(), b'other writer')
         pending.unlink()
-        with patch.object(Path, 'replace', side_effect=OSError(PRIVATE)), self.assertRaises(OSError):
+        with patch.object(os, 'replace', side_effect=OSError(PRIVATE)), self.assertRaises(OSError):
             self.preview(confirm=True, preview_token=token)
         self.assertEqual(self.path.read_bytes(), before)
         self.assertFalse(pending.exists())
+        self.assertFalse(list(self.path.parent.glob('.pwb-tmp-*')))
         self.path.write_bytes(b'{"views":[],"views":[]}')
         with self.assertRaises(transfer.TransferError):
             self.preview()

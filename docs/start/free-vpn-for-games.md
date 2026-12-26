@@ -39,7 +39,7 @@ Consoles cannot run Proxy Workbench directly. Share the VPN from a Windows, Mac 
 
 ## If it did not work
 
-- **“Calls and games may not work on this server.”** That server does not pass UDP reliably. Tap **Find a server for games** (Android) or pick another nearby country.
+- **“Calls and games may not work here.”** That server does not pass UDP reliably. Tap **Find a server for games** (Android) or pick another nearby country.
 - **The app shows On, without a server.** Select a country under **Country** or tick **Always hide my address** so ways without a server are skipped.
 - **Disconnects during long matches.** Free public servers change often; [your own server](own-server.md) is steadier for ranked play.
 - **High delay on an unblocked game.** Press **Disconnect** and close background downloads.

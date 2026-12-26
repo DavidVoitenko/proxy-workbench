@@ -211,7 +211,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         self._options = self._current = self._started = None
         self._groups, self._chosen, self._epoch, self._dns = {}, None, 0, None
         self._game_locked = None
-        self._device_range, self._dns_pending = None, False
+        self._device_range, self._dns_pending, self._dns_deadline = None, False, None
         self._reloads = 0                   # Raised only by reload(), see `_sweep`.
         self._documents = 0                 # How many the cores of this session were given, see `runtime_guests`.
         self._traffic, self._base, self._closer = Traffic(), Traffic(), None
@@ -466,6 +466,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         with self._op:
             self._running()
             self._apply(self._pool, self._live, replace(self._options, **changes), True)
+            self._dns_deadline = None  # The running session has no pending connection attempt.
 
     def change(self, **options):
         """Other options for the nodes that run. Nothing is searched or tested again, and the way stays."""
@@ -479,6 +480,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 pool = tuple(node for node in pool if node.key not in retired)
                 live = tuple(node for node in live if node.key not in retired)
             self._apply(pool, live, wanted)
+            self._dns_deadline = None
             self._kick.set()
         return self.state()
 
@@ -617,12 +619,13 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         with self._lock:
             current = self._node(self._current)
             chosen = next((node for node in self._live if node.key == self._chosen), None)
+            state = 'starting' if self._state == 'on' and self._waiting_dns() else self._state
             return dict(
-                state='starting' if self._state == 'on' and self._waiting_dns() else self._state,
+                state=state,
                 code=self._code, host=LOOPBACK, port=self.port,
                 password=self._password is not None, kill_switch=self.kill_switch,
                 selected=chosen.key[:16] if chosen else 'auto',
-                two_paths=bool(self._state == 'on' and getattr(self._loaded, 'two_paths', False) and not chosen
+                two_paths=bool(state == 'on' and getattr(self._loaded, 'two_paths', False) and not chosen
                                and len(self._live) == 2 and all((row := self._health.get(node.key)) and row.ok
                                and self.permitted(node, self._loaded) for node in self._live)),
                 current=self._row(current) if current else None,
@@ -1213,6 +1216,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         try:
             self._load(core, self._live, self._options, port=self.port)
             self._confirm_dns()
+            self._dns_deadline = None
             core.listen(self.port)
             if self._current or self.closes:
                 core.controller.select(OPEN, self._current or REJECT)
@@ -1228,9 +1232,22 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         return self._device is not None and (self._dns_pending or self._signal is not None)
 
     def _confirm_dns(self):
+        self._dns_deadline = None
         if self._device_range is not None:
-            device_dns.confirm(self._device_range, self._stop)
+            # DNS readiness and the first server probes share one connection timeout.
+            timing = self._normal.for_link(getattr(self._loaded, 'weak_link', False))
+            deadline = time.monotonic() + timing.timeout
+            device_dns.confirm(self._device_range, self._stop, deadline=deadline)
+            self._dns_deadline = deadline
         self._dns_pending = False
+
+    def _probe_timeout(self, deadline):
+        if deadline is None:
+            return self.timing.timeout
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise UnblockError('timeout')
+        return min(self.timing.timeout, remaining)
 
     def _confirm(self, core, options):
         """The groups of a loaded configuration. A failed adapter is only a log line for the core."""
@@ -1239,6 +1256,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             if type(tun) is not dict or tun.get('enable') is not True:
                 raise UnblockError('tun_failed')
             self._confirm_dns()
+        else:
+            self._dns_deadline = None
         groups = core.controller.groups()
         if OPEN not in groups:
             raise UnblockError('invalid_core_config')
@@ -1399,7 +1418,10 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         if self._signal or self._state == 'offline':
             self._dns_pending = self._device is not None
             reason, self._signal = self._signal, None
-            return self._on_signal(core, reason)
+            try:
+                return self._on_signal(core, reason)
+            finally:
+                self._dns_deadline = None
         if self._sweep_now or self._state != 'on' and time.monotonic() >= self._next:
             self._sweep_now = False
             return self._sweep()
@@ -1486,7 +1508,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
 
     def _answers(self, core):
         with suppress(UnblockError):
-            core.controller.delay(OPEN, self._url, self.timing.timeout, expected_status(self._url))
+            core.controller.delay(OPEN, self._url, self._probe_timeout(self._dns_deadline), expected_status(self._url))
             return True
         return False
 
@@ -1571,7 +1593,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         non_empty = [key for key in wg_keys if key]
         return len(non_empty) != len(set(non_empty))
 
-    def _test(self, core, named, found, stopped=None, *, parallel=64, hold=None):
+    def _test(self, core, named, found, stopped=None, *, parallel=64, hold=None, deadline=None):
         """`hold` waits before the question to a node, or raises InterruptedError when there is no need for it any more."""
         expected = expected_status(self._url)
 
@@ -1579,7 +1601,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             if hold is not None:
                 hold(name)
             try:
-                delay = core.controller.delay(name, self._url, self.timing.timeout, expected)
+                delay = core.controller.delay(name, self._url, self._probe_timeout(deadline), expected)
                 return Result(named[name], delay)
             except UnblockError as exc:
                 if exc.code == 'controller_unavailable':
@@ -1592,6 +1614,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
     def _sweep(self):
         """Test every node of the core. The first answer already opens the way."""
         core, epoch, reloads = self._core, self._epoch, self._reloads
+        deadline, self._dns_deadline = self._dns_deadline, None
         keep = self._current if self._state == 'on' and not self._seek else None
         rows, named = [], dict(self._named)
         if not named and self._no_way_back():
@@ -1636,7 +1659,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 self._choose(rows, epoch)
 
         self._test(core, named, found, lambda: self._stop.is_set() or epoch != self._epoch or early_stop.is_set(),
-                   parallel=1 if sealed else 64)
+                   parallel=1 if sealed else 64, deadline=deadline)
         self._choose(rows, epoch, complete=True, keep=keep)
         if self._stop.is_set() or epoch != self._epoch or self._waiting_dns():
             self._sweep_now = True

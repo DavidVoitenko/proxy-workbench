@@ -94,7 +94,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>كيف تتحقق منا</b></summary>
 
 - ينشئ GitHub الملفات من هذا الكود ويوقّع سجلًا بذلك: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- تُشغّل أكثر من 20 000 اختبارات آلية على Windows وmacOS وLinux. [اطّلع على عمليات التشغيل](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- تُشغّل أكثر من 21 000 اختبارات آلية على Windows وmacOS وLinux. [اطّلع على عمليات التشغيل](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - هل وجدت مشكلة أمنية؟ أبلغنا بها [بشكل خاص](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)، لا في بلاغ علني.
 
 يتضمن [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo)، وهو برنامج مفتوح المصدر يتولى تشغيل VPN. عند التثبيت باستخدام pip أو Docker، يُنزّل عند أول اتصال، وحجمه نحو 20 ميغابايت.

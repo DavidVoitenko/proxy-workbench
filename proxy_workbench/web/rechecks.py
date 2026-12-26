@@ -75,6 +75,7 @@ class PendingRechecks:
 
     def run(self, app, maximum):
         """One bounded lookup and one normal scan, never one worker per click."""
+        from proxy_workbench.proxies.checks import engine as core
         profile, revision, collection = self.scope
         plan = app.result_plan(app.query_of(dict(view='all', collection=collection, sort='quality')))
         if plan['profile'] != profile or self.cancelled:

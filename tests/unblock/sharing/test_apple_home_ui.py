@@ -68,6 +68,11 @@ class AppleWindow(unittest.TestCase):
             self.page.locator('#ob-phone-os-ios').click()
             box = self.page.locator('#ob-apple')
             expect(box).to_be_visible()
+            road = self.page.locator('#ob-road-ios')
+            expect(road.locator('#ob-apple')).to_have_count(1)
+            expect(road.locator('#ob-apple-manual')).to_be_visible()
+            for method in ('free', 'wifi'):
+                expect(road.locator('#ob-ios-' + method)).to_be_visible()
             expect(box.locator('#ob-apple-copy')).to_be_enabled()
             expect(self.page.locator('#ob-phone-os-ios')).to_contain_text(
                 'iPhone и Apple TV' if lang == 'ru' else 'iPhone and Apple TV')

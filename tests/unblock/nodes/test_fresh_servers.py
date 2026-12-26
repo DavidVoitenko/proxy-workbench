@@ -491,6 +491,9 @@ class WorkflowContract(unittest.TestCase):
         sign_block = sign.split('- name: Sign branch manifest\n', 1)[1].split('      - uses:', 1)[0]
         self.assertIn('LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}', sign_block)
         self.assertNotIn('secrets.', sign_block.split('run: |', 1)[1])
+        for file in ('manifest.txt', 'manifest.sig'):
+            self.assertIn(f'test -s "$RUNNER_TEMP/publish/{file}"', sign_block)
+            self.assertIn(f'test -s "$WORK/{file}"', publish.split('git init', 1)[0])
         self.assertIn('uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9', collect)
 
         self.assertIn('needs: [collect, sign]', publish)

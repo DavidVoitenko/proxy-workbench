@@ -9,6 +9,7 @@ import struct
 import time
 
 from proxy_workbench.base.route_policy import _host
+from proxy_workbench.base.socket_address import socket_address
 from proxy_workbench.network.dns import lab
 from proxy_workbench.unblock.nodes.profile import _under
 from proxy_workbench.unblock.sharing.share_home import lent
@@ -72,7 +73,7 @@ async def _router(address, data, tcp):
     loop = asyncio.get_running_loop()
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.setblocking(False)
-        await loop.sock_connect(sock, (address, 53))
+        await loop.sock_connect(sock, socket_address(address, 53))
         await loop.sock_sendall(sock, data)
         return await loop.sock_recv(sock, lab.TCP_LIMIT + 1)
 

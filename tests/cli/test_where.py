@@ -29,7 +29,8 @@ class WhereInventoryTests(unittest.TestCase):
         non_contacted = {row['host'] for row in data['not_contacted']}
         for expected in ('api.github.com', '1.1.1.1', 'speed.cloudflare.com', 'download.db-ip.com', 'bash.ws'):
             self.assertIn(expected, hosts)
-        for excluded in ('explorer.ooni.org', 'metadata.google.internal', 'fixture.invalid'):
+        for excluded in ('explorer.ooni.org', 'metadata.google.internal', 'fixture.invalid',
+                         'use-application-dns.net', 'www.vpngate.net'):
             self.assertNotIn(excluded, hosts)
             self.assertIn(excluded, non_contacted)
         for row in data['entries']:

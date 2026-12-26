@@ -51,7 +51,8 @@ class Wake:
 
     def _probe_node(self, core, name, node):
         try:
-            delay = core.controller.delay(name, self._url, self.timing.timeout, expected_status(self._url))
+            timeout = self._probe_timeout(self._dns_deadline)
+            delay = core.controller.delay(name, self._url, timeout, expected_status(self._url))
             return delay, None
         except UnblockError as exc:
             if exc.code == 'controller_unavailable':
@@ -108,7 +109,7 @@ class Wake:
 
         # Step A: probe the current (or last working) server first.
         delay, code = self._probe_node(core, preferred, node)
-        if self._stop.is_set() or epoch != self._epoch or core is not self._core:
+        if self._stop.is_set() or epoch != self._epoch or core is not self._core or self._waiting_dns():
             self._sweep_now = True
             return None
         first_row = Result(node, delay, code)
@@ -161,7 +162,7 @@ class Wake:
             self._test(
                 core, others, found,
                 lambda: self._stop.is_set() or epoch != self._epoch or early_stop.is_set(),
-                parallel=1 if sealed else 64,
+                parallel=1 if sealed else 64, deadline=self._dns_deadline,
             )
         self._choose(rows, epoch, complete=True, keep=None)
         if self._stop.is_set() or epoch != self._epoch:

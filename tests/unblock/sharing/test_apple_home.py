@@ -12,7 +12,7 @@ from unittest import mock
 from urllib.parse import urlsplit
 
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.service import jobs
+from proxy_workbench.unblock.service import devices, jobs
 from proxy_workbench.unblock.sharing import apple, apple_actions, handoff_page, ios_profile, share, share_home, share_page
 from tests.unblock.service import test_unblock_service as base
 from tests.unblock.sharing import test_unblock_share as pages, test_unblock_share_home as home
@@ -241,6 +241,21 @@ class DeliveryTests(base.Case):
         network = self.claim(*self.offer())
         self.assertEqual(404, self.pac(url)[0])
         self.assertNotIn(b'DIRECT', self.pac(network['ProxyPACURL'])[1])
+
+    def test_restored_profile_keeps_the_choice_and_still_obeys_protection(self):
+        self.connect()
+        for direct in (True, False):
+            with self.subTest(direct=direct):
+                url = self.claim(*self.offer(direct=direct))['ProxyPACURL']
+                self.service.loop.run(self.service.drop('wifi'), 5)
+                self.service.loop.run(devices.come_back(self.service), 5)
+                base.until(lambda: self.service.tools['wifi'].proxy.open, 10)
+                status, body = self.pac(url)
+                self.assertEqual(status, 200)
+                self.assertEqual(b'; DIRECT' in body, direct)
+                with mock.patch.object(self.service.promise, 'options', return_value=dict(
+                        kill_switch=True, hide_address=True, shield='one')):
+                    self.assertNotIn(b'DIRECT', self.pac(url)[1])
 
     def test_home_and_connection_are_checked_again_at_claim(self):
         self.assertEqual('not_running', self.act('share.apple_wifi', **WIFI)['code'])

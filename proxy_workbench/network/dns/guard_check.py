@@ -41,7 +41,7 @@ class _Check:
     def current(self):
         session = self.session
         if (session._epoch != self.epoch or session._instance != self.instance or session._current != self.node
-                or session._stop.is_set() or session._state != 'on'
+                or session._stop.is_set() or session._state != 'on' or session._waiting_dns()
                 or not getattr(session._options, 'dns_guard', False) or session._core is None):
             raise OSError('connection changed')
         return session._core.controller

@@ -201,6 +201,70 @@ class UnblockSessionWakeTests(unittest.TestCase):
         self.b = make_node('node-b', server='203.0.113.2', key='pw-b')
         self.c = make_node('node-c', server='203.0.113.3', key='pw-c')
 
+    def test_tun_dns_and_both_first_probes_share_one_deadline(self):
+        for game in (False, True):
+            with self.subTest(game=game):
+                opts = Options(tun=True, game_mode=game, two_paths=not game, dns_guard=True)
+                session, core, ctrl = make_session(self.tmp.name, [self.a, self.b], {'node-a': 12, 'node-b': 15},
+                                                   options=opts, state='starting')
+                session._device = SimpleNamespace(lost=False)
+                session._device_range, session._dns_pending = '198.18.0.1/16', True
+                start = self.clock.monotonic()
+                with mock.patch.object(runtime.device_dns, 'confirm', side_effect=lambda *a, **k: self.clock.advance(2)) as ask:
+                    session._confirm_dns()
+                self.assertEqual(ask.call_args.kwargs['deadline'], start + session.timing.timeout)
+                with mock.patch.object(ctrl, 'delay', wraps=ctrl.delay) as probe:
+                    session._sweep()
+                    self.assertEqual([call.args[2] for call in probe.call_args_list], [3, 3])
+                    self.assertEqual(session._state, 'on')
+                    # An in-place settings change has no pending sweep. Its timeout must not affect a later choice.
+                    session._thread = threading.current_thread()
+                    with mock.patch.object(session, '_apply', side_effect=lambda *a: session._confirm_dns()), \
+                            mock.patch.object(runtime.device_dns, 'confirm'):
+                        session.adjust()
+                    self.clock.advance(30)
+                    probe.reset_mock()
+                    session._sweep()
+                    self.assertEqual([call.args[2] for call in probe.call_args_list], [5, 5])
+
+    def test_waking_game_keeps_the_exit_and_gives_dns_no_second_timeout(self):
+        opts = Options(tun=True, game_mode=True, dns_guard=True)
+        session, core, ctrl = make_session(self.tmp.name, [self.a, self.b], {'node-a': 40, 'node-b': 10}, options=opts)
+        session._device = SimpleNamespace(lost=False)
+        session._device_range = '198.18.0.1/16'
+        session._game_locked = self.a.key
+        session.notify('wake')
+        with mock.patch.object(session, '_accept', return_value=opts), \
+                mock.patch.object(runtime.device_dns, 'confirm', side_effect=lambda *a, **k: self.clock.advance(2)), \
+                mock.patch.object(ctrl, 'delay', wraps=ctrl.delay) as probe:
+            session._step(True)
+        self.assertEqual(ctrl.delay_calls, ['node-a'])
+        self.assertEqual(probe.call_args.args[2], 3)
+        self.assertEqual(session._game_locked, self.a.key)
+        self.assertIsNone(session._dns_deadline)
+
+    def test_two_paths_and_dns_proof_must_be_current_even_on_the_same_router(self):
+        from proxy_workbench.network.dns import guard_check
+
+        opts = Options(tun=True, two_paths=True, dns_guard=True)
+        session, _, ctrl = make_session(self.tmp.name, [self.a, self.b], {'node-a': 12, 'node-b': 15},
+                                         options=opts)
+        session._device = SimpleNamespace(lost=False)
+        session._device_range = '198.18.0.1/16'
+        before = guard_check._Check(session)
+        self.assertIs(before.current(), ctrl)
+        self.assertTrue(session.state()['two_paths'])
+        session.notify('wake')
+        with self.subTest(stage='waiting'):
+            self.assertEqual(session.state()['state'], 'starting')
+            self.assertFalse(session.state()['two_paths'])
+        with mock.patch.object(session, '_accept', return_value=opts), mock.patch.object(runtime.device_dns, 'confirm'):
+            session._step(True)
+        self.assertTrue(session.state()['two_paths'])
+        self.assertIs(guard_check._Check(session).current(), ctrl)
+        with self.assertRaises(OSError):
+            before.current()
+
     def test_wake_checks_current_server_first_and_skips_spares_when_alive(self):
         session, core, ctrl = make_session(
             self.tmp.name, [self.a, self.b, self.c],
@@ -507,6 +571,7 @@ class UnblockSessionWakeTests(unittest.TestCase):
         offer = handover.serialize_session(session)
         ctrl.settings = lambda: {'mixed-port': session.port}
         ctrl.version = lambda: 'fixture'
+        ctrl.close = mock.Mock()
 
         def verify():
             return handover.verify_and_adopt_core(
@@ -521,6 +586,45 @@ class UnblockSessionWakeTests(unittest.TestCase):
             with self.assertRaises(handover.HandoverError) as caught:
                 verify()
             self.assertEqual(caught.exception.code, 'invalid_ticket')
+            self.assertEqual(ctrl.close.call_count, 2)
+
+    @unittest.skipUnless(os.name == 'posix', 'handover uses POSIX process ownership')
+    def test_handover_cannot_adopt_an_adapter_without_its_dns_check(self):
+        from proxy_workbench.unblock.connection import handover
+
+        session, core, ctrl = make_session(self.tmp.name, [self.a], {'node-a': 20}, options=Options(dns_guard=True))
+        session.port = 12346
+        core.pid, core.core_started, core.directory, core.secret = 1234, 'test', self.tmp.name, 'fixture'
+        offer = handover.serialize_session(session)
+        ctrl.close = mock.Mock()
+        ctrl.version = lambda: 'fixture'
+        with mock.patch.object(controller, 'Controller', return_value=ctrl), mock.patch.object(handover, 'AdoptedCore') as adopt:
+            for ticket, active in ((False, True), (True, False)):
+                offer['session']['options']['tun'] = ticket
+                ctrl.settings = lambda: {'mixed-port': session.port, 'tun': {'enable': active}}
+                with self.subTest(ticket=ticket):
+                    with self.assertRaises(handover.HandoverError) as caught:
+                        handover.verify_and_adopt_core(
+                            offer, None, require_keepalive=False,
+                            verify_process=lambda pid: dict(uid=os.getuid(), started=core.core_started),
+                            verify_ports=lambda *args, **kwargs: True,
+                        )
+                    self.assertEqual(caught.exception.code, 'core_unverified')
+            adopt.assert_not_called()
+            self.assertEqual(ctrl.close.call_count, 2)
+
+    def test_aborting_a_second_update_releases_each_resource_once(self):
+        from proxy_workbench.unblock.connection import handover
+
+        with mock.patch.object(controller, 'Controller') as control, mock.patch.object(handover, '_pid_alive', return_value=False):
+            core = handover.AdoptedCore(pid=0, control_port=12345, secret='fixture', directory=self.tmp.name,
+                                        keepalive_fd=123456)
+            lease = handover.HandoverLease(snapshot={}, keepalive_fd=core.detach(), core=core)
+            with mock.patch.object(os, 'close') as close:
+                lease.abort()
+                lease.abort()
+                close.assert_called_once_with(123456)
+            control.return_value.close.assert_called_once_with()
 
     def test_game_mode_locked_server_failure_on_wake_stays_rejected(self):
         session, core, ctrl = make_session(

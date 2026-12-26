@@ -399,7 +399,7 @@ class ChatProxy(unittest.TestCase):
                   '[Telegram](https://t.me/david1799) или на '
                   '[GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).')
         pairs = (
-            ('docs/gateway/whatsapp-proxy.md', 'docs/gateway/whatsapp-proxy.ru.md', 'proxies', '31'),
+            ('docs/gateway/whatsapp-proxy.md', 'docs/gateway/whatsapp-proxy.ru.md', 'proxies', '35'),
             ('docs/start/whatsapp.md', 'docs/start/whatsapp.ru.md', 'open', '30'),
             ('docs/start/signal.md', 'docs/start/signal.ru.md', 'open', '31'),
             ('docs/start/telegram.md', 'docs/start/telegram.ru.md', 'open', '7'),

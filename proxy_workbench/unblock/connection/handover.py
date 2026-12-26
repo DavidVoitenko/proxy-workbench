@@ -8,7 +8,7 @@ never stops or drops its kill switch.
 """
 from __future__ import annotations
 
-from contextlib import contextmanager, suppress
+from contextlib import closing, contextmanager, suppress
 from dataclasses import dataclass, fields
 import hmac
 import os
@@ -250,8 +250,10 @@ def start_transferable(core, port, config, reservation=None):
                 with suppress(OSError):
                     guard.stdout.close()
         else:
-            with suppress(OSError):
-                os.write(writer, b'D')
+            # force_close may already have released this descriptor. Its number can be reused.
+            if child is None or child.keepalive_fd is not None:
+                with suppress(OSError):
+                    os.write(writer, b'D')
             with suppress(OSError):
                 if child is not None:
                     child.close_keepalive()
@@ -439,6 +441,7 @@ class AdoptedCore(controller.Core):
             if self._detached or self._closed:
                 return True
             self._closed = True
+            self.controller.close()
             fd, self._keepalive_fd = self._keepalive_fd, None
         if fd is not None:
             with suppress(OSError):
@@ -559,55 +562,61 @@ def verify_and_adopt_core(offer: dict, keepalive_fd: int | None, *,
         raise HandoverError('core_unverified')
 
     # 3. Verify live controller responsiveness, settings, and groups.
-    ctrl = controller.Controller(control_port, secret)
-    try:
-        actual_version = ctrl.version()
-        settings = ctrl.settings()
-        groups = ctrl.groups()
-    except UnblockError:
-        raise HandoverError('core_unverified') from None
-
-    expected = expected_version if expected_version is not None else None
-    if expected and actual_version != expected:
-        raise HandoverError('core_unverified')
-    if settings.get('mixed-port') != mixed_port:
-        raise HandoverError('core_unverified')
-    if bool(settings.get('allow-lan', False)) != lan:
-        raise HandoverError('core_unverified')
-    if 'Open' not in groups:
-        raise HandoverError('core_unverified')
-
-    # 4. Validate serialized session state and enforce kill-switch invariant.
-    sess_port = sess_info.get('port')
-    if not _valid_port(sess_port) or sess_port != mixed_port:
-        raise HandoverError('core_unverified')
-    password = sess_info.get('password')
-    if password is not None and type(password) is not str:
-        raise HandoverError('core_unverified')
-    kill_switch = sess_info.get('kill_switch')
-    closes = sess_info.get('closes')
-    if type(kill_switch) is not bool or type(closes) is not bool:
-        raise HandoverError('core_unverified')
-    state = sess_info.get('state')
-    if state not in ('on', 'no_node', 'restarting', 'offline', 'starting'):
-        raise HandoverError('core_unverified')
-
-    if require_closes or closes:
-        open_group = groups['Open']
-        if 'REJECT' not in open_group.members:
-            raise HandoverError('kill_switch_broken')
+    with closing(controller.Controller(control_port, secret)) as ctrl:
         try:
-            current_exit = ctrl.current('Open')
+            actual_version = ctrl.version()
+            settings = ctrl.settings()
+            groups = ctrl.groups()
         except UnblockError:
-            raise HandoverError('kill_switch_broken') from None
-        if current_exit == 'DIRECT':
-            raise HandoverError('kill_switch_broken')
-        if state == 'no_node' and open_group.now != 'REJECT':
-            raise HandoverError('kill_switch_broken')
+            raise HandoverError('core_unverified') from None
+
+        expected = expected_version if expected_version is not None else None
+        if expected and actual_version != expected:
+            raise HandoverError('core_unverified')
+        if settings.get('mixed-port') != mixed_port:
+            raise HandoverError('core_unverified')
+        if bool(settings.get('allow-lan', False)) != lan:
+            raise HandoverError('core_unverified')
+        # An adapter belongs to the elevated process. It cannot be supervised by an adopted core.
+        tun = settings.get('tun', {})
+        if type(tun) is not dict or tun.get('enable', False) is not False:
+            raise HandoverError('core_unverified')
+        if 'Open' not in groups:
+            raise HandoverError('core_unverified')
+
+        # 4. Validate serialized session state and enforce kill-switch invariant.
+        sess_port = sess_info.get('port')
+        if not _valid_port(sess_port) or sess_port != mixed_port:
+            raise HandoverError('core_unverified')
+        password = sess_info.get('password')
+        if password is not None and type(password) is not str:
+            raise HandoverError('core_unverified')
+        kill_switch = sess_info.get('kill_switch')
+        closes = sess_info.get('closes')
+        if type(kill_switch) is not bool or type(closes) is not bool:
+            raise HandoverError('core_unverified')
+        state = sess_info.get('state')
+        if state not in ('on', 'no_node', 'restarting', 'offline', 'starting'):
+            raise HandoverError('core_unverified')
+
+        if require_closes or closes:
+            open_group = groups['Open']
+            if 'REJECT' not in open_group.members:
+                raise HandoverError('kill_switch_broken')
+            try:
+                current_exit = ctrl.current('Open')
+            except UnblockError:
+                raise HandoverError('kill_switch_broken') from None
+            if current_exit == 'DIRECT':
+                raise HandoverError('kill_switch_broken')
+            if state == 'no_node' and open_group.now != 'REJECT':
+                raise HandoverError('kill_switch_broken')
 
     pool = _deserialize_nodes(sess_info.get('pool'))
     live = _deserialize_nodes(sess_info.get('live'))
     options = _deserialize_options(sess_info.get('options'))
+    if options.tun:
+        raise HandoverError('core_unverified')
     game_locked = sess_info.get('game_locked')
     if game_locked is not None and (
             not options.game_mode or type(game_locked) is not str
@@ -690,7 +699,8 @@ class HandoverLease:
                 return
             self.aborted = True
             fd, self.keepalive_fd = self.keepalive_fd, None
-        if fd is not None:
+        # detach lends the same descriptor to the lease. The core closes it during force_close.
+        if fd is not None and getattr(self.core, 'keepalive_fd', None) != fd:
             with suppress(OSError):
                 os.close(fd)
         if self.core is not None:

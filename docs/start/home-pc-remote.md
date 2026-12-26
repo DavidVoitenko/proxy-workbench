@@ -44,7 +44,7 @@ Each invitation opens only the selected port or exact preset ports for one perso
    proxy-workbench peers invite --confirm <CODE>
    ```
 
-4. Send the `pinv_...` ticket over a private chat. It works **once** and expires automatically. Keys and tickets are never written to logs or status output.
+4. Send the `pinv_...` ticket over a private chat. It works once and expires automatically. Keys and tickets are never written to logs or status output.
 
 ## Connect from the other computer
 

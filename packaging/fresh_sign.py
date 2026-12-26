@@ -105,11 +105,14 @@ def build_manifest(directory: Path, *, timestamp: str | None = None, base_dir: P
     files = {path: base_dir / path for path in collect_manifest_files(base_dir)} if base_dir else {}
     files.update({path: directory / path for path in collect_manifest_files(directory)})
     for rel_path, path in sorted(files.items()):
-        if not _is_manifest_path(rel_path):
-            continue
+        if not _is_manifest_path(rel_path) or not re.fullmatch(r'[A-Za-z0-9_./-]+', rel_path):
+            raise ValueError('Disallowed manifest path')
         digest, size = _sha256_and_size(path)
         lines.append(f'{digest} {size} {rel_path}')
-    return ('\n'.join(lines) + '\n').encode('utf-8')
+    data = ('\n'.join(lines) + '\n').encode('utf-8')
+    if len(data) > MANIFEST_MAX_BYTES:
+        raise ValueError('Manifest too large')
+    return data
 
 
 def parse_manifest(raw: bytes) -> tuple[int, str, list[tuple[str, int, str]]]:

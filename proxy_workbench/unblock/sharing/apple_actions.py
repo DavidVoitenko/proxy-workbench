@@ -146,7 +146,6 @@ def apple_wifi(service, ssid, password, direct):
                 if whole:
                     _check_connection(service, direct)
                     proxy.admit_profile(code, peer)
-                    proxy.profile_direct = lambda: _direct_allowed(service)
             finally:
                 # Only undo an unused listener created for this transfer.
                 if existing is None and not (proxy.devices or proxy.token or proxy.asking):

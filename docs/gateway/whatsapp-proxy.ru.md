@@ -4,7 +4,7 @@ lang: ru
 title: "Свой прокси для WhatsApp или Signal"
 description: "Как проверить план на Linux, запустить прокси в Docker, отсканировать QR-код и удалить контейнер."
 entrance: proxies
-order: 31
+order: 35
 ---
 
 # Свой прокси для WhatsApp или Signal

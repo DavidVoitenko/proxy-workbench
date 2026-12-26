@@ -1196,7 +1196,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             from . import polite_hints
                             request_headers.update(polite_hints.maybe_sign_headers(bot_signer, 'GET', current_url))
                         response = await fetch_stack.enter_async_context(
-                            _source_stream(client, current_url, allow_private_sources, headers=request_headers or None)
+                            _source_stream(client, current_url, allow_private_sources, headers=request_headers)
                         )
                         status = response.status_code
                         if polite is not None:

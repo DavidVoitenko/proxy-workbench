@@ -4,7 +4,7 @@ lang: en
 title: "Your own proxy for WhatsApp or Signal"
 description: "Check the plan on Linux, start the proxy in Docker, scan the QR and remove the container."
 entrance: proxies
-order: 31
+order: 35
 ---
 
 # Your own proxy for WhatsApp or Signal

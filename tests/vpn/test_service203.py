@@ -92,7 +92,7 @@ class Handoff(unittest.TestCase):
         self.assertTrue(plan['persistent_guard_required'] and plan['network_loss_possible'])
         self.assertFalse(plan['protection_verified'])
         self.assertFalse(plan['installed'] or plan['applied'] or self.output.exists())
-        self.assertEqual(plan['core_bytes'],55825920)
+        self.assertEqual(plan['core_bytes'],61705216)
         options = ('--confirm',plan['confirmation'])
         self.render('user:another@')
         self.assertEqual(self.cli(*options,expected=2)['error'],'plan_changed')
@@ -120,11 +120,11 @@ class Handoff(unittest.TestCase):
         plan = self.cli()
         self.assertEqual(plan['arch'], 'amd64-compatible')
         self.assertNotEqual(plan['core_sha256'], standard['core_sha256'])
-        self.assertEqual(plan['core_bytes'], 61241856)
+        self.assertEqual(plan['core_bytes'], 67561984)
         self.assertTrue(self.cli('--confirm', plan['confirmation'])['written'])
         self.assertEqual((self.output/'profile.sha256').read_bytes(),
                          (hashlib.sha256(raw).hexdigest() + '\npwb-core-v1 windows-amd64-compatible '
-                          '61241856 ' + plan['core_sha256'] + '\n').encode())
+                          '67561984 ' + plan['core_sha256'] + '\n').encode())
 
     @unittest.skipUnless(os.name=='posix','offline POSIX handoff')
     def test_refuse_another_os_extra_settings_or_an_unprotected_file(self):

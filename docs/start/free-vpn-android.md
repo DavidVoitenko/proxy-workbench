@@ -41,7 +41,7 @@ Open **More → Which apps use the VPN** and turn off your banking app in the li
 
 - **Samsung blocks the install.** Turn off **Auto Blocker** in **Settings → Security and privacy** during installation, then turn it back on.
 - **“There was a problem parsing the package.”** Check **Settings → About phone**: Android 10 or newer is required. Older phones can use a VPN shared from a computer ([details](tv-console-router.md)).
-- **“App isn’t compatible.”** Try the `ARMv7` APK from the download page (or `x86-64` for a Chromebook or emulator).
+- **“App not installed as app isn’t compatible with your phone.”** Try the `ARMv7` APK from the download page (or `x86-64` for a Chromebook or emulator).
 - **Another VPN is running.** Android allows only one VPN at a time. Disconnect the other app first.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

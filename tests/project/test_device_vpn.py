@@ -24,14 +24,21 @@ class CaptureTests(unittest.TestCase):
                      names_like_networkmanager=nullcontext, observe=dict, reaches_outside=lambda: True,
                      Exit=lambda *a: nullcontext(), Server=Mock(), nodes=lambda *a: [], limited=nullcontext,
                      Sniffer=lambda: nullcontext(sniffer), pushed_routes=lambda: nullcontext(True),
-                     restored=Mock(), sys=SimpleNamespace(platform='linux'))
+                     restored=Mock(), sys=SimpleNamespace(platform='linux', executable='python'),
+                     os=Mock(stat=Mock(return_value=SimpleNamespace(st_ino=123))),
+                     disposable=lambda platforms: seen.append(('disposable', platforms)), say=Mock(),
+                     subprocess=Mock(run=Mock(side_effect=lambda *a, **k: seen.append('linux_rules'))))
         for scenario in ('connection', 'lists', 'stopped_pages', 'local_helper', 'killed_application',
                          'killed_administrator', 'way_in', 'pushed_routes', 'kill_switch'):
             parts['check_' + scenario] = lambda *a, name=scenario: seen.append(name)
         with patch.dict(vars(check), parts), patch.object(elevated, 'administrator', return_value=True), \
                 patch.object(elevated, 'available', return_value=dict(platform=elevated.PLATFORM, how='direct')):
             check.run()
+        parts['subprocess'].run.assert_called_once_with(
+            ['unshare', '--net', '--', 'python', '-B', str(Path(check.__file__).resolve()), '--linux-rules', '123'],
+            check=True, timeout=60)
         self.assertEqual(seen, [
+            ('disposable', ('linux',)), 'linux_rules',
             'connection', 'packets_after_connection', 'lists',  # Each list checks its own packets below.
             'stopped_pages', 'packets_after_stopped_pages', 'local_helper', 'packets_of_local_helper',
             'killed_application', 'packets_of_killed_application', 'killed_administrator',

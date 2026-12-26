@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """What the phone may do, what may open it, and its texts beside those of the desktop."""
+from functools import cache
 from pathlib import Path
+from runpy import run_path
 import re
 import unittest
 import xml.etree.ElementTree as ET
@@ -12,18 +14,21 @@ UI = ROOT / 'proxy_workbench/ui'
 
 
 def texts(language):
+    language = 'in' if language == 'id' else language
     folder = 'values' if language == 'en' else 'values-' + language
     rows = [row for path in sorted((PHONE / 'res' / folder).glob('*.xml')) for row in ET.parse(path).getroot().findall('string')]
     return {row.get('name'): row.text.replace("\\'", "'").replace('\\"', '"') for row in rows}
 
 
+@cache
+def catalogs():
+    return run_path(str(ROOT / 'packaging/locale_coverage.py'))['catalogs'](UI, include_partial=True)
+
+
 def desktop(language):
-    """The labels of the Open internet tab as they are written, without running the page."""
-    path = ROOT / f'frontend/app/{language}.mjs' if language in ('en', 'ru') else UI / f'i18n/{language}.js'
-    found = {}
-    for name, quote, text in re.findall(r"'workspace\.unblock\.([\w.]+)':\s*(['\"])((?:\\.|(?!\2).)*)\2", path.read_text(encoding='utf-8')):
-        found[name] = text.replace("\\'", "'").replace('\\"', '"')
-    return found
+    """Read plain and compressed dictionaries without executing JavaScript or using fallbacks."""
+    prefix = 'workspace.unblock.'
+    return {key.removeprefix(prefix): text for key, text in catalogs()[language][0].items() if key.startswith(prefix)}
 
 
 class Manifest(unittest.TestCase):
@@ -239,13 +244,10 @@ class Texts(unittest.TestCase):
         r'|\biran|іран|иран|china\b|китай|türkiye|turkey|ایران|إيران|روسیه|روسيا|چین(?!ل)|الصين|ईरान|रूस|चीन|이란|러시아|중국|\btiongkok\b|trung quốc', re.I)
 
     def test_no_text_is_about_one_country(self):
-        for language in self.languages() + self.PHONE_ONLY:
+        for language in self.languages():
             for name, text in texts(language).items():
                 if not name.startswith('region_'):      # answers of a report, shown only after the person has chosen the country
                     self.assertNotRegex(text, self.ONE_COUNTRY, f'{language} {name}')
-
-    #: Languages that only the phone speaks. "in" is Indonesian, as Android calls the folder.
-    PHONE_ONLY = ['ar', 'fa', 'hi', 'in', 'ko', 'vi', 'ur', 'bn', 'uz', 'kk', 'az', 'my']
 
     def languages(self):
         """Those of the computer, for the words that both must share."""
@@ -253,7 +255,9 @@ class Texts(unittest.TestCase):
 
     def test_languages_of_the_desktop_and_twelve_more(self):
         phone = sorted(path.parent.name.partition('-')[2] or 'en' for path in (PHONE / 'res').glob('values*/strings.xml'))
-        self.assertEqual(phone, sorted(self.languages() + self.PHONE_ONLY))
+        # Android names the Indonesian resources 'in'. The desktop now ships all twelve former phone-only languages.
+        self.assertEqual(len(phone), 24)
+        self.assertEqual(phone, sorted('in' if code == 'id' else code for code in self.languages()))
         codes = re.search(r'CODES = Arrays\.asList\(([^)]*)\)', (PHONE / 'src/state/Locales.java').read_text(encoding='utf-8'))[1]
         self.assertEqual(sorted(re.findall(r'"(\w+)"', codes)), phone)
 
@@ -275,17 +279,18 @@ class Texts(unittest.TestCase):
 
     def test_the_theme_has_the_words_of_the_desktop(self):
         for language in self.languages():
-            path = ROOT / f'frontend/app/{language}.mjs' if language in ('en', 'ru') else UI / f'i18n/{language}.js'
-            source = path.read_text(encoding='utf-8')
+            labels = catalogs()[language][0]
             for here, there in {'theme': 'themeLabel', 'theme_dark': 'themeDark', 'theme_light': 'themeLight'}.items():
-                self.assertEqual(texts(language)[here], re.search(rf"'shell\.{there}': \"([^\"]*)\"", source)[1], f'{language} {here}')
+                with self.subTest(language=language, text=here):
+                    self.assertEqual(texts(language)[here], labels['shell.' + there], f'{language} {here}')
 
     def test_the_ai_services_have_the_words_of_the_desktop(self):
         for language in self.languages():
             phone, computer = texts(language), desktop(language)
             for here, there in {'ai_title': 'title', 'ai_few': 'few', 'service_works': 'c.works', 'service_country': 'c.country', 'service_refused': 'c.refused',
                                 'service_human': 'c.human', 'service_silent': 'c.silent'}.items():
-                self.assertEqual(phone[here], computer['ai.' + there], f'{language} {here}')
+                with self.subTest(language=language, text=here):
+                    self.assertEqual(phone[here], computer['ai.' + there], f'{language} {here}')
 
 
 class ViewsHaveOneParent(unittest.TestCase):
