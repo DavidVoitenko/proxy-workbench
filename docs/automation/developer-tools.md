@@ -93,11 +93,20 @@ On Windows, tools installed as `.cmd` files (npm and many AI tools) start too, u
 Docker has two settings.
 
 1. **The client** (`~/.docker/config.json`): new builds and containers get proxy variables. Running containers do not change. Inside a container `127.0.0.1` is the container itself, so on macOS and Windows with Docker Desktop we write [`host.docker.internal`](https://docs.docker.com/desktop/features/networking/), Docker's name for your computer. On Linux a plain `tools on` leaves Docker out; `tools on docker` writes `127.0.0.1`, which works only with `--network host`.
-2. **The daemon** downloads images (`docker pull`). `tools run -- docker pull` does not change that. In Docker Desktop use [Settings, Resources, Proxies](https://docs.docker.com/desktop/settings-and-maintenance/settings/). On a Linux server follow [the daemon guide](https://docs.docker.com/engine/daemon/proxy/); the command prints the lines. We never change system files and never ask for administrator rights.
+2. **The daemon** downloads images (`docker pull`). `tools run -- docker pull` does not change that. In Docker Desktop use [Settings, Resources, Proxies](https://docs.docker.com/desktop/settings-and-maintenance/settings/). On a Linux server follow [the daemon guide](https://docs.docker.com/engine/daemon/proxy/). Run `proxy-workbench tools docker` to print the ready systemd drop-in, Compose snippets (including [compose.container-via-vpn.yml](../../examples/docker-vpn/compose.container-via-vpn.yml)) and exact undo commands. We never change system files and never ask for administrator rights.
 
 ## Ollama
 
 Models are downloaded by the Ollama server, so `run -- ollama pull` alone changes nothing. Stop the running server and start `tools run -- ollama serve`. It sets `HTTPS_PROXY` only: [Ollama advises against `HTTP_PROXY`](https://docs.ollama.com/faq).
+
+## See also
+
+- [See which hosts an AI tool connects to (`tools run --watch`)](watch-ai-traffic.md)
+- [PowerShell, Mac terminal, WinHTTP and Excel (`tools scope`, `tools winhttp`)](shells-winhttp-excel.md)
+- [Playwright, Selenium and Scrapy through the local address](browsers-and-scrapers.md)
+- [When a work proxy asks for a Windows account (`tools check-proxy`)](windows-proxy-407.md)
+- [Route an Android emulator through Proxy Workbench (`tools emulator`)](android-emulator.md)
+- [Free proxy list by URL without an API key](free-proxy-list-api.md)
 
 ## If it did not work
 

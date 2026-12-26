@@ -18,7 +18,7 @@
 
 В списке один прокси на строку: `host:port` или `socks5://host:port`. Всё после пробела и строки с `#` в начале пропускаются.
 
-Готовые файлы: [ежедневная проверка со значком](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/check-list.yml) · [проверка своего прокси-сервера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/own-proxy.yml)
+Готовые файлы: [ежедневная проверка со значком](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/check-list.yml) · [проверка своего прокси-сервера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/own-proxy.yml) · [проверка из трёх стран](../../examples/github-action/check-by-country.yml)
 
 ## Настройки
 
@@ -52,6 +52,10 @@
 ```
 
 На нём будет, например, «38 of 500 answered · 2026-12-23». Картинку рисует shields.io, это чужой сервис. Дата стоит на самом значке, поэтому всем видно, когда была последняя проверка.
+
+## Проверка сайта из нескольких стран
+
+Чтобы проверить одну страницу через прокси из нескольких стран сразу, скопируйте [check-by-country.yml](../../examples/github-action/check-by-country.yml). Матрица запускает проверку для `DE`, `NL` и `JP`, берёт `lists/CC.txt` (или отбирает строки `proxies.txt` по коду страны во втором столбце), запускает действие с `min-working: '1'` и проверяет, что `working` не меньше 1 и файл `working-CC.txt` не пуст.
 
 ## Что важно знать
 

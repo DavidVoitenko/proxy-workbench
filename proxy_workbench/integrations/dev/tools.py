@@ -11,8 +11,9 @@ from proxy_workbench.unblock.nodes.model import UnblockError
 from . import clients, profile, tool_files
 
 FILES = ('git', 'npm', 'pip', 'docker', 'cargo', 'gradle', 'vscode')
-ENV = ('curl', 'wget', 'go', 'uv', 'pnpm', 'yarn', 'maven', 'codex', 'claude', 'gemini', 'opencode', 'cursor')
-ALIASES = {'vscode': ('code',), 'maven': ('mvn',), 'pip': ('pip', 'pip3')}
+ENV = ('curl', 'wget', 'go', 'uv', 'pnpm', 'yarn', 'maven', 'powershell',
+       'codex', 'claude', 'gemini', 'opencode', 'cursor')
+ALIASES = {'vscode': ('code',), 'maven': ('mvn',), 'pip': ('pip', 'pip3'), 'powershell': ('pwsh', 'powershell')}
 NAMES = (*FILES, *ENV, 'env')
 
 
@@ -119,6 +120,9 @@ def docker_notice(port):
              'Inside a container 127.0.0.1 points to the container itself. Example for a daemon on this host '
              'below. In Docker Desktop use Proxies settings.'), file=sys.stderr)
     print(f'HTTP_PROXY={url}\nHTTPS_PROXY={url}\nNO_PROXY={clients.EXCLUSIONS}', file=sys.stderr, flush=True)
+    print(tr('Полный пример для службы Docker, Compose и возврата назад: proxy-workbench tools docker',
+             'Full Docker daemon, Compose and undo instructions: proxy-workbench tools docker'),
+          file=sys.stderr, flush=True)
 
 
 # Replaced for the child, in any spelling: an inherited one must not win over ours.
