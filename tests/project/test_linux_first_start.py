@@ -135,9 +135,31 @@ class LinuxFirstStartWorkflowTests(unittest.TestCase):
     def test_live_images_exclude_devices_instead_of_selecting_them(self):
         script = (ROOT / 'packaging/linux_live_image.sh').read_text(encoding='utf-8')
         self.assertRegex(script, r'unsquashfs .*?-excludes .*?live\.squashfs dev boot')
+        self.assertIn('var/lib/snapd/void', script)
+
+    def test_timeout_does_not_depend_on_the_container_coreutils(self):
+        wf = (ROOT / '.github/workflows/linux-first-start.yml').read_text(encoding='utf-8')
+        self.assertRegex(wf, r'timeout -k 10 240 docker run .*--init')
+        self.assertIn('--entrypoint /bin/sh "$IMAGE" /probe.sh', wf)
+
+    def test_desktop_probe_runs_installed_copy_in_an_isolated_login(self):
+        wf = (ROOT / '.github/workflows/linux-first-start.yml').read_text(encoding='utf-8')
+        job = wf.split('\n  desktop:\n')[1]
+        for flag in ('--network none', '--read-only', '--cap-drop ALL', '--security-opt no-new-privileges',
+                     '--user 65534:65534', '--tmpfs /nonexistent:', '--tmpfs /run/user/65534:', 'needs.appimage.outputs.sha256'):
+            self.assertIn(flag, job)
+        script = (ROOT / 'packaging/linux_desktop_check.sh').read_text(encoding='utf-8')
+        for step in ('PIP_NO_INDEX=1', 'pipx install', 'dbus-daemon --session', 'verify_linux_desktop.py',
+                     'verify_tray_wayland.py', 'pipx upgrade', 'pipx uninstall'):
+            self.assertIn(step, script)
+        desktop, firewall = job.split('      - name: Check kernel firewall cleanup')
+        self.assertNotIn('--cap-add', desktop)
+        self.assertIn('--network none --read-only --cap-drop ALL --cap-add NET_ADMIN', firewall)
+        self.assertNotIn('--mount', firewall)
+        self.assertIn('verify_linux_filter.py', firewall)
 
     def test_shell_scripts_parse_cleanly(self):
-        for rel in ('packaging/linux_first_start.sh', 'packaging/linux_live_image.sh'):
+        for rel in ('packaging/linux_first_start.sh', 'packaging/linux_live_image.sh', 'packaging/linux_desktop_check.sh'):
             result = subprocess.run(['bash', '-n', str(ROOT / rel)], capture_output=True, text=True, check=False)
             self.assertEqual(result.returncode, 0, result.stderr)
 

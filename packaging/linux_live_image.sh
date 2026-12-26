@@ -23,7 +23,7 @@ if ! command -v unsquashfs; then
     dpkg-deb -x squashfs-tools_*.deb tools
     export PATH="$PWD/tools/usr/bin:$PATH"
 fi
-# Avoid device nodes and the live installer's kernel, firmware and boot files.
-unsquashfs -no-xattrs -no-progress -excludes -d root live.squashfs dev boot usr/lib/modules usr/lib/firmware
+# snapd's empty mount point on Zorin has mode 000, even for the extracting user.
+unsquashfs -no-xattrs -no-progress -excludes -d root live.squashfs dev boot usr/lib/modules usr/lib/firmware var/lib/snapd/void
 rm live.squashfs
 tar --owner=0 --group=0 -C root -cf - . | docker import - "local/$1:live"

@@ -19,6 +19,22 @@ with patch.object(sys, 'path', [str(BUILDER.parent), *sys.path]):
 
 @unittest.skipUnless(os.name == 'posix', 'AppDir requires POSIX file modes')
 class LinuxAppImageTests(unittest.TestCase):
+    def test_release_image_keeps_only_the_explicit_proxy_choice_for_plasma(self):
+        image = self.base / 'mounted'
+        from proxy_workbench.desktop.updates import portable_profile
+        for desktop, choice, expected in (('KDE', '1', '1'), ('KDE', '0', '0'), ('KDE', 'other', None),
+                                          ('GNOME', '0', '0'), ('other', '1', None)):
+            with (self.subTest(desktop=desktop, choice=choice),
+                  patch.object(sys, 'executable', str(image / 'usr/bin/proxy-workbench')),
+                  patch.object(os, 'geteuid', return_value=1000), patch.object(os, 'umask'),
+                  patch.dict(os.environ, dict(APPDIR=str(image), XDG_CURRENT_DESKTOP=desktop,
+                             PROXY_WORKBENCH_SYSTEM_PROXY=choice, PROXY_WORKBENCH_DATA='other'), clear=True),
+                  patch.object(portable_profile, 'prepare', side_effect=lambda *a, **k: portable_profile._clear_inherited_settings()),
+                  patch('proxy_workbench.__main__.main', return_value=0)):
+                self.assertEqual(linux_portable.frozen_main(['--system-proxy-watch']), 0)
+                self.assertEqual(os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY'), expected)
+                self.assertNotIn('PROXY_WORKBENCH_DATA', os.environ)
+
     def test_wireguard_worker_only_runs_in_its_own_image_without_a_second_profile(self):
         image = self.base / 'mounted'
         binary = image / 'usr/bin/proxy-workbench'
