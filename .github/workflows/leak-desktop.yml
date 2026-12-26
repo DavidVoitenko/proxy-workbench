@@ -1,0 +1,96 @@
+name: Desktop VPN leak check
+
+# Exercises the real CLI whole-computer VPN with kill switch and the system proxy mode
+# on freshly booted GitHub-hosted Linux, macOS, and Windows runners. Only synthetic local
+# servers and sites are used; no external traffic is routed through any proxy or VPN.
+on:
+  push:
+    branches: [ci/leakpc]
+  schedule:
+    - cron: '47 4 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/leak-desktop.yml
+      - tests/device/**
+      - proxy_workbench/unblock/connection/elevated*.py
+      - proxy_workbench/unblock/connection/runtime.py
+      - proxy_workbench/unblock/nodes/profile.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leak-desktop-${{ github.event_name == 'schedule' && 'schedule' || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  leak-desktop:
+    name: Desktop leak check / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, root: true, packages: "nftables tcpdump ca-certificates"}
+          - {os: macos-15, root: true}
+          - {os: windows-2025}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt
+
+      - name: Install system monitoring tools
+        if: matrix.packages
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends ${{ matrix.packages }}
+
+      - name: Run offline unit tests for leak harness
+        timeout-minutes: 5
+        run: python -B -m unittest -v tests.device.test_leaktest
+
+      - name: Run real-OS desktop VPN leak check
+        shell: bash
+        timeout-minutes: 25
+        run: ${{ matrix.root && 'sudo -E "$(command -v python)"' || 'python' }} -B tests/device/leaktest.py --report-dir "$RUNNER_TEMP/leak-report"
+
+      - name: Upload leak report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: leak-report-${{ matrix.os }}
+          path: ${{ runner.temp }}/leak-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  leak-desktop-ready:
+    name: Desktop leak check ready
+    needs: [leak-desktop]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Require all three operating systems
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "leak-desktop: $RESULTS"
+          test "$RESULTS" = "success"
