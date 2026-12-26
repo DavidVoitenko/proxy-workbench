@@ -22,6 +22,6 @@ Park safely first. Check the connection after each step.
 
 ## If the car still cannot find the phone
 
-Restart the iPhone and car. If you are ready to pair again, open Settings → General → CarPlay, select the car and tap Forget This Car. Set up CarPlay again following your vehicle’s instructions. You can leave the VPN as it is for these checks.
+Restart the iPhone and car. If you are ready to pair again, open Settings → General → CarPlay, select the car and tap Forget This Car. Set up CarPlay again following your vehicle’s instructions. If wireless CarPlay still fails while a VPN app is on, try [turning the VPN off](turn-off-vpn.md) while parked and test again, since some VPN apps block the local Wi-Fi link to the car.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

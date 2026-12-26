@@ -11,25 +11,24 @@ order: 17
 
 [Русский](playstation.ru.md)
 
-You cannot install a VPN app on PlayStation, but its network settings accept a proxy. A proxy is an address of your phone or computer that sends the console's web traffic through the VPN.
+You cannot install a VPN app on PlayStation, but you can set a proxy ([Sony guide](https://www.playstation.com/en-us/support/connectivity/internet-connect-playstation/)). PlayStation does not support IPv6-only networks.
 
-**What you need:** a PS5 or PS4, and an Android phone or computer connected to the same home Wi-Fi or phone hotspot (or to the same router by cable). A guest Wi-Fi separates devices and will not work.
+**What you need:** a PS5 or PS4, and an Android phone or computer on the same home network (not guest Wi-Fi).
 
 **The button you need: Share the VPN** (Android)
 
 ## From an Android phone
 
-1. Connect **Workbench VPN** on the phone through a server. Direct bypass mode cannot share. How to install the app: [Android](phone-android.md).
-2. On the main page tap **Give the VPN to a TV** (or open **More → Share the VPN**) and tap **Turn on sharing**. Keep this page open: the **Address** and **Port** stand right below the steps (the port is usually `8899`).
-3. Connect the PlayStation to the same Wi-Fi, to the phone hotspot, or with a LAN cable to the same home router.
-4. Open the proxy settings on the console:
-   - On PS5 go to Settings → Network → Settings → Set Up Internet Connection. Highlight your Wi-Fi or LAN network, press the Options button on the DualSense controller, choose Advanced Settings, and open Proxy Server.
-   - On PS4 go to Settings → Network → Set Up Internet Connection, choose Use Wi-Fi or Use a LAN Cable, then Custom. Leave IP Address Settings on Automatic, DHCP Host Name on Do Not Specify, DNS Settings on Automatic, and MTU Settings on Automatic until Proxy Server appears.
-   - If a label differs after a system update, open the saved network settings and look for Proxy Server.
-5. Choose Use and type the address and port shown on the phone. PlayStation has no login or password fields for a proxy.
-6. Run Test Internet Connection on the console. The phone asks whether the device is yours: tap **Yes, allow**. Run Test Internet Connection again.
+1. Connect **Workbench VPN** on the phone through a server (direct bypass cannot share; [install guide](phone-android.md)).
+2. Open **More → Share the VPN** and tap **Turn on sharing**. Your **Address** and **Port** appear (usually `8899`).
+3. Connect the PlayStation to the same Wi-Fi, phone hotspot, or home router by LAN cable.
+4. Open the proxy fields:
+   - PS5: Settings → Network → Settings → Set Up Internet Connection. Highlight your network, press Options on the controller, choose Advanced Settings, then Proxy Server.
+   - PS4: Settings → Network → Set Up Internet Connection → Custom (leave IP, DHCP, DNS and MTU on Automatic until Proxy Server appears).
+5. Set Proxy Server to Use and fill the exact fields: Address (from **Address** on the phone or computer) and Port Number (from **Port**). There are no login fields. Select Done.
+6. Run Test Internet Connection. Tap **Yes, allow** on the phone, then run the test again on PlayStation.
 
-**How to see that it works:** the connection test on PlayStation succeeds, the console address appears under **Allowed devices** on the phone, and the store or video opens in the VPN country.
+**How to see that it works:** the test passes, the console appears under **Allowed devices**, and the store opens in the VPN country.
 
 ## From a computer
 
