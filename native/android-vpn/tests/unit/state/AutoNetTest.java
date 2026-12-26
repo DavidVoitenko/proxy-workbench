@@ -123,6 +123,12 @@ public final class AutoNetTest {
 
         // Home Wi-Fi with TURN_OFF_AUTO turns off only auto-started VPN when not always-on/lockdown
         AutoNet.Config homeOff = new AutoNet.Config(true, false, AutoNet.HomeAction.TURN_OFF_AUTO, homes);
+        expect(AutoNet.canStopAtHome(homeOff, HOME_A, true, false), "same home when the command arrives");
+        expect(!AutoNet.canStopAtHome(homeOff, null, true, false), "mobile default, old home still visible");
+        expect(!AutoNet.canStopAtHome(homeOff, STRANGE_1, true, false), "left home before delivery");
+        expect(!AutoNet.canStopAtHome(homeOff, HOME_A, true, true), "protection enabled before delivery");
+        expect(!AutoNet.canStopAtHome(homeOff, HOME_A, false, false), "manual session replaced automatic one");
+        expect(!AutoNet.canStopAtHome(wifiOn, HOME_A, true, false), "turning the rule off cancels a queued stop");
         d = AutoNet.decide(homeOff,
             input(AutoNet.NetKind.WIFI, HOME_A, false, true, false, false, false, false, true, true, true, true, null, null));
         same(d.action, AutoNet.Action.DISCONNECT_AUTO, "home disconnects auto VPN");

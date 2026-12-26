@@ -68,7 +68,7 @@ import org.proxyworkbench.vpn.update.ApkFiles;
 import org.proxyworkbench.vpn.update.Updates;
 
 public final class TunnelService extends VpnService {
-    private static final long SLEPT_MS = 5 * 60_000; // of a dark screen, after which the connection is looked at
+    private static final long SLEPT_MS = 30_000L; // ignore a brief screen toggle
     private static final String CHANNEL = "tunnel", LOST = "lost", SEEN = "seen";
     static final String CONNECT = "vpn.connect";
     public static final String STOP = "vpn.stop";
@@ -133,6 +133,7 @@ public final class TunnelService extends VpnService {
     /** The state in words of the present language. */
     public static String status() {
         if (active >= 0 && openSession()) {
+            if (phase() == Recovery.Phase.HALTED) return words(notes, 0);
             String line = health.line();
             String shared = Beside.statusNote(beside.snapshot());
             return shared.isEmpty() ? line : line + " · " + shared;
@@ -155,8 +156,10 @@ public final class TunnelService extends VpnService {
     /** The last session ended by itself, and status() says why. */
     public static boolean broke() { return active < 0 && !starting() && !notes[0].equals(IDLE); }
 
-    /** New keys or rules for a running open session. False when it had to end, because it would have gone on without its key. */
-    public static boolean update(OpenNodes nodes) { return live == null || !live.request.open || live.update(nodes); }
+    /** False when a change left the tunnel closed to traffic. */
+    public static boolean update(OpenNodes nodes) {
+        return live == null || !live.request.open || live.update(nodes) && phase() != Recovery.Phase.HALTED;
+    }
 
     /** Another mode or answer counts for what goes past the VPN by itself, although the servers are the same. */
     public static void settle() { if (live != null && live.request.open && live.unsettled()) live.update(live.nodes); }
@@ -206,10 +209,8 @@ public final class TunnelService extends VpnService {
 
     /** The person looks at the screen, so check the connection now instead of at the next interval. */
     public static void look() {
-        if (live != null && live.nodes != null) {
-            if (live.phase() == Recovery.Phase.FAILED) live.renew(); // no core runs until the next attempt
-            else if (live.session != null) live.session.look();
-        }
+        Connection current = live;
+        if (current != null && current.checkNow() && current.session != null) current.session.look();
         syncRotate();
     }
 
@@ -395,16 +396,20 @@ public final class TunnelService extends VpnService {
         @Override public void onReceive(Context context, Intent intent) {
             String action = intent == null ? null : intent.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+                if (!screenOn) return;
                 screenOn = false;
                 darkSince = SystemClock.elapsedRealtime();
                 if (connection != null && connection.session != null) connection.session.screen(false);
                 main.removeCallbacks(besideTick);
                 updateRotate();
             } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
+                if (screenOn) return;
                 screenOn = true;
                 if (connection != null && connection.session != null) connection.session.screen(true);
                 // The server or the way to it may have gone meanwhile, and a retry that was due has slept as well.
                 if (connection != null) connection.recheck();
+                // The default may have changed while network callbacks were queued.
+                if (connection != null) connection.selectDefault();
                 if (darkSince > 0 && SystemClock.elapsedRealtime() - darkSince >= SLEPT_MS) look();
                 darkSince = 0;
                 if (beside.snapshot().phase != Beside.Phase.OFF) checkBesideNow();
@@ -421,6 +426,7 @@ public final class TunnelService extends VpnService {
         Locales.load(this);
         PowerManager power = getSystemService(PowerManager.class);
         screenOn = power == null || power.isInteractive();
+        if (!screenOn) darkSince = SystemClock.elapsedRealtime();
         IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         filter.addAction(Intent.ACTION_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenState, filter, Context.RECEIVER_NOT_EXPORTED);
@@ -740,7 +746,7 @@ public final class TunnelService extends VpnService {
     private void stopCancelledStart() {
         // A revoked VPN may no longer be allowed to enter the foreground.
         try { enterForeground(Lang.t(stopped[0])); }
-        catch (IllegalStateException | SecurityException denied) { /* Stop immediately. */ }
+        catch (RuntimeException denied) { /* Stop immediately. */ }
     }
 
     /**
@@ -796,7 +802,7 @@ public final class TunnelService extends VpnService {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
         if (BARE.equals(action) && connection != null) {
-            AutoRun.bare();
+            if (!protectsSession(this)) AutoRun.bare();
             return kept();
         }
         if (TRUST.equals(action) && connection != null) {
@@ -807,18 +813,42 @@ public final class TunnelService extends VpnService {
             AutoRun.otherBackground(getApplication());
             return kept();
         }
-        if (PAUSE.equals(action) && connection != null && connection.request.open
+        if (PAUSE.equals(action) && connection != null && connection.request.open && health.good()
                 && !isLockdownEnabled() && connection.nodes != null && !connection.nodes.hide) {
             PauseAlarm.pause(this, PauseTimer.FIFTEEN_MIN_MS);
             return kept();
         }
+        if (STOP_PAUSED.equals(action) && (isLockdownEnabled() || !QuickStore.timer(this).paused(System.currentTimeMillis()))) {
+            if (connection == null && !starting()) stopSelf(startId);
+            return kept();
+        }
         if (STOP.equals(action)) {
+            if (intent.getBooleanExtra(AutoNetWatch.EXTRA_AUTO, false)) {
+                if (!AutoNetWatch.stillAtHome(this)) {
+                    if (connection == null && !starting()) stopSelf(startId);
+                    return kept();
+                }
+                AutoRun.halt(false);
+            }
             PauseAlarm.cancel(this);
             if (!intent.getBooleanExtra(AutoNetWatch.EXTRA_AUTO, false)) AutoNetWatch.manualOff(this);
         }
         // Android itself starts an always-on VPN with the name of its interface.
         boolean saved = intent == null || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action);
         if (saved && (connection != null || starting())) return kept(); // it runs already, whatever the mode
+        // Stale notification actions (e.g. Next during recovery) must never act as Disconnect.
+        if (!saved && !CONNECT.equals(action) && !STOP.equals(action) && !STOP_PAUSED.equals(action)) {
+            if (connection == null && !starting()) stopSelf(startId);
+            return kept();
+        }
+        if (saved) {
+            // Restoring the encrypted store may take longer than the foreground start deadline.
+            try { enterForeground(Lang.t("note_connecting")); }
+            catch (RuntimeException denied) {
+                end("note_not_started", "note_check_keys");
+                return START_NOT_STICKY;
+            }
+        }
         if (saved) Shield.again(); // the consent to one server was for the connection before
         if (AGAIN.equals(action) && intent.getBooleanExtra(AutoNetWatch.EXTRA_AUTO, false)) AutoNetWatch.onAutoStart(this);
         else if (CONNECT.equals(action) || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action)) AutoNetWatch.manualOn(this);
@@ -842,67 +872,76 @@ public final class TunnelService extends VpnService {
         queued = null;
         if (connection != null || active >= 0) return kept();
         sessionSummary.clear();
-        establish(request, resumed != null);
+        try { establish(request, resumed != null); }
+        catch (Exception failure) { failedStart(request); }
         return kept();
+    }
+
+    static boolean protectsSession(Context context) {
+        Connection current = live;
+        return current == null || current.nodes == null || current.phase() == Recovery.Phase.HALTED
+            || current.always() || current.locked() || current.nodes.hide || current.nodes.tor()
+            || Shield.level(context) != Shield.Level.ONE;
     }
 
     static void reconnect(VpnRequest request) {
         if (live != null && live.request.open && request.open && !starting()) live.restart(request);
     }
 
-    private void establish(VpnRequest request, boolean resumed) {
+    private void establish(VpnRequest request, boolean resumed) throws Exception {
+        enterForeground(Lang.t("note_connecting"));
+        if (revoked || prepare(this) != null) throw new IllegalStateException();
+        OpenStore nodes = request.open ? OpenStore.load(this) : null;
+        Vault account = request.open ? null : Vault.load(this);
+        if (!request.open && account == null) throw new IllegalStateException();
+        boolean useBackup = !request.open && request.backup && account.pool.nodes.size() > 1;
+        // The core chooses among open nodes itself, so the service sees one entry.
+        Pool.Selection selection = request.open ? new Pool.Selection(0, 1, false)
+            : new Pool.Selection(request.index, account.pool.nodes.size(), useBackup);
+        // The child shares our UID. A split list never includes it.
+        Builder builder = new Builder().setSession("Workbench VPN")
+            .setMtu(1280).addAddress("198.18.0.1", 30).addAddress("fdfe:dcba:9876::1", 126)
+            .addDnsServer(request.open ? CORE_DNS : account.dns);
+        // Devices of the same network, such as a TV, stay reachable past the open mode. Under "Block connections
+        // without VPN" Android would close them, so there the core takes them, without UDP when all sites use a key.
+        if (request.open && !isLockdownEnabled()) TunnelRoutes.add(builder::addRoute);
+        else builder.addRoute("0.0.0.0", 0).addRoute("::", 0);
+        // Android calls every VPN metered, and then photos and updates wait for Wi-Fi that is there already.
+        if (request.open) builder.setMetered(false);
+        if (isLockdownEnabled()) request.keepInside();
+        Connection next = new Connection(account, nodes == null ? null : nodes.state, selection, request);
+        // Subscribe before the final check. Callbacks are delivered on main.
         try {
-            enterForeground(Lang.t("note_connecting"));
-            if (revoked || prepare(this) != null) throw new IllegalStateException();
-            OpenStore nodes = request.open ? OpenStore.load(this) : null;
-            Vault account = request.open ? null : Vault.load(this);
-            if (!request.open && account == null) throw new IllegalStateException();
-            boolean useBackup = !request.open && request.backup && account.pool.nodes.size() > 1;
-            // The core chooses among open nodes itself, so the service sees one entry.
-            Pool.Selection selection = request.open ? new Pool.Selection(0, 1, false)
-                : new Pool.Selection(request.index, account.pool.nodes.size(), useBackup);
-            // The child shares our UID. A split list never includes it.
-            Builder builder = new Builder().setSession("Workbench VPN")
-                .setMtu(1280).addAddress("198.18.0.1", 30).addAddress("fdfe:dcba:9876::1", 126)
-                .addDnsServer(request.open ? CORE_DNS : account.dns);
-            // Devices of the same network, such as a TV, stay reachable past the open mode. Under "Block connections
-            // without VPN" Android would close them, so there the core takes them, without UDP when all sites use a key.
-            if (request.open && !isLockdownEnabled()) TunnelRoutes.add(builder::addRoute);
-            else builder.addRoute("0.0.0.0", 0).addRoute("::", 0);
-            // Android calls every VPN metered, and then photos and updates wait for Wi-Fi that is there already.
-            if (request.open) builder.setMetered(false);
-            if (isLockdownEnabled()) request.keepInside();
-            Connection next = new Connection(account, nodes == null ? null : nodes.state, selection, request);
-            // Subscribe before the final check. Callbacks are delivered on main.
-            try {
-                next.watch();
-                request.configure(request.open ? nodes.identity() : account.identity(), SystemClock.elapsedRealtime(), next.apps,
-                    builder::addAllowedApplication, builder::addDisallowedApplication);
-                tun = builder.establish();
-                if (tun == null || revoked) throw new IllegalStateException();
-                request.checkApps(next.apps);
-            } catch (Exception error) {
-                next.close();
-                throw error;
-            }
-            live = connection = next;
-            if (!request.open) PauseAlarm.cancel(this);
-            else PauseAlarm.clearPauseIfPaused(this);
-            getSystemService(NotificationManager.class).cancel(2);
-            hidden(this); // of a session before this one
-            memory(this).edit().putBoolean("on", true).putString("last", kind(next.nodes)).apply();
-            usesBackup = useBackup;
-            usesCellularOnly = next.cellularOnly;
-            next.waiting();
-            updateRotate();
-            if (resumed) main.post(() -> { if (live == next) AutoRun.resume(getApplication(), nodes); });
-            if (firstWait != null) main.removeCallbacks(firstWait);
-            Runnable wait = () -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); };
-            firstWait = wait;
-            main.postDelayed(wait, Health.FIRST_MS);
-        } catch (Exception ex) {
-            end("note_not_started", request.split ? "note_check_apps" : request.open ? "note_check_keys" : "note_check_pool");
+            next.watch();
+            request.configure(request.open ? nodes.identity() : account.identity(), SystemClock.elapsedRealtime(), next.apps,
+                builder::addAllowedApplication, builder::addDisallowedApplication);
+            tun = builder.establish();
+            if (tun == null || revoked) throw new IllegalStateException();
+        } catch (Exception error) {
+            next.close();
+            throw error;
         }
+        live = connection = next;
+        request.checkApps(next.apps); // from here on failure must keep the new descriptor
+        if (!request.open) PauseAlarm.cancel(this);
+        else PauseAlarm.clearPauseIfPaused(this);
+        getSystemService(NotificationManager.class).cancel(2);
+        hidden(this); // of a session before this one
+        memory(this).edit().putBoolean("on", true).putString("last", kind(next.nodes)).apply();
+        usesBackup = useBackup;
+        usesCellularOnly = next.cellularOnly;
+        next.waiting();
+        updateRotate();
+        if (resumed) main.post(() -> { if (live == next) AutoRun.resume(getApplication(), nodes); });
+        if (firstWait != null) main.removeCallbacks(firstWait);
+        Runnable wait = () -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); };
+        firstWait = wait;
+        main.postDelayed(wait, Health.FIRST_MS);
+    }
+
+    private void failedStart(VpnRequest request) {
+        if (!revoked && tun != null && connection != null) connection.freeze();
+        else end("note_not_started", request.split ? "note_check_apps" : request.open ? "note_check_keys" : "note_check_pool");
     }
 
     private static void close(ParcelFileDescriptor descriptor) {
@@ -1031,11 +1070,16 @@ public final class TunnelService extends VpnService {
             } else if (beside.dropSuspendedIfUnavailable(Beside.localAddresses())) {
                 notifyBesideChanged();
             }
+            selectDefault();
+        };
+
+        private void selectDefault() {
+            if (live != this || revoked) return;
             Network active;
             try { active = networks.getActiveNetwork(); }
             catch (RuntimeException unavailable) { active = null; }
             selectLink(active);
-        };
+        }
 
         private void reconsider() {
             main.removeCallbacks(reconcile);
@@ -1087,6 +1131,12 @@ public final class TunnelService extends VpnService {
         // until Android has moved every app to the new one, see Builder.establish(). It leads nowhere meanwhile. Closed first, it
         // would let the apps and their questions about names out directly for a moment.
         void restart(VpnRequest next) {
+            if (phase() == Phase.HALTED) {
+                try {
+                    OpenNodes saved = OpenStore.load(TunnelService.this).state;
+                    if (nodes.exposed(saved) || bare(TunnelService.this, saved)) return;
+                } catch (Exception unreadable) { return; }
+            }
             ParcelFileDescriptor before = tun;
             tun = null;
             // As with another server: the television keeps its permission, and the sharing goes on when the new connection works.
@@ -1096,9 +1146,28 @@ public final class TunnelService extends VpnService {
             active = -1;
             exit = null;
             health = Health.OFF;
-            try { establish(next, false); } // a start that fails ends the sharing in end()
+            try { establish(next, false); }
+            catch (Exception failure) {
+                // A rejected builder leaves the original interface active. Keep it with no reader.
+                if (tun == null && !revoked) {
+                    tun = before;
+                    before = null;
+                    live = connection = this;
+                }
+                failedStart(next);
+            }
             finally { TunnelService.close(before); }
             notifyBesideChanged();
+        }
+
+        private void freeze() {
+            switching = false;
+            report = null;
+            exit = null;
+            close();
+            resetBeside();
+            AutoRun.halt(false);
+            halt("note_blocked", request.open ? "note_check_keys" : "note_apps_stale");
         }
 
         /**
@@ -1116,7 +1185,10 @@ public final class TunnelService extends VpnService {
                 next.confirmOpen(saved.identity());
                 restart(next);
                 return true;
-            } catch (Exception unreadable) { return false; }
+            } catch (Exception unreadable) {
+                freeze();
+                return true;
+            }
         }
 
         /** The interface was opened for other apps outside or for another "Block connections without VPN". */
@@ -1133,7 +1205,7 @@ public final class TunnelService extends VpnService {
             main.post(TunnelService::settle);
         }
 
-        boolean unsettled() { return moved() || sparing != !PassingStore.sites(TunnelService.this, nodes).isEmpty(); }
+        boolean unsettled() { return phase() != Phase.HALTED && (moved() || sparing != !PassingStore.sites(TunnelService.this, nodes).isEmpty()); }
 
         void watch() {
             if (request.split && !request.open) {
@@ -1143,7 +1215,8 @@ public final class TunnelService extends VpnService {
                 filter.addDataScheme("package");
                 for (String name : request.packageNames())
                     filter.addDataSchemeSpecificPart(name, PatternMatcher.PATTERN_LITERAL);
-                registerReceiver(changedApp, filter);
+                if (Build.VERSION.SDK_INT >= 33) registerReceiver(changedApp, filter, Context.RECEIVER_NOT_EXPORTED);
+                else registerReceiver(changedApp, filter);
                 watchingApps = true;
             }
             NetworkRequest physical = new NetworkRequest.Builder()
@@ -1238,9 +1311,10 @@ public final class TunnelService extends VpnService {
 
         boolean update(OpenNodes next) {
             if (nodes.exposed(next)) {
-                end(next.nodes.isEmpty() ? "keys_empty" : "routes_alone");
+                freeze();
                 return false;
             }
+            if (phase() == Phase.HALTED) return false;
             nodes = next;
             if (reopened()) return live != null;
             memory(TunnelService.this).edit().putString("last", kind(next)).apply();

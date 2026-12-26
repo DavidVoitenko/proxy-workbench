@@ -35,6 +35,7 @@ for abi in $ABIS; do
 done
 if [ "$mode" = release ]; then case " $ABIS " in *' arm64-v8a '*) ;; *) echo 'A release has the package for arm64-v8a' >&2; exit 2 ;; esac; fi
 if [ -n "$ndk" ]; then echo "Android NDK $(sed -n 's/^Pkg.Revision *= *//p' "$ndk/../../../../../source.properties")"; fi
+python3 -I -B ../../tests/android/test_android_doors.py
 umask 077
 mkdir -p "$OUT_DIR"
 out=$(mktemp -d "$OUT_DIR/build.XXXXXXXX")
@@ -90,6 +91,7 @@ javac -encoding UTF-8 -d "$out/jvm" $plain $(find tests/unit -name '*.java')
 for name in state.TextsTest state.PassingTest search.SealTest search.TaskTest state.CallsTest state.PacketLossTest state.PauseTimerTest state.RotateTest state.AutoNetTest state.DiscreetTest state.PhoneMoveTest state.WidgetFaceTest state.RecentCountriesTest state.PolishTest state.OfferTest servers.PoolTest session.RecoveryTest session.VpnRequestTest session.BesideTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest state.SupportReportTest; do
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" PWB_DIRECT_SITES="$out/direct_sites.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
+java -cp "$out/jvm" org.proxyworkbench.vpn.servers.LocalPageTest
 
 # Get only the public API stubs and two open-source Android build tools.
 python3 - "$OUT_DIR" "$out" "$mode" <<'PY'

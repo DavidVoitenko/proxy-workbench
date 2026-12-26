@@ -633,7 +633,73 @@ public final class RecoveryTest extends Recovery<String> {
         expect(vpn.worker == session && vpn.phase() == Phase.WORKS && vpn.looks == 1);
     }
 
+    private void link(String name) {
+        foundLink(name);
+        changedLink(name, true, true, name.equals("cell"));
+        blockLink(name, false);
+    }
+
+    private static void waking() {
+        for (boolean open : new boolean[]{true, false}) {
+            RecoveryTest vpn = new RecoveryTest(0, false);
+            vpn.hurried = open;
+            vpn.link("wifi");
+            vpn.selectLink("wifi");
+            Pool.Selection before = vpn.worker;
+            vpn.checked(before);
+            expect(vpn.checkNow() && vpn.worker == before); // a healthy stream survives the wake check
+            vpn.fail(true);
+            Runnable retry = vpn.timer;
+            expect(!vpn.checkNow() && vpn.worker != null && vpn.worker != before);
+            retry.run();
+            vpn.order(0, 0);
+            vpn.checked(vpn.worker);
+            // The default changed in sleep, before the old link's loss arrived.
+            vpn.link("cell");
+            vpn.selectLink("cell");
+            expect(!vpn.checkNow() && vpn.worker == null && vpn.phase() == Phase.SETTLING);
+            vpn.removedLink("wifi");
+            vpn.checked(before);
+            vpn.advance(vpn.settleMs());
+            expect(vpn.lastNetwork.equals("cell"));
+            vpn.checked(vpn.worker);
+            vpn.current = false;
+            expect(!vpn.checkNow() && vpn.worker == null && vpn.phase() == Phase.WAITING);
+            vpn.current = true;
+            vpn.blockLink("cell", true);
+            vpn.selectLink("cell");
+            expect(!vpn.checkNow() && vpn.worker == null);
+            vpn.blockLink("cell", false);
+            vpn.selectLink("cell");
+            vpn.advance(RESUME_LIMIT_MS);
+            vpn.checked(vpn.worker);
+            expect(vpn.checkNow());
+        }
+    }
+
+    private static void failedReplacement() {
+        RecoveryTest vpn = new RecoveryTest(0, false);
+        vpn.link("wifi");
+        vpn.selectLink("wifi");
+        vpn.checked(vpn.worker);
+        Pool.Selection old = vpn.worker;
+        vpn.renew();
+        Pool.Selection next = vpn.worker;
+        vpn.halt("note_blocked");
+        vpn.checked(old);
+        vpn.checked(next);
+        vpn.failed(next, true);
+        vpn.link("cell");
+        vpn.selectLink("cell");
+        vpn.renew();
+        vpn.advance(RETRY_MS);
+        expect(!vpn.checkNow() && vpn.phase() == Phase.HALTED && vpn.worker == null && vpn.timer == null);
+        vpn.order(0, 0);
+    }
+
     public static void main(String[] args) throws Exception {
+        waking();
+        failedReplacement();
         captivePortalValidated();
         leavingHome();
         newKeys();

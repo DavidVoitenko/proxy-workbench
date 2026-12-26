@@ -210,7 +210,8 @@ public final class AutoNetWatch {
 
         AutoNetStore.setManualOffNetId(context, d.nextManualOffNetId);
         AutoNetStore.setNotifiedNetId(context, d.nextNotifiedNetId);
-        if (d.clearAutoStarted) AutoNetStore.setAutoStarted(context, false);
+        // Keep the session's origin until the stop command is accepted.
+        if (d.clearAutoStarted && d.action != AutoNet.Action.DISCONNECT_AUTO) AutoNetStore.setAutoStarted(context, false);
         if (d.nextNotifiedNetId == null) cancelNotice(context);
 
         switch (d.action) {
@@ -239,8 +240,8 @@ public final class AutoNetWatch {
                 if (inBackground) notifyConnect(context, snap.kind, false);
                 break;
             case DISCONNECT_AUTO:
+                if (TunnelService.protectsSession(context)) return;
                 cancelNotice(context);
-                AutoRun.halt();
                 if (TunnelService.active >= 0 || TunnelService.starting()) {
                     try {
                         context.startService(new Intent(context, TunnelService.class)
@@ -252,6 +253,20 @@ public final class AutoNetWatch {
             default:
                 break;
         }
+    }
+
+    /** Recheck the UID's actual default when the queued command arrives. */
+    static boolean stillAtHome(Context context) {
+        try {
+            ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
+            Network active = cm.getActiveNetwork();
+            NetworkCapabilities caps = active == null ? null : cm.getNetworkCapabilities(active);
+            if (!TunnelService.usable(caps) || !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                    || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                    || caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) return false;
+            return AutoNet.canStopAtHome(AutoNetStore.load(context), Where.print(context, active),
+                AutoNetStore.autoStarted(context), TunnelService.protectsSession(context));
+        } catch (RuntimeException unavailable) { return false; }
     }
 
     public static void manualOff(Context context) {

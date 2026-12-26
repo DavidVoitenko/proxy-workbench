@@ -351,7 +351,7 @@ public final class CoreSession implements Runnable {
                     result = Pool.Check.PASSED;
                     break;
                 }
-                if (open != null) control(output);
+                control(output); // private sessions also accept an immediate check on wake
                 // The person may have closed connections without encryption again while the core was starting and heard nothing.
                 if (open != null && !heeds && allowed != Safety.plain()) plain(!allowed);
                 heeds = true;

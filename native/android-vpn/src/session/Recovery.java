@@ -68,6 +68,17 @@ public abstract class Recovery<N> {
      */
     public boolean revalidated() { return false; }
 
+    /** Check a running path in place. A failed one needs a worker, not its sleeping retry timer. */
+    public final boolean checkNow() {
+        if (stopped || !online() || manual != Manual.NONE) return false;
+        if (!current(network)) {
+            lost(network);
+            return false;
+        }
+        if (phase == Phase.FAILED) renew();
+        return phase == Phase.WORKS;
+    }
+
     public final boolean checkingManually() { return manual == Manual.CHECKING; }
 
     public final boolean canSelect() {
@@ -108,9 +119,13 @@ public abstract class Recovery<N> {
 
     // Stop all transfers and retries while retaining the original Android interface.
     public final void invalidateApps() {
-        if (stopped) return;
+        if (!stopped) halt("note_apps_stale");
+    }
+
+    /** Keep the Android interface, but never run another worker with rejected rules. */
+    public final void halt(String... notes) {
         stop();
-        tell(Phase.HALTED, "note_apps_stale");
+        tell(Phase.HALTED, notes);
     }
 
     public final boolean appsCurrent() {

@@ -41,6 +41,7 @@ import org.proxyworkbench.vpn.servers.Kind;
 import org.proxyworkbench.vpn.servers.LocalPage;
 import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.session.Rate;
+import org.proxyworkbench.vpn.session.Recovery;
 import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Invite;
 import org.proxyworkbench.vpn.state.Lang;
@@ -848,6 +849,14 @@ public final class HomeScreen extends Screen {
     }
 
     private void trouble() {
+        if (TunnelService.phase() == Recovery.Phase.HALTED && TunnelService.openSession()) {
+            Face.title(ui,foot,t("note_blocked"));
+            ui.note(foot,t("note_check_keys")).setGravity(Gravity.CENTER);
+            ui.button(foot,t("connect"),Ui.PRIMARY,app::reconnect);
+            ui.button(foot,Face.word("home_own"),Ui.SECONDARY,() -> app.open(new KeysScreen()));
+            ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);
+            return;
+        }
         foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 96 : now.on ? (compact ? 104 : 128) : compact ? 112 : 140)));
         Face.title(ui,foot,Face.word("home_stopped"));
         TextView why = ui.type(foot,Model.why(app,now.reason),compact ? 16 : 17,400);
