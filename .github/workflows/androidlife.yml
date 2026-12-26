@@ -1,0 +1,97 @@
+name: Android VPN recovery
+
+on:
+  push:
+    branches: [ci/androidlife]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: androidlife-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recovery:
+    name: Open VPN / process, update, boot and Doze
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      SDK: /usr/local/lib/android/sdk
+      SERIAL: emulator-5554
+      ANDROID_AVD_HOME: /tmp/avd
+      IMAGE: 'system-images;android-36;google_apis;x86_64'
+      DEVICE: pixel
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build x86_64 test APK and independent client
+        env:
+          OUT_DIR: ${{ runner.temp }}/android
+          ABIS: x86_64
+          WITHOUT_TOR: '1'
+        run: |
+          native/android-vpn/build.sh --test-only
+          python3 -I -B native/android-vpn/tests/device/leak_build.py "$OUT_DIR"/build.*/workbench-vpn-x86_64-test.apk "$OUT_DIR/life" --life
+      - name: Allow the emulator to use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Get the image
+        run: |
+          set -eu
+          tools="$SDK/cmdline-tools/latest/bin"
+          # The machines of GitHub have accepted the only licence of these images. For another one this step stops.
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name walk --package "$IMAGE" --device "$DEVICE"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK/emulator" >> "$GITHUB_PATH"
+      - name: Start it and wait
+        id: boot
+        run: |
+          set -eu
+          # The machine takes the key of adb at its first start. Without one there it would refuse every command for ever.
+          mkdir -p "$HOME/.android"
+          test -s "$HOME/.android/adbkey" || adb keygen "$HOME/.android/adbkey"
+          adb start-server
+          ready() { [ "$(timeout 20 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
+          for attempt in 1 2 3; do
+            nohup emulator -avd walk -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -wipe-data -gpu swangle_indirect -memory 3072 > emulator.log 2>&1 &
+            emulator_pid=$!
+          # Count time spent waiting for adb too, so one offline AVD cannot consume the whole job.
+            deadline=$((SECONDS + 240))
+            while (( SECONDS < deadline )); do
+              if ready; then break 2; fi
+              sleep 3
+            done
+            echo "Start $attempt did not come to its end"
+            tail -3 emulator.log || true
+            kill "$emulator_pid" || true
+            sleep 5
+          done
+          ready
+          timeout 20 adb -s "$SERIAL" shell settings put global window_animation_scale 0
+          timeout 20 adb -s "$SERIAL" shell settings put global transition_animation_scale 0
+          timeout 20 adb -s "$SERIAL" shell settings put global animator_duration_scale 0
+      - name: Check TCP after process death, reinstall, reboot and ten minutes of deep idle
+        timeout-minutes: 24
+        run: python3 -I -B native/android-vpn/tests/device/life.py "${{ runner.temp }}/android/life" "$SERIAL"
+      - name: Recovery diagnostics
+        if: failure()
+        timeout-minutes: 2
+        run: |
+          tail -10 emulator.log || true
+          timeout 20 adb -s "$SERIAL" shell dumpsys activity services org.proxyworkbench.vpn.test | grep -E 'ServiceRecord|isForeground|startRequested' || true
+          timeout 20 adb -s "$SERIAL" logcat -d -s AndroidRuntime:E ActivityManager:W | grep -E 'TunnelService|proxyworkbench|Exception' | cut -c 1-240 | tail -40 || true

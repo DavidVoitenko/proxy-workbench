@@ -10,7 +10,7 @@ sys.path.insert(0, str(HERE))
 from accept import APP, require, sign_pair
 
 
-def build(source, work):
+def build(source, work, *, life=False):
     out = source.parent
     work.mkdir()
     manifest = subprocess.check_output(
@@ -25,10 +25,11 @@ def build(source, work):
     sdk = out / "android.jar"
     app = out / "classes.jar"
     run("javac", "--release", "8", "-Xlint:-options", "-cp", f"{sdk}:{app}", "-d", "classes",
-        HERE / "LeakCheck.java", HERE / "LeakStream.java")
+        HERE / ("LifeSetup.java" if life else "LeakCheck.java"),
+        HERE / ("LifeProbe.java" if life else "LeakStream.java"))
     run("java", "-cp", out.parent / "r8.jar", "com.android.tools.r8.D8", "--min-api", "29",
         "--lib", sdk, "--classpath", app, "--output", ".", *sorted((work / "classes").rglob("*.class")))
-    run(out / "aapt2", "link", "-I", sdk, "--manifest", HERE / "leak.xml", "-o", "runner-input.apk")
+    run(out / "aapt2", "link", "-I", sdk, "--manifest", HERE / ("life.xml" if life else "leak.xml"), "-o", "runner-input.apk")
     with zipfile.ZipFile(work / "runner-input.apk", "a", zipfile.ZIP_DEFLATED) as archive:
         archive.write(work / "classes.dex", "classes.dex")
     sign_pair(work, run, ("java", "-cp", f"{out.parent}/apksig.jar:{out}/jvm"), source)
@@ -38,4 +39,4 @@ def build(source, work):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
+    build(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), life=sys.argv[3:] == ["--life"])
