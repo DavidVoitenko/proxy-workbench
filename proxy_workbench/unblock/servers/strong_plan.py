@@ -5,6 +5,7 @@ import base64
 from dataclasses import dataclass, field
 import json
 import secrets
+from types import SimpleNamespace
 
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 from cryptography.hazmat.primitives import hashes
@@ -16,6 +17,7 @@ from ..nodes.model import Node, UnblockError, port
 from ..sharing import share
 
 
+NAME = 'pwb-strong'
 DEVICES = ('computer', 'phone')
 HYBRID = 'mlkem768x25519plus.native.'
 
@@ -88,7 +90,7 @@ class Set:
 
     def transfer(self, device):
         text = '\n'.join(links.to_link(node) for node in self.nodes(device))
-        return text, share.qr_svg(text)
+        return _b64(text.encode('utf-8')), share.qr_svg(text)
 
     def listeners(self):
         reality, hysteria = server._listeners(self.plan)
@@ -120,4 +122,9 @@ def render(sets):
     config['listeners'] = [listener for item in sets for listener in item.listeners()]
     config['log-level'] = 'silent'
     awg = dict(deny=server._PRIVATE, listeners=[item.awg() for item in sets])
-    return config, awg, ports, server._firewall(sets[0].plan, openings=ports)
+    return config, awg, ports, firewall(ports)
+
+
+def firewall(ports):
+    plan = SimpleNamespace(domain=None, cdn_port=None, cdn_sources=())
+    return server._firewall(plan, openings=ports, service=NAME, account=NAME, prefix=NAME)

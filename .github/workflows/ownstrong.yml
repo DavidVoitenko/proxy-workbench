@@ -1,0 +1,44 @@
+name: Three entrances on a personal server
+on:
+  push:
+    branches: [ci/ownstrong]
+
+permissions:
+  contents: read
+
+jobs:
+  entrances:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: native/android-vpn/engine/go.mod
+          cache-dependency-path: native/android-vpn/engine/go.sum
+      - name: Build with the Android engine's pinned modules
+        working-directory: native/android-vpn/engine
+        run: |
+          CGO_ENABLED=0 go build -mod=readonly -tags with_gvisor -trimpath -o "$RUNNER_TEMP/awg" \
+            "$GITHUB_WORKSPACE/proxy_workbench/unblock/servers/awg.go"
+      - name: Exercise all three entrances in Docker
+        run: |
+          set -eu
+          for image in ubuntu:24.04 debian:bookworm; do
+            echo "Testing $image"
+            docker run --rm --cap-add NET_ADMIN --cap-add SYS_PTRACE -e PWB_STRONG_CONTAINER=1 \
+              -v "$GITHUB_WORKSPACE:/src:ro" -w /src \
+              -v "$RUNNER_TEMP/awg:/usr/local/bin/awg:ro" -e PWB_TEST_AWG=/usr/local/bin/awg \
+              -e PROXY_WORKBENCH_TEST_CORE_DATA=/tmp/client -e PYTHONDONTWRITEBYTECODE=1 \
+              "$image" sh -ec '
+                apt-get update -qq
+                DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates python3-venv nftables systemd
+                python3 -m venv /tmp/venv
+                /tmp/venv/bin/python -m pip install -q -r requirements.txt
+                /tmp/venv/bin/python -m proxy_workbench.vpn_distribution --data /tmp/client --download
+                /tmp/venv/bin/python -m unittest -v tests.unblock.servers.test_strong.Entrances \
+                  tests.unblock.servers.strong_live tests.unblock.servers.strong_container
+              '
+          done
