@@ -70,6 +70,10 @@ public final class WidgetFaceTest {
             same(conn.tap(asked, permitted, saved), WidgetFace.Tap.STOP);
             same(off.tap(asked, permitted, saved), bits == 7 ? WidgetFace.Tap.START : WidgetFace.Tap.OPEN);
             same(paused.tap(asked, permitted, saved), bits == 7 ? WidgetFace.Tap.RESUME : WidgetFace.Tap.OPEN);
+            same(conn.shortcut(asked, permitted, saved), WidgetFace.Tap.OPEN);
+            same(noNet.shortcut(asked, permitted, saved), WidgetFace.Tap.OPEN);
+            same(off.shortcut(asked, permitted, saved), bits == 7 ? WidgetFace.Tap.START : WidgetFace.Tap.OPEN);
+            same(paused.shortcut(asked, permitted, saved), bits == 7 ? WidgetFace.Tap.RESUME : WidgetFace.Tap.OPEN);
         }
 
         Texts.use("en");

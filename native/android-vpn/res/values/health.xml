@@ -75,12 +75,12 @@
     <string name="health_msg_conn_no_data">The VPN is on, but it does not carry data now.</string>
     <string name="health_msg_conn_failed">The last connection attempt did not succeed.</string>
     <string name="health_msg_conn_off">Not connected now.</string>
-    <string name="health_msg_battery_ok">Battery rules allow the VPN to stay on.</string>
+    <string name="health_msg_battery_ok">Android battery optimization is off for this app. Your phone may have other limits.</string>
     <string name="health_msg_battery_optimized">Android may stop the VPN to save battery.</string>
     <string name="health_msg_battery_power_save">Battery saver is on and may pause the VPN.</string>
     <string name="health_msg_battery_data_saver">Background data limits may stop the VPN.</string>
     <string name="health_msg_notif_ok">Notifications are on.</string>
-    <string name="health_msg_notif_off">Notifications are off, so you may miss when the VPN stops.</string>
+    <string name="health_msg_notif_off">Some notifications are off. You may miss a change in VPN status.</string>
     <string name="health_msg_space_unknown">Could not check free space.</string>
     <string name="health_msg_space_critical">Very little free space left (%1$s).</string>
     <string name="health_msg_space_low">Free space is getting low (%1$s).</string>
