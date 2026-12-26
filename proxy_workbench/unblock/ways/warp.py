@@ -168,12 +168,23 @@ class Account:
 
 def save(account, path):
     """Replace the account file atomically. Only the owner can read it."""
+    from proxy_workbench.base import vault as os_vault
     from proxy_workbench.vpn.ssh.port_saved import write_private
     from proxy_workbench.vpn.exits import VpnError
     path = Path(path)
     try:
-        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        write_private(path, dict(asdict(account), version=1))
+        os_vault.ensure_private_dir(path.parent, 0o700)
+        pv = os_vault.ProfileVault(path.parent.parent)
+        if pv.is_enabled():
+            raw = json.dumps(dict(asdict(account), version=1), sort_keys=True).encode('utf-8')
+            sealed = pv.seal_bytes(raw, item=path.stem)
+            os_vault.atomic_write_private(path, sealed, dir_mode=0o700, file_mode=0o600)
+        else:
+            write_private(path, dict(asdict(account), version=1))
+    except os_vault.VaultKeyLostError:
+        raise UnblockError('vault_key_lost') from None
+    except os_vault.VaultError:
+        raise UnblockError('vault_locked') from None
     except (OSError, VpnError):
         raise UnblockError('warp_storage') from None
 
@@ -236,16 +247,40 @@ def delete_accounts(folder):
 
 def load(path):
     """The saved account, or None when there is no file."""
+    import os
+    from proxy_workbench.base import vault as os_vault
     from proxy_workbench.vpn.ssh.port_saved import read_private
     from proxy_workbench.vpn.exits import VpnError
+    target = Path(path)
     try:
-        row = read_private(Path(path))
+        try:
+            fd = os.open(target, os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
+            with os.fdopen(fd, 'rb') as stream:
+                raw = stream.read(os_vault.MAX_HEADER_BYTES + 65536)
+        except FileNotFoundError:
+            return None
+        if os_vault.is_sealed(raw):
+            try:
+                plain = os_vault.ProfileVault(target.parent.parent).unseal_bytes(raw, item=target.stem)
+            except os_vault.VaultKeyLostError:
+                raise UnblockError('vault_key_lost') from None
+            except (os_vault.VaultLockedError, os_vault.VaultUnavailableError):
+                raise UnblockError('vault_locked') from None
+            except os_vault.VaultCorruptError:
+                raise UnblockError('warp_invalid_account') from None
+            row = json.loads(plain)
+            if type(row) is not dict:
+                raise UnblockError('warp_invalid_account')
+        else:
+            row = read_private(target)
         if row is None:
             return None
         if row.pop('version', None) != 1:
             raise UnblockError('warp_invalid_account')
         return Account(**row)
-    except (TypeError, VpnError):
+    except UnblockError:
+        raise
+    except (OSError, ValueError, TypeError, VpnError):
         raise UnblockError('warp_invalid_account') from None
 
 

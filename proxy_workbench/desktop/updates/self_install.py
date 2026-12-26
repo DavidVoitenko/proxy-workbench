@@ -477,22 +477,27 @@ def _exchange(first, second):
 
 def copy_data(data, version):
     """A copy of the database and the settings before the new version sees them. Two such copies are kept."""
+    from proxy_workbench.base import vault as os_vault
     from proxy_workbench.base.storage import db
     data = Path(data)
     folder, reason = data / db.BACKUP_DIRNAME, f'before-update-{version}'
     try:
+        os_vault.ensure_private_dir(folder, 0o700)
         manifest = None
         if (data / db.DB_FILENAME).is_file():
             manifest = db.create_backup(data / db.DB_FILENAME, folder, reason=reason, app_version=version, verify=True)
         settings = folder / f'settings-{reason}'
+        excluded = {'gateway-password.json', 'unblock/owner.json'}
         files = [item for item in (*data.glob('*.json'), data / 'denylist.txt', *(data / 'unblock').glob('*.json'))
-                 if item.is_file() and not item.is_symlink() and item.stat().st_size < 16 * 1024 ** 2]
+                 if item.is_file() and not item.is_symlink() and item.stat().st_size < 16 * 1024 ** 2
+                 and item.relative_to(data).as_posix() not in excluded]
         shutil.rmtree(settings, ignore_errors=True)
+        os_vault.ensure_private_dir(settings, 0o700)
         for item in files:
             copy = settings / item.relative_to(data)
-            copy.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            os_vault.ensure_private_dir(copy.parent, 0o700)
             shutil.copyfile(item, copy)
-            copy.chmod(0o600)
+            os_vault.restrict_path(copy, 0o600)
     except (db.DbError, OSError, sqlite3.Error) as exc:
         full = isinstance(exc, OSError) and release._full(exc) or 'disk space' in str(exc)
         raise Problem('no_space' if full else 'backup_failed') from None

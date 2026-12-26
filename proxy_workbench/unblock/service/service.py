@@ -1110,21 +1110,40 @@ class Service:
         restoring, returning = self.restoring or self.coming, self.returning is not None
         tools = {name: dict(values) for name, values in _TOOLS.items()}
         tools['tor'].update(available=self.tor_available(), download_bytes=0 if self.tor_available() else self._tor_size())
-        tools['proxies'] = self.proxies.view()
+        from proxy_workbench.base.vault import ProfileVault
+        vault_info = ProfileVault(self.data).status(probe=False)
+        vault_error = None
+        try:
+            tools['proxies'] = self.proxies.view()
+        except UnblockError as exc:
+            if exc.code not in ('vault_locked', 'vault_key_lost'):
+                raise
+            vault_error = exc.code
+            tools['proxies'] = {}
         for name, tool in list(self.tools.items()):
             tools[name] = {**tools.get(name, {}), 'running': True, **tool.view(),
                            **({'id': tool.node.key[:16]} if tool.node is not None else {})}
-        subscriptions = [dict(
-            id=row['id'], host=row['host'], name=row['name'], count=row['nodes'], updated=row['updated'],
-            error=row['error'], used=(row['traffic'] or {}).get('used'), total=(row['traffic'] or {}).get('total'),
-            expires=row['expires'], enabled=row['enabled']) for row in self.store.subscriptions()]
-        return dict(core=self.core(), session=self.shield.shown(self.connection.view()), nodes=self.rows(), subscriptions=subscriptions,
+        try:
+            if vault_error is not None:
+                raise UnblockError(vault_error)
+            nodes = self.rows()
+            subscriptions = [dict(
+                id=row['id'], host=row['host'], name=row['name'], count=row['nodes'], updated=row['updated'],
+                error=row['error'], used=(row['traffic'] or {}).get('used'), total=(row['traffic'] or {}).get('total'),
+                expires=row['expires'], enabled=row['enabled']) for row in self.store.subscriptions()]
+        except UnblockError as exc:
+            if exc.code not in ('vault_locked', 'vault_key_lost'):
+                raise
+            nodes, subscriptions = [], []
+            vault_info = dict(vault_info, state=exc.code.removeprefix('vault_'))
+        return dict(core=self.core(), session=self.shield.shown(self.connection.view()), nodes=nodes, subscriptions=subscriptions,
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
                     auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(),
                     networks=self.strange.view(),
                     truth=self.truth.view(), shield=self.shield.view(),
+                    vault=vault_info,
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self),
                                opened=len(self.opened.order())),

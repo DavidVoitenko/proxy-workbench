@@ -39,9 +39,10 @@ self-update.json update-publisher.pub region-publisher.pub signed-gallery .signe
 history-archive group-plan-backups group-ports.json invite-guides pace.bin pace.json vpn-grants vpn-policy vpn-reach
 vpn-device-usage ssh-profiles.json mcp-robots.json mcp-robots.blocked
 outage-pause.json trusted-networks.json network-snapshot.json pool-alerts.lock tailnet-exit.json migration-receipt.json
-orphan-weekly-v1.json orphan-weekly.lock .android-usb.once .pwb-node project-sign.json
+orphan-weekly-v1.json orphan-weekly.lock .android-usb.once .pwb-node project-sign.json vault-state.json
 '''.split()))
 _FAMILIES = re.compile(r'\.?(?:gui|desktop|personal|proxies\.sqlite3|grants\.sqlite3|device_usage\.sqlite3)(?:[-.].*)?|'
+                       r'\.pwb-.*|.*\.vault|'
                        r'export-(?:events|inbox)\.(?:lock|sqlite3(?:-wal|-shm|-journal)?)|'
                        r'(?:export-(?:archive|receiver|local-repo)|pac)-[0-9a-f]{12,64}\.json|'
                        r'(?:ipv6-site|ssh-batch|ssh-host)-[a-z][a-z0-9_-]{0,31}\.json|ipv6-site\.latest\.json')

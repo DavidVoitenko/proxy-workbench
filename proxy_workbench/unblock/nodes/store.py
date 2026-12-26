@@ -307,12 +307,19 @@ def exact(code, before):
 class Store:
     """All methods may be called from any thread. Every change is one locked read, edit and replace."""
 
-    def __init__(self, data_dir, *, clock=time.time):
+    def __init__(self, data_dir, *, clock=time.time, vault=None):
         self.folder = Path(data_dir) / 'unblock'
         self.path = self.folder / 'nodes.json'
         self._clock = clock
+        self._vault = vault
         self._mutex = threading.RLock()
         self._cache = None
+
+    def _profile_vault(self):
+        if self._vault is None:
+            from proxy_workbench.base.vault import ProfileVault
+            self._vault = ProfileVault(self.folder.parent)
+        return self._vault
 
     # File
 
@@ -333,18 +340,36 @@ class Store:
             return self._cache[1]
         code = 'store_damaged'
         try:
-            with _patiently(lambda: open(self.path, 'rb')) as stream:
+            from proxy_workbench.base import vault as os_vault
+            fd = os.open(self.path, os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
+            with os.fdopen(fd, 'rb') as stream:
                 raw = stream.read(MAX_FILE + 1)
-            document = json.loads(raw) if len(raw) <= MAX_FILE else None
+            if len(raw) > MAX_FILE:
+                raise ValueError
+            if os_vault.is_sealed(raw):
+                try:
+                    raw = self._profile_vault().unseal_bytes(raw, item='nodes')
+                except os_vault.VaultLockedError:
+                    raise UnblockError('vault_locked') from None
+                except os_vault.VaultKeyLostError:
+                    raise UnblockError('vault_key_lost') from None
+                except os_vault.VaultUnavailableError:
+                    raise UnblockError('vault_locked') from None
+                except os_vault.VaultCorruptError:
+                    raise ValueError from None
+            document = json.loads(raw)
             if type(document) is dict and type(document.get('schema')) is int and document['schema'] > SCHEMA:
                 code = 'store_newer'
             else:
                 state = self._decode(document)
                 self._cache = stamp, state
                 return state
+        except UnblockError as exc:
+            if exc.code in ('vault_locked', 'vault_key_lost'):
+                raise
         except OSError:
             code = 'store_unreadable'
-        except (UnblockError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             pass
         # The file stays as it is: it may be the only copy of somebody's keys.
         raise UnblockError(code)
@@ -381,10 +406,12 @@ class Store:
                 if exc.code != 'store_damaged':
                     raise
             try:
+                from proxy_workbench.base import vault as os_vault
                 with _patiently(lambda: open(self.path, 'rb')) as stream:
                     raw = stream.read(MAX_FILE)
                 aside = self.folder / f'nodes.damaged-{secrets.token_hex(4)}.json'
                 _patiently(lambda: os.replace(self.path, aside))
+                os_vault.restrict_path(aside, 0o600)
             except OSError:
                 raise UnblockError('store_unwritable') from None
             try:
@@ -402,7 +429,19 @@ class Store:
         raw = json.dumps(document, ensure_ascii=False, separators=(',', ':')).encode()
         if len(raw) > MAX_FILE:             # `_load` would refuse this file, and with it every saved node.
             raise UnblockError('too_many_nodes')
+        from proxy_workbench.base import vault as os_vault
+        pv = self._profile_vault()
+        if pv.is_enabled():
+            try:
+                raw = pv.seal_bytes(raw, item='nodes')
+            except os_vault.VaultKeyLostError:
+                raise UnblockError('vault_key_lost') from None
+            except os_vault.VaultError:
+                raise UnblockError('vault_locked') from None
+            if len(raw) > MAX_FILE:
+                raise UnblockError('too_many_nodes')
         # One name under the lock: a copy with keys left by a killed process is replaced, not kept.
+        os_vault.ensure_private_dir(self.folder, 0o700)
         temporary = self.folder / '.nodes-new.tmp'
         flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
         try:
@@ -421,7 +460,8 @@ class Store:
     @contextmanager
     def _locked(self):
         try:
-            self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            from proxy_workbench.base import vault as os_vault
+            os_vault.ensure_private_dir(self.folder, 0o700)
         except OSError:
             raise UnblockError('store_unwritable') from None
         deadline = time.monotonic() + LOCK_WAIT

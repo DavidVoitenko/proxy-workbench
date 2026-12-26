@@ -25,7 +25,7 @@ from proxy_workbench.base.i18n import tr, utf8_output
 from ..nodes.model import UnblockError, port
 from ..connection import remote_access
 from ..servers import unit as server_unit
-from . import commands as service_commands, leave as service_leave
+from . import commands as service_commands, leave as service_leave, vault as service_vault
 from .shared import Client, Failed, Parser, agree, foreground, hold, latency, pause, private_input, say, secret
 from .texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT
 
@@ -284,6 +284,7 @@ def _parser():
     item.add_argument('--output', metavar='FOLDER', help=tr('сохранить отчёт в файл', 'save the report to a file'))
     service_commands.add_parsers(command, group)
     service_leave.add_parsers(command, group)
+    service_vault.add_parsers(command, group)
     return parser
 
 
@@ -1091,7 +1092,7 @@ def _report(args):
 _COMMANDS = dict(install=_install, recover=_recover, handoff=_handoff, add=_add, subscribe=_subscribe, list=_list, test=_test, remove=_remove, up=_up, service=_service, down=_down, status=_status,
                  diagnose=_diagnose, desync=_desync, telegram=_telegram, server=_server, relay=_relay, share=_share,
                  sharing=_sharing, public=_public, tor=_tor, warp=_warp, dns=_dns, report=_report,
-                 **service_commands.COMMANDS, **service_leave.COMMANDS)
+                 **service_commands.COMMANDS, **service_leave.COMMANDS, **service_vault.COMMANDS)
 
 
 def _interrupt(number, frame):

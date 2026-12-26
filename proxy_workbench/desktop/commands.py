@@ -56,6 +56,8 @@ def main(argv=None):
         # never taken.
         from proxy_workbench.proxies.checks import engine as proxytool
         return proxytool.main(argv)
+    from proxy_workbench.base import vault as os_vault
+    os_vault.disable_core_dumps()
     layout = resolve_layout()
     try:
         ensure_layout(layout)
@@ -129,6 +131,8 @@ def _host_command(argv):
     )
 
     command = argv[0]
+    from proxy_workbench.base import vault as os_vault
+    os_vault.disable_core_dumps()
     layout = resolve_layout()
     if command == '--print-paths':
         print(json.dumps(describe_environment(layout), ensure_ascii=sys.platform == 'win32', indent=2), flush=True)
