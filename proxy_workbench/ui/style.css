@@ -26882,6 +26882,23 @@ html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="bad"
   #page-unblock .ob-net-choice { padding: 12px; }
   #page-unblock .ob-net-choice .button { width: 100%; }
 }
+#ob-road-ios.ob-picked > #ob-apple { display: none; }
+#ob-apple-name { min-width: 0; font-size: 18px; font-weight: 640; line-height: 1.25; }
+#ob-apple { align-items: stretch; min-width: 0; overflow-wrap: anywhere; }
+#ob-apple .ob-apple-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; }
+#ob-apple .ob-choice-card { min-width: 0; padding: 12px; }
+#ob-apple .ob-apple-row:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; }
+#ob-apple .ob-apple-copy { display: flex; flex: 1 1 235px; min-width: 0; flex-direction: column; gap: 10px; }
+#ob-apple .ob-qr-stage { min-width: 0; }
+#ob-apple :is(form, label, input, select) { min-width: 0; max-width: 100%; }
+#ob-apple .check-label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+#ob-apple .check-label input { flex: none; }
+#ob-apple-cert { white-space: pre-line; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 510px) {
+  #ob-apple .ob-apple-ways { grid-template-columns: minmax(0, 1fr); }
+  #ob-apple .ob-choice-card { align-items: center; min-height: 48px; padding: 8px 12px; }
+  #ob-apple .ob-choice-copy { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+}
 
 /* ==========================================================================
    Protection: the level, the pair of servers and the way through them

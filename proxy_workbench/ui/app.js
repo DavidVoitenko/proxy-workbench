@@ -10858,6 +10858,47 @@ const messages = {
     'workspace.unblock.tvinstall.failed': "Check debugging and the address on the TV, then search again. You can also use a USB stick.",
     'workspace.unblock.tvinstall.cancelled': "Stopped. If the transfer had begun, check the app list on the TV.",
     'workspace.unblock.tvinstall.expired': "Search again to choose the TV.",
+    'workspace.unblock.apple.title': "iPhone and Apple TV",
+    'workspace.unblock.apple.andTV': "and Apple TV",
+    'workspace.unblock.apple.auto': "Auto-switching VPN",
+    'workspace.unblock.apple.own': "Built-in VPN",
+    'workspace.unblock.apple.server': "Your IKEv2 server",
+    'workspace.unblock.apple.home': "Home Wi-Fi",
+    'workspace.unblock.apple.proxy': "Via this computer",
+    'workspace.unblock.apple.recommended': "No server of your own? Try sing-box",
+    'workspace.unblock.apple.scan': "Install the free sing-box app on iPhone or iPad. In the app, choose New Profile → Scan QR Code. Save the profile and allow VPN.",
+    'workspace.unblock.apple.public': "Works without this computer. The list updates automatically. Public server operators can see which sites you visit.",
+    'workspace.unblock.apple.tv': "Apple TV with tvOS 17 or later can import this profile from iPhone or iPad.",
+    'workspace.unblock.apple.mac': "On Mac, copy the link into a new Remote profile in sing-box.",
+    'workspace.unblock.apple.ike': "For your own server, we recommend the built-in VPN. It works without this computer after setup. Use only a profile from your server. Review the address and certificates before installing.",
+    'workspace.unblock.apple.device': "Device",
+    'workspace.unblock.apple.other': "Choose a file",
+    'workspace.unblock.apple.file': "Existing IKEv2 profile (.mobileconfig, XML)",
+    'workspace.unblock.apple.how': "For iPhone and iPad on this network. Keep this computer on and connected through a server for all sites. The profile sets up Wi-Fi and the proxy. The password stays in the profile on your device.",
+    'workspace.unblock.apple.ssid': "Home Wi-Fi name",
+    'workspace.unblock.apple.password': "Wi-Fi password (WPA2 or WPA3)",
+    'workspace.unblock.apple.wait': "Without this computer, sites in Safari wait or show an error. Apps that ignore the proxy may connect directly. Sharing stays on until you turn it off.",
+    'workspace.unblock.apple.direct': "Allow a direct connection if the proxy fails. Sites will see my address. To undo this choice, replace the profile on the device.",
+    'workspace.unblock.apple.once': "One download on your home network, 5 minutes",
+    'workspace.unblock.apple.install': "Keep the code private. Open it in Safari on the same network. If warned, compare the address and certificate fingerprint. Allow the download. Within 8 minutes open Settings → Profile Downloaded → Install.",
+    'workspace.unblock.apple.cancel': "Cancel download",
+    'workspace.unblock.apple.stop': "Stop sharing with all devices",
+    'workspace.unblock.apple.guide': "Transfer to Apple TV",
+    'workspace.unblock.apple.shortcuts': "Automate with Shortcuts",
+    'workspace.unblock.apple.steps': "Install and remove",
+    'workspace.unblock.apple.qr': "Profile QR code",
+    'workspace.unblock.apple.failed': "Could not prepare the profile. Check your connection and try again.",
+    'workspace.unblock.apple.invalid': "Choose an XML IKEv2 profile up to 256 KB.",
+    'workspace.unblock.apple.invalidWifi': "Check the network name (1 to 32 bytes) and password (8 to 63 bytes).",
+    'workspace.unblock.apple.connect': "First connect this computer through a server for all sites.",
+    'workspace.unblock.apple.network': "Join a password-protected home Wi-Fi network to share a profile.",
+    'workspace.unblock.apple.shield': "Protection prevents a direct connection. Clear the direct connection checkbox and try again.",
+    'workspace.unblock.apple.full': "Eight devices are already connected. Remove an unused device from the list.",
+    'workspace.unblock.apple.received': "Profile sent. The link is closed. Finish installation in device settings.",
+    'workspace.unblock.apple.ended': "The link has closed. If the download failed, create another code.",
+    'workspace.unblock.apple.cancelled': "Download cancelled.",
+    'workspace.unblock.apple.cancelFailed': "Could not cancel the download. Keep the code private and try again.",
+    'workspace.unblock.apple.stopped': "Sharing stopped. Remove the Wi-Fi profile in device settings to restore your previous access.",
     'workspace.unblock.devices.title': "Phone and other devices",
     'workspace.unblock.devices.sub': "TV, console",
     'workspace.unblock.devices.ways': "Connect a phone, a TV, a console or a router",
@@ -22605,6 +22646,47 @@ const messages = {
     'workspace.unblock.tvinstall.failed': "Проверьте отладку и адрес на телевизоре, затем повторите поиск. Можно также воспользоваться флешкой.",
     'workspace.unblock.tvinstall.cancelled': "Остановлено. Если передача уже началась, проверьте список приложений на телевизоре.",
     'workspace.unblock.tvinstall.expired': "Повторите поиск и выберите телевизор.",
+    'workspace.unblock.apple.title': "iPhone и Apple TV",
+    'workspace.unblock.apple.andTV': "и Apple TV",
+    'workspace.unblock.apple.auto': "VPN с автосменой сервера",
+    'workspace.unblock.apple.own': "Встроенный VPN",
+    'workspace.unblock.apple.server': "Ваш сервер IKEv2",
+    'workspace.unblock.apple.home': "Домашний Wi-Fi",
+    'workspace.unblock.apple.proxy': "Через этот компьютер",
+    'workspace.unblock.apple.recommended': "Без своего сервера рекомендуем sing-box",
+    'workspace.unblock.apple.scan': "На iPhone или iPad установите бесплатный sing-box. В приложении откройте «Новый профиль» → «Сканировать QR-код». Сохраните профиль и разрешите VPN.",
+    'workspace.unblock.apple.public': "Работает без компьютера. Список обновляется сам. Владельцы открытых серверов могут видеть, какие сайты вы посещаете.",
+    'workspace.unblock.apple.tv': "Apple TV с tvOS 17 или новее может взять этот профиль с iPhone или iPad.",
+    'workspace.unblock.apple.mac': "На Mac скопируйте ссылку в новый профиль sing-box типа Remote.",
+    'workspace.unblock.apple.ike': "Для своего сервера рекомендуем встроенный VPN. После установки компьютер не нужен. Выберите профиль только от своего сервера. Проверьте адрес и сертификаты перед установкой.",
+    'workspace.unblock.apple.device': "Для какого устройства",
+    'workspace.unblock.apple.other': "Выбрать файл",
+    'workspace.unblock.apple.file': "Готовый профиль IKEv2 (.mobileconfig, XML)",
+    'workspace.unblock.apple.how': "Для iPhone и iPad в этой сети. Компьютер должен быть включён и подключён через сервер для всех сайтов. Профиль настроит Wi-Fi и прокси. Пароль останется в профиле на устройстве.",
+    'workspace.unblock.apple.ssid': "Имя домашней сети Wi-Fi",
+    'workspace.unblock.apple.password': "Пароль Wi-Fi (WPA2 или WPA3)",
+    'workspace.unblock.apple.wait': "Без компьютера сайты в Safari будут ждать или покажут ошибку. Приложения, которые не используют прокси, могут идти напрямую. Раздача действует до выключения.",
+    'workspace.unblock.apple.direct': "Разрешить прямой выход при сбое. Сайты увидят мой адрес. Чтобы отменить этот выбор, нужно заменить профиль на устройстве.",
+    'workspace.unblock.apple.once': "Один раз в домашней сети, 5 минут",
+    'workspace.unblock.apple.install': "Не показывайте код другим. Откройте его в Safari в той же сети. При предупреждении сверьте адрес и отпечаток сертификата. Разрешите загрузку. В течение 8 минут откройте «Настройки» → «Профиль загружен» → «Установить».",
+    'workspace.unblock.apple.cancel': "Отменить выдачу",
+    'workspace.unblock.apple.stop': "Выключить раздачу для всех устройств",
+    'workspace.unblock.apple.guide': "Перенос на Apple TV",
+    'workspace.unblock.apple.shortcuts': "Автозапуск через «Команды»",
+    'workspace.unblock.apple.steps': "Установка и удаление",
+    'workspace.unblock.apple.qr': "QR-код профиля",
+    'workspace.unblock.apple.failed': "Не удалось подготовить профиль. Проверьте подключение и повторите попытку.",
+    'workspace.unblock.apple.invalid': "Выберите профиль IKEv2 в формате XML до 256 КБ.",
+    'workspace.unblock.apple.invalidWifi': "Проверьте имя сети (от 1 до 32 байт) и пароль (от 8 до 63 байт).",
+    'workspace.unblock.apple.connect': "Сначала подключите этот компьютер через сервер для всех сайтов.",
+    'workspace.unblock.apple.network': "Для выдачи профиля подключитесь к домашней сети Wi-Fi с паролем.",
+    'workspace.unblock.apple.shield': "Защита не допускает прямой выход. Снимите отметку о прямом выходе и повторите попытку.",
+    'workspace.unblock.apple.full': "Уже подключено восемь устройств. Удалите ненужное в списке устройств.",
+    'workspace.unblock.apple.received': "Профиль передан. Ссылка закрыта. Завершите установку в настройках устройства.",
+    'workspace.unblock.apple.ended': "Ссылка закрыта. Если профиль не загрузился, создайте новый код.",
+    'workspace.unblock.apple.cancelled': "Выдача отменена.",
+    'workspace.unblock.apple.cancelFailed': "Не удалось отменить выдачу. Не показывайте код другим и повторите попытку.",
+    'workspace.unblock.apple.stopped': "Раздача выключена. Удалите профиль Wi-Fi в настройках устройства, чтобы вернуть прежний доступ.",
     'workspace.unblock.devices.title': "Телефон и другие устройства",
     'workspace.unblock.devices.sub': "Телевизор, приставка",
     'workspace.unblock.devices.ways': "Подключить телефон, телевизор, приставку или роутер",
@@ -28153,6 +28235,220 @@ function setupServerQr(el, isSubscription) {
   return close;
 }
 
+// The existing phone picker owns navigation. The Apple panel holds at most one private code.
+const appleHomeState = (() => {
+  const road = $('ob-road-ios');
+  if (!road) return () => {};
+  road.prepend($('ob-apple-template').content);
+  const el = name => $('ob-apple-' + name);
+  $('ob-phone-os-ios').querySelector('b').replaceWith(el('name'));
+  const label = key => uiLabel('unblock.apple.' + key);
+  const buttons = [...road.querySelectorAll('[data-apple]')];
+  const send = (action, data = {}) => api('/api/unblock', {action: 'share.apple' + action, ...data});
+  const revoke = delivery => send('_close', {delivery}).catch(() => null);
+  let open = false, mode = '', delivery = '', revision = 0, timer, poll, sharing = false, chosen = false;
+  const say = key => { el('status').textContent = key ? label(key) : ''; };
+
+  function picture(box, svg) {
+    if (typeof svg !== 'string' || svg.length > 200000 || !svg.startsWith('<svg ')) throw Error();
+    const image = new Image();
+    image.alt = label('qr');
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    box.replaceChildren(image);
+  }
+
+  function clear() {
+    revision++;
+    clearTimeout(timer);
+    clearTimeout(poll);
+    if (delivery) revoke(delivery);
+    delivery = '';
+    el('cancel').disabled = false;
+    el('once').hidden = true;
+    el('private').replaceChildren();
+    el('cert').textContent = '';
+    for (const form of [el('wifi'), el('own')]) {
+      form.reset();
+      form.querySelector('button').disabled = false;
+    }
+    upload();
+    say('');
+  }
+
+  function upload() {
+    const file = !el('device').value;
+    el('upload').hidden = !file;
+    el('file').required = file;
+    if (!file) el('file').value = '';
+  }
+
+  function show(next) {
+    clear();
+    mode = next;
+    for (const button of buttons) {
+      const active = button.dataset.apple === mode;
+      button.setAttribute('aria-pressed', String(active));
+      el(button.dataset.apple).hidden = !active;
+    }
+    el('stop').hidden = !sharing || mode !== 'wifi';
+    links();
+  }
+
+  function links() {
+    const guide = name => 'https://proxyworkbench.com/start/' + name + (lang === 'ru' ? '.ru' : '') + '.html';
+    el('guide').href = guide({auto: 'apple-tv', own: 'iphone-built-in-vpn', wifi: 'phone-iphone'}[mode]);
+    el('guide').textContent = label(mode === 'auto' ? 'guide' : 'steps');
+    el('shortcuts').href = guide('iphone-auto-vpn');
+  }
+
+  function leave() {
+    open = false;
+    clear();
+    el('copy').disabled = true;
+    el('copy').onclick = null;
+    el('public').replaceChildren();
+    el('device').replaceChildren();
+    el('saved').hidden = true;
+  }
+
+  async function load() {
+    show('auto');
+    chosen = false;
+    const turn = ++generation;
+    try {
+      const result = await send('');
+      if (!open || turn !== generation) return;
+      if (!result.ok || typeof result.url !== 'string' || !result.url.startsWith('https://')) throw Error();
+      picture(el('public'), result.qr_svg);
+      el('copy').disabled = false;
+      el('copy').onclick = () => copyProjectText(result.url);
+      const names = Array.isArray(result.devices) ? result.devices.slice(0, 100) : [];
+      if (names.length) {
+        el('device').replaceChildren(...names.map(name => new Option(name, name)), new Option(label('other'), ''));
+        el('saved').hidden = false;
+        if (!chosen) show('own');
+        else if (!el('file').value) upload();
+        else el('device').value = '';
+      }
+    } catch {
+      if (open && turn === generation && mode === 'auto') say('failed');
+    }
+  }
+
+  function finish(key) {
+    show(mode);
+    say(key);
+  }
+
+  // The main panel stops polling when the computer has no VPN session. IKEv2 can still be downloaded.
+  function watch() {
+    clearTimeout(poll);
+    if (!delivery) return;
+    const turn = revision;
+    poll = setTimeout(async () => {
+      try {
+        await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
+      } catch { /* The local service may come back before the link expires. */ }
+      if (turn === revision) watch();
+    }, 2000);
+  }
+
+  async function offer(event) {
+    event.preventDefault();
+    const turn = ++revision, form = event.currentTarget;
+    const button = form.querySelector('button');
+    button.disabled = true;
+    el('status').textContent = uiLabel('unblock.job.wait');
+    try {
+      let result;
+      if (mode === 'wifi') {
+        const data = {ssid: el('ssid').value, password: el('password').value, direct: el('direct').checked};
+        el('password').value = '';
+        result = await send('_wifi', data);
+      } else {
+        const device = el('device').value, file = el('file').files[0];
+        el('file').value = '';
+        if (!device && (!file?.size || file.size > 256 * 1024)) return say('invalid');
+        const fields = device ? {device} : {profile: await file.text()};
+        if (turn !== revision) return;
+        result = await send('_ikev2', fields);
+      }
+      if (turn !== revision) {
+        if (result?.delivery) revoke(result.delivery);
+        return;
+      }
+      if (!result.ok) {
+        const reasons = {invalid_profile: 'invalid', invalid_wifi_name: 'invalidWifi', invalid_password: 'invalidWifi',
+          not_running: 'connect', invalid_mode: 'connect', public_network: 'network', port_map_failed: 'network',
+          shield_on: 'shield', too_many_devices: 'full'};
+        return say(reasons[result.code] || 'failed');
+      }
+      delivery = result.delivery;
+      picture(el('private'), result.qr_svg);
+      el('cert').textContent = result.address + '\nSHA-256\n' + result.fingerprint;
+      form.reset();
+      form.hidden = true;
+      el('once').hidden = false;
+      say('');
+      timer = setTimeout(() => finish('ended'), Math.min(300, result.seconds) * 1000);
+      watch();
+      el('once').scrollIntoView({block: 'nearest'});
+    } catch {
+      if (turn === revision) finish('failed');
+    } finally {
+      if (turn === revision) button.disabled = false;
+    }
+  }
+
+  let generation = 0;
+  function sync() {
+    const visible = !road.hidden && !road.classList.contains('ob-picked');
+    if (visible === open) return;
+    open = visible;
+    if (open) load();
+    else leave();
+  }
+  new MutationObserver(sync).observe(road, {attributes: true, attributeFilter: ['hidden', 'class']});
+  document.addEventListener('pwb:language', () => { if (open) links(); });
+  window.addEventListener('pagehide', leave);
+  window.addEventListener('pageshow', sync);
+  for (const button of buttons) button.onclick = () => {
+    chosen = true;
+    if (mode !== button.dataset.apple) show(button.dataset.apple);
+  };
+  el('device').onchange = upload;
+  el('wifi').onsubmit = el('own').onsubmit = offer;
+  el('cancel').onclick = async () => {
+    const turn = revision;
+    el('cancel').disabled = true;
+    const result = await revoke(delivery);
+    if (turn !== revision) return;
+    if (!result?.ok) {
+      el('cancel').disabled = false;
+      return say('cancelFailed');
+    }
+    delivery = '';
+    finish(result.state === 'delivered' ? 'received' : result.state === 'closed' ? 'cancelled' : 'ended');
+  };
+  el('stop').onclick = async () => {
+    show(mode);
+    const turn = revision;
+    try {
+      const result = await api('/api/unblock', {action: 'share.wifi_stop'});
+      if (turn !== revision) return;
+      if (result.ok) sharing = false;
+      finish(result.ok ? 'stopped' : 'failed');
+    } catch { if (turn === revision) say('failed'); }
+  };
+  return tools => {
+    sharing = Boolean(tools.wifi?.running);
+    el('stop').hidden = !sharing || mode !== 'wifi';
+    if (delivery && tools.apple?.delivery === delivery && !tools.apple.running) {
+      finish(tools.apple.state === 'delivered' ? 'received' : 'ended');
+    } else watch();
+  };
+})();
+
 // 4.5.0 desktop controls for network checks, optional modes, pre-connect conflicts,
 // click-only OONI links and antivirus inspection guidance.
 const NET_MODE_KEYS = ['weak_link', 'strict_network', 'two_paths'];
@@ -28931,6 +29227,7 @@ function setupNetworkUi(refresh) {
   function applyState(reply) {
     if (!reply) return checkJobs([]);
     netView = reply;
+    appleHomeState(reply.tools || {});
     placeInHero();
     if (!heroPlaced) queueMicrotask(placeInHero);
     const session = reply.session || {};

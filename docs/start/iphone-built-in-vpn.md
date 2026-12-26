@@ -13,7 +13,16 @@ order: 14.9
 
 If you can install an app, try the [automatic profile](iphone-auto-switch.md) first. It can switch servers when one stops working. You can also use [your own IKEv2 server](iphone-own-server.md). The VPN Gate option below needs neither an app nor a developer account.
 
-## Before you connect
+## Transfer your own IKEv2 profile with a QR code
+
+1. Connect the iPhone and computer to the same home network. In Proxy Workbench open **Phone and other devices → iPhone and Apple TV → Built-in VPN**.
+2. If an IKEv2 server is already set up in the app, select your device. Otherwise choose your existing XML `.mobileconfig` file up to 256 KB. Profiles can contain passwords and certificates. Use only a file from your own server.
+3. Press **Show QR code** and keep the code private. Within five minutes use the camera to open it in Safari. If the browser warns about the certificate, compare the address and SHA-256 fingerprint with the computer screen. Cancel if they differ or you cannot check them. The link closes after the first download.
+4. Allow the download, open Settings → Profile Downloaded and check the server address, certificates and on-demand rules. Install the profile within eight minutes and switch on VPN. The computer can now be off.
+
+Press **Cancel download** to withdraw the link. To remove an installed profile open Settings → General → VPN & Device Management, select the profile and tap Remove Profile.
+
+## Before connecting to VPN Gate
 
 The volunteers who run [VPN Gate](https://www.vpngate.net/en/) servers are strangers. They can see site addresses and unencrypted traffic. VPN Gate [keeps connection logs for at least three months](https://www.vpngate.net/en/about_abuse.aspx). L2TP/IPsec uses older encryption and a public shared key. Avoid sending passwords or banking details over this connection.
 

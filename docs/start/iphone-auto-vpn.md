@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Auto-start VPN on iPhone: unfamiliar Wi-Fi and chosen apps"
-description: "How to turn VPN on automatically on an iPhone with Shortcuts, Connect On Demand, and what our configuration profile generator supports."
+description: "Create a VPN button in Shortcuts and connect when you open an app or join unfamiliar Wi-Fi."
 entrance: open
 order: 14.1
 ---
@@ -11,30 +11,32 @@ order: 14.1
 
 [Русский](iphone-auto-vpn.ru.md)
 
-Without a computer, your iPhone can turn VPN on automatically when you open a chosen app or leave home Wi-Fi using Apple's **Shortcuts** app ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)) and [Karing](https://apps.apple.com/app/id6472431552). To keep VPN on continuously, use iOS **Connect On Demand** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
+On iPhone or iPad, set up [sing-box](iphone-auto-switch.md) or [your own IKEv2 profile](iphone-built-in-vpn.md). Connect once, allow the VPN configuration and check that it appears in Settings → VPN. The Wi-Fi proxy profile does not create a VPN connection.
 
-## With a chosen app
+## A button to connect or switch
 
-Hiddify has no Shortcuts action to start its tunnel from outside the app, so use **Karing**. Connect manually inside Karing once first so iOS saves the VPN configuration.
+1. Open **Shortcuts**, tap **+**, search for VPN and choose Set VPN. This system action is available from iOS 16.4. Choose Connect and the saved VPN. Use Connect for automatic starts so a second run leaves VPN on.
+2. Name the shortcut “Start VPN”. Tap its play button and check the VPN status in Settings. If the app is missing from the list, open it and start the connection once. With [Karing](https://apps.apple.com/app/id6472431552) you can also use its own action set to ON.
+3. For one tap, open the shortcut’s menu and choose Add to Home Screen. For a manual switch, duplicate the shortcut and choose Toggle instead of Connect. A second tap can disconnect you and reveal your address. Keep this button separate from the automations.
+4. To change to another saved VPN, duplicate “Start VPN” and choose the other configuration. To change servers within sing-box, choose a profile in the app. The automatic profile can switch servers itself.
 
-1. Open **Shortcuts** and go to the **Automation** tab.
-2. Tap **+** and choose **App**.
-3. Pick the app you want, keep **Is Opened**, choose **Run Immediately** and tap **Next**.
-4. Tap **New Blank Automation**, search for **Karing**, add its VPN toggle action and set **ON** to on.
-5. Tap **Done**. To turn VPN off when you close the app, make a second automation with **Is Closed** and the switch set to off.
+## When an app opens
 
-On some iOS versions, Karing's Shortcuts toggle may fail to update the state: if that happens, tap the shield inside Karing directly.
+1. In **Shortcuts → Automation**, tap **+**, choose **App** and select one or more apps.
+2. Choose **Is Opened** and **Run Immediately** if offered. Tap **Next** and choose “Start VPN”. If you see a blank automation, add Run Shortcut and select “Start VPN”.
+3. Save, open a chosen app and check Settings → VPN. This starts VPN for the device. It can take a moment to connect, so connect before opening the app if even the first request must use VPN.
 
-## On unfamiliar Wi-Fi
+## When joining unfamiliar Wi-Fi
 
-Shortcuts triggers on named networks rather than on any unknown Wi-Fi, so target your home network:
+1. In **Shortcuts → Automation**, tap **+**, choose **Wi-Fi**, then joining a network and Any Network. Choose **Run Immediately** if available.
+2. Open **New Blank Automation** and add Get Network Details. Choose Wi-Fi and Network Name. Allow access when asked so the shortcut can read the name.
+3. Add If. If Network Name is your exact home Wi-Fi name, use Stop This Shortcut. Under Otherwise add Run Shortcut → “Start VPN”. Save. This leaves an existing connection alone at home. If you also want VPN at home, run “Start VPN” on every Wi-Fi join without the condition.
+4. Try it on another network you trust. A network name can be copied. If there is no Any Network option, select specific networks or start VPN when leaving your home network. On older versions you may need to confirm each run.
 
-1. In **Shortcuts**, open **Automation → + → Wi-Fi** ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)).
-2. Choose your home network, pick disconnecting from it, choose **Run Immediately** and add the **Karing** action to turn VPN on.
-3. Make a second automation that turns **Karing** off when you join your home network.
+[Apple’s guide to automation triggers](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios) · [Connect On Demand](https://support.apple.com/guide/platform-support/sup7e57396ba/web)
 
-To keep VPN connected all the time, open **Settings → VPN**, tap the “i” next to **Karing** and turn on **Connect On Demand** (or **Always keep connected** inside Karing). For profiles that also switch dead servers on their own, see [Auto-switching VPN profile on iPhone](iphone-auto-switch.md).
+## Turn it off
 
-If VPN keeps turning itself on and you want to stop it, see [How to turn off or remove any VPN](turn-off-vpn.md).
+Open **Shortcuts → Automation**, select the rule and disable it, or swipe left to delete it. This leaves a running VPN on. Disconnect in the app or Settings → VPN when you want ordinary internet access. If VPN reconnects by itself, check Connect On Demand in the VPN settings or [remove the configuration](turn-off-vpn.md).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

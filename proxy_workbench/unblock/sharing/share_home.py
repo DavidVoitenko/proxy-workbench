@@ -43,6 +43,7 @@ _HEAD, _WAIT, _IDLE, _PLACES = 32 << 10, 15, 600, 256
 #: sites and of Telegram are lent, so that a name which leads back to this computer finds hardly any service of it.
 _PORTS = frozenset({80, 443, 5222})
 _HOP = frozenset({'connection', 'proxy-connection', 'proxy-authorization', 'keep-alive', 'te', 'trailer', 'upgrade'})
+_PROFILE = re.compile(r'wifi([01])_[A-Za-z0-9_-]{32}')
 
 
 class _Refused(Exception):
@@ -271,6 +272,7 @@ class WifiProxy(_Port):
         self._codes, self.token, self._made = {}, None, 0.0     # code -> the address of the phone that opened it
         self.state, self._deadline, self._seen, self._life = 'ready', None, 0.0, None
         self._moved = False             # the devices know an address that this computer no longer has
+        self.profile_direct = lambda: False
         for address in (saved or {}).get('devices', ()):
             self.devices[address] = dict(state='opened', by='hand', says=None)
         for code, address in (saved or {}).get('codes', {}).items():
@@ -348,6 +350,19 @@ class WifiProxy(_Port):
     def _full(self):
         if len(self.devices) >= DEVICES:
             raise UnblockError('too_many_devices', str(DEVICES))
+
+    def admit_profile(self, code, peer):
+        """Only a successful claim over HTTPS can pair a managed PAC with an address."""
+        if not self.open or not _PROFILE.fullmatch(code) or ipaddress.ip_address(peer) not in self._network:
+            raise UnblockError('denied')
+        if peer not in self.devices:
+            self._full()
+        self._codes = {key: owner for key, owner in self._codes.items()
+                       if owner != peer or not _PROFILE.fullmatch(key)}
+        self._admit(code, peer, [])
+
+    def _managed(self, peer):
+        return any(owner == peer and _PROFILE.fullmatch(key) for key, owner in self._codes.items())
 
     def allow(self, address):
         """Let in a device that has asked, also after a no. Nobody can let in an address that nobody has seen."""
@@ -427,6 +442,12 @@ class WifiProxy(_Port):
                 '      /^(10|127|169\\.254|192\\.168|172\\.(1[6-9]|2[0-9]|3[01]))\\.[0-9.]+$/.test(host)) return "DIRECT";\n'
                 f'  return "PROXY {self.host}:{self.port}; DIRECT";\n}}\n').encode()
 
+    def profile_pac(self, direct=False):
+        """No exceptions, including IPv6 literals and the captive portal check."""
+        fallback = '; DIRECT' if direct and self.profile_direct() else ''
+        return ('function FindProxyForURL(url, host) {\n'
+                f'  return "PROXY {self.host}:{self.port}{fallback}";\n}}\n').encode()
+
     # Requests
 
     async def _serve(self, reader, writer, peer):
@@ -465,6 +486,10 @@ class WifiProxy(_Port):
                 self._asks(peer, headers)
         elif target in ('/page.css', '/wifi.js'):
             mime, body = _ASSETS[target]
+        elif profile := _PROFILE.fullmatch(name):
+            if target != f'/{name}.pac' or self._codes.get(name) != peer or peer not in self.devices:
+                raise _Refused(404)
+            mime, body = 'application/x-ns-proxy-autoconfig', self.profile_pac(profile[1] == '1')
         elif not rest and suffix in ('', 'json', 'pac') and (code := self._code(name)) is not None:
             if self._codes[code] is None and not suffix and method == 'GET':
                 self._admit(code, peer, headers)
@@ -498,7 +523,7 @@ class WifiProxy(_Port):
 
     def _own_code(self, peer):
         """The code of a phone that is already in, a new one if a person let it in without any."""
-        found = next((code for code, owner in self._codes.items() if owner == peer), None)
+        found = next((code for code, owner in self._codes.items() if owner == peer and not _PROFILE.fullmatch(code)), None)
         if found is None:
             found = secrets.token_urlsafe(18)
             self._codes[found] = peer
@@ -528,9 +553,9 @@ class WifiProxy(_Port):
             raise _Refused(403)
         return host, port
 
-    async def _local(self):
+    async def _local(self, peer):
         found = self._upstream()
-        if found is None:
+        if found is None or not found[1] and self._managed(peer):
             raise _Refused(503)
         try:
             async with asyncio.timeout(5):
@@ -540,7 +565,7 @@ class WifiProxy(_Port):
 
     async def _through(self, host, port, peer):
         """A tunnel through the local port of the connection."""
-        reader, writer = await self._local()
+        reader, writer = await self._local(peer)
         try:
             where = f'[{host}]:{port}' if ':' in host else f'{host}:{port}'
             writer.write(f'CONNECT {where} HTTP/1.1\r\nHost: {where}\r\n\r\n'.encode('ascii'))
@@ -571,7 +596,7 @@ class WifiProxy(_Port):
             raise _Refused(411)
         if len(sizes) > 1 or sizes and not re.fullmatch('[0-9]{1,15}', sizes[0]):
             raise _Refused(400)
-        source, sink = await self._local()
+        source, sink = await self._local(peer)
         try:
             rows = [f'{method} {target} HTTP/1.1', *(f'{name}: {value}' for name, value in headers
                                                     if name.lower() not in _HOP), 'Connection: close']

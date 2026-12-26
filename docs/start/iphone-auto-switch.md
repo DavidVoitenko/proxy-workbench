@@ -13,6 +13,10 @@ order: 14.05
 
 A free server can fall silent at any minute. Add our profile and you no longer look for a new one by hand: it holds up to 48 checked servers from many countries. The app checks them and moves to a live one, and the profile renews itself.
 
+## From a computer
+
+Open **Phone and other devices → iPhone and Apple TV** and choose sing-box. [Scan the code on iPhone or iPad](phone-iphone.md), save the profile and optionally [transfer it to Apple TV](apple-tv.md). On a Mac, press **Copy link** and paste it into a Remote profile. The computer can be off after setup.
+
 ## What to do
 
 1. Open the [page VPN on iPhone](https://proxyworkbench.com/iphone.html) on the iPhone.
