@@ -16,6 +16,16 @@ from proxy_workbench.unblock.nodes.model import UnblockError
 from tests.network.test_system_proxy_windows136 import SyntheticDLLs, encode
 
 
+def _try_symlink(link: Path, target: Path) -> bool:
+    try:
+        link.symlink_to(target)
+        return True
+    except OSError as exc:
+        if os.name == 'nt' and getattr(exc, 'winerror', None) == 1314:
+            return False
+        raise
+
+
 class Fixture(unittest.TestCase):
     def setUp(self):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path(__file__).parent))).resolve()
@@ -203,10 +213,10 @@ class Windows(Fixture):
     def test_wsl_cannot_offer_a_change_that_would_be_too_large_to_undo(self):
         path = self.home / '.wslconfig'
         original = '#' + 'x' * 32767
-        path.write_text(original)
+        path.write_text(original, encoding='utf-8')
         rows = self.review()[0]['rows']
         self.assertFalse(any(row.get('change') for row in rows if row['kind'] == 'wsl'))
-        self.assertEqual(path.read_text(), original)
+        self.assertEqual(path.read_text(encoding='utf-8'), original)
         self.assertFalse((self.host().directory / 'undo.json').exists())
 
     def test_external_edit_wins_and_journal_is_preserved(self):
@@ -233,8 +243,8 @@ class Windows(Fixture):
     def test_bad_records_and_links_fail_closed(self):
         target = self.home / 'other'
         target.write_text('preserve', encoding='utf-8')
-        (self.home / '.wslconfig').symlink_to(target)
-        self.assertFalse(any('change' in r for r in self.review()[0]['rows'] if r['kind'] == 'wsl'))
+        if _try_symlink(self.home / '.wslconfig', target):
+            self.assertFalse(any('change' in r for r in self.review()[0]['rows'] if r['kind'] == 'wsl'))
         self.host().directory.mkdir(parents=True)
         (self.host().directory / 'undo.json').write_text('{"wrong": []}', encoding='utf-8')
         result, (_, choices) = self.review()

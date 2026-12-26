@@ -18,6 +18,16 @@ from proxy_workbench.proxies.checks import engine
 from proxy_workbench.proxies.sources import discovery, polite
 
 
+def _try_symlink(link: Path, target: Path) -> bool:
+    try:
+        link.symlink_to(target)
+        return True
+    except OSError as exc:
+        if os.name == 'nt' and getattr(exc, 'winerror', None) == 1314:
+            return False
+        raise
+
+
 class _ListServer(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
@@ -176,7 +186,7 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(asyncio.run(discovery.discover_candidates(self.home, feeds)), [])
 
     def test_discovery_does_not_probe_locally_denied_endpoints(self):
-        (self.home / 'denylist.txt').write_text('198.51.100.0/24\n')
+        (self.home / 'denylist.txt').write_text('198.51.100.0/24\n', encoding='utf-8')
         probe = mock.AsyncMock(return_value={'alive': True})
         items = asyncio.run(discovery.discover_candidates(
             self.home, [self.base + '/open.txt'], probe=probe, allow_private_sources=True,
@@ -204,26 +214,41 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_load_proposals_rejects_broken_symlink_and_corrupt_json(self):
         path = self.home / discovery.PROPOSALS_FILE
-        path.symlink_to(self.home / 'does-not-exist.json')
-        with self.assertRaises(ValueError) as ctx:
-            discovery._load_proposals(self.home)
-        self.assertEqual(str(ctx.exception), 'proposals_symlink')
-        path.unlink()
-
-        target = self.home / 'target.json'
-        target.write_text('{"schema_version": 1, "proposals": []}', encoding='utf-8')
-        path.symlink_to(target)
-        real_open = os.open
-        nofollow = getattr(os, 'O_NOFOLLOW', 0)
-        with mock.patch.object(discovery.os, 'open', lambda p, flags, *args: real_open(p, flags & ~nofollow, *args)):
+        if _try_symlink(path, self.home / 'does-not-exist.json'):
             with self.assertRaises(ValueError) as ctx:
                 discovery._load_proposals(self.home)
-        self.assertEqual(str(ctx.exception), 'proposals_symlink')
-        path.unlink()
+            self.assertEqual(str(ctx.exception), 'proposals_symlink')
+            path.unlink()
+
+            target = self.home / 'target.json'
+            target.write_text('{"schema_version": 1, "proposals": []}', encoding='utf-8')
+            if _try_symlink(path, target):
+                real_open = os.open
+                nofollow = getattr(os, 'O_NOFOLLOW', 0)
+                with mock.patch.object(discovery.os, 'open', lambda p, flags, *args: real_open(p, flags & ~nofollow, *args)):
+                    with self.assertRaises(ValueError) as ctx:
+                        discovery._load_proposals(self.home)
+                self.assertEqual(str(ctx.exception), 'proposals_symlink')
+                path.unlink()
 
         path.write_text('{corrupt', encoding='utf-8')
         with self.assertRaises(ValueError):
             discovery._load_proposals(self.home)
+
+    def test_save_proposals_uses_binary_flag_on_open(self):
+        seen_flags = []
+        real_open = os.open
+
+        def spy_open(path, flags, *args):
+            seen_flags.append(flags)
+            return real_open(path, flags & ~0x8000 if not hasattr(os, 'O_BINARY') else flags, *args)
+
+        with mock.patch.object(discovery.os, 'O_BINARY', 0x8000, create=True), \
+                mock.patch.object(discovery.os, 'open', spy_open):
+            discovery._save_proposals(self.home, [{'url': self.base + '/open.txt'}])
+        write_flags = [f for f in seen_flags if f & os.O_CREAT]
+        self.assertTrue(write_flags)
+        self.assertTrue(all(f & 0x8000 for f in write_flags))
 
     def test_new_proposals_cannot_make_the_saved_list_unreadable(self):
         first = {'url': self.base + '/open.txt'}

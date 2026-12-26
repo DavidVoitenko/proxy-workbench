@@ -45,9 +45,9 @@ class RetryAndSavingsTests(RotationCase):
                 '[' * 2000 + ']' * 2000)):
             with self.subTest(case=i):
                 path = self.home / f'budget-{i}.json'
-                path.write_text(raw)
+                path.write_text(raw, encoding='utf-8')
                 self.assertFalse(Ledger(Budget(requests=10), path, lambda: 100 * 86400).take())
-                self.assertEqual(path.read_text(), raw)
+                self.assertEqual(path.read_text(encoding='utf-8'), raw)
 
     async def test_default_gateway_does_not_retry_and_turning_off_restores_it(self):
         # Default (rotation off): single attempt returns 407 directly.

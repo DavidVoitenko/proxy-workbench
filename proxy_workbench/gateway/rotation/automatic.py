@@ -279,7 +279,8 @@ class Ledger:
             with os.fdopen(os.open(self.path, flags), 'rb') as stream:
                 opened = os.fstat(stream.fileno())
                 raw = stream.read(MAX_LEDGER_BYTES + 1)
-                if not paths.unchanged_read(info, opened, os.fstat(stream.fileno()), self.path.lstat()):
+                if len(raw) > MAX_LEDGER_BYTES or not paths.unchanged_read(
+                        info, opened, os.fstat(stream.fileno()), self.path.lstat()):
                     raise ValueError
             return raw.decode('utf-8')
 

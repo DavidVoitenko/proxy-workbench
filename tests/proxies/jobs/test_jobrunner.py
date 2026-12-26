@@ -333,10 +333,10 @@ class JobRunnerTests(unittest.TestCase):
         path = self.data / 'daily.csv'
         (self.data / post_export.TABLE_CONFIG_FILE).write_text(json.dumps({
             'default': {'path': str(path), 'fields': ['proxy']},
-        }))
+        }), encoding='utf-8')
         (self.data / post_export.COMMANDS_CONFIG_FILE).write_text(json.dumps({
             'schedules': {'default': 'notify'},
-        }))
+        }), encoding='utf-8')
         self.submit()
         self.assertEqual(self.runner.run_pending()[0]['state'], 'succeeded')
         with mock.patch.object(post_export, 'run_allowed_command',
@@ -356,7 +356,7 @@ class JobRunnerTests(unittest.TestCase):
             self.assertEqual(report['state'], 'succeeded', report)
             hook.assert_called_once()
             with self.subTest('table'):
-                self.assertEqual(path.read_text().splitlines(), ['proxy', self.proxy])
+                self.assertEqual(path.read_text(encoding='utf-8').splitlines(), ['proxy', self.proxy])
             with self.subTest('command'):
                 csv_path = hook.call_args.kwargs['csv_path']
                 self.assertIsNotNone(csv_path)

@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from proxy_workbench.base import maintenance, paths, route_policy
+from proxy_workbench.base.held import BRIEF, patiently
 from proxy_workbench.base.i18n import tr
 from . import catalog, http as source_http
 from .collection_inputs import _local_address, _local_normalizer, load_local_denylist
@@ -107,7 +108,7 @@ def _load_proposals(data: Path | str) -> list[dict]:
         info = path.lstat()
     except FileNotFoundError:
         return []
-    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+    if not paths.regular_file(info):
         raise ValueError('proposals_symlink')
     if info.st_size > MAX_PROPOSALS_BYTES:
         raise ValueError('proposals_too_large')
@@ -115,7 +116,7 @@ def _load_proposals(data: Path | str) -> list[dict]:
     try:
         with os.fdopen(os.open(path, flags), 'rb') as stream:
             opened = os.fstat(stream.fileno())
-            if not stat.S_ISREG(opened.st_mode):
+            if not paths.regular_file(opened):
                 raise ValueError('proposals_symlink')
             if opened.st_size > MAX_PROPOSALS_BYTES:
                 raise ValueError('proposals_too_large')
@@ -143,10 +144,11 @@ def _save_proposals(data: Path | str, items: list[dict]) -> None:
         raise ValueError('proposals_too_large')
     stage = path.with_name(f'.{path.name}.{secrets.token_hex(6)}')
     try:
-        descriptor = os.open(stage, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+        descriptor = os.open(stage, flags, 0o600)
         with os.fdopen(descriptor, 'wb') as stream:
             stream.write(raw)
-        os.replace(stage, path)
+        patiently(lambda: os.replace(stage, path), BRIEF)
     except OSError:
         with contextlib.suppress(OSError):
             stage.unlink()

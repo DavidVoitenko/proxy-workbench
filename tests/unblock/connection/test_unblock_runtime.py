@@ -51,13 +51,13 @@ log = os.path.join(folder, 'calls-%020d-%d.log' % (time.time_ns(), os.getpid()))
 writing = threading.Lock()
 
 def asks(name):
-    with writing, open(os.path.join(folder, 'asked.log'), 'a') as stream:
+    with writing, open(os.path.join(folder, 'asked.log'), 'a', encoding='utf-8') as stream:
         stream.write(name + '\n')
 
 def health(server):
     while True:
         try:
-            with open(os.path.join(folder, 'health.json')) as stream:
+            with open(os.path.join(folder, 'health.json'), encoding='utf-8') as stream:
                 return json.load(stream).get(server, 'timeout')
         except PermissionError:         # Windows, while the test replaces the file.
             time.sleep(.01)
@@ -67,7 +67,7 @@ def listed(name):
     return found if type(found) is list else []
 
 def note(text):
-    with writing, open(log, 'a') as stream:
+    with writing, open(log, 'a', encoding='utf-8') as stream:
         stream.write(text + '\n')
 
 def group(name):
@@ -460,13 +460,13 @@ class FakeCase(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp(prefix='pwb-test-'))
         self.addCleanup(shutil.rmtree, self.folder, True)
-        (self.folder / 'core.py').write_text(FAKE_CORE)
+        (self.folder / 'core.py').write_text(FAKE_CORE, encoding='utf-8')
         self.cores = FakeCores(self.folder)
 
     def health(self, **table):
         """Servers without an entry time out. Values: milliseconds, 'timeout', 'error', 'slow', 'crash'."""
         body = json.dumps({name.replace('_', '-') + '.test': value for name, value in table.items()})
-        (self.folder / 'next.json').write_text(body)
+        (self.folder / 'next.json').write_text(body, encoding='utf-8')
         self.wait(lambda: self.replaced(self.folder / 'next.json', self.folder / 'health.json'))
 
     @staticmethod
@@ -480,12 +480,12 @@ class FakeCase(unittest.TestCase):
     def calls(self):
         # Every core has its own file, the first core first. On Windows an append looks for the end of the file and
         # writes in two steps, so two cores with one file can lose a line.
-        return [line for path in sorted(self.folder.glob('calls-*.log')) for line in path.read_text().splitlines()]
+        return [line for path in sorted(self.folder.glob('calls-*.log')) for line in path.read_text(encoding='utf-8').splitlines()]
 
     def asked(self):
         """What the core was asked to test, in order: names of nodes and groups."""
         path = self.folder / 'asked.log'
-        return path.read_text().splitlines() if path.exists() else []
+        return path.read_text(encoding='utf-8').splitlines() if path.exists() else []
 
     def wait(self, ready, seconds=8.0):
         end = time.monotonic() + seconds
@@ -1254,7 +1254,7 @@ class SessionTests(SessionCase):
         session = self.session(timing=replace(FAST, probe=3600, spare=3600))
         session.prefers = lambda node: node.name == 'own'
         session.start([node('own'), node('mid'), node('tail')], Options(strategy='fallback'))
-        self.wait(lambda: session._home_at > 0 and self.current(session) == 'tail')
+        self.wait(lambda: session._home_at > 0 and not session._homing and self.current(session) == 'tail')
         self.health(own='error', mid=10, tail=30)
         session._core.controller.delay('mid', URL)
         self.assertEqual(session._core.controller.current('Auto'), 'mid')
@@ -1268,13 +1268,14 @@ class SessionTests(SessionCase):
         self.assertNotIn('mid', asked)
         self.assertEqual(request(session.port), 'own')
         self.assertEqual(session._core.controller.proxy('Open').get('now'), 'Auto')
+        session.stop()
 
         # A second preferred server behind an unpreferred one returns directly without handing Open to Auto.
         self.health(own1='error', mid='error', own2='error', tail=30)
         second = self.session(timing=replace(FAST, probe=3600, spare=3600))
         second.prefers = lambda node: node.name in ('own1', 'own2')
         second.start([node('own1'), node('mid'), node('own2'), node('tail')], Options(strategy='fallback'))
-        self.wait(lambda: second._home_at > 0 and self.current(second) == 'tail')
+        self.wait(lambda: second._home_at > 0 and not second._homing and self.current(second) == 'tail')
         self.health(own1='error', mid=10, own2=20, tail=30)
         second._core.controller.delay('mid', URL)
         self.assertEqual(second._core.controller.current('Auto'), 'mid')

@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from proxy_workbench.repair import plan, unix
 from proxy_workbench.unblock.nodes.model import UnblockError
-from .test_plan import Fixture
+from .test_plan import Fixture, _try_symlink
 
 
 class Mac(Fixture):
@@ -117,7 +117,7 @@ class Mac(Fixture):
         )))
         target = self.home / 'secret.plist'
         target.write_bytes(plistlib.dumps(dict(Label='com.example.linked', Program='networksetup -setwebproxy')))
-        (agents / 'com.example.link.plist').symlink_to(target)
+        linked_plist = _try_symlink(agents / 'com.example.link.plist', target)
 
         base_fake = self.fake
         self.wpad = '0'
@@ -146,7 +146,8 @@ class Mac(Fixture):
         self.assertEqual('writer', startups['com.example.writer']['state'])
         self.assertEqual('suspect', startups['com.example.hiddify']['state'])
         self.assertNotIn('com.example.disabled', startups)
-        self.assertNotIn('com.example.linked', startups)
+        if linked_plist:
+            self.assertNotIn('com.example.linked', startups)
         self.wpad = '1'
         result_wpad, _ = self.review()
         self.assertEqual(2, len([r for r in result_wpad['rows'] if r['kind'] == 'pac']))
@@ -346,7 +347,7 @@ class Linux(Fixture):
         linked = self.home / 'linked.desktop'
         linked.write_text('[Desktop Entry]\nName=Linked\nExec=gsettings set org.gnome.system.proxy mode manual\n',
                           encoding='utf-8')
-        (autostart / 'linked.desktop').symlink_to(linked)
+        linked_desktop = _try_symlink(autostart / 'linked.desktop', linked)
 
         user_uuid = '11111111-1111-1111-1111-111111111111'
         shared_uuid = '22222222-2222-2222-2222-222222222222'
@@ -385,7 +386,8 @@ class Linux(Fixture):
         self.assertEqual('writer', startups['ProxyFixer']['state'])
         self.assertEqual('suspect', startups['Amnezia']['state'])
         self.assertNotIn('HiddenWriter', startups)
-        self.assertNotIn('Linked', startups)
+        if linked_desktop:
+            self.assertNotIn('Linked', startups)
         wlan_dns = next(r for r in result['rows'] if r['kind'] == 'dns' and r['detail'].startswith('wlan0'))
         eth_dns = next(r for r in result['rows'] if r['kind'] == 'dns' and r['detail'].startswith('eth0'))
         self.assertEqual('missing', wlan_dns['state'])

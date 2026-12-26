@@ -133,7 +133,7 @@ class WinHTTPTests(unittest.TestCase):
         journal = self.folder / 'winhttp.json'
         journal.write_text('{"before":{"direct":true,"server":null,"bypass":null},'
                            '"after":{"direct":false,"server":"manual:9000","bypass":null},'
-                           '"source":"gateway","port":8899}')
+                           '"source":"gateway","port":8899}', encoding='utf-8')
         journal.chmod(0o600)
         with self.assertRaises(winhttp.WinHTTPError):
             winhttp.plan_off(self.folder, platform='win32', runner=fake)

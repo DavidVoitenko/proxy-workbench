@@ -142,7 +142,7 @@ class ExtraFormatsTests(unittest.TestCase):
                     self.assertNotIn('evil', file_converted)
                     proc = subprocess.run(
                         [sys.executable, str(CONVERTERS / f'{name}.py'), str(src)],
-                        capture_output=True, text=True, check=True, timeout=15,
+                        capture_output=True, text=True, encoding='utf-8', check=True, timeout=15,
                     )
                     self.assertEqual(proc.stdout.strip(), file_converted.strip())
                     if name == 'playwright':

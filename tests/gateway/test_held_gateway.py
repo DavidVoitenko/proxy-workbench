@@ -186,10 +186,10 @@ class LedgerHeldTests(HeldCase):
 
         path1 = self.home / 'ledger-1.json'
         path1.write_text(json.dumps(dict(day=day, bytes=0, requests=2)), encoding='utf-8')
-        read = _flaky(Path.read_text, path1, 2)
-        with mock.patch.object(Path, 'read_text', read):
+        opened = _flaky(os.open, path1, 2)
+        with mock.patch.object(automatic.os, 'open', opened):
             ledger = automatic.Ledger(budget, path1, clock=clock)
-        self.assertEqual(read.left[0], 0)
+        self.assertEqual(opened.left[0], 0)
         self.assertEqual(ledger.snapshot()['used_requests'], 2)
 
         # _save must not retry os.replace (never sleeps on the event loop).
@@ -203,12 +203,37 @@ class LedgerHeldTests(HeldCase):
         # and is bounded by held.BRIEF even when held.TRIES is larger.
         path2 = self.home / 'ledger-2.json'
         path2.write_text(json.dumps(dict(day=day, bytes=0, requests=1)), encoding='utf-8')
-        persisted_read = _flaky(Path.read_text, path2, 99)
-        with mock.patch.object(held, 'TRIES', 40), mock.patch.object(Path, 'read_text', persisted_read):
+        persisted_open = _flaky(os.open, path2, 99)
+        with mock.patch.object(held, 'TRIES', 40), mock.patch.object(automatic.os, 'open', persisted_open):
             damaged = automatic.Ledger(budget, path2, clock=clock)
-        self.assertEqual(99 - persisted_read.left[0], held.BRIEF)
+        self.assertEqual(99 - persisted_open.left[0], held.BRIEF)
         self.assertTrue(damaged._use.damaged)
         self.assertFalse(damaged.take())
+
+    def test_load_rejects_oversized_and_symlinked_ledger(self):
+        budget = automatic.Budget(requests=10)
+        clock = lambda: 1_700_000_000.0  # noqa: E731
+        day = int(clock()) // 86400
+
+        big = self.home / 'ledger-big.json'
+        big.write_text(json.dumps(dict(day=day, bytes=0, requests=1)) + ' ' * automatic.MAX_LEDGER_BYTES,
+                       encoding='utf-8')
+        damaged_big = automatic.Ledger(budget, big, clock=clock)
+        self.assertTrue(damaged_big._use.damaged)
+        self.assertFalse(damaged_big.take())
+
+        target = self.home / 'ledger-real.json'
+        target.write_text(json.dumps(dict(day=day, bytes=0, requests=1)), encoding='utf-8')
+        linked = self.home / 'ledger-link.json'
+        try:
+            linked.symlink_to(target)
+        except OSError as exc:
+            if os.name == 'nt' and getattr(exc, 'winerror', None) == 1314:
+                return
+            raise
+        damaged_link = automatic.Ledger(budget, linked, clock=clock)
+        self.assertTrue(damaged_link._use.damaged)
+        self.assertFalse(damaged_link.take())
 
     def test_take_on_event_loop_does_not_stall_loop_on_refused_replace(self):
         budget = automatic.Budget(requests=100)

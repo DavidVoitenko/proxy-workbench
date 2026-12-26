@@ -876,11 +876,11 @@ class TunnelTests(RotationCase):
         (folder / 'config.yaml').write_text(json.dumps({
             'mixed-port': port, 'bind-address': '127.0.0.1', 'allow-lan': False, 'mode': 'rule',
             'skip-auth-prefixes': [], 'log-level': 'silent', 'hosts': {'site.example': '127.0.0.1'},
-            'dns': {'enable': False}, **options}))
+            'dns': {'enable': False}, **options}), encoding='utf-8')
         core = subprocess.Popen([str(resolve_pinned(Path(CORE))[0]), '-d', str(folder)],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.addCleanup(core.wait, 5)
-        self.addCleanup(core.send_signal, signal.SIGTERM)
+        self.addCleanup(core.terminate)
         for _ in range(80):
             with contextlib.suppress(OSError):
                 _, writer = await asyncio.open_connection('127.0.0.1', port)

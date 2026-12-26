@@ -100,21 +100,31 @@ def write_portable_marker(root, environ=None, now=None):
     return path
 
 
+def _resolve_home(environ, home):
+    if home is not None:
+        return Path(home)
+    for key in ('HOME', 'USERPROFILE'):
+        if environ.get(key):
+            return Path(environ[key])
+    return Path.home()
+
+
 def _per_user_bases(environ, home, platform):
     """Standard per-user data, cache and log roots, in that order."""
     if platform == 'win32':
-        local = environ.get('LOCALAPPDATA') or str(home / 'AppData' / 'Local')
+        local = environ.get('LOCALAPPDATA') or str(_resolve_home(environ, home) / 'AppData' / 'Local')
         roaming = environ.get('APPDATA') or local
         return (Path(local) / 'proxy-workbench',
                 Path(local) / 'proxy-workbench' / 'Cache',
                 Path(roaming) / 'proxy-workbench' / 'Logs')
     if platform == 'darwin':
-        support = home / 'Library' / 'Application Support'
-        return (support / 'proxy-workbench', home / 'Library' / 'Caches' / 'proxy-workbench',
-                home / 'Library' / 'Logs' / 'proxy-workbench')
-    data = Path(environ.get('XDG_DATA_HOME') or home / '.local' / 'share')
-    cache = Path(environ.get('XDG_CACHE_HOME') or home / '.cache')
-    state = Path(environ.get('XDG_STATE_HOME') or home / '.local' / 'state')
+        base = _resolve_home(environ, home)
+        support = base / 'Library' / 'Application Support'
+        return (support / 'proxy-workbench', base / 'Library' / 'Caches' / 'proxy-workbench',
+                base / 'Library' / 'Logs' / 'proxy-workbench')
+    data = Path(environ['XDG_DATA_HOME']) if environ.get('XDG_DATA_HOME') else _resolve_home(environ, home) / '.local' / 'share'
+    cache = Path(environ['XDG_CACHE_HOME']) if environ.get('XDG_CACHE_HOME') else _resolve_home(environ, home) / '.cache'
+    state = Path(environ['XDG_STATE_HOME']) if environ.get('XDG_STATE_HOME') else _resolve_home(environ, home) / '.local' / 'state'
     return data / 'proxy-workbench', cache / 'proxy-workbench', state / 'proxy-workbench' / 'logs'
 
 

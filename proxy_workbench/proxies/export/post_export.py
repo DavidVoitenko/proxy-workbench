@@ -34,6 +34,7 @@ import time
 from typing import Any
 
 from proxy_workbench.base import local_files, paths, route_policy
+from proxy_workbench.base.held import BRIEF, patiently
 from . import service as export_service
 
 TABLE_CONFIG_FILE = 'export-table-targets.json'
@@ -207,11 +208,11 @@ def write_table_for_schedule(data: Path, *, schedule_id: str | None, export_dir:
         raise PostExportError('table_invalid_export') from None
     temp = target.with_name(f'.{target.name}.{secrets.token_hex(8)}.tmp')
     try:
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
         descriptor = os.open(temp, flags, 0o600)
         with os.fdopen(descriptor, 'wb') as stream:
             stream.write(content)
-        os.replace(temp, target)
+        patiently(lambda: os.replace(temp, target), BRIEF)
     except OSError:
         try:
             temp.unlink()

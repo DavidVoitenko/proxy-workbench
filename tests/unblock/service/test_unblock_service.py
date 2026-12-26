@@ -400,7 +400,7 @@ class PreferenceTests(Case):
                 'pairs': [pair.ident for pair in pairs],
             }
             cores.health(exit1=1, exit2=30)
-            session = cores.session(timing=replace(rt.FAST, probe=3600, hesitate=.1, spare=.05))
+            session = cores.session(timing=replace(rt.FAST, probe=3600, hesitate=.1, spare=3600))
             session.prefers = self.service._prefers
             self.service.connection.session = session
             with mock.patch.object(pins, 'look', lambda nodes: tuple(nodes)), mock.patch.object(
@@ -408,7 +408,7 @@ class PreferenceTests(Case):
                 session.start([exit1, exit2], rt.Options(strategy='fallback'))
                 cores.wait(lambda: cores.current(session) == 'exit1' and session._heard)
                 cores.health(exit1='error', exit2=30, logs=rt.SessionTests.REFUSED.replace('a.test', 'exit1.test'))
-                cores.wait(lambda: cores.current(session) == 'exit2')
+                cores.wait(lambda: cores.current(session) == 'exit2' and session._home_at > 0 and not session._homing)
                 try:
                     session._core.controller.delay('exit1', rt.URL)
                 except UnblockError:

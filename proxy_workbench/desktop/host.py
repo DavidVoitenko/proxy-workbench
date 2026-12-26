@@ -266,7 +266,7 @@ def resolve_layout(environ=None, *, frozen_=None, executable=None, platform=None
     environ = os.environ if environ is None else environ
     platform = sys.platform if platform is None else platform
     is_frozen = frozen() if frozen_ is None else bool(frozen_)
-    home = Path(home) if home is not None else Path(environ.get('HOME') or Path.home())
+    home = Path(home) if home is not None else None
     package = Path(package) if package is not None else PACKAGE
     program = Path(executable) if executable is not None else Path(sys.executable)
     return desktop_profile.select_layout(environ, platform=platform, is_frozen=is_frozen,

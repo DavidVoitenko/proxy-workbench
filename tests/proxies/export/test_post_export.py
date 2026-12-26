@@ -14,6 +14,16 @@ from unittest import mock
 from proxy_workbench.proxies.export import events as export_events, post_export
 
 
+def _try_symlink(link: Path, target: Path) -> bool:
+    try:
+        link.symlink_to(target)
+        return True
+    except OSError as exc:
+        if os.name == 'nt' and getattr(exc, 'winerror', None) == 1314:
+            return False
+        raise
+
+
 class PostExportTests(unittest.TestCase):
     def setUp(self):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -58,6 +68,7 @@ class PostExportTests(unittest.TestCase):
         self.assertEqual(parsed_csv[0]['proxy'], 'http://198.51.100.1:8080')
         self.assertTrue(parsed_csv[0]['provider'].startswith("'="))
         self.assertNotIn('pw', csv_out.read_text(encoding='utf-8'))
+        self.assertNotIn(b'\r\r\n', csv_out.read_bytes())
 
         res_tsv = post_export.after_scheduled_export(
             self.home, schedule_id='daily-tsv', export_dir=self.export_dir,
@@ -141,10 +152,10 @@ class PostExportTests(unittest.TestCase):
         real = self.home / 'real.json'
         real.write_text('{"commands": {}}', encoding='utf-8')
         cfg_path.unlink()
-        cfg_path.symlink_to(real)
-        with self.assertRaises(post_export.PostExportError) as ctx:
-            post_export.run_allowed_command(self.home, 'ok', export_dir=self.export_dir)
-        self.assertEqual(ctx.exception.code, 'config_not_regular')
+        if _try_symlink(cfg_path, real):
+            with self.assertRaises(post_export.PostExportError) as ctx:
+                post_export.run_allowed_command(self.home, 'ok', export_dir=self.export_dir)
+            self.assertEqual(ctx.exception.code, 'config_not_regular')
 
     def test_events_cli_run_command_flag(self):
         self._write_cfg(post_export.COMMANDS_CONFIG_FILE, {
@@ -169,12 +180,12 @@ class PostExportTests(unittest.TestCase):
 
         sym_dir = self.export_dir / 'generations' / '.generation-symtest1'
         sym_dir.mkdir(parents=True)
-        (sym_dir / 'proxies.json').symlink_to(outside)
-        self.assertEqual(post_export._read_export_rows(self.export_dir, '.generation-symtest1'), [])
-        real_open = os.open
-        nofollow = getattr(os, 'O_NOFOLLOW', 0)
-        with mock.patch.object(post_export.os, 'open', lambda path, flags, *args: real_open(path, flags & ~nofollow, *args)):
+        if _try_symlink(sym_dir / 'proxies.json', outside):
             self.assertEqual(post_export._read_export_rows(self.export_dir, '.generation-symtest1'), [])
+            real_open = os.open
+            nofollow = getattr(os, 'O_NOFOLLOW', 0)
+            with mock.patch.object(post_export.os, 'open', lambda path, flags, *args: real_open(path, flags & ~nofollow, *args)):
+                self.assertEqual(post_export._read_export_rows(self.export_dir, '.generation-symtest1'), [])
 
         big_dir = self.export_dir / 'generations' / '.generation-bigtest1'
         big_dir.mkdir(parents=True)
@@ -190,13 +201,13 @@ class PostExportTests(unittest.TestCase):
         source = self.gen_dir / 'ranked.json'
         for raw in ('{bad', '[null]', '[]', '[{},{}]'):
             with self.subTest(raw=raw):
-                target.write_text('previous')
-                source.write_text(raw)
+                target.write_text('previous', encoding='utf-8')
+                source.write_text(raw, encoding='utf-8')
                 result = post_export.after_scheduled_export(
                     self.home, schedule_id='daily', export_dir=self.export_dir,
                     result={'generation': self.gen, 'exported': 1},
                 )
-                self.assertEqual(target.read_text(), 'previous')
+                self.assertEqual(target.read_text(encoding='utf-8'), 'previous')
                 self.assertNotEqual(result.get('table_status'), 'written')
 
     def test_unsafe_table_headers_and_duplicate_columns_are_refused(self):
@@ -219,7 +230,7 @@ class PostExportTests(unittest.TestCase):
 
     def test_event_command_receives_the_verified_csv(self):
         ranked = self.gen_dir / 'ranked.csv'
-        ranked.write_text('proxy\n')
+        ranked.write_text('proxy\n', encoding='utf-8')
         pointer = {'generation': self.gen, 'kind': 'published'}
         with (mock.patch.object(export_events, '_pointer', return_value=pointer),
               mock.patch.object(export_events, '_event', return_value={'exported': 0}),
@@ -269,6 +280,28 @@ class PostExportTests(unittest.TestCase):
         )
         self.assertTrue(sentinel.exists())
         self.assertEqual(sentinel.read_text(encoding='utf-8'), 'keep-me')
+
+    def test_write_table_uses_binary_flag_on_open(self):
+        csv_out = self.home / 'binary.csv'
+        self._write_cfg(post_export.TABLE_CONFIG_FILE, {
+            'daily': {'path': str(csv_out), 'format': 'csv'},
+        })
+        seen_flags = []
+        real_open = os.open
+
+        def spy_open(path, flags, *args):
+            seen_flags.append(flags)
+            return real_open(path, flags & ~0x8000 if not hasattr(os, 'O_BINARY') else flags, *args)
+
+        with mock.patch.object(post_export.os, 'O_BINARY', 0x8000, create=True), \
+                mock.patch.object(post_export.os, 'open', spy_open):
+            post_export.write_table_for_schedule(
+                self.home, schedule_id='daily', export_dir=self.export_dir, generation=self.gen,
+            )
+        write_flags = [f for f in seen_flags if f & os.O_CREAT]
+        self.assertTrue(write_flags)
+        self.assertTrue(all(f & 0x8000 for f in write_flags))
+        self.assertNotIn(b'\r\r\n', csv_out.read_bytes())
 
     def test_run_allowed_command_bounds_captured_output(self):
         self._write_cfg(post_export.COMMANDS_CONFIG_FILE, {

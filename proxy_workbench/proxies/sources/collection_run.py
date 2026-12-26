@@ -190,21 +190,20 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     clock = now or time.time
     if preview:
         with tempfile.TemporaryDirectory(prefix='proxy-workbench-preview-') as directory:
-            temporary = open_db(Path(directory) / 'preview.sqlite3')
-            try:
-                answer = await collect(
-                    temporary, urls, inputs, timeout, on_progress, denylist, allow_private_sources,
-                    detect_protocols, max_source_bytes, max_source_line_bytes, max_source_candidates,
-                    max_source_redirects, collection_id=None, origin=origin,
-                    allow_private_endpoints=allow_private_endpoints, plans=plans, now=now,
-                    record_provenance=record_provenance, bounded_prefix=bounded_prefix,
-                    max_pages=max_pages, sleep=sleep, quiet=quiet,
-                    max_requests=max_requests, max_items=max_items, max_bytes=max_bytes,
-                    _refill_sources=_refill_sources)
-            finally:
-                sample = [row[0] for row in temporary.execute(
-                    'SELECT proxy FROM candidates ORDER BY proxy LIMIT ?', (int(sample_limit),))]
-                temporary.close()
+            with contextlib.closing(open_db(Path(directory) / 'preview.sqlite3')) as temporary:
+                try:
+                    answer = await collect(
+                        temporary, urls, inputs, timeout, on_progress, denylist, allow_private_sources,
+                        detect_protocols, max_source_bytes, max_source_line_bytes, max_source_candidates,
+                        max_source_redirects, collection_id=None, origin=origin,
+                        allow_private_endpoints=allow_private_endpoints, plans=plans, now=now,
+                        record_provenance=record_provenance, bounded_prefix=bounded_prefix,
+                        max_pages=max_pages, sleep=sleep, quiet=quiet,
+                        max_requests=max_requests, max_items=max_items, max_bytes=max_bytes,
+                        _refill_sources=_refill_sources)
+                finally:
+                    sample = [row[0] for row in temporary.execute(
+                        'SELECT proxy FROM candidates ORDER BY proxy LIMIT ?', (int(sample_limit),))]
         answer['preview'] = True
         answer['sample'] = sample
         answer['limits'] = {'max_bytes': max_source_bytes, 'max_candidates': max_source_candidates}

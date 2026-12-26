@@ -172,16 +172,18 @@ class Spare:
         if self._homing or now < self._home_at or not self._ordered() or AUTO not in self._groups or (
                 any(node.key == self._chosen for node in self._live) or self._sealed_keys()):
             return
-        self._home_at = now + self.timing.spare
         if core.controller.proxy(OPEN).get('now') == AUTO:
+            self._home_at = now + self.timing.spare
             return
         order, current, epoch = self._groups[AUTO].members, self._current, self._epoch
         if current not in order:
+            self._home_at = now + self.timing.spare
             return
         ahead = order[:order.index(current)]
         wanted = [(name, node) for name in ahead
                   if (node := self._node(name)) is not None and self.prefers(node) and self.permitted(node, self._options)]
         if not wanted:
+            self._home_at = now + self.timing.spare
             if self._may_auto(current):
                 core.controller.release(AUTO)
                 if core.controller.current(AUTO) == current and (node := self._node(current)) is not None:
@@ -210,6 +212,7 @@ class Spare:
             finally:
                 self._homing = False
         self._homing = True
+        self._home_at = now + self.timing.spare
         threading.Thread(target=ask, name='unblock-home', daemon=True).start()
 
     def _return_home(self, epoch, node):

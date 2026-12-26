@@ -154,7 +154,7 @@ class EmulatorTests(unittest.TestCase):
         self.folder.mkdir(parents=True, exist_ok=True)
         journal = self.folder / 'emulator-emulator-5554.json'
         journal.write_text('{"serial":"emulator-5554","before":null,"after":"manual:9000",'
-                           '"source":"gateway","port":8899}')
+                           '"source":"gateway","port":8899}', encoding='utf-8')
         journal.chmod(0o600)
         with self.assertRaises(emulator.EmulatorError):
             emulator.plan_off(self.folder, serial, runner=fake)

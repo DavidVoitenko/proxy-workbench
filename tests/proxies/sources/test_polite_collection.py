@@ -216,39 +216,39 @@ class PoliteCollectIntegrationTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         base = f'http://127.0.0.1:{server.server_address[1]}'
 
-        with tempfile.TemporaryDirectory() as tmp:
-            conn, _ = schema.open_db(Path(tmp) / schema.DB_FILENAME)
-            self.addCleanup(conn.close)
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        conn, _ = schema.open_db(home / schema.DB_FILENAME)
+        self.addCleanup(conn.close)
 
-            # With polite policy: /blocked.txt is never fetched.
-            policy = polite.PolitePolicy(min_interval_s=0.0, respect_robots=True)
-            res_blocked = asyncio.run(collection_run.collect(
-                conn, [f'{base}/blocked.txt'], [], allow_private_sources=True,
-                allow_private_endpoints=True, polite=policy,
-            ))
-            self.assertNotIn('/blocked.txt', server.hits)
-            self.assertIn('/robots.txt', server.hits)
-            self.assertEqual(res_blocked['sources'][0]['error'], 'SOURCE_ROBOTS_DISALLOWED')
-            self.assertEqual(collection_run.source_outcome(res_blocked['sources'][0]), 'robots_disallowed')
+        # With polite policy: /blocked.txt is never fetched.
+        policy = polite.PolitePolicy(min_interval_s=0.0, respect_robots=True)
+        res_blocked = asyncio.run(collection_run.collect(
+            conn, [f'{base}/blocked.txt'], [], allow_private_sources=True,
+            allow_private_endpoints=True, polite=policy,
+        ))
+        self.assertNotIn('/blocked.txt', server.hits)
+        self.assertIn('/robots.txt', server.hits)
+        self.assertEqual(res_blocked['sources'][0]['error'], 'SOURCE_ROBOTS_DISALLOWED')
+        self.assertEqual(collection_run.source_outcome(res_blocked['sources'][0]), 'robots_disallowed')
 
-            # Allowed path is fetched and parsed.
-            res_ok = asyncio.run(collection_run.collect(
-                conn, [f'{base}/allowed.txt'], [], allow_private_sources=True,
-                allow_private_endpoints=True, polite=policy,
-            ))
-            self.assertIn('/allowed.txt', server.hits)
-            self.assertIsNone(res_ok['sources'][0]['error'])
+        # Allowed path is fetched and parsed.
+        res_ok = asyncio.run(collection_run.collect(
+            conn, [f'{base}/allowed.txt'], [], allow_private_sources=True,
+            allow_private_endpoints=True, polite=policy,
+        ))
+        self.assertIn('/allowed.txt', server.hits)
+        self.assertIsNone(res_ok['sources'][0]['error'])
 
-            # Without polite (default): original behavior ignores robots.txt.
-            # Use a separate path so the prior failure backoff for /blocked.txt does not skip it.
-            server.hits.clear()
-            res_default = asyncio.run(collection_run.collect(
-                conn, [f'{base}/blocked-default.txt'], [], allow_private_sources=True,
-                allow_private_endpoints=True,
-            ))
-            self.assertNotIn('/robots.txt', server.hits)
-            self.assertIn('/blocked-default.txt', server.hits)
-            self.assertIsNone(res_default['sources'][0]['error'])
+        # Without polite (default): original behavior ignores robots.txt.
+        # Use a separate path so the prior failure backoff for /blocked.txt does not skip it.
+        server.hits.clear()
+        res_default = asyncio.run(collection_run.collect(
+            conn, [f'{base}/blocked-default.txt'], [], allow_private_sources=True,
+            allow_private_endpoints=True,
+        ))
+        self.assertNotIn('/robots.txt', server.hits)
+        self.assertIn('/blocked-default.txt', server.hits)
+        self.assertIsNone(res_default['sources'][0]['error'])
 
     def test_robots_parser_keeps_query_and_double_star_disallow_rules(self):
         text = (
@@ -293,20 +293,20 @@ class PoliteCollectIntegrationTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         base = f'http://127.0.0.1:{server.server_address[1]}'
 
-        with tempfile.TemporaryDirectory() as tmp:
-            conn, _ = schema.open_db(Path(tmp) / schema.DB_FILENAME)
-            self.addCleanup(conn.close)
-            policy = polite.PolitePolicy(min_interval_s=0.0, respect_robots=True)
-            res1 = asyncio.run(collection_run.collect(
-                conn, [f'{base}/blocked.txt'], [], allow_private_sources=True,
-                allow_private_endpoints=True, polite=policy,
-            ))
-            self.assertEqual(res1['budget']['requests'], 1)
-            res2 = asyncio.run(collection_run.collect(
-                conn, [f'{base}/blocked.txt?two=1'], [], allow_private_sources=True,
-                allow_private_endpoints=True, polite=policy,
-            ))
-            self.assertEqual(res2['budget']['requests'], 0)
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        conn, _ = schema.open_db(home / schema.DB_FILENAME)
+        self.addCleanup(conn.close)
+        policy = polite.PolitePolicy(min_interval_s=0.0, respect_robots=True)
+        res1 = asyncio.run(collection_run.collect(
+            conn, [f'{base}/blocked.txt'], [], allow_private_sources=True,
+            allow_private_endpoints=True, polite=policy,
+        ))
+        self.assertEqual(res1['budget']['requests'], 1)
+        res2 = asyncio.run(collection_run.collect(
+            conn, [f'{base}/blocked.txt?two=1'], [], allow_private_sources=True,
+            allow_private_endpoints=True, polite=policy,
+        ))
+        self.assertEqual(res2['budget']['requests'], 0)
 
 
 if __name__ == '__main__':

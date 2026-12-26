@@ -82,14 +82,14 @@ class GatewayClientExamplesTests(unittest.TestCase):
           assert.deepEqual(answers, ['CancelAuth', 'CancelAuth', 'ProvideCredentials', 'CancelAuth']);
         """
         result = subprocess.run(['node', '--input-type=module'], input=script, capture_output=True,
-                                text=True, timeout=15)
+                                text=True, encoding='utf-8', timeout=15)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_puppeteer_example_passes_node_syntax_check(self):
         path = EXAMPLES / 'puppeteer.mjs'
         result = subprocess.run(
             ['node', '--check', str(path)],
-            capture_output=True, text=True, timeout=15,
+            capture_output=True, text=True, encoding='utf-8', timeout=15,
         )
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
 
