@@ -87,6 +87,7 @@ const messages = {
 // @include diagnostics.js
 // @include guard.js
 // @include a11y.js
+// @include ux-audit.js
 
 // ---------------------------------------------------------------------------
 // The background layer

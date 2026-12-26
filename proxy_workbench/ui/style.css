@@ -28755,8 +28755,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 
 @layer shell-motion {
   /* The arrow of a field has a place of its own, so it never lies on the words, and the two fields are as wide as their words. */
-  #shell-results #shell-filter-inline .tb-mini-field select { padding-inline: 12px 34px !important; text-overflow: ellipsis !important; }
-  @media (width >= 1000px) { #shell-filter-inline { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) fit-content(230px) fit-content(230px) !important; } }
+  #shell-results #shell-filter-inline .tb-mini-field select { padding-inline: 14px 42px !important; text-overflow: ellipsis !important; }
+  @media (width >= 1000px) { #shell-filter-inline { grid-template-columns: minmax(120px, 1.15fr) minmax(100px, .95fr) fit-content(220px) fit-content(220px) !important; } }
   .shell-paused *, .shell-paused *::before, .shell-paused *::after, .shell-paused dialog::backdrop {
     animation-play-state: paused !important;
     transition: none !important;
@@ -28973,22 +28973,19 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     transform: scale(1);
   }
 
-  /* The first question occupies the entire workspace, including on short screens. */
+  /* The first question occupies the entire workspace without shifting main. */
   html.start-pending body > .sidebar, html.start-pending main > :not(#toast, #pw-toaster),
   body:has(#first-run:not([hidden])) > .sidebar,
-  body:has(#first-run:not([hidden])) main > :not(#first-run, #toast, #pw-toaster),
+  body:has(#first-run:not([hidden])) main > :not(#first-run, #toast, #pw-toaster) {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
   [data-shell-layout="simple"] main > #start-guide:not(:has(.guide-step)),
   [data-shell-layout="simple"] main > footer > span {
     display: none !important;
   }
   html[data-theme] body:has(#first-run:not([hidden])) main {
-    width: 100% !important;
-    max-width: none !important;
-    height: 100dvh !important;
-    display: flex !important;
-    margin: 0 !important;
-    padding: 24px clamp(16px, 4vw, 56px) !important;
-    overflow: auto !important;
+    overflow: hidden !important;
     background: radial-gradient(ellipse 52% 54% at 45% 44%, var(--shell-glow), transparent), var(--bg-app);
   }
   #first-run {
@@ -30123,6 +30120,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     #shell-actions #theme-toggle > span { display: inline !important; }
     #shell-actions #tool-finder-label { display: inline !important; font-size: 15px !important; }
     #shell-actions .local-badge, #shell-extra small, #shell-preferences footer > span { display: none !important; }
+    #shell-menu #shell-preferences footer { display: none !important; margin: 0 !important; padding: 0 !important; }
     #shell-preferences footer { margin: 16px 0 !important; padding: 12px 0 !important; }
     #lang-menu { position: sticky !important; bottom: 0 !important; margin: auto; max-height: 62dvh !important; }
 
@@ -31991,5 +31989,200 @@ dialog[open] :focus-visible {
   .shell-sheet::backdrop {
     animation: none !important;
     transition: none !important;
+  }
+}
+/* UX audit fixes across first-run, desktop, tablet, and phone viewports.
+   Placed in @layer shell-motion (declared before workspace-shell) so !important
+   declarations reliably override @layer workspace-shell and @layer tools. */
+
+@layer shell-motion {
+  /* Full-viewport first-run overlay keeps <main> stationary (CLS = 0). */
+  html.start-pending body > .sidebar,
+  html.start-pending body > .sidebar *,
+  body:has(#first-run:not([hidden])) > .sidebar,
+  body:has(#first-run:not([hidden])) > .sidebar * {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  #first-run:not([hidden]) {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9000 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 24px max(clamp(16px, 4vw, 56px), calc((100vw - 980px) / 2)) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: auto !important;
+    background: var(--bg-app) !important;
+    isolation: isolate !important;
+    box-sizing: border-box !important;
+  }
+  #first-run:not([hidden])::before {
+    content: "" !important;
+    display: block !important;
+    position: fixed !important;
+    inset: 0 0 auto !important;
+    z-index: -1 !important;
+    height: min(74vh, 760px) !important;
+    background: var(--shell-veil), var(--shell-scene) 50% 62% / cover no-repeat !important;
+    opacity: .94 !important;
+    -webkit-mask-image: linear-gradient(#000 38%, transparent 98%);
+    mask-image: linear-gradient(#000 38%, transparent 98%);
+    pointer-events: none !important;
+  }
+  #first-run:not([hidden]) > h1 { margin-top: auto !important; }
+  #first-run:not([hidden]) > .first-run-cards { margin-bottom: auto !important; width: 100% !important; }
+
+  /* First-run cards have 4 children: art, title (b), hint (small), and arrow. */
+  #first-run .first-run-card {
+    grid-template: auto auto auto / minmax(0, 1fr) auto !important;
+    align-items: start !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+  }
+  #first-run .first-run-card .first-run-art {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+  }
+  #first-run .first-run-card b {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+    text-wrap: balance;
+  }
+  #first-run .first-run-card small {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    font: 400 clamp(13.5px, 1.15vw, 15px)/1.4 var(--font) !important;
+    color: var(--ink-secondary) !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+    text-wrap: pretty;
+  }
+  #first-run .first-run-card small:empty { display: none !important; }
+  #first-run .first-run-card .first-run-arrow {
+    grid-column: 2 !important;
+    grid-row: 2 / span 2 !important;
+    align-self: center !important;
+  }
+
+  /* Ensure readable contrast for the Advanced gateway copy button in light theme. */
+  [data-theme="light"] #page-gateway .gw-endpoint-box #copy-gateway-hero,
+  [data-theme="light"] #page-gateway .gw-endpoint-box #copy-gateway-hero * {
+    color: #055a40 !important;
+  }
+  [data-theme="light"] #page-gateway .gw-endpoint-box #copy-gateway-hero:disabled,
+  [data-theme="light"] #page-gateway .gw-endpoint-box #copy-gateway-hero:disabled * {
+    color: #344a49 !important;
+  }
+
+  /* Keep unblock hero background bleed within 1024px tablet viewport. */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    #page-unblock, [data-theme="light"] #page-unblock {
+      --ob-bleed: 20px;
+    }
+  }
+
+  /* Prevent premature clipping on Results and Sources inputs on desktop. */
+  #page-results #saved-views { max-width: 320px !important; }
+  @media (min-width: 1000px) {
+    #page-results .results-tb-row-1 .results-tb-search {
+      min-width: 240px !important;
+      flex: 1.5 1 240px !important;
+    }
+    #page-sources #catalog-q { min-width: 250px; }
+  }
+
+  /* Highlight active Advanced mode button in the header. */
+  #workspace-mode[aria-pressed="true"] {
+    background: var(--teal-pale) !important;
+    border-color: var(--teal-border) !important;
+    color: var(--accent-text, var(--teal)) !important;
+  }
+
+  /* Mobile sheet header surface and accessible touch target sizes. */
+  @media (max-width: 767px) {
+    .shell-sheet-head {
+      background: var(--bg-card) !important;
+      padding-inline: 4px !important;
+    }
+
+    #shell-check-options summary,
+    #region-options summary,
+    #collection-members-box summary,
+    #allowlist-from-usage summary,
+    #import-text-label,
+    #step-params-card button.button.text,
+    #clean-pane-dnsbl button.button.text,
+    #connect-route button.button.text,
+    #shell-check-options button.term-height-btn,
+    #countries-toggle-btn,
+    #countries-typeahead,
+    #region-options-file,
+    #step-params-card button.button.chip {
+      min-height: 44px !important;
+      display: inline-flex;
+      align-items: center;
+    }
+    #step-params-card button.button.text,
+    #clean-pane-dnsbl button.button.text,
+    #connect-route button.button.text,
+    #countries-toggle-btn {
+      min-width: 44px !important;
+      justify-content: center;
+    }
+    #shell-check-options summary,
+    #region-options summary,
+    #collection-members-box summary,
+    #allowlist-from-usage summary,
+    #import-text-label,
+    #region-options-file {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    #catalog-list a.catalog-terms {
+      display: inline-flex !important;
+      align-items: center !important;
+      min-height: 42px !important;
+    }
+  }
+
+  /* Phone placeholder fit and gateway status word wrapping. */
+  @media (max-width: 480px) {
+    #shell-scan #quick-url {
+      font-size: 14px !important;
+      padding: 0 12px 0 42px !important;
+    }
+    #shell-site svg {
+      left: 14px !important;
+      width: 18px !important;
+      height: 18px !important;
+    }
+    #page-tools #tools-query {
+      font-size: 15px !important;
+      padding: 0 38px 0 42px !important;
+    }
+    #page-tools .tools-search svg {
+      left: 14px !important;
+      width: 18px !important;
+      height: 18px !important;
+    }
+    #shell-gateway-switch-card .shell-art-server {
+      width: 72px !important;
+      height: 63px !important;
+      margin: -4px 0 -4px -6px !important;
+    }
+    #shell-gateway-state {
+      font-size: clamp(17px, 4.7vw, 22px) !important;
+      overflow-wrap: break-word !important;
+      hyphens: auto;
+    }
+    #shell-gateway-switch-row {
+      margin-left: 4px !important;
+    }
   }
 }

@@ -90,8 +90,8 @@
 
 @layer shell-motion {
   /* The arrow of a field has a place of its own, so it never lies on the words, and the two fields are as wide as their words. */
-  #shell-results #shell-filter-inline .tb-mini-field select { padding-inline: 12px 34px !important; text-overflow: ellipsis !important; }
-  @media (width >= 1000px) { #shell-filter-inline { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) fit-content(230px) fit-content(230px) !important; } }
+  #shell-results #shell-filter-inline .tb-mini-field select { padding-inline: 14px 42px !important; text-overflow: ellipsis !important; }
+  @media (width >= 1000px) { #shell-filter-inline { grid-template-columns: minmax(120px, 1.15fr) minmax(100px, .95fr) fit-content(220px) fit-content(220px) !important; } }
   .shell-paused *, .shell-paused *::before, .shell-paused *::after, .shell-paused dialog::backdrop {
     animation-play-state: paused !important;
     transition: none !important;
@@ -308,22 +308,19 @@
     transform: scale(1);
   }
 
-  /* The first question occupies the entire workspace, including on short screens. */
+  /* The first question occupies the entire workspace without shifting main. */
   html.start-pending body > .sidebar, html.start-pending main > :not(#toast, #pw-toaster),
   body:has(#first-run:not([hidden])) > .sidebar,
-  body:has(#first-run:not([hidden])) main > :not(#first-run, #toast, #pw-toaster),
+  body:has(#first-run:not([hidden])) main > :not(#first-run, #toast, #pw-toaster) {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
   [data-shell-layout="simple"] main > #start-guide:not(:has(.guide-step)),
   [data-shell-layout="simple"] main > footer > span {
     display: none !important;
   }
   html[data-theme] body:has(#first-run:not([hidden])) main {
-    width: 100% !important;
-    max-width: none !important;
-    height: 100dvh !important;
-    display: flex !important;
-    margin: 0 !important;
-    padding: 24px clamp(16px, 4vw, 56px) !important;
-    overflow: auto !important;
+    overflow: hidden !important;
     background: radial-gradient(ellipse 52% 54% at 45% 44%, var(--shell-glow), transparent), var(--bg-app);
   }
   #first-run {
@@ -1458,6 +1455,7 @@
     #shell-actions #theme-toggle > span { display: inline !important; }
     #shell-actions #tool-finder-label { display: inline !important; font-size: 15px !important; }
     #shell-actions .local-badge, #shell-extra small, #shell-preferences footer > span { display: none !important; }
+    #shell-menu #shell-preferences footer { display: none !important; margin: 0 !important; padding: 0 !important; }
     #shell-preferences footer { margin: 16px 0 !important; padding: 12px 0 !important; }
     #lang-menu { position: sticky !important; bottom: 0 !important; margin: auto; max-height: 62dvh !important; }
 
