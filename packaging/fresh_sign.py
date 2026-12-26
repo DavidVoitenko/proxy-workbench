@@ -39,8 +39,9 @@ ENV_KEY = 'LIST_SIGNING_KEY'
 #: A new list appears every three hours, but Hiddify connects again after each renewal, so it is asked half as often.
 RENEW = b'#profile-update-interval: 6\n'
 
-_ROOT_FILES = ('fresh.txt', 'opens.json', 'proxies.txt', 'reliable.txt', 'report.json')
+_ROOT_FILES = ('fresh.txt', 'iphone.json', 'iphone.yaml', 'opens.json', 'proxies.txt', 'reliable.txt', 'report.json')
 _COUNTRY_FILE_RE = re.compile(r'^[A-Z]{2}\.txt$')
+_SERVER_MANIFEST_RE = re.compile(r'^[A-Z]{2}\.(?:txt|json|yaml)$')
 _TIME_RE = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
 _ENTRY_RE = re.compile(r'^([0-9a-f]{64}) (\d+) ([A-Za-z0-9_./-]+)$')
 _HEX_RE = re.compile(r'^[0-9a-fA-F]{64}$')
@@ -54,7 +55,7 @@ def _is_manifest_path(rel_path: str) -> bool:
         return False
     folder, name = parts
     if folder == 'servers':
-        return bool(_COUNTRY_FILE_RE.fullmatch(name))
+        return bool(_SERVER_MANIFEST_RE.fullmatch(name))
     if folder == 'proxies':
         return name.endswith('.txt') and '/' not in name and not name.startswith('.') and '..' not in name
     return False
@@ -70,7 +71,7 @@ def collect_manifest_files(directory: Path) -> list[str]:
     servers_dir = directory / 'servers'
     if servers_dir.is_dir() and not servers_dir.is_symlink():
         for entry in servers_dir.iterdir():
-            if entry.is_file() and not entry.is_symlink() and _COUNTRY_FILE_RE.fullmatch(entry.name):
+            if entry.is_file() and not entry.is_symlink() and _SERVER_MANIFEST_RE.fullmatch(entry.name):
                 found.append(f'servers/{entry.name}')
     proxies_dir = directory / 'proxies'
     if proxies_dir.is_dir() and not proxies_dir.is_symlink():
@@ -194,8 +195,8 @@ def sign_lists(directory: Path, private_key: Ed25519PrivateKey, timestamp: str |
     """Put the signed first line and RENEW into every list of servers. The apps ask for the signature of a mirror."""
     stamp = timestamp or datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     for rel_path in collect_manifest_files(directory):
-        if rel_path not in ('fresh.txt', 'reliable.txt') and not rel_path.startswith('servers/'):
-            continue            # a list of proxies is read by other programs, which know no comments
+        if rel_path not in ('fresh.txt', 'reliable.txt') and not (rel_path.startswith('servers/') and rel_path.endswith('.txt')):
+            continue            # JSON/YAML profiles and proxy lists must stay free of comment headers
         path = directory / rel_path
         body = RENEW + re.sub(rb'\A(?:#[^\n]*\n)+', b'', path.read_bytes())       # a list kept from the last time has both lines
         _atomic_write_bytes(path, signed_list.head(rel_path, body, stamp, private_key.sign) + body)

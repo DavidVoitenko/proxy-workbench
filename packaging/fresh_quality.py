@@ -48,6 +48,7 @@ LOCAL_SUFFIXES = (
 )
 _KEY_RE = re.compile(r'^[0-9a-f]{16}$')
 _COUNTRY_FILE_RE = re.compile(r'^([A-Z]{2})\.txt$')
+_COUNTRY_PROFILE_RE = re.compile(r'^([A-Z]{2})\.(?:json|yaml)$')
 _BUCKET_KEYS = ('about_1h', 'about_3h', 'about_6h')
 
 
@@ -845,4 +846,28 @@ def enforce_branch_budget(
         if new_size >= old_size:
             break
         size -= (old_size - new_size)
+    if size > limit:
+        # Remove optional per-country profile pairs (smallest countries first),
+        # while always keeping root iphone.json, iphone.yaml, fresh.txt and reliable.txt.
+        by_code: dict[str, list[Path]] = defaultdict(list)
+        for path in sorted(servers_dir.iterdir()):
+            if not path.is_file() or path.is_symlink():
+                continue
+            match = _COUNTRY_PROFILE_RE.fullmatch(path.name)
+            if match is not None:
+                by_code[match.group(1)].append(path)
+        removable = sorted(
+            by_code.items(),
+            key=lambda item: (sum(p.stat().st_size for p in item[1]), item[0]),
+        )
+        for _, paths in removable:
+            if size <= limit:
+                break
+            for path in paths:
+                try:
+                    fsize = path.stat().st_size
+                    path.unlink()
+                    size -= fsize
+                except OSError:
+                    continue
     return branch_size_bytes(directory)
