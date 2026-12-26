@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **READMEs for the integration folders.** The changedetection, crawl4ai and firecrawl folders now each have a README saying what is inside and linking to the matching section of the change-monitor guide.
+
+
 ## [4.4.0] — 2026-12-26
 
 **Интернет, который чинится сам, и подключение, которое не прыгает.**
