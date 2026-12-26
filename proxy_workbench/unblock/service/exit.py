@@ -71,6 +71,14 @@ async def look(address, port, login, password):
     return None
 
 
+async def look_fast(address, port, login, password, timeout):
+    """Single-attempt exit probe with a short timeout for the first concurrent round."""
+    with suppress(TimeoutError):
+        async with asyncio.timeout(timeout):
+            return await address(f'http://{login}:{password}@{controller.LOOPBACK}:{port}')
+    return None
+
+
 @dataclass(frozen=True)
 class Found:
     node: Node                                  # The last one of the way, where it comes out.
@@ -116,7 +124,8 @@ class _Look(controller._Scan):
             first = (*self.via.get(named[user].key, ()), named[user])[0]
             return pace.through_core(lambda: work(user), first.server, lambda found: 'open' if found.seen else 'silent',
                                      self.stopped)
-        controller.measure(list(named), paced, parallel=self.parallel, stopped=self.stopped, found=self.found)
+        controller.measure(list(named), paced, parallel=self.parallel, stopped=self.stopped, found=self.found,
+                           stop_event=self._stop_event)
 
 
 class Exits:
@@ -166,6 +175,13 @@ class Exits:
     def lately(self, node):
         """What sites saw behind this server at its proof, while that still counts. None when nobody has looked."""
         return self._known((node,))[1] if self._known((node,))[0] else None
+
+    def lately_fresh(self, node, max_age=30.0):
+        """Recent non-None exit address seen behind `node` within `max_age` seconds in this network."""
+        at, seen = self._seen.get((self.here(), self._name((node,))), (None, None))
+        if at is None or seen is None or time.monotonic() - at > max_age:
+            return None
+        return seen
 
     def seen_behind(self, node, options, route=(), pairs=False):
         """For the rule: what sites see behind this server of the session, in this network. One word of `service_promise`."""
@@ -237,6 +253,26 @@ class Exits:
             seen = asyncio.run(look(self._address(), port, login, password))
             code = self.verdict(settings, known)(node, seen)
             # Without the own address `proven` decides, which asks for it.
+            return seen, code if known is not None or seen is None else None
+        return ask
+
+    def beside_the_sites_async(self, settings, *, first=False):
+        """Async counterpart to `beside_the_sites` for running exit proof alongside site visits."""
+        if not self.needed(settings):
+            return None
+        from . import fast as service_fast
+
+        known = self._service.auto.known_address()
+        use_fast = bool(first and service_fast.SHORT_FIRST_ROUND)
+        timeout = service_fast.FIRST_EXIT_TIMEOUT
+
+        async def ask(node, port, login, password):
+            address = self._address()
+            if use_fast:
+                seen = await look_fast(address, port, login, password, timeout)
+            else:
+                seen = await look(address, port, login, password)
+            code = self.verdict(settings, known)(node, seen)
             return seen, code if known is not None or seen is None else None
         return ask
 

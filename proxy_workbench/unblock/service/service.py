@@ -139,7 +139,10 @@ class Service:
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = None
-        self._guard = self._shield = self._opens = self._opened = self._hours = self._game = self._pins = None
+        self._guard = self._shield = self._opens = self._opened = self._hours = None
+        self._game = self._pins = self._country_hours = None
+        from ..connection.warm import WarmCore
+        self.warm = WarmCore(self.data)
         self.strange = Strange(self)    # the VPN turns itself on in a network that is not the person's
         self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
         self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
@@ -190,6 +193,7 @@ class Service:
         self.uploads.sweep()
         self.opened.clean()
         self.hours.clean()
+        self.country_hours.clean()
         if self._want_control:
             self.loop.submit(self.opened.keep())
             from .devices import come_back
@@ -363,6 +367,7 @@ class Service:
             server, self._server = self._server, None
         self.jobs.cancel_all()
         self.confirm.clear()
+        self.warm.close()
         if self._lock is not None:
             with suppress(Exception):
                 self.loop.run(self._shut(), 210 if self.essential else 60)
@@ -382,6 +387,10 @@ class Service:
             await self.auto.leave()
         with suppress(Exception):
             await self.connection.stop()
+        self.warm.close()
+        from . import fast as service_fast
+        with suppress(Exception):
+            await service_fast.close_trace_clients()
         await self.guard.close()
         with suppress(Exception):
             await self.many.close()
@@ -615,6 +624,20 @@ class Service:
                 self._pins = Pins(self)
             return self._pins
 
+    @property
+    def country_hours(self):
+        with self._life:
+            if self._country_hours is None:
+                from .fast import CountryMemory
+                self._country_hours = CountryMemory(self)
+            return self._country_hours
+
+    def warm_up(self):
+        """Pre-warm an idle core in the background when the window opens and no session runs yet."""
+        if (self.warm.enabled and not self._closed and self.connection.session is None
+                and self.core()['installed']):
+            self.warm.schedule()
+
     def reserve_wanted(self):
         """Whether the reserve is renewed by itself: only while the consent to public servers stands."""
         return self.options()['allow_public'] and bool(
@@ -675,6 +698,9 @@ class Service:
             self.store.record(rows, network=self.network())
         with suppress(UnblockError):
             self.hours.learn(rows)
+        from . import countries as service_countries
+        with suppress(UnblockError):
+            self.country_hours.learn(rows, lambda node: service_countries.of(self, node))
 
     # What was measured in this network
 
@@ -787,7 +813,7 @@ class Service:
         session = Session(self.data, port=listen.get('port') or self.private.get('port', 0),
                           password=listen.get('password'), kill_switch=False,      # The rule decides, see `Ruled`.
                           on_event=self._session_event, timing=self._timing,
-                          device=False if self.extra.get('gateway') else None)
+                          device=False if self.extra.get('gateway') else None, warm=self.warm)
         session.waits, session.prefers = lambda: self.auto.waits, self._prefers
         if self.home is not None:
             session.gate, session.seen = self.home.gate, self.home.arrived
@@ -1033,6 +1059,7 @@ class Service:
         if 'must_open' in changes:
             self.opened.clean()
         self.hours.clean()
+        self.country_hours.clean()
         if changes.get('use_warp') is False:
             from ..ways import warp
             warp.delete_accounts(self.folder)

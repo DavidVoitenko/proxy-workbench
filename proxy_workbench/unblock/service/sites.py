@@ -294,13 +294,17 @@ class _Scan(controller._Scan):
     """The temporary cores of the ordinary test, with a visit of each site in the place of a ping."""
 
     def __init__(self, cores, sites, *, timeout, want, dns, cancelled, on_result, on_site, network, country='',
-                 hidden=None):
+                 hidden=None, hidden_async=None, first=False, warm_core=None, phase_timer=None):
         super().__init__(cores, url=controller.TEST_URL, timeout=timeout, want=want, parallel=12, dns=dns,
-                         cancelled=cancelled, on_result=on_result)
+                         cancelled=cancelled, on_result=on_result, warm_core=warm_core)
         self.sites, self.on_site, self.network, self.country = sites, on_site, network, country
         self.hidden = hidden                # What `service_exit` says about (node, port, login), or None when nobody asks.
+        self.hidden_async = hidden_async
+        self.first = bool(first)
+        self.phase_timer = phase_timer
 
     def _run(self, core, nodes):
+        from . import fast as service_fast
         password = secrets.token_urlsafe(24)
         named = self._load(core, nodes, password)
         port = controller._free_port()
@@ -308,7 +312,30 @@ class _Scan(controller._Scan):
 
         def look(user, node):
             more = [BEHIND] if node.source == 'public' and BEHIND not in self.sites else []
-            network, place, code, seen = self.network(port, (user, password)), None, None, ()
+            network = self.network(port, (user, password))
+            use_concurrent = service_fast.CONCURRENT_EXIT_PROOF and (self.hidden_async is not None or self.first)
+            if use_concurrent:
+                hidden_coro = None
+                if self.hidden_async is not None:
+                    hidden_coro = lambda: self.hidden_async(node, port, user, password)
+                elif self.hidden is not None:
+                    hidden_coro = lambda: asyncio.to_thread(self.hidden, node, port, user, password)
+                found, behind, place, code, seen = asyncio.run(service_fast.probe_node_async(
+                    network,
+                    self.sites,
+                    site_timeout=self.timeout,
+                    on_site=lambda site, status: self.on_site(node, site, status),
+                    check_behind=bool(more),
+                    behind_host=BEHIND,
+                    behind_timeout=service_fast.FIRST_BEHIND_TIMEOUT if self.first else self.timeout,
+                    hidden_async=hidden_coro,
+                    country=self.country,
+                    first=self.first,
+                    phase_timer=self.phase_timer,
+                ))
+                sites = {site: found[site] for site in self.sites}
+                return Seen(node, sites, behind, place, self.country, code, seen)
+            place, code, seen = None, None, ()
             found = asyncio.run(visits(network, [*self.sites, *more], self.timeout,
                                        lambda site, code: site in self.sites and self.on_site(node, site, code)))
             sites = {site: found[site] for site in self.sites}
@@ -325,9 +352,9 @@ class _Scan(controller._Scan):
             node = named[user]
             self.spoken[node.key] = node
             return pace.through_core(lambda: look(user, node), node.server, _how, self.stopped,
-                                     len(self.sites) + bool(self.country or self.hidden))
+                                     len(self.sites) + bool(self.country or self.hidden or self.hidden_async))
         controller.measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found,
-                           serial_key=lambda user: controller._wg_key(named[user]))
+                           serial_key=lambda user: controller._wg_key(named[user]), stop_event=self._stop_event)
 
 
     def found(self, result):
@@ -353,6 +380,8 @@ class Sites:
         self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
         self._country = ''                      # Where a node has to come out, or nowhere special.
         self._hidden = None                     # Asks where it comes out, when the address has to stay hidden.
+        self._settings_for_scan = None
+        self._first_round = False
         self._few = 0                           # So many servers are enough once no other one answers, see `controller`.
         self._behind = {}                       # node key -> whether `BEHIND` opened
         self._delays = {}                       # node key -> measured ms from the latest narrow scan
@@ -597,8 +626,11 @@ class Sites:
 
         `budget` is a time limit in seconds: what has passed by then is enough.
         """
+        from . import fast as service_fast
         self._sites = sites = self.wanted(settings)
         self._country = settings.get('country', '') if settings.get('ladder') else ''
+        self._settings_for_scan = settings
+        self._first_round = bool(first)
         self._hidden = self._service.exits.beside_the_sites(settings)
         # A first working server can carry traffic while the watch looks for backups.
         self._few = (2 if getattr(options, 'two_paths', False) else 1) if first and budget is not None else 0
@@ -609,8 +641,15 @@ class Sites:
                    or 'tls_intercepted' in getattr(self._service.recent(), 'codes', ()))
         keep_order = ordered or (settings['strategy'] in ('fallback', 'manual') and not settings.get('ladder'))
         ranked = self._service.ranked(nodes, settings)
-        if not keep_order and (hours := self._service.hours.order()):
-            ranked.sort(key=lambda node: hours.get(node.key[:16], 0))
+        if not keep_order:
+            hours = self._service.hours.order()
+            country_ranks = self._service.country_hours.order() if service_fast.COUNTRY_HOUR_ORDER else {}
+            if hours or country_ranks:
+                from . import countries as service_countries
+                ranked.sort(key=lambda node: (
+                    hours.get(node.key[:16], 0),
+                    country_ranks.get(service_countries.of(self._service, node), 0) if country_ranks else 0,
+                ))
         nodes = self._nearest(ranked, wanted_country=settings.get('country', ''))
         self._before = before = self._service.opened.order(sites) if settings.get('must_open') else {}
         nodes.sort(key=lambda node: before.get(node.key[:16], len(before)))
@@ -775,14 +814,26 @@ class Sites:
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
             dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
         spoken = {}
+        from . import fast as service_fast
+        first = bool(getattr(self, '_first_round', False))
+        weak = getattr(options, 'weak_link', False)
+        short = first and not weak and service_fast.SHORT_FIRST_ROUND
+        hidden_async = (
+            self._service.exits.beside_the_sites_async(self._settings_for_scan, first=short)
+            if self._settings_for_scan is not None and service_fast.CONCURRENT_EXIT_PROOF
+            else None
+        )
+        phase_timer = getattr(self._service.auto, '_phases', None)
         with self._noted(spoken), controller.Cores(self._service.data) as cores:
-            weak = getattr(options, 'weak_link', False)
-            scan = _Scan(cores, list(sites), timeout=12.0 if weak else 8.0, want=want,
+            scan_timeout = 12.0 if weak else (service_fast.FIRST_SITE_TIMEOUT if short else 8.0)
+            scan = _Scan(cores, list(sites), timeout=scan_timeout, want=want,
                          dns=dns, cancelled=stopped, on_result=done,
-                         on_site=site, network=self.network, country=country, hidden=self._hidden)
+                         on_site=site, network=self.network, country=country, hidden=self._hidden,
+                         hidden_async=hidden_async, first=short, warm_core=self._service.warm,
+                         phase_timer=phase_timer)
             scan.spoken, scan.few = spoken, self._few
             if scan.few:
-                scan.quiet = .2
+                scan.quiet = 0.0 if (scan.few == 1 and short) else .2
 
             def nearer(node):                   # The favourites first, then those that are said to be in the country.
                 return node.key[:16] not in stars, bool(country) and service_countries.of(self._service, node) != country
@@ -809,6 +860,8 @@ class Sites:
         The first part is a look at a few servers of every kind. The kinds that pass here come more often after it.
         """
         from ..diagnosis import passing
+        from . import fast as service_fast
+        from . import countries as service_countries
         memory, url = self._service.passing, {}
         if 'test_url' in self._service.extra:
             url = {'url': self._service.extra['test_url']}
@@ -827,12 +880,28 @@ class Sites:
         # Where the order says something, or the person has favourites, the first of them are waited for.
         loved = nodes[0].key[:16] in self._service.private.get('stars', {})
         quick = {} if in_order or chosen or loved else {'enough': _ENOUGH + _ENOUGH // 2, 'few': 2 * FEW}
+        short = bool(getattr(self, '_first_round', False)) and not weak and service_fast.SHORT_FIRST_ROUND
+        phase_timer = getattr(self._service.auto, '_phases', None)
+        country_ranks = (self._service.country_hours.order()
+                         if not in_order and service_fast.COUNTRY_HOUR_ORDER else {})
+        wave = 0
         while part and not scan.stopped():
+            wave += 1
             # Those that answer first are the quick ones. With enough of them nobody waits for the silent rest.
             # Start the real TLS visits as soon as one wave has answered. Keep the rest for the next wave.
             goal = 2 * FEW if self._few and quick else _ENOUGH
+            wave_opts = dict(url)
+            wave_quick = dict(quick)
+            if short and wave == 1 and quick:
+                wave_opts.setdefault('timeout', service_fast.FIRST_PROBE_TIMEOUT)
+                wave_quick['few'] = service_fast.FIRST_NARROW_FEW
+                wave_quick['quiet'] = service_fast.FIRST_NARROW_QUIET
+            probe_start = time.monotonic()
             rows = controller.check(self._service.data, part, want=goal, dns=dns, cancelled=scan.stopped,
-                                    on_result=tested, cores=cores, spoken=scan.spoken, **quick, **url)
+                                    on_result=tested, cores=cores, spoken=scan.spoken,
+                                    warm_core=self._service.warm, **wave_quick, **wave_opts)
+            if phase_timer is not None:
+                phase_timer.record('probes', time.monotonic() - probe_start)
             self._service.remember(rows)
             memory.learn(rows)
             for row in rows:
@@ -842,6 +911,8 @@ class Sites:
                 self._service.lists.note([row.node for row in rows if not row.ok and row.code != 'not_checked'])
             # `check` keeps the order it got. For the reserve that says more than a delay.
             alive = self._nearest([row.node for row in (rows if in_order else controller.rank(rows, seed=self._service.spread_seed())) if row.ok])
+            if country_ranks:
+                alive.sort(key=lambda node: country_ranks.get(service_countries.of(self._service, node), 0))
             alive.sort(key=lambda node: node.key[:16] not in self._before)
             alive.sort(key=nearer)
             if refused:
@@ -893,10 +964,7 @@ class Sites:
     async def recheck(self):
         """Look at the sites through the running connection, and move to another node when one stopped opening."""
         connection = self._service.connection
-        with suppress(TimeoutError):
-            async with asyncio.timeout(20):
-                while connection.session is not None and not connection.steady():
-                    await asyncio.sleep(.1)     # A click during a change waits for its end.
+        await connection.wait_settled(timeout=20.0)     # A click during a change waits for its end.
         settings, view = dict(connection.settings), connection.view()
         sites, current = self.wanted(settings), view['current']
         if not connection.steady():

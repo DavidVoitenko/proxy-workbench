@@ -39,7 +39,7 @@ from proxy_workbench.network import pace
 from proxy_workbench.vpn import core as vpn_core, distribution as vpn_distribution
 from proxy_workbench.vpn.exits import VpnError
 from .local_ports import LOOPBACK, Barrier, free_port as _free_port     # noqa: F401  (`Barrier` is used by `runtime`)
-from . import pins
+from . import pins, warm
 from ..nodes.model import SECRETS, UnblockError, unique
 from ..nodes.profile import with_own_dns
 
@@ -150,6 +150,10 @@ class Controller:
 
     def __init__(self, port, secret, *, timeout=5.0):
         self.port, self.timeout, self._secret = port, timeout, secret
+        self._pool = warm.LoopbackPool(LOOPBACK, port, self._secret)
+
+    def close(self):
+        self._pool.close()
 
     def _open(self, method, path, body, timeout):
         connection = HTTPConnection(LOOPBACK, self.port, timeout=timeout)
@@ -164,20 +168,24 @@ class Controller:
         if body is not None:
             body = json.dumps(body, ensure_ascii=False).encode('utf-8')
         try:
-            with closing(self._open(method, path, body, timeout or self.timeout)) as connection:
-                answer = connection.getresponse()
-                raw = answer.read(_MAX_BODY + 1)
-                if answer.length and len(raw) <= _MAX_BODY:
-                    raise HTTPException     # A core that ends in the middle of an answer. `read` does not tell.
+            if warm.REUSE_LOOPBACK and '_open' not in self.__dict__:
+                status, raw = self._pool.call(method, path, body, timeout or self.timeout, max_body=_MAX_BODY)
+            else:
+                with closing(self._open(method, path, body, timeout or self.timeout)) as connection:
+                    answer = connection.getresponse()
+                    raw = answer.read(_MAX_BODY + 1)
+                    if answer.length and len(raw) <= _MAX_BODY:
+                        raise HTTPException     # A core that ends in the middle of an answer. `read` does not tell.
+                    status = answer.status
         except (OSError, HTTPException):
             raise UnblockError('controller_unavailable') from None
-        if answer.status == 401:
+        if status == 401:
             raise UnblockError('controller_denied')
         try:
             data = json.loads(raw) if raw and len(raw) <= _MAX_BODY else None
         except (ValueError, RecursionError):
             data = None
-        return answer.status, data
+        return status, data
 
     def _done(self, method, path, body=None, *, timeout=None, missing='controller_failed'):
         status, data = self._call(method, path, body, timeout=timeout)
@@ -768,13 +776,16 @@ class Core:
             return port
 
     def _answer(self):
+        pauses = (.005, .01, .02, .05)
+        attempt = 0
         while True:
             try:
                 return self.controller.version()
             except UnblockError:
                 if not self.alive() or time.monotonic() - self.started > 5:
                     raise
-                time.sleep(.05)
+                time.sleep(pauses[min(attempt, len(pauses) - 1)])
+                attempt += 1
 
     def alive(self):
         with suppress(VpnError):
@@ -805,6 +816,7 @@ class Core:
     def close(self):
         """False when the end of the process could not be confirmed in the usual way."""
         with self._lock:
+            self.controller.close()
             try:
                 self._stack.close()
             except (VpnError, OSError, subprocess.SubprocessError):
@@ -876,7 +888,7 @@ def _wg_key(node):
     return node.options.get('private-key') if node.kind == 'wireguard' else None
 
 
-def measure(names, work, *, parallel, stopped, found, serial_key=None):
+def measure(names, work, *, parallel, stopped, found, serial_key=None, stop_event=None):
     """Run `work(name)` for every name, at most `parallel` at once, and report in this thread.
 
     When `parallel == 1`, each item completes and `found(result)` runs before the next item is
@@ -888,14 +900,19 @@ def measure(names, work, *, parallel, stopped, found, serial_key=None):
         return
     limit = max(1, min(parallel, len(names)))
     pool = ThreadPoolExecutor(limit, thread_name_prefix='unblock-test')
+    waiter = warm.FutureWaiter(stop_event) if stop_event is not None else None
     try:
         if limit == 1:
             for name in names:
                 if stopped():
                     break
                 future = pool.submit(work, name)
-                while not future.done() and not stopped():
-                    wait({future}, timeout=.1, return_when=FIRST_COMPLETED)
+                if waiter is not None:
+                    waiter.track(future)
+                    waiter.wait({future}, stopped, poll_fallback=.1)
+                else:
+                    while not future.done() and not stopped():
+                        wait({future}, timeout=.1, return_when=FIRST_COMPLETED)
                 if not future.done() and stopped():
                     future.cancel()
                     break
@@ -908,10 +925,18 @@ def measure(names, work, *, parallel, stopped, found, serial_key=None):
                 found(result)
             return
         if serial_key is None:
-            places = {pool.submit(work, name): place for place, name in enumerate(names)}
+            places = {}
+            for place, name in enumerate(names):
+                future = pool.submit(work, name)
+                if waiter is not None:
+                    waiter.track(future)
+                places[future] = place
             waiting = set(places)
             while waiting and not stopped():
-                done, waiting = wait(waiting, timeout=.1, return_when=FIRST_COMPLETED)
+                if waiter is not None:
+                    done, waiting = waiter.wait(waiting, stopped, poll_fallback=.1)
+                else:
+                    done, waiting = wait(waiting, timeout=.1, return_when=FIRST_COMPLETED)
                 for future in sorted(done, key=places.get):     # Of those that are ready the first of the list count.
                     try:
                         result = future.result()
@@ -927,6 +952,8 @@ def measure(names, work, *, parallel, stopped, found, serial_key=None):
             key = serial_key(name)
             if key is None or key not in active_keys:
                 future = pool.submit(work, name)
+                if waiter is not None:
+                    waiter.track(future)
                 places[future] = (order[name], key)
                 waiting.add(future)
                 if key is not None:
@@ -934,7 +961,10 @@ def measure(names, work, *, parallel, stopped, found, serial_key=None):
             else:
                 queues.setdefault(key, []).append(name)
         while waiting and not stopped():
-            done, waiting = wait(waiting, timeout=.1, return_when=FIRST_COMPLETED)
+            if waiter is not None:
+                done, waiting = waiter.wait(waiting, stopped, poll_fallback=.1)
+            else:
+                done, waiting = wait(waiting, timeout=.1, return_when=FIRST_COMPLETED)
             for future in sorted(done, key=lambda item: places[item][0]):
                 _, key = places[future]
                 try:
@@ -949,11 +979,15 @@ def measure(names, work, *, parallel, stopped, found, serial_key=None):
                     if queue:
                         nxt = queue.pop(0)
                         nxt_future = pool.submit(work, nxt)
+                        if waiter is not None:
+                            waiter.track(nxt_future)
                         places[nxt_future] = (order[nxt], key)
                         waiting.add(nxt_future)
                     else:
                         active_keys.pop(key, None)
     finally:
+        if waiter is not None:
+            waiter.close()
         pool.shutdown(wait=False, cancel_futures=True)
 
 
@@ -1020,19 +1054,22 @@ class _Scan:
     few = 0
     quiet = None
 
-    def __init__(self, cores, *, url, timeout, want, parallel, dns, cancelled, on_result, spoken=None):
+    def __init__(self, cores, *, url, timeout, want, parallel, dns, cancelled, on_result, spoken=None, warm_core=None):
         self.cores, self.url, self.timeout, self.want = cores, url, timeout, want
         self.parallel, self.dns, self.cancelled, self.on_result = parallel, dns, cancelled, on_result
         self.results, self.working = {}, 0
         self.spoken = {} if spoken is None else spoken      # Key -> a server that got a connection from here.
         self._hosts = {}                    # The names of strangers' servers, see `pins`.
         self._lock = threading.Lock()
+        self._warm_core = warm_core
+        self._stop_event = warm.StopSignal()
         self.ended, self._heard = False, 0.0
 
     def stopped(self):
         if self.few and self.working >= self.few and time.monotonic() - self._heard > (
                 QUIET if self.quiet is None else self.quiet):
             self.ended = True
+            self._stop_event.set()
         return self.ended or bool(self.cancelled and self.cancelled())
 
     def found(self, result):
@@ -1043,7 +1080,12 @@ class _Scan:
             self.working += result.ok
             if result.ok:
                 self._heard = time.monotonic()
-            self.ended = bool(self.want and self.working >= self.want)
+            self.ended = bool(
+                (self.want and self.working >= self.want)
+                or (self.few and self.working >= self.few and self.quiet == 0)
+            )
+            if self.ended:
+                self._stop_event.set()
         if self.on_result:
             self.on_result(result)
 
@@ -1070,6 +1112,7 @@ class _Scan:
             self.batch(self._pinned([node for node in nodes if node.key not in self.results]))
         except BaseException:
             self.ended = True           # The rest of a long list must not delay the error.
+            self._stop_event.set()
             raise
 
     def batch(self, nodes):
@@ -1077,7 +1120,7 @@ class _Scan:
         if not nodes or self.stopped():
             return
         try:
-            core = Core(self.cores)
+            core = (self._warm_core.claim(wait=True, refill=True) if self._warm_core is not None else None) or Core(self.cores)
             try:
                 self._run(core, nodes)
             finally:
@@ -1155,13 +1198,14 @@ class _Scan:
 
         try:
             measure(list(named), paced, parallel=self.parallel, stopped=self.stopped, found=self.found,
-                    serial_key=lambda user: _wg_key(named[user]))
+                    serial_key=lambda user: _wg_key(named[user]), stop_event=self._stop_event)
         finally:
             errors.close()
 
 
 def check(data, nodes, *, url=TEST_URL, timeout=5.0, want=None, parallel=64, batch=BATCH, jobs=2,
-          dns=None, cancelled=None, on_result=None, cores=None, spoken=None, enough=0, few=0):
+          dns=None, cancelled=None, on_result=None, cores=None, spoken=None, enough=0, few=0,
+          warm_core=None, quiet=None):
     """Test any list of nodes with temporary cores. One `Result` per distinct node, in order.
 
     `want` ends the scan after that many working nodes, `cancelled` is a function
@@ -1181,8 +1225,10 @@ def check(data, nodes, *, url=TEST_URL, timeout=5.0, want=None, parallel=64, bat
     jobs = min(jobs, len(parts))
     with nullcontext(cores) if cores is not None else Cores(data) as ready:
         scan = _Scan(ready, url=url, timeout=timeout, want=want, parallel=max(1, parallel // jobs), dns=dns,
-                     cancelled=cancelled, on_result=on_result, spoken=spoken)
+                     cancelled=cancelled, on_result=on_result, spoken=spoken, warm_core=warm_core)
         scan.enough, scan.few = enough, few
+        if quiet is not None:
+            scan.quiet = quiet
         with ThreadPoolExecutor(jobs, thread_name_prefix='unblock-scan') as pool:
             for future in [pool.submit(scan.run, part) for part in parts]:
                 future.result()
