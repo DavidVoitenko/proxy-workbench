@@ -623,7 +623,7 @@ vpn_check:
   btn_check: "Controlla"
   btn_again: "Controlla di nuovo"
   btn_checking: "Controllo..."
-  privacy_note: "Proxy Workbench non invia né salva nulla. Solo dopo **Controlla** il browser chiede a `www.cloudflare.com` e `stun.cloudflare.com` per WebRTC."
+  privacy_note: "Proxy Workbench non invia né salva nulla. Solo dopo **Controlla** il browser chiede a `www.cloudflare.com` (`1.1.1.1`) e `stun.cloudflare.com` per WebRTC."
   status_idle: "Nessuna richiesta inviata."
   status_loading: "Contatto www.cloudflare.com e controllo WebRTC..."
   status_done: "Controllo concluso. Confronta il paese sotto con dove ti trovi."

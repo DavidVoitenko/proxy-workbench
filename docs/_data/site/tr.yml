@@ -623,7 +623,7 @@ vpn_check:
   btn_check: "Kontrol et"
   btn_again: "Tekrar kontrol et"
   btn_checking: "Kontrol ediliyor..."
-  privacy_note: "Proxy Workbench hiçbir şey göndermez veya saklamaz. Sadece **Kontrol et** sonrası tarayıcı `www.cloudflare.com` ve WebRTC için `stun.cloudflare.com` sorar."
+  privacy_note: "Proxy Workbench hiçbir şey göndermez veya saklamaz. Sadece **Kontrol et** sonrası tarayıcı `www.cloudflare.com` (`1.1.1.1`) ve WebRTC için `stun.cloudflare.com` sorar."
   status_idle: "Henüz istek yapılmadı."
   status_loading: "www.cloudflare.com soruluyor ve WebRTC kontrol ediliyor..."
   status_done: "Kontrol bitti. Aşağıdaki ülkeyi gerçek yerinizle karşılaştırın."

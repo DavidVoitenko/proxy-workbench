@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "بررسی"
   btn_again: "بررسی دوباره"
   btn_checking: "در حال بررسی..."
-  privacy_note: "Proxy Workbench چیزی نمی‌فرستد و ذخیره نمی‌کند. فقط پس از **بررسی**، مرورگر از `www.cloudflare.com` و برای WebRTC از `stun.cloudflare.com` می‌پرسد."
+  privacy_note: "Proxy Workbench چیزی نمی‌فرستد و ذخیره نمی‌کند. فقط پس از **بررسی**، مرورگر از `www.cloudflare.com` (`1.1.1.1`) و برای WebRTC از `stun.cloudflare.com` می‌پرسد."
   status_idle: "هنوز درخواستی ارسال نشده است."
   status_loading: "در حال پرسش از www.cloudflare.com و بررسی WebRTC..."
   status_done: "بررسی تمام شد. کشور زیر را با مکان خودتان مقایسه کنید."

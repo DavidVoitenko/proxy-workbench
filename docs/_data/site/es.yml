@@ -624,7 +624,7 @@ vpn_check:
   btn_check: "Comprobar"
   btn_again: "Comprobar de nuevo"
   btn_checking: "Comprobando..."
-  privacy_note: "Proxy Workbench no envía ni guarda nada. Solo tras pulsar **Comprobar** el navegador consulta `www.cloudflare.com` y `stun.cloudflare.com` para WebRTC."
+  privacy_note: "Proxy Workbench no envía ni guarda nada. Solo tras pulsar **Comprobar** el navegador consulta `www.cloudflare.com` (`1.1.1.1`) y `stun.cloudflare.com` para WebRTC."
   status_idle: "Aún no se ha enviado ninguna consulta."
   status_loading: "Consultando www.cloudflare.com y WebRTC..."
   status_done: "Listo. Compara el país de abajo con tu ubicación real."

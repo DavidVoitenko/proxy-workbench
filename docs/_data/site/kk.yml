@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "Тексеру"
   btn_again: "Қайта тексеру"
   btn_checking: "Тексерілуде..."
-  privacy_note: "Proxy Workbench ештеңе жібермейді және сақтамайды. Тек **Тексеру** басқан соң браузер `www.cloudflare.com` мен `stun.cloudflare.com` сұрайды."
+  privacy_note: "Proxy Workbench ештеңе жібермейді және сақтамайды. Тек **Тексеру** басқан соң браузер `www.cloudflare.com` (`1.1.1.1`) мен `stun.cloudflare.com` сұрайды."
   status_idle: "Әзірге сұрау жіберілген жоқ."
   status_loading: "www.cloudflare.com және WebRTC тексерілуде..."
   status_done: "Тексеру аяқталды. Төмендегі елді өз орныңызбен салыстырыңыз."

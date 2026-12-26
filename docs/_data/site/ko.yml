@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "확인"
   btn_again: "다시 확인"
   btn_checking: "확인 중..."
-  privacy_note: "Proxy Workbench는 아무것도 보내거나 저장하지 않습니다. **확인**을 누른 뒤에만 `www.cloudflare.com` 및 WebRTC용 `stun.cloudflare.com`에 묻습니다."
+  privacy_note: "Proxy Workbench는 아무것도 보내거나 저장하지 않습니다. **확인**을 누른 뒤에만 `www.cloudflare.com` (`1.1.1.1`) 및 WebRTC용 `stun.cloudflare.com`에 묻습니다."
   status_idle: "아직 요청이 없습니다."
   status_loading: "www.cloudflare.com 및 WebRTC 확인 중..."
   status_done: "완료되었습니다. 아래 국가를 실제 위치와 비교하세요."

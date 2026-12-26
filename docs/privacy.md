@@ -48,7 +48,7 @@ Each address is contacted only after you press the matching button, except for u
 - **Sealed and Double protection** keep sites hidden from the first server (and your address hidden from the second server or Cloudflare WARP).
 - **Android app** stores recent crash notes locally for 14 days without sites, servers or addresses, and sends nothing to the project.
 - **Live servers page** shows charts from our own checks on GitHub every three hours (`history.json`: up to 90 days, under 200 KB) and from voluntary public GitHub reports once at least five people stand behind a number. The app itself sends nothing about its users and counts nobody.
-- **Is VPN on? page** makes no requests when opened; only after you press **Check** does your browser ask `www.cloudflare.com` (`/cdn-cgi/trace`) and `stun.cloudflare.com`, while the project stores and receives nothing.
+- **Is VPN on? page** makes no requests when opened; only after you press **Check** does your browser ask `www.cloudflare.com` (`/cdn-cgi/trace`), `1.1.1.1` and `stun.cloudflare.com`, while the project stores and receives nothing.
 - **Operator reports** are never sent automatically; you read the whole text first. A GitHub form is public; a file or QR code is not.
 
 See the complete host-by-host table for desktop, Android, Tor, WARP, browser extension, own server, and non-contacted code names in the [Technical privacy reference](privacy-technical.md).

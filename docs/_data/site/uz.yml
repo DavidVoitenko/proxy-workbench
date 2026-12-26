@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "Tekshirish"
   btn_again: "Yana tekshirish"
   btn_checking: "Tekshirilmoqda..."
-  privacy_note: "Proxy Workbench hech narsa yubormaydi va saqlamaydi. Faqat **Tekshirish** bosilgach brauzer `www.cloudflare.com` va `stun.cloudflare.com` dan so'raydi."
+  privacy_note: "Proxy Workbench hech narsa yubormaydi va saqlamaydi. Faqat **Tekshirish** bosilgach brauzer `www.cloudflare.com` (`1.1.1.1`) va `stun.cloudflare.com` dan so'raydi."
   status_idle: "Hali so'rov yuborilmadi."
   status_loading: "www.cloudflare.com va WebRTC tekshirilmoqda..."
   status_done: "Tekshiruv tugadi. Quyidagi davlatni joyingiz bilan solishtiring."

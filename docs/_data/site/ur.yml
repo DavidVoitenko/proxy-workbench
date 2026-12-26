@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "چیک کریں"
   btn_again: "دوبارہ چیک کریں"
   btn_checking: "چیک ہو رہا ہے..."
-  privacy_note: "Proxy Workbench کچھ نہیں بھیجتا اور محفوظ نہیں کرتا۔ صرف **چیک کریں** کے بعد براؤزر `www.cloudflare.com` اور `stun.cloudflare.com` سے پوچھتا ہے۔"
+  privacy_note: "Proxy Workbench کچھ نہیں بھیجتا اور محفوظ نہیں کرتا۔ صرف **چیک کریں** کے بعد براؤزر `www.cloudflare.com` (`1.1.1.1`) اور `stun.cloudflare.com` سے پوچھتا ہے۔"
   status_idle: "ابھی کوئی درخواست نہیں کی گئی۔"
   status_loading: "www.cloudflare.com اور WebRTC چیک ہو رہا ہے..."
   status_done: "چیک مکمل ہوا۔ نیچے ملک کو اپنی جگہ سے ملائیں۔"
