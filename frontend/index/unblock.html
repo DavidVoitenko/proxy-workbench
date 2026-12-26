@@ -9,11 +9,23 @@
 
       <section class="card" id="ob-main" aria-labelledby="ob-state">
         <!-- unblock.js moves the form into the disclosure below once the first key exists. -->
+        <button type="button" id="ob-simple" class="ob-link" hidden></button>
         <div id="ob-first">
           <form id="ob-add" autocomplete="off">
             <label for="ob-text" data-i18n="workspace.unblock.keyLabel">Paste a key or subscription address</label>
             <textarea id="ob-text" rows="3" maxlength="2000000" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ob-text-hint"></textarea>
             <p class="hint" id="ob-text-hint" data-i18n="workspace.unblock.keyHint">You get it from a VPN service, a friend or your own server. It looks like vless://…, ss://… or https://… A proxy works too: paste it the way the seller sent it.</p>
+            <details id="ob-qr-read">
+              <summary data-i18n="workspace.serverQr.title">Read a server QR code</summary>
+              <p class="hint" data-i18n="workspace.serverQr.hint">Choose, paste or drop one PNG, JPEG or WebP here (up to 8 MB). The image stays on this computer.</p>
+              <div id="ob-qr-tools" hidden>
+                <input id="ob-qr-file" type="file" accept="image/png,image/jpeg,image/webp" data-i18n-aria-label="workspace.serverQr.file" aria-label="Choose an image with a QR code">
+                <button type="button" class="button light compact" id="ob-qr-camera" data-i18n="workspace.serverQr.camera">Use camera</button>
+                <button type="button" class="button light compact" id="ob-qr-stop" hidden data-i18n="workspace.serverQr.stop">Stop reading</button>
+                <video id="ob-qr-video" muted playsinline hidden></video>
+              </div>
+              <p class="hint" id="ob-qr-status" role="status"></p>
+            </details>
             <p class="ob-paste-badge" id="ob-paste-found" hidden role="status"></p>
             <div class="ob-actions">
               <button type="submit" class="button primary" id="ob-add-run" data-i18n="workspace.unblock.addKey">Add a key</button>
@@ -764,6 +776,7 @@
         <details class="ob-section" id="ob-keys">
           <summary><span data-i18n="workspace.unblock.keys.title">My keys</span></summary>
           <div class="ob-actions">
+            <button type="button" id="ob-add-server" class="button light" data-i18n="workspace.unblock.addKey">Add a server</button>
             <button type="button" class="button light" id="ob-test-all" data-i18n="workspace.unblock.keys.testAll">Check all</button>
             <button type="button" class="button light" id="ob-auto" hidden data-i18n="workspace.unblock.keys.auto">Choose automatically again</button>
             <button type="button" class="button light" id="ob-remove-bad" hidden data-i18n="workspace.unblock.keys.remove">Delete</button>
@@ -779,6 +792,17 @@
         <details class="ob-section" id="ob-routes">
           <summary><span data-i18n="workspace.unblock.routes.title">Which sites go through the connection</span> <span class="badge subtle" id="ob-routes-now"></span></summary>
           <form id="ob-routes-form" autocomplete="off">
+            <details id="ob-sets">
+              <summary data-i18n="workspace.siteSets.title">Ready-made site rules</summary>
+              <p class="hint" data-i18n="workspace.siteSets.hint">Choose sets and review the result before saving. The rules apply in browsers and programs that use this connection.</p>
+              <div class="ob-choices" id="ob-set-list"></div>
+            </details>
+            <div id="ob-set-plan" class="ob-review" hidden>
+              <b id="ob-set-rest"></b>
+              <p class="hint" id="ob-set-vpn"></p>
+              <p class="hint" id="ob-set-direct"></p>
+              <p class="hint" data-i18n="workspace.siteSets.personal">Your own rules below take priority. Clear the sets to return to your own rules.</p>
+            </div>
             <fieldset class="ob-choices">
               <legend class="ob-sr" data-i18n="workspace.unblock.routes.title">Which sites go through the connection</legend>
               <label><input type="radio" name="ob-mode" value="all" checked><span><b data-i18n="workspace.unblock.routes.all">Everything</b><small data-i18n="workspace.unblock.routes.allHint">All sites and programs.</small></span></label>
@@ -787,10 +811,12 @@
             </fieldset>
             <div id="ob-domains-box" hidden>
               <label for="ob-domains" data-i18n="workspace.unblock.routes.listBlocked">Blocked sites, one per line</label>
+              <small data-i18n="workspace.siteSets.children"></small>
               <textarea id="ob-domains" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea>
             </div>
             <div id="ob-direct-box" hidden>
               <label for="ob-direct" data-i18n="workspace.unblock.routes.listExcept">Sites to open directly, one per line</label>
+              <small data-i18n="workspace.siteSets.children"></small>
               <textarea id="ob-direct" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea>
               <p class="ob-programs-wait" id="ob-sites-wait" hidden data-i18n="workspace.unblock.routes.exceptWait">While your address is hidden, the exceptions do not count.</p>
             </div>
@@ -861,6 +887,10 @@
               </div>
               <div id="ob-networks-message" role="status"></div>
             </fieldset>
+            <div class="ob-choices" id="ob-set-approval" hidden>
+              <label><input type="checkbox" id="ob-set-agree"><span data-i18n="workspace.siteSets.agree">I agree to open the indicated sites without the VPN. Each site will see my address.</span></label>
+            </div>
+            <p id="ob-set-warning" class="ob-programs-wait" role="status" hidden></p>
             <div class="ob-actions"><button type="submit" class="button primary" id="ob-routes-save" data-i18n="workspace.unblock.save">Save</button></div>
             <div id="ob-routes-message" role="status"></div>
           </form>

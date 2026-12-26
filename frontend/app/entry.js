@@ -36,6 +36,10 @@ const messages = {
 
 // @include start-choice.js
 
+// @include site-sets.js
+
+// @include server-qr.js
+
 // @include safe.js
 
 // @include navigation-and-targets.js
