@@ -131,7 +131,7 @@ class Gateway(asyncio.DatagramProtocol):
         self.home = home
         self.questions = home_dns.Questions(home.host, home.devices, sites=home.sites, router=home.router)
         self.night = home_night.Night(gateway=not home.sites, enabled=home.night)
-        self.tcp, self.udp, self.tasks = [], None, set()
+        self.tcp, self.udp, self.tasks, self._writers = [], None, set(), set()
         self.ready, self._rate = False, {}
 
     def _accept(self, peer):
@@ -157,7 +157,7 @@ class Gateway(asyncio.DatagramProtocol):
     async def _reply(self, data, addr):
         try:
             answer = await self.questions.answer(addr[0], data)
-            if self.ready and answer:
+            if self.ready and answer and self.udp is not None:
                 self.udp.sendto(answer, addr)
         except (ValueError, OSError):
             pass
@@ -167,6 +167,7 @@ class Gateway(asyncio.DatagramProtocol):
         if not address or not self._accept(address[0]):
             writer.close()
             return
+        self._writers.add(writer)
         self._start(self._serve(port, address[0], reader, writer))
 
     async def _serve(self, port, peer, reader, writer):
@@ -200,6 +201,7 @@ class Gateway(asyncio.DatagramProtocol):
         except (ValueError, OSError, EOFError, asyncio.LimitOverrunError, relay.UpstreamError):
             pass
         finally:
+            self._writers.discard(writer)
             if sink:
                 sink.close()
             writer.close()
@@ -240,16 +242,28 @@ class Gateway(asyncio.DatagramProtocol):
 
     async def close(self):
         self.ready = False
-        if self.udp:
-            self.udp.close()
-        for listener in self.tcp:
+        udp, self.udp = self.udp, None
+        if udp is not None:
+            udp.close()
+        listeners, self.tcp = list(self.tcp), []
+        for listener in listeners:
             listener.close()
-        for task in self.tasks:
+            if hasattr(listener, 'close_clients'):
+                listener.close_clients()
+        for writer in list(self._writers):
+            writer.close()
+        tasks = list(self.tasks)
+        for task in tasks:
             task.cancel()
-        await asyncio.gather(*self.tasks, return_exceptions=True)
-        for listener in self.tcp:
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        for writer in list(self._writers):
+            writer.close()
+        self._writers.clear()
+        for listener in listeners:
             await listener.wait_closed()
         self.questions.tickets.clear()
+        self._rate.clear()
         self.night.close()
 
 

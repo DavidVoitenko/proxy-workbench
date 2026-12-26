@@ -154,7 +154,8 @@ async def _watch(service, night, allowed):
         if night.active() and core is not None:
             with suppress(UnblockError, OSError):
                 data = await blocking(core.controller._object, '/connections')
-                night.sample(data.get('connections') or [], allowed)
+                if type(data) is dict:
+                    night.sample(data.get('connections') or [], allowed)
         else:
             night.sample([], allowed)
         await asyncio.sleep(2)
@@ -209,7 +210,10 @@ def main(argv=None):
             raise ValueError
         data = paths.default_data()
         if args == ['show']:
-            print(report(ask(data / 'unblock', {'action': 'home.night'}, timeout=5)))
+            reply = ask(data / 'unblock', {'action': 'home.night'}, timeout=5)
+            if type(reply) is not dict or reply.get('ok') is not True:
+                raise ValueError
+            print(report(reply))
             return 0
         container.working_folder(data)
         return _gateway(data, os.environ)

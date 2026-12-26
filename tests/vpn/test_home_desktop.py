@@ -2,6 +2,7 @@
 import asyncio
 from contextlib import redirect_stdout, suppress
 from dataclasses import replace
+from datetime import datetime
 import io
 import socket
 import unittest
@@ -9,7 +10,7 @@ from unittest import mock
 
 from proxy_workbench.gateway import lan
 from proxy_workbench.network.dns import lab
-from proxy_workbench.vpn import home_desktop as desktop, home_dns as dns
+from proxy_workbench.vpn import home_desktop as desktop, home_dns as dns, home_night
 from .test_home_dns import HOST, ROUTER, SITE, TV, flight, query
 
 
@@ -38,6 +39,8 @@ class Admission(unittest.TestCase):
         for changes in (dict(host='0.0.0.0'), dict(host='127.0.0.1'), dict(host='8.8.8.8'), dict(host='192.168.3.0'),
                         dict(devices=()), dict(devices=(TV, TV)), dict(devices=(TV, HOST)), dict(port=True),
                         dict(devices=('192.168.4.8',)), dict(devices=('192.168.3.255',)), dict(devices=('::1',)),
+                        dict(devices=tuple(f'192.168.3.{i}' for i in range(10, 27))),
+                        dict(port=80), dict(port=70000),
                         dict(devices=(TV + '/32',)), dict(router=TV, sites=(SITE,)), dict(router='8.8.8.8', sites=(SITE,)),
                         dict(night=True, sites=(SITE,), router=ROUTER)):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
@@ -226,9 +229,9 @@ class Serving(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(gateway.ready or any(item.is_serving() for item in gateway.tcp))
         await self.open()
         reader, writer = await self.tcp(443)
-        writer.write(b'\x16')
-        await self.gateway.close()
-        self.assertFalse(self.gateway.ready or self.gateway.tasks)
+        await asyncio.wait_for(self.gateway.close(), 5)
+        await asyncio.wait_for(self.gateway.close(), 5)
+        self.assertFalse(self.gateway.ready or self.gateway.tasks or self.gateway._writers)
         with suppress(ConnectionResetError):
             self.assertEqual(await asyncio.wait_for(reader.read(), 5), b'')
         for (kind, _), address in self.gateway.bound.items():
@@ -238,6 +241,70 @@ class Serving(unittest.IsolatedAsyncioTestCase):
                         await asyncio.wait_for(asyncio.get_running_loop().sock_connect(self._nonblocking(sock), address), 5)
                 else:
                     sock.bind(address)
+
+    async def test_night_records_only_in_gateway_mode_during_night_window(self):
+        night_dt = datetime(2026, 1, 2, 2, 30)
+        day_dt = datetime(2026, 1, 2, 12, 30)
+        for label, enabled, when, expect_rows in (
+            ('night_on', True, night_dt, True),
+            ('day_on', True, day_dt, False),
+            ('night_off', False, night_dt, False),
+        ):
+            with self.subTest(label), mock.patch.object(home_night, '_is_home', return_value=True):
+                self.gateway = LocalGateway(replace(self.home, night=enabled))
+                self.gateway.night = home_night.Night(gateway=True, enabled=enabled, now=lambda t=when: t)
+                self.addAsyncCleanup(self.gateway.close)
+                await self.gateway.open()
+                await self.udp()
+                reader, writer = await self.tcp(443)
+                payload = flight() + b'hello'
+                writer.write(payload)
+                await writer.drain()
+                self.assertEqual(await asyncio.wait_for(reader.readexactly(len(payload)), 5), payload)
+                rows = self.gateway.night.view()['rows']
+                if expect_rows:
+                    self.assertEqual(len(rows), 1)
+                    self.assertEqual(rows[0][:2], [LOOP, SITE])
+                    self.assertEqual(rows[0][2], len(payload))
+                    self.assertEqual(rows[0][3], len(payload))
+                else:
+                    self.assertEqual(rows, [])
+                await self.gateway.close()
+
+    async def test_supervisor_prints_night_report_only_when_enabled(self):
+        view_data = dict(full=False, rows=[[TV, SITE, 10, 20]])
+        for enabled in (True, False):
+            gateway = mock.Mock(open=mock.AsyncMock(), close=mock.AsyncMock(),
+                                night=mock.Mock(view=mock.Mock(return_value=view_data)))
+            out = io.StringIO()
+            with mock.patch.object(desktop, 'Gateway', return_value=gateway), redirect_stdout(out), \
+                    mock.patch.object(desktop.lan, 'interfaces', return_value={HOST: CARD}), \
+                    mock.patch.object(desktop, '_forwarding', return_value=False), \
+                    mock.patch.object(desktop.handoff_page, 'network_state', return_value={'kind': 'unknown'}), \
+                    mock.patch.object(desktop, '_state', return_value=state()), \
+                    mock.patch.object(asyncio, 'sleep', side_effect=asyncio.CancelledError):
+                with self.assertRaises(asyncio.CancelledError):
+                    await desktop.run(replace(HOME, night=enabled))
+            text = out.getvalue()
+            if enabled:
+                self.assertIn(SITE, text)
+                self.assertIn(TV, text)
+            else:
+                self.assertNotIn(SITE, text)
+                gateway.night.view.assert_not_called()
+
+    async def test_supervisor_closes_when_forwarding_turns_on(self):
+        gateway = mock.Mock(open=mock.AsyncMock(), close=mock.AsyncMock(), night=mock.Mock())
+        with mock.patch.object(desktop, 'Gateway', return_value=gateway), redirect_stdout(io.StringIO()), \
+                mock.patch.object(desktop.lan, 'interfaces', return_value={HOST: CARD}), \
+                mock.patch.object(desktop, '_forwarding', side_effect=[False, True]), \
+                mock.patch.object(desktop.handoff_page, 'network_state', return_value={'kind': 'unknown'}), \
+                mock.patch.object(desktop, '_state', return_value=state()), \
+                mock.patch.object(asyncio, 'sleep', return_value=None):
+            with self.assertRaises(ValueError):
+                await desktop.run(HOME)
+            gateway.open.assert_awaited_once()
+            gateway.close.assert_awaited_once()
 
     @staticmethod
     def _nonblocking(sock):

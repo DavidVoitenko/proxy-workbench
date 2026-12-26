@@ -109,6 +109,14 @@ class Questions(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(names.permits(TV, 's1.example'))
         self.router.assert_not_called()
 
+    async def test_read_frame_rejects_short_and_oversized_messages(self):
+        for size in (11, 513):
+            reader = asyncio.StreamReader()
+            reader.feed_data(size.to_bytes(2, 'big') + b'x' * size)
+            reader.feed_eof()
+            with self.assertRaises(ValueError):
+                await dns.read_frame(reader, 512)
+
 
 class Hello(unittest.IsolatedAsyncioTestCase):
     async def read(self, raw):
@@ -120,6 +128,10 @@ class Hello(unittest.IsolatedAsyncioTestCase):
     async def test_fragmented_hello_forwarded_byte_for_byte(self):
         raw = tls_hello.fragment(flight(), (3, 37, 65))
         self.assertEqual(await self.read(raw + b'after'), (SITE, raw))
+
+    async def test_mixed_case_sni_lowercased_without_modifying_bytes(self):
+        raw = flight('Video.EXAMPLE')
+        self.assertEqual(await self.read(raw), (SITE, raw))
 
     async def test_missing_ambiguous_encrypted_and_oversized_hellos(self):
         raw = flight()
