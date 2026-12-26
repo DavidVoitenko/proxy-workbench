@@ -9107,7 +9107,7 @@ const messages = {
     'workspace.unblock.avoid.hint': "If the country becomes known only after connecting, the app switches at once.",
     'workspace.unblock.avoid.done': "Done",
     'workspace.unblock.avoid.change': "Change countries",
-    'workspace.unblock.err.avoided': "No servers left outside the countries you chose to avoid.",
+    'workspace.unblock.err.avoided': "No servers left outside the countries you chose to avoid. Remove a country from the avoid list or add your own server.",
     'workspace.unblock.routes.desync': "Open sites without a server when that is enough",
     'workspace.unblock.routes.desyncHint': "Saves the traffic of your keys.",
     'workspace.unblock.routes.needSite': "Add at least one site.",
@@ -9396,7 +9396,7 @@ const messages = {
     'workspace.unblock.err.tooMany': "Too many keys at once. Add them in parts or delete the ones you do not need.",
     'workspace.unblock.err.subscription': "The subscription did not load. Your previous keys are kept. Check the address or try from another network.",
     'workspace.unblock.err.insecure': "The subscription address must start with https://. Check it and paste again.",
-    'workspace.unblock.err.noKeys': "Add a server link or choose a way without a server.",
+    'workspace.unblock.err.noKeys': "First add a server link, read a QR code, or choose a way without a server.",
     'workspace.unblock.err.noneWork': "No server answered. Try another country or switch networks.",
     'workspace.unblock.err.component': "A part of the app did not download or does not start. Check the internet and try again.",
     'workspace.unblock.err.busy': "The previous action is still running. Wait for it or press “Cancel”.",
@@ -9429,8 +9429,8 @@ const messages = {
     'workspace.serverPlace.list': "From the list",
     'workspace.serverPlace.name': "From the name or server address",
     'workspace.serverPlace.unknown': "Country unknown",
-    'workspace.serverPlace.test': "Server check {time}",
-    'workspace.serverPlace.noTime': "No check date",
+    'workspace.serverPlace.test': "Checked {time}",
+    'workspace.serverPlace.noTime': "Not checked yet",
     'workspace.siteSets.title': "Ready-made site rules",
     'workspace.siteSets.hint': "Choose sets and review the result before saving. The rules apply in browsers and programs that use this connection.",
     'workspace.siteSets.video': "Video",
@@ -9438,27 +9438,27 @@ const messages = {
     'workspace.siteSets.ai': "AI tools",
     'workspace.siteSets.work': "Work",
     'workspace.siteSets.games': "Game stores via VPN, downloads without VPN",
-    'workspace.siteSets.refuse': "Sites that may refuse a VPN",
+    'workspace.siteSets.refuse': "Sites that do not work well with a VPN",
     'workspace.siteSets.vpn': "Via VPN · {sites}",
     'workspace.siteSets.direct': "Without VPN · {sites}. Each site will see your address.",
     'workspace.siteSets.only': "With the default settings, other sites open without the VPN and see your address.",
     'workspace.siteSets.restDirect': "Other sites will open without the VPN and see your address.",
     'workspace.siteSets.restVpn': "Other sites will use the VPN.",
-    'workspace.siteSets.personal': "Your own rules below take priority. Clear the sets to use only your rules.",
+    'workspace.siteSets.personal': "Your own rules below take priority. Clear the sets to return to your own rules.",
     'workspace.siteSets.children': "Each entry includes all subdomains.",
     'workspace.siteSets.agree': "I agree to open the indicated sites without the VPN. Each site will see my address.",
-    'workspace.siteSets.locked': "These sets are unavailable with the current protection or program rules. You can turn sets off.",
-    'workspace.siteSets.confirm': "Review the sites that will see your address and confirm your choice.",
+    'workspace.siteSets.locked': "Ready-made sets are unavailable with the current protection or program rules. Clear the sets to save.",
+    'workspace.siteSets.confirm': "Check which sites will see your address and tick the box to confirm.",
     'workspace.siteSets.storage': "The browser cannot remember these sets. Allow local storage and try again.",
     'workspace.serverQr.title': "Read a server QR code",
-    'workspace.serverQr.hint': "Choose, paste or drop one PNG or JPEG here (up to 8 MB). The image stays on this device.",
+    'workspace.serverQr.hint': "Choose, paste or drop one PNG, JPEG or WebP here (up to 8 MB). The image stays on this computer.",
     'workspace.serverQr.file': "Choose an image with a QR code",
     'workspace.serverQr.camera': "Use camera",
     'workspace.serverQr.stop': "Stop reading",
     'workspace.serverQr.reading': "Looking for a QR code…",
-    'workspace.serverQr.ready': "Review the link in the field before continuing.",
+    'workspace.serverQr.ready': "The link is in the field. Review it before continuing.",
     'workspace.serverQr.invalid': "No single server link found. Try a clear image with one code or paste the link as text.",
-    'workspace.serverQr.size': "Choose one PNG or JPEG up to 8 MB and 16 megapixels.",
+    'workspace.serverQr.size': "Choose one PNG, JPEG or WebP up to 8 MB and 16 megapixels.",
     'workspace.serverQr.timeout': "Reading stopped after 30 seconds. Try again or paste the link.",
     'workspace.serverQr.cameraFailed': "Cannot access the camera. Check permissions or choose an image.",
     'workspace.serverQr.noCamera': "This browser cannot use the camera. Choose an image.",
@@ -10060,7 +10060,7 @@ const messages = {
     'workspace.unblock.auto.r.refused': "the server refused",
     'workspace.unblock.auto.r.sites': "did not help",
     'workspace.unblock.own.better': "Your own proxy or server is steadier, and you know whose it is:",
-    'workspace.unblock.err.nothingWorked': "Could not reach a server. Try another network or add your own server.",
+    'workspace.unblock.err.nothingWorked': "There is internet, but this network has closed every server that was found.",
     'workspace.unblock.err.entryNeeded': "Only approved sites open in this network, so an address inside the country is needed. The steps lead to it.",
     'workspace.unblock.reserve.saved': "Saved for restricted networks: {count} servers, checked on {date}.",
     'workspace.unblock.reserve.none': "Nothing is saved for restricted networks yet.",
@@ -10645,7 +10645,7 @@ const messages = {
     'workspace.unblock.ev.networkOn': "This network is not marked as yours. The VPN turned itself on",
     'workspace.unblock.ev.networkOff': "You are in your own network. The VPN turned itself off",
     'workspace.unblock.ev.networkStrange': "Unfamiliar network. The VPN did not turn itself on",
-    'workspace.unblock.err.noCalls': "None of the working servers lets games and calls through. The server stays the same.",
+    'workspace.unblock.err.noCalls': "None of the working servers supports games and calls right now. Try another country or add your own server.",
     'workspace.unblock.err.otherVpnOn': "Another VPN is already on. If it is from your work, leave it on and connect only the browser. Otherwise turn it off and try again.",
     'workspace.unblock.home.workVpnFree': "Another VPN is on. If it is from your work, name the work sites: now they go through a stranger’s server.",
     'workspace.unblock.home.workVpn': "Another VPN is on. If it is from your work, name the work sites: now they go through the server.",
@@ -10826,7 +10826,7 @@ const messages = {
     'workspace.unblock.shield.step.first': "Looking for the first server",
     'workspace.unblock.shield.step.second': "Looking for the second server",
     'workspace.unblock.auto.w.double': "Two servers",
-    'workspace.unblock.err.noPair': "Two servers that work together were not found. Nothing weaker was switched on.",
+    'workspace.unblock.err.noPair': "Two servers that work together were not found. Nothing weaker was turned on. Try again later or add your own server.",
     'workspace.unblock.err.shieldOn': "A stronger protection is chosen. For one server choose the usual one first.",
     'workspace.unblock.err.ownPlain': "Your proxy has no encryption of its own, so it can only be the first one. Otherwise the first server would see the sites.",
     'workspace.unblock.err.sameCountry': "Two servers need two different countries.",
@@ -11023,7 +11023,7 @@ const messages = {
     'workspace.unblock.ev.serverForged': "A server forged sites. We left it",
     'workspace.unblock.ev.ownForges': "Your own server or its network forges sites. Enter no passwords",
     'workspace.unblock.ev.ownSilent': "Your server stopped answering",
-    'workspace.unblock.err.addressVisible': "Sites would see your address through this server, so nothing goes through it.",
+    'workspace.unblock.err.addressVisible': "Sites would see your address through this server, so it was not used. Try another server or country.",
     'workspace.unblock.err.addressUnknown': "Could not check which address sites see, so nothing was connected. Try again or allow it in “Which sites go through the connection”.",
     'workspace.unblock.err.serverForged': "The server forged sites, so we closed the connection. Choose another server or press “Disconnect”.",
     'workspace.unblock.err.ownSilent': "Your server does not answer.",
@@ -20354,7 +20354,7 @@ const messages = {
     'workspace.unblock.avoid.hint': "Если страна станет известна только после подключения, приложение сразу сменит сервер.",
     'workspace.unblock.avoid.done': "Готово",
     'workspace.unblock.avoid.change': "Изменить страны",
-    'workspace.unblock.err.avoided': "Вне стран, которые вы исключили, серверов не осталось.",
+    'workspace.unblock.err.avoided': "Вне исключённых стран серверов не осталось. Уберите часть стран из исключений или добавьте свой сервер.",
     'workspace.unblock.routes.desync': "Открывать сайты без сервера, когда этого достаточно",
     'workspace.unblock.routes.desyncHint': "Экономит трафик ваших ключей.",
     'workspace.unblock.routes.needSite': "Впишите хотя бы один сайт.",
@@ -20643,7 +20643,7 @@ const messages = {
     'workspace.unblock.err.tooMany': "Слишком много ключей сразу. Добавьте их частями или удалите лишние.",
     'workspace.unblock.err.subscription': "Подписка не загрузилась. Прежние ключи сохранены. Проверьте адрес или попробуйте из другой сети.",
     'workspace.unblock.err.insecure': "Адрес подписки должен начинаться с https://. Проверьте его и вставьте снова.",
-    'workspace.unblock.err.noKeys': "Добавьте ссылку сервера или выберите способ без сервера.",
+    'workspace.unblock.err.noKeys': "Сначала добавьте ссылку сервера, прочитайте QR-код или выберите способ без сервера.",
     'workspace.unblock.err.noneWork': "Серверы не ответили. Выберите другую страну или смените сеть.",
     'workspace.unblock.err.component': "Часть приложения не скачалась или не запускается. Проверьте интернет и попробуйте ещё раз.",
     'workspace.unblock.err.busy': "Предыдущее действие ещё не закончилось. Подождите или нажмите «Отмена».",
@@ -20676,8 +20676,8 @@ const messages = {
     'workspace.serverPlace.list': "По списку",
     'workspace.serverPlace.name': "По имени или адресу сервера",
     'workspace.serverPlace.unknown': "Страна неизвестна",
-    'workspace.serverPlace.test': "Проверка сервера {time}",
-    'workspace.serverPlace.noTime': "Нет даты проверки",
+    'workspace.serverPlace.test': "Проверен {time}",
+    'workspace.serverPlace.noTime': "Ещё не проверялся",
     'workspace.siteSets.title': "Готовые правила для сайтов",
     'workspace.siteSets.hint': "Выберите наборы и проверьте результат перед сохранением. Правила действуют в браузерах и программах, которые используют это подключение.",
     'workspace.siteSets.video': "Видео",
@@ -20685,27 +20685,27 @@ const messages = {
     'workspace.siteSets.ai': "Нейросети",
     'workspace.siteSets.work': "Работа",
     'workspace.siteSets.games': "Магазины игр через VPN, загрузки без VPN",
-    'workspace.siteSets.refuse': "Сайты, которые могут не открыться через VPN",
+    'workspace.siteSets.refuse': "Сайты, которые не любят VPN",
     'workspace.siteSets.vpn': "Через VPN · {sites}",
     'workspace.siteSets.direct': "Без VPN · {sites}. Каждый сайт увидит ваш адрес.",
     'workspace.siteSets.only': "При исходных настройках остальные сайты откроются без VPN и увидят ваш адрес.",
     'workspace.siteSets.restDirect': "Остальные сайты откроются без VPN и увидят ваш адрес.",
     'workspace.siteSets.restVpn': "Остальные сайты откроются через VPN.",
-    'workspace.siteSets.personal': "Ваши правила ниже важнее. Снимите отметки с наборов, чтобы оставить только свои правила.",
+    'workspace.siteSets.personal': "Ваши правила ниже важнее. Снимите галочки с наборов, чтобы вернуть только свои правила.",
     'workspace.siteSets.children': "Запись действует на все поддомены.",
     'workspace.siteSets.agree': "Согласен открывать указанные сайты без VPN. Каждый сайт увидит мой адрес.",
-    'workspace.siteSets.locked': "При текущей защите или правилах программ наборы недоступны. Их можно выключить.",
-    'workspace.siteSets.confirm': "Проверьте, какие сайты увидят ваш адрес, и подтвердите выбор.",
+    'workspace.siteSets.locked': "При текущей защите или правилах программ наборы недоступны. Снимите с них галочки, чтобы сохранить настройки.",
+    'workspace.siteSets.confirm': "Проверьте, какие сайты увидят ваш адрес, и отметьте согласие.",
     'workspace.siteSets.storage': "Браузер не может запомнить наборы. Разрешите сохранение данных и повторите попытку.",
     'workspace.serverQr.title': "Прочитать QR-код сервера",
-    'workspace.serverQr.hint': "Выберите, вставьте или перетащите сюда одну картинку PNG или JPEG до 8 МБ. Она останется на этом устройстве.",
+    'workspace.serverQr.hint': "Выберите, вставьте или перетащите сюда одну картинку PNG, JPEG или WebP до 8 МБ. Она останется на этом компьютере.",
     'workspace.serverQr.file': "Выбрать картинку с QR-кодом",
     'workspace.serverQr.camera': "Включить камеру",
     'workspace.serverQr.stop': "Остановить",
     'workspace.serverQr.reading': "Ищем QR-код…",
-    'workspace.serverQr.ready': "Проверьте ссылку в поле перед продолжением.",
+    'workspace.serverQr.ready': "Ссылка добавлена в поле. Проверьте её перед продолжением.",
     'workspace.serverQr.invalid': "Не удалось прочитать ссылку. Выберите чёткую картинку с одним кодом или вставьте ссылку текстом.",
-    'workspace.serverQr.size': "Выберите одну картинку PNG или JPEG до 8 МБ и 16 мегапикселей.",
+    'workspace.serverQr.size': "Выберите одну картинку PNG, JPEG или WebP до 8 МБ и 16 мегапикселей.",
     'workspace.serverQr.timeout': "Чтение остановлено через 30 секунд. Повторите попытку или вставьте ссылку.",
     'workspace.serverQr.cameraFailed': "Камера недоступна. Проверьте разрешения или выберите картинку.",
     'workspace.serverQr.noCamera': "В этом браузере камера недоступна. Выберите картинку.",
@@ -21307,7 +21307,7 @@ const messages = {
     'workspace.unblock.auto.r.refused': "сервер отказал",
     'workspace.unblock.auto.r.sites': "не помогло",
     'workspace.unblock.own.better': "Свой прокси или сервер работает ровнее, и вы знаете, чей он:",
-    'workspace.unblock.err.nothingWorked': "Не удалось связаться с серверами. Смените сеть или добавьте свой сервер.",
+    'workspace.unblock.err.nothingWorked': "Интернет есть, но сеть закрыла все найденные серверы.",
     'workspace.unblock.err.entryNeeded': "В этой сети открываются только одобренные сайты, поэтому нужен адрес внутри страны. Шаги приведут к нему.",
     'workspace.unblock.reserve.saved': "Запас для сетей с ограничениями: серверов {count}, проверены {date}.",
     'workspace.unblock.reserve.none': "Запаса для сетей с ограничениями пока нет.",
@@ -21892,7 +21892,7 @@ const messages = {
     'workspace.unblock.ev.networkOn': "Сеть не отмечена как ваша. VPN включился сам",
     'workspace.unblock.ev.networkOff': "Вы в своей сети. VPN выключился сам",
     'workspace.unblock.ev.networkStrange': "Незнакомая сеть. VPN сам не включился",
-    'workspace.unblock.err.noCalls': "Ни один из рабочих серверов не пропускает игры и звонки. Сервер остался прежним.",
+    'workspace.unblock.err.noCalls': "Ни один из рабочих серверов сейчас не пропускает игры и звонки. Выберите другую страну или добавьте свой сервер.",
     'workspace.unblock.err.otherVpnOn': "На компьютере уже включён другой VPN. Если он рабочий, оставьте его и подключите только браузер. Если нет, выключите его и повторите.",
     'workspace.unblock.home.workVpnFree': "Включён ещё один VPN. Если он рабочий, укажите рабочие сайты: сейчас они идут через чужой сервер.",
     'workspace.unblock.home.workVpn': "Включён ещё один VPN. Если он рабочий, укажите рабочие сайты: сейчас они идут через сервер.",
@@ -22073,7 +22073,7 @@ const messages = {
     'workspace.unblock.shield.step.first': "Ищем первый сервер",
     'workspace.unblock.shield.step.second': "Ищем второй сервер",
     'workspace.unblock.auto.w.double': "Два сервера",
-    'workspace.unblock.err.noPair': "Два сервера, которые работают вместе, не нашлись. Ничего слабее не включено.",
+    'workspace.unblock.err.noPair': "Два сервера, которые работают вместе, не нашлись. Ничего слабее не включено. Попробуйте позже или добавьте свой сервер.",
     'workspace.unblock.err.shieldOn': "Выбрана защита сильнее. Чтобы подключиться через один сервер, сначала выберите обычную.",
     'workspace.unblock.err.ownPlain': "У вашего прокси нет своего шифрования, поэтому он может быть только первым. Иначе первый сервер увидел бы сайты.",
     'workspace.unblock.err.sameCountry': "Двум серверам нужны две разные страны.",
@@ -22270,7 +22270,7 @@ const messages = {
     'workspace.unblock.ev.serverForged': "Сервер подменял сайты. Мы ушли с него",
     'workspace.unblock.ev.ownForges': "Ваш сервер или его сеть подменяет сайты. Не вводите пароли",
     'workspace.unblock.ev.ownSilent': "Ваш сервер перестал отвечать",
-    'workspace.unblock.err.addressVisible': "Через этот сервер сайты увидели бы ваш адрес, поэтому мы его отключили.",
+    'workspace.unblock.err.addressVisible': "Через этот сервер сайты увидели бы ваш адрес, поэтому мы его не подключили. Попробуйте другой сервер или страну.",
     'workspace.unblock.err.addressUnknown': "Не удалось проверить, какой адрес видят сайты, поэтому мы не подключились. Попробуйте ещё раз или разрешите это в разделе «Какие сайты идут через подключение».",
     'workspace.unblock.err.serverForged': "Сервер подменял сайты, поэтому мы закрыли соединение. Выберите другой сервер или нажмите «Отключить».",
     'workspace.unblock.err.ownSilent': "Ваш сервер не отвечает.",
@@ -26500,6 +26500,7 @@ function setupSimpleView(page, toggle) {
   const key = 'proxy-workbench-simple-view-v1';
   function show(simple) {
     page.classList.toggle('ob-simple', simple);
+    toggle.setAttribute('aria-pressed', String(simple));
     toggle.dataset.i18n = simple ? 'workspace.simpleView.full' : 'workspace.simpleView.simple';
     toggle.textContent = t(toggle.dataset.i18n);
     toggle.hidden = false;
@@ -26592,6 +26593,7 @@ function createSiteSets({el, node, write, siteName, mode, protectedRoute}) {
     el('domains').value = base.domains.join('\n');
     el('direct').value = base.direct_domains.join('\n');
     for (const {check} of checks) check.checked = ids.includes(check.value);
+    el('sets').open = ids.length > 0;
     el('set-agree').checked = false;
   }
   function read() {
@@ -26636,10 +26638,10 @@ function createSiteSets({el, node, write, siteName, mode, protectedRoute}) {
     }
     el('set-warning').hidden = !locked || !(ids.length || el('sets').open);
     write(el('set-warning'), locked ? text('locked') : '');
-    const changes = ids.length || prior?.ids.length;
-    el('set-approval').hidden = !plan || !changes || plan.mode === 'all' ||
-      (plan.mode === 'except' && !plan.direct_domains.length);
-    if (locked) el('set-agree').checked = false;
+    const bypass = Boolean(plan) && (plan.mode === 'blocked' || (plan.mode === 'except' && plan.direct_domains.length > 0));
+    const unchanged = prior?.ids.length > 0 && JSON.stringify(plan) === JSON.stringify(siteSetPlan(prior.base, prior.ids));
+    el('set-approval').hidden = locked || !ids.length || !bypass || unchanged;
+    if (locked || el('set-approval').hidden) el('set-agree').checked = false;
   }
   el('sets').addEventListener('toggle', show);
   function ready(ids) {
@@ -26663,22 +26665,46 @@ function createSiteSets({el, node, write, siteName, mode, protectedRoute}) {
 // Reject oversized images before the browser allocates the decoded bitmap.
 async function serverQrImage(file) {
   if (!file || !file.size || file.size > 8 * 1024 * 1024) return false;
+  const type = typeof file.type === 'string' ? file.type.toLowerCase() : '';
+  if (type && !['image/png', 'image/jpeg', 'image/webp'].includes(type)) return false;
   const bytes = new DataView(await file.slice(0, 256 * 1024).arrayBuffer());
   const fits = (w, h) => w && h && w <= 8192 && h <= 8192 && w * h <= 16000000;
   if (bytes.byteLength < 24) return false;
-  if (file.type === 'image/png' && bytes.getUint32(0) === 0x89504e47 &&
-      bytes.getUint32(4) === 0x0d0a1a0a && bytes.getUint32(12) === 0x49484452) {
-    return fits(bytes.getUint32(16), bytes.getUint32(20));
+  // Detect by magic bytes because drag-and-drop or clipboard items can omit MIME type.
+  if (bytes.getUint32(0) === 0x89504e47 && bytes.getUint32(4) === 0x0d0a1a0a && bytes.getUint32(12) === 0x49484452) {
+    return (!type || type === 'image/png') && fits(bytes.getUint32(16), bytes.getUint32(20));
   }
-  if (file.type !== 'image/jpeg' || bytes.getUint16(0) !== 0xffd8) return false;
-  for (let pos = 2; pos + 9 <= bytes.byteLength;) {
-    if (bytes.getUint8(pos++) !== 0xff) break;
-    while (pos < bytes.byteLength && bytes.getUint8(pos) === 0xff) pos++;
-    if (pos + 8 > bytes.byteLength) break;
-    const tag = bytes.getUint8(pos++), size = bytes.getUint16(pos);
-    if (size < 2 || tag === 0xda) break;
-    if ([0xc0, 0xc1, 0xc2].includes(tag)) return fits(bytes.getUint16(pos + 5), bytes.getUint16(pos + 3));
-    pos += size;
+  if (bytes.getUint16(0) === 0xffd8) {
+    if (type && type !== 'image/jpeg') return false;
+    for (let pos = 2; pos + 9 <= bytes.byteLength;) {
+      if (bytes.getUint8(pos++) !== 0xff) break;
+      while (pos < bytes.byteLength && bytes.getUint8(pos) === 0xff) pos++;
+      if (pos + 8 > bytes.byteLength) break;
+      const tag = bytes.getUint8(pos++), size = bytes.getUint16(pos);
+      if (size < 2 || tag === 0xda) break;
+      if ([0xc0, 0xc1, 0xc2].includes(tag)) return fits(bytes.getUint16(pos + 5), bytes.getUint16(pos + 3));
+      pos += size;
+    }
+    return false;
+  }
+  if (bytes.getUint32(0) === 0x52494646 && bytes.getUint32(8) === 0x57454250) {
+    if (type && type !== 'image/webp') return false;
+    const chunk = bytes.getUint32(12);
+    if (chunk === 0x56503858 && bytes.byteLength >= 30) {
+      const w = 1 + (bytes.getUint8(24) | (bytes.getUint8(25) << 8) | (bytes.getUint8(26) << 16));
+      const h = 1 + (bytes.getUint8(27) | (bytes.getUint8(28) << 8) | (bytes.getUint8(29) << 16));
+      return fits(w, h);
+    }
+    if (chunk === 0x56503820 && bytes.byteLength >= 30 &&
+        bytes.getUint8(23) === 0x9d && bytes.getUint8(24) === 0x01 && bytes.getUint8(25) === 0x2a) {
+      return fits(bytes.getUint16(26, true) & 0x3fff, bytes.getUint16(28, true) & 0x3fff);
+    }
+    if (chunk === 0x5650384c && bytes.byteLength >= 25 && bytes.getUint8(20) === 0x2f) {
+      const b0 = bytes.getUint8(21), b1 = bytes.getUint8(22), b2 = bytes.getUint8(23), b3 = bytes.getUint8(24);
+      const w = 1 + (b0 | ((b1 & 0x3f) << 8));
+      const h = 1 + ((b1 >> 6) | (b2 << 2) | ((b3 & 0x0f) << 10));
+      return fits(w, h);
+    }
   }
   return false;
 }
@@ -26691,6 +26717,7 @@ function setupServerQr(el, isSubscription) {
     status.textContent = key ? t(status.dataset.i18n) : '';
   };
   let detector, run = 0, deadline, frame;
+  const idleMessage = () => !detector ? 'unsupported' : camera.hidden ? 'noCamera' : '';
   function close() {
     run++;
     clearTimeout(deadline);
@@ -26699,7 +26726,7 @@ function setupServerQr(el, isSubscription) {
     video.srcObject = null;
     video.hidden = stop.hidden = true;
     camera.disabled = file.disabled = false;
-    message('');
+    message(idleMessage());
   }
   function finish(key) {
     close();
@@ -26716,12 +26743,16 @@ function setupServerQr(el, isSubscription) {
   function accept(codes) {
     const raw = codes.length === 1 && codes[0]?.rawValue;
     const link = typeof raw === 'string' && raw.length <= 16384 ? raw.trim() : '';
-    const server = /^(?:vless|vmess|trojan|ssr?|(?:hysteria2|hy2)(?:\+realm(?:\+http)?)?|hysteria|tuic|wireguard|wg|anytls|mierus?|socks5?h?|https?|ssh):\/\/.+$/i;
+    const server = /^(?:vless|vmess|trojan|ssr?|snell|(?:hysteria2|hy2)(?:\+realm(?:\+http)?)?|hysteria|tuic|wireguard|wg|anytls|mierus?|socks5?h?|https?|ssh):\/\/.+$/i;
     if (!link || /[\s\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(link) ||
         !(isSubscription(link) || server.test(link))) return finish('invalid');
     close();
     // Only fill the existing form. A QR code must never start an import or a connection.
-    field.setRangeText(link, field.selectionStart, field.selectionEnd, 'end');
+    const before = field.value.slice(0, field.selectionStart);
+    const after = field.value.slice(field.selectionEnd);
+    const prefix = before && !before.endsWith('\n') ? '\n' : '';
+    const suffix = after && !after.startsWith('\n') ? '\n' : '';
+    field.setRangeText(prefix + link + suffix, field.selectionStart, field.selectionEnd, 'end');
     field.dispatchEvent(new Event('input', {bubbles: true}));
     field.focus();
     message('ready');
@@ -26762,6 +26793,7 @@ function setupServerQr(el, isSubscription) {
       if (id !== run) return stream.getTracks().forEach(track => track.stop());
       video.srcObject = stream;
       video.hidden = false;
+      // Wait for the camera frame source.
       await video.play();
       if (id === run) scan(id);
     } catch {
@@ -26777,22 +26809,50 @@ function setupServerQr(el, isSubscription) {
   const form = el('add');
   for (const kind of ['paste', 'dragover', 'drop']) form.addEventListener(kind, event => {
     const data = event.clipboardData || event.dataTransfer;
-    if (!data?.types.includes('Files')) return;
+    if (!Array.from(data?.types || []).includes('Files')) return;
     event.preventDefault();
-    if (kind !== 'dragover') read(data.files.length === 1 ? data.files[0] : null);
+    if (kind === 'dragover') {
+      form.classList.add('ob-qr-drop');
+      return;
+    }
+    form.classList.remove('ob-qr-drop');
+    read(data.files.length === 1 ? data.files[0] : null);
   });
-  box.addEventListener('toggle', () => { if (!box.open) close(); });
-  field.addEventListener('input', close);
+  form.addEventListener('dragleave', event => {
+    if (!form.contains(event.relatedTarget)) form.classList.remove('ob-qr-drop');
+  });
+  box.addEventListener('toggle', () => {
+    if (!box.open) close();
+    else if (!status.textContent) message(idleMessage());
+  });
+  field.addEventListener('input', event => { if (event.isTrusted) close(); });
   form.addEventListener('submit', close);
   document.addEventListener('visibilitychange', () => { if (document.hidden) close(); });
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'unblock') close(); });
   window.addEventListener('pagehide', close);
+  const disable = () => {
+    detector = null;
+    el('qr-tools').hidden = true;
+    camera.hidden = true;
+    message('unsupported');
+  };
   try {
-    detector = new BarcodeDetector({formats: ['qr_code']});
-    el('qr-tools').hidden = false;
-    camera.hidden = !navigator.mediaDevices?.getUserMedia;
-    if (camera.hidden) message('noCamera');
-  } catch { message('unsupported'); }
+    if (typeof BarcodeDetector !== 'function') disable();
+    else {
+      detector = new BarcodeDetector({formats: ['qr_code']});
+      el('qr-tools').hidden = false;
+      camera.hidden = !navigator.mediaDevices?.getUserMedia;
+      if (camera.hidden) message('noCamera');
+      if (typeof BarcodeDetector.getSupportedFormats === 'function') {
+        BarcodeDetector.getSupportedFormats().then(formats => {
+          if (!Array.isArray(formats) || !formats.includes('qr_code')) {
+            close();
+            disable();
+          }
+        }).catch(() => {});
+      }
+    }
+  } catch { disable(); }
   return close;
 }
 

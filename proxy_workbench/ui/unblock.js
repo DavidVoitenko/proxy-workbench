@@ -3736,14 +3736,14 @@
     return typeof code === 'string' && /^[A-Za-z]{2}$/.test(code) ? code.toUpperCase() : '';
   };
   const countryName = code => new Intl.DisplayNames([lang], {type: 'region'}).of(code);
-  function serverPlace(item, code = countryOf(item)) {
+  function serverPlace(item, {code = countryOf(item), showCountry = true, showTime = true} = {}) {
     const at = item.last?.at ?? item.at;
     const verified = item.country_checked === true || item.checked === true;
     // The service gives the last server test, not a separate timestamp for geolocation.
-    const source = !code ? 'unknown' : verified ? 'exit' : item.promised ? 'list' : 'name';
-    const when = Number.isFinite(at) && at > 0 && at <= Date.now() / 1000 + 60
-      ? uiLabel('serverPlace.test', {time: moment(at)}) : uiLabel('serverPlace.noTime');
-    return [code && countryName(code), uiLabel('serverPlace.' + source), when].filter(Boolean).join(' · ');
+    const source = !code ? 'unknown' : verified ? 'exit' : (item.promised || item.source === 'public' || item.own === false) ? 'list' : 'name';
+    const when = showTime ? (Number.isFinite(at) && at > 0 && at <= Date.now() / 1000 + 60
+      ? uiLabel('serverPlace.test', {time: moment(at)}) : uiLabel('serverPlace.noTime')) : '';
+    return [showCountry && code && countryName(code), uiLabel('serverPlace.' + source), when].filter(Boolean).join(' · ');
   }
   /** Without a list of the person the service opens about eighty names. Their number says enough. */
   const bypassText = () => listedSites().length > 3 ? label('home.bypassMany', {count: listedSites().length}) :
@@ -4075,7 +4075,7 @@
       el('flag').classList.toggle('ob-globe', !code);
       write(el('place-name'), name);
       const pace = label(!code ? 'home.countryUnchecked' : current.latency_ms <= 120 ? 'home.fastNow' : current.latency_ms <= 280 ? 'home.normalNow' : 'home.slowNow');
-      write(el('place-speed'), row ? [pace, serverPlace(row)].join(' · ') : pace);
+      write(el('place-speed'), row ? [pace, serverPlace(row, {showCountry: false})].filter(Boolean).join(' · ') : pace);
       el('place').title = [speed(current.latency_ms), stranger ? label('home.freeServer') : nameOf(current)].filter(Boolean).join(' · ');
     }
     renderFlow(on);
@@ -5230,7 +5230,7 @@
     const when = item.ok ? checkedAgo(item.at) : '';
     const speedy = item.ok ? item.checked ? [speedWord(item.latency_ms), speed(item.latency_ms), when].filter(Boolean).join(' · ') : [label('countries.unproven', {speed: speedWord(item.latency_ms)}), speed(item.latency_ms), when].filter(Boolean).join(' · ') : label(item.ok === null ? 'countries.new' : 'countries.silent');
     const detail = nodes().find(row => row.id === item.id);
-    const line = placeRow({code: countryCode, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: speedy + ' · ' + serverPlace({...detail, ...item}, countryCode), ms: item.ok ? item.latency_ms : NaN, chosen: current,
+    const line = placeRow({code: countryCode, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: [speedy, serverPlace({...detail, ...item}, {code: countryCode, showCountry: false, showTime: !when})].filter(Boolean).join(' · '), ms: item.ok ? item.latency_ms : NaN, chosen: current,
       run: () => current ? goTo('', false, true) : work(sheet === 'country' ? 'country' : 'countries', async () => {
         if (item.extra) {
           await act('countries.pick', {id: item.id});
@@ -8288,7 +8288,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       el('routes-form').elements['ob-mode'].value = 'except';
       routesDirty = true;
       if (event.target !== el('set-agree')) el('set-agree').checked = false;
-    sets.show();
+      sets.show();
       return void el('direct').focus();
     }
     el(action).click();

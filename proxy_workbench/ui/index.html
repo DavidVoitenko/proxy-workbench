@@ -294,12 +294,12 @@
             <textarea id="ob-text" rows="3" maxlength="2000000" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ob-text-hint"></textarea>
             <p class="hint" id="ob-text-hint" data-i18n="workspace.unblock.keyHint">You get it from a VPN service, a friend or your own server. It looks like vless://…, ss://… or https://… A proxy works too: paste it the way the seller sent it.</p>
             <details id="ob-qr-read">
-              <summary data-i18n="workspace.serverQr.title">Read a QR code</summary>
-              <p class="hint" data-i18n="workspace.serverQr.hint"></p>
+              <summary data-i18n="workspace.serverQr.title">Read a server QR code</summary>
+              <p class="hint" data-i18n="workspace.serverQr.hint">Choose, paste or drop one PNG, JPEG or WebP here (up to 8 MB). The image stays on this computer.</p>
               <div id="ob-qr-tools" hidden>
-                <input id="ob-qr-file" type="file" accept="image/png,image/jpeg" data-i18n-aria-label="workspace.serverQr.file">
-                <button type="button" class="button light compact" id="ob-qr-camera" data-i18n="workspace.serverQr.camera"></button>
-                <button type="button" class="button light compact" id="ob-qr-stop" hidden data-i18n="workspace.serverQr.stop"></button>
+                <input id="ob-qr-file" type="file" accept="image/png,image/jpeg,image/webp" data-i18n-aria-label="workspace.serverQr.file" aria-label="Choose an image with a QR code">
+                <button type="button" class="button light compact" id="ob-qr-camera" data-i18n="workspace.serverQr.camera">Use camera</button>
+                <button type="button" class="button light compact" id="ob-qr-stop" hidden data-i18n="workspace.serverQr.stop">Stop reading</button>
                 <video id="ob-qr-video" muted playsinline hidden></video>
               </div>
               <p class="hint" id="ob-qr-status" role="status"></p>
@@ -1054,6 +1054,7 @@
         <details class="ob-section" id="ob-keys">
           <summary><span data-i18n="workspace.unblock.keys.title">My keys</span></summary>
           <div class="ob-actions">
+            <button type="button" id="ob-add-server" class="button light" data-i18n="workspace.unblock.addKey">Add a server</button>
             <button type="button" class="button light" id="ob-test-all" data-i18n="workspace.unblock.keys.testAll">Check all</button>
             <button type="button" class="button light" id="ob-auto" hidden data-i18n="workspace.unblock.keys.auto">Choose automatically again</button>
             <button type="button" class="button light" id="ob-remove-bad" hidden data-i18n="workspace.unblock.keys.remove">Delete</button>
@@ -1063,7 +1064,6 @@
           <div id="ob-subs"></div>
           <div><input type="search" id="ob-search" autocomplete="off" hidden data-i18n-placeholder="workspace.unblock.keys.search" data-i18n-aria-label="workspace.unblock.keys.search" placeholder="Find by name" aria-label="Find by name"></div>
           <p class="hint" id="ob-keys-empty" data-i18n="workspace.unblock.keys.empty">No keys yet.</p>
-          <button type="button" id="ob-add-server" class="button light" data-i18n="workspace.serverQr.add"></button>
           <ul class="ob-nodes" id="ob-nodes"></ul>
           <div class="ob-actions ob-page"><span class="hint" id="ob-shown"></span><button type="button" class="button light" id="ob-show-more" hidden data-i18n="workspace.unblock.keys.more">Show more</button></div>
         </details>
@@ -1071,15 +1071,15 @@
           <summary><span data-i18n="workspace.unblock.routes.title">Which sites go through the connection</span> <span class="badge subtle" id="ob-routes-now"></span></summary>
           <form id="ob-routes-form" autocomplete="off">
             <details id="ob-sets">
-              <summary data-i18n="workspace.siteSets.title"></summary>
-              <p class="hint" data-i18n="workspace.siteSets.hint"></p>
+              <summary data-i18n="workspace.siteSets.title">Ready-made site rules</summary>
+              <p class="hint" data-i18n="workspace.siteSets.hint">Choose sets and review the result before saving. The rules apply in browsers and programs that use this connection.</p>
               <div class="ob-choices" id="ob-set-list"></div>
             </details>
             <div id="ob-set-plan" class="ob-review" hidden>
               <b id="ob-set-rest"></b>
               <p class="hint" id="ob-set-vpn"></p>
               <p class="hint" id="ob-set-direct"></p>
-              <p class="hint" data-i18n="workspace.siteSets.personal"></p>
+              <p class="hint" data-i18n="workspace.siteSets.personal">Your own rules below take priority. Clear the sets to return to your own rules.</p>
             </div>
             <fieldset class="ob-choices">
               <legend class="ob-sr" data-i18n="workspace.unblock.routes.title">Which sites go through the connection</legend>
@@ -1166,7 +1166,7 @@
               <div id="ob-networks-message" role="status"></div>
             </fieldset>
             <div class="ob-choices" id="ob-set-approval" hidden>
-              <label><input type="checkbox" id="ob-set-agree"><span data-i18n="workspace.siteSets.agree"></span></label>
+              <label><input type="checkbox" id="ob-set-agree"><span data-i18n="workspace.siteSets.agree">I agree to open the indicated sites without the VPN. Each site will see my address.</span></label>
             </div>
             <p id="ob-set-warning" class="ob-programs-wait" role="status" hidden></p>
             <div class="ob-actions"><button type="submit" class="button primary" id="ob-routes-save" data-i18n="workspace.unblock.save">Save</button></div>

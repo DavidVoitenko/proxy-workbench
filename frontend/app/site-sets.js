@@ -75,6 +75,7 @@ function createSiteSets({el, node, write, siteName, mode, protectedRoute}) {
     el('domains').value = base.domains.join('\n');
     el('direct').value = base.direct_domains.join('\n');
     for (const {check} of checks) check.checked = ids.includes(check.value);
+    el('sets').open = ids.length > 0;
     el('set-agree').checked = false;
   }
   function read() {
@@ -119,10 +120,10 @@ function createSiteSets({el, node, write, siteName, mode, protectedRoute}) {
     }
     el('set-warning').hidden = !locked || !(ids.length || el('sets').open);
     write(el('set-warning'), locked ? text('locked') : '');
-    const changes = ids.length || prior?.ids.length;
-    el('set-approval').hidden = !plan || !changes || plan.mode === 'all' ||
-      (plan.mode === 'except' && !plan.direct_domains.length);
-    if (locked) el('set-agree').checked = false;
+    const bypass = Boolean(plan) && (plan.mode === 'blocked' || (plan.mode === 'except' && plan.direct_domains.length > 0));
+    const unchanged = prior?.ids.length > 0 && JSON.stringify(plan) === JSON.stringify(siteSetPlan(prior.base, prior.ids));
+    el('set-approval').hidden = locked || !ids.length || !bypass || unchanged;
+    if (locked || el('set-approval').hidden) el('set-agree').checked = false;
   }
   el('sets').addEventListener('toggle', show);
   function ready(ids) {

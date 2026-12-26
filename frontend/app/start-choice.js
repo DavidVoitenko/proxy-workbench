@@ -93,6 +93,7 @@ function setupSimpleView(page, toggle) {
   const key = 'proxy-workbench-simple-view-v1';
   function show(simple) {
     page.classList.toggle('ob-simple', simple);
+    toggle.setAttribute('aria-pressed', String(simple));
     toggle.dataset.i18n = simple ? 'workspace.simpleView.full' : 'workspace.simpleView.simple';
     toggle.textContent = t(toggle.dataset.i18n);
     toggle.hidden = false;
