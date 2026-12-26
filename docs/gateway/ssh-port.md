@@ -872,7 +872,7 @@ review for each new session.
 **After 3.2.0, from source.** On macOS or Linux, a server owner can
 require an offline check of the exact JSON before the first SSH
 connection. Use a private UTF-8 server requirements file. For
-`--sing-box`, use the local sing-box 1.14.9 executable for this computer.
+`--sing-box`, use the local sing-box 1.14.11 executable for this computer.
 On a Mac with Apple silicon choose the ARM64 executable, including when
 Workbench runs under Rosetta. For `--mihomo`, use the literal word
 `installed` to select the [pinned core](../development/vpn-distribution.md) already
@@ -888,8 +888,8 @@ operator's policy. Include the minimum for the selected client. Include
 ```json
 {
   "schema": 1,
-  "serverVersion": "1.14.9",
-  "minClientVer": {"sing-box": "1.14.9", "mihomo": "1.19.35"}
+  "serverVersion": "1.14.11",
+  "minClientVer": {"sing-box": "1.14.11", "mihomo": "1.19.35"}
 }
 ```
 

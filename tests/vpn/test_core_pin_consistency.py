@@ -3,10 +3,11 @@ import json
 from pathlib import Path
 import re
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
-from proxy_workbench.vpn import controller
+from proxy_workbench.vpn import controller, distribution
 from proxy_workbench.vpn.clients import sing_box_pins
 from proxy_workbench.vpn.ssh import host_worker
 
@@ -16,6 +17,24 @@ with mock.patch.object(sys, 'path', [str(ROOT / 'packaging'), *sys.path]):
 
 
 class CorePinConsistency(unittest.TestCase):
+    def test_installed_mihomo_can_upgrade_without_changing_cpu_build(self):
+        # Installation checks active.json before opening the new archive.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for system in ('darwin', 'linux', 'windows'):
+                for arch in ('arm64', 'amd64', 'amd64-compatible'):
+                    target = f'{system}-{arch}'
+                    with self.subTest(target=target):
+                        state = dict(platform=target, version='v1.19.35', previous=None)
+                        (root / 'active.json').write_text(json.dumps(state), encoding='utf-8')
+                        (root / 'active.json').chmod(0o600)
+                        pins = distribution._pins(target.removesuffix('-compatible'))
+                        selected, prior = distribution._selection(root, pins, strict=True)
+                        self.assertEqual((selected.target, selected.version, prior), (target, state['version'], None))
+                        latest = next(iter(distribution._pins(selected.target).values()))
+                        self.assertEqual((latest.target, latest.version), (target, controller.PINNED_VERSION))
+                        self.assertNotEqual(latest.sha256, selected.sha256)
+
     def test_mihomo_pins_agree_across_manifest_helpers_notices_and_android(self):
         manifest = json.loads((ROOT / 'proxy_workbench/vpn-cores.json').read_text(encoding='utf-8'))
         version = manifest['version']

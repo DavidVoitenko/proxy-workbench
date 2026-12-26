@@ -291,10 +291,14 @@ class NodeTests(unittest.TestCase):
                node(server='104.16.1.1', servername=DOMAIN),
                node(server='104.16.1.1', ws_opts={'headers': {'host': DOMAIN}}),
                node('trojan', server='104.16.1.1', sni=DOMAIN), node(skip_cert_verify=True)]
+        injected = node()
+        injected.options['ws-opts'] = {'path': '/a\r\nX: y'}
+        with self.assertRaisesRegex(UnblockError, 'invalid_field'):
+            Node.build(injected.options)
         no = [node(network='tcp'), node(network='h2'), node(network='http'), node(tls=False),
               node(reality_opts={'public-key': 'x'}), node(server='104.16.1.1'), node(server='localhost'),
               node('vmess', 'xhttp'), node(network='xhttp', alpn=['h3']), node(ws_opts='text'),
-              node(ws_opts={'path': '/a\r\nX: y'}), node(ws_opts={'headers': {'A b': 'c'}}),
+              injected, node(ws_opts={'headers': {'A b': 'c'}}),
               node(servername='104.16.1.1'), node(ws_opts={'headers': {'Host': '104.16.1.1'}}),
               node('trojan', alpn='h2'), node('trojan', alpn=['x' * 256]),
               Node.build({'type': 'ss', 'server': DOMAIN, 'port': 443, 'cipher': 'rc4', 'password': 'p'})]

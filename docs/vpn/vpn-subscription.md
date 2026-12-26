@@ -978,7 +978,7 @@ process. It advances only the grant store clock to test expiry.
 
 ## Schedule exit updates in Mihomo
 
-Use this option with Mihomo 1.19.35 and a client that preserves HTTP
+Use this option with Mihomo 1.19.36 and a client that preserves HTTP
 proxy providers. Both the initial downloader and Mihomo must trust the
 [private HTTPS server](vpn-share-tls.md). Keep certificate checks enabled.
 
@@ -1133,8 +1133,8 @@ The CLI reads two private snapshots and any selected core files offline.
 ```sh
 proxy-workbench vpn-compat \
   --devices ./client-requirements.json --server-requirements ./server.json \
-  --client-file "$LAPTOP_ID" ./mihomo-windows-amd64-compatible-v1.19.35.zip \
-  --client "$PHONE_ID" sing-box 1.14.9 \
+  --client-file "$LAPTOP_ID" ./mihomo-windows-amd64-compatible-v1.19.36.zip \
+  --client "$PHONE_ID" sing-box 1.14.11 \
   --client "$TABLET_ID" sing-box 1.13.0
 ```
 

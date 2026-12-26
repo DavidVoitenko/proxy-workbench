@@ -466,10 +466,16 @@ class WireguardTests(unittest.TestCase):
 
     def test_a_value_cannot_add_lines(self):
         for mark in ('\n', '\r', '\r\n', '\x85', '\u2028'):
-            for item in (tunnel(ip=f'10.0.0.2{mark}PostUp = x'), tunnel(private_key=f'{KEY}{mark}PostUp = x'),
-                         tunnel(amnezia_wg_option={'i1': f'a{mark}PostUp = x'})):
-                with self.subTest(mark=ascii(mark)), self.assertRaisesRegex(UnblockError, 'invalid_field'):
+            for field, value in (('ip', f'10.0.0.2{mark}PostUp = x'), ('private-key', f'{KEY}{mark}PostUp = x'),
+                                 ('amnezia-wg-option', {'i1': f'a{mark}PostUp = x'})):
+                # Exercise the exporter even when the node parser would reject the input first.
+                item = tunnel()
+                item.options[field] = value
+                with self.subTest(mark=ascii(mark), field=field), self.assertRaisesRegex(UnblockError, 'invalid_field'):
                     share.wireguard_conf(item)
+                if '\r' in mark or (mark == '\n' and field != 'private-key'):
+                    with self.subTest(parser=field, mark=ascii(mark)), self.assertRaisesRegex(UnblockError, 'invalid_field'):
+                        Node.build(item.options)
         with self.assertRaisesRegex(UnblockError, 'unsupported_amnezia'):
             share.wireguard_conf(tunnel(amnezia_wg_option={'postup': 'x'}))
 

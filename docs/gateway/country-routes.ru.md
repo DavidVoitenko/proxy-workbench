@@ -146,7 +146,7 @@ DE static.shop.invalid
 Для повтора в тестовом окружении проекта на macOS укажите путь к локальному архиву Mihomo для вашей архитектуры из `proxy_workbench/vpn-cores.json`.
 
 ```sh
-PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="/path/to/mihomo-darwin-arm64-v1.19.35.gz" \
+PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="/path/to/mihomo-darwin-arm64-v1.19.36.gz" \
 python3 -m unittest -v tests.vpn.test_country_live198
 ```
 
@@ -160,9 +160,9 @@ python3 -m unittest -v tests.vpn.test_country_live198
 
 ```sh
 PROXY_WORKBENCH_TEST_CHROME=1 \
-PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="/path/to/mihomo-darwin-arm64-v1.19.35.gz" \
+PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="/path/to/mihomo-darwin-arm64-v1.19.36.gz" \
 PROXY_WORKBENCH_TEST_SING_BOX="/path/to/sing-box" \
-PROXY_WORKBENCH_TEST_SING_BOX_VERSION=1.14.9 \
+PROXY_WORKBENCH_TEST_SING_BOX_VERSION=1.14.11 \
 PROXY_WORKBENCH_TEST_SING_BOX_SHA256="<SHA-256>" \
 python3 -m unittest -v tests.project.test_country323 tests.vpn.test_country323_live
 ```

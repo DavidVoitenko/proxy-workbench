@@ -115,7 +115,7 @@ with Hiddify Core. That target always requires a pinned checker.
 | --- | --- | --- |
 | `sing-box@VERSION` | 1.11.0 | `sing-box version` must match the requested release exactly. Then `sing-box check -c config.json` must succeed. |
 | `hiddify` | Hiddify Core 6.1.0 only | `hiddify-core version`, then `hiddify-core parse config.txt -o imported.json` and a comparison of the parsed records. |
-| `clash` | Mihomo 1.19.36 | `mihomo -v` must meet the project baseline in the [core manifest](../../proxy_workbench/vpn-cores.json). Then `mihomo -t -d . -f config.yaml` must succeed. |
+| `clash` | Mihomo 1.19.35 | `mihomo -v` must meet the [minimum version](../../proxy_workbench/vpn/devices/bundle_check.py). Workbench ships [Mihomo 1.19.36](../../proxy_workbench/vpn-cores.json). Then `mihomo -t -d . -f config.yaml` must succeed. |
 
 Each checked row includes `client_check` with `program`,
 `minimum_version`, `installed_version`, `status` and `compatibility`.
@@ -190,9 +190,9 @@ the app's saved settings or a connection to a remote server.
 To repeat the [integration tests](../../tests/vpn/test_profiles218.py) use a
 disposable loopback-only Linux ARM64 guest and a regular user with user
 and network namespaces. Set `PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE` to the
-pinned 1.19.35 archive and `PROXY_WORKBENCH_TEST_HIDDIFY` and
+pinned 1.19.36 archive and `PROXY_WORKBENCH_TEST_HIDDIFY` and
 `PROXY_WORKBENCH_TEST_SING_BOX` to the absolute paths of the unpacked
-6.1.0 and 1.14.9 executables. For the rejection tests set
+6.1.0 and 1.14.11 executables. For the rejection tests set
 `PROXY_WORKBENCH_TEST_HIDDIFY_600` and `PROXY_WORKBENCH_TEST_SING_BOX_BETA`
 to Hiddify Core 6.0.0 and sing-box 1.15.0-beta.1 respectively.
 Run `python -m unittest -v tests.vpn.test_profiles218`.
@@ -763,8 +763,8 @@ policy and the intended client's own executable. You can leave VPN setup off.
 
    - **Release identified by SHA-256** fills the program, version and
      fingerprint and displays the build platform. Compare the platform
-     with the intended device. The list identifies Mihomo `1.19.35` and
-     [sing-box `1.14.9`](https://github.com/SagerNet/sing-box/releases/tag/v1.14.9)
+     with the intended device. The list identifies Mihomo `1.19.36` and
+     [sing-box `1.14.11`](https://github.com/SagerNet/sing-box/releases/tag/v1.14.11)
      for macOS, Linux and Windows on ARM64 and AMD64. Only the exact executable
      bytes match. Renaming a file has no effect. A conflicting program,
      version or fingerprint blocks the check.
@@ -1067,8 +1067,8 @@ the macOS command is
 
 ```sh
 python -IB packaging/ci_clients.py --confirm-loopback-check \
-  --mihomo-archive "$assets/mihomo-darwin-arm64-v1.19.35.gz" \
-  --sing-box-archive "$assets/sing-box-1.14.9-darwin-arm64.tar.gz"
+  --mihomo-archive "$assets/mihomo-darwin-arm64-v1.19.36.gz" \
+  --sing-box-archive "$assets/sing-box-1.14.11-darwin-arm64.tar.gz"
 ```
 
 For Linux use both `linux-arm64` or both `linux-amd64` archives. On Intel Mac
