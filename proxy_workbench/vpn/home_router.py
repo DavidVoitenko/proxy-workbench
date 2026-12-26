@@ -79,9 +79,10 @@ def _guide(target, clash):
 def _wireguard(raw):
     # Rebuild from fields so comments and unparsed text cannot become router commands.
     conf = wg.parse(raw)
-    if set(wg.audit(raw)['warnings']) - {'ipv6_not_routed', 'dns_not_set'}:
+    if set(wg.audit(raw)['warnings']) - {'ipv6_not_routed', 'ipv6_route_without_address', 'dns_not_set'}:
         raise ValueError
     if (conf.search_domains or '0.0.0.0/0' not in conf.allowed_ips
+            or not set(conf.allowed_ips) <= {'0.0.0.0/0', '::/0'}
             or sum(':' not in item for item in conf.addresses) != 1
             or any(':' in item for item in conf.addresses) and '::/0' not in conf.allowed_ips):
         raise ValueError
@@ -117,7 +118,15 @@ def _openclash(raw):
     config = json.loads(body)
     if [row.get('type') for row in config['proxies']] != ['vless'] or config['allow-lan']:
         raise ValueError
-    return profile.encode(profile.sealed(config))
+    encoded = profile.encode(profile.sealed(config))
+    checked = json.loads(encoded)
+    groups = checked.get('proxy-groups') or ()
+    open_group = next((row for row in groups if row.get('name') == profile.OPEN), None)
+    if ([row.get('type') for row in checked['proxies']] != ['vless'] or checked['allow-lan']
+            or open_group is None or 'REJECT' not in (open_group.get('proxies') or ())
+            or any('DIRECT' in (row.get('proxies') or ()) for row in groups)):
+        raise ValueError
+    return encoded
 
 
 def export(target, source, folder):

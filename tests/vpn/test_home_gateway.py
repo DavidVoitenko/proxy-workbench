@@ -482,8 +482,19 @@ class PageTests(unittest.TestCase):
         self.assertIn('<figure', text)
         self.assertIn('VPN is working', text)
         self.assertEqual(text.count('<li>'), 3)
+        figure = re.search(r'<figure>.*?</figure>', text, re.S).group(0)
+        self.assertIn('<svg', figure)
+        self.assertIn('aria-hidden="true"', figure)
+        self.assertNotIn('http://', figure)
+        self.assertNotIn('https://', figure)
+        self.assertNotIn('127.0.0.1', figure)
         with lang('ru'):
             self.assertIn('VPN работает', self.get()[1])
+        self.settings['kid_devices'] = ('127.0.0.1/32',)
+        self.view['kids'] = 0
+        self.assertFalse(card())
+        self.settings['kid_devices'] = ('192.168.1.60/32',)
+        self.view['kids'] = 7
         self.settings['direct_devices'] = ('127.0.0.1/32',)
         self.assertFalse(card())
         self.settings['direct_devices'] = ()

@@ -26,7 +26,7 @@ This local app uses the same container image as the gateway. Supervisor gives it
 2. Copy the entire folder, including `.dockerignore`, to `/addons/pw_home` on Home Assistant, for example via the local Samba share. Keep keys out of this folder.
 3. Open **Settings → Apps → App store** (formerly **Add-ons**). Check for updates in the menu, find **Proxy Workbench Home** under local apps and select **Install**. The build needs the published image for your version. See the [Supervisor instructions](https://developers.home-assistant.io/docs/apps/tutorial/).
 4. Open **Configuration**. In `server` paste one personal VLESS link with TLS or Reality. Set `password` to a new random password of 12 to 255 printable ASCII characters without spaces. Protect access to the settings and backups. They contain both secrets.
-5. On a trusted home network only, set the host port for `7890/tcp` to `7890` if free. Set `enabled` to true, save and press **Start**. The app starts manually. The first connection needs a download of the VPN component.
+5. On a trusted home network only, set the host port for `7890/tcp` to `7890` if free. Set `enabled` to true, save and press **Start**. The app starts manually. Each start downloads the VPN component into a fresh temporary folder.
 
 ## Connect one app and check
 

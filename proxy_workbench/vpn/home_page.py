@@ -104,11 +104,17 @@ def answer(view, settings, address, gateway, *, router, names, waiting):
 
 
 def _success():
-    title = tr('VPN работает', 'VPN is working')
+    title = html.escape(tr('VPN работает', 'VPN is working'))
     steps = tr(('Устройство нашло шлюз', 'Шлюз ответил на запрос DNS', 'Шлюз подключён к VPN'),
                ('Device reached the gateway', 'Gateway answered the DNS query', 'Gateway connected to the VPN'))
-    return (f'<figure><strong aria-hidden="true">✓</strong><figcaption>{title}</figcaption><ol>'
-            + ''.join(f'<li>{step}</li>' for step in steps) + '</ol></figure>')
+    icon = ('<svg class="tv-ok" viewBox="0 0 64 48" width="64" height="48" aria-hidden="true">'
+            '<rect x="3" y="5" width="48" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/>'
+            '<path d="M19 42h16M27 37v5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
+            '<circle cx="46" cy="24" r="14" fill="#17803d"/>'
+            '<path d="M39 24l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'
+            '</svg>')
+    return (f'<figure>{icon}<figcaption>{title}</figcaption><ol>'
+            + ''.join(f'<li>{html.escape(step)}</li>' for step in steps) + '</ol></figure>')
 
 
 def render(tone, headline, notes, address, word='', *, confirmed=False):
@@ -125,8 +131,8 @@ def render(tone, headline, notes, address, word='', *, confirmed=False):
             'margin:8vh auto;padding:0 1.25rem}h1{font-size:1.1rem;font-weight:600;opacity:.75}'
             f'h2{{font-size:1.9rem;line-height:1.25;border-left:.4rem solid {_COLOURS[tone]};padding-left:1rem}}'
             'figure{margin:1rem 0;padding:1rem;border:2px solid #17803d;border-radius:1rem}'
-            'strong{float:left;margin-right:.6rem;background:#17803d;color:white;border-radius:50%;'
-            'width:1.6em;text-align:center}figcaption{font-weight:bold}ol{margin-bottom:0}'
+            'svg.tv-ok{display:block;float:left;width:4rem;height:3rem;margin:0 1rem .5rem 0}'
+            'figcaption{font-size:1.35rem;font-weight:700}ol{clear:both;margin:.5rem 0 0;padding-left:1.5rem}'
             'small{opacity:.75}img{position:absolute}</style></head>'
             f'<body><h1>{html.escape(title)}</h1>{_success() if confirmed and tone == "good" else ""}'
             f'<h2>{html.escape(headline)}</h2>{rows}'

@@ -699,7 +699,10 @@ class GatewayDockerAcceptance(unittest.TestCase):
         self.assertEqual(page.get('pictures'), [200, 200], page)
         self.assertIn('Checking this device', page['first'][1])
         self.assertIn('This device goes through the VPN', page['then'][1])
-        self.assertIn('goes directly, past the VPN', self._page('direct')['then'][1])
+        self.assertIn('VPN is working', page['then'][1])
+        direct_page = self._page('direct')['then'][1]
+        self.assertIn('goes directly, past the VPN', direct_page)
+        self.assertNotIn('VPN is working', direct_page)
         self.assertIn('error', self._page('blocked'))
         self.assertTrue(self._probe('console', f'name={INSIDE_NAME}={INSIDE}'), 'the page has no name')
 

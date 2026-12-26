@@ -26,7 +26,7 @@ You need [your own server](own-server.md) and a separate client profile for the 
 
 4. Open `router-kit/steps.txt` before importing. The program checks the profile offline, writes the import file with permissions `0600` and leaves the router unchanged. Choose a **new** folder each time. Keep the folder and the backup private.
 
-**WireGuard** needs a standard client file with one interface, one peer, one IPv4 address and `AllowedIPs = 0.0.0.0/0`. If you include IPv6, provide its address and `::/0` together. Scripts, search domains, AmneziaWG and overlapping routes are refused. The program writes a clean `home.conf` and parses it again. Check your model's support for IPv6, DNS and extra fields before importing.
+**WireGuard** needs a standard client file with one interface, one peer, one IPv4 address and `AllowedIPs = 0.0.0.0/0`. If you include an IPv6 address, provide `::/0` with it. An IPv4-only profile may also list `::/0` to stop IPv6 traffic from bypassing the tunnel. Scripts, search domains, AmneziaWG and overlapping routes are refused. The program writes a clean `home.conf` and parses it again. Check your model's support for IPv6, DNS and extra fields before importing.
 
 **VLESS** is for `openwrt` with [OpenClash](https://github.com/vernesong/OpenClash) and a compatible Mihomo core. Save a single VLESS link with TLS certificate checks or Reality in the input file. The command produces `home.yaml`. In OpenClash use **Config Manage → Upload**. Check its routing and DNS settings before enabling it. This is a separate package for OpenWrt. No other target in the table accepts VLESS in this command.
 

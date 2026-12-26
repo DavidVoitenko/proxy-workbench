@@ -81,6 +81,16 @@ class Router(unittest.TestCase):
         self.assertEqual(result, wg.parse(body))
         self.assertIn('::/0', result.allowed_ips)
 
+    def test_dual_stack_ipv6_endpoint_and_preshared_key(self):
+        private, public, psk = (base64.b64encode(os.urandom(32)).decode() for _ in range(3))
+        conf = (f'[Interface]\nPrivateKey = {private}\nAddress = 10.2.0.2/32, fd00::2/128\nDNS = 10.2.0.1, fd00::1\nMTU = 1280\n'
+                f'[Peer]\nPublicKey = {public}\nPresharedKey = {psk}\nEndpoint = [2001:db8::1]:51820\n'
+                'AllowedIPs = 0.0.0.0/0, ::/0\nPersistentKeepalive = 25\n')
+        result = home_router._wireguard(conf.encode('ascii'))
+        self.assertEqual(wg.parse(result), wg.parse(conf))
+        self.assertIn(b'Endpoint = [2001:db8::1]:51820', result)
+        self.assertIn(f'PresharedKey = {psk}'.encode('ascii'), result)
+
     @unittest.skipUnless(os.name == 'posix', 'Requires owner-only POSIX permissions')
     def test_one_verified_vless_node_only_for_openclash(self):
         self.write(self.link + '#private-label')
@@ -100,16 +110,37 @@ class Router(unittest.TestCase):
             self.assertIn('Вернуть как было', home_router._guide('openwrt', True))
         self.assertIn('OpenClash', (folder / 'steps.txt').read_text(encoding='utf-8'))
 
+    @unittest.skipUnless(os.name == 'posix', 'Requires owner-only POSIX permissions')
+    def test_vless_reality_accepted_only_for_openwrt(self):
+        pbk = base64.urlsafe_b64encode(os.urandom(32)).decode().rstrip('=')
+        reality = f'vless://{uuid.uuid4()}@vpn.example.org:443?security=reality&type=tcp&sni=example.com&pbk={pbk}&sid=01ab'
+        self.write(reality)
+        for target in ('keenetic', 'mikrotik', 'asus-merlin', 'gl-inet', 'fritzbox'):
+            self.assertFalse(self.run_cli(target, 1).exists())
+        folder = self.run_cli('openwrt', 0)
+        config = json.loads((folder / 'home.yaml').read_bytes())
+        self.assertEqual([node['type'] for node in config['proxies']], ['vless'])
+        self.assertIn('reality-opts', config['proxies'][0])
+        self.assertFalse(config['allow-lan'])
+
     def test_no_implicit_consent_or_unknown_router(self):
         self.assertFalse(self.run_cli('openwrt', 2, '--public').exists())
         self.assertFalse(self.run_cli('other', 2).exists())
+        output = io.StringIO()
+        with redirect_stdout(output), redirect_stderr(output):
+            self.assertEqual(home_router.main(['--help']), 0)
+        self.assertEqual(list(self.root.iterdir()), [self.source])
         if os.name != 'posix':
             self.assertFalse(self.run_cli('openwrt', 1).exists())
 
     def test_reject_bad_profiles_before_making_a_folder(self):
         for text in (self.conf + 'PostUp = unsafe\n', self.conf.replace('0.0.0.0/0', '10.0.0.0/8'),
                      self.conf.replace('0.0.0.0/0', '1.2.3.4/0'), self.conf.replace('10.2.0.1', '::1'),
+                     self.conf.replace('10.2.0.2/32', '10.2.0.2/32, fd00::2/128'),
+                     self.conf.replace('0.0.0.0/0', '0.0.0.0/0, 2001:db8::/32'),
+                     self.conf.replace('0.0.0.0/0', '0.0.0.0/0, ::/0').replace('DNS = 10.2.0.1', 'MTU = 1200'),
                      self.conf + 'x' * wg.MAX_CONF_BYTES, self.link + '&allowInsecure=1',
+                     self.link.replace('vpn.example.org', '127.0.0.1'),
                      self.link.replace('tls', 'none'), self.link + '\n' + self.link, 'https://vpn.example.org/list'):
             self.write(text)
             self.assertFalse(self.run_cli('openwrt', 1).exists())

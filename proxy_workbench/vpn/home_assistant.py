@@ -17,14 +17,17 @@ from .wireguard import profile as wg
 _CONFIG = {
     'name': 'Proxy Workbench Home', 'slug': 'proxy_workbench_home', 'version': __version__,
     'description': 'HTTP and SOCKS5 with a password through your own VPN server',
+    'url': 'https://github.com/DavidVoitenko/proxy-workbench',
     'arch': ['amd64', 'aarch64'], 'startup': 'application', 'boot': 'manual', 'init': True,
     'host_network': False, 'ports': {'7890/tcp': None},
+    'ports_description': {'7890/tcp': 'HTTP and SOCKS5 proxy (trusted home network only)'},
     'options': {'enabled': False},
     'schema': {'enabled': 'bool', 'server': 'password?', 'password': 'password?'},
 }
 _DOCKERFILE = f"""FROM ghcr.io/davidvoitenko/proxy-workbench:{__version__}
 COPY home_assistant.py /app/proxy_workbench/vpn/home_assistant.py
 USER 0:0
+RUN chmod 0644 /app/proxy_workbench/vpn/home_assistant.py
 ENTRYPOINT ["python", "-c", "from proxy_workbench.vpn.home_assistant import run; raise SystemExit(run())"]
 """
 
@@ -56,7 +59,7 @@ def settings(raw):
     server = server.partition('#')[0]
     node = links.parse_link(server)
     if (node.kind != 'vless' or node.security not in ('tls', 'reality') or not profile.proven(node)
-            or node.options.get('skip-cert-verify')):
+            or node.options.get('skip-cert-verify') or profile.is_local(node.server)):
         raise ValueError
     return {'PW_VPN_MODE': 'proxy', 'PW_VPN_KEY': server, 'PROXY_WORKBENCH_VPN_PASSWORD': secret}
 
@@ -75,12 +78,17 @@ def run():
         from . import container
         # Each start gets only the current server, even after the previous key was removed.
         with tempfile.TemporaryDirectory(dir='/app/data') as data:
+            previous_data = os.environ.get('PROXY_WORKBENCH_DATA')
             os.environ['PROXY_WORKBENCH_DATA'] = data
             os.environ[container.cli.PASSWORD] = env[container.cli.PASSWORD]
             try:
                 return container.main(env, [])
             finally:
                 os.environ.pop(container.cli.PASSWORD, None)
+                if previous_data is not None:
+                    os.environ['PROXY_WORKBENCH_DATA'] = previous_data
+                else:
+                    os.environ.pop('PROXY_WORKBENCH_DATA', None)
     except (OSError, ValueError, UnblockError, RecursionError):
         print(tr('Не удалось запустить приложение. Проверьте личный ключ VLESS и пароль.',
                  'Could not start the app. Check your personal VLESS key and password.'), file=sys.stderr)
