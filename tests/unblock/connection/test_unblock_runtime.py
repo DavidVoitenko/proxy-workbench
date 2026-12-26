@@ -1171,15 +1171,20 @@ class SessionTests(SessionCase):
         pauses = []
         for step in range(3):
             self.health(a='error', b=30, logs=self.REFUSED.replace('visited.example', f'visited{step}.example'))
-            self.wait(lambda: self.current(session) == 'b')
+            self.wait(lambda: self.current(session) == 'b', 30)
             pauses.append(session._away)
             self.assertGreater(session._home_at, time.monotonic())
-            self.wait(lambda: not session._hurry)
+            self.wait(lambda: not session._hurry, 30)
             before_home = session._came_home
             self.health(a=1, b=30)
-            session._home_at = 0.0
-            session._kick.set()
-            self.wait(lambda: self.current(session) == 'a' and session._came_home > before_home)
+
+            def home():
+                if session._came_home > before_home:
+                    return self.current(session) == 'a'
+                session._home_at = 0.0      # A look that was under way may have set the next time after us.
+                session._kick.set()
+                return False
+            self.wait(home, 30)
         self.assertEqual([round(pause / spare) for pause in pauses], [1, 2, 4])
 
     def test_a_server_that_nobody_prefers_does_not_get_the_traffic_back(self):
