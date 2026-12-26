@@ -45,12 +45,10 @@ from proxy_workbench.base import http_outcomes as http_outcomes
 from proxy_workbench.network import facts as network_facts
 from proxy_workbench.proxies.results import mark_scope as mark_scope
 from proxy_workbench.base.local_network import BoundedLocalHTTPServer, LocalHTTPServer
-from .api import server as api
 from .api import keys as apikeys
 from proxy_workbench.base import admission
 from proxy_workbench.proxies.export import service as exportsvc
-from proxy_workbench.gateway import server as gateway
-from proxy_workbench.gateway import password as gateway_password, recovery as gateway_recovery
+from proxy_workbench.gateway import recovery as gateway_recovery
 from . import rechecks as gui_rechecks
 from proxy_workbench.base.i18n import tr, utf8_output, state_detail_text as state_detail_text
 from proxy_workbench.base import paths
@@ -87,7 +85,6 @@ from proxy_workbench.proxies.sources import catalog as source_catalog
 from proxy_workbench.proxies.sources import management as source_management
 from proxy_workbench.base.storage import db as schema
 from proxy_workbench.reports import diagnostic_read as diagnostic_read
-from proxy_workbench.proxies.checks import service_catalog as servicecatalog
 
 # App and Handler compose the Desktop features here. Keep the existing gui
 # imports available to the CLI, desktop host and callers of the Python API.
@@ -115,6 +112,7 @@ from .documents import (
 from .events import EVENTS_FILE, EventLogMixin, EVENT_RETENTION as EVENT_RETENTION
 from .local_gateway import GATEWAY_CONFIG_FILE, GatewayMixin
 from .http import BrowserSessionMixin, MAX_BODY as MAX_BODY, _GUI_CSP as _GUI_CSP
+from .static_cache import StaticTags, read_asset
 from .jobs import JobsMixin, jobs_state_names as jobs_state_names
 from .keys import KeyManagementMixin
 from .measurements import (
@@ -203,6 +201,23 @@ DOWNLOAD_CHUNK = 65536
 CHILD_ENV = dict(os.environ, PROXY_WORKBENCH_LANG='ru', PYTHONUNBUFFERED='1', PYTHONUTF8='1', PYTHONIOENCODING='utf-8')
 
 
+def __getattr__(name):
+    # Older callers import these through gui.
+    if name == 'api':
+        from .api import server
+        return server
+    if name == 'gateway':
+        from proxy_workbench.gateway import server
+        return server
+    if name == 'gateway_password':
+        from proxy_workbench.gateway import password
+        return password
+    if name == 'servicecatalog':
+        from proxy_workbench.proxies.checks import service_catalog
+        return service_catalog
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+
+
 def _write_settings(data, settings):
     core.atomic(Path(data) / 'gui-settings.json',
                 json.dumps(settings, ensure_ascii=False, indent=2) + '\n')
@@ -243,6 +258,7 @@ class App(
     JobsMixin, DesktopHostMixin,
 ):
     def __init__(self, data, *, execute_jobs=False):
+        from proxy_workbench.gateway import password as gateway_password
         self.data = data.resolve()
         project_sign.use(self.data)
         self.data.mkdir(parents=True, exist_ok=True)
@@ -273,8 +289,10 @@ class App(
         self.home_maintenance = HomeMaintenance(self.personal)
         from proxy_workbench.proxies.providers.replacement_schedule import ReplacementSchedule
         self.replacement_schedule = ReplacementSchedule(self.data)
-        from proxy_workbench.sites.owner_fetch import OwnerFetch
-        self.owner_fetch = OwnerFetch.configured(self.data)
+        self.owner_fetch = None
+        if os.environ.get('PROXY_WORKBENCH_FETCH_URL'):
+            from proxy_workbench.sites.owner_fetch import OwnerFetch
+            self.owner_fetch = OwnerFetch.configured(self.data)
         from proxy_workbench.proxies.sources.proposal_sample import Proposals
         self.proposal_samples = Proposals()
         self._vpn_session_lock = threading.Lock()
@@ -318,7 +336,7 @@ class App(
         self.live_state = gui_live.LiveState()
         self.log_handle = None
         self.job = read_json(self.data/'gui-job.json', {})
-        self.export_reader = api.Exports(self.data/'exports')
+        self._export_reader = None
         self.stop_path = self.data/'gui-stop'
         self.progress_path = self.data/'gui-progress.json'
         self.annotations = Sidecar(self.data/ANNOTATIONS_FILE, {'entries': {}})
@@ -362,6 +380,14 @@ class App(
             from proxy_workbench.proxies.jobs.runner import runner_for
             self._job_runner = runner_for(self.data)
             self._job_runner.start()
+
+    @property
+    def export_reader(self):
+        with self.mutex:
+            if self._export_reader is None:
+                from .api.server import Exports
+                self._export_reader = Exports(self.data/'exports')
+            return self._export_reader
 
     # -- source comparison --------------------------------------------
 
@@ -433,13 +459,13 @@ class App(
         with self.mutex:
             active = self.running()
             export = self.export_status()
+            urls = read_json(self.data/'gui-sources.json', [])
             state = dict(running=active, job=dict(self.job),
                          pending_rechecks=self._pending_rechecks.summary(),
                          progress=read_json(self.progress_path, {}),
                          sources=read_json(self.data/'sources-report.json', {}),
-                         source_urls=public_sources(read_json(self.data/'gui-sources.json', []), keyed=True),
-                         source_keys=[core.source_key(url) for url in read_json(self.data/'gui-sources.json', [])
-                                      if isinstance(url, str)],
+                         source_urls=public_sources(urls, keyed=True),
+                         source_keys=[core.source_key(url) for url in urls if isinstance(url, str)],
                          export=export,
                          diagnostic=read_json(core.export_file(self.data/'exports', 'status.json',
                                                                 pointer='diagnostic.json'), {}),
@@ -712,7 +738,7 @@ class Handler(
                 from proxy_workbench.sites.connection_review import serve_frame
                 return serve_frame(self)
             if path.path == '/':
-                content = (ROOT/'ui/index.html').read_text(encoding='utf-8')
+                content = read_asset(ROOT/'ui/index.html')[0].decode('utf-8').replace('\r\n', '\n').replace('\r', '\n')
                 content = content.replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
                 content = inject_source_compare(content)
                 content = append_source_compare_script(content)
@@ -1006,6 +1032,7 @@ class _GuiHTTPServer(BoundedLocalHTTPServer):
 
 def make_server(data, port=0, *, execute_jobs=False):
     server = _GuiHTTPServer(('127.0.0.1', port), Handler, bind_and_activate=False)
+    server.static_tags = StaticTags()
     server.daemon_threads = True
     try:
         if port and sys.platform == 'win32':
@@ -1123,6 +1150,8 @@ def _termination_request():
 
 
 def main(argv=None):
+    from .api import server as api
+    from proxy_workbench.gateway import server as gateway
     utf8_output()
     parser = argparse.ArgumentParser(description=tr(f'Локальный интерфейс {PRODUCT_NAME}', f'{PRODUCT_NAME} local interface'))
     parser.add_argument('--version', action='version', version=f'{PRODUCT_NAME} {PRODUCT_VERSION}')
@@ -1168,6 +1197,8 @@ def main(argv=None):
 
 
 def _serve_interface(server, args, stopping, update_checked, gateway_token):
+    from .api import server as api
+    from proxy_workbench.gateway import server as gateway
     stop_requested = stopping or (lambda: False)
     if stopping:
         service_actions = getattr(server, 'service_actions', None)

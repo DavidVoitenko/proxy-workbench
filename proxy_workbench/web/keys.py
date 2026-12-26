@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from .api import server as api
 from .api import keys as apikeys
 from proxy_workbench.proxies.checks import engine as core
 from proxy_workbench.base.i18n import tr
@@ -49,6 +48,7 @@ class KeyManagementMixin:
 
     def keys(self):
         if self._key_manager is None:
+            from .api import server as api
             manager = api.key_manager(self.data)
             if manager is None:
                 raise ValueError('Локальная база недоступна; ключи создать нельзя.')

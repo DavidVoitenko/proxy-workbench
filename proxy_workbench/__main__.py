@@ -70,6 +70,9 @@ def cli_commands():
 
 def _has_cli_command(argv):
     """Find the verb without mistaking an option's value for a command."""
+    # Double-clicks and flag-only launches cannot contain a CLI verb.
+    if all(token.startswith('-') for token in argv):
+        return False
     commands = cli_commands()
     values = _CLI_VALUE_OPTIONS | {'--api-port', '--gateway-port', '--gateway-host', '--gateway-interface', '--tray-icon'}
     index = 0
@@ -128,6 +131,8 @@ def _start(module, argv):
         if module == 'interface':
             from .web import app as gui
             return gui.main(argv)
+        # Diagnose a missing dependency before the host claims the profile.
+        import httpx  # noqa: F401
         from .desktop import host as desktop
         return desktop.main(argv)
     except Exception as exc:

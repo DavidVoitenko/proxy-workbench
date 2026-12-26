@@ -15,7 +15,6 @@ import time
 
 from proxy_workbench.base import i18n
 from .control import _parse_control_address
-from proxy_workbench.proxies.checks.geography.geo import country
 from proxy_workbench.base.i18n import tr
 from .tray_texts import words
 
@@ -779,6 +778,7 @@ def _open_internet(state, say):
     if state.get('moving'):
         label = say('internetMoving')
     elif state.get('server'):                   # The way without a server has no country.
+        from proxy_workbench.proxies.checks.geography.geo import country
         code = state.get('country')
         place = country(code)
         name = (place.name_ru if say.language == 'ru' else place.name_en) if place else code

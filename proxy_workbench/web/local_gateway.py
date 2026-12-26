@@ -10,8 +10,6 @@ import re
 import sqlite3
 from urllib.parse import quote
 
-from proxy_workbench.gateway import server as gateway
-from proxy_workbench.gateway import password as gateway_password
 from proxy_workbench.gateway import recovery as gateway_recovery
 from proxy_workbench.proxies.checks import engine as core
 from proxy_workbench.base.i18n import tr, state_detail_text
@@ -25,6 +23,7 @@ GATEWAY_CONFIG_FILE = 'gui-gateway.json'
 class GatewayMixin:
     @staticmethod
     def _gateway_addresses():
+        from proxy_workbench.gateway import server as gateway
         # Comparing the whole mapping also detects an adapter or subnet
         # change that leaves the selected local IPv4 address untouched.
         return gateway.lan_interfaces(describe=True)
@@ -360,6 +359,7 @@ class GatewayMixin:
 
     def _open_gateway(self, addresses=(), *, interface=None, password=None, free_port=False, review=None):
         """Caller holds the lifecycle lock. A normal start is always local."""
+        from proxy_workbench.gateway import server as gateway
         from .app import threading, time
         bind = getattr(self, 'gateway_bind', None)
         if not bind or getattr(self, '_gateway_closing', False):
@@ -463,6 +463,7 @@ class GatewayMixin:
 
     def new_gateway_password(self):
         """Replace the saved password. A running listener starts again, so the old one stops working at once."""
+        from proxy_workbench.gateway import password as gateway_password
         with self.mutex:
             if self.gateway_password_given:
                 raise ValueError(tr('Пароль задан при запуске: параметром --gateway-token или переменной '
@@ -501,6 +502,7 @@ class GatewayMixin:
 
     def gateway_binding(self):
         """The `gateway.Binding` the settings describe, or None."""
+        from proxy_workbench.gateway import server as gateway
         settings = self.gateway_settings()
         if not any((settings.get('pool_id'), settings.get('generation'),
                     settings.get('profile_id'), settings.get('profile_revision'))):

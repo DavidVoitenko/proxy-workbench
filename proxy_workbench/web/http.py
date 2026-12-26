@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import gzip
-import hashlib
 import hmac
 import json
 import re
@@ -137,10 +136,9 @@ class BrowserSessionMixin:
 
     def serve_static(self, source, mime, *, substitutions=()):
         """A UI file with a content ETag: reloads revalidate instead of resending."""
-        content = source.read_bytes()
-        for old, new in substitutions:
-            content = content.replace(old.encode(), new.encode())
-        etag = hashlib.sha1(content).hexdigest()[:24]
+        content, etag = self.server.static_tags.read(source, substitutions, self.etag_matches)
+        if content is None:
+            return self.not_modified(etag)
         return self.respond(200, content, mime, etag=etag, cache='no-cache')
 
     def _browser_request(self):

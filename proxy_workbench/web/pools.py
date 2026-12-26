@@ -7,7 +7,6 @@ import sqlite3
 import time
 from contextlib import closing
 
-from .api import server as api
 from proxy_workbench.base.storage import db as schema
 from proxy_workbench.proxies.checks import engine as core
 
@@ -70,6 +69,7 @@ class PoolsMixin:
         with core.Workbench(self.data) as workbench:
             store = self.pools_store(workbench)
             if wanted:
+                from .api import server as api
                 spec = store.get(wanted)
                 if spec is None:
                     raise ValueError('Пул не найден: ' + wanted)
@@ -111,6 +111,7 @@ class PoolsMixin:
             return []
 
     def pool_create(self, payload):
+        from .api import server as api
         from proxy_workbench.gateway.rotation import pools as pools_module
         payload = payload or {}
         pool_id = str(payload.get('id') or payload.get('name') or '').strip()
@@ -143,6 +144,7 @@ class PoolsMixin:
 
     def pool_action(self, payload):
         """Start, pause, refill, retarget or recheck one named pool."""
+        from .api import server as api
         from proxy_workbench.gateway.rotation import pools as pools_module
         payload = payload or {}
         pool_id = str(payload.get('id') or '').strip()
@@ -206,6 +208,7 @@ class PoolsMixin:
                 raise ValueError(str(exc) or 'Пул отклонил изменение.') from None
 
     def pool_recheck(self, pool_id, payload):
+        from .api import server as api
         """Queue a measurement of the pool's own collection."""
         from proxy_workbench.proxies.jobs import runner as jobrunner, store as jobs_module
         with core.Workbench(self.data) as workbench:

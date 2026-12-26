@@ -9,12 +9,8 @@ import threading
 import time
 
 from proxy_workbench.base.storage import db
-from .. import host as desktop
-from . import (
-    desktop_download as desktop_updates_download, desktop_macos as desktop_updates_macos,
-    desktop_windows as desktop_updates_windows,
-)
-from . import desktop_catalog as desktop_updates_catalog, version_notice
+from .. import artifacts, host as desktop
+from . import version_notice
 from proxy_workbench.delivery import update_preflight as check
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.base.held import patiently
@@ -29,8 +25,7 @@ _NATIVE_ACTIONS = {'catalog-verify-macos': '.dmg', 'catalog-verify-windows': '-w
 
 def allow_startup(data, *, interactive):
     """Return a completion callback for a pending handoff, otherwise a simple decision."""
-    from . import desktop_receipt as receipt
-    if not receipt.pending(data):
+    if not artifacts.first_launch_pending(data):
         return True
     from . import desktop_startup as startup
     return startup.allow(data, interactive)
@@ -126,11 +121,13 @@ def _verify_native(package, candidate, original, recheck, publication=None):
 
     try:
         if package.suffix == '.exe':
+            from . import desktop_windows as desktop_updates_windows
             certificate, pin = desktop_updates_windows.verify_setup(package, candidate, unchanged)
             # Windows ctime can reflect creation time even after a write.
             check._artifact_digest(package, original, candidate.sha256)
             details = dict(windows_verified=True, certificate_sha256=certificate, code='windows_signature_verified')
         else:
+            from . import desktop_macos as desktop_updates_macos
             team = desktop_updates_macos.verify_image(package, candidate, unchanged)
             pin = publication(unchanged) if publication else None
             details = dict(macos_verified=True, developer_team=team, code='macos_installer_required')
@@ -244,11 +241,9 @@ class _Catalog(version_notice.VersionNotice):
 
     def bind_installer(self, host):
         """Only the installed Desktop entry point can arrange an orderly shutdown."""
-        from . import desktop_receipt as receipt
-
         with self._condition:
             self._host = host
-            if os.path.lexists(self._path.parent / receipt.DIRECTORY):
+            if os.path.lexists(self._path.parent / artifacts.INSTALL_DIRECTORY):
                 # Native certificate checks may be slow. Never block GUI startup
                 # or invoke tools from a status poll.
                 self._installation = dict(code='checking')
@@ -501,6 +496,7 @@ class _Catalog(version_notice.VersionNotice):
     def _check_mirror_publication(self, catalog, unchanged):
         """One explicit metadata check shares the daily GitHub slot. Never change the source."""
         from proxy_workbench.delivery import update_preflight_mirrors as mirrors
+        from . import desktop_catalog as desktop_updates_catalog, desktop_macos as desktop_updates_macos
 
         with self._condition:
             if not self._can_use_mirror():
@@ -562,6 +558,7 @@ class _Catalog(version_notice.VersionNotice):
                 os.link(source, destination)
 
         def download(package, candidate, recheck, verify):
+            from . import desktop_download as desktop_updates_download
             return desktop_updates_download.download(package, candidate, recheck, active, publish, verify)
 
         with self._condition:
@@ -572,6 +569,7 @@ class _Catalog(version_notice.VersionNotice):
 
         def fetch():
             nonlocal release_notes
+            from . import desktop_catalog as desktop_updates_catalog
             document, digests, release_notes = desktop_updates_catalog.latest(
                 self._transport, self._current, highest, active)
             return document, digests
