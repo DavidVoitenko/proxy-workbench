@@ -139,7 +139,7 @@ class Service:
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = None
-        self._guard = self._shield = self._opens = self._opened = None
+        self._guard = self._shield = self._opens = self._opened = self._hours = None
         self.strange = Strange(self)    # the VPN turns itself on in a network that is not the person's
         self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
         self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
@@ -189,6 +189,7 @@ class Service:
             self.loop.submit(self._volunteer())
         self.uploads.sweep()
         self.opened.clean()
+        self.hours.clean()
         if self._want_control:
             self.loop.submit(self.opened.keep())
             from .devices import come_back
@@ -478,7 +479,7 @@ class Service:
 
     def place(self, more=''):
         """The current network as a salted hash. What opens under limits and without them is remembered apart."""
-        salt = self.private.get('auto_salt')
+        salt = self.private.get('auto_salt', '')
         if not salt:
             salt = secrets.token_hex(16)
             with suppress(UnblockError):
@@ -590,6 +591,14 @@ class Service:
                 self._opened = Opened(self)
             return self._opened
 
+    @property
+    def hours(self):
+        with self._life:
+            if self._hours is None:
+                from .fit import Hours
+                self._hours = Hours(self)
+            return self._hours
+
     def reserve_wanted(self):
         """Whether the reserve is renewed by itself: only while the consent to public servers stands."""
         return self.options()['allow_public'] and bool(
@@ -645,8 +654,11 @@ class Service:
 
     def remember(self, rows):
         """Keep test results for the list. A failed write must not break a connection."""
+        rows = list(rows)
         with suppress(UnblockError):
-            self.store.record(list(rows), network=self.network())
+            self.store.record(rows, network=self.network())
+        with suppress(UnblockError):
+            self.hours.learn(rows)
 
     # What was measured in this network
 
@@ -956,6 +968,7 @@ class Service:
             self.strange.changed(strange)
         if 'must_open' in changes:
             self.opened.clean()
+        self.hours.clean()
         if changes.get('use_warp') is False:
             from ..ways import warp
             warp.delete_accounts(self.folder)

@@ -145,7 +145,9 @@ def remove(service, ids, subscription, confirmed):
             service.private.set(**{name: {ident: value for ident, value in values.items() if ident in kept}})
     # Also those that a subscription has taken along. What the reserve still has is tried again, unless he does not want it.
     away = service_countries._banned_keys(service)
-    service.opened.drop(before - kept - {node.key[:16] for node in service.reserve.nodes() if node.key not in away})
+    gone = before - kept - {node.key[:16] for node in service.reserve.nodes() if node.key not in away}
+    service.opened.drop(gone)
+    service.hours.drop(gone)
     if ids and service.private.get('selected') in ids:
         service.private.forget('selected')
     service.guard.parted()

@@ -49,8 +49,10 @@ _LOCATION = re.compile(r'(?m)^loc=([A-Z]{2})\r?$')
 _SERVICES = {'instagram': 'www.instagram.com', 'reddit': 'www.reddit.com', 'google_search': 'www.google.com'}
 _BY_HOST = {name.removeprefix('www.'): ident for ident, name in _SERVICES.items()}
 _SEARCH = diagnose_net.Ask('/search?q=weather', find=re.compile(
-    r'^(?:https?://(?:www\.)?google\.com)?/sorry(?:[/?]|$)|unusual traffic from your computer network'
-    r'|our systems have detected unusual traffic|id=["\']captcha-form["\']|докажите, что вы человек', re.I))
+    r'^(?:https?://(?:[a-z0-9-]+\.)*google\.[a-z]{2,}(?:\.[a-z]{2})?)?/sorry(?:[/?]|$)'
+    r'|unusual traffic from your computer network|our systems have detected unusual traffic'
+    r'|id=["\']captcha-form["\']|докажите, что вы человек|необычный трафик'
+    r'|verify you are human|prove you(?:\'re| are) human', re.I))
 
 
 def _site_id(site):
@@ -182,7 +184,7 @@ async def look(network, site, timeout):
         search = _site_id(name) == 'google_search'
         visit = await network.visit(name, 443, name, timeout=timeout, **({'ask': _SEARCH} if search else {}))
         code = judge(visit)
-        if search and (code is None or code in blocked_sites.REFUSALS) and visit.http.found:
+        if search and (code is None or code in blocked_sites.REFUSALS) and visit.http is not None and visit.http.found:
             return 'site_captcha'
         target = visit.http.target if code is None else None
         if target is None or target[0] == name or target[1] != 443:
@@ -552,7 +554,10 @@ class Sites:
         # A first working server can carry traffic while the watch looks for backups.
         self._few = 1 if first and budget is not None else 0
         chosen, stars = self._service.private.get('selected'), self._service.private.get('stars', {})
-        nodes = self._nearest(self._service.ranked(nodes, settings), wanted_country=settings.get('country', ''))
+        ranked = self._service.ranked(nodes, settings)
+        if hours := self._service.hours.order():
+            ranked.sort(key=lambda node: hours.get(node.key[:16], 0))
+        nodes = self._nearest(ranked, wanted_country=settings.get('country', ''))
         self._before = before = self._service.opened.order(sites) if settings.get('must_open') else {}
         nodes.sort(key=lambda node: before.get(node.key[:16], len(before)))
         nodes.sort(key=lambda node: node.key[:16] not in stars)

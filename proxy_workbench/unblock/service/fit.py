@@ -2,6 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
+import math
+import re
+import threading
 import time
 
 from ..connection import controller
@@ -10,7 +14,190 @@ from ..nodes.model import UnblockError
 from ..nodes.profile import encrypted, proven
 from . import sites
 from .jobs import blocking, job
+from .rules import avoided
 from .steps import _surely
+
+
+HOUR_EACH = 16
+HOUR_NETWORKS = 8
+HOUR_AGE = 14 * 86400
+HOUR_AGAIN = 900
+HOUR_FULL = 30
+_ID = re.compile('[0-9a-f]{16}')
+_HOURS = frozenset(map(str, range(24)))
+
+
+class Hours:
+    """Short per-hour memory of which servers answered well on this network. Only affects order."""
+
+    def __init__(self, service):
+        self._service, self._lock = service, threading.Lock()
+
+    def _all(self, now):
+        raw = self._service.private.get('hours', {})
+        if type(raw) is not dict:
+            return {}
+        result = {}
+        for net, by_hour in raw.items():
+            if type(net) is not str or not 1 <= len(net) <= 64 or type(by_hour) is not dict:
+                continue
+            clean_net = {}
+            for hour, rows in by_hour.items():
+                if type(hour) is not str or hour not in _HOURS or type(rows) is not dict:
+                    continue
+                clean_hour = {}
+                for ident, cell in rows.items():
+                    if (type(ident) is not str or not _ID.fullmatch(ident)
+                            or type(cell) is not list or len(cell) != 4):
+                        continue
+                    good, total, delay_ms, at = cell
+                    if not all(type(v) is int for v in cell):
+                        continue
+                    if (0 <= good <= total <= 1000 and total >= 1
+                            and 0 <= delay_ms <= 60000 and 0 <= now - at < HOUR_AGE):
+                        clean_hour[ident] = [good, total, delay_ms, at]
+                if clean_hour:
+                    clean_net[hour] = clean_hour
+            if clean_net:
+                result[net] = clean_net
+        return result
+
+    def _save(self, data):
+        with suppress(UnblockError):
+            self._service.private.set(hours=data or None)
+
+    def learn(self, results, *, now=None):
+        """Record check outcomes by local hour and salted network hash."""
+        now_ts = int(time.time() if now is None else now)
+        hour = str(time.localtime(now_ts).tm_hour)
+        net = self._service.place()
+        with self._lock:
+            data = self._all(now_ts)
+            rows = data.get(net, {}).get(hour, {})
+            changed = False
+            for item in results:
+                if isinstance(item, dict):
+                    code = item.get('code')
+                    if code in ('not_checked', 'invalid'):
+                        continue
+                    ref = item.get('node') or item.get('key') or item.get('id')
+                    delay = item.get('delay')
+                    ok = item.get('ok') if type(item.get('ok')) is bool else code is None
+                else:
+                    code = getattr(item, 'code', None)
+                    if code in ('not_checked', 'invalid'):
+                        continue
+                    ref = getattr(item, 'node', None) or getattr(item, 'key', None) or getattr(item, 'id', None)
+                    delay = getattr(item, 'delay', None)
+                    ok = bool(item.ok) if hasattr(item, 'ok') else code is None
+                ref = getattr(ref, 'key', ref)
+                if type(ref) is not str or len(ref) < 16:
+                    continue
+                ident = ref[:16]
+                if not _ID.fullmatch(ident):
+                    continue
+                if type(delay) is int and 0 <= delay <= 60000:
+                    delay_int = delay
+                elif type(delay) is float and math.isfinite(delay) and 0 <= delay <= 60000:
+                    delay_int = round(delay)
+                else:
+                    delay_int = 0
+                if ident in rows:
+                    old_good, old_total, old_delay, old_at = rows[ident]
+                    if (0 <= now_ts - old_at < HOUR_AGAIN and (old_good > 0) == ok and old_total >= 1
+                            and (not ok or not delay_int or abs(delay_int - old_delay) < 150)):
+                        continue
+                    good = old_good + int(ok)
+                    total = old_total + 1
+                    if total > HOUR_FULL:
+                        good = round(good / 2)
+                        total = max(1, good, total // 2)
+                    new_delay = ((old_delay * 3 + delay_int) // 4 if (ok and delay_int and old_delay)
+                                 else (delay_int if ok and delay_int else old_delay))
+                else:
+                    good, total, new_delay = int(ok), 1, delay_int if ok else 0
+                rows[ident] = [good, total, new_delay, now_ts]
+                changed = True
+            if not changed:
+                return
+            trimmed = dict(sorted(rows.items(), key=lambda kv: (-(kv[1][0] > 0), -kv[1][3]))[:HOUR_EACH])
+            net_map = dict(data.get(net, {}))
+            net_map[hour] = trimmed
+            data[net] = net_map
+            if len(data) > HOUR_NETWORKS:
+                keep = sorted(data, key=lambda key: max(cell[3] for h in data[key].values() for cell in h.values()))
+                data = {key: data[key] for key in keep[-HOUR_NETWORKS:]}
+            self._save(data)
+
+    def order(self, now=None):
+        """{id: rank} for this network and local hour. Good < 0, unknown = 0, poor > 0."""
+        now_ts = int(time.time() if now is None else now)
+        rows = self._all(now_ts).get(self._service.place(), {}).get(str(time.localtime(now_ts).tm_hour), {})
+        if not rows:
+            return {}
+        good_scores, poor_scores = {}, {}
+        for ident, (good, total, delay_ms, _at) in rows.items():
+            if good > 0 and good * 2 >= total:
+                good_scores[ident] = (-round((good + 1) / (total + 2), 2), delay_ms // 100 if delay_ms else 999)
+            else:
+                poor_scores[ident] = (round((good + 1) / (total + 2), 2), -(total - good))
+        ranks = {}
+        if good_scores:
+            unique_good = sorted(set(good_scores.values()))
+            base = len(unique_good)
+            for ident, score in good_scores.items():
+                ranks[ident] = -base + unique_good.index(score)
+        if poor_scores:
+            unique_poor = sorted(set(poor_scores.values()))
+            for ident, score in poor_scores.items():
+                ranks[ident] = 1 + unique_poor.index(score)
+        return ranks
+
+    def drop(self, idents):
+        """Forget these servers across all networks and hours."""
+        gone = {ident[:16] for ident in idents if type(ident) is str}
+        if not gone:
+            return
+        with self._lock:
+            raw = self._service.private.get('hours', {})
+            if type(raw) is not dict:
+                return
+            data, changed = {}, False
+            for net, by_hour in raw.items():
+                if type(by_hour) is not dict:
+                    changed = True
+                    continue
+                clean_net = {}
+                for hour, rows in by_hour.items():
+                    if type(rows) is not dict:
+                        changed = True
+                        continue
+                    kept = {ident: cell for ident, cell in rows.items() if ident not in gone}
+                    if len(kept) != len(rows):
+                        changed = True
+                    if kept:
+                        clean_net[hour] = kept
+                if clean_net:
+                    data[net] = clean_net
+                else:
+                    changed = True
+            if changed:
+                self._save(data)
+
+    def clean(self, now=None):
+        """Prune expired or damaged records from the private file."""
+        now_ts = int(time.time() if now is None else now)
+        with self._lock:
+            raw = self._service.private.get('hours', {})
+            data = self._all(now_ts)
+            if data != raw:
+                self._save(data)
+
+    def view(self, now=None):
+        """For diagnostics/tests: {hour: count} for the current network."""
+        now_ts = int(time.time() if now is None else now)
+        by_hour = self._all(now_ts).get(self._service.place(), {})
+        return {hour: len(rows) for hour, rows in by_hour.items()}
 
 
 def _site(text):
@@ -98,6 +285,8 @@ def _candidates(service, previous, settings):
         if previous.source == 'personal' or encrypted(previous):
             if node.source != 'personal' and not encrypted(node):
                 continue
+        if settings.get('checked_only') and not proven(node):
+            continue
         if key := controller._wg_key(node):
             used.add(key)
         yield node
@@ -127,10 +316,14 @@ async def retry(service, job, site):
         service.sites.note(old, before)
         result = dict(site=site, previous=previous['id'], before=before[site], current=previous['id'],
                       changed=False, code='no_other_server')
+        hours = service.hours.order()
         nodes = list(_candidates(service, old, settings))
-        nodes.sort(key=lambda node: (node.source != 'personal', not proven(node)))
+        nodes.sort(key=lambda node: (node.source != 'personal', not proven(node), hours.get(node.key[:16], 0)))
         nodes = service.sites._nearest(nodes, settings['country'], sites=names)[:18]
         end = time.monotonic() + 15
+        tested_any, exit_code = False, None
+        check_country = bool(settings.get('country') or service.options()['avoid_countries']
+                             or settings.get('avoid_countries'))
         for start in range(0, len(nodes), 6):
             changed()
             if time.monotonic() >= end:
@@ -139,7 +332,28 @@ async def retry(service, job, site):
             if service.exits.needed(settings):
                 if service.auto.known_address() is None:
                     raise UnblockError('address_unknown')
-                part = await connection._proven(part, connection.options(settings, connection.bypass_port(), part))
+                try:
+                    part = await connection._proven(part, connection.options(settings, connection.bypass_port(), part))
+                except UnblockError as exc:
+                    if exc.code in ('address_unknown', 'address_visible'):
+                        exit_code = exit_code or exc.code
+                        continue
+                    raise
+                if check_country:
+                    kept = []
+                    for node in part:
+                        seen = service.exits.lately(node)
+                        place = getattr(seen, 'country', None)
+                        if (settings['country'] and place != settings['country']
+                                and (place is not None or node.source == 'public')):
+                            continue
+                        if avoided(service, node.key[:16], place, settings):
+                            continue
+                        kept.append(node)
+                    part = kept
+                    if not part:
+                        continue
+            tested_any = True
             await blocking(service.shield.met.ask, part)
             changed()
             answers = await _finish(blocking(_beside, session, part, names, job.stopped))
@@ -160,25 +374,48 @@ async def retry(service, job, site):
             state = await _finish(connection.swap(good, settings, changed))
             result.update(current=state['id'], changed=True, code=None)
             return result
+        if not tested_any and exit_code is not None:
+            raise UnblockError(exit_code)
         return result
 
 
 class _SampleStream(sites.diagnose_net._Stream):
     """Limit TLS as well as HTTP, including a peer that never finishes its handshake."""
 
+    def __init__(self, reader, writer, counter=None):
+        super().__init__(reader, writer)
+        self._counter = counter
+
     async def _receive(self):
         if self.total >= 192 * 1024:             # One read adds at most 64 KiB.
             raise ConnectionResetError
-        return await super()._receive()
+        before = self.total
+        try:
+            return await super()._receive()
+        finally:
+            if self._counter is not None:
+                self._counter(self.total - before)
 
     async def _write(self, data):
         if self.total + len(data) > 256 * 1024:
             raise ConnectionResetError
-        await super()._write(data)
+        before = self.total
+        try:
+            await super()._write(data)
+        finally:
+            if self._counter is not None:
+                self._counter(self.total - before)
 
 
 class _Sample(_Through):
-    stream = _SampleStream
+    def __init__(self, port, login=None):
+        super().__init__(port, login)
+        self.total = 0
+
+    def stream(self, reader, writer):
+        def add(count):
+            self.total += count
+        return _SampleStream(reader, writer, add)
 
 
 async def _sample(network, site, request):
@@ -203,8 +440,17 @@ def _peers(service, ident):
     for entry, _ in service.entries():
         row = entry.check
         if (entry.enabled and entry.node.server != current.server and row and row['ok']
-                and 0 <= now - row['at'] <= 120 and type(row['delay']) is int and 0 <= row['delay'] <= 60000):
-            peers[entry.node.server] = row['delay']
+                and 0 <= now - row['at'] <= 300 and type(row['delay']) is int and 0 <= row['delay'] <= 60000):
+            prev = peers.get(entry.node.server)
+            peers[entry.node.server] = row['delay'] if prev is None else min(prev, row['delay'])
+    for other_id, row in service.connection.health().items():
+        if (other_id != ident and row.get('code') is None
+                and type(row.get('delay')) is int and 0 <= row['delay'] <= 60000):
+            with suppress(UnblockError):
+                node = service.find(other_id)
+                if node.server != current.server:
+                    prev = peers.get(node.server)
+                    peers[node.server] = row['delay'] if prev is None else min(prev, row['delay'])
     return list(peers.values())
 
 
@@ -216,6 +462,8 @@ def _cause(target, reference, peers):
         return 'site'
     if not failed and (code or elapsed > max(750, 2 * control)):
         return 'site'
+    if not failed and not code and control < 750 and elapsed < 750:
+        return 'ok'
     if failed and not code and elapsed < 750:
         return 'unknown'
     if failed or control >= 750:
@@ -234,6 +482,9 @@ async def slow(service, job, site):
     ident, session, generation = current['id'], connection.session, connection.generation
     here = service.exits.here()
     async with connection._turn:
+        if (job.stopped() or connection.generation != generation or connection.session is not session
+                or service.exits.here() != here or (session.state()['current'] or {}).get('id') != ident):
+            raise UnblockError('cancelled')
         network = _Sample(session.port, session.credentials())
         request = sites._SEARCH if sites._site_id(site) == 'google_search' else sites.diagnose_net.Ask()
         control = ('www.gstatic.com', '/generate_204') if site != 'www.gstatic.com' else ('www.cloudflare.com', '/')
@@ -247,4 +498,5 @@ async def slow(service, job, site):
             _peers, service, ident)
         measured, baseline = target.result(), reference.result()
         return dict(code=_cause(measured, baseline, peers), site_ms=measured[0], status=measured[1],
-                    reference_ms=baseline[0], other_ms=min(peers, default=-1), peers=len(peers))
+                    reference_ms=baseline[0], other_ms=min(peers, default=-1), peers=len(peers),
+                    bytes=network.total)
