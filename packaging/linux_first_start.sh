@@ -1,6 +1,7 @@
 #!/bin/sh
 # Inside the container. Only the AppImage and the ordinary system tools are available.
 set -eu
+echo 'Preparing a private home' >&2
 unset DISPLAY WAYLAND_DISPLAY
 export HOME=/tmp/home APPIMAGE_EXTRACT_AND_RUN=1 PROXY_WORKBENCH_UPDATES=off PROXY_WORKBENCH_LANG=en
 mkdir -m 700 "$HOME"
@@ -8,7 +9,8 @@ cd "$HOME"
 cp /input.AppImage Workbench.AppImage
 chmod 700 Workbench.AppImage
 app=./Workbench.AppImage
-. /etc/os-release
+ID=$(head -c 65536 /etc/os-release | sed -n 's/^ID="\{0,1\}\([a-z0-9._-]*\)"\{0,1\}$/\1/p')
+test -n "$ID"
 printf '%s\0' "$ID"
 echo 'Checking the first profile' >&2
 "$app" --print-paths > paths || exit 1

@@ -35,7 +35,7 @@ def valid_report(distro='ubuntu'):
 
 class LinuxFirstStartTests(unittest.TestCase):
     def test_accepts_valid_reports_for_all_distributions(self):
-        for distro in ('ubuntu', 'linuxmint', 'fedora', 'kali', 'zorin', 'opensuse-tumbleweed'):
+        for distro in ('ubuntu', 'debian', 'arch', 'linuxmint', 'fedora', 'kali', 'zorin', 'opensuse-tumbleweed'):
             with self.subTest(distro=distro):
                 lfs.check(valid_report(distro), distro)
 
@@ -60,6 +60,14 @@ class LinuxFirstStartTests(unittest.TestCase):
     def test_diagnoses_timeout(self):
         with self.assertRaisesRegex(ValueError, 'timed out'):
             lfs.check(b'ubuntu\0', 'ubuntu', exit_code=124)
+
+    def test_bad_doctor_structure_and_impossible_ports(self):
+        for checks in (None, 42, {}):
+            with self.assertRaisesRegex(ValueError, 'Offline checks failed'):
+                lfs.check(b'fedora\0{}\0' + json.dumps(dict(ok=False, checks=checks)).encode(), 'fedora')
+        for port in (b'0', b'65536', b'99999'):
+            with self.assertRaisesRegex(ValueError, 'loopback'):
+                lfs.check(valid_report().replace(b'43210', port), 'ubuntu')
 
     def test_reports_failed_doctor_checks_without_ok_marker(self):
         doctor = dict(
@@ -115,17 +123,43 @@ class mock_stdin:
 
 
 class LinuxFirstStartWorkflowTests(unittest.TestCase):
-    def test_workflow_covers_all_six_distros_with_isolation(self):
+    def test_workflow_covers_all_eight_distros_with_isolation(self):
         wf = (ROOT / '.github/workflows/linux-first-start.yml').read_text(encoding='utf-8')
-        for distro in ('Ubuntu', 'Linux Mint', 'Fedora', 'Kali', 'Zorin OS', 'openSUSE'):
+        for distro in ('Ubuntu', 'Debian', 'Arch Linux', 'Linux Mint', 'Fedora', 'Kali', 'Zorin OS', 'openSUSE'):
             self.assertIn(distro, wf)
         for flag in ('--network none', '--read-only', '--cap-drop ALL', '--security-opt no-new-privileges'):
             self.assertIn(flag, wf)
         self.assertIn('--stderr "$err"', wf)
         self.assertIn('--exit-code "$status"', wf)
 
+    def test_live_images_exclude_devices_instead_of_selecting_them(self):
+        script = (ROOT / 'packaging/linux_live_image.sh').read_text(encoding='utf-8')
+        self.assertRegex(script, r'unsquashfs .*?-excludes .*?live\.squashfs dev boot')
+        self.assertIn('var/lib/snapd/void', script)
+
+    def test_timeout_does_not_depend_on_the_container_coreutils(self):
+        wf = (ROOT / '.github/workflows/linux-first-start.yml').read_text(encoding='utf-8')
+        self.assertRegex(wf, r'timeout -k 10 240 docker run .*--init')
+        self.assertIn('--entrypoint /bin/sh "$IMAGE" /probe.sh', wf)
+
+    def test_desktop_probe_runs_installed_copy_in_an_isolated_login(self):
+        wf = (ROOT / '.github/workflows/linux-first-start.yml').read_text(encoding='utf-8')
+        job = wf.split('\n  desktop:\n')[1]
+        for flag in ('--network none', '--read-only', '--cap-drop ALL', '--security-opt no-new-privileges',
+                     '--user 65534:65534', '--tmpfs /nonexistent:', '--tmpfs /run/user/65534:', 'needs.appimage.outputs.sha256'):
+            self.assertIn(flag, job)
+        script = (ROOT / 'packaging/linux_desktop_check.sh').read_text(encoding='utf-8')
+        for step in ('PIP_NO_INDEX=1', 'pipx install', 'dbus-daemon --session', 'verify_linux_desktop.py',
+                     'verify_tray_wayland.py', 'pipx upgrade', 'pipx uninstall'):
+            self.assertIn(step, script)
+        desktop, firewall = job.split('      - name: Check kernel firewall cleanup')
+        self.assertNotIn('--cap-add', desktop)
+        self.assertIn('--network none --read-only --cap-drop ALL --cap-add NET_ADMIN', firewall)
+        self.assertNotIn('--mount', firewall)
+        self.assertIn('verify_linux_filter.py', firewall)
+
     def test_shell_scripts_parse_cleanly(self):
-        for rel in ('packaging/linux_first_start.sh', 'packaging/linux_live_image.sh'):
+        for rel in ('packaging/linux_first_start.sh', 'packaging/linux_live_image.sh', 'packaging/linux_desktop_check.sh'):
             result = subprocess.run(['bash', '-n', str(ROOT / rel)], capture_output=True, text=True, check=False)
             self.assertEqual(result.returncode, 0, result.stderr)
 
