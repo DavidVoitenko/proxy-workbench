@@ -832,7 +832,7 @@ is no publisher private key, keystore or debug keystore in this source tree
 * [Mihomo 1.19.36](https://github.com/MetaCubeX/mihomo/tree/v1.19.36)
   runs in the packaged arm64 process. The Android `cmfa` tag lets the app manage
   the TUN without reading Android's package database. The `with_gvisor` tag
-  enables the userspace packet stack. Tailscale, ZeroTier and EasyTier are
+  enables the userspace packet stack. Tailscale, ZeroTier, EasyTier and Naive are
   excluded. The build follows upstream's protobuf replacement and pins LZ4
   to v4.1.35 in place of its retracted v4.1.27.
 * [miekg/dns v1.1.63](https://github.com/miekg/dns/tree/v1.1.63) implements

@@ -3,8 +3,6 @@ name: Android on more devices
 # Builds the test package for every processor and starts the one for x86_64 on emulators: a television, a television whose memory
 # has pages of 16 KiB, and two phones. Only the phones start a VPN to a local test peer.
 on:
-  push:
-    branches: [ci/core]
   pull_request:
     paths:
       - 'native/android-vpn/**'

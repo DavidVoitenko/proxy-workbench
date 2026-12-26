@@ -115,7 +115,7 @@ with Hiddify Core. That target always requires a pinned checker.
 | --- | --- | --- |
 | `sing-box@VERSION` | 1.11.0 | `sing-box version` must match the requested release exactly. Then `sing-box check -c config.json` must succeed. |
 | `hiddify` | Hiddify Core 6.1.0 only | `hiddify-core version`, then `hiddify-core parse config.txt -o imported.json` and a comparison of the parsed records. |
-| `clash` | Mihomo 1.19.35 | `mihomo -v` must meet the project baseline in the [core manifest](../../proxy_workbench/vpn-cores.json). Then `mihomo -t -d . -f config.yaml` must succeed. |
+| `clash` | Mihomo 1.19.36 | `mihomo -v` must meet the project baseline in the [core manifest](../../proxy_workbench/vpn-cores.json). Then `mihomo -t -d . -f config.yaml` must succeed. |
 
 Each checked row includes `client_check` with `program`,
 `minimum_version`, `installed_version`, `status` and `compatibility`.
