@@ -17,7 +17,7 @@ printf '\0'
 echo 'Checking the bundled files' >&2
 "$app" doctor --json --api-port 0 --gateway-port 0 > doctor || {
     cat doctor
-    printf '\0{}\0OK'
+    printf '\0'
     exit 1
 }
 cat doctor

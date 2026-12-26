@@ -10,6 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.delivery import release_provenance as origin
@@ -42,7 +43,9 @@ def checksum(path):
 def verify(folder, version):
     """Bind the Windows job to the exact pair launched by the ARM runner."""
     pair = names(version)
-    if folder.is_symlink() or {p.name for p in folder.iterdir()} != {*pair, *(n + '.sha256' for n in pair)}:
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError('Expected an ARM64 build folder')
+    if {p.name for p in folder.iterdir()} != {*pair, *(n + '.sha256' for n in pair)}:
         raise ValueError('Expected only the ARM64 installer, ZIP and their checksums')
     sums = {}
     for name in pair:
@@ -96,21 +99,38 @@ def build(destination):
     return pin
 
 
-def main():
+def stage(source, destination, expected_sha256, version=PRODUCT_VERSION):
+    """Copy a verified ARM64 pair into the common Windows dist folder without overwriting."""
+    if not included('v' + version):
+        raise ValueError('Unrecognized ARM64 release')
+    if not expected_sha256 or verify(source, version) != expected_sha256:
+        raise ValueError('The ARM64 files changed after launch verification')
+    if destination.is_symlink() or not destination.is_dir():
+        raise ValueError('Destination must be an existing directory')
+    for path in sorted(source.iterdir()):
+        with path.open('rb') as inp, (destination / path.name).open('xb') as out:
+            shutil.copyfileobj(inp, out)
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--dist', type=Path)
     mode.add_argument('--included', metavar='TAG')
     mode.add_argument('--stage', type=Path)
-    args = parser.parse_args()
+    parser.add_argument('--dest', type=Path, default=Path('dist'))
+    args = parser.parse_args(argv)
     if args.included:
-        print('windows_arm64=' + str(included(args.included)).lower())
+        try:
+            flag = included(args.included)
+        except ValueError as exc:
+            parser.error(str(exc))
+        print('windows_arm64=' + str(flag).lower())
     elif args.stage:
-        if not included('v' + PRODUCT_VERSION) or verify(args.stage, PRODUCT_VERSION) != os.environ['ARM64_SHA256']:
-            parser.error('Unrecognized ARM64 release or the files changed after launch verification')
-        for path in args.stage.iterdir():
-            with path.open('rb') as source, (Path('dist') / path.name).open('xb') as output:
-                shutil.copyfileobj(source, output)
+        try:
+            stage(args.stage, args.dest, os.environ.get('ARM64_SHA256', ''), PRODUCT_VERSION)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
     else:
         pin = build(args.dist.resolve())
         print('Windows ARM64 verified:', pin)

@@ -21,18 +21,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
-      - name: Prepare the release tools
-        working-directory: ${{ runner.temp }}
+      - name: Install the packaging tools
         run: |
-          if ! command -v mksquashfs || ! command -v unsquashfs; then
-            apt-get download squashfs-tools
-            dpkg-deb -x squashfs-tools_*.deb squashfs
-            echo "$PWD/squashfs/usr/bin" >> "$GITHUB_PATH"
-          fi
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools
+          python -m pip install --requirement requirements.txt pyinstaller==6.22.3
       - name: Build once with the Linux release script
         id: build
         run: |
-          python -m pip install --requirement requirements.txt pyinstaller==6.22.3
           python packaging/build_appimage_release.py --dist dist
           echo "sha256=$(sha256sum dist/*.AppImage | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -71,7 +67,12 @@ jobs:
           IMAGE: ${{ matrix.image }}
         run: |
           case "$DISTRO" in
-            linuxmint|zorin) bash packaging/linux_live_image.sh "$DISTRO" ;;
+            linuxmint|zorin)
+              if ! command -v unsquashfs >/dev/null 2>&1; then
+                sudo apt-get update --quiet
+                sudo apt-get install --yes --no-install-recommends squashfs-tools
+              fi
+              bash packaging/linux_live_image.sh "$DISTRO" ;;
             *) docker pull "$IMAGE" ;;
           esac
       - name: Launch without a screen, network or FUSE
@@ -84,8 +85,15 @@ jobs:
           files=(dist/*-linux-x86_64.AppImage)
           test "${#files[@]}" -eq 1
           test "$EXPECTED" = "$(sha256sum "${files[0]}" | cut -d' ' -f1)"
+          out="$RUNNER_TEMP/first-start.out"
+          err="$RUNNER_TEMP/first-start.err"
+          set +e
           docker run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
             --user 10001:10001 --pids-limit 256 --memory 2g --tmpfs /tmp:exec,size=1g,mode=1777 \
             --mount "type=bind,src=$PWD/${files[0]},dst=/input.AppImage,readonly" \
             --entrypoint /usr/bin/timeout -i "$IMAGE" -k 10 240 /bin/sh -s \
-            < packaging/linux_first_start.sh | python3 packaging/linux_first_start.py "$DISTRO"
+            < packaging/linux_first_start.sh > "$out" 2> "$err"
+          status=$?
+          set -e
+          cat "$err" >&2
+          python3 packaging/linux_first_start.py "$DISTRO" --stderr "$err" --exit-code "$status" < "$out"

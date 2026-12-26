@@ -47,6 +47,7 @@ jobs:
           python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0
       - name: Check both PE headers, launch Desktop and test the packed ARM64 core
         id: build
+        shell: pwsh
         env:
           SOURCES: ${{ inputs.pinned && format('{0}/pinned-sources', runner.temp) || github.workspace }}
         run: python "$env:SOURCES/packaging/build_windows_arm64.py" --dist arm64
