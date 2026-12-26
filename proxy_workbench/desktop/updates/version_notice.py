@@ -12,6 +12,7 @@ import httpx
 from .. import host as desktop
 from proxy_workbench.base.branding import PRODUCT_ID, PRODUCT_VERSION, PROJECT_URL
 from proxy_workbench.base.held import patiently
+from proxy_workbench.delivery import rollout
 
 
 LATEST_URL = 'https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/latest'
@@ -65,7 +66,7 @@ def _latest_release(transport, *, tag=None):
 
 def _latest(transport):
     release = _latest_release(transport)
-    return release['tag_name'][1:], _notes(release.get('body'))
+    return release, _notes(release.get('body'))
 
 
 def _load(path):
@@ -117,10 +118,12 @@ class VersionNotice:
         return DAY - age if 0 <= age < DAY else 0
 
     def status(self):
-        """Read an in-memory snapshot. This never initiates a request."""
+        """Read the local snapshot. This never initiates a request."""
         with self._condition:
             state = self._state
             version = state['version']
+            if rollout.stopped(self._path.parent, version):
+                version = ''
             skipped = state['skipped_version']
             available = bool(version and self._remaining()
                              and desktop.compare_versions(version, self._current) > 0
@@ -168,14 +171,20 @@ class VersionNotice:
             worker.join(timeout=0.25)
 
     def _fetch(self, generation):
+        prior = rollout.known_stops(self._path.parent)
         try:
-            version, notes = _latest(self._transport)
+            release, notes = _latest(self._transport)
         except (httpx.HTTPError, OSError, ValueError, RecursionError):
-            version, notes = '', ''
+            release, notes = None, ''
         with self._condition:
             self._checking = False
             self._condition.notify_all()
             if not self._closed and generation == self._generation:
+                version = release['tag_name'][1:] if release else ''
+                if release:
+                    rule = rollout.observe(self._path.parent, release, prior=prior)
+                    if (rule and not rule[1]) or rollout.stopped(self._path.parent, version):
+                        version, notes = self._current, ''
                 # A failed check also consumes the daily slot. Keep it in memory
                 # even if the data directory became read-only during the request.
                 self._state.update(version=version, notes=notes, checked_at=int(self._clock()))

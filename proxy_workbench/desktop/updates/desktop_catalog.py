@@ -11,7 +11,7 @@ import httpx
 
 from .. import host as desktop
 from . import desktop_download as desktop_updates_download
-from proxy_workbench.delivery import release_provenance as origin
+from proxy_workbench.delivery import release_provenance as origin, rollout
 from proxy_workbench.delivery import update_preflight as check, update_preflight_mirrors
 from . import version_notice
 from proxy_workbench.vpn import distribution as https
@@ -34,16 +34,19 @@ def _bytes(tag, active):
             return output.getvalue()
 
 
-def publication(transport, current, highest, active):
+def publication(transport, current, highest, active, *, data=None):
     """Check release provenance metadata here. The caller authenticates all signatures."""
     try:
         active()
+        prior = rollout.known_stops(data)
         release = version_notice._latest_release(transport)
+        active()
         tag = release['tag_name']
         version = tag[1:]
         if (desktop.compare_versions(version, current) < 0
                 or highest and desktop.compare_versions(version, highest) < 0):
             raise check.Refusal('catalog_rollback')
+        rollout.require_available(data, version, release=release, prior=prior)
         digests, digest = origin._release_digests(tag, release)
         if not digest:
             raise check.Refusal('catalog_unpublished')
@@ -54,8 +57,8 @@ def publication(transport, current, highest, active):
         raise check.Refusal('github_unavailable') from None
 
 
-def latest(transport, current, highest, active):
-    tag, digests, digest, notes = publication(transport, current, highest, active)
+def latest(transport, current, highest, active, *, data=None):
+    tag, digests, digest, notes = publication(transport, current, highest, active, data=data)
     try:
         raw = _bytes(tag, active)
         if hashlib.sha256(raw).hexdigest() != digest:

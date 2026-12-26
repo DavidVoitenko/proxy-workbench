@@ -118,6 +118,16 @@ class MirrorMac(unittest.TestCase):
         self.assertIsNone(json.loads(c.cache.read_text())['remote_at'])
         self.assertFalse(c.requests or c.opened())
 
+    def test_stop_after_publication_blocks_opening_a_verified_image(self):
+        c = self.case
+        request = self.verify('macos_image_ready')
+        (c.home / 'update-rollout.json').write_text(json.dumps(dict(restricted='', stopped=[VERSION])))
+        c.post(request, 400)
+        c.machine.quit.assert_not_called()
+        self.assertFalse(c.opened())
+        self.assertEqual(len(c.requests), 1)
+        self.assertNotIn('install_token', c.service.catalog.status())
+
     def test_mismatch_consumes_daily_slot_without_granting_action(self):
         c = self.case
         with patch.dict(c.sidecar, digest='sha256:' + '0' * 64):

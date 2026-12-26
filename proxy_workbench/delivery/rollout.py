@@ -6,6 +6,7 @@ from datetime import datetime
 import json
 import re
 import secrets
+import threading
 import time
 
 from proxy_workbench.base import local_files, paths
@@ -15,19 +16,26 @@ from . import update_preflight as check
 
 LOCAL = 'update-group'
 _RESTRICTED = 'update-rollout.json'
+_LOCK = threading.Lock()
+_LIMIT = 32
 WINDOW = 48 * 3600
 _MARKER = re.compile(r'<!-- pwb-rollout-v1 (v[0-9.]{5,29}) (stop|[1-9]|10) -->')
 
 
+def _stable(release):
+    tag = release.get('tag_name') if isinstance(release, dict) else None
+    return (isinstance(tag, str) and tag.startswith('v') and check.VERSION.fullmatch(tag[1:])
+            and release.get('draft') is False and release.get('prerelease') is False
+            and release.get('html_url') == f'{PROJECT_URL}/releases/tag/{tag}')
+
+
 def policy(release):
     """Only the first line of this project's stable release may restrict its availability."""
-    if not isinstance(release, dict) or not isinstance(body := release.get('body'), str):
+    if not _stable(release) or not isinstance(body := release.get('body'), str):
         return None
     match = _MARKER.fullmatch(body.partition('\n')[0].rstrip('\r'))
     if (not match or (match[2] != 'stop' and body.count('<!-- pwb-rollout-v1 ') != 1)
-            or release.get('tag_name') != match[1] or not check.VERSION.fullmatch(match[1][1:])
-            or release.get('draft') is not False or release.get('prerelease') is not False
-            or release.get('html_url') != f'{PROJECT_URL}/releases/tag/{match[1]}'):
+            or release['tag_name'] != match[1]):
         return None
     if match[2] == 'stop':
         return match[1][1:], 0, 0
@@ -49,6 +57,75 @@ def read(raw):
         return policy(json.loads(raw, object_pairs_hook=check._unique))
     except (check.Refusal, ValueError, RecursionError):
         return None
+
+
+def _saved(data):
+    """The original string means staged or redirected. It is not proof of a stop."""
+    try:
+        _, record = check._read_pointer(local_files.local_path(data / _RESTRICTED))
+        if isinstance(record, str) and check.VERSION.fullmatch(record):
+            return record, []
+        if isinstance(record, dict) and record.keys() == {'restricted', 'stopped'}:
+            restricted, stops = record['restricted'], record['stopped']
+            if (isinstance(restricted, str) and (not restricted or check.VERSION.fullmatch(restricted))
+                    and isinstance(stops, list) and len(stops) <= _LIMIT
+                    and all(isinstance(v, str) and check.VERSION.fullmatch(v) for v in stops)):
+                return restricted, stops
+    except (OSError, ValueError, check.Refusal):
+        pass
+    return '', []
+
+
+def known_stops(data):
+    if data is None:
+        return ()
+    with _LOCK:
+        return tuple(_saved(data)[1])
+
+
+def stopped(data, version):
+    return bool(version and version in known_stops(data))
+
+
+def _remember(data, *, restricted=None, version=None, stop=False):
+    from proxy_workbench.desktop import host as desktop
+
+    # The catalog and the updater can both receive metadata in the same process.
+    with _LOCK:
+        previous, stops = _saved(data)
+        if version is not None:
+            if stop == (version in stops):
+                return
+            restricted = previous
+            if stop:
+                stops = (stops + [version])[-_LIMIT:]
+            else:
+                stops.remove(version)
+        elif previous == restricted:
+            return
+        record = dict(restricted=restricted, stopped=stops) if stops else restricted
+        with suppress(OSError, ValueError):
+            desktop._write_json(local_files.local_path(data / _RESTRICTED), record)
+
+
+def observe(data, release, *, prior=()):
+    """Share a withdrawal only from an already authorized metadata request, never from a redirect."""
+    rule = policy(release)
+    if data is not None and rule and not rule[1]:
+        _remember(data, version=rule[0], stop=True)
+    elif prior and _stable(release):
+        # A late reply cannot lift a stop learned while this request was in flight.
+        version = release['tag_name'][1:]
+        body = release.get('body')
+        if version in prior and (rule or isinstance(body, str) and '<!-- pwb-rollout-v1 ' not in body):
+            _remember(data, version=version)
+    return rule
+
+
+def require_available(data, version, *, release=None, prior=()):
+    rule = observe(data, release, prior=prior) if release is not None else None
+    if (rule and not rule[1]) or stopped(data, version):
+        raise check.Refusal('catalog_unpublished')
 
 
 def _group(data):
@@ -97,8 +174,7 @@ def _packaged(updates):
             # A redirect tells us the tag but cannot lift a restriction, even after restart.
             if version != self.restricted:
                 self.restricted = version
-                with suppress(OSError, ValueError):
-                    updates.desktop._write_json(local_files.local_path(self.data / _RESTRICTED), version)
+                _remember(self.data, restricted=version)
 
         def _from_page(self, client):
             version = super()._from_page(client)
@@ -107,19 +183,13 @@ def _packaged(updates):
             self.redirected = True
             return version
 
-        def _text(self, client, url, limit):
-            raw = super()._text(client, url, limit)
-            if url == self._api:
-                self.rule = policy(json.loads(raw, object_pairs_hook=check._unique))
-            return raw
-
         def latest(self, proxy=None):
             self.rule = None
             self.redirected = False
             version, notes = super().latest(proxy)
             self.route = proxy
             if self.rule or self.redirected:
-                self.remember(version)
+                self.remember(self.rule[0] if self.rule else version)
             elif self.restricted == version:
                 self.remember('')
             if not allowed(self.rule, version, data=self.data, manual=self.manual, clock=self.clock):
@@ -146,7 +216,9 @@ def _packaged(updates):
             if (not isinstance(release, dict) or release.get('draft') is not False
                     or release.get('prerelease') is not False or release.get('tag_name') != 'v' + version):
                 raise updates.Problem('bad_release')
-            return allowed(policy(release), version, data=self.data, manual=manual, clock=self.clock)
+            rule = observe(self.data, release)
+            return (allowed(rule, version, data=self.data, manual=manual, clock=self.clock)
+                    and not stopped(self.data, version))
 
     class PackagedUpdate(updates.SelfUpdate):
         _manual = False
@@ -155,11 +227,8 @@ def _packaged(updates):
         def __init__(self, *args, source=None, **kwargs):
             super().__init__(*args, source=source if source is not None else Published(), **kwargs)
             if source is None:
-                self.source.data, self.source.clock, self.source.current = self.data, self.clock, self.current
-                with suppress(OSError, ValueError, check.Refusal):
-                    _, version = check._read_pointer(local_files.local_path(self.data / _RESTRICTED))
-                    if isinstance(version, str) and check.VERSION.fullmatch(version):
-                        self.source.restricted = version
+                self.source.clock = self.clock
+                self.source.restricted = _saved(self.data)[0]
                 ready = self._state['ready']
                 if ready and ready.get('rollout') is True:
                     self.source.restricted = ready['version']
@@ -225,7 +294,7 @@ def _packaged(updates):
         def _finish_or_open(self):
             with self._wake:
                 ready = self._state['ready']
-                if self._closed or self._busy or not ready:
+                if self._closed or self._busy or not ready or stopped(self.data, ready['version']):
                     return
                 self._busy = 'looking'
             try:

@@ -120,6 +120,22 @@ class Installer(unittest.TestCase):
         self.assertFalse(hasattr(self.machine, '_finish_update'))
         self.launch.assert_not_called()
 
+    def test_stop_after_verification_invalidates_the_install_request(self):
+        request = self.request()
+        (self.home / 'update-rollout.json').write_text(json.dumps(dict(restricted='', stopped=[VERSION])))
+        self.post(request, 400)
+        status = self.service.catalog.status()
+        self.assertFalse(status['available'])
+        self.assertNotIn('install_token', status)
+        self.machine.quit.assert_not_called()
+
+    def test_stop_during_shutdown_prevents_the_final_handoff(self):
+        finish = self.shutdown()
+        (self.home / 'update-rollout.json').write_text(json.dumps(dict(restricted='', stopped=[VERSION])))
+        self.assertEqual(finish(), 1)
+        self.launch.assert_not_called()
+        self.assertIn('catalog_unpublished', self.prompt.call_args.args[0])
+
     def test_cancel_after_backup(self):
         self.prompt.return_value = False
         self.assertEqual(self.shutdown()(), 0)
