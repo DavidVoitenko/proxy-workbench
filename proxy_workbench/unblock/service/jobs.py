@@ -49,6 +49,9 @@ ALIASES = {
 # Every code the interface can receive. A code outside this list becomes `unavailable`, and its
 # name goes to the log. tests/unblock/service/test_unblock_service.py compares the list with the modules.
 CODES = frozenset('''
+access_not_active already_bound api_unavailable
+device_exists device_not_found domain_required
+invalid_access invalid_cert_mode invalid_device invalid_platform too_many_accesses
 account_failed account_required activation_callback_failed adb_command_failed adb_server_required
 adb_server_version_mismatch address_ambiguous address_attached address_changed
 address_lost_after_switch address_not_allowed address_not_found address_open address_required address_slot_taken

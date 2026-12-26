@@ -629,7 +629,7 @@ _NOT_CONTACTED = {
     )},
     # Fictional placeholders and offline test labels
     **{name: 'placeholder' for name in (
-        'example.org', 'agent.example.test', 'service.example.test', 'turn.example.org',
+        'example.org', 'agent.example.test', 'service.example.test', 'turn.example.org', 'vpn.example.org',
         'fixture.invalid', 'owner.invalid', 'replay.invalid', 'synth.invalid', 'trace.invalid',
         'workbench.invalid', 'img.shields.io',
     )},
