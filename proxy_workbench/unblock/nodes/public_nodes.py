@@ -468,6 +468,30 @@ class Source:
 
 
 FRESH_URL = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt'
+# Add HTTPS origins without a trailing slash. /gh keeps signed_list.path_of and Desktop plans compatible.
+BACKUP_ROOTS: tuple[str, ...] = ()
+_BRANCH = FRESH_URL.removesuffix('fresh.txt')
+BACKUP_PATH = httpx.URL(_BRANCH).path
+
+
+def backup_roots():
+    if type(BACKUP_ROOTS) is not tuple or len(BACKUP_ROOTS) > 5:
+        raise UnblockError('invalid_source')
+    for root in BACKUP_ROOTS:
+        if type(root) is not str or not re.fullmatch(r'https://[a-z0-9.-]{1,253}', root):
+            raise UnblockError('invalid_source')
+        host = root.split('/')[2]
+        if (not public_host(host) or host in ('raw.githubusercontent.com', 'cdn.jsdelivr.net', 'github.com')
+                or host.endswith('.alt')
+                or not host.split('.')[-1][:1].isalpha()
+                or any(not re.fullmatch('[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', part)
+                       for part in host.split('.'))):
+            raise UnblockError('invalid_source')
+    if len(set(BACKUP_ROOTS)) != len(BACKUP_ROOTS):
+        raise UnblockError('invalid_source')
+    return tuple(root + '/gh' for root in BACKUP_ROOTS)
+
+
 #: Pre-checked list published every 3 hours by GitHub Actions; still a stranger's list with the same rules.
 FRESH = Source(
     id='proxy-workbench-fresh',
@@ -639,6 +663,13 @@ def _expanded_mirrors(urls):
     for url in urls:
         if url not in result:
             result.append(url)
+        if url.startswith(_BRANCH):
+            path = url[len(_BRANCH):]
+            if re.fullmatch(r'(?:fresh\.txt|servers/[A-Z]{2}\.txt|opens\.json)', path):
+                for root in backup_roots():
+                    candidate = root + BACKUP_PATH + path
+                    if candidate not in result:
+                        result.append(candidate)
     for url in list(result):
         if url.startswith(common):
             suffix = url[len(common):]
