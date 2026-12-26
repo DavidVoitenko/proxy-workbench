@@ -4,6 +4,38 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Русский
+
+- В [простом виде](docs/program/manual.ru.md#open) на компьютере и Android видны **одна большая кнопка и состояние связи**. Все настройки можно вернуть одним нажатием.
+- **Хватит ли скорости для видео?** [Проверка](docs/vpn/network-modes.ru.md) загружает до 8 МБ через текущий сервер и показывает скорость и самую долгую паузу.
+- Для [любого включённого VPN](docs/vpn/trust-and-checks.ru.md) программа с вашего согласия проверит **видимые адреса, DNS и сертификаты**. Перед подключением она подскажет, если заметит другой VPN или прокси.
+- В [правиле сайта](docs/program/manual.ru.md#site-rules) можно **выбрать страну** или снять выбор. Если нет сервера выбранной страны, программа не откроет сайт напрямую или через другую страну.
+- Для работы, игр, видео и соцсетей есть [готовые правила для сайтов](docs/program/manual.ru.md#site-rules). Программа покажет, какие сайты увидят ваш адрес, и спросит согласие на прямой доступ.
+- [«Слабая связь»](docs/vpn/network-modes.ru.md) сокращает фоновые проверки, «Строгая сеть» ищет серверы на портах 443 и 80, а «Два пути» сравнивает два сервера для нужных сайтов. Все три режима изначально выключены.
+- В [настройках Android](docs/program/manual.ru.md#phone-settings) можно **экономить трафик**, запоминать сервер для каждой сети и разрешить управление из Tasker. В режиме «В дороге» указанные приложения карт и музыки с вашего согласия идут мимо VPN и видят ваш адрес.
+- После сбоя **Android** ждёт восстановления VPN и пробует [возобновить раздачу](docs/start/share-from-phone.ru.md). Если адрес точки доступа изменился, гостей нужно разрешить заново.
+- В списке серверов видно, **откуда известна страна** и когда её проверили. На компьютере можно [прочитать QR-код сервера](docs/program/manual.ru.md#open) с картинки или камеры, если это умеет браузер.
+- [Подсказки по сертификатам](docs/start/certificate-error.ru.md) помогут проверить часы и разобраться в предупреждении. В результатах проверки сайта есть ссылка на измерения OONI, и сервис получит домен только по нажатию.
+- При **поэтапном обновлении программы** на компьютере выпуск сначала доступен небольшой группе, а через 48 часов всем. Команда [`proxy-workbench where`](docs/vpn/trust-and-checks.ru.md) без доступа к сети покажет, куда и зачем обращается программа.
+- При **поэтапном обновлении** компьютера выпуск сначала доступен небольшой группе, а через 48 часов всем. [Ручная проверка](docs/program/auto-update.ru.md) позволяет получить его раньше, если выдача не остановлена.
+- **26 новых инструкций.** Среди них [Steam Deck](docs/start/steam-deck.ru.md), [Chromebook](docs/start/chromebook.ru.md), [звонки в WhatsApp](docs/start/whatsapp.ru.md), [Discord](docs/start/discord.ru.md), [Gemini](docs/start/gemini.ru.md), [разрешения Android](docs/start/android-permissions.ru.md) и [работа в небольшой команде](docs/start/small-team.ru.md).
+
+### English
+
+- [Simple view](docs/program/manual.en.md#open) on desktop and Android shows **one large button and your connection status**. Bring back all controls with one tap.
+- **Check video before you start watching.** The [test](docs/vpn/network-modes.md) downloads up to 8 MB through the current server and shows the speed and longest pause.
+- With your consent, the app checks **visible addresses, DNS and certificates** for [a VPN you already use](docs/vpn/trust-and-checks.md). Before connecting, it can also flag another VPN or proxy.
+- You can **choose a country** in a [site rule](docs/program/manual.en.md#site-rules) or clear the choice. If no suitable server is available, the app will not open the site directly or through a different country.
+- Pick [ready-made site rules](docs/program/manual.en.md#site-rules) for work, games, video or social media. The app shows which sites will see your address and asks you to approve direct access.
+- [Weak connection](docs/vpn/network-modes.md) reduces background checks, Strict network looks for servers on ports 443 and 80, and Two paths compares two servers for the sites you need. All three start off.
+- In [Phone settings on Android](docs/program/manual.en.md#phone-settings), you can **save mobile data**, remember a server for each network and allow Tasker control. In “On the road” mode, the listed map and music apps can bypass the VPN and see your address with your consent.
+- **Android tries to [resume sharing](docs/start/share-from-phone.md) after the VPN reconnects.** If the hotspot address changes, approve guests again.
+- The server list shows **how the country was determined** and when it was checked. On a computer, you can [read a server QR code](docs/program/manual.en.md#open) from a picture or camera in supported browsers.
+- [Certificate tips](docs/start/certificate-error.md) help you check the clock and understand the warning. OONI receives the domain only if you open its public measurements from the site check result.
+- During inspection, the app explains how to check a file **with antivirus protection on**. Run [`proxy-workbench where`](docs/vpn/trust-and-checks.md) offline to see which services the app can contact and why.
+- For **staged desktop updates**, a small group gets access first, followed by everyone else after 48 hours. A [manual check](docs/program/auto-update.md) lets you get the update sooner unless the release is on hold.
+- **26 new guides.** Topics include [Steam Deck](docs/start/steam-deck.md), [Chromebook](docs/start/chromebook.md), [WhatsApp calls](docs/start/whatsapp.md), [Discord](docs/start/discord.md), [Gemini](docs/start/gemini.md), [Android permissions](docs/start/android-permissions.md) and [small teams](docs/start/small-team.md).
+
 ## [4.4.0] — 2026-12-26
 
 **Интернет, который чинится сам, и подключение, которое не прыгает.**

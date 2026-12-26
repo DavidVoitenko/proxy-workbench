@@ -233,7 +233,7 @@ If the [first launch after an update](../development/update-preflight.md#first-l
 
 [The same with every step explained](../start/connect.md) · [Not sure where to begin?](../start/choose.md)
 
-In Internet, choose **Simple view** for one large button and safety messages. **Full view** brings the other controls back. [How to connect](../start/connect.md)
+In Internet, choose **Simple view** for one large button and safety messages. **Full view** brings the other controls back.
 
 The app tries the ways in this order: your own servers, public servers if you allowed them, a way without a server, Cloudflare WARP if you accepted its terms, checked free proxies, the saved reserve and Tor. It connects only through one that opens your sites. When a way stops working, it moves to the next one.
 
@@ -246,8 +246,8 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | Another country | **Country**. At the start it is **The fastest one** |
 | How the server country was found | The server list shows the source and check time. The country in a name can differ from [what sites see](../start/check-connection.md). |
 | Add a server from a picture | **Add a server → Read a server QR code**. In a supported browser, select, paste or drop an image, or allow camera access. [Adding a link](../start/i-have-a-key.md) |
-| Test streaming | Choose Check video in the connection checks. The [test through your current server](../vpn/network-modes.md) shows speed and the longest pause. |
-| Test a VPN you already use | Choose Check any VPN in the checks and confirm the requests. [Understanding addresses, DNS and certificates](../vpn/trust-and-checks.md) |
+| Test streaming | Open **Speed and cleanliness** and choose Check video. Open Details to see the speed and longest pause [through your current server](../vpn/network-modes.md). |
+| Test a VPN you already use | Open **Speed and cleanliness**, choose Check any VPN and confirm the requests. [Understanding addresses, DNS and certificates](../vpn/trust-and-checks.md) |
 | Every program, not only the browser | **All ways and settings → Entire computer**, shown while you are connected through a server. [Guide](../start/whole-computer.md) |
 | Only the browser, nothing installed | The browser extension with one button: single site or tab, quick site groups, SwitchyOmega rule import and a check of what sites can see. [Guide](../start/extension.md) |
 | Fix internet after another VPN | The **Fix internet after a VPN** card (or `diagnose vpn-error CODE` for Windows errors): inspection, reversible fixes, WSL 2 and Docker. [Guide](../start/fix-internet.md) |
@@ -264,12 +264,14 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | A site refuses the server or is slow | `python -m proxy_workbench.unblock.service retry HOST` switches server for one site with no direct path, and `slow HOST` tells what is slow; when a connection moves to another public server it stays there while that server works. [More](../vpn/site-fit.md) |
 | Telegram | **All ways and settings → Free ways: without a server, Telegram → Telegram**. After each start of the app, turn it on again. [Guide](../start/telegram.md) |
 
+<a id="phone-settings"></a>
+
 ### On a phone
 
 - **Android** has its own app, Workbench VPN, with the same button. You can also [install it from a computer by USB cable](../start/phone-android.md#by-cable) under **All ways and settings → Phone and other devices → Android phone → Install on the phone by cable**. It shares the VPN with [a TV, a console, a computer or another phone](../start/tv-console-router.md): another phone scans a QR code, the others take an address and a port. With your yes it lets [Android Auto, messages, Wi-Fi calls and payments](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls) go past the VPN, because they often break in one. It turns the VPN on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. During network or server changes the previous tunnel stays up until the new one is ready, and after sleep an overdue check runs right away and retries gently on a slow network while traffic stays blocked. [Networks and messages](../phone/phone-networks.md) · [Guide](../start/phone-android.md)
 - On Android open **More → Phone → Phone settings**. Choose Simple view, remember a server per network or save mobile data so automatic app and server list updates wait for Wi-Fi. [Android permissions](../start/android-permissions.md)
-- Under On the road, review the listed map and music apps. If you let them bypass the VPN, they will see your address. Stronger protection takes priority.
-- For Tasker, first approve the VPN on Android and allow control in Phone settings. Copy the code into Tasker before leaving the screen. Tasker cannot turn off a protected connection.
+- Under On the road, review the listed map and music apps before allowing them to bypass the VPN and see your address. Stronger protection takes priority.
+- To use Tasker, approve the VPN on Android, allow control in Phone settings and copy the code into Tasker before leaving the screen. Tasker cannot disconnect the VPN while stronger protection is active.
 - When [sharing from a phone](../start/share-from-phone.md), the app tries to restore sharing after an interruption. Approve guests again if the hotspot address changes.
 - **iPhone:** start with [Your iPhone](../start/iphone.md): answer at most three questions to get one way with its steps (Hiddify, Karing, your own key, computer Wi-Fi QR, or home gateway). Details: [with a computer](../start/phone-iphone.md), [without a computer](../start/iphone-without-computer.md), [five free apps](../start/iphone-apps.md), [older iPhone](../start/iphone-old.md), [auto-start](../start/iphone-auto-vpn.md), [exclude one app](../start/iphone-exclude-app.md), [after an iOS update](../start/iphone-after-update.md) and [encrypted DNS and Wi-Fi proxy](../start/iphone-dns-proxy.md).
 - **Consoles and TVs via Docker (wired Linux):** [VPN for the whole home: console, TV, iPhone](../start/home-gateway.md) runs one container (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) on an always-on Linux computer connected to the router by cable. Devices set only IP, Gateway and DNS (turn off IPv6 on the router or device if your router hands it out). The page on the container address shows a “VPN is working” card with a TV checkmark and three steps and tells each device whether it goes through the VPN. [Rules for single devices](../start/home-gateway.md#different-rules-for-different-devices): the TV goes on when the VPN drops, kids mode, fewer ads. For your own server, you can prepare [offline router files](../start/home-router.md) or build a [local Home Assistant app](../start/home-assistant-vpn.md). [Docker reference](../automation/docker.md#home-gateway).
@@ -280,13 +282,17 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 
 Give each person in a [small team](../start/small-team.md) a separate invitation. See the guides for [teachers and librarians](../start/teachers-and-libraries.md) and [journalists](../start/for-journalists.md).
 
+<a id="site-rules"></a>
+
 ### More ways and settings
 
 Open **All ways and settings** for these.
 
 - In [site rules](../start/whole-computer.md), open **Ready-made site rules**. Review which sites will see your address and confirm any direct access. Rules include subdomains. Your own rules take priority and stay in place when you clear all sets.
-- Choose a country in an individual site rule. If no suitable server is available, the site will not open directly. Clear the country to restore normal routing.
-- The [network modes](../vpn/network-modes.md) start off. Weak connection reduces background checks, Strict network looks for servers on ports 443 and 80, and Two paths compares two servers for required sites. Reconnect after changing a mode.
+- In a site rule, choose a country or clear the field to restore the usual route. If no suitable server is available, the app will not open the site directly or through another country.
+- You can choose up to four countries for up to 20 sites. A pinned server, Tor and stronger protection take priority.
+- Under **Which sites go through the connection → More settings**, select a [network mode](../vpn/network-modes.md) and reconnect. Weak connection reduces background checks, Strict network looks for servers on ports 443 and 80, and Two paths compares two servers for required sites.
+- All three modes start off. If the app suggests a change, you can decline and it will remember your choice.
 - **Encrypted DNS.** Under **Protect site addresses (encrypted DNS)**. Asks for the addresses of sites over a protected channel. It works for the whole computer and needs administrator rights. **Put the previous settings back** undoes it.
 - **Change IP address.** Under **Get another IP address**. Takes another server, calls the link of your mobile proxy, reconnects your own modem or phone, or asks the provider of your cloud server for a new address. The provider may charge you for that.
 
@@ -320,7 +326,7 @@ From 4.0.0 on, the desktop app opens in a simple view. At the first start it ask
 - **Speed and cleanliness** is a button on the page **Internet**, and **Check speed and cleanliness** stands above the list of proxies. The app measures the speed, looks the address up in black lists and checks whether you can be seen. [How to read the answer](../vpn/speed-and-cleanliness.md). A good result can be shown to others as a picture: [what it tells](../vpn/speed-and-cleanliness.md#share-the-result).
 - **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.
 - **Tools** shows everything the app can do, by what you want: check, connect, find, automate. Type a word or press a tile, and it [leads to the right place and back](all-tools.md).
-- **Internet** shows only the button, the country, **Speed and cleanliness** and **I have my own proxy**. AI services, the phone and other devices, **Entire computer** and a site that does not open are behind the link **All ways and settings**.
+- In full view, **Internet** shows the connection button, country selector, **Speed and cleanliness** and **I have my own proxy**. AI services, the phone and other devices, **Entire computer** and a site that does not open are behind the link **All ways and settings**.
 - Everything else is one step away under **More settings**, on a proxy under **More details**, and in **Find a tool**. **Advanced mode** at the top shows all controls at once. On a phone it is **Settings → Interface** behind the gear.
 
 ![The page Proxies: each address with how fast it answers, its kind and its country](../assets/screenshots/open/proxies.webp)

@@ -33,7 +33,7 @@ Free servers belong to strangers, who can see which sites you visit. Avoid banki
 
 ## If it did not work
 
-- **“There was a problem parsing the package.”** Most often the tablet runs Fire OS 7 or older (Android 9 or older), or the download is incomplete. Delete the file and check your Fire OS version first.
+- “There was a problem parsing the package.” Check the Fire OS version first. If you have Fire OS 8, try downloading the file again.
 - Wrong architecture error. Try the `ARMv7` `.apk` from the same download page.
 - Warning about an unknown developer. That is normal outside the Amazon Appstore. If a warning names malware or a virus, stop and do not disable security checks.
 - Need another option. Share VPN over Wi-Fi proxy from a [computer](tv-console-router.md#old-phone) or [Android phone](share-from-phone.md).

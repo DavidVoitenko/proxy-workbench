@@ -27,9 +27,10 @@ If your Mac has no program selector, turn on **Entire computer** for voice calls
 ## On an Android phone
 
 1. Open [Workbench VPN](phone-android.md), tap **What for: everything**, and choose **Calls** (or open **More** → **Games and calls**).
-2. Tap **Connect**. If you agree to let other apps see your address, turn off other apps under **More** → **Which apps use the VPN**.
+2. Tap **Connect**. If you agree to let other apps connect directly and expose your address to sites, open **More → Which apps use the VPN → Only the chosen ones** and leave only Discord selected.
+3. Go back and tap **Reconnect now** if prompted. If Android blocks connections without a VPN, other apps will have no internet access.
 
-Free servers often drop UDP or disconnect mid-call; for long voice chats and screen sharing, [your own server](own-server.md) is steadier. Do not enter your Discord password on free public servers ([How safe is it?](is-it-safe.md)).
+Some free servers block UDP. For long calls and screen sharing, consider [your own server](own-server.md). Do not enter your Discord password on free public servers ([How safe is it?](is-it-safe.md)).
 
 ## If it did not work
 

@@ -26,8 +26,8 @@ Many multiplayer servers block known VPN and proxy addresses to stop bots and ba
 ## On an Android phone
 
 1. Open [Workbench VPN](phone-android.md) and tap **More**, then **Which apps use the VPN**.
-2. Turn off Minecraft so it goes directly while other apps stay on the VPN.
-3. Close and reopen Minecraft.
+2. Choose **All except the chosen ones** and switch Minecraft off. The game server will see your address. If Android blocks connections without a VPN, the game will have no internet access.
+3. Go back, tap **Reconnect now** if prompted and restart Minecraft.
 
 On a computer, the exception list pauses while **Always hide my address** is turned on. Always follow each server's own rules on VPNs and proxies.
 

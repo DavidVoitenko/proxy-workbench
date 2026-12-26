@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Steam Deck: first update and VPN in Gaming Mode"
-description: "Update a new Steam Deck over a VPN network and keep a WireGuard VPN active in Gaming Mode without modifying SteamOS."
+description: "Update a new Steam Deck over a VPN network and check whether WireGuard stays connected in Gaming Mode."
 entrance: open
 order: 19.5
 ---
@@ -24,7 +24,7 @@ Per [Valve’s guide](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-
 
 ## VPN in Gaming Mode
 
-Adding a WireGuard profile in Desktop Mode keeps it inside NetworkManager, without changing read-only SteamOS system files ([Steam Deck Desktop FAQ](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
+In Desktop Mode you can add a WireGuard profile to NetworkManager without editing SteamOS files by hand ([Steam Deck Desktop FAQ](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
 
 1. Press STEAM → Power → Switch to Desktop (the right trackpad moves the mouse; STEAM + X opens the keyboard).
 2. Save a WireGuard `.conf` file for [your own server](i-have-a-key.md) and copy it onto the Steam Deck.

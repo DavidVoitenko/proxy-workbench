@@ -2,7 +2,7 @@
 layout: guide
 lang: ru
 title: "Steam Deck: первый запуск и VPN в игровом режиме"
-description: "Как обновить новый Steam Deck через сеть с VPN и оставить WireGuard включённым в игровом режиме без правок SteamOS."
+description: "Как обновить новый Steam Deck через сеть с VPN и проверить, остался ли WireGuard включённым в игровом режиме."
 entrance: open
 order: 19.5
 ---
@@ -24,7 +24,7 @@ order: 19.5
 
 ## VPN в игровом режиме
 
-Профиль WireGuard в режиме рабочего стола сохраняется в NetworkManager и не меняет системные файлы SteamOS ([справка Steam Deck Desktop](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
+В режиме рабочего стола можно добавить профиль WireGuard в NetworkManager без ручной правки файлов SteamOS ([справка Steam Deck Desktop](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
 
 1. Нажмите STEAM → Power → Switch to Desktop (правый трекпад работает как мышь, STEAM + X открывает клавиатуру).
 2. Подготовьте файл WireGuard `.conf` для [своего сервера](i-have-a-key.ru.md) и скопируйте его на Steam Deck.

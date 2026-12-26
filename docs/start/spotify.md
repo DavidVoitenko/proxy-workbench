@@ -17,8 +17,8 @@ Spotify does not open on your network, or you want only the Spotify desktop app 
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **All ways and settings**, then **Choose which sites go through the connection**.
-3. Choose **Only programs that I set up myself** and press **Save** (or leave normal VPN mode on if other apps also need it; see [One program through the VPN](one-program.md)).
-4. Choose a **Country** if needed. Press **Connect**. Other apps keep their usual connection and may show your address.
+3. If you agree to let other apps use your usual connection and expose your address, choose **Only programs that I set up myself** and press **Save**. If other apps also need the VPN, keep the usual mode (see [One program through the VPN](one-program.md)).
+4. Choose a **Country** if needed. Press **Connect**.
 5. Open **Details** and copy the **Local address** (`127.0.0.1` and the port number).
 6. In the Spotify desktop app, open your profile menu → Settings, scroll to Proxy settings, pick HTTP or SOCKS5, enter `127.0.0.1` and that port, and restart Spotify.
 
