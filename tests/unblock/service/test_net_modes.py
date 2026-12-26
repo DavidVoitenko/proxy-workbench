@@ -305,7 +305,8 @@ class StrictSearch(ladder.Case):
 
         watch = self.service.sites
         with mock.patch.object(sites.controller, 'Cores'), mock.patch.object(sites.Sites, '_look', self.real_look), \
-                mock.patch.object(watch, '_open', replies):
+                mock.patch.object(watch, '_open', replies), \
+                mock.patch.object(sites.time, 'monotonic_ns', return_value=15_625_000):
             self.assertEqual(self.start(two_paths=True, must_open=names)['state'], 'done')
         session = self.sessions[-1]
         winners = {names[0]: one.key[:16], names[1]: two.key[:16]}

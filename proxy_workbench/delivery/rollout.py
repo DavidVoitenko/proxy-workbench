@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import suppress
 from datetime import datetime
 import json
+from pathlib import Path
 import re
 import secrets
 import threading
@@ -11,6 +12,7 @@ import time
 
 from proxy_workbench.base import local_files, paths
 from proxy_workbench.base.branding import PROJECT_URL
+from proxy_workbench.base.held import patiently
 from . import update_preflight as check
 
 
@@ -62,7 +64,8 @@ def read(raw):
 def _saved(data):
     """The original string means staged or redirected. It is not proof of a stop."""
     try:
-        _, record = check._read_pointer(local_files.local_path(data / _RESTRICTED))
+        path = local_files.local_path(Path(data) / _RESTRICTED)
+        _, record = patiently(lambda: check._read_pointer(path))
         if isinstance(record, str) and check.VERSION.fullmatch(record):
             return record, []
         if isinstance(record, dict) and record.keys() == {'restricted', 'stopped'}:

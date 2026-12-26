@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import shutil
 import socket
+import sqlite3
 import struct
 import tempfile
 import threading
@@ -38,6 +39,15 @@ def _raw_http(port: int, payload: bytes) -> tuple[int, dict[str, str], bytes]:
         key, _, val = line.partition(':')
         headers[key.lower()] = val.strip()
     return status, headers, body
+
+
+def _start_http(case, server):
+    """Shut down and close server resources before earlier TemporaryDirectory cleanups run."""
+    case.addCleanup(server.server_close)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    case.addCleanup(lambda: (server.shutdown(), thread.join(timeout=2)))
+    return thread
 
 
 def _row(proxy: str) -> dict:
@@ -360,30 +370,25 @@ class HostHeaderParsingTests(unittest.TestCase):
                 self.assertTrue(is_loopback_host(raw))
 
     def test_servers_reject_malformed_loopback_hosts(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            data = Path(tmp)
-            legacy_server = api_server.make_api_server(data, '127.0.0.1', 0)
-            legacy_thread = threading.Thread(target=legacy_server.serve_forever, daemon=True)
-            legacy_thread.start()
-            self.addCleanup(lambda: (legacy_server.shutdown(), legacy_server.server_close(), legacy_thread.join(timeout=2)))
+        data = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        legacy_server = api_server.make_api_server(data, '127.0.0.1', 0)
+        _start_http(self, legacy_server)
 
-            v1_server = apiv1.ApiV1(
-                legacy_server.workbench_service,
-                api_server.LegacyKeyStore(None, None),
-                apiv1.ApiConfig(host='127.0.0.1', port=0),
-            ).make_server()
-            v1_thread = threading.Thread(target=v1_server.serve_forever, daemon=True)
-            v1_thread.start()
-            self.addCleanup(lambda: (v1_server.shutdown(), v1_server.server_close(), v1_thread.join(timeout=2)))
+        v1_server = apiv1.ApiV1(
+            legacy_server.workbench_service,
+            api_server.LegacyKeyStore(None, None),
+            apiv1.ApiConfig(host='127.0.0.1', port=0),
+        ).make_server()
+        _start_http(self, v1_server)
 
-            for port, path in ((legacy_server.server_port, '/status'), (v1_server.server_port, '/v1/health')):
-                for bad_host in ('[127.0.0.1].evil.example', 'localhost:evil'):
-                    with self.subTest(port=port, path=path, host=bad_host):
-                        status, _, _ = _raw_http(
-                            port,
-                            f'GET {path} HTTP/1.1\r\nHost: {bad_host}\r\nConnection: close\r\n\r\n'.encode(),
-                        )
-                        self.assertEqual(status, 403)
+        for port, path in ((legacy_server.server_port, '/status'), (v1_server.server_port, '/v1/health')):
+            for bad_host in ('[127.0.0.1].evil.example', 'localhost:evil'):
+                with self.subTest(port=port, path=path, host=bad_host):
+                    status, _, _ = _raw_http(
+                        port,
+                        f'GET {path} HTTP/1.1\r\nHost: {bad_host}\r\nConnection: close\r\n\r\n'.encode(),
+                    )
+                    self.assertEqual(status, 403)
 
 
 class DesktopControlSecurityTests(unittest.TestCase):
@@ -451,39 +456,91 @@ class DesktopControlSecurityTests(unittest.TestCase):
 
 class EventsHeaderSecurityTests(unittest.TestCase):
     def test_stream_crlf_rejected_and_legacy_sse_sends_corp(self):
+        data = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        server = api_server.make_api_server(data, '127.0.0.1', 0)
+        _start_http(self, server)
+        port = server.server_port
+
+        manager = api_server.key_manager(data)
+        self.addCleanup(manager.conn.close)
+        issued = manager.bootstrap_admin(local_trusted=True, name='audit', permissions=['jobs.read'])
+        auth = f'Authorization: Bearer {issued.secret}\r\n'
+
+        status, headers, body = _raw_http(
+            port,
+            (
+                f'GET /v1/events?stream=system%0d%0aX-Injected:%201 HTTP/1.1\r\n'
+                f'Host: 127.0.0.1:{port}\r\n{auth}Connection: close\r\n\r\n'
+            ).encode(),
+        )
+        self.assertEqual(status, 400)
+        self.assertNotIn('x-injected', headers)
+        self.assertEqual(json.loads(body)['error']['code'], 'E_VALIDATION_FIELD')
+
+        status, headers, _ = _raw_http(
+            port,
+            (
+                f'GET /v1/events?limit=1 HTTP/1.1\r\n'
+                f'Host: 127.0.0.1:{port}\r\n{auth}Connection: close\r\n\r\n'
+            ).encode(),
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get('cross-origin-resource-policy'), 'same-origin')
+
+    def test_server_close_releases_database_before_directory_removal(self):
+        opened = []
+        real_connect = sqlite3.connect
+
+        def track_connect(database, *args, **kwargs):
+            conn = real_connect(database, *args, **kwargs)
+            if 'proxies.sqlite3' in str(database):
+                opened.append(conn)
+            return conn
+
+        def is_open(conn):
+            try:
+                conn.execute('SELECT 1')
+            except sqlite3.ProgrammingError:
+                return False
+            return True
+
+        def windows_unlink(path):
+            if Path(path).name == 'proxies.sqlite3' and any(is_open(conn) for conn in opened):
+                raise PermissionError('database file is still open')
+            Path(path).unlink()
+
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp)
-            server = api_server.make_api_server(data, '127.0.0.1', 0)
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            self.addCleanup(lambda: (server.shutdown(), server.server_close(), thread.join(timeout=2)))
-            port = server.server_port
-
-            manager = api_server.key_manager(data)
-            self.addCleanup(manager.conn.close)
-            issued = manager.bootstrap_admin(local_trusted=True, name='audit', permissions=['jobs.read'])
-            auth = f'Authorization: Bearer {issued.secret}\r\n'
-
-            status, headers, body = _raw_http(
-                port,
-                (
-                    f'GET /v1/events?stream=system%0d%0aX-Injected:%201 HTTP/1.1\r\n'
-                    f'Host: 127.0.0.1:{port}\r\n{auth}Connection: close\r\n\r\n'
-                ).encode(),
-            )
-            self.assertEqual(status, 400)
-            self.assertNotIn('x-injected', headers)
-            self.assertEqual(json.loads(body)['error']['code'], 'E_VALIDATION_FIELD')
-
-            status, headers, _ = _raw_http(
-                port,
-                (
-                    f'GET /v1/events?limit=1 HTTP/1.1\r\n'
-                    f'Host: 127.0.0.1:{port}\r\n{auth}Connection: close\r\n\r\n'
-                ).encode(),
-            )
-            self.assertEqual(status, 200)
-            self.assertEqual(headers.get('cross-origin-resource-policy'), 'same-origin')
+            db_file = data / 'proxies.sqlite3'
+            with mock.patch.object(sqlite3, 'connect', side_effect=track_connect):
+                server = api_server.make_api_server(data, '127.0.0.1', 0)
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    manager = api_server.key_manager(data)
+                    try:
+                        issued = manager.bootstrap_admin(local_trusted=True, name='cleanup', permissions=['jobs.read'])
+                    finally:
+                        manager.conn.close()
+                    port = server.server_port
+                    status, _, _ = _raw_http(port, f'GET /status HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n'.encode())
+                    self.assertEqual(status, 200)
+                    auth = f'Authorization: Bearer {issued.secret}\r\n'
+                    status, _, _ = _raw_http(
+                        port,
+                        f'GET /v1/events?limit=1 HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{auth}Connection: close\r\n\r\n'.encode(),
+                    )
+                    self.assertEqual(status, 200)
+                    self.assertTrue(any(is_open(conn) for conn in opened))
+                    with self.assertRaises(PermissionError):
+                        windows_unlink(db_file)
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=2)
+                    server.server_close()
+            self.assertTrue(opened)
+            self.assertFalse(any(is_open(conn) for conn in opened))
+            windows_unlink(db_file)
 
 
 if __name__ == '__main__':

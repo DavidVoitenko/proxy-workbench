@@ -1,6 +1,7 @@
 """Packaged update checks against a memory-only GitHub release."""
 from contextlib import redirect_stdout
 from datetime import datetime
+import errno
 import hashlib
 import io
 import json
@@ -493,7 +494,17 @@ class Rollout(unittest.TestCase):
         app._save(ready=dict(file='candidate', version=VERSION, digest=hashlib.sha256(b'new').hexdigest()))
         app.install()
         self.assertTrue(app.hold())
+        real_fsync = os.fsync
+
+        def windows_fsync(fd):
+            if os.name == 'posix':
+                import fcntl
+                if (fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE) == os.O_RDONLY:
+                    raise OSError(errno.EBADF, 'Bad file descriptor')
+            return real_fsync(fd)
+
         with patch.object(install.sys, 'platform', 'linux'), patch.object(install, 'answers', return_value=True), \
+                patch.object(install.os, 'fsync', side_effect=windows_fsync), \
                 patch.object(updates, 'word', return_value=None), \
                 patch.object(updates.SelfUpdate, '_came_up', side_effect=AssertionError('no child to wait for')), \
                 patch.object(install, 'end'), patch.object(install, 'list_version'):

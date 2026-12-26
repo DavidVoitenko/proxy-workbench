@@ -728,11 +728,15 @@ class Sites:
         arrivals = {} if getattr(options, 'two_paths', False) else None
         if arrivals is not None:
             self._arrivals = self._service.network(), arrivals
+        arrival_order = 0
         places, country, stars = {}, self._country, self._service.private.get('stars', {})
 
         def site(node, name, code):
+            nonlocal arrival_order
             if arrivals is not None and code is None:
-                arrivals[name, node.key[:16]] = time.monotonic_ns()
+                with self._lock:
+                    arrival_order += 1
+                    arrivals[name, node.key[:16]] = time.monotonic_ns(), arrival_order
             found = partial.setdefault(node.key, {})
             found[name] = code
             if len(found) == len(sites):
