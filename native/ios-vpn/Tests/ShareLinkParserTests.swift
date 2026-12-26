@@ -81,4 +81,14 @@ final class ShareLinkParserTests: XCTestCase {
         XCTAssertTrue(yaml.contains("tcp-buffer-size: 65536"))
         XCTAssertTrue(yaml.contains("port: \(XrayConfigBuilder.localSocksPort)"))
     }
+    func testBoundedSubscriptionImportsAndSafeHTTPSProxy() throws {
+        let many = (1...80).map { "https://example.invalid/\($0)" }.joined(separator: "\n")
+        XCTAssertEqual(ShareLinkParser.parse(many).subscriptionURLs.count, ShareLinkParser.maxSubscriptions)
+        let long = "trojan://test@example.invalid:443#" + String(repeating: "a", count: ShareLinkParser.maxLinkBytes)
+        XCTAssertNil(ShareLinkParser.parseShareLink(long))
+        let proxy = try XCTUnwrap(ShareLinkParser.parseShareLink("https://test:demo@example.invalid:443"))
+        let config = try XrayConfigBuilder.buildXrayJSON(for: proxy)
+        XCTAssertTrue(config.contains(#""security":"tls""#))
+        XCTAssertTrue(XrayConfigBuilder.buildHevTunnelYAML().contains("max-session-count: 64"))
+    }
 }

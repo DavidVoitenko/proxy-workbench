@@ -7,9 +7,9 @@ public struct PWPalette: Sendable {
     public var background: Color { isDark ? Color(hex: 0x080C12) : Color(hex: 0xF4F7F8) }
     public var surface: Color { isDark ? Color(hex: 0x0C1518) : Color(hex: 0xFFFFFF) }
     public var surfaceTranslucent: Color {
-        isDark ? Color(hex: 0x0C1518).opacity(0.84) : Color.white.opacity(0.92)
+        isDark ? Color(hex: 0x122320).opacity(0.92) : Color.white.opacity(0.92)
     }
-    public var border: Color { isDark ? Color(hex: 0x263546) : Color(hex: 0xDAE3E4) }
+    public var border: Color { isDark ? Color(hex: 0x304642) : Color(hex: 0xDAE3E4) }
     public var text: Color { isDark ? Color(hex: 0xF9FCFB) : Color(hex: 0x0A1F1D) }
     public var muted: Color { isDark ? Color(hex: 0xACBEBD) : Color(hex: 0x4A605E) }
     public var accent: Color { isDark ? Color(hex: 0x36F1B0) : Color(hex: 0x06704E) }
@@ -24,7 +24,7 @@ public struct PWPalette: Sendable {
     public var badSurface: Color { isDark ? Color(hex: 0x2D1918) : Color(hex: 0xFCEEEE) }
     public var badBorder: Color { isDark ? Color(hex: 0x6E3430) : Color(hex: 0xEAB7B4) }
     public var navBar: Color {
-        isDark ? Color(hex: 0x111E22).opacity(0.92) : Color.white.opacity(0.94)
+        isDark ? Color(hex: 0x111E22) : Color.white
     }
 }
 
@@ -47,69 +47,38 @@ public struct AuroraBackdropView: View {
     }
 
     public var body: some View {
-        Canvas { context, size in
-            let w = size.width
-            let h = size.height
-            let base = CGRect(origin: .zero, size: size)
-            context.fill(Path(base), with: .color(palette.background))
-
-            // Top-right soft emerald glow matching Android screens.
-            let glowCenter = CGPoint(x: w * 0.5, y: h * 0.24)
-            let glowRadius = max(w, h) * 0.62
-            let glowColor = isConnected ? palette.accentBright : palette.accentDeep
-            let glowAlpha = palette.isDark ? (isConnected ? 0.42 : 0.22) : (isConnected ? 0.20 : 0.08)
-            context.fill(
-                Path(ellipseIn: CGRect(x: glowCenter.x - glowRadius, y: glowCenter.y - glowRadius, width: glowRadius * 2, height: glowRadius * 2)),
-                with: .radialGradient(
-                    Gradient(colors: [glowColor.opacity(glowAlpha), .clear]),
-                    center: glowCenter,
-                    startRadius: 10,
-                    endRadius: glowRadius
-                )
-            )
-
-            // Secondary aurora ribbon sweeping behind the power button.
-            var ribbon = Path()
-            ribbon.move(to: CGPoint(x: -w * 0.1, y: h * 0.28))
-            ribbon.addCurve(
-                to: CGPoint(x: w * 1.1, y: h * 0.16),
-                control1: CGPoint(x: w * 0.28, y: h * 0.06),
-                control2: CGPoint(x: w * 0.68, y: h * 0.36)
-            )
-            context.stroke(
-                ribbon,
-                with: .linearGradient(
-                    Gradient(colors: [.clear, palette.accent.opacity(palette.isDark ? 0.28 : 0.14), .clear]),
-                    startPoint: CGPoint(x: 0, y: h * 0.2),
-                    endPoint: CGPoint(x: w, y: h * 0.2)
-                ),
-                lineWidth: isConnected ? 62 : 28
-            )
-
-            // Minimal mountain ridge silhouette below hero on Home when dark.
-            if palette.isDark {
-                var ridge = Path()
-                ridge.move(to: CGPoint(x: 0, y: h * 0.44))
-                ridge.addLine(to: CGPoint(x: w * 0.18, y: h * 0.36))
-                ridge.addLine(to: CGPoint(x: w * 0.34, y: h * 0.41))
-                ridge.addLine(to: CGPoint(x: w * 0.52, y: h * 0.39))
-                ridge.addLine(to: CGPoint(x: w * 0.72, y: h * 0.34))
-                ridge.addLine(to: CGPoint(x: w * 0.88, y: h * 0.31))
-                ridge.addLine(to: CGPoint(x: w, y: h * 0.38))
-                ridge.addLine(to: CGPoint(x: w, y: h * 0.56))
-                ridge.addLine(to: CGPoint(x: 0, y: h * 0.56))
-                ridge.closeSubpath()
-                context.fill(
-                    ridge,
-                    with: .linearGradient(
-                        Gradient(colors: [Color(hex: 0x0A1A1B).opacity(isConnected ? 0.88 : 0.55), palette.background]),
-                        startPoint: CGPoint(x: w * 0.5, y: h * 0.31),
-                        endPoint: CGPoint(x: w * 0.5, y: h * 0.56)
-                    )
-                )
+        GeometryReader { geo in
+            let sky = isConnected ? "aurora" : "night"
+            let width = max(min(geo.size.width, 760), isConnected ? 545 : 490)
+            let height = min(geo.size.height, width * 1.5)
+            ZStack(alignment: .top) {
+                palette.background
+                if let image = palette.artwork(sky) {
+                    Image(uiImage: image)
+                        .resizable().scaledToFill()
+                        .frame(width: width, height: height, alignment: .top)
+                        .clipped()
+                        .mask(LinearGradient(stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black.opacity(0.3), location: 0.21),
+                            .init(color: .black, location: 0.32),
+                            .init(color: .black, location: 0.48),
+                            .init(color: .clear, location: 0.75)
+                        ], startPoint: .top, endPoint: .bottom))
+                }
             }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+            .clipped()
         }
         .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+extension PWPalette {
+    func artwork(_ name: String) -> UIImage? {
+        let directory = isDark ? "drawable-night-nodpi" : "drawable-nodpi"
+        return UIImage(named: "\(directory)/\(name).webp")
     }
 }
 

@@ -45,25 +45,40 @@ public protocol HTTPFetching: Sendable {
     func fetch(url: URL, maxBytes: Int, timeout: TimeInterval) async throws -> Data
 }
 
-public struct URLSessionHTTPFetcher: HTTPFetching {
-    private let session: URLSession
-
-    public init(session: URLSession = .shared) {
-        self.session = session
+final class NoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
+}
+
+public struct URLSessionHTTPFetcher: HTTPFetching {
+    public init() {}
 
     public func fetch(url: URL, maxBytes: Int, timeout: TimeInterval) async throws -> Data {
-        guard url.scheme?.lowercased() == "https" else {
+        guard url.scheme?.lowercased() == "https", url.host != nil, url.user == nil,
+              url.password == nil, url.absoluteString.utf8.count <= 8192 else {
             throw FreshCatalogError.insecureURL
         }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForResource = timeout
+        config.timeoutIntervalForRequest = timeout
+        config.urlCache = nil
+        config.httpCookieStorage = nil
+        let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: url)
         request.setValue("WorkbenchVPN-iOS/1.0", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await session.data(for: request)
+        let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             throw FreshCatalogError.unavailable
         }
-        guard data.count <= maxBytes else {
-            throw FreshCatalogError.payloadTooLarge
+        guard response.expectedContentLength <= maxBytes else { throw FreshCatalogError.payloadTooLarge }
+        var data = Data()
+        for try await byte in bytes {
+            guard data.count < maxBytes else { throw FreshCatalogError.payloadTooLarge }
+            data.append(byte)
         }
         return data
     }
@@ -135,6 +150,9 @@ public struct FreshCatalogClient: Sendable {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw FreshCatalogError.invalidJSON
         }
+        guard let number = object["schema"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else {
+            throw FreshCatalogError.invalidJSON
+        }
         let schema = object["schema"] as? Int ?? 0
         guard schema == 1 else {
             throw FreshCatalogError.unsupportedSchema(schema)
@@ -153,9 +171,10 @@ public struct FreshCatalogClient: Sendable {
         for (rawCode, count) in rawCountries {
             let code = rawCode.uppercased()
             guard code.count == 2, code.allSatisfy({ $0.isASCII && $0.isLetter }) else { continue }
+            guard (1...1_000_000).contains(count) else { continue }
             summaries.append(CountrySummary(
                 code: code,
-                workingCount: min(count, 5),
+                workingCount: 0,
                 listedCount: count,
                 medianMs: medianMs[rawCode] ?? medianMs[code] ?? 0,
                 medianKbps: medianKbps[rawCode] ?? medianKbps[code],
@@ -184,6 +203,7 @@ public struct FreshCatalogClient: Sendable {
         guard consent else { throw FreshCatalogError.consentRequired }
         var lastError: FreshCatalogError = .unavailable
         for rawURL in jsonURLs {
+            try Task.checkCancellation()
             guard let url = URL(string: rawURL), url.scheme?.lowercased() == "https" else {
                 lastError = .insecureURL
                 continue
@@ -218,6 +238,7 @@ public struct FreshCatalogClient: Sendable {
         var lastError: FreshCatalogError = .unavailable
 
         for rawURL in urls {
+            try Task.checkCancellation()
             guard let url = URL(string: rawURL), url.scheme?.lowercased() == "https" else {
                 lastError = .insecureURL
                 continue
@@ -238,8 +259,11 @@ public struct FreshCatalogClient: Sendable {
                         continue
                     }
                     bodyData = sure
-                } else {
+                } else if rawURL.hasPrefix("https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/") {
                     bodyData = raw
+                } else {
+                    lastError = .signatureFailed
+                    continue
                 }
                 guard let text = String(data: bodyData, encoding: .utf8) else {
                     lastError = .invalidJSON
@@ -268,7 +292,8 @@ public struct FreshCatalogClient: Sendable {
 
     /// Downloads an HTTPS subscription list and parses its servers with `.subscription` origin.
     public func loadSubscription(url rawURL: String, timeout: TimeInterval = 15) async throws -> [ServerNode] {
-        guard let url = URL(string: rawURL), url.scheme?.lowercased() == "https", url.host != nil else {
+        guard rawURL.utf8.count <= 8192, let url = URL(string: rawURL), url.scheme?.lowercased() == "https",
+              url.host != nil, url.user == nil, url.password == nil else {
             throw FreshCatalogError.insecureURL
         }
         let data = try await fetcher.fetch(url: url, maxBytes: ShareLinkParser.maxInputBytes, timeout: timeout)
@@ -284,6 +309,7 @@ public struct FreshCatalogClient: Sendable {
 
     private func verifyAgainstManifest(filePath: String, fileData: Data, timeout: TimeInterval) async -> Bool {
         for pair in Self.manifestURLs {
+            if Task.isCancelled { return false }
             guard let mURL = URL(string: pair.manifest), let sURL = URL(string: pair.sig) else { continue }
             do {
                 let mData = try await fetcher.fetch(url: mURL, maxBytes: 256 * 1024, timeout: timeout)

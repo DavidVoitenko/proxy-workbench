@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only WITH App-Store-exception
 import SwiftUI
+import Combine
 import XCTest
 @testable import WorkbenchVPN
 
@@ -15,8 +16,13 @@ final class SnapshotAndUITests: XCTestCase {
         XCTAssertFalse(vm.settings.allowPublicServers)
         XCTAssertFalse(vm.showPublicConsentSheet)
 
+        XCTAssertTrue(vm.publicServers.isEmpty)
+        XCTAssertTrue(vm.countries.isEmpty)
+        let asked = expectation(description: "Consent requested")
+        let observer = vm.$showPublicConsentSheet.first(where: { $0 }).sink { _ in asked.fulfill() }
+        defer { observer.cancel() }
         vm.toggleConnection()
-        try? await Task.sleep(nanoseconds: 50_000_000)
+        await fulfillment(of: [asked], timeout: 5)
 
         XCTAssertTrue(vm.showPublicConsentSheet)
         XCTAssertFalse(vm.settings.allowPublicServers)
@@ -26,13 +32,46 @@ final class SnapshotAndUITests: XCTestCase {
         XCTAssertFalse(vm.showPublicConsentSheet)
         XCTAssertFalse(vm.settings.allowPublicServers)
 
+        vm.publicServers = [ServerNode(proto: .trojan, title: "Test", host: "test.invalid", port: 443, origin: .publicList)]
+        let connected = expectation(description: "Verified through stub")
+        let result = vm.$connectionState.first(where: { $0.isConnected }).sink { _ in connected.fulfill() }
+        defer { result.cancel() }
         vm.acceptPublicServersAndConnect()
-        for _ in 0..<40 {
-            if vm.connectionState.isConnected { break }
-            try? await Task.sleep(nanoseconds: 25_000_000)
-        }
+        await fulfillment(of: [connected], timeout: 5)
         XCTAssertTrue(vm.settings.allowPublicServers)
         XCTAssertTrue(vm.connectionState.isConnected)
+    }
+
+    func testRussianCountryAndTrafficUnits() throws {
+        let locale = Locale(identifier: "ru_RU")
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "ru", ofType: "lproj"))
+        let bundle = try XCTUnwrap(Bundle(path: path))
+        XCTAssertEqual(L10n.countryName(for: "US", locale: locale), "США")
+        XCTAssertEqual(L10n.formatBytes(47 * 1024 * 1024, bundle: bundle), "47 МБ")
+        XCTAssertEqual(L10n.formatMbps(18, bundle: bundle), "18 Мбит/с")
+        for dark in [true, false] {
+            for name in ["aurora", "night", "art_server"] {
+                XCTAssertNotNil(PWPalette(isDark: dark).artwork(name))
+            }
+        }
+    }
+
+    func testFailureAndConnectingScreens() {
+        let vm = AppViewModel()
+        vm.seedSnapshotState("connecting")
+        XCTAssertTrue(vm.connectionState.isBusy)
+        vm.seedSnapshotState("offline")
+        XCTAssertEqual(vm.connectionState, .failed(reason: "offline"))
+        vm.seedSnapshotState("failed")
+        XCTAssertEqual(vm.connectionState, .failed(reason: "no_server_answered"))
+        vm.seedSnapshotState("home-on")
+        let previous = vm.connectionState.activeServer?.id
+        vm.seedSnapshotState("switched")
+        XCTAssertNotEqual(previous, vm.connectionState.activeServer?.id)
+        vm.setAllowPublicServers(false)
+        XCTAssertTrue(vm.publicServers.isEmpty)
+        XCTAssertTrue(vm.countries.isEmpty)
+        XCTAssertEqual(vm.connectionState, .disconnected)
     }
 
     func testRenderSimulatorScreenshotsAndCheckLocalization() throws {
@@ -41,72 +80,16 @@ final class SnapshotAndUITests: XCTestCase {
         XCTAssertNotEqual(L10n.t("ios_on_demand_title"), "ios_on_demand_title")
         XCTAssertNotEqual(L10n.t("ios_kill_switch_title"), "ios_kill_switch_title")
 
-        let shotsPath = ProcessInfo.processInfo.environment["SIM_SHOTS_DIR"]
-        guard let shotsPath, !shotsPath.isEmpty else {
-            // Still instantiate views to verify rendering without crashing.
+        // simctl captures these states in a real window and check_shots.swift validates every PNG.
+        for screen in ["home-off", "home-on", "countries", "own", "more", "light"] {
             let vm = AppViewModel(store: EncryptedStore(backend: InMemorySecureStore()))
-            vm.seedSnapshotState("connected")
-            _ = RootView(viewModel: vm)
-            return
-        }
-
-        let dir = URL(fileURLWithPath: shotsPath, isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-
-        let cases: [(name: String, state: String, size: CGSize)] = [
-            ("iphone-home-connected-dark", "connected", CGSize(width: 393, height: 852)),
-            ("iphone-home-off-dark", "off", CGSize(width: 393, height: 852)),
-            ("iphone-home-light", "light", CGSize(width: 393, height: 852)),
-            ("iphone-countries-dark", "countries", CGSize(width: 393, height: 852)),
-            ("iphone-more-dark", "more", CGSize(width: 393, height: 852)),
-            ("iphone-own-server-dark", "own", CGSize(width: 393, height: 852)),
-            ("ipad-home-connected-dark", "connected", CGSize(width: 1024, height: 768)),
-        ]
-
-        for item in cases {
-            let vm = AppViewModel(store: EncryptedStore(backend: InMemorySecureStore()))
-            vm.seedSnapshotState(item.state)
-            let isRegular = item.size.width >= 700
-            let view: AnyView
-            if item.state == "own" {
-                let palette = PWPalette(isDark: true)
-                view = AnyView(OwnServerView(viewModel: vm, palette: palette))
-            } else {
-                view = AnyView(RootView(viewModel: vm))
-            }
-            let image = renderView(view, size: item.size, dark: item.state != "light", isRegular: isRegular)
-            let png = try XCTUnwrap(image.pngData(), "Failed to encode PNG for \(item.name)")
-            XCTAssertGreaterThan(png.count, 4096, "Screenshot \(item.name) looks unexpectedly tiny (\(png.count) bytes)")
-            try png.write(to: dir.appendingPathComponent("\(item.name).png"))
-        }
-    }
-
-    private func renderView(_ view: AnyView, size: CGSize, dark: Bool, isRegular: Bool) -> UIImage {
-        let root = view
-            .environment(\.colorScheme, dark ? .dark : .light)
-            .environment(\.horizontalSizeClass, isRegular ? .regular : .compact)
-        let controller = UIHostingController(rootView: root)
-        controller.overrideUserInterfaceStyle = dark ? .dark : .light
-        if #available(iOS 17.0, *) {
-            controller.traitOverrides.horizontalSizeClass = isRegular ? .regular : .compact
-        }
-        let window: UIWindow
-        if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
-            window = UIWindow(windowScene: scene)
-            window.frame = CGRect(origin: .zero, size: size)
-        } else {
-            window = UIWindow(frame: CGRect(origin: .zero, size: size))
-        }
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        controller.view.frame = window.bounds
-        controller.view.setNeedsLayout()
-        controller.view.layoutIfNeeded()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.15))
-
-        let renderer = UIGraphicsImageRenderer(size: size)
-        return renderer.image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            vm.seedSnapshotState(screen)
+            XCTAssertEqual(vm.selectedTab, screen == "countries" ? .countries :
+                ["more", "own"].contains(screen) ? .more : .home)
+            XCTAssertEqual(vm.showOwnServerSheet, screen == "own")
+            XCTAssertEqual(vm.connectionState.isConnected, ["home-on", "countries"].contains(screen))
+            XCTAssertEqual(vm.settings.theme == .light, screen == "light")
+            _ = RootView(viewModel: vm).body
         }
     }
 }

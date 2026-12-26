@@ -7,8 +7,16 @@ public struct ConnectionEvent: Equatable, Sendable {
     public let newlyBannedPlaces: Set<String>
 }
 
+protocol ClientConnection: Sendable {
+    func connect(ownServers: [ServerNode], publicServers: [ServerNode], settings: inout AppSettings,
+                 excludeCurrent: Bool) async -> ConnectionEvent
+    func disconnect() async
+    func currentState() async -> ConnectionState
+    func applySettings(_ settings: AppSettings) async -> Bool
+}
+
 /// Orchestrates connection, pre-connected exit/certificate verification, failover, and kill-switch protection.
-public actor ConnectionManager {
+public actor ConnectionManager: ClientConnection {
     private let core: any Core
     private let vpnController: any VPNManagerControlling
     private var state: ConnectionState = .disconnected
@@ -51,12 +59,17 @@ public actor ConnectionManager {
             return ConnectionEvent(state: state, newlyBannedIDs: [], newlyBannedPlaces: [])
         }
 
-        try? await vpnController.applyProfile(VPNSystemProfile.from(settings: settings))
+        guard await applySettings(settings) else {
+            state = .failed(reason: "profile_failed")
+            return ConnectionEvent(state: state, newlyBannedIDs: [], newlyBannedPlaces: [])
+        }
 
         var newlyBannedIDs: Set<String> = []
         var newlyBannedPlaces: Set<String> = []
 
         for (index, candidate) in pool.enumerated() {
+            if Task.isCancelled { break }
+            if settings.bannedPlaces.contains(candidate.placeKey) { continue }
             state = .findingServer(checked: index + 1, total: pool.count)
 
             let xrayJSON: String
@@ -94,9 +107,9 @@ public actor ConnectionManager {
                 continue
             }
 
-            // Stranger servers must pass live certificate verification before claiming "connected".
-            var certOK = true
-            if candidate.origin.isStranger {
+            // Keep packets off a new relay until both live checks pass.
+            let certOK: Bool
+            do {
                 let certResult = await core.verifySiteCertificates(via: candidate, watchedHosts: FailoverEngine.watchedHosts)
                 if certResult.verdict == .forged || certResult.verdict == .doubt {
                     await core.stop()
@@ -115,6 +128,15 @@ public actor ConnectionManager {
                 }
             }
 
+            do {
+                try Task.checkCancellation()
+                try await core.enableForwarding()
+                try Task.checkCancellation()
+            } catch {
+                await core.stop()
+                failedInSession.insert(candidate.id)
+                continue
+            }
             let traffic = await core.trafficStats()
             let session = ActiveSession(
                 server: candidate,
@@ -183,12 +205,28 @@ public actor ConnectionManager {
         return await connect(ownServers: ownServers, publicServers: publicServers, settings: &settings, excludeCurrent: false)
     }
 
+    public func recheck(expectedCountry: String?, checkSites: Bool) async -> String? {
+        guard let server = activeServer, await core.isRunning() else { return "core_stopped" }
+        let exit = await core.verifyExit(via: server, expectedCountry: expectedCountry)
+        guard exit.ok && exit.matchesExpectedCountry && exit.changedFromDirectIP else { return "exit_unreachable" }
+        if checkSites {
+            let sites = await core.verifySiteCertificates(via: server, watchedHosts: FailoverEngine.watchedHosts)
+            if sites.verdict == .forged || sites.verdict == .doubt { return "forged_certificate" }
+            if !sites.isTrusted { return "no_trusted_site" }
+        }
+        return nil
+    }
+
     public func resetSessionFailures() {
         failedInSession.removeAll()
     }
 
-    public func applySettings(_ settings: AppSettings) async {
-        try? await vpnController.applyProfile(VPNSystemProfile.from(settings: settings))
+    @discardableResult
+    public func applySettings(_ settings: AppSettings) async -> Bool {
+        do {
+            try await vpnController.applyProfile(VPNSystemProfile.from(settings: settings))
+            return true
+        } catch { return false }
     }
 
     public func currentVPNProfile() async -> VPNSystemProfile {

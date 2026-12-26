@@ -17,12 +17,14 @@ public struct ParsedImport: Equatable, Sendable {
 public enum ShareLinkParser {
     public static let maxInputBytes = 2 * 1024 * 1024
     public static let maxServers = 512
+    public static let maxSubscriptions = 32
+    public static let maxLinkBytes = 8192
 
     private static let linkSchemes = ["vless://", "vmess://", "trojan://", "ss://", "socks5://", "socks://", "http://", "https://"]
     private static let delayRegex = try! NSRegularExpression(pattern: #"\b(\d{1,5})\s*ms\b"#, options: .caseInsensitive)
 
     public static func parse(_ rawInput: String, origin: ServerOrigin = .own) -> ParsedImport {
-        guard rawInput.utf8.count <= maxInputBytes else {
+        guard rawInput.utf8.count <= (origin == .publicList ? FreshCatalogClient.maxListBytes : maxInputBytes) else {
             return ParsedImport(servers: [], subscriptionURLs: [], rejectedCount: 1)
         }
         let cleaned = rawInput.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
@@ -44,7 +46,8 @@ public enum ShareLinkParser {
         var subscriptions: [String] = []
         var rejected = 0
 
-        for rawLine in workingText.components(separatedBy: .newlines) {
+        for rawLine in workingText.split(omittingEmptySubsequences: true, whereSeparator: { $0.isNewline }) {
+            if rawLine.utf8.count > maxLinkBytes { rejected += 1; continue }
             if servers.count >= maxServers { break }
             let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
             if line.isEmpty || line.hasPrefix("#") || line.contains(where: { $0.asciiValue.map({ $0 < 32 && $0 != 9 }) ?? false }) {
@@ -69,7 +72,7 @@ public enum ShareLinkParser {
                 let lower = token.lowercased()
                 if lower.hasPrefix("https://") {
                     if let url = URL(string: token), url.host != nil, url.user == nil {
-                        if !subscriptions.contains(token) {
+                        if subscriptions.count < maxSubscriptions, !subscriptions.contains(token) {
                             subscriptions.append(token)
                         }
                     } else if let httpNode = parseProxyURL(token, proto: .http, origin: origin) {
@@ -102,6 +105,7 @@ public enum ShareLinkParser {
     }
 
     public static func parseShareLink(_ link: String, origin: ServerOrigin = .own) -> ServerNode? {
+        guard link.utf8.count <= maxLinkBytes else { return nil }
         let lower = link.lowercased()
         if lower.hasPrefix("vless://") { return parseVLESS(link, origin: origin) }
         if lower.hasPrefix("vmess://") { return parseVMess(link, origin: origin) }
@@ -271,6 +275,7 @@ public enum ShareLinkParser {
         let port = comps.port ?? defaultPort
         guard (1...65535).contains(port) else { return nil }
         var opts: [String: String] = [:]
+        if comps.scheme?.lowercased() == "https" { opts["security"] = "tls" }
         if let user = comps.user, !user.isEmpty { opts["username"] = user }
         if let pass = comps.password, !pass.isEmpty { opts["password"] = pass }
         let remark = decodeRemark(comps.fragment) ?? host

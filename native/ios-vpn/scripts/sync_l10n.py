@@ -221,6 +221,11 @@ SELECTED_KEYS: tuple[str, ...] = (
     "ui_traffic_quiet",
     "ui_traffic_idle",
     "ui_size_gb",
+    "size_kb",
+    "size_mb",
+    "rate_mbit",
+    "site_offline",
+    "games_connecting",
     "kind_free",
     "kind_own",
     "look_title",
@@ -290,12 +295,12 @@ IOS_EXTRA_EN: dict[str, str] = {
     "ios_speed_normal": "normal",
     "ios_speed_slow": "slow",
     "ios_speed_fast": "fast",
-    "ios_on_demand_title": "Always via VPN (On Demand)",
+    "ios_on_demand_title": "Always use VPN",
     "ios_on_demand_hint": "Reconnect automatically whenever iOS switches networks or wakes up.",
     "ios_kill_switch_title": "Protect on disconnect",
-    "ios_kill_switch_hint": "Block all traffic outside the VPN using includeAllNetworks and enforceRoutes.",
+    "ios_kill_switch_hint": "Block traffic if the VPN connection drops.",
     "ios_public_servers_title": "Servers of other people",
-    "ios_public_servers_hint": "Allow free public servers from our signed open list when you have no own server.",
+    "ios_public_servers_hint": "Use the public list if you have no servers of your own.",
     "ios_theme_title": "Appearance",
     "ios_theme_dark": "Dark",
     "ios_theme_light": "Light",
@@ -323,12 +328,12 @@ IOS_EXTRA_RU: dict[str, str] = {
     "ios_speed_normal": "нормально",
     "ios_speed_slow": "медленно",
     "ios_speed_fast": "быстро",
-    "ios_on_demand_title": "Всегда через VPN (On Demand)",
+    "ios_on_demand_title": "Всегда через VPN",
     "ios_on_demand_hint": "Переподключаться автоматически при смене сети и выходе из сна.",
     "ios_kill_switch_title": "Защита при обрыве",
-    "ios_kill_switch_hint": "Блокировать любой трафик мимо VPN (includeAllNetworks и enforceRoutes).",
+    "ios_kill_switch_hint": "Если VPN отключится, сайты не откроются до восстановления связи.",
     "ios_public_servers_title": "Серверы других людей",
-    "ios_public_servers_hint": "Разрешить бесплатные серверы из подписанного открытого списка, если своих нет.",
+    "ios_public_servers_hint": "Если своих нет, искать сервер в открытом списке.",
     "ios_theme_title": "Оформление",
     "ios_theme_dark": "Тёмная",
     "ios_theme_light": "Светлая",
@@ -346,6 +351,20 @@ IOS_EXTRA_RU: dict[str, str] = {
     "ios_a11y_scan_qr": "Сканировать QR-код",
     "ios_a11y_paste_link": "Вставить из буфера обмена",
     "ios_signed_verified": "Подпись списка подтверждена",
+}
+
+
+ANDROID_ALIASES = {
+    "ios_tab_more": "more", "ios_own_screen_title": "help_own_server",
+    "ios_warning_stranger_title": "way_risk", "ios_speed_normal": "speed_normal",
+    "ios_speed_fast": "speed_fast", "ios_speed_slow": "speed_slow",
+    "ios_theme_title": "theme", "ios_theme_light": "theme_light", "ios_theme_dark": "theme_dark",
+    "ios_public_servers_title": "menu_public", "ios_qr_title": "add_scan",
+    "ios_a11y_scan_qr": "add_scan", "ios_a11y_paste_link": "own_paste",
+    "ios_subscription_refresh": "subscription_refresh", "ios_a11y_country_picker": "face_country",
+    "ios_qr_simulator_hint": "scan_no_camera", "ios_verifying_exit": "health_starting",
+    "ios_kill_switch_title": "routes_hide", "ios_kill_switch_hint": "routes_hide_hint",
+    "ios_on_demand_hint": "autonet_always_on_hint", "ios_public_servers_hint": "face_how_from_text",
 }
 
 
@@ -427,6 +446,8 @@ def main() -> int:
             if key in IOS_EXTRA_EN:
                 if ios_lang == "ru":
                     value = IOS_EXTRA_RU[key]
+                elif ios_lang != "en" and key in ANDROID_ALIASES:
+                    value = localized[ANDROID_ALIASES[key]]
                 else:
                     value = IOS_EXTRA_EN[key]
             else:

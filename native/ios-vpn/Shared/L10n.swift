@@ -15,7 +15,14 @@ public enum L10n {
 
     public static func countryName(for code: String, locale: Locale = .current) -> String {
         let upper = code.uppercased()
-        return locale.localizedString(forRegionCode: upper) ?? upper
+        if locale.language.languageCode?.identifier == "ru" {
+            let short = ["US": "США", "GB": "Великобритания", "AE": "ОАЭ",
+                         "ZA": "ЮАР", "KR": "Южная Корея", "CZ": "Чехия", "MD": "Молдова"]
+            if let name = short[upper] { return name }
+        }
+        let name = locale.localizedString(forRegionCode: upper) ?? upper
+        return name.replacingOccurrences(of: "Соединенные", with: "Соединённые")
+            .replacingOccurrences(of: "Объединенные", with: "Объединённые")
     }
 
     public static func flagEmoji(for code: String) -> String {
@@ -32,23 +39,19 @@ public enum L10n {
         return String(scalars)
     }
 
-    public static func formatBytes(_ bytes: UInt64) -> String {
-        let mb = Double(bytes) / (1024.0 * 1024.0)
-        if mb >= 1024.0 {
-            return String(format: "%.1f GB", mb / 1024.0)
+    public static func formatBytes(_ bytes: UInt64, bundle: Bundle = .main) -> String {
+        let mb = Double(bytes) / 1_048_576
+        if mb >= 1024 {
+            return t("ui_size_gb", (mb / 1024).formatted(.number.precision(.fractionLength(1))), bundle: bundle)
         }
-        if mb >= 1.0 {
-            return String(format: "%.0f MB", mb)
-        }
-        let kb = Double(bytes) / 1024.0
-        return String(format: "%.0f KB", max(0, kb))
+        return t(mb >= 1 ? "size_mb" : "size_kb",
+                 (mb >= 1 ? mb : mb * 1024).formatted(.number.precision(.fractionLength(0))), bundle: bundle)
     }
 
-    public static func formatMbps(_ mbps: Double) -> String {
-        if mbps >= 10.0 {
-            return String(format: "%.0f Mbit/s", mbps)
-        }
-        return String(format: "%.1f Mbit/s", max(0, mbps))
+    public static func formatMbps(_ mbps: Double, bundle: Bundle = .main) -> String {
+        let speed = max(0, mbps)
+        let number = speed.formatted(.number.precision(.fractionLength(speed >= 10 ? 0 : 1)))
+        return t("rate_mbit", number, bundle: bundle)
     }
 
     public static func formatDuration(seconds: Int) -> String {

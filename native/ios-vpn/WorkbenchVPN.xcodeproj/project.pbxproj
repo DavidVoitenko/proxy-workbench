@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		B00000000000000000000001 /* WorkbenchVPNTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002 /* WorkbenchVPNTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B00000000000000000000021 /* drawable-nodpi in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000021 /* drawable-nodpi */; };
+		B00000000000000000000022 /* drawable-night-nodpi in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000022 /* drawable-night-nodpi */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -19,6 +21,13 @@
 			remoteInfo = WorkbenchVPNTunnel;
 		};
 		C00000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = P00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = T00000000000000000000001;
+			remoteInfo = WorkbenchVPN;
+		};
+		C00000000000000000000003 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = P00000000000000000000001 /* Project object */;
 			proxyType = 1;
@@ -47,6 +56,9 @@
 		F00000000000000000000003 /* WorkbenchVPNTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WorkbenchVPNTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F00000000000000000000010 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		F00000000000000000000011 /* CoreFrameworks.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = CoreFrameworks.xcconfig; sourceTree = "<group>"; };
+		F00000000000000000000021 /* drawable-nodpi */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "../android-vpn/res/drawable-nodpi"; sourceTree = SOURCE_ROOT; };
+		F00000000000000000000022 /* drawable-night-nodpi */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "../android-vpn/res/drawable-night-nodpi"; sourceTree = SOURCE_ROOT; };
+		F00000000000000000000004 /* WorkbenchVPNUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WorkbenchVPNUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -100,6 +112,11 @@
 			path = Tests;
 			sourceTree = "<group>";
 		};
+		A00000000000000000000006 /* UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = UITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -124,17 +141,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FR0000000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		G00000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
+				F00000000000000000000022 /* drawable-night-nodpi */,
+				F00000000000000000000021 /* drawable-nodpi */,
 				A00000000000000000000001 /* App */,
 				A00000000000000000000002 /* Shared */,
 				A00000000000000000000003 /* Resources */,
 				A00000000000000000000004 /* TunnelExtension */,
 				A00000000000000000000005 /* Tests */,
+				A00000000000000000000006 /* UITests */,
 				G00000000000000000000002 /* Config */,
 				G00000000000000000000003 /* Products */,
 			);
@@ -155,6 +182,7 @@
 				F00000000000000000000001 /* WorkbenchVPN.app */,
 				F00000000000000000000002 /* WorkbenchVPNTunnel.appex */,
 				F00000000000000000000003 /* WorkbenchVPNTests.xctest */,
+				F00000000000000000000004 /* WorkbenchVPNUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -234,6 +262,29 @@
 			productReference = F00000000000000000000003 /* WorkbenchVPNTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		T00000000000000000000004 /* WorkbenchVPNUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = L00000000000000000000005 /* Build configuration list for PBXNativeTarget "WorkbenchVPNUITests" */;
+			buildPhases = (
+				S00000000000000000000004 /* Sources */,
+				FR0000000000000000000004 /* Frameworks */,
+				R00000000000000000000004 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D00000000000000000000003 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A00000000000000000000006 /* UITests */,
+			);
+			name = WorkbenchVPNUITests;
+			packageProductDependencies = (
+			);
+			productName = WorkbenchVPNUITests;
+			productReference = F00000000000000000000004 /* WorkbenchVPNUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -284,6 +335,7 @@
 				T00000000000000000000001 /* WorkbenchVPN */,
 				T00000000000000000000002 /* WorkbenchVPNTunnel */,
 				T00000000000000000000003 /* WorkbenchVPNTests */,
+				T00000000000000000000004 /* WorkbenchVPNUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -293,6 +345,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B00000000000000000000022 /* drawable-night-nodpi in Resources */,
+				B00000000000000000000021 /* drawable-nodpi in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -304,6 +358,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		R00000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		R00000000000000000000004 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -334,6 +395,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		S00000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -346,6 +414,11 @@
 			isa = PBXTargetDependency;
 			target = T00000000000000000000001 /* WorkbenchVPN */;
 			targetProxy = C00000000000000000000002 /* PBXContainerItemProxy */;
+		};
+		D00000000000000000000003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = T00000000000000000000001 /* WorkbenchVPN */;
+			targetProxy = C00000000000000000000003 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -484,6 +557,18 @@
 			};
 			name = Debug;
 		};
+		CF0000000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.proxyworkbench.vpn.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = WorkbenchVPN;
+			};
+			name = Debug;
+		};
 		CF0000000000000000000008 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -494,6 +579,18 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WorkbenchVPN.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WorkbenchVPN";
+			};
+			name = Release;
+		};
+		CF0000000000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = org.proxyworkbench.vpn.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = WorkbenchVPN;
 			};
 			name = Release;
 		};
@@ -532,6 +629,15 @@
 			buildConfigurations = (
 				CF0000000000000000000007 /* Debug */,
 				CF0000000000000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		L00000000000000000000005 /* Build configuration list for PBXNativeTarget "WorkbenchVPNUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CF0000000000000000000009 /* Debug */,
+				CF0000000000000000000010 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

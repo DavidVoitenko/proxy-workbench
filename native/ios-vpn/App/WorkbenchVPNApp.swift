@@ -7,20 +7,26 @@ struct WorkbenchVPNApp: App {
 
     init() {
         #if canImport(NetworkExtension) && !targetEnvironment(simulator) && !os(macOS)
-        let vm = AppViewModel(vpnController: AppleVPNManagerController())
+        let vm = AppViewModel(manager: AppleVPNManagerController())
         #else
-        let vm = AppViewModel()
+        let vm = AppViewModel(core: StubCore(stepDelay: 1_500_000_000))
         #endif
-        if let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--ui-snapshot-state=") }) {
-            let value = String(arg.dropFirst("--ui-snapshot-state=".count))
-            vm.seedSnapshotState(value)
+        #if DEBUG && targetEnvironment(simulator)
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "--screen"), args.indices.contains(i + 1) {
+            vm.seedSnapshotState(args[i + 1])
+            if args.contains("--light") { vm.settings.theme = .light }
         }
+        #endif
         _viewModel = StateObject(wrappedValue: vm)
     }
 
     var body: some Scene {
         WindowGroup {
             RootView(viewModel: viewModel)
+                #if !targetEnvironment(simulator)
+                .task { await viewModel.observeSystemTunnel() }
+                #endif
         }
     }
 }

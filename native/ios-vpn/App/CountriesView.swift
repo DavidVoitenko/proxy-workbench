@@ -15,7 +15,7 @@ public struct CountriesView: View {
             SubtleArcBackdropView(palette: palette)
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: 11) {
                     Text(L10n.t("face_countries"))
                         .font(.largeTitle.weight(.bold))
                         .foregroundStyle(palette.text)
@@ -33,6 +33,19 @@ public struct CountriesView: View {
                         .foregroundStyle(palette.muted)
                     }
 
+                    if viewModel.isRefreshingLists {
+                        ProgressView(L10n.t("face_reading"))
+                    } else if viewModel.countries.isEmpty {
+                        Button(L10n.t("face_discover")) {
+                            if viewModel.settings.allowPublicServers {
+                                Task { await viewModel.refreshCatalog() }
+                            } else {
+                                viewModel.showPublicConsentSheet = true
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(palette.accent)
+                    }
                     sortChips
                     fastestRow
 
@@ -45,14 +58,14 @@ public struct CountriesView: View {
                     }
 
                     if viewModel.filteredCountries.isEmpty {
-                        Text(L10n.t("face_nothing"))
+                        Text(L10n.t(viewModel.countries.isEmpty ? "face_empty" : "face_nothing"))
                             .font(.subheadline)
                             .foregroundStyle(palette.muted)
                             .padding(.vertical, 24)
                             .frame(maxWidth: .infinity)
                     }
 
-                    Spacer(minLength: 96)
+                    Spacer(minLength: 8)
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 14)
@@ -137,7 +150,7 @@ public struct CountriesView: View {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [palette.accentDeep, palette.accentBright.opacity(0.75)],
+                            colors: [palette.accentDeep, Color(hex: 0x087350)],
                             startPoint: .leading,
                             endPoint: .trailing
                         )
@@ -178,11 +191,18 @@ public struct CountriesView: View {
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: 16).fill(palette.surfaceTranslucent))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 1))
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
                 .onTapGesture {
                     viewModel.pinServer(viewModel.settings.pinnedServerID == server.id ? nil : server)
                 }
             }
         }
+    }
+
+    private func counts(_ country: CountrySummary) -> String {
+        if country.workingCount == 0 { return L10n.t("face_try", "\(country.listedCount)") }
+        return L10n.t("face_counts", "\(country.workingCount)", "\(country.listedCount)")
     }
 
     private func countryRow(_ country: CountrySummary) -> some View {
@@ -204,7 +224,7 @@ public struct CountriesView: View {
                     Text(
                         isConnectedHere
                             ? L10n.t("health_connected")
-                            : L10n.t("face_counts", "\(country.workingCount)", "\(country.listedCount)")
+                            : counts(country)
                     )
                     .font(.caption)
                     .foregroundStyle(isConnectedHere ? palette.accent : palette.muted)
@@ -221,6 +241,6 @@ public struct CountriesView: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(L10n.countryName(for: country.code)), \(isConnectedHere ? L10n.t("health_connected") : L10n.t("face_counts", "\(country.workingCount)", "\(country.listedCount)"))")
+        .accessibilityLabel("\(L10n.countryName(for: country.code)), \(isConnectedHere ? L10n.t("health_connected") : counts(country))")
     }
 }

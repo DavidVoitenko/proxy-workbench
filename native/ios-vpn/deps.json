@@ -5,9 +5,10 @@
   },
   "gomobile": {
     "module": "golang.org/x/mobile/cmd/gomobile",
-    "bindModule": "golang.org/x/mobile/bind",
+    "bindModule": "golang.org/x/mobile/cmd/gobind",
     "version": "v0.0.0-20261210021432-8278c22f72ca",
-    "license": "BSD-3-Clause"
+    "license": "BSD-3-Clause",
+    "sum": "h1:xz9MSnb3ndhg4O3h7V/FrtjNo3uAdCRSyzXHMwwViqk="
   },
   "libXray": {
     "name": "XTLS/libXray",
@@ -25,5 +26,11 @@
     "url": "https://github.com/heiher/hev-socks5-tunnel/releases/download/2.21.0/hev-socks5-tunnel-2.21.0.tar.xz",
     "sha256": "c44024187f71ddcda046e719aae4176db53838601c0b76e92457046ef56c59fc",
     "license": "MIT"
+  },
+  "xrayCore": {
+    "module": "github.com/xtls/xray-core",
+    "version": "v1.260327.1-0.20261222153708-cb0b20ee851d",
+    "sum": "h1:fKiNm8MvviHMyYHbkBGort9bV0C5zzbIeDYP7h1Inaw=",
+    "license": "MPL-2.0"
   }
 }

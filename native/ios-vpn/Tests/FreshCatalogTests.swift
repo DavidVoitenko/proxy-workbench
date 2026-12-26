@@ -126,4 +126,14 @@ final class FreshCatalogTests: XCTestCase {
             XCTAssertEqual(err, .insecureURL)
         }
     }
+    func testRejectsUnsignedUnrecognizedListAndBooleanSchema() async {
+        XCTAssertThrowsError(try FreshCatalogClient.parseFreshJSON(Data(#"{"schema":true}"#.utf8)))
+        let mock = MockHTTPFetcher()
+        let url = "https://example.invalid/list"
+        mock.responses[url] = .success(Data("trojan://demo@server.invalid:443".utf8))
+        do {
+            _ = try await FreshCatalogClient(fetcher: mock).loadServerList(consent: true, urls: [url])
+            XCTFail("Unverified public list")
+        } catch { XCTAssertEqual(error as? FreshCatalogError, .signatureFailed) }
+    }
 }

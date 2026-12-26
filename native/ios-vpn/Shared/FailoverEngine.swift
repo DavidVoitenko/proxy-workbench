@@ -20,7 +20,7 @@ public enum FailoverEngine {
     ) -> [ServerNode] {
         // Explicit consent gate: stranger servers are never tried when allowPublicServers is false.
         let allowedPublic = settings.allowPublicServers ? publicServers : []
-        var combined = ownServers + allowedPublic
+        var combined = ownServers.filter { !$0.origin.isStranger } + allowedPublic.filter { $0.origin.isStranger }
 
         combined.removeAll { node in
             settings.bannedServerIDs.contains(node.id)

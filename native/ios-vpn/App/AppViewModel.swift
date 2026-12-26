@@ -48,33 +48,37 @@ public final class AppViewModel: ObservableObject {
     @Published public var isRefreshingLists = false
 
     private let store: EncryptedStore
-    private let manager: ConnectionManager
+    private let manager: any ClientConnection
     private let catalog: FreshCatalogClient
-    private let stubCore: StubCore?
+    private var connectTask: Task<Void, Never>?
+    private var refreshTask: Task<Void, Never>?
+    private var pauseTask: Task<Void, Never>?
+    private var requestID = UUID()
     private var timerTask: Task<Void, Never>?
 
-    public init(
-        store: EncryptedStore = .defaultStore(),
-        core: (any Core)? = nil,
-        vpnController: any VPNManagerControlling = StubVPNManagerController(),
-        catalog: FreshCatalogClient = FreshCatalogClient()
-    ) {
+    #if targetEnvironment(simulator)
+    public convenience init(store: EncryptedStore = .defaultStore(), core: any Core = StubCore(),
+                            vpnController: any VPNManagerControlling = StubVPNManagerController(),
+                            catalog: FreshCatalogClient = FreshCatalogClient()) {
+        self.init(store: store, manager: ConnectionManager(core: core, vpnController: vpnController), catalog: catalog)
+    }
+    #endif
+
+    init(store: EncryptedStore = .defaultStore(), manager: any ClientConnection,
+         catalog: FreshCatalogClient = FreshCatalogClient()) {
         self.store = store
         self.settings = store.loadSettings()
         self.ownServers = store.loadOwnServers()
         self.subscriptions = store.loadSubscriptions()
-        let resolvedCore: any Core
-        if let core {
-            resolvedCore = core
-            self.stubCore = core as? StubCore
-        } else {
-            let stub = StubCore()
-            resolvedCore = stub
-            self.stubCore = stub
-        }
-        self.manager = ConnectionManager(core: resolvedCore, vpnController: vpnController)
+        self.manager = manager
         self.catalog = catalog
-        seedDefaultCatalogIfEmpty()
+    }
+
+    deinit {
+        timerTask?.cancel()
+        refreshTask?.cancel()
+        connectTask?.cancel()
+        pauseTask?.cancel()
     }
 
     public var preferredColorScheme: ColorScheme? {
@@ -112,19 +116,12 @@ public final class AppViewModel: ObservableObject {
     }
 
     public func toggleConnection() {
-        Task {
-            if connectionState.isConnected || connectionState.isBusy {
-                await manager.disconnect()
-                stopTimer()
-                connectionState = .disconnected
-                return
-            }
-            if !ownServers.isEmpty || settings.allowPublicServers {
-                await connectNow()
-            } else {
-                // Ask explicit consent before downloading or connecting via stranger servers.
-                showPublicConsentSheet = true
-            }
+        if connectionState.isConnected || connectionState.isBusy {
+            disconnect()
+        } else if !ownServers.isEmpty || settings.allowPublicServers {
+            beginConnection()
+        } else {
+            showPublicConsentSheet = true
         }
     }
 
@@ -132,34 +129,108 @@ public final class AppViewModel: ObservableObject {
         showPublicConsentSheet = false
         settings.allowPublicServers = true
         persistSettings()
-        Task {
-            if publicServers.isEmpty {
-                await refreshCatalog()
-            }
-            await connectNow()
+        beginConnection()
+    }
+
+    public func declinePublicServersConsent() { showPublicConsentSheet = false }
+
+    private func disconnect() {
+        requestID = UUID()
+        connectTask?.cancel()
+        pauseTask?.cancel()
+        stopTimer()
+        connectionState = .disconnected
+        // Explicit disconnect must also stop automatic restarts.
+        settings.alwaysOnDemand = false
+        persistSettings()
+        let previous = connectTask
+        connectTask = Task {
+            await previous?.value
+            await manager.disconnect()
         }
     }
 
-    public func declinePublicServersConsent() {
-        showPublicConsentSheet = false
+    private func beginConnection(excludeCurrent: Bool = false) {
+        pauseTask?.cancel()
+        let id = UUID()
+        requestID = id
+        let previous = connectTask
+        previous?.cancel()
+        stopTimer()
+        connectionState = .findingServer(checked: 0, total: 0)
+        connectTask = Task {
+            await previous?.value
+            guard id == requestID, !Task.isCancelled else { return }
+            await connectNow(excludeCurrent: excludeCurrent)
+        }
     }
 
     public func connectNow(excludeCurrent: Bool = false) async {
+        let id = requestID
         statusBanner = nil
+        if settings.allowPublicServers && publicServers.isEmpty && ownServers.isEmpty {
+            await refreshCatalog()
+        }
+        if settings.allowPublicServers, let code = settings.selectedCountryCode,
+           !publicServers.contains(where: { $0.countryCode == code }),
+           let urls = FreshCatalogClient.countryListURLs(for: code),
+           let extra = try? await catalog.loadServerList(consent: true, urls: urls),
+           settings.allowPublicServers, id == requestID {
+            publicServers = Array((extra.filter { $0.countryCode == code } + publicServers).prefix(ShareLinkParser.maxServers))
+        }
+        guard !Task.isCancelled, id == requestID else { return }
         var updated = settings
-        let event = await manager.connect(
-            ownServers: ownServers,
-            publicServers: publicServers,
-            settings: &updated,
-            excludeCurrent: excludeCurrent
-        )
-        settings = updated
+        #if targetEnvironment(simulator)
+        let progress = Task {
+            while !Task.isCancelled {
+                let state = await manager.currentState()
+                if id == requestID, state.isBusy, !Task.isCancelled { connectionState = state }
+                do { try await Task.sleep(nanoseconds: 100_000_000) } catch { break }
+            }
+        }
+        defer { progress.cancel() }
+        #endif
+        let event = await manager.connect(ownServers: ownServers, publicServers: publicServers,
+                                          settings: &updated, excludeCurrent: excludeCurrent)
+        guard !Task.isCancelled, id == requestID else { return }
+        settings.bannedServerIDs.formUnion(event.newlyBannedIDs)
+        settings.bannedPlaces.formUnion(event.newlyBannedPlaces)
         persistSettings()
         connectionState = event.state
-        if event.state.isConnected {
-            startTimer()
-        } else {
-            stopTimer()
+        if event.state.isConnected { startTimer() } else { stopTimer() }
+    }
+
+    func observeSystemTunnel() async {
+        var previous: ActiveSession?
+        var tick = Date()
+        while !Task.isCancelled {
+            let id = requestID
+            let state = await manager.currentState()
+            if !Task.isCancelled, id == requestID {
+                switch state {
+                case .connected(var session):
+                    let now = Date()
+                    if let prior = previous, prior.connectedAt == session.connectedAt {
+                        let time = max(0.1, now.timeIntervalSince(tick))
+                        let rx = max(0, Double(session.traffic.rxBytes) - Double(prior.traffic.rxBytes)) / time
+                        let tx = max(0, Double(session.traffic.txBytes) - Double(prior.traffic.txBytes)) / time
+                        session.traffic = TrafficSnapshot(rxBytes: session.traffic.rxBytes, txBytes: session.traffic.txBytes,
+                                                          rxBps: rx, txBps: tx,
+                                                          samples: Array((prior.traffic.samples + [rx + tx]).suffix(32)))
+                    }
+                    tick = now
+                    previous = session
+                    elapsedSeconds = max(0, Int(now.timeIntervalSince(session.connectedAt)))
+                    connectionState = .connected(session)
+                case .disconnected:
+                    if connectionState.isConnected || previous != nil {
+                        connectionState = .failed(reason: "tunnel_stopped")
+                        previous = nil
+                    }
+                default: connectionState = state
+                }
+            }
+            do { try await Task.sleep(nanoseconds: 1_000_000_000) } catch { break }
         }
     }
 
@@ -168,26 +239,22 @@ public final class AppViewModel: ObservableObject {
         settings.pinnedServerID = nil
         persistSettings()
         selectedTab = .home
-        if connectionState.isConnected {
-            Task { await connectNow() }
-        }
+        if connectionState.isConnected { beginConnection() }
     }
 
-    public func switchServer() {
-        Task {
-            await connectNow(excludeCurrent: true)
-        }
-    }
+    public func switchServer() { beginConnection(excludeCurrent: true) }
 
     public func pause(minutes: Int = 15) {
-        Task {
-            let paused = await manager.pause(minutes: minutes, settings: settings)
-            if paused {
-                stopTimer()
-                connectionState = await manager.currentState()
-            } else {
-                statusBanner = L10n.t("ios_kill_switch_pause_blocked")
-            }
+        guard !settings.killSwitchEnabled && !settings.alwaysOnDemand else {
+            statusBanner = L10n.t("ios_kill_switch_pause_blocked")
+            return
+        }
+        disconnect()
+        let duration = min(max(minutes, 1), 240) * 60
+        connectionState = .paused(until: Date().addingTimeInterval(TimeInterval(duration)))
+        pauseTask = Task { [weak self] in
+            do { try await Task.sleep(nanoseconds: UInt64(duration) * 1_000_000_000) } catch { return }
+            self?.beginConnection()
         }
     }
 
@@ -202,7 +269,7 @@ public final class AppViewModel: ObservableObject {
                 changed = true
             }
             try? store.saveOwnServers(ownServers)
-            statusBanner = L10n.t("review_works_of", "\(parsed.servers.count)", "\(parsed.servers.count)")
+            statusBanner = L10n.t("face_found", "\(parsed.servers.count)")
         }
 
         if !parsed.subscriptionURLs.isEmpty {
@@ -216,15 +283,17 @@ public final class AppViewModel: ObservableObject {
             }
         }
 
-        if !changed {
+        if !changed && parsed.servers.isEmpty && parsed.subscriptionURLs.isEmpty {
             statusBanner = L10n.t("error_key")
             return false
         }
 
-        if connectImmediately && !ownServers.isEmpty {
+        if connectImmediately, let first = parsed.servers.first {
+            settings.selectedCountryCode = nil
+            pinServer(first)
             selectedTab = .home
             showOwnServerSheet = false
-            Task { await connectNow() }
+            beginConnection()
         }
         return true
     }
@@ -272,20 +341,45 @@ public final class AppViewModel: ObservableObject {
     public func setAlwaysOnDemand(_ enabled: Bool) {
         settings.alwaysOnDemand = enabled
         persistSettings()
-        Task { await manager.applySettings(settings) }
+        applyProtection()
     }
 
     public func setKillSwitch(_ enabled: Bool) {
         settings.killSwitchEnabled = enabled
         persistSettings()
-        Task { await manager.applySettings(settings) }
+        applyProtection()
+    }
+
+    @Published public private(set) var applyingProtection = false
+
+    private func applyProtection() {
+        let requested = settings
+        applyingProtection = true
+        Task {
+            defer { applyingProtection = false }
+            if !(await manager.applySettings(requested)) {
+                statusBanner = L10n.t("error_generic")
+            }
+        }
     }
 
     public func setAllowPublicServers(_ enabled: Bool) {
         settings.allowPublicServers = enabled
         persistSettings()
+        refreshTask?.cancel()
         if enabled {
-            Task { await refreshCatalog() }
+            refreshTask = Task { await refreshCatalog() }
+        } else {
+            countries = []
+            publicServers = []
+            lastUpdated = nil
+            if connectionState.activeServer?.origin.isStranger == true || connectionState.isBusy {
+                disconnect()
+            } else if connectionState.isConnected {
+                beginConnection()
+            } else {
+                applyProtection()
+            }
         }
     }
 
@@ -300,9 +394,11 @@ public final class AppViewModel: ObservableObject {
         defer { isRefreshingLists = false }
         do {
             let summary = try await catalog.loadSummary(consent: settings.allowPublicServers)
+            guard settings.allowPublicServers, !Task.isCancelled else { return }
+            let nodes = try await catalog.loadServerList(consent: settings.allowPublicServers)
+            guard settings.allowPublicServers, !Task.isCancelled else { return }
             countries = summary.countries
             lastUpdated = summary.checkedAt ?? Date()
-            let nodes = try await catalog.loadServerList(consent: settings.allowPublicServers)
             publicServers = nodes
             statusBanner = L10n.t("phone_lists_done")
         } catch {
@@ -310,10 +406,22 @@ public final class AppViewModel: ObservableObject {
         }
     }
 
+    #if DEBUG && targetEnvironment(simulator)
     public func seedSnapshotState(_ stateName: String) {
         seedDefaultCatalogIfEmpty()
         switch stateName {
-        case "connected":
+        case "connecting":
+            connectionState = .findingServer(checked: 0, total: 0)
+        case "failed":
+            connectionState = .failed(reason: "no_server_answered")
+        case "offline":
+            connectionState = .failed(reason: "offline")
+        case "switched":
+            settings.allowPublicServers = true
+            let server = publicServers[2]
+            connectionState = .connected(ActiveSession(server: server, verifiedExitCountry: server.countryCode,
+                                                       verifiedExitIP: "203.0.113.8", certificatesVerified: true))
+        case "home-on":
             let node = publicServers.first(where: { $0.countryCode == "US" }) ?? ServerNode(
                 proto: .vless,
                 title: "United States",
@@ -324,7 +432,6 @@ public final class AppViewModel: ObservableObject {
                 origin: .publicList
             )
             settings.allowPublicServers = true
-            settings.selectedCountryCode = "US"
             elapsedSeconds = 28
             connectionState = .connected(ActiveSession(
                 server: node,
@@ -342,6 +449,7 @@ public final class AppViewModel: ObservableObject {
             ))
             selectedTab = .home
         case "countries":
+            settings.allowPublicServers = true
             settings.selectedCountryCode = "US"
             connectionState = .connected(ActiveSession(
                 server: publicServers.first!,
@@ -356,6 +464,10 @@ public final class AppViewModel: ObservableObject {
             showOwnServerSheet = true
         case "more":
             selectedTab = .more
+        case "interactive":
+            publicServers.remove(at: 1)
+            settings.allowPublicServers = true
+            connectionState = .disconnected
         case "light":
             settings.theme = .light
             selectedTab = .home
@@ -386,6 +498,8 @@ public final class AppViewModel: ObservableObject {
             ServerNode(proto: .trojan, title: "🇦🇺 Australia 740 ms", host: "au1.example.org", port: 443, countryCode: "AU", delayMs: 740, origin: .publicList),
         ]
     }
+
+    #endif
 
     private func persistSettings() {
         try? store.saveSettings(settings)

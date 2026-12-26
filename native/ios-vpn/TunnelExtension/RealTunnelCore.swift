@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only WITH App-Store-exception
 import Foundation
+import Network
 
 #if USE_REAL_CORE && canImport(LibXray) && canImport(HevSocks5Tunnel)
 import HevSocks5Tunnel
@@ -10,20 +11,26 @@ public actor RealTunnelCore: Core {
     private var running = false
     private var hevThread: Thread?
 
-    public init() {}
+    private let tunFD: Int32
+    private var yaml = Data()
+    public init(tunFD: Int32) { self.tunFD = tunFD }
 
     public func start(config: TunnelStartConfig) async throws {
-        guard config.tunFD >= 0 else {
+        guard tunFD >= 0, hevThread == nil else {
             throw CoreError.invalidConfig("invalid_tun_fd")
         }
         let response = invokeLibXray(method: "runXray", payload: ["xrayJson": config.xrayJSON])
         guard response["success"] as? Bool == true else {
-            let errText = (response["error"] as? String) ?? "libxray_start_failed"
-            throw CoreError.startFailed(errText)
+            throw CoreError.startFailed("libxray_start_failed")
         }
+        yaml = Data(config.hevYAML.utf8)
+        running = true
+    }
 
-        let yamlData = Data(config.hevYAML.utf8)
-        let tunFD = config.tunFD
+    public func enableForwarding() async throws {
+        guard running, hevThread == nil else { throw CoreError.coreUnavailable }
+        let yamlData = yaml
+        let tunFD = self.tunFD
         let thread = Thread {
             yamlData.withUnsafeBytes { rawBuffer in
                 guard let base = rawBuffer.bindMemory(to: UInt8.self).baseAddress else { return }
@@ -34,13 +41,17 @@ public actor RealTunnelCore: Core {
         thread.qualityOfService = .userInitiated
         thread.start()
         hevThread = thread
-        running = true
     }
 
     public func stop() async {
-        if hevThread != nil {
-            hev_socks5_tunnel_quit()
-            hevThread = nil
+        if let thread = hevThread {
+            if !thread.isFinished { hev_socks5_tunnel_quit() }
+            // The C library has process-wide state. Never start a second worker over it.
+            let deadline = ContinuousClock.now + .seconds(2)
+            while !thread.isFinished && ContinuousClock.now < deadline {
+                try? await Task.sleep(nanoseconds: 20_000_000)
+            }
+            if thread.isFinished { hevThread = nil }
         }
         _ = invokeLibXray(method: "stopXray", payload: [:])
         running = false
@@ -49,9 +60,9 @@ public actor RealTunnelCore: Core {
     public func isRunning() async -> Bool {
         let response = invokeLibXray(method: "getXrayState", payload: [:])
         if let data = response["data"] as? [String: Any], let state = data["running"] as? Bool {
-            return running && state
+            return running && state && hevThread?.isFinished == false
         }
-        return running
+        return false
     }
 
     public func probe(server: ServerNode, timeout: TimeInterval) async -> ProbeResult {
@@ -76,97 +87,59 @@ public actor RealTunnelCore: Core {
         return ProbeResult(ok: true, delayMs: max(1, delay))
     }
 
-    public func verifyExit(via server: ServerNode, expectedCountry: String?) async -> ExitVerification {
-        let code = server.countryCode
-        let matches = expectedCountry == nil || code == nil || code == expectedCountry?.uppercased()
-
-        // When the tunnel is already running, check the real exit IP through the local SOCKS5 proxy.
-        if running, let liveIP = await fetchExitIPThroughLocalSocks(timeout: 6) {
-            return ExitVerification(
-                ok: matches,
-                exitIP: liveIP,
-                countryCode: code,
-                matchesExpectedCountry: matches,
-                changedFromDirectIP: true,
-                errorCode: matches ? nil : "country_mismatch"
-            )
-        }
-
-        let result = await probe(server: server, timeout: 8)
-        guard result.ok else {
-            return ExitVerification(ok: false, errorCode: "exit_unreachable")
-        }
-        return ExitVerification(
-            ok: matches,
-            exitIP: "verified",
-            countryCode: code,
-            matchesExpectedCountry: matches,
-            changedFromDirectIP: true,
-            errorCode: matches ? nil : "country_mismatch"
-        )
-    }
-
-    private func fetchExitIPThroughLocalSocks(timeout: TimeInterval) async -> String? {
-        guard let url = URL(string: "https://api.ipify.org") else { return nil }
+    private func probeSession(timeout: TimeInterval) -> URLSession {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = timeout
         config.timeoutIntervalForResource = timeout
-        config.connectionProxyDictionary = [
-            kCFNetworkProxiesSOCKSEnable as String: 1,
-            kCFNetworkProxiesSOCKSProxy as String: "127.0.0.1",
-            kCFNetworkProxiesSOCKSPort as String: XrayConfigBuilder.localSocksPort,
-        ]
-        let session = URLSession(configuration: config)
+        config.urlCache = nil
+        config.httpCookieStorage = nil
+        let port = XrayConfigBuilder.localSocksPort
+        if #available(iOS 17, *) {
+            var proxy = ProxyConfiguration(socksv5Proxy: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(port))!))
+            proxy.allowFailover = false
+            config.proxyConfigurations = [proxy]
+        } else {
+            config.connectionProxyDictionary = ["SOCKSEnable": 1, "SOCKSProxy": "127.0.0.1", "SOCKSPort": port]
+        }
+        return URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
+    }
+
+    public func verifyExit(via server: ServerNode, expectedCountry: String?) async -> ExitVerification {
+        guard running else { return ExitVerification(ok: false) }
+        let session = probeSession(timeout: 6)
         defer { session.invalidateAndCancel() }
         do {
-            let (data, response) = try await session.data(from: url)
-            guard let http = response as? HTTPURLResponse,
-                  (200...299).contains(http.statusCode),
-                  data.count > 0, data.count <= 64 else {
-                return nil
+            let url = URL(string: "https://1.1.1.1/cdn-cgi/trace")!
+            let (bytes, response) = try await session.bytes(from: url)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return ExitVerification(ok: false) }
+            var body = Data()
+            for try await byte in bytes {
+                guard body.count < 4096 else { return ExitVerification(ok: false) }
+                body.append(byte)
             }
-            let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            return text.isEmpty ? nil : text
-        } catch {
-            return nil
-        }
+            return ExitTrace.parse(body, expectedCountry: expectedCountry, throughProxy: true)
+        } catch { return ExitVerification(ok: false, errorCode: "exit_unreachable") }
     }
 
     public func verifySiteCertificates(via server: ServerNode, watchedHosts: [String]) async -> CertificateCheckResult {
-        // Real TLS certificate pinning/verification is performed inside the tunnel session probe.
-        var verified: [String] = []
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 6
-        config.connectionProxyDictionary = [
-            kCFNetworkProxiesSOCKSEnable as String: 1,
-            kCFNetworkProxiesSOCKSProxy as String: "127.0.0.1",
-            kCFNetworkProxiesSOCKSPort as String: XrayConfigBuilder.localSocksPort,
-        ]
-        let session = URLSession(configuration: config)
+        var verified = [String]()
+        let session = probeSession(timeout: 3)
         defer { session.invalidateAndCancel() }
-
-        for host in watchedHosts {
-            guard let url = URL(string: "https://\(host)/") else { continue }
-            var req = URLRequest(url: url)
-            req.httpMethod = "HEAD"
+        for host in watchedHosts.prefix(6) {
+            guard running, !Task.isCancelled, let url = URL(string: "https://\(host)/") else { break }
+            var request = URLRequest(url: url)
+            request.httpMethod = "HEAD"
             do {
-                _ = try await session.data(for: req)
-                verified.append(host)
+                let (_, response) = try await session.data(for: request)
+                if response.url?.host == host, response is HTTPURLResponse { verified.append(host) }
             } catch let err as URLError {
-                if err.code == .serverCertificateUntrusted
-                    || err.code == .serverCertificateHasBadDate
-                    || err.code == .serverCertificateHasUnknownRoot
-                    || err.code == .serverCertificateNotYetValid {
+                if [.serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot,
+                    .serverCertificateNotYetValid, .secureConnectionFailed].contains(err.code) {
                     return CertificateCheckResult(verdict: .forged, verifiedSites: verified, forgedHost: host)
                 }
-            } catch {
-                continue
-            }
+            } catch { continue }
         }
-        if verified.isEmpty {
-            return CertificateCheckResult(verdict: .silent, verifiedSites: [])
-        }
-        return CertificateCheckResult(verdict: .genuine, verifiedSites: verified)
+        return CertificateCheckResult(verdict: verified.isEmpty ? .silent : .genuine, verifiedSites: verified)
     }
 
     public func trafficStats() async -> TrafficSnapshot {
@@ -197,4 +170,5 @@ public actor RealTunnelCore: Core {
         return json
     }
 }
+
 #endif

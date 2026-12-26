@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only WITH App-Store-exception
 import SwiftUI
 
+// Use the property wrapper shared by Xcode 16 and 27 without a macro plug-in.
+typealias ViewState<Value> = SwiftUI.State<Value>
+
 public struct RootView: View {
     @ObservedObject public var viewModel: AppViewModel
     @Environment(\.colorScheme) private var systemScheme
@@ -43,9 +46,7 @@ public struct RootView: View {
                 titleKey: "face_how_title",
                 entries: [
                     ("face_how_from", "face_how_from_text"),
-                    ("face_how_grow", "face_how_grow_text"),
                     ("face_how_check", "face_how_check_text"),
-                    ("face_how_numbers", "face_how_numbers_text"),
                     ("face_how_empty", "face_how_empty_text"),
                 ],
                 palette: palette
@@ -56,7 +57,6 @@ public struct RootView: View {
                 titleKey: "licences_title",
                 entries: [
                     ("licences_title", "ios_licences_summary"),
-                    ("licences_source", "ios_signed_verified"),
                 ],
                 palette: palette
             )
@@ -68,14 +68,14 @@ public struct RootView: View {
     }
 
     private var iPhoneLayout: some View {
-        ZStack(alignment: .bottom) {
-            tabContent(viewModel.selectedTab)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            floatingTabBar
-                .padding(.horizontal, 14)
-                .padding(.bottom, 8)
-        }
+        tabContent(viewModel.selectedTab)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                floatingTabBar
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 4)
+                    .background(palette.background)
+            }
     }
 
     private var iPadLayout: some View {
@@ -121,7 +121,7 @@ public struct RootView: View {
                     }
                     .foregroundStyle(selected ? palette.accent : palette.muted)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 7)
                     .background(
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
                             .fill(selected ? palette.accent.opacity(palette.isDark ? 0.16 : 0.10) : .clear)
@@ -129,10 +129,11 @@ public struct RootView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L10n.t(tab.titleKey))
+                .accessibilityIdentifier("tab_" + tab.rawValue)
                 .accessibilityAddTraits(selected ? [.isButton, .isSelected] : [.isButton])
             }
         }
-        .padding(6)
+        .padding(5)
         .background(
             Capsule(style: .continuous)
                 .fill(palette.navBar)

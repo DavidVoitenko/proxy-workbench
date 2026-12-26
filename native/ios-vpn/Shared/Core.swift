@@ -89,12 +89,17 @@ public struct CertificateCheckResult: Equatable, Sendable {
 /// Core protocol isolating tunnel execution so the Simulator and XCTests run with StubCore.
 public protocol Core: Sendable {
     func start(config: TunnelStartConfig) async throws
+    func enableForwarding() async throws
     func stop() async
     func isRunning() async -> Bool
     func probe(server: ServerNode, timeout: TimeInterval) async -> ProbeResult
     func verifyExit(via server: ServerNode, expectedCountry: String?) async -> ExitVerification
     func verifySiteCertificates(via server: ServerNode, watchedHosts: [String]) async -> CertificateCheckResult
     func trafficStats() async -> TrafficSnapshot
+}
+
+public extension Core {
+    func enableForwarding() async throws {}
 }
 
 public enum CoreError: Error, Equatable, Sendable {
@@ -139,8 +144,10 @@ public actor StubCore: Core {
     private var startHistory: [String] = []
     private var stopCount = 0
     private var stats: TrafficSnapshot
+    private let stepDelay: UInt64
 
     public init(
+        stepDelay: UInt64 = 0,
         initialTraffic: TrafficSnapshot = TrafficSnapshot(
             rxBytes: 44 * 1024 * 1024,
             txBytes: 3 * 1024 * 1024,
@@ -150,6 +157,7 @@ public actor StubCore: Core {
         )
     ) {
         self.stats = initialTraffic
+        self.stepDelay = stepDelay
     }
 
     public func setBehavior(_ behavior: StubBehavior, for serverID: String) {
@@ -165,6 +173,7 @@ public actor StubCore: Core {
     }
 
     public func start(config: TunnelStartConfig) async throws {
+        if stepDelay > 0 { try await Task.sleep(nanoseconds: stepDelay) }
         startHistory.append(config.server.id)
         if behaviors[config.server.id]?.failStart == true {
             running = false
@@ -193,6 +202,7 @@ public actor StubCore: Core {
     }
 
     public func verifyExit(via server: ServerNode, expectedCountry: String?) async -> ExitVerification {
+        if stepDelay > 0 { try? await Task.sleep(nanoseconds: stepDelay) }
         if let custom = behaviors[server.id]?.exitResult {
             let matches = expectedCountry == nil
                 || custom.countryCode == expectedCountry?.uppercased()

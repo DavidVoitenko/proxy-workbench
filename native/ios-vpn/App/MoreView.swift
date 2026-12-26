@@ -31,15 +31,17 @@ public struct MoreView: View {
                         viewModel.showOwnServerSheet = true
                     }
 
-                    protectionCard
+                    protectionCard.disabled(viewModel.applyingProtection)
                     appearanceCard
 
-                    actionCard(
+                    if viewModel.settings.allowPublicServers {
+                        actionCard(
                         icon: "arrow.clockwise",
                         title: L10n.t("phone_lists"),
-                        subtitle: L10n.t("ios_signed_verified")
+                        subtitle: L10n.t(viewModel.lastUpdated == nil ? "face_unchecked" : "phone_lists_done")
                     ) {
-                        Task { await viewModel.refreshCatalog() }
+                            Task { await viewModel.refreshCatalog() }
+                        }
                     }
 
                     actionCard(
@@ -73,7 +75,7 @@ public struct MoreView: View {
                             .padding(.top, 4)
                     }
 
-                    Spacer(minLength: 96)
+                    Spacer(minLength: 8)
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 14)
@@ -177,7 +179,7 @@ public struct MoreView: View {
                         .lineLimit(2)
                 }
                 Spacer()
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(palette.muted)
             }

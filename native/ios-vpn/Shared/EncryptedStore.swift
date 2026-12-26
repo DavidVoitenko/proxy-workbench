@@ -41,18 +41,24 @@ public final class InMemorySecureStore: SecureKeyValueStore, @unchecked Sendable
 public struct KeychainSecureStore: SecureKeyValueStore {
     private let service: String
 
-    public init(service: String = "org.proxyworkbench.vpn.store") {
+    private let accessGroup: String?
+    static let tunnel = KeychainSecureStore(service: "org.proxyworkbench.vpn.tunnel",
+                                            accessGroup: VPNSystemProfile.appGroupID)
+
+    public init(service: String = "org.proxyworkbench.vpn.store", accessGroup: String? = nil) {
+        self.accessGroup = accessGroup
         self.service = service
     }
 
     public func read(key: String) -> Data? {
-        let query: [String: Any] = [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne,
         ]
+        if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
         var result: AnyObject?
         guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else {
             return nil
@@ -61,11 +67,12 @@ public struct KeychainSecureStore: SecureKeyValueStore {
     }
 
     public func write(key: String, data: Data) throws {
-        let query: [String: Any] = [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
         ]
+        if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
         let attributes: [String: Any] = [
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
@@ -85,11 +92,12 @@ public struct KeychainSecureStore: SecureKeyValueStore {
     }
 
     public func delete(key: String) {
-        let query: [String: Any] = [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
         ]
+        if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
         SecItemDelete(query as CFDictionary)
     }
 }

@@ -177,6 +177,11 @@
 "ui_traffic_quiet" = "Quiet";
 "ui_traffic_idle" = "Speed appears when pages load";
 "ui_size_gb" = "%1$@ GB";
+"size_kb" = "%1$@ KB";
+"size_mb" = "%1$@ MB";
+"rate_mbit" = "%1$@ Mbit/s";
+"site_offline" = "No internet";
+"games_connecting" = "Connecting…";
 "kind_free" = "Free, someone else’s";
 "kind_own" = "Yours";
 "look_title" = "Language and theme";
@@ -239,12 +244,12 @@
 "ios_speed_normal" = "normal";
 "ios_speed_slow" = "slow";
 "ios_speed_fast" = "fast";
-"ios_on_demand_title" = "Always via VPN (On Demand)";
+"ios_on_demand_title" = "Always use VPN";
 "ios_on_demand_hint" = "Reconnect automatically whenever iOS switches networks or wakes up.";
 "ios_kill_switch_title" = "Protect on disconnect";
-"ios_kill_switch_hint" = "Block all traffic outside the VPN using includeAllNetworks and enforceRoutes.";
+"ios_kill_switch_hint" = "Block traffic if the VPN connection drops.";
 "ios_public_servers_title" = "Servers of other people";
-"ios_public_servers_hint" = "Allow free public servers from our signed open list when you have no own server.";
+"ios_public_servers_hint" = "Use the public list if you have no servers of your own.";
 "ios_theme_title" = "Appearance";
 "ios_theme_dark" = "Dark";
 "ios_theme_light" = "Light";

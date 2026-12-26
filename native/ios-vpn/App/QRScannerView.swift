@@ -12,10 +12,10 @@ public struct QRScannerView: View {
     public let onCodeScanned: (String) -> Void
     @Environment(\.dismiss) private var dismiss
 
-    @State private var manualText = ""
-    @State private var errorText: String?
+    @ViewState private var manualText = ""
+    @ViewState private var errorText: String?
     #if canImport(PhotosUI) && canImport(UIKit)
-    @State private var pickedPhoto: PhotosPickerItem?
+    @ViewState private var pickedPhoto: PhotosPickerItem?
     #endif
 
     public init(palette: PWPalette, onCodeScanned: @escaping (String) -> Void) {

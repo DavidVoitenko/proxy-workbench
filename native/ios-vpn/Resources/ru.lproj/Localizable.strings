@@ -177,6 +177,11 @@
 "ui_traffic_quiet" = "Тихо";
 "ui_traffic_idle" = "Скорость появится при загрузке";
 "ui_size_gb" = "%1$@ ГБ";
+"size_kb" = "%1$@ КБ";
+"size_mb" = "%1$@ МБ";
+"rate_mbit" = "%1$@ Мбит/с";
+"site_offline" = "Нет интернета";
+"games_connecting" = "Подключаемся…";
 "kind_free" = "Бесплатный, чужой";
 "kind_own" = "Ваш";
 "look_title" = "Язык и тема";
@@ -239,12 +244,12 @@
 "ios_speed_normal" = "нормально";
 "ios_speed_slow" = "медленно";
 "ios_speed_fast" = "быстро";
-"ios_on_demand_title" = "Всегда через VPN (On Demand)";
+"ios_on_demand_title" = "Всегда через VPN";
 "ios_on_demand_hint" = "Переподключаться автоматически при смене сети и выходе из сна.";
 "ios_kill_switch_title" = "Защита при обрыве";
-"ios_kill_switch_hint" = "Блокировать любой трафик мимо VPN (includeAllNetworks и enforceRoutes).";
+"ios_kill_switch_hint" = "Если VPN отключится, сайты не откроются до восстановления связи.";
 "ios_public_servers_title" = "Серверы других людей";
-"ios_public_servers_hint" = "Разрешить бесплатные серверы из подписанного открытого списка, если своих нет.";
+"ios_public_servers_hint" = "Если своих нет, искать сервер в открытом списке.";
 "ios_theme_title" = "Оформление";
 "ios_theme_dark" = "Тёмная";
 "ios_theme_light" = "Светлая";

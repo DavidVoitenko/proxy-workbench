@@ -47,6 +47,7 @@ public struct VPNSystemProfile: Equatable, Sendable {
     }
 }
 
+#if targetEnvironment(simulator) || os(macOS)
 /// Persisted server payload shared with the Packet Tunnel Extension for On Demand restarts.
 public struct ActiveTunnelPayload: Codable, Equatable, Sendable {
     public static let defaultsKey = "active-tunnel-payload-v1"
@@ -80,6 +81,8 @@ public struct ActiveTunnelPayload: Codable, Equatable, Sendable {
     }
 }
 
+#endif
+
 public protocol VPNManagerControlling: Sendable {
     func applyProfile(_ profile: VPNSystemProfile) async throws
     func currentProfile() async -> VPNSystemProfile
@@ -102,7 +105,10 @@ public actor StubVPNManagerController: VPNManagerControlling {
 
 #if canImport(NetworkExtension) && !os(macOS)
 /// Real iOS NETunnelProviderManager configurator (used on device when signed with Network Extension entitlement).
-public final class AppleVPNManagerController: VPNManagerControlling, @unchecked Sendable {
+public actor AppleVPNManagerController: VPNManagerControlling {
+    var manager: NETunnelProviderManager?
+    var currentPlan: TunnelPlan?
+    var lastServerID: String?
     public static let tunnelBundleID = "org.proxyworkbench.vpn.tunnel"
     public static let localizedName = "Workbench VPN"
 
@@ -134,6 +140,8 @@ public final class AppleVPNManagerController: VPNManagerControlling, @unchecked 
         }
 
         try await manager.saveToPreferences()
+        try await manager.loadFromPreferences()
+        self.manager = manager
     }
 
     public func currentProfile() async -> VPNSystemProfile {

@@ -38,6 +38,16 @@
                ReferencedContainer = "container:WorkbenchVPN.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "T00000000000000000000004"
+               BuildableName = "WorkbenchVPNUITests.xctest"
+               BlueprintName = "WorkbenchVPNUITests"
+               ReferencedContainer = "container:WorkbenchVPN.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

@@ -12,9 +12,9 @@ public struct OwnServerView: View {
     public let palette: PWPalette
     @Environment(\.dismiss) private var dismiss
 
-    @State private var inputText = ""
-    @State private var showQRScanner = false
-    @State private var showFileImporter = false
+    @ViewState private var inputText = ""
+    @ViewState private var showQRScanner = false
+    @ViewState private var showFileImporter = false
 
     public init(viewModel: AppViewModel, palette: PWPalette) {
         self.viewModel = viewModel
@@ -31,7 +31,7 @@ public struct OwnServerView: View {
                         Button {
                             dismiss()
                         } label: {
-                            Image(systemName: "arrow.left")
+                            Image(systemName: "arrow.backward")
                                 .font(.headline.weight(.semibold))
                                 .foregroundStyle(palette.text)
                                 .frame(width: 44, height: 44)
@@ -60,6 +60,8 @@ public struct OwnServerView: View {
                             Image(systemName: "link")
                                 .foregroundStyle(palette.accent)
                             TextField("203.0.113.7:8000:user:pass", text: $inputText)
+                                .privacySensitive()
+                                .accessibilityLabel(L10n.t("own_line"))
                                 .foregroundStyle(palette.text)
                                 .autocorrectionDisabled()
                                 #if canImport(UIKit)
@@ -118,6 +120,14 @@ public struct OwnServerView: View {
                     }
                     .buttonStyle(.plain)
 
+                    if viewModel.ownServers.isEmpty, viewModel.subscriptions.isEmpty,
+                       let image = palette.artwork("art_server") {
+                        Image(uiImage: image)
+                            .resizable().scaledToFit()
+                            .frame(maxWidth: 210)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityHidden(true)
+                    }
                     if let banner = viewModel.statusBanner {
                         Text(banner)
                             .font(.caption)
@@ -154,12 +164,17 @@ public struct OwnServerView: View {
             guard case .success(let url) = result else { return }
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
-            if let data = try? Data(contentsOf: url),
+            guard let file = try? FileHandle(forReadingFrom: url) else {
+                viewModel.statusBanner = L10n.t("error_file")
+                return
+            }
+            defer { try? file.close() }
+            if let data = try? file.read(upToCount: ShareLinkParser.maxInputBytes + 1),
                data.count <= ShareLinkParser.maxInputBytes,
                let text = String(data: data, encoding: .utf8) {
                 inputText = text
                 _ = viewModel.importText(text, connectImmediately: false)
-            }
+            } else { viewModel.statusBanner = L10n.t("error_file") }
         }
         #endif
     }
@@ -216,7 +231,7 @@ public struct OwnServerView: View {
                         Text(sub.title)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(palette.text)
-                        Text(sub.url)
+                        Text(L10n.t("face_found", "\(sub.serverCount)"))
                             .font(.caption2)
                             .foregroundStyle(palette.muted)
                             .lineLimit(1)

@@ -4,6 +4,7 @@ import SwiftUI
 public struct HomeView: View {
     @ObservedObject public var viewModel: AppViewModel
     public let palette: PWPalette
+    @ViewState private var confirmPause = false
 
     public init(viewModel: AppViewModel, palette: PWPalette) {
         self.viewModel = viewModel
@@ -15,7 +16,7 @@ public struct HomeView: View {
             AuroraBackdropView(palette: palette, isConnected: viewModel.connectionState.isConnected)
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 16) {
+                VStack(spacing: viewModel.connectionState.isConnected ? 10 : 24) {
                     headerRow
                     statusHeader
                     powerButton
@@ -30,10 +31,10 @@ public struct HomeView: View {
                     } else if case .failed(let reason) = viewModel.connectionState {
                         errorCard(reason)
                     }
-                    Spacer(minLength: 96)
+                    Spacer(minLength: 8)
                 }
                 .padding(.horizontal, 18)
-                .padding(.top, 12)
+                .padding(.top, 8)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
             }
@@ -79,14 +80,22 @@ public struct HomeView: View {
                 Text(L10n.t("quick_paused_until", DateFormatter.localizedString(from: until, dateStyle: .none, timeStyle: .short)))
                     .font(.subheadline)
                     .foregroundStyle(palette.warn)
-            } else {
-                Text(L10n.t("home_no_keys"))
+            } else if case .disconnected = viewModel.connectionState {
+                Text(L10n.t(viewModel.ownServers.isEmpty ? "home_no_keys" : "key_chosen"))
                     .font(.subheadline)
                     .foregroundStyle(palette.muted)
                     .multilineTextAlignment(.center)
             }
         }
         .padding(.top, 2)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .background(RoundedRectangle(cornerRadius: 18).fill(palette.background.opacity(viewModel.connectionState.isConnected ? 0.18 : 0.78)))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(statusTitle)
+        .accessibilityValue(viewModel.connectionState.isConnected ? L10n.formatDuration(seconds: viewModel.elapsedSeconds) : "")
+        .accessibilityIdentifier("vpn_status")
+        .accessibilityAddTraits(.isHeader)
     }
 
     private var powerButton: some View {
@@ -97,7 +106,7 @@ public struct HomeView: View {
                 if viewModel.connectionState.isConnected {
                     Circle()
                         .fill(palette.accent.opacity(palette.isDark ? 0.25 : 0.16))
-                        .frame(width: 192, height: 192)
+                        .frame(width: 162, height: 162)
                         .blur(radius: 14)
                 }
                 Circle()
@@ -126,13 +135,18 @@ public struct HomeView: View {
                         .foregroundStyle(viewModel.connectionState.isConnected ? .white : palette.text)
                     Text(buttonLabel)
                         .font(.headline.weight(.bold))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: 140)
                         .foregroundStyle(viewModel.connectionState.isConnected ? .white : palette.text)
                 }
             }
         }
         .buttonStyle(.plain)
         .padding(.vertical, 6)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(buttonLabel)
+        .accessibilityValue(statusTitle)
         .accessibilityHint(L10n.t("ios_a11y_toggle_vpn"))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("vpn_power_button")
@@ -153,12 +167,12 @@ public struct HomeView: View {
                         .foregroundStyle(isUsingStranger ? palette.warn : palette.accent)
                 }
                 Spacer()
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(palette.muted)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .fill(palette.surfaceTranslucent)
@@ -169,6 +183,7 @@ public struct HomeView: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("vpn_country")
         .accessibilityLabel("\(L10n.t("ios_a11y_country_picker")): \(displayedCountryName)")
     }
 
@@ -195,7 +210,7 @@ public struct HomeView: View {
             }
             Spacer()
         }
-        .padding(16)
+        .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(palette.warnSurface)
@@ -230,18 +245,15 @@ public struct HomeView: View {
                 Label(L10n.formatMbps(traffic.uploadMbps), systemImage: "arrow.up")
                     .font(.headline.weight(.bold).monospacedDigit())
                     .foregroundStyle(palette.text)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(palette.muted)
-                    .padding(.leading, 8)
             }
             Text("\(L10n.t("ui_today")) · \(L10n.formatBytes(traffic.totalBytes))")
                 .font(.caption)
                 .foregroundStyle(palette.muted)
             SparklineView(samples: traffic.samples, color: palette.accent)
-                .frame(height: 30)
+                .frame(height: 20)
+                .accessibilityHidden(true)
         }
-        .padding(16)
+        .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(palette.surfaceTranslucent)
@@ -266,9 +278,10 @@ public struct HomeView: View {
                     .overlay(Capsule().stroke(palette.border, lineWidth: 1))
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("vpn_switch_server")
 
             Button {
-                viewModel.pause(minutes: 15)
+                confirmPause = true
             } label: {
                 Label(L10n.t("quick_pause"), systemImage: "clock")
                     .font(.subheadline.weight(.semibold))
@@ -279,6 +292,11 @@ public struct HomeView: View {
                     .overlay(Capsule().stroke(palette.border, lineWidth: 1))
             }
             .buttonStyle(.plain)
+            .disabled(viewModel.settings.killSwitchEnabled || viewModel.settings.alwaysOnDemand)
+            .confirmationDialog(L10n.t("quick_pause_hide_ask"), isPresented: $confirmPause, titleVisibility: .visible) {
+                Button(L10n.t("quick_pause_15")) { viewModel.pause(minutes: 15) }
+                Button(L10n.t("cancel"), role: .cancel) {}
+            }
         }
     }
 
@@ -288,7 +306,7 @@ public struct HomeView: View {
                 .foregroundStyle(palette.bad)
             Text(reason == "kill_switch_blocked" || reason == "kill_switch_no_server"
                  ? L10n.t("routes_hide_hint")
-                 : L10n.t("health_no_key_more"))
+                 : L10n.t(reason == "offline" ? "trouble_no_network" : (reason == "profile_failed" ? "error_generic" : "health_no_key")))
                 .font(.subheadline)
                 .foregroundStyle(palette.text)
             Spacer()
@@ -301,10 +319,10 @@ public struct HomeView: View {
     private var buttonGradient: RadialGradient {
         if viewModel.connectionState.isConnected {
             return RadialGradient(
-                colors: [palette.accentBright, palette.accentDeep],
+                colors: [Color(hex: 0x045739), Color(hex: 0x00875A), palette.accent],
                 center: .center,
-                startRadius: 12,
-                endRadius: 92
+                startRadius: 18,
+                endRadius: 83
             )
         }
         return RadialGradient(
@@ -321,12 +339,13 @@ public struct HomeView: View {
         switch viewModel.connectionState {
         case .disconnected: return L10n.t("face_off")
         case .findingServer(let checked, let total):
+            if total == 0 { return L10n.t("games_connecting") }
             return "\(L10n.t("face_home_connecting")) (\(checked)/\(total))"
         case .verifyingExit: return L10n.t("ios_verifying_exit")
         case .connected: return L10n.t("health_connected")
-        case .reconnecting: return L10n.t("face_home_weak")
+        case .reconnecting(let reason): return L10n.t(reason == "verifying" ? "ios_verifying_exit" : "face_home_weak")
         case .paused: return L10n.t("quick_pause")
-        case .failed: return L10n.t("face_home_stopped")
+        case .failed(let reason): return L10n.t(reason == "offline" ? "site_offline" : "face_home_stopped")
         }
     }
 

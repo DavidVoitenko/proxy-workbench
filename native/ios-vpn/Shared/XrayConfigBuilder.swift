@@ -85,7 +85,11 @@ public enum XrayConfigBuilder {
           task-stack-size: 20480
           tcp-buffer-size: 65536
           connect-timeout: 5000
-          read-write-timeout: 60000
+          tcp-read-write-timeout: 60000
+          udp-read-write-timeout: 30000
+          udp-recv-buffer-size: 16384
+          udp-copy-buffer-nums: 2
+          max-session-count: 64
           log-file: stderr
           log-level: warn
           limit-nofile: 1024
@@ -185,6 +189,7 @@ public enum XrayConfigBuilder {
                 "tag": "proxy",
                 "protocol": "http",
                 "settings": ["servers": [entry]],
+                "streamSettings": stream,
             ]
         }
     }
