@@ -36,8 +36,9 @@ public final class Where {
     /** Null without a network, or below a VPN of another app. */
     private static String name(Context context) {
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        if (networks == null) return null;
         Network network = networks.getActiveNetwork();
-        return describe(context, networks.getNetworkCapabilities(network), networks.getLinkProperties(network), false);
+        return network == null ? null : describe(context, networks.getNetworkCapabilities(network), networks.getLinkProperties(network), remember(context));
     }
 
     private static String describe(Context context, NetworkCapabilities caps, LinkProperties link, boolean requireLocalSigns) {
@@ -61,7 +62,9 @@ public final class Where {
      * under limits is a detour without them.
      */
     private static String id(Context context, boolean hide, boolean limited) {
-        String name = name(context);
+        String name;
+        try { name = name(context); }
+        catch (RuntimeException unavailable) { return null; }
         if (name == null) return null;
         return hash(context, name, (hide ? " hidden" : "") + (limited ? " limited" : ""));
     }
@@ -96,15 +99,16 @@ public final class Where {
         }
     }
 
-    private static Learned current(Context context) {
+    private static synchronized Learned current(Context context) {
         Learned hit = cached;
         if (hit != null) return hit;
         Learned loaded = Learned.read(memory(context).getString("learned", ""));
+        if (loaded.prune(System.currentTimeMillis())) save(context, loaded.save());
         cached = loaded;
         return loaded;
     }
 
-    public static Learned.Memory learned(Context context, boolean hide, boolean limited) {
+    public static synchronized Learned.Memory learned(Context context, boolean hide, boolean limited) {
         return current(context).of(id(context, hide, limited), System.currentTimeMillis());
     }
 
@@ -116,16 +120,57 @@ public final class Where {
     /** These first bytes open sites here without a server. */
     public static void form(Context context, boolean hide, int form) { change(context, hide, false, old -> old.with(form, System.currentTimeMillis())); }
 
-    private static void change(Context context, boolean hide, boolean limited, java.util.function.UnaryOperator<Learned.Memory> step) {
-        String id = id(context, hide, limited);
+    public static boolean remember(Context context) { return memory(context).getBoolean("byNetwork", false); }
+
+    public static synchronized void remember(Context context, boolean enabled) {
+        memory(context).edit().putBoolean("byNetwork", enabled).apply();
+        if (!enabled) {
+            Learned all = current(context);
+            all.forgetServers();
+            save(context, all.save());
+        }
+    }
+
+    public static synchronized void carried(Context context, Network network, OpenNodes nodes, OpenNodes.Node server) {
+        if (!remember(context) || nodes.service != null || Pairs.pair(server) || Shield.doubled(context)) return;
+        ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
+        if (network == null || cm == null) return;
+        try {
+            String id = id(context, nodes.hide, AutoRun.limited(context));
+            if (id == null || !network.equals(cm.getActiveNetwork())) return;
+            change(context, id, old -> old.carried(server.key, System.currentTimeMillis()));
+        } catch (RuntimeException unavailable) { /* The connection must survive a change of link. */ }
+    }
+
+    public static String preferred(Context context, OpenNodes nodes, String fallback) {
+        return preferred(context, nodes, nodes.hide, fallback);
+    }
+
+    static String preferred(Context context, OpenNodes nodes, boolean hide, String fallback) {
+        if (!remember(context) || nodes.mode != OpenNodes.Mode.AUTO || Shield.doubled(context)) return fallback;
+        String key = learned(context, hide, AutoRun.limited(context)).preferred(System.currentTimeMillis());
+        if (key != null) for (OpenNodes.Node node : nodes.nodes) if (key.equals(node.key)) return key;
+        return fallback;
+    }
+
+    private static synchronized void change(Context context, boolean hide, boolean limited, java.util.function.UnaryOperator<Learned.Memory> step) {
+        change(context, id(context, hide, limited), step);
+    }
+
+    private static void change(Context context, String id, java.util.function.UnaryOperator<Learned.Memory> step) {
         if (id == null) return;
         Learned all = current(context);
-        Learned.Memory before = all.of(id, System.currentTimeMillis()), after = step.apply(before);
+        long now = System.currentTimeMillis();
+        Learned.Memory before = all.of(id, now), after = step.apply(before);
         if (after != before) {
-            String saved = all.put(id, after).save();
-            Context app = context.getApplicationContext();
-            FILES.execute(() -> memory(app).edit().putString("learned", saved).apply());
+            all.put(id, after).prune(System.currentTimeMillis());
+            save(context, all.save());
         }
+    }
+
+    private static void save(Context context, String saved) {
+        Context app = context.getApplicationContext();
+        FILES.execute(() -> memory(app).edit().putString("learned", saved).apply());
     }
 
     private static Network trustedIn;
@@ -156,13 +201,13 @@ public final class Where {
         return TRUSTED.contains(key);
     }
 
-    public static void cleared(Context context) {
-        cached = null;
-        synchronized (Where.class) {
-            trustedIn = null;
-            TRUSTED.clear();
-        }
+    public static synchronized void cleared(Context context) {
+        cached = new Learned();
+        trustedIn = null;
+        TRUSTED.clear();
+        // Drop the opt-in and salt now. Only old queued snapshots need a final ordered erase.
+        memory(context).edit().clear().apply();
         Context app = context.getApplicationContext();
-        FILES.execute(() -> memory(app).edit().clear().apply());
+        FILES.execute(() -> memory(app).edit().remove("learned").apply());
     }
 }

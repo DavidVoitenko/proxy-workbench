@@ -240,6 +240,7 @@ public final class AutoNetWatch {
                 if (inBackground) notifyConnect(context, snap.kind, false);
                 break;
             case DISCONNECT_AUTO:
+                if (TunnelService.sharing()) return;
                 if (TunnelService.protectsSession(context)) return;
                 cancelNotice(context);
                 if (TunnelService.active >= 0 || TunnelService.starting()) {
@@ -257,6 +258,7 @@ public final class AutoNetWatch {
 
     /** Recheck the UID's actual default when the queued command arrives. */
     static boolean stillAtHome(Context context) {
+        if (TunnelService.sharing()) return false;
         try {
             ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
             Network active = cm.getActiveNetwork();

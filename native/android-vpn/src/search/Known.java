@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.search;
 
+import org.proxyworkbench.vpn.PhoneOptions;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
@@ -47,6 +49,7 @@ public final class Known {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     // On the main thread.
     private static boolean loading;
+    private static String updateStatus;
     private static long tested, next, warmNext;
     private static int vain;    // downloads through the server in a row that have brought nothing
     private static volatile Look.Download download;
@@ -475,7 +478,7 @@ public final class Known {
 
     /** Loads `servers/XX.txt` for one country using the same mirrors and stranger checks. Not on the main thread. */
     static boolean fetchCountry(Context context, String country, Look.Download task, java.util.function.BooleanSupplier wanted) {
-        if (!AutoRun.strangers(context)) return false;
+        if (!AutoRun.strangers(context) || PhoneOptions.defer(context)) return false;
         PublicLists.Source src = PublicLists.ofCountry(country);
         if (src == null) return false;
         String mark = "country:" + country;
@@ -612,16 +615,16 @@ public final class Known {
 
     /** Whether some list has not been downloaded in this hour. */
     static boolean more(Context context, boolean limited) {
-        try { return !left(context, limited).isEmpty(); }
+        try { return !left(context, limited, false).isEmpty(); }
         catch (IOException | RuntimeException broken) { return false; }
     }
 
-    private static List<PublicLists.Source> left(Context context, boolean limited) throws IOException {
+    private static List<PublicLists.Source> left(Context context, boolean limited, boolean manual) throws IOException {
         List<PublicLists.Source> rest = new ArrayList<>();
         long now = SystemClock.elapsedRealtime();
         for (PublicLists.Source source : PublicLists.suited(PublicLists.all(ReserveKeeper.asset(context, "public_sources.json")), Look.region(context), limited)) {
             Long at = taken.get(source.id);
-            if (at == null || now - at > HOUR_MS) rest.add(source);
+            if (manual || at == null || now - at > HOUR_MS) rest.add(source);
         }
         return rest;
     }
@@ -631,7 +634,8 @@ public final class Known {
      * servers of more than one kind. Not on the main thread. Returns what has come, or nothing, and then the old list stays,
      * whose servers may still work.
      */
-    static OpenNodes renew(Context context, boolean limited, Look.Download task, java.util.function.BooleanSupplier wanted) {
+    private static OpenNodes renew(Context context, boolean limited, Look.Download task,
+                                   java.util.function.BooleanSupplier wanted, boolean manual) {
         OpenNodes before = load(context);
         Queue.Stock stock = new Queue.Stock();
         long deviceSeed = seed(context);
@@ -640,7 +644,7 @@ public final class Known {
         Map<String, SharedPreferences.Editor> tags = new java.util.concurrent.ConcurrentHashMap<>();
         Set<String> came = java.util.concurrent.ConcurrentHashMap.newKeySet();
         try {
-            sources = left(context, limited);
+            sources = left(context, limited, manual);
             Map<String, Map<String, String>> validators = new LinkedHashMap<>();
             if (!before.nodes.isEmpty()) {
                 for (PublicLists.Source source : sources) {
@@ -701,6 +705,10 @@ public final class Known {
         return fresh;
     }
 
+    static OpenNodes renew(Context context, boolean limited, Look.Download task, java.util.function.BooleanSupplier wanted) {
+        return renew(context, limited, task, wanted, false);
+    }
+
     /**
      * After the first connection through a server that came with the app, or that is old: a fresh list through that very
      * server, because the usual way to the lists may be closed. Called often on the main thread.
@@ -711,10 +719,10 @@ public final class Known {
         if (now < next || loading || test != null || download != null || !state.strangers.contains(String.valueOf(state.picked))
             || !AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context) || !awake(context)
             || fresh(context, (ReserveKeeper.metered(context) ? 3 * DAY_MS : DAY_MS) + jitter)) return;
-        if (ReserveKeeper.roaming(context)) return; // a list is not worth what that may cost
+        if (PhoneOptions.defer(context) || ReserveKeeper.roaming(context)) return; // a list is not worth what that may cost
         next = now + (HOUR_MS / 4 << Math.min(vain++, 5)); // up to eight hours: the screen may be off, and this wakes the radio
         Context app = context.getApplicationContext();
-        Look.Download task = download = new Look.Download(app, state, 60_000, null).through(state.nodes.get(state.index()), true);
+        Look.Download task = download = new Look.Download(app, state, 60_000, null).automatic().through(state.nodes.get(state.index()), true);
         new Thread(() -> {
             boolean came = !renew(app, false, task, () -> download == task && AutoRun.strangers(app) && awake(app)).nodes.isEmpty();
             MAIN.post(() -> {
@@ -743,6 +751,7 @@ public final class Known {
 
     /** "Delete all keys" leaves nothing behind. Called by OpenStore, so it must not wait for a thread that waits for the files. */
     public static void cleared(Context context) {
+        updateStatus = null;
         list = reserve = null;
         atlas = null;
         warmNext = tested = next = 0;
@@ -776,6 +785,7 @@ public final class Known {
     /** A search needs the network for itself, and the consent may be withdrawn. */
     static void stop() {
         loading = false;
+        if ("closed_progress_lists".equals(updateStatus)) updateStatus = null;
         if (download != null) download.cancel();
         if (test != null) test.cancel();
         download = null;
@@ -790,7 +800,7 @@ public final class Known {
     public static void warm(Context context, OpenNodes state) {
         if (loading || test != null || turn != null) return;
         if (!AutoRun.strangers(context) || AutoRun.view().running()) return;
-        if (!awake(context) || ReserveKeeper.roaming(context)) return;
+        if (!awake(context) || ReserveKeeper.roaming(context) || PhoneOptions.defer(context)) return;
         long now = SystemClock.elapsedRealtime();
         if (now < warmNext) return;
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
@@ -800,22 +810,32 @@ public final class Known {
         boolean connected = TunnelService.openSession() && TunnelService.health.state == Health.State.CONNECTED && state.index() >= 0;
         if ((state.hide || Shield.doubled(context)) && !connected) return;
         warmNext = now + WARM_RETRY_MS;
-        startOpen(context.getApplicationContext(), state, true);
+        startOpen(context.getApplicationContext(), state, true, false);
     }
 
     /** Reads what is here, then all lists when there are none of today, and then asks some servers of every country. */
     public static void open(MainActivity app) {
         if (loading || test != null) return;
-        startOpen(app.getApplicationContext(), app.state(), false);
+        startOpen(app.getApplicationContext(), app.state(), false, false);
     }
 
-    private static void startOpen(Context context, OpenNodes state, boolean background) {
+    public static void updateNow(MainActivity app) {
+        if (loading() || AutoRun.view().running() || !AutoRun.strangers(app)) return;
+        if (download != null) download.cancel();
+        updateStatus = "closed_progress_lists";
+        startOpen(app.getApplicationContext(), app.state(), false, true);
+    }
+
+    public static String updateStatus() { return updateStatus; }
+
+    private static void startOpen(Context context, OpenNodes state, boolean background, boolean manual) {
         loading = true;
         Look.Download task = download = new Look.Download(context, state, 40_000, null);
+        if (!manual) task.automatic();
         if (TunnelService.openSession() && TunnelService.health.state == Health.State.CONNECTED && state.index() >= 0)
             task.through(state.nodes.get(state.index()), state.hide);
         new Thread(() -> {
-            boolean old = old(context);
+            boolean old = manual || old(context) && !PhoneOptions.defer(context);
             MAIN.post(() -> {
                 if (download != task) return;
                 if (!AutoRun.strangers(context) || AutoRun.view().running() || (background && !awake(context)) || !old) {
@@ -824,9 +844,18 @@ public final class Known {
                 }
                 tell(); // the old lists until the new ones come
                 new Thread(() -> {
-                    boolean gathered = gather(context, task, () -> download == task && AutoRun.strangers(context) && !AutoRun.view().running() && (!background || awake(context)));
+                    java.util.function.BooleanSupplier wanted = () -> download == task && AutoRun.strangers(context)
+                        && !AutoRun.view().running() && (!background || awake(context));
+                    long previous = memory(context).getLong("at", 0);
+                    if (manual && wanted.getAsBoolean()) {
+                        renew(context, AutoRun.limited(context), task, wanted, true);
+                        task.withValidators(null, null); // the atlas has different sources and ordering
+                    }
+                    boolean gathered = wanted.getAsBoolean() && gather(context, task, wanted);
+                    boolean refreshed = gathered || memory(context).getLong("at", 0) != previous;
                     MAIN.post(() -> {
                         if (download != task) return;
+                        if (manual) updateStatus = refreshed ? "phone_lists_done" : "proxies_no_lists";
                         if (gathered) warmNext = 0;
                         ready(context, state);
                     });
@@ -843,7 +872,7 @@ public final class Known {
         Network network = networks == null ? null : networks.getActiveNetwork();
         NetworkCapabilities caps = network == null ? null : networks.getNetworkCapabilities(network);
         long now = SystemClock.elapsedRealtime();
-        if (!AutoRun.strangers(context) || !awake(context) || saved.hide || Shield.doubled(context) || AutoRun.view().running()
+        if (!AutoRun.strangers(context) || !awake(context) || PhoneOptions.defer(context) || saved.hide || Shield.doubled(context) || AutoRun.view().running()
             || tested != 0 && now - tested < TEST_AGAIN_MS
             || !CoreSession.eligible(caps, false)
             || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return;

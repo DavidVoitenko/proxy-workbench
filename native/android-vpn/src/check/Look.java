@@ -63,6 +63,7 @@ public final class Look {
     private final Context context;
     private final ConnectivityManager networks;
     private final Map<String, Object> request;
+    private boolean automaticDownload;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CancellationSignal questions = new CancellationSignal();
     private final CoreProcess core;
@@ -254,7 +255,10 @@ public final class Look {
         private volatile Look running;
         private volatile boolean cancelled;
         private OpenNodes.Node carrier;
-        private boolean only, every;
+        private boolean only, every, automatic;
+
+        /** Manual updates do not wait for Wi-Fi. */
+        public Download automatic() { automatic = true; return this; }
         private Map<String, Map<String, String>> validators;
         private MetaListener meta;
 
@@ -297,11 +301,13 @@ public final class Look {
 
         /** The core may have moved to a reserve pair since the download was scheduled. Never retry outside it. */
         private void protect() throws IOException {
-            if (TunnelService.openSession() && (Shield.doubled(context) || keys.hide || TunnelService.health.pair)) {
+            if (automatic && org.proxyworkbench.vpn.PhoneOptions.defer(context)) throw new IOException();
+            if (TunnelService.openSession() && (Shield.doubled(context) || keys.hide || keys.tor() || TunnelService.health.pair)) {
                 String key = TunnelService.lastKey();
                 if (TunnelService.health.state != Health.State.CONNECTED) throw new IOException();
+                if (keys.tor() && !Tor.on(context)) throw new IOException();
                 carrier = null;
-                for (OpenNodes.Node candidate : keys.nodes) if (candidate.key.equals(key)) carrier = candidate;
+                for (OpenNodes.Node candidate : keys.used()) if (candidate.key.equals(key)) carrier = candidate;
                 if (carrier == null || Shield.doubled(context) && !Pairs.pair(carrier)) throw new IOException();
                 if (Shield.doubled(context) && Pairs.warp(carrier) != Shield.sealed(context)) throw new IOException();
                 only = true;
@@ -312,6 +318,7 @@ public final class Look {
         private Map<String, Object> fetch(String address, long limit, boolean follow, OutputStream target) throws IOException {
             protect();
             Look look = new Look(context, "fetch");
+            look.automaticDownload = automatic;
             Map<String, Object> task = new LinkedHashMap<>();
             task.put("URL", address);
             task.put("Limit", limit);
@@ -350,6 +357,7 @@ public final class Look {
             if (!AutoRun.strangers(context)) throw new IOException();
             protect();
             Look look = new Look(context, "lists");
+            look.automaticDownload = automatic;
             Map<String, Object> task = new LinkedHashMap<>();
             task.put("Lists", new ArrayList<Object>(lists));
             task.put("Limit", (long) limit);
@@ -407,6 +415,7 @@ public final class Look {
 
         /** IPv4 addresses of names, from the encrypted resolvers first. Without an answer the name is missing. */
         public Map<String, String> addresses(java.util.Collection<String> names) {
+            if (automatic && org.proxyworkbench.vpn.PhoneOptions.defer(context)) return java.util.Collections.emptyMap();
             Look look = new Look(context, "names");
             look.request.put("Names", new ArrayList<Object>(names));
             Map<String, String> result = new LinkedHashMap<>();
@@ -451,6 +460,7 @@ public final class Look {
         if (link == null || link.equals("vpn")) throw new OpenNodes.Failure(link == null ? "no_network" : "vpn_is_on");
         network = networks.getActiveNetwork();
         if (!CoreSession.current(networks, network, false)) throw new OpenNodes.Failure("no_network");
+        if (automaticDownload && org.proxyworkbench.vpn.PhoneOptions.defer(context)) throw new IOException();
         List<Object> resolvers = new ArrayList<>();
         LinkProperties properties = networks.getLinkProperties(network);
         if (properties != null) for (InetAddress server : properties.getDnsServers())
@@ -467,7 +477,8 @@ public final class Look {
                 channel.setSoTimeout((int) Math.max(1, Math.min(Integer.MAX_VALUE, deadline - SystemClock.elapsedRealtime())));
                 int tag = input.read();
                 if (tag == 'B') {
-                    CoreProcess.bind(channel, networks, network, false, this::expired);
+                    CoreProcess.bind(channel, networks, network, false,
+                        () -> expired() || automaticDownload && org.proxyworkbench.vpn.PhoneOptions.defer(context));
                     continue;
                 }
                 if (tag != 'D' && tag != 'F' && tag != 'L' && tag != 'P' && tag != 'R') break;

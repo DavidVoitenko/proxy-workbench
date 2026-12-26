@@ -23,6 +23,7 @@ public final class Beside {
     public static final int DEFAULT_PORT = 8899;
     public static final int MAX_ASKING = 16;
     public static final int MAX_ALLOWED = 32;
+    private static final long START_TIMEOUT_MS = 15_000;
 
     public static final String ACTION_START = "start";
     public static final String ACTION_STOP = "stop";
@@ -49,14 +50,16 @@ public final class Beside {
         public final List<String> allowed;
         public final List<String> asking;
         public final String error;
+        public final boolean waiting;
 
-        Snapshot(Phase phase, String host, int port, List<String> allowed, List<String> asking, String error) {
+        Snapshot(Phase phase, String host, int port, List<String> allowed, List<String> asking, String error, boolean waiting) {
             this.phase = phase;
             this.host = host;
             this.port = port;
             this.allowed = Collections.unmodifiableList(new ArrayList<>(allowed));
             this.asking = Collections.unmodifiableList(new ArrayList<>(asking));
             this.error = error;
+            this.waiting = waiting;
         }
 
         public boolean on() { return phase == Phase.ON; }
@@ -65,7 +68,8 @@ public final class Beside {
 
     private Phase phase = Phase.OFF;
     private String host = "";
-    private int port;
+    private int port, requestedPort;
+    private long startingAt;
     private final Set<String> allowed = new LinkedHashSet<>();
     private final Set<String> asking = new LinkedHashSet<>();
     private String error = "";
@@ -78,7 +82,7 @@ public final class Beside {
     private final Set<String> resumeAllowed = new LinkedHashSet<>();
 
     public synchronized Snapshot snapshot() {
-        return new Snapshot(phase, host, port, new ArrayList<>(allowed), new ArrayList<>(asking), error);
+        return new Snapshot(phase, hasPendingResume() ? resumeHost : host, port, new ArrayList<>(allowed), new ArrayList<>(asking), error, hasPendingResume());
     }
 
     /** True only when an open session with a carrying server is connected. */
@@ -93,7 +97,7 @@ public final class Beside {
 
     /** True strictly for RFC 1918 private IPv4 literals. */
     public static boolean isPrivateIpv4(String raw) {
-        if (raw == null) return false;
+        if (raw == null || raw.length() > 32) return false;
         String text = raw.trim();
         String[] parts = text.split("\\.", -1);
         if (parts.length != 4) return false;
@@ -151,6 +155,38 @@ public final class Beside {
         return hotspots;
     }
 
+    /** Only a named tethering interface can be followed to a new address. wlan1 can be another Wi-Fi. */
+    public static String hotspot(String host) {
+        if (!isPrivateIpv4(host)) return null;
+        try {
+            NetworkInterface card = NetworkInterface.getByInetAddress(InetAddress.getByName(host.trim()));
+            if (card != null && isHotspotInterface(card.getName())) return card.getName();
+        } catch (Exception unavailable) { /* Do not guess. */ }
+        return null;
+    }
+
+    public static final class Hotspot {
+        public final String address;
+        public final int index;
+
+        Hotspot(String address, int index) {
+            this.address = address;
+            this.index = index;
+        }
+    }
+
+    public static Hotspot addressOn(String name) {
+        if (!isHotspotInterface(name)) return null;
+        try {
+            NetworkInterface card = NetworkInterface.getByName(name);
+            if (card != null && card.isUp()) for (InetAddress address : Collections.list(card.getInetAddresses())) {
+                if (address instanceof Inet4Address && isPrivateIpv4(address.getHostAddress()))
+                    return new Hotspot(address.getHostAddress(), card.getIndex());
+            }
+        } catch (Exception unavailable) { /* A hotspot may be restarting. */ }
+        return null;
+    }
+
     public static boolean stillAvailable(String host, List<String> current) {
         return host != null && !host.isEmpty() && current != null && current.contains(host);
     }
@@ -168,6 +204,8 @@ public final class Beside {
         }
         int targetPort = preferredPort > 0 && preferredPort <= 65535 ? preferredPort : DEFAULT_PORT;
         phase = Phase.STARTING;
+        startingAt = -1;
+        requestedPort = targetPort;
         host = selectedHost.trim();
         port = 0;
         error = "";
@@ -263,6 +301,15 @@ public final class Beside {
 
     public synchronized boolean hasPendingResume() { return !resumeHost.isEmpty(); }
 
+    /** A write can succeed just as the core drops its listener. Do not wait forever for its reply. */
+    public synchronized boolean startTimedOut(long now) {
+        if (phase != Phase.STARTING) return false;
+        if (startingAt < 0) startingAt = now;
+        if (now - startingAt < START_TIMEOUT_MS) return false;
+        suspendForSwitch();
+        return true;
+    }
+
     public synchronized boolean dropSuspendedIfUnavailable(List<String> currentAddresses) {
         if (resumeHost.isEmpty() || stillAvailable(resumeHost, currentAddresses)) return false;
         clearResumeLocked();
@@ -273,7 +320,7 @@ public final class Beside {
     public synchronized void suspendForSwitch() {
         if (phase != Phase.OFF && isPrivateIpv4(host)) {
             resumeHost = host;
-            resumePort = port > 0 ? port : DEFAULT_PORT;
+            resumePort = port > 0 ? port : requestedPort;
             resumeApkPath = apkPath;
             resumeApkName = apkName;
             resumeAllowed.clear();
@@ -292,6 +339,15 @@ public final class Beside {
         error = "";
     }
 
+    /** A new hotspot lease may belong to entirely different guests, even at the same IP. */
+    public synchronized void hotspotChanged(String next) {
+        if (!hasPendingResume()) return;
+        if (!resumeHost.equals(next)) resumeAllowed.clear();
+        if (isPrivateIpv4(next)) resumeHost = next;
+    }
+
+    public synchronized String pendingHost() { return resumeHost; }
+
     /** Returns a start command to restore suspended sharing if the host address is still available. */
     public synchronized String resumeCommand(List<String> currentAddresses) {
         if (phase != Phase.OFF || resumeHost.isEmpty()) return null;
@@ -306,7 +362,9 @@ public final class Beside {
         List<String> savedAllowed = new ArrayList<>(resumeAllowed);
         clearResumeLocked();
         phase = Phase.STARTING;
+        startingAt = -1;
         host = savedHost;
+        requestedPort = savedPort;
         port = 0;
         apkPath = savedApkPath;
         apkName = savedApkName;
@@ -321,12 +379,14 @@ public final class Beside {
             cmd.put("apk_path", savedApkPath);
             cmd.put("apk_name", savedApkName);
         }
+        allowed.addAll(savedAllowed);
         if (!savedAllowed.isEmpty()) cmd.put("allowed", savedAllowed);
         return Json.text(cmd);
     }
 
     /** Applies one JSON event framed by the core with tag 'L'. Returns true if state changed. */
     public synchronized boolean onEvent(String rawJson) {
+        if (rawJson == null || rawJson.length() > 8192) return false;
         Map<String, Object> doc;
         try {
             doc = Json.read(rawJson);
@@ -341,21 +401,26 @@ public final class Beside {
             Object portObj = doc.get("port");
             if (!(hostObj instanceof String) || !(portObj instanceof Long)) return false;
             String nextHost = (String) hostObj;
+            if (phase != Phase.STARTING || !host.equals(nextHost) || (Long) portObj < 1 || (Long) portObj > 65535) return false;
             int nextPort = ((Long) portObj).intValue();
-            if (!isPrivateIpv4(nextHost) || nextPort < 1 || nextPort > 65535) return false;
+            List<String> restored;
+            try { restored = Json.strings(doc, "allowed"); }
+            catch (RuntimeException malformed) { return false; }
+            if (restored.size() > MAX_ALLOWED) return false;
             phase = Phase.ON;
             host = nextHost;
             port = nextPort;
             error = "";
-            allowed.clear();
-            for (String item : Json.strings(doc, "allowed")) {
-                if (allowed.size() >= MAX_ALLOWED) break;
-                if (isPrivateIpv4(item)) allowed.add(item);
-            }
+            allowed.retainAll(restored);
             return true;
         }
         if (EVENT_STOPPED.equals(kind)) {
+            if (phase != Phase.ON) return false;
             String code = doc.get("code") instanceof String ? (String) doc.get("code") : "";
+            if ("listener_lost".equals(code) || CODE_ENDED.equals(code)) {
+                suspendForSwitch();
+                return true;
+            }
             phase = Phase.OFF;
             host = "";
             port = 0;
@@ -375,7 +440,13 @@ public final class Beside {
             return true;
         }
         if (EVENT_ERROR.equals(kind)) {
+            if (phase != Phase.STARTING) return false;
             String code = doc.get("code") instanceof String ? (String) doc.get("code") : "";
+            if (CODE_PORT_UNAVAILABLE.equals(code) || CODE_NO_CARRIER.equals(code)) {
+                suspendForSwitch();
+                error = code;
+                return true;
+            }
             phase = Phase.OFF;
             host = "";
             port = 0;
@@ -389,6 +460,7 @@ public final class Beside {
 
     /** Short note appended to TunnelService's existing notification while sharing is active. */
     public static String statusNote(Snapshot snap) {
+        if (snap != null && snap.waiting) return Lang.t("phone_share_wait");
         if (snap == null || snap.phase != Phase.ON) return "";
         if (!snap.asking.isEmpty()) return Lang.t("beside_note_ask", snap.asking.get(0));
         return Lang.t("beside_note_on", snap.host, String.valueOf(snap.port));
@@ -396,6 +468,7 @@ public final class Beside {
 
     /** Short second line for the row in MoreScreen. */
     public static String moreSummary(Snapshot snap) {
+        if (snap != null && snap.waiting) return Lang.t("phone_share_wait");
         if (snap == null || snap.phase == Phase.OFF) return Lang.t("beside_short_off");
         if (snap.phase == Phase.STARTING) return Lang.t("beside_short_starting");
         if (!snap.asking.isEmpty()) return Lang.t("beside_short_ask");

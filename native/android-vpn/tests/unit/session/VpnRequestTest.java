@@ -199,6 +199,17 @@ public final class VpnRequestTest {
         expect(request.outdated(set(car, A), false) && request.outdated(set(), false) && request.outdated(set(car, gone, B), false));
         // Android blocks connections without a VPN since then, or no longer: both need another interface, also without such apps.
         expect(request.outdated(set(car, A, gone), true) && locked.outdated(set(car), false) && !locked.outdated(set(car), true));
+        // Road is a temporary overlay. Disabling it preserves both the manual and the automatic exceptions.
+        VpnRequest before = VpnRequest.open(POOL, A, false, OWN, 10001, INSTALLED, 0).passing(set(car));
+        VpnRequest road = VpnRequest.open(POOL, A, false, OWN, 10001, INSTALLED, 0).passing(set(car, "com.waze", "com.spotify.music"));
+        expect(road.outdated(before.passing(), false));
+        expect(org.proxyworkbench.vpn.state.Phone.names(road.passing()).equals("Waze, Spotify"));
+        VpnRequest after = VpnRequest.open(POOL, String.join(",", road.packageNames()), false, OWN, 10001, INSTALLED, 0)
+            .passing(set(car));
+        expect(before.names().equals(after.names()) && !after.outdated(before.passing(), false));
+        road.keepInside();
+        expect(road.passing().isEmpty() && road.names().equals(A));
+
         VpnRequest plain = VpnRequest.open(POOL, "", false, OWN, 10001, INSTALLED, 0);
         expect(!plain.outdated(set(), false) && plain.outdated(set(), true));
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.search;
 
+import org.proxyworkbench.vpn.PhoneOptions;
+
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
@@ -322,7 +324,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         OpenNodes state = saved == null ? OpenNodes.EMPTY : saved.state;
         new Thread(() -> {
             if (Known.knownCount(context, code) < Known.FEW_COUNTRY && strangers(context)) {
-                Look.Download task = extraDownload = new Look.Download(context, state, READ_MS, null);
+                Look.Download task = extraDownload = new Look.Download(context, state, READ_MS, null).automatic();
                 if (TunnelService.openSession() && TunnelService.health.state == Health.State.CONNECTED && state.index() >= 0)
                     task.through(state.nodes.get(state.index()), state.hide);
                 try {
@@ -541,7 +543,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         if (!TunnelService.openSession() || TunnelService.health.state != Health.State.CONNECTED
                 || TunnelService.alone() || TunnelService.starting()) return false;
         if (RUN.search.running()) return false;
-        if (TunnelService.beside().phase != Beside.Phase.OFF) return false;
+        Beside.Snapshot shared = TunnelService.beside();
+        if (shared.phase != Beside.Phase.OFF || shared.waiting) return false;
         OpenStore store;
         try { store = OpenStore.load(owner); }
         catch (Exception unreadable) { return false; }
@@ -1741,7 +1744,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private void apply(OpenNodes choice) {
         MainActivity app = activity();
         if (adopted(app) || !search.running()) return; // the person has chosen meanwhile
-        if (search.rotating() && (TunnelService.beside().phase != Beside.Phase.OFF || pinnedByHand(context, saved.state))) {
+        if (search.rotating() && (TunnelService.sharing() || pinnedByHand(context, saved.state))) {
             rotateAborted = true;
             search.giveUp();
             return;
@@ -1819,7 +1822,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             return;
         }
         AutoWay run = search;
-        Look.Download task = downloading = new Look.Download(context, state, 30_000, null);
+        Look.Download task = downloading = new Look.Download(context, state, 30_000, null).automatic();
         new Thread(() -> {
             ReserveKeeper.sow(context);
             OpenNodes old = Known.merge(Known.all(context), AutoWay.candidates(state, true, Known.seed(context)));
@@ -1830,7 +1833,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 if (some && (!run.peeking() || Known.fresh(context, 60 * 60_000L))) {
                     downloading = null;
                     found(old);
-                    if (!Known.fresh(context, 60 * 60_000L) && search == run && search.current() == Way.PUBLIC) download(false);
+                    if (!PhoneOptions.defer(context) && !Known.fresh(context, 60 * 60_000L) && search == run && search.current() == Way.PUBLIC) download(false);
                 } else download(true);
             });
         }, "public-lists").start();
@@ -1862,7 +1865,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         Queue.Sight seen = sight;
         OpenNodes state = saved.state;
         // While a server carries the traffic it may bring the lists too, and for a hidden address nothing else may.
-        Look.Download task = downloading = new Look.Download(context, state, READ_MS, null);
+        Look.Download task = downloading = new Look.Download(context, state, READ_MS, null).automatic();
         if (ownsSession && TunnelService.health.state == Health.State.CONNECTED && state.index() >= 0) task.through(state.nodes.get(state.index()), state.hide);
         new Thread(() -> {
             java.util.List<OpenNodes.Node> found = Known.proven(context, code);
@@ -1874,7 +1877,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 // Every one has had its turn, so the first ones get another.
                 if (found.isEmpty()) found = Known.there(context, code, portion, node -> silent.contains(node.key) || node.key.equals(avoid), seen);
             } else {
-                if (Known.knownCount(context, code) < Known.FEW_COUNTRY) {
+                if (!PhoneOptions.defer(context) && Known.knownCount(context, code) < Known.FEW_COUNTRY) {
                     main.post(() -> {
                         if (downloading != task) return;
                         reading = true;
@@ -1882,7 +1885,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                     });
                     Known.fetchCountry(context, code, task, () -> downloading == task && strangers(context));
                 }
-                if (Known.old(context)) {
+                if (!PhoneOptions.defer(context) && Known.old(context)) {
                     main.post(() -> {
                         if (downloading != task) return;
                         reading = true;
@@ -1923,7 +1926,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         AutoWay run = search;
         Network before = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
         // Under limits a list seldom arrives, and the person waits for the reason.
-        Look.Download task = downloading = new Look.Download(context, state, restricted ? 12_000 : 25_000, null);
+        Look.Download task = downloading = new Look.Download(context, state, restricted ? 12_000 : 25_000, null).automatic();
         new Thread(() -> {
             boolean more = Known.more(context, restricted);
             OpenNodes fresh = Known.renew(context, restricted, task, () -> downloading == task && strangers(context));
@@ -2094,8 +2097,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         }
         AutoWay run = search;
         all = suited(all, needed(context, saved.state));
+        String preferred = wave == 0 && !games && !calls && avoid == null && tapped == null
+            ? Where.preferred(context, all, saved.state.hide, null) : null;
         if (way != Way.PUBLIC) {
-            check(all, way, network, more);
+            check(all.first(preferred), way, network, more);
             return;
         }
         // What the network was seen to close since the last test decides the order.
@@ -2103,13 +2108,13 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         Queue.Kind known = wave > 0 ? null : learned.kind;
         Object mine = sorting = new Object();
         if (hunted != null) { // it has an order of its own
-            check(all, way, network, more);
+            check(all.first(preferred), way, network, more);
             return;
         }
         OpenNodes list = all;
         Task.Kind activeTask = TaskStore.get(context);
         new Thread(() -> {
-            OpenNodes some = Known.ordered(context, list, now, known, activeTask);
+            OpenNodes some = Known.ordered(context, list, now, known, activeTask).first(preferred);
             int most = ReserveKeeper.metered(context) ? SMALL : WAVE;
             OpenNodes wave = some.nodes.size() <= most ? some : OpenNodes.strangers(some.nodes.subList(0, most));
             main.post(() -> { if (run == search && run.current() == way && sorting == mine) check(wave, way, network, more); });
@@ -2602,6 +2607,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             main.removeCallbacks(settleFor);
             main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) settleGames.run(); }, leftMs);
         }
+        if (wave == 0 && !games && !calls && avoid == null && tapped == null && !taskMode)
+            run.remember(Where.preferred(context, list, saved.state.hide, null), false);
         if (strange) run.whole();
         if (asks) {
             Map<String, Object> question = ServiceDesk.catalog(context).question(services);
@@ -2634,7 +2641,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         main.removeCallbacks(upgradeTick);
         if (context == null || saved == null || search.running() || TunnelService.alone()
                 || TunnelService.health.state != Health.State.CONNECTED
-                || TunnelService.beside().phase != Beside.Phase.OFF
+                || TunnelService.sharing()
                 || pinnedByHand(context, saved.state)
                 || !Boolean.FALSE.equals(Safety.serverChecked())) return;
         ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
@@ -2646,7 +2653,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private void beginUpgrade() {
         if (context == null || saved == null || search.running() || TunnelService.alone()
                 || TunnelService.health.state != Health.State.CONNECTED
-                || TunnelService.beside().phase != Beside.Phase.OFF
+                || TunnelService.sharing()
                 || pinnedByHand(context, saved.state)
                 || !Boolean.FALSE.equals(Safety.serverChecked())) return;
         ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
