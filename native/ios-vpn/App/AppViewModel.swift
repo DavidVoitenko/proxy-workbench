@@ -5,6 +5,9 @@ import SwiftUI
 public enum AppTab: String, CaseIterable, Identifiable, Sendable {
     case home
     case countries
+    #if BROWSER
+    case browser
+    #endif
     case more
 
     public var id: String { rawValue }
@@ -13,6 +16,9 @@ public enum AppTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .home: return "face_home"
         case .countries: return "face_countries"
+        #if BROWSER
+        case .browser: return "browser_title"
+        #endif
         case .more: return "ios_tab_more"
         }
     }
@@ -21,6 +27,9 @@ public enum AppTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .home: return "house.fill"
         case .countries: return "globe"
+        #if BROWSER
+        case .browser: return "safari.fill"
+        #endif
         case .more: return "ellipsis"
         }
     }
@@ -48,7 +57,11 @@ public final class AppViewModel: ObservableObject {
     @Published public var isRefreshingLists = false
 
     private let store: EncryptedStore
-    private let manager: any ClientConnection
+    let manager: any ClientConnection
+    #if BROWSER
+    lazy var browser = BrowserSession(model: self)
+    var pendingImport: String?
+    #endif
     private let catalog: FreshCatalogClient
     private var connectTask: Task<Void, Never>?
     private var refreshTask: Task<Void, Never>?
@@ -116,6 +129,9 @@ public final class AppViewModel: ObservableObject {
     }
 
     public func toggleConnection() {
+        #if BROWSER
+        if case .failed = connectionState { disconnect(); return }
+        #endif
         if connectionState.isConnected || connectionState.isBusy {
             disconnect()
         } else if !ownServers.isEmpty || settings.allowPublicServers {
@@ -135,6 +151,9 @@ public final class AppViewModel: ObservableObject {
     public func declinePublicServersConsent() { showPublicConsentSheet = false }
 
     private func disconnect() {
+        #if BROWSER
+        browser.suspend()
+        #endif
         requestID = UUID()
         connectTask?.cancel()
         pauseTask?.cancel()
@@ -150,7 +169,10 @@ public final class AppViewModel: ObservableObject {
         }
     }
 
-    private func beginConnection(excludeCurrent: Bool = false) {
+    func beginConnection(excludeCurrent: Bool = false) {
+        #if BROWSER
+        browser.suspend()
+        #endif
         pauseTask?.cancel()
         let id = UUID()
         requestID = id
@@ -168,10 +190,18 @@ public final class AppViewModel: ObservableObject {
     public func connectNow(excludeCurrent: Bool = false) async {
         let id = requestID
         statusBanner = nil
+        #if BROWSER
+        await browser.core?.stop()
+        if !excludeCurrent { await (manager as? ConnectionManager)?.resetSessionFailures() }
+        guard id == requestID, !Task.isCancelled else { return }
+        let country = browser.requestedCountry
+        #else
+        let country = settings.selectedCountryCode
+        #endif
         if settings.allowPublicServers && publicServers.isEmpty && ownServers.isEmpty {
             await refreshCatalog()
         }
-        if settings.allowPublicServers, let code = settings.selectedCountryCode,
+        if settings.allowPublicServers, let code = country,
            !publicServers.contains(where: { $0.countryCode == code }),
            let urls = FreshCatalogClient.countryListURLs(for: code),
            let extra = try? await catalog.loadServerList(consent: true, urls: urls),
@@ -180,7 +210,10 @@ public final class AppViewModel: ObservableObject {
         }
         guard !Task.isCancelled, id == requestID else { return }
         var updated = settings
-        #if targetEnvironment(simulator)
+        #if BROWSER
+        updated.selectedCountryCode = country
+        #endif
+        #if targetEnvironment(simulator) || BROWSER
         let progress = Task {
             while !Task.isCancelled {
                 let state = await manager.currentState()
@@ -198,6 +231,12 @@ public final class AppViewModel: ObservableObject {
         persistSettings()
         connectionState = event.state
         if event.state.isConnected { startTimer() } else { stopTimer() }
+        #if BROWSER
+        if event.state.isConnected, let endpoint = await browser.core?.verified,
+           id == requestID, !Task.isCancelled {
+            browser.resume(endpoint, country: country)
+        }
+        #endif
     }
 
     func observeSystemTunnel() async {
@@ -239,7 +278,11 @@ public final class AppViewModel: ObservableObject {
         settings.pinnedServerID = nil
         persistSettings()
         selectedTab = .home
+        #if BROWSER
+        if connectionState.isConnected || connectionState.isBusy { beginConnection() }
+        #else
         if connectionState.isConnected { beginConnection() }
+        #endif
     }
 
     public func switchServer() { beginConnection(excludeCurrent: true) }
@@ -261,6 +304,14 @@ public final class AppViewModel: ObservableObject {
     public func importText(_ rawText: String, connectImmediately: Bool = false) -> Bool {
         let parsed = ShareLinkParser.parse(rawText, origin: .own)
         var changed = false
+        #if BROWSER
+        let existing = Set(ownServers.map(\.id))
+        guard ownServers.count + parsed.servers.filter({ !existing.contains($0.id) }).count <= ShareLinkParser.maxServers,
+              subscriptions.count + parsed.subscriptionURLs.filter({ url in !subscriptions.contains { $0.url == url } }).count <= ShareLinkParser.maxSubscriptions else {
+            statusBanner = L10n.t("error_too_many")
+            return false
+        }
+        #endif
 
         if !parsed.servers.isEmpty {
             var existingIDs = Set(ownServers.map(\.id))
@@ -290,7 +341,12 @@ public final class AppViewModel: ObservableObject {
 
         if connectImmediately, let first = parsed.servers.first {
             settings.selectedCountryCode = nil
+            #if BROWSER
+            settings.pinnedServerID = first.id
+            persistSettings()
+            #else
             pinServer(first)
+            #endif
             selectedTab = .home
             showOwnServerSheet = false
             beginConnection()
@@ -300,10 +356,17 @@ public final class AppViewModel: ObservableObject {
 
     public func pinServer(_ server: ServerNode?) {
         settings.pinnedServerID = server?.id
+        #if BROWSER
+        if server != nil { settings.selectedCountryCode = nil }
+        if connectionState.isConnected || connectionState.isBusy { beginConnection() }
+        #endif
         persistSettings()
     }
 
     public func deleteServer(_ server: ServerNode) {
+        #if BROWSER
+        if connectionState.activeServer?.id == server.id || connectionState.isBusy { disconnect() }
+        #endif
         ownServers.removeAll { $0.id == server.id }
         if settings.pinnedServerID == server.id {
             settings.pinnedServerID = nil
@@ -324,6 +387,9 @@ public final class AppViewModel: ObservableObject {
             let nodes = try await catalog.loadSubscription(url: entry.url)
             var existingIDs = Set(ownServers.map(\.id))
             for server in nodes where existingIDs.insert(server.id).inserted {
+                #if BROWSER
+                guard ownServers.count < ShareLinkParser.maxServers else { break }
+                #endif
                 ownServers.insert(server, at: 0)
             }
             try? store.saveOwnServers(ownServers)
@@ -373,6 +439,9 @@ public final class AppViewModel: ObservableObject {
             countries = []
             publicServers = []
             lastUpdated = nil
+            #if BROWSER
+            if case .failed = connectionState { disconnect(); return }
+            #endif
             if connectionState.activeServer?.origin.isStranger == true || connectionState.isBusy {
                 disconnect()
             } else if connectionState.isConnected {
@@ -499,6 +568,17 @@ public final class AppViewModel: ObservableObject {
         ]
     }
 
+    #endif
+
+    #if BROWSER
+    func relayFailed(_ reason: String) {
+        if reason == "forged_certificate", let server = connectionState.activeServer {
+            settings.bannedServerIDs.insert(server.id)
+            settings.bannedPlaces.insert(server.placeKey)
+            persistSettings()
+        }
+        beginConnection(excludeCurrent: true)
+    }
     #endif
 
     private func persistSettings() {

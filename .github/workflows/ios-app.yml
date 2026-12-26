@@ -9,6 +9,7 @@ on:
       - 'native/ios-vpn/**'
       - 'native/android-vpn/res/drawable*nodpi/*.webp'
       - 'tests/project/test_ios_app.py'
+      - 'tests/project/test_ios_browser.py'
       - '.github/workflows/ios-app.yml'
   workflow_dispatch:
 
@@ -34,9 +35,10 @@ jobs:
       - name: Lint project structure and localizations
         run: |
           set -euo pipefail
-          python3 -m unittest tests.project.test_ios_app
+          python3 -m unittest tests.project.test_ios_app tests.project.test_ios_browser
+          python3 native/ios-vpn/scripts/browser_host.py
           plutil -lint native/ios-vpn/Resources/*.lproj/Localizable.strings
-          plutil -lint native/ios-vpn/App/Info.plist native/ios-vpn/TunnelExtension/Info.plist
+          plutil -lint native/ios-vpn/App/Info.plist native/ios-vpn/TunnelExtension/Info.plist native/ios-vpn/Config/Browser.plist
 
       - name: Run XCTest suite in disposable pw-ios simulator
         env:
@@ -98,6 +100,26 @@ jobs:
           grep -F 'hev_socks5_tunnel_main_from_str' "$RUNNER_TEMP/WorkbenchVPNTunnel.map"
           grep -F '_LibXrayInvoke' "$RUNNER_TEMP/WorkbenchVPNTunnel.map"
 
+      - name: Archive browser with libXray and no extension or signing capabilities
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project native/ios-vpn/WorkbenchVPN.xcodeproj \
+            -scheme WorkbenchBrowser -configuration Release -sdk iphoneos \
+            -archivePath "$RUNNER_TEMP/WorkbenchBrowser.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/dd-browser" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            LD_GENERATE_MAP_FILE=YES LD_MAP_FILE_PATH="$RUNNER_TEMP/browser.map"
+          APP="$RUNNER_TEMP/WorkbenchBrowser.xcarchive/Products/Applications/WorkbenchBrowser.app"
+          grep -F '_LibXrayInvoke' "$RUNNER_TEMP/browser.map"
+          test ! -e "$APP/PlugIns"
+          otool -L "$APP/WorkbenchBrowser" > "$RUNNER_TEMP/browser-libs.txt"
+          otool -l "$APP/WorkbenchBrowser" > "$RUNNER_TEMP/browser-commands.txt"
+          if grep -E 'NetworkExtension|HevSocks5Tunnel' "$RUNNER_TEMP/browser-libs.txt" ||
+             grep -E 'LC_CODE_SIGNATURE|__entitlements|__ents_der' "$RUNNER_TEMP/browser-commands.txt"; then
+            exit 1
+          fi
+
       - name: Package unsigned IPA and archive
         run: |
           set -euo pipefail
@@ -108,7 +130,11 @@ jobs:
           cp -R "$RUNNER_TEMP/WorkbenchVPN.xcarchive/Products/Applications/WorkbenchVPN.app" "$PAYLOAD/"
           (cd "$RUNNER_TEMP/ipa-stage" && zip -qry "$OUT/WorkbenchVPN-unsigned.ipa" Payload)
           (cd "$RUNNER_TEMP" && zip -qry "$OUT/WorkbenchVPN.xcarchive.zip" WorkbenchVPN.xcarchive)
-          (cd "$OUT" && shasum -a 256 WorkbenchVPN-unsigned.ipa WorkbenchVPN.xcarchive.zip > SHA256SUMS.txt)
+          mkdir -p "$RUNNER_TEMP/browser-stage/Payload"
+          cp -R "$RUNNER_TEMP/WorkbenchBrowser.xcarchive/Products/Applications/WorkbenchBrowser.app" "$RUNNER_TEMP/browser-stage/Payload/"
+          (cd "$RUNNER_TEMP/browser-stage" && zip -qry "$OUT/WorkbenchBrowser-unsigned.ipa" Payload)
+          python3 native/ios-vpn/scripts/browser_source.py "$OUT/WorkbenchBrowser-unsigned.ipa"
+          (cd "$OUT" && shasum -a 256 WorkbenchVPN-unsigned.ipa WorkbenchVPN.xcarchive.zip WorkbenchBrowser-unsigned.ipa apps.json > SHA256SUMS.txt)
           ls -lh "$OUT"
 
       - name: Upload unsigned build artifacts

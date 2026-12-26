@@ -87,6 +87,10 @@ public struct MoreView: View {
 
     private var protectionCard: some View {
         VStack(alignment: .leading, spacing: 14) {
+            #if BROWSER
+            Text(L10n.t("browser_catalog"))
+                .font(.caption).foregroundStyle(palette.muted)
+            #else
             toggleRow(
                 title: L10n.t("ios_on_demand_title"),
                 hint: L10n.t("ios_on_demand_hint"),
@@ -105,6 +109,7 @@ public struct MoreView: View {
                 )
             )
             Divider().background(palette.border)
+            #endif
             toggleRow(
                 title: L10n.t("ios_public_servers_title"),
                 hint: L10n.t("ios_public_servers_hint"),
@@ -217,7 +222,11 @@ public struct SafetySheetView: View {
                     section("risk_free", "risk_free_sees")
                     section("risk_own", "risk_own_sees")
                     section("risk_forged", "risk_forged_text")
+                    #if BROWSER
+                    section("risk_lock", "risk_lock_text")
+                    #else
                     section("risk_plain", "risk_plain_text")
+                    #endif
                     section("risk_limits", "risk_limits_owner")
                     section("risk_rules", "risk_rules_law")
                 }

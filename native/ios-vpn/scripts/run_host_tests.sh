@@ -43,6 +43,7 @@ swiftc -Xlinker -bundle \
   -Xlinker -rpath -Xlinker "$XCTEST_LIB" \
   -swift-version 5 \
   -o "$WORK/WorkbenchVPNTests.xctest/Contents/MacOS/WorkbenchVPNTests" \
+  "$ROOT/Tests/BrowserPolicyTests.swift" \
   "$ROOT/Tests/SignedListVerifierTests.swift" \
   "$ROOT/Tests/FreshCatalogTests.swift" \
   "$ROOT/Tests/ShareLinkParserTests.swift" \

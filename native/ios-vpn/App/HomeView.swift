@@ -21,12 +21,17 @@ public struct HomeView: View {
                     statusHeader
                     powerButton
                     countryCard
+                    #if BROWSER
+                    BrowserScope(model: viewModel, palette: palette)
+                    #endif
                     if shouldShowStrangerWarning {
                         strangerWarningCard
                     }
                     if case .connected(let session) = viewModel.connectionState {
                         exitBadge(countryCode: session.verifiedExitCountry)
+                        #if !BROWSER
                         trafficCard(session.traffic)
+                        #endif
                         bottomActionRow
                     } else if case .failed(let reason) = viewModel.connectionState {
                         errorCard(reason)
@@ -39,6 +44,14 @@ public struct HomeView: View {
                 .frame(maxWidth: .infinity)
             }
         }
+    }
+
+    private var appTitleKey: String {
+        #if BROWSER
+        return "browser_app"
+        #else
+        return "ios_app_title"
+        #endif
     }
 
     private var headerRow: some View {
@@ -58,7 +71,7 @@ public struct HomeView: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.white)
             }
-            Text(L10n.t("ios_app_title"))
+            Text(L10n.t(appTitleKey))
                 .font(.title2.weight(.bold))
                 .foregroundStyle(palette.text)
         }
@@ -147,7 +160,11 @@ public struct HomeView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(buttonLabel)
         .accessibilityValue(statusTitle)
+        #if BROWSER
+        .accessibilityHint(L10n.t("browser_scope"))
+        #else
         .accessibilityHint(L10n.t("ios_a11y_toggle_vpn"))
+        #endif
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("vpn_power_button")
     }
@@ -337,7 +354,11 @@ public struct HomeView: View {
 
     private var statusTitle: String {
         switch viewModel.connectionState {
+        #if BROWSER
+        case .disconnected: return L10n.t("browser_off")
+        #else
         case .disconnected: return L10n.t("face_off")
+        #endif
         case .findingServer(let checked, let total):
             if total == 0 { return L10n.t("games_connecting") }
             return "\(L10n.t("face_home_connecting")) (\(checked)/\(total))"
@@ -353,7 +374,13 @@ public struct HomeView: View {
         switch viewModel.connectionState {
         case .connected, .findingServer, .verifyingExit, .reconnecting:
             return L10n.t("disconnect")
-        case .disconnected, .paused, .failed:
+        case .failed:
+            #if BROWSER
+            return L10n.t("disconnect")
+            #else
+            return L10n.t("connect")
+            #endif
+        case .disconnected, .paused:
             return L10n.t("connect")
         }
     }

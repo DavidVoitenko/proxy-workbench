@@ -106,40 +106,12 @@ public actor RealTunnelCore: Core {
 
     public func verifyExit(via server: ServerNode, expectedCountry: String?) async -> ExitVerification {
         guard running else { return ExitVerification(ok: false) }
-        let session = probeSession(timeout: 6)
-        defer { session.invalidateAndCancel() }
-        do {
-            let url = URL(string: "https://1.1.1.1/cdn-cgi/trace")!
-            let (bytes, response) = try await session.bytes(from: url)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return ExitVerification(ok: false) }
-            var body = Data()
-            for try await byte in bytes {
-                guard body.count < 4096 else { return ExitVerification(ok: false) }
-                body.append(byte)
-            }
-            return ExitTrace.parse(body, expectedCountry: expectedCountry, throughProxy: true)
-        } catch { return ExitVerification(ok: false, errorCode: "exit_unreachable") }
+        return await RelayChecks.verifyExit(session: probeSession(timeout: 6), expectedCountry: expectedCountry)
     }
 
     public func verifySiteCertificates(via server: ServerNode, watchedHosts: [String]) async -> CertificateCheckResult {
-        var verified = [String]()
-        let session = probeSession(timeout: 3)
-        defer { session.invalidateAndCancel() }
-        for host in watchedHosts.prefix(6) {
-            guard running, !Task.isCancelled, let url = URL(string: "https://\(host)/") else { break }
-            var request = URLRequest(url: url)
-            request.httpMethod = "HEAD"
-            do {
-                let (_, response) = try await session.data(for: request)
-                if response.url?.host == host, response is HTTPURLResponse { verified.append(host) }
-            } catch let err as URLError {
-                if [.serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot,
-                    .serverCertificateNotYetValid, .secureConnectionFailed].contains(err.code) {
-                    return CertificateCheckResult(verdict: .forged, verifiedSites: verified, forgedHost: host)
-                }
-            } catch { continue }
-        }
-        return CertificateCheckResult(verdict: verified.isEmpty ? .silent : .genuine, verifiedSites: verified)
+        guard running else { return CertificateCheckResult(verdict: .silent) }
+        return await RelayChecks.verifySiteCertificates(session: probeSession(timeout: 3), watchedHosts: watchedHosts)
     }
 
     public func trafficStats() async -> TrafficSnapshot {
@@ -151,24 +123,5 @@ public actor RealTunnelCore: Core {
         hev_socks5_tunnel_stats(&txPackets, &txBytes, &rxPackets, &rxBytes)
         return TrafficSnapshot(rxBytes: UInt64(rxBytes), txBytes: UInt64(txBytes))
     }
-
-    private func invokeLibXray(method: String, payload: [String: Any]) -> [String: Any] {
-        let envelope: [String: Any] = [
-            "apiVersion": 3,
-            "method": method,
-            "payload": payload,
-        ]
-        guard let reqData = try? JSONSerialization.data(withJSONObject: envelope),
-              let reqText = String(data: reqData, encoding: .utf8) else {
-            return ["success": false, "error": "request_encode_failed"]
-        }
-        let rawReply = LibXrayInvoke(reqText)
-        guard let replyData = rawReply.data(using: .utf8),
-              let json = try? JSONSerialization.jsonObject(with: replyData) as? [String: Any] else {
-            return ["success": false, "error": "reply_decode_failed"]
-        }
-        return json
-    }
 }
-
 #endif

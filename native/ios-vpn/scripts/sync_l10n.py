@@ -3,6 +3,7 @@
 """Generate all 24 iOS `.lproj/Localizable.strings` bundles from Android XML resources."""
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 import re
 import sys
@@ -42,6 +43,10 @@ LOCALE_MAP: dict[str, str] = {
 
 # Android string keys imported into the iOS app.
 SELECTED_KEYS: tuple[str, ...] = (
+    "ads_title",
+    "update_download",
+    "subscription_ask",
+    "subscription_load",
     # Core navigation & actions
     "face_home",
     "face_countries",
@@ -355,6 +360,7 @@ IOS_EXTRA_RU: dict[str, str] = {
 
 
 ANDROID_ALIASES = {
+    "ios_qr_pick_photo": "scan_picture", "ios_subscription_added": "saved",
     "ios_tab_more": "more", "ios_own_screen_title": "help_own_server",
     "ios_warning_stranger_title": "way_risk", "ios_speed_normal": "speed_normal",
     "ios_speed_fast": "speed_fast", "ios_speed_slow": "speed_slow",
@@ -430,6 +436,10 @@ def render_strings_file(pairs: list[tuple[str, str]], lang: str) -> str:
 
 
 def main() -> int:
+    with Path(__file__).with_name("browser_strings.csv").open(encoding="utf-8") as file:
+        browser = {row.pop("locale"): row for row in csv.DictReader(file, delimiter="|")}
+    if set(browser) != set(LOCALE_MAP.values()) or any(not all(row.values()) for row in browser.values()):
+        raise ValueError("Missing browser translations")
     english = load_locale_strings(ANDROID_RES / "values")
     all_keys = list(SELECTED_KEYS) + list(IOS_EXTRA_EN.keys())
 
@@ -446,6 +456,8 @@ def main() -> int:
             if key in IOS_EXTRA_EN:
                 if ios_lang == "ru":
                     value = IOS_EXTRA_RU[key]
+                elif key == "ios_theme_system":
+                    value = browser[ios_lang]["system"]
                 elif ios_lang != "en" and key in ANDROID_ALIASES:
                     value = localized[ANDROID_ALIASES[key]]
                 else:
@@ -453,12 +465,15 @@ def main() -> int:
             else:
                 value = localized.get(key) or english[key]
             pairs.append((key, value))
+        pairs.extend(("browser_" + key, value) for key, value in browser[ios_lang].items() if key != "system")
+        pairs.append(("browser_app", "Proxy Workbench"))
+        pairs.append(("browser_license", "GPL-3.0-only + App Store exception • Xray-core / libXray (MPL-2.0)"))
         out_dir = IOS_RESOURCES / f"{ios_lang}.lproj"
         out_dir.mkdir(parents=True, exist_ok=True)
         out_file = out_dir / "Localizable.strings"
         out_file.write_text(render_strings_file(pairs, ios_lang), encoding="utf-8", newline="\n")
 
-    print(f"Generated {len(LOCALE_MAP)} .lproj bundles with {len(all_keys)} keys each.")
+    print(f"Generated {len(LOCALE_MAP)} .lproj bundles with {len(pairs)} keys each.")
     return 0
 
 

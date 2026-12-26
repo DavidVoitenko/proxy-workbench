@@ -15,6 +15,9 @@ public struct OwnServerView: View {
     @ViewState private var inputText = ""
     @ViewState private var showQRScanner = false
     @ViewState private var showFileImporter = false
+    #if BROWSER
+    @ViewState private var pendingSubscription: SubscriptionEntry?
+    #endif
 
     public init(viewModel: AppViewModel, palette: PWPalette) {
         self.viewModel = viewModel
@@ -152,6 +155,23 @@ public struct OwnServerView: View {
                 .frame(maxWidth: .infinity)
             }
         }
+        #if BROWSER
+        .alert(item: $pendingSubscription) { entry in
+            Alert(title: Text(L10n.t("subscription_ask", URL(string: entry.url)?.host ?? "")),
+                  primaryButton: .default(Text(L10n.t("subscription_load"))) {
+                      Task { await viewModel.refreshSubscription(entry) }
+                  },
+                  secondaryButton: .cancel(Text(L10n.t("cancel"))))
+        }
+        #endif
+        #if BROWSER
+        .onAppear {
+            if let link = viewModel.pendingImport {
+                inputText = link
+                viewModel.pendingImport = nil
+            }
+        }
+        #endif
         .sheet(isPresented: $showQRScanner) {
             QRScannerView(palette: palette) { scannedText in
                 inputText = scannedText
@@ -238,7 +258,11 @@ public struct OwnServerView: View {
                     }
                     Spacer()
                     Button {
+                        #if BROWSER
+                        pendingSubscription = sub
+                        #else
                         Task { await viewModel.refreshSubscription(sub) }
+                        #endif
                     } label: {
                         Image(systemName: "arrow.clockwise")
                             .foregroundStyle(palette.accent)

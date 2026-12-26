@@ -55,16 +55,27 @@ public struct RootView: View {
         .sheet(isPresented: $viewModel.showLicensesSheet) {
             InfoSheetView(
                 titleKey: "licences_title",
-                entries: [
-                    ("licences_title", "ios_licences_summary"),
-                ],
+                entries: [("licences_title", licenseKey)],
                 palette: palette
             )
         }
         .onOpenURL { url in
+            #if BROWSER
+            guard url.absoluteString.utf8.count <= ShareLinkParser.maxLinkBytes else { return }
+            viewModel.pendingImport = url.absoluteString
+            #else
             _ = viewModel.importText(url.absoluteString, connectImmediately: false)
+            #endif
             viewModel.showOwnServerSheet = true
         }
+    }
+
+    private var licenseKey: String {
+        #if BROWSER
+        return "browser_license"
+        #else
+        return "ios_licences_summary"
+        #endif
     }
 
     private var iPhoneLayout: some View {
@@ -101,6 +112,10 @@ public struct RootView: View {
             HomeView(viewModel: viewModel, palette: palette)
         case .countries:
             CountriesView(viewModel: viewModel, palette: palette)
+        #if BROWSER
+        case .browser:
+            BrowserView(model: viewModel, session: viewModel.browser, palette: palette)
+        #endif
         case .more:
             MoreView(viewModel: viewModel, palette: palette)
         }
@@ -179,6 +194,10 @@ public struct PublicConsentSheetView: View {
                     .background(RoundedRectangle(cornerRadius: 16).fill(palette.warnSurface))
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.warnBorder, lineWidth: 1))
 
+                    #if BROWSER
+                    Text(L10n.t("browser_catalog"))
+                        .foregroundStyle(palette.muted)
+                    #endif
                     Button {
                         viewModel.acceptPublicServersAndConnect()
                     } label: {

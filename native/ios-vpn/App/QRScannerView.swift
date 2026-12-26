@@ -59,11 +59,8 @@ public struct QRScannerView: View {
                             .background(RoundedRectangle(cornerRadius: 16).fill(palette.surface))
                             .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 1))
                     }
-                    .onChange(of: pickedPhoto) { newItem in
-                        guard let newItem else { return }
-                        Task {
-                            await decodePhotoItem(newItem)
-                        }
+                    .task(id: pickedPhoto) {
+                        if let pickedPhoto { await decodePhotoItem(pickedPhoto) }
                     }
                     #endif
 
@@ -111,12 +108,18 @@ public struct QRScannerView: View {
     #if canImport(PhotosUI) && canImport(UIKit)
     private func decodePhotoItem(_ item: PhotosPickerItem) async {
         guard let data = try? await item.loadTransferable(type: Data.self),
-              let ciImage = CIImage(data: data),
+              !Task.isCancelled, data.count <= 16 * 1024 * 1024,
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceThumbnailMaxPixelSize: 2048,
+                  kCGImageSourceCreateThumbnailWithTransform: true
+              ] as CFDictionary),
               let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) else {
             errorText = L10n.t("error_key")
             return
         }
-        let features = detector.features(in: ciImage).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+        let features = detector.features(in: CIImage(cgImage: image)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
         if let first = features.first, !first.isEmpty {
             onCodeScanned(first)
         } else {

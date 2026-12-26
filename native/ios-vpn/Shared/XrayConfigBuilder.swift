@@ -10,7 +10,8 @@ public enum XrayConfigBuilder {
 
     public static func buildXrayJSON(
         for server: ServerNode,
-        allowPlaintextOnStrangers: Bool = false
+        allowPlaintextOnStrangers: Bool = false,
+        browserProxy: BrowserProxy? = nil
     ) throws -> String {
         let outbound = buildOutbound(for: server)
         var rules: [[String: Any]] = []
@@ -23,6 +24,13 @@ public enum XrayConfigBuilder {
             ])
         }
 
+        let socks: [String: Any]
+        if let proxy = browserProxy {
+            socks = ["auth": "password", "udp": false,
+                     "accounts": [["user": proxy.username, "pass": proxy.password]]]
+        } else {
+            socks = ["auth": "noauth", "udp": true]
+        }
         let config: [String: Any] = [
             "log": [
                 "loglevel": "none",
@@ -31,12 +39,9 @@ public enum XrayConfigBuilder {
                 [
                     "tag": "socks-in",
                     "listen": "127.0.0.1",
-                    "port": localSocksPort,
+                    "port": browserProxy.map { Int($0.port) } ?? localSocksPort,
                     "protocol": "socks",
-                    "settings": [
-                        "auth": "noauth",
-                        "udp": true,
-                    ],
+                    "settings": socks,
                     "sniffing": [
                         "enabled": false,
                     ],
