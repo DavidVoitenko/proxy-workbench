@@ -566,7 +566,7 @@ def _dns_server(tag, found, **extra):
     if found.scheme == 'system':
         return dict(type='local', tag=tag)
     server = dict(type=found.scheme, tag=tag, server=found.host, server_port=found.port, **extra)
-    if found.scheme == 'https':
+    if found.scheme in ('https', 'h3'):
         server['path'] = found.path
     if not found.literal:
         server['domain_resolver'] = 'dns-nodes'
@@ -575,11 +575,11 @@ def _dns_server(tag, found, **extra):
 
 def _dns(options, open_tag, hidden):
     encrypted = [profile.resolver(value) for value in options.dns]
-    chosen = [profile.resolver(value, plain=True) for value in options.direct_dns]
+    chosen = [] if options.dns_guard else [profile.resolver(value, plain=True) for value in options.direct_dns]
     # The first server is asked before anything works, so its own address has to be a number.
     literal = [item for item in (*chosen, *encrypted) if item.literal or item.scheme == 'system']
     nodes = (literal or [profile.resolver(profile.DEFAULT_DNS[0])])[0]
-    through = {'detour': open_tag} if options.dns_upstream_via_proxy and open_tag != DIRECT else {}
+    through = {'detour': open_tag} if (options.dns_guard or options.dns_upstream_via_proxy) and open_tag != DIRECT else {}
     fake = {'type': 'fakeip', 'tag': 'dns-fake', 'inet4_range': _FAKE}
     if options.ipv6:
         fake['inet6_range'] = _FAKE6
@@ -664,4 +664,7 @@ def build(nodes, options) -> Rendered:
     }
     if endpoints:
         config['endpoints'] = endpoints
+    if options.dns_guard:
+        from . import dns_guard
+        dns_guard.sing_box(config, options)
     return Rendered(config, tuple(skipped))

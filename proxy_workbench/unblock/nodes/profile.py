@@ -120,7 +120,7 @@ class Options:
     test_url: str = 'https://www.gstatic.com/generate_204'
     interval: int = 300
     tolerance: int = 50
-    dns: tuple = DEFAULT_DNS            # DoH or DoT, asked through the VPN
+    dns: tuple = DEFAULT_DNS            # DoH, DoH3, DoT or DoQ, asked through the VPN
     direct_dns: tuple = ()              # asked outside it: direct sites and names of the nodes
     near_dns: tuple = ()                # resolvers of this very network by address, with a TUN; `Session` finds them
     tun: bool = False
@@ -160,6 +160,7 @@ class Options:
     site_pins: dict[str, str] = field(default_factory=dict, hash=False)
     pin_exits: tuple = ()              # 'id16>key', with ! before a key used only for pinned sites
     nearby: bool = False              # desktop discovery or isolation, selected by direct_private
+    dns_guard: bool = False
 
     def __post_init__(self):
         for item in fields(self):
@@ -215,11 +216,12 @@ class Options:
             object.__setattr__(self, 'plain_port', port(self.plain_port))
         if not _is_url(self.test_url):
             raise UnblockError('invalid_test_url')
-        if not self.dns:
+        if not self.dns or self.dns_guard and (self.gateway or len(self.dns) > 8):
             raise UnblockError('invalid_dns')
         # Fail while the form is open, not when the tunnel starts.
         for value in self.dns:
-            resolver(value)
+            if not resolver(value).literal and self.dns_guard:
+                raise UnblockError('invalid_dns')
         for value in self.direct_dns:
             resolver(value, plain=True)
         if any(resolver(value, plain=True).scheme != 'udp' for value in self.near_dns):
@@ -276,18 +278,27 @@ class Resolver(NamedTuple):
 
     @property
     def url(self):
+        return self.via('')
+
+    def via(self, fragment):
         if self.scheme == 'system':
             return 'system'
         name = f'[{self.host}]' if ':' in self.host else self.host
-        return f'{self.scheme}://{name}:{self.port}{self.path}'
+        scheme = self.scheme
+        if scheme == 'h3':
+            scheme = 'https'
+            fragment += ('&' if fragment else '#') + 'h3=true'
+        return f'{scheme}://{name}:{self.port}{self.path}{fragment}'
 
 
-_DNS_PORTS = {'https': 443, 'tls': 853}
+_DNS_PORTS = {'https': 443, 'h3': 443, 'tls': 853, 'quic': 853}
 _PLAIN_PORTS = {**_DNS_PORTS, 'udp': 53, 'tcp': 53}
 
 
 def resolver(value, plain=False):
-    """Parse a DoH or DoT address. `plain` also admits 'system' and unencrypted DNS by address."""
+    """Parse encrypted DNS. `plain` also admits 'system' and unencrypted DNS by address."""
+    if type(value) is not str:
+        raise UnblockError('invalid_dns')
     if plain and value == 'system':
         return Resolver('system', '', 0, '')
     ports = _PLAIN_PORTS if plain else _DNS_PORTS
@@ -301,11 +312,13 @@ def resolver(value, plain=False):
                 BAD_ESCAPE.search(value)):
             raise ValueError
         parts = urlsplit(value)
+        if parts.port == 0 or parts.netloc.endswith(':'):
+            raise ValueError
         found = Resolver(parts.scheme, host(parts.hostname), port(parts.port or ports[parts.scheme]),
                          parts.path)
     except (ValueError, KeyError, UnblockError):
         raise UnblockError('invalid_dns') from None
-    if found.scheme == 'https':
+    if found.scheme in ('https', 'h3'):
         return found if len(found.path) > 1 else found._replace(path='/dns-query')
     if found.path not in ('', '/') or (found.scheme in ('udp', 'tcp') and not found.literal):
         raise UnblockError('invalid_dns')
@@ -1148,7 +1161,7 @@ def _dns(options):
         dns = {
             'enable': True, 'ipv6': options.ipv6, 'prefer-h3': False, 'use-hosts': True, 'use-system-hosts': False,
             'listen': '0.0.0.0:53', 'enhanced-mode': 'redir-host',
-            'nameserver': [item.url + through for item in upstream], 'default-nameserver': literal,
+            'nameserver': [item.via(through) for item in upstream], 'default-nameserver': literal,
             'proxy-server-nameserver': nodes, 'direct-nameserver': direct,
         }
         policy = {}
@@ -1178,7 +1191,7 @@ def _dns(options):
         'enhanced-mode': 'fake-ip', 'fake-ip-range': '198.18.0.1/16',
         # Windows probes this name to decide whether there is a network at all.
         'fake-ip-filter': ['dns.msftncsi.com', 'www.msftncsi.com', 'www.msftconnecttest.com'],
-        'nameserver': [item.url + through for item in encrypted], 'default-nameserver': literal,
+        'nameserver': [item.via(through) for item in encrypted], 'default-nameserver': literal,
         'proxy-server-nameserver': nodes, 'direct-nameserver': direct,
     }
     if options.ipv6:
@@ -1298,10 +1311,13 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
     if options.nearby:
         from ..connection import nearby
         nearby.configure(config, options)
+    if options.dns_guard:
+        from . import dns_guard
+        dns_guard.configure(config, options)
     return config
 
 
-def sealed(config, *, allow_direct=False):
+def sealed(config, *, allow_direct=False, hold=False):
     """Leave no direct way out of the group that carries protected traffic, and allow refusing it."""
     groups = {group['name']: group for group in config.get('proxy-groups') or ()}
     if config.get('mode', 'rule') != 'rule' or OPEN not in groups:    # The group of 'global' starts at DIRECT.
@@ -1320,6 +1336,9 @@ def sealed(config, *, allow_direct=False):
         raise UnblockError('invalid_core_config')
     if 'REJECT' not in groups[OPEN]['proxies']:
         groups[OPEN]['proxies'].append('REJECT')
+    if hold:
+        groups[OPEN]['proxies'].remove('REJECT')
+        groups[OPEN]['proxies'].insert(0, 'REJECT')
     if allow_direct and 'DIRECT' not in groups[OPEN]['proxies']:
         groups[OPEN]['proxies'].append('DIRECT')
     return config
