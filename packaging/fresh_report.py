@@ -14,6 +14,7 @@ _PACKAGING = str(Path(__file__).resolve().parent)
 if _PACKAGING not in sys.path:
     sys.path.insert(0, _PACKAGING)
 from fresh_opens import SERVICE_IDS, fresh_history, fresh_servers, sanitize_opens  # noqa: E402
+import fresh_quality  # noqa: E402
 from public_stats import get_json  # noqa: E402
 
 fresh_life = fresh_servers.fresh_life
@@ -154,6 +155,9 @@ def previous(row: dict, now: datetime) -> dict:
         result = connection(check, check.get('checked_at'), datetime.fromisoformat(row['t']))
         if result:
             clean['connect'] = result
+    buckets = fresh_quality.sanitize_survival_buckets(row.get('survival_by_age'))
+    if buckets:
+        clean['survival_by_age'] = buckets
     return clean
 
 
@@ -215,6 +219,7 @@ def build_report(out: Path, prev: Path, new: Path, live: Path, now: datetime, *,
         ('life', life(out / 'life.json', servers, now)),
         ('opens', countries(read(out / 'opens.json'), now)),
         ('connect', connection(connect, nightly.get('checked_at'), now)),
+        ('survival_by_age', fresh_quality.summarize_survival_buckets(fresh_history.load_history(out / 'history.json'))),
     ):
         if result:
             current[name] = result

@@ -42,6 +42,7 @@ fresh_proxies = _load_sibling('fresh_proxies', 'fresh_proxies.py')
 fresh_history = _load_sibling('fresh_history', 'fresh_history.py')
 fresh_life = _load_sibling('fresh_life', 'fresh_life.py')
 fresh_opens = _load_sibling('fresh_opens', 'fresh_opens.py')
+fresh_quality = _load_sibling('fresh_quality', 'fresh_quality.py')
 
 DEFAULT_REPO = 'DavidVoitenko/proxy-workbench'
 DEFAULT_BRANCH = 'servers'
@@ -362,6 +363,9 @@ def render_readme(
     file_counts: dict[str, int] | None = None,
     proxy_kinds: dict[str, int] | None = None,
     survival: dict | None = None,
+    has_reliable: bool = False,
+    reliable_count: int = 0,
+    survival_buckets: dict | None = None,
     repo: str = DEFAULT_REPO,
     branch: str = DEFAULT_BRANCH,
 ) -> str:
@@ -417,10 +421,28 @@ def render_readme(
         time_line,
     ]
     if survival_pct_val is not None:
-        lines.extend([
-            '',
-            f'Of the servers checked three hours ago {survival_pct_val} % still work.',
-        ])
+        age_min = clean_survival.get('age_min') if isinstance(clean_survival, dict) else None
+        if type(age_min) is int and (age_min < 90 or age_min > 240):
+            hours = max(1, int(round(age_min / 60)))
+            age_label = '1 hour' if hours == 1 else f'{hours} hours'
+            lines.extend([
+                '',
+                f'Of the servers checked about {age_label} ago {survival_pct_val} % still work.',
+            ])
+        else:
+            lines.extend([
+                '',
+                f'Of the servers checked three hours ago {survival_pct_val} % still work.',
+            ])
+    clean_buckets = fresh_quality.sanitize_survival_buckets(survival_buckets)
+    if clean_buckets:
+        bucket_labels = (('about_1h', 'about 1 h'), ('about_3h', 'about 3 h'), ('about_6h', 'about 6 h'))
+        parts = [f"{label}: {clean_buckets[key]['pct']} %" for key, label in bucket_labels if key in clean_buckets]
+        if parts:
+            lines.extend([
+                '',
+                f"Recent rechecks by age: {', '.join(parts)}.",
+            ])
     lines.extend([
         '',
         'Each VPN server opened a page and showed its real exit country without WARP. '
@@ -436,6 +458,12 @@ def render_readme(
         return f'| {title} | `{raw_base}/{rel_path}` | `{cdn_base}/{rel_path}` |'
 
     lines.append(_link_row('All VPN servers', 'fresh.txt'))
+    if has_reliable:
+        rel_label = (
+            f'Most reliable VPN servers ({reliable_count})'
+            if reliable_count > 0 else 'Most reliable VPN servers (first press)'
+        )
+        lines.append(_link_row(rel_label, 'reliable.txt'))
     lines.append(_link_row('All free proxies', 'proxies.txt'))
     http_count = kinds.get('http', 0)
     socks5_count = kinds.get('socks5', 0)
@@ -609,6 +637,40 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
         if life_entries:
             fresh_life.save_life(out_dir / 'life.json', life_entries, life_stamp)
 
+    has_reliable = False
+    reliable_count = 0
+    reliable_src = new_dir if merge_info['servers_updated'] else prev_dir
+    reliable_path = (reliable_src / 'reliable.txt') if reliable_src is not None else None
+    if reliable_path is not None and reliable_path.is_file():
+        reliable_text = fresh_proxies._read_nonempty_text(reliable_path)
+        if reliable_text is not None:
+            fresh_servers._atomic_write(out_dir / 'reliable.txt', reliable_text)
+            has_reliable = True
+            reliable_count = sum(
+                1 for line in reliable_text.splitlines()
+                if line.strip() and not line.strip().startswith('#')
+            )
+
+    stab_src = new_dir if merge_info['servers_updated'] else prev_dir
+    stab_path = (stab_src / 'stability.json') if stab_src is not None else None
+    if stab_path is not None and stab_path.is_file():
+        stab_state = fresh_quality.load_stability(stab_path)
+        if stab_state.run_times and stab_state.entries:
+            stab_stamp = ''
+            try:
+                raw_stab = json.loads(stab_path.read_text(encoding='utf-8'))
+                if isinstance(raw_stab, dict):
+                    dt = fresh_history.parse_utc(raw_stab.get('updated_at'))
+                    if dt is not None:
+                        stab_stamp = fresh_history.format_utc(dt)
+            except (OSError, UnicodeError, ValueError):
+                stab_stamp = ''
+            if not stab_stamp and isinstance(summary.get('checked_at'), str):
+                dt = fresh_history.parse_utc(summary['checked_at'])
+                if dt is not None:
+                    stab_stamp = fresh_history.format_utc(dt)
+            fresh_quality.save_stability(out_dir / 'stability.json', stab_state, stab_stamp)
+
     prev_history = fresh_history.load_history(prev_dir / 'history.json') if prev_dir is not None else []
     new_row = fresh_history.build_history_row(
         summary,
@@ -651,6 +713,7 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
         target.parent.mkdir(parents=True, exist_ok=True)
         fresh_servers._atomic_write(target, svg)
 
+    survival_buckets = fresh_quality.summarize_survival_buckets(history_doc['rows'])
     readme = render_readme(
         summary,
         proxies_summary,
@@ -659,8 +722,12 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
         file_counts=file_counts if extra_by_country else None,
         proxy_kinds=proxy_kinds or None,
         survival=effective_survival,
+        has_reliable=has_reliable,
+        reliable_count=reliable_count,
+        survival_buckets=survival_buckets or None,
     )
     fresh_servers._atomic_write(out_dir / 'README.md', readme)
+    branch_bytes = fresh_quality.enforce_branch_budget(out_dir)
     return {
         **merge_info,
         'countries': len(server_files),
@@ -668,6 +735,8 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
         'badges': len(badges),
         'history_rows': len(history_doc['rows']),
         'has_opens': opens_doc is not None,
+        'has_reliable': has_reliable,
+        'branch_bytes': branch_bytes,
     }
 
 
