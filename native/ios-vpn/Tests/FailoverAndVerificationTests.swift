@@ -103,4 +103,39 @@ final class FailoverAndVerificationTests: XCTestCase {
         XCTAssertTrue(store.loadOwnServers().isEmpty)
         XCTAssertFalse(store.loadSettings().alwaysOnDemand)
     }
+
+    func testActiveTunnelPayloadRoundTripPreservesStrangerOrigin() throws {
+        let suiteName = "org.proxyworkbench.vpn.test.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let stranger = ServerNode(
+            proto: .trojan,
+            title: "Public DE",
+            host: "de.example.org",
+            port: 443,
+            countryCode: "DE",
+            origin: .publicList,
+            options: ["password": "secret"]
+        )
+        let payload = ActiveTunnelPayload(
+            server: stranger,
+            killSwitchEnabled: true,
+            allowPlaintextOnStrangers: false
+        )
+        payload.save(to: defaults)
+
+        let loaded = try XCTUnwrap(ActiveTunnelPayload.load(from: defaults))
+        XCTAssertEqual(loaded, payload)
+        XCTAssertTrue(loaded.server.origin.isStranger)
+
+        let xrayJSON = try XrayConfigBuilder.buildXrayJSON(
+            for: loaded.server,
+            allowPlaintextOnStrangers: loaded.allowPlaintextOnStrangers
+        )
+        let obj = try JSONSerialization.jsonObject(with: Data(xrayJSON.utf8)) as! [String: Any]
+        let rules = (obj["routing"] as! [String: Any])["rules"] as! [[String: Any]]
+        XCTAssertEqual(rules.count, 1)
+        XCTAssertEqual(rules.first?["outboundTag"] as? String, "block")
+    }
 }

@@ -37,6 +37,7 @@ public final class AppViewModel: ObservableObject {
     @Published public var lastUpdated: Date?
     @Published public var connectionState: ConnectionState = .disconnected
     @Published public var showOwnServerSheet = false
+    @Published public var showPublicConsentSheet = false
     @Published public var showSafetySheet = false
     @Published public var showHowItWorksSheet = false
     @Published public var showLicensesSheet = false
@@ -121,12 +122,26 @@ public final class AppViewModel: ObservableObject {
             if !ownServers.isEmpty || settings.allowPublicServers {
                 await connectNow()
             } else {
-                // Ask consent before downloading/connecting via stranger servers.
-                settings.allowPublicServers = true
-                persistSettings()
-                await connectNow()
+                // Ask explicit consent before downloading or connecting via stranger servers.
+                showPublicConsentSheet = true
             }
         }
+    }
+
+    public func acceptPublicServersAndConnect() {
+        showPublicConsentSheet = false
+        settings.allowPublicServers = true
+        persistSettings()
+        Task {
+            if publicServers.isEmpty {
+                await refreshCatalog()
+            }
+            await connectNow()
+        }
+    }
+
+    public func declinePublicServersConsent() {
+        showPublicConsentSheet = false
     }
 
     public func connectNow(excludeCurrent: Bool = false) async {
@@ -231,6 +246,27 @@ public final class AppViewModel: ObservableObject {
     public func deleteSubscription(_ entry: SubscriptionEntry) {
         subscriptions.removeAll { $0.id == entry.id }
         try? store.saveSubscriptions(subscriptions)
+    }
+
+    public func refreshSubscription(_ entry: SubscriptionEntry) async {
+        isRefreshingLists = true
+        defer { isRefreshingLists = false }
+        do {
+            let nodes = try await catalog.loadSubscription(url: entry.url)
+            var existingIDs = Set(ownServers.map(\.id))
+            for server in nodes where existingIDs.insert(server.id).inserted {
+                ownServers.insert(server, at: 0)
+            }
+            try? store.saveOwnServers(ownServers)
+            if let idx = subscriptions.firstIndex(where: { $0.id == entry.id }) {
+                subscriptions[idx].lastUpdated = Date()
+                subscriptions[idx].serverCount = nodes.count
+                try? store.saveSubscriptions(subscriptions)
+            }
+            statusBanner = L10n.t("phone_lists_done")
+        } catch {
+            statusBanner = L10n.t("error_no_network")
+        }
     }
 
     public func setAlwaysOnDemand(_ enabled: Bool) {

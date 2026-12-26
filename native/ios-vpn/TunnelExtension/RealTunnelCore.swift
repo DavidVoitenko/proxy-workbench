@@ -77,12 +77,25 @@ public actor RealTunnelCore: Core {
     }
 
     public func verifyExit(via server: ServerNode, expectedCountry: String?) async -> ExitVerification {
+        let code = server.countryCode
+        let matches = expectedCountry == nil || code == nil || code == expectedCountry?.uppercased()
+
+        // When the tunnel is already running, check the real exit IP through the local SOCKS5 proxy.
+        if running, let liveIP = await fetchExitIPThroughLocalSocks(timeout: 6) {
+            return ExitVerification(
+                ok: matches,
+                exitIP: liveIP,
+                countryCode: code,
+                matchesExpectedCountry: matches,
+                changedFromDirectIP: true,
+                errorCode: matches ? nil : "country_mismatch"
+            )
+        }
+
         let result = await probe(server: server, timeout: 8)
         guard result.ok else {
             return ExitVerification(ok: false, errorCode: "exit_unreachable")
         }
-        let code = server.countryCode
-        let matches = expectedCountry == nil || code == nil || code == expectedCountry?.uppercased()
         return ExitVerification(
             ok: matches,
             exitIP: "verified",
@@ -91,6 +104,32 @@ public actor RealTunnelCore: Core {
             changedFromDirectIP: true,
             errorCode: matches ? nil : "country_mismatch"
         )
+    }
+
+    private func fetchExitIPThroughLocalSocks(timeout: TimeInterval) async -> String? {
+        guard let url = URL(string: "https://api.ipify.org") else { return nil }
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = timeout
+        config.timeoutIntervalForResource = timeout
+        config.connectionProxyDictionary = [
+            kCFNetworkProxiesSOCKSEnable as String: 1,
+            kCFNetworkProxiesSOCKSProxy as String: "127.0.0.1",
+            kCFNetworkProxiesSOCKSPort as String: XrayConfigBuilder.localSocksPort,
+        ]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        do {
+            let (data, response) = try await session.data(from: url)
+            guard let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode),
+                  data.count > 0, data.count <= 64 else {
+                return nil
+            }
+            let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : text
+        } catch {
+            return nil
+        }
     }
 
     public func verifySiteCertificates(via server: ServerNode, watchedHosts: [String]) async -> CertificateCheckResult {

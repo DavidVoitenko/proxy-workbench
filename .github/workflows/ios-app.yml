@@ -103,11 +103,14 @@ jobs:
             -sdk iphoneos \
             -archivePath "$RUNNER_TEMP/WorkbenchVPN.xcarchive" \
             -derivedDataPath "$RUNNER_TEMP/dd-archive" \
-            -xcconfig native/ios-vpn/Config/CoreFrameworks.local.xcconfig \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
-          test -d "$RUNNER_TEMP/WorkbenchVPN.xcarchive/Products/Applications/WorkbenchVPN.app/PlugIns/WorkbenchVPNTunnel.appex"
+          APPEX="$RUNNER_TEMP/WorkbenchVPN.xcarchive/Products/Applications/WorkbenchVPN.app/PlugIns/WorkbenchVPNTunnel.appex"
+          test -d "$APPEX"
+          test -f "$APPEX/WorkbenchVPNTunnel"
+          nm -gU "$APPEX/WorkbenchVPNTunnel" 2>/dev/null | grep -q "hev_socks5_tunnel" || strings "$APPEX/WorkbenchVPNTunnel" | grep -q "hev_socks5_tunnel"
+          nm -gU "$APPEX/WorkbenchVPNTunnel" 2>/dev/null | grep -q "LibXray" || strings "$APPEX/WorkbenchVPNTunnel" | grep -q "LibXray"
 
       - name: Package unsigned IPA and archive
         run: |

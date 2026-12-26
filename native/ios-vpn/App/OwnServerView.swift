@@ -223,6 +223,14 @@ public struct OwnServerView: View {
                     }
                     Spacer()
                     Button {
+                        Task { await viewModel.refreshSubscription(sub) }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .foregroundStyle(palette.accent)
+                    }
+                    .accessibilityLabel(L10n.t("ios_subscription_refresh"))
+
+                    Button {
                         viewModel.deleteSubscription(sub)
                     } label: {
                         Image(systemName: "trash")

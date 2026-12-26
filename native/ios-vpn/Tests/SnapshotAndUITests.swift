@@ -8,6 +8,33 @@ import UIKit
 
 @MainActor
 final class SnapshotAndUITests: XCTestCase {
+    func testConsentGateRequiresExplicitApproval() async {
+        let core = StubCore()
+        let vm = AppViewModel(store: EncryptedStore(backend: InMemorySecureStore()), core: core)
+        XCTAssertTrue(vm.ownServers.isEmpty)
+        XCTAssertFalse(vm.settings.allowPublicServers)
+        XCTAssertFalse(vm.showPublicConsentSheet)
+
+        vm.toggleConnection()
+        try? await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertTrue(vm.showPublicConsentSheet)
+        XCTAssertFalse(vm.settings.allowPublicServers)
+        XCTAssertFalse(vm.connectionState.isConnected)
+
+        vm.declinePublicServersConsent()
+        XCTAssertFalse(vm.showPublicConsentSheet)
+        XCTAssertFalse(vm.settings.allowPublicServers)
+
+        vm.acceptPublicServersAndConnect()
+        for _ in 0..<40 {
+            if vm.connectionState.isConnected { break }
+            try? await Task.sleep(nanoseconds: 25_000_000)
+        }
+        XCTAssertTrue(vm.settings.allowPublicServers)
+        XCTAssertTrue(vm.connectionState.isConnected)
+    }
+
     func testRenderSimulatorScreenshotsAndCheckLocalization() throws {
         // Verify core localized strings resolve from the app bundle in English.
         XCTAssertFalse(L10n.t("face_home").isEmpty)
@@ -39,6 +66,7 @@ final class SnapshotAndUITests: XCTestCase {
         for item in cases {
             let vm = AppViewModel(store: EncryptedStore(backend: InMemorySecureStore()))
             vm.seedSnapshotState(item.state)
+            let isRegular = item.size.width >= 700
             let view: AnyView
             if item.state == "own" {
                 let palette = PWPalette(isDark: true)
@@ -46,23 +74,35 @@ final class SnapshotAndUITests: XCTestCase {
             } else {
                 view = AnyView(RootView(viewModel: vm))
             }
-            let image = renderView(view, size: item.size, dark: item.state != "light")
-            if let png = image.pngData() {
-                try png.write(to: dir.appendingPathComponent("\(item.name).png"))
-            }
+            let image = renderView(view, size: item.size, dark: item.state != "light", isRegular: isRegular)
+            let png = try XCTUnwrap(image.pngData(), "Failed to encode PNG for \(item.name)")
+            XCTAssertGreaterThan(png.count, 4096, "Screenshot \(item.name) looks unexpectedly tiny (\(png.count) bytes)")
+            try png.write(to: dir.appendingPathComponent("\(item.name).png"))
         }
     }
 
-    private func renderView(_ view: AnyView, size: CGSize, dark: Bool) -> UIImage {
-        let controller = UIHostingController(rootView: view.environment(\.colorScheme, dark ? .dark : .light))
+    private func renderView(_ view: AnyView, size: CGSize, dark: Bool, isRegular: Bool) -> UIImage {
+        let root = view
+            .environment(\.colorScheme, dark ? .dark : .light)
+            .environment(\.horizontalSizeClass, isRegular ? .regular : .compact)
+        let controller = UIHostingController(rootView: root)
         controller.overrideUserInterfaceStyle = dark ? .dark : .light
-        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        if #available(iOS 17.0, *) {
+            controller.traitOverrides.horizontalSizeClass = isRegular ? .regular : .compact
+        }
+        let window: UIWindow
+        if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+            window = UIWindow(windowScene: scene)
+            window.frame = CGRect(origin: .zero, size: size)
+        } else {
+            window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        }
         window.rootViewController = controller
         window.makeKeyAndVisible()
         controller.view.frame = window.bounds
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.15))
 
         let renderer = UIGraphicsImageRenderer(size: size)
         return renderer.image { _ in

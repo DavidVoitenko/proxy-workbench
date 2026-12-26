@@ -81,17 +81,26 @@ rm -rf "$OUT_FW/HevSocks5Tunnel.xcframework"
 build_hev_slice() {
   local sdk="$1"
   local arch="$2"
-  local min_flag="-m${sdk}-version-min=${MIN_IOS}"
+  local min_flag
+  if [[ "$sdk" == "iphoneos" ]]; then
+    min_flag="-miphoneos-version-min=${MIN_IOS}"
+  else
+    min_flag="-mios-simulator-version-min=${MIN_IOS}"
+  fi
+  local sdk_path
+  sdk_path="$(xcrun --sdk "${sdk}" --show-sdk-path)"
   local out_dir="$WORK/hev-out/${sdk}-${arch}"
   mkdir -p "$out_dir"
   (
     cd "$WORK/hev"
     make clean >/dev/null 2>&1 || true
     make \
-      PP="xcrun --sdk ${sdk} --toolchain ${sdk} clang" \
-      CC="xcrun --sdk ${sdk} --toolchain ${sdk} clang" \
-      CFLAGS="-arch ${arch} ${min_flag}" \
-      LFLAGS="-arch ${arch} ${min_flag}" \
+      PP="xcrun --sdk ${sdk} clang" \
+      CC="xcrun --sdk ${sdk} clang" \
+      AR="xcrun --sdk ${sdk} ar" \
+      RANLIB="xcrun --sdk ${sdk} ranlib" \
+      CFLAGS="-arch ${arch} ${min_flag} -isysroot ${sdk_path}" \
+      LFLAGS="-arch ${arch} ${min_flag} -isysroot ${sdk_path}" \
       static
     libtool -static -o "$out_dir/libhev-socks5-tunnel.a" \
       bin/libhev-socks5-tunnel.a \
@@ -155,3 +164,7 @@ EOF
 
 echo "Built XCFrameworks into $OUT_FW"
 ls -la "$OUT_FW"
+echo "=== LibXray headers ==="
+find "$OUT_FW/LibXray.xcframework" -name '*.h' -print
+echo "=== hev-main.h ==="
+cat "$OUT_FW/HevSocks5Tunnel.xcframework/${HEV_IOS_SLICE}/Headers/HevSocks5Tunnel/hev-main.h" || true

@@ -107,4 +107,23 @@ final class FreshCatalogTests: XCTestCase {
             XCTFail("Unexpected error: \(error)")
         }
     }
+
+    func testLoadSubscriptionEnforcesHTTPSAndParsesBase64() async throws {
+        let mock = MockHTTPFetcher()
+        let subURL = "https://example.org/sub/feed"
+        let raw = "trojan://pass@sub1.example.org:443#SubOne\ntrojan://pass@sub2.example.org:443#SubTwo\n"
+        mock.responses[subURL] = .success(Data(Data(raw.utf8).base64EncodedString().utf8))
+
+        let client = FreshCatalogClient(fetcher: mock)
+        let nodes = try await client.loadSubscription(url: subURL)
+        XCTAssertEqual(nodes.count, 2)
+        XCTAssertEqual(nodes.first?.origin, .subscription)
+
+        do {
+            _ = try await client.loadSubscription(url: "http://example.org/sub/feed")
+            XCTFail("Expected insecureURL")
+        } catch let err as FreshCatalogError {
+            XCTAssertEqual(err, .insecureURL)
+        }
+    }
 }

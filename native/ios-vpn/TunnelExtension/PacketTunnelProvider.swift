@@ -40,14 +40,14 @@ public final class PacketTunnelProvider: NEPacketTunnelProvider {
             }
 
             let tunFD = self.resolveTunnelFileDescriptor()
-            guard let rawLink = options?["serverLink"] as? String,
-                  let server = ShareLinkParser.parseShareLink(rawLink, origin: .own) else {
+            guard let resolved = self.resolveTunnelPayload(options: options) else {
                 completionHandler(CoreError.invalidConfig("missing_server_link"))
                 return
             }
 
-            let killSwitch = (options?["killSwitch"] as? Bool) ?? false
-            let allowPlaintext = (options?["allowPlaintext"] as? Bool) ?? false
+            let server = resolved.server
+            let killSwitch = resolved.killSwitchEnabled
+            let allowPlaintext = resolved.allowPlaintextOnStrangers
 
             let xrayJSON: String
             do {
@@ -126,6 +126,28 @@ public final class PacketTunnelProvider: NEPacketTunnelProvider {
         #else
         return StubCore()
         #endif
+    }
+
+    private func resolveTunnelPayload(options: [String: NSObject]?) -> ActiveTunnelPayload? {
+        if let rawLink = options?["serverLink"] as? String {
+            let originRaw = options?["serverOrigin"] as? String
+            let origin = originRaw.flatMap(ServerOrigin.init(rawValue:)) ?? .own
+            if let server = ShareLinkParser.parseShareLink(rawLink, origin: origin) {
+                let killSwitch = (options?["killSwitch"] as? Bool) ?? false
+                let allowPlaintext = (options?["allowPlaintext"] as? Bool) ?? false
+                return ActiveTunnelPayload(
+                    server: server,
+                    killSwitchEnabled: killSwitch,
+                    allowPlaintextOnStrangers: allowPlaintext
+                )
+            }
+        }
+        if let proto = protocolConfiguration as? NETunnelProviderProtocol,
+           let data = proto.providerConfiguration?["serverPayload"] as? Data,
+           let payload = ActiveTunnelPayload.decode(data) {
+            return payload
+        }
+        return ActiveTunnelPayload.load(from: UserDefaults(suiteName: VPNSystemProfile.appGroupID))
     }
 
     private func resolveTunnelFileDescriptor() -> Int32 {

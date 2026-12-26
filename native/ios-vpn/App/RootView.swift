@@ -32,6 +32,9 @@ public struct RootView: View {
         .sheet(isPresented: $viewModel.showOwnServerSheet) {
             OwnServerView(viewModel: viewModel, palette: palette)
         }
+        .sheet(isPresented: $viewModel.showPublicConsentSheet) {
+            PublicConsentSheetView(viewModel: viewModel, palette: palette)
+        }
         .sheet(isPresented: $viewModel.showSafetySheet) {
             SafetySheetView(palette: palette)
         }
@@ -139,5 +142,79 @@ public struct RootView: View {
                 .stroke(palette.border, lineWidth: 1)
         )
         .shadow(color: .black.opacity(palette.isDark ? 0.45 : 0.12), radius: 16, y: 6)
+    }
+}
+
+public struct PublicConsentSheetView: View {
+    @ObservedObject public var viewModel: AppViewModel
+    public let palette: PWPalette
+
+    public init(viewModel: AppViewModel, palette: PWPalette) {
+        self.viewModel = viewModel
+        self.palette = palette
+    }
+
+    public var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(L10n.t("ios_warning_stranger_title"))
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(palette.warn)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(L10n.t("risk_free"))
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(palette.text)
+                        Text(L10n.t("risk_free_sees"))
+                            .font(.subheadline)
+                            .foregroundStyle(palette.muted)
+                        Text(L10n.t("risk_free_never"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(palette.warn)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(palette.warnSurface))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.warnBorder, lineWidth: 1))
+
+                    Button {
+                        viewModel.acceptPublicServersAndConnect()
+                    } label: {
+                        Text(L10n.t("face_way_fast"))
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(palette.isDark ? Color(hex: 0x062018) : .white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Capsule().fill(palette.accent))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        viewModel.declinePublicServersConsent()
+                        viewModel.showOwnServerSheet = true
+                    } label: {
+                        Text(L10n.t("ios_own_screen_title"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(palette.text)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Capsule().fill(palette.surface))
+                            .overlay(Capsule().stroke(palette.border, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(18)
+            }
+            .background(palette.background.ignoresSafeArea())
+            .navigationTitle(L10n.t("face_way_title"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.t("cancel")) {
+                        viewModel.declinePublicServersConsent()
+                    }
+                }
+            }
+        }
     }
 }

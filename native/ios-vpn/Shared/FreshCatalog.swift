@@ -266,6 +266,22 @@ public struct FreshCatalogClient: Sendable {
         throw lastError
     }
 
+    /// Downloads an HTTPS subscription list and parses its servers with `.subscription` origin.
+    public func loadSubscription(url rawURL: String, timeout: TimeInterval = 15) async throws -> [ServerNode] {
+        guard let url = URL(string: rawURL), url.scheme?.lowercased() == "https", url.host != nil else {
+            throw FreshCatalogError.insecureURL
+        }
+        let data = try await fetcher.fetch(url: url, maxBytes: ShareLinkParser.maxInputBytes, timeout: timeout)
+        guard let text = String(data: data, encoding: .utf8) else {
+            throw FreshCatalogError.invalidJSON
+        }
+        let parsed = ShareLinkParser.parse(text, origin: .subscription)
+        guard !parsed.servers.isEmpty else {
+            throw FreshCatalogError.unavailable
+        }
+        return parsed.servers
+    }
+
     private func verifyAgainstManifest(filePath: String, fileData: Data, timeout: TimeInterval) async -> Bool {
         for pair in Self.manifestURLs {
             guard let mURL = URL(string: pair.manifest), let sURL = URL(string: pair.sig) else { continue }

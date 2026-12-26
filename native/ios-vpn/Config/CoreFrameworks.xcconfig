@@ -4,3 +4,4 @@
 FRAMEWORK_SEARCH_PATHS = $(inherited)
 OTHER_LDFLAGS = $(inherited)
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited)
+#include? "CoreFrameworks.local.xcconfig"

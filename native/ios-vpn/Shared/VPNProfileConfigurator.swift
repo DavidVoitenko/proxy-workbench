@@ -6,6 +6,8 @@ import NetworkExtension
 
 /// Pure representation of iOS VPN system settings so On Demand & kill switch rules are testable without NetworkExtension entitlements.
 public struct VPNSystemProfile: Equatable, Sendable {
+    public static let appGroupID = "group.org.proxyworkbench.vpn"
+
     public let isOnDemandEnabled: Bool
     public let hasConnectOnDemandRule: Bool
     public let includeAllNetworks: Bool
@@ -42,6 +44,39 @@ public struct VPNSystemProfile: Equatable, Sendable {
             enforceRoutes: settings.killSwitchEnabled,
             excludeLocalNetworks: !settings.killSwitchEnabled
         )
+    }
+}
+
+/// Persisted server payload shared with the Packet Tunnel Extension for On Demand restarts.
+public struct ActiveTunnelPayload: Codable, Equatable, Sendable {
+    public static let defaultsKey = "active-tunnel-payload-v1"
+
+    public let server: ServerNode
+    public let killSwitchEnabled: Bool
+    public let allowPlaintextOnStrangers: Bool
+
+    public init(server: ServerNode, killSwitchEnabled: Bool, allowPlaintextOnStrangers: Bool) {
+        self.server = server
+        self.killSwitchEnabled = killSwitchEnabled
+        self.allowPlaintextOnStrangers = allowPlaintextOnStrangers
+    }
+
+    public func encode() -> Data? {
+        try? JSONEncoder().encode(self)
+    }
+
+    public static func decode(_ data: Data) -> ActiveTunnelPayload? {
+        try? JSONDecoder().decode(ActiveTunnelPayload.self, from: data)
+    }
+
+    public func save(to defaults: UserDefaults?) {
+        guard let defaults, let data = encode() else { return }
+        defaults.set(data, forKey: Self.defaultsKey)
+    }
+
+    public static func load(from defaults: UserDefaults?) -> ActiveTunnelPayload? {
+        guard let data = defaults?.data(forKey: Self.defaultsKey) else { return nil }
+        return decode(data)
     }
 }
 
