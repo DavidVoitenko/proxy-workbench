@@ -43,6 +43,19 @@ class Hours:
     def __init__(self, service):
         self._service, self._lock = service, threading.Lock()
 
+    @staticmethod
+    def _trim_hour(rows):
+        if len(rows) <= HOUR_EACH:
+            return rows
+        return dict(sorted(rows.items(), key=lambda kv: (-(kv[1][0] > 0), -kv[1][3]))[:HOUR_EACH])
+
+    @staticmethod
+    def _trim_networks(data):
+        if len(data) <= HOUR_NETWORKS:
+            return data
+        keep = sorted(data, key=lambda key: max(cell[3] for h in data[key].values() for cell in h.values()))
+        return {key: data[key] for key in keep[-HOUR_NETWORKS:]}
+
     def _all(self, now):
         raw = self._service.private.get('hours', {})
         if type(raw) is not dict:
@@ -67,10 +80,10 @@ class Hours:
                             and 0 <= delay_ms <= 60000 and 0 <= now - at < HOUR_AGE):
                         clean_hour[ident] = [good, total, delay_ms, at]
                 if clean_hour:
-                    clean_net[hour] = clean_hour
+                    clean_net[hour] = self._trim_hour(clean_hour)
             if clean_net:
                 result[net] = clean_net
-        return result
+        return self._trim_networks(result)
 
     def _save(self, data):
         with suppress(UnblockError):
@@ -133,14 +146,8 @@ class Hours:
                 changed = True
             if not changed:
                 return
-            trimmed = dict(sorted(rows.items(), key=lambda kv: (-(kv[1][0] > 0), -kv[1][3]))[:HOUR_EACH])
-            net_map = dict(data.get(net, {}))
-            net_map[hour] = trimmed
-            data[net] = net_map
-            if len(data) > HOUR_NETWORKS:
-                keep = sorted(data, key=lambda key: max(cell[3] for h in data[key].values() for cell in h.values()))
-                data = {key: data[key] for key in keep[-HOUR_NETWORKS:]}
-            self._save(data)
+            data.setdefault(net, {})[hour] = self._trim_hour(rows)
+            self._save(self._trim_networks(data))
 
     def order(self, now=None):
         """{id: rank} for this network and local hour. Good < 0, unknown = 0, poor > 0."""
@@ -304,6 +311,7 @@ def _beside(session, nodes, names, stopped):
 def _candidates(service, previous, settings):
     connection = service.connection
     nodes = connection.candidates(settings)
+    checked_only = settings.get('checked_only') or service.options()['checked_only']
     tools = {tool.node.key for tool in list(service.tools.values()) if tool.node}
     # A shared WireGuard account would take the running server's replies away.
     used = {controller._wg_key(previous)} - {None}
@@ -317,7 +325,7 @@ def _candidates(service, previous, settings):
         if previous.source == 'personal' or encrypted(previous):
             if node.source != 'personal' and not encrypted(node):
                 continue
-        if settings.get('checked_only') and not proven(node):
+        if checked_only and not proven(node):
             continue
         if key := controller._wg_key(node):
             used.add(key)
@@ -331,15 +339,18 @@ async def retry(service, job, site):
     async with _held(service, changing=True) as previous:
         session, generation, here = connection.session, connection.generation, service.exits.here()
         settings = dict(connection.settings)
+        saved = service.options()
         old = service.find(previous['id'])
         names = tuple(dict.fromkeys((site, *service.sites.wanted(settings))))
 
-        def changed():
-            if (job.stopped() or generation != connection.generation or session is not connection.session
+        def changed(*, restoring=False):
+            now = service.options()
+            if (job.stopped() and not restoring or generation != connection.generation or session is not connection.session
                     or here != service.exits.here() or settings != connection.settings or service.auto.running
                     or service.private.get('selected') or service.promise.options()['shield'] != 'one'
-                    or (not settings.get('once') and settings['allow_public'] and not service.options()['allow_public'])
-                    or (session.state()['current'] or {}).get('id') != previous['id']):
+                    or any(now[key] != saved[key] for key in ('checked_only', 'avoid_countries', 'must_open', 'hide_address'))
+                    or (not settings.get('once') and settings['allow_public'] and not now['allow_public'])
+                    or not restoring and (session.state()['current'] or {}).get('id') != previous['id']):
                 raise UnblockError('cancelled')
 
         changed()
@@ -362,10 +373,9 @@ async def retry(service, job, site):
                 break
             part = nodes[start:start + 6]
             if service.exits.needed(settings):
-                if service.auto.known_address() is None:
-                    raise UnblockError('address_unknown')
                 try:
-                    part = await connection._proven(part, connection.options(settings, connection.bypass_port(), part))
+                    options = connection.options(settings, connection.bypass_port(), part)
+                    part = await _finish(connection._proven(part, options, cached_address=True))
                 except UnblockError as exc:
                     if exc.code in ('address_unknown', 'address_visible'):
                         exit_code = exit_code or exc.code

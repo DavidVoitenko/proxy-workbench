@@ -242,7 +242,7 @@ class Exits:
 
     # The question
 
-    async def proven(self, nodes, settings, options, stopped):
+    async def proven(self, nodes, settings, options, stopped, *, cached_address=False):
         """Those of the nodes that keep the promise. Raises why there is none.
 
         A server in use has been asked before it was taken, so its answer counts as long as the network is the same.
@@ -251,7 +251,11 @@ class Exits:
         nodes = tuple(nodes)
         if not self.needed(settings) or not nodes:
             return nodes
-        verdict, here = self.verdict(settings, await self.own()), self._in_use()
+        # A site retry has no consent for a direct probe, even when restoring the previous route.
+        own = self._service.auto.known_address() if cached_address else await self.own()
+        if cached_address and own is None:
+            raise UnblockError('address_unknown')
+        verdict, here = self.verdict(settings, own), self._in_use()
         if settings['chain']:
             way = self._chain(nodes, settings['chain'])
             await self._ask([way], options, stopped, verdict, 1)

@@ -66,6 +66,41 @@ class ServiceActions(Fixture):
         self.assertFalse((self.host().directory / 'docker-proxy.list').exists())
 
 
+class ProxyTools(Fixture):
+    def test_proxy_or_port_changed_during_confirmation(self):
+        from proxy_workbench.integrations.dev import tools, winhttp
+        from tests.integrations.dev.test_emulator import FakeAdb
+        from tests.integrations.dev.test_winhttp import FakeNetsh
+
+        serial = 'emulator-5554'
+        for kind in ('winhttp', 'emulator'):
+            for changed in ('setting', 'port'):
+                data = self.home / kind / changed
+                fake = FakeNetsh() if kind == 'winhttp' else FakeAdb({serial: ('device', None)})
+                endpoint = ('vpn', 8001)
+
+                def confirm(_):
+                    nonlocal endpoint
+                    if changed == 'port':
+                        endpoint = ('vpn', 8002)
+                    elif kind == 'winhttp':
+                        fake.server = 'localhost:7001'
+                    else:
+                        fake.devices[serial] = ('device', 'localhost:7001')
+                    return 'yes'
+
+                with (self.subTest(kind=kind, changed=changed), patch('subprocess.run', fake),
+                      patch.object(tools, 'endpoint', side_effect=lambda *_: endpoint),
+                      patch.object(winhttp, '_current_platform', return_value='win32'),
+                      patch('builtins.input', side_effect=confirm), contextlib.redirect_stdout(io.StringIO()),
+                      contextlib.redirect_stderr(io.StringIO())):
+                    extra = ['--serial', serial] if kind == 'emulator' else []
+                    status = entry.main(['tools', kind, 'on', '--data', str(data), '--vpn', *extra])
+                    self.assertEqual(status, 1)
+                    self.assertFalse(any('set' in cmd or 'put' in cmd for cmd in fake.calls))
+                    self.assertFalse((data / 'tools').exists())
+
+
 class ErrorCodes(Fixture):
     def cli(self, *args):
         out, err = io.StringIO(), io.StringIO()

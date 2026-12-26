@@ -32,7 +32,11 @@ def _protected(host, busy):
 
 
 def inspect(host, busy=lambda: False):
-    report = Report()
+    def before_write():
+        if _protected(host, busy):
+            raise UnblockError('settings_changed')
+
+    report = Report(before_write)
     if host.platform == 'win32':
         from . import windows
         try:
@@ -190,8 +194,7 @@ def change(host, plan, selected, *, undo, confirmed, busy=lambda: False):
                 record = saved[key]
                 goal = record['before' if undo else 'after']
                 if choices[key][0] != 'clear':
-                    if _protected(host, busy):
-                        raise UnblockError('settings_changed')
+                    report.before_write()
                     if item.kind == 'wsl':
                         item.write(goal, record['patch'])
                     else:

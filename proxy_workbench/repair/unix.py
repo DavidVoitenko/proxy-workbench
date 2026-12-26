@@ -1,11 +1,14 @@
 """Offline observations on macOS and Linux. Only edit the active service or the user's desktop."""
 from __future__ import annotations
 
+import heapq
 import json
 import os
 import plistlib
 import re
 import stat
+import time
+from xml.parsers.expat import ExpatError
 
 from proxy_workbench.network import system_proxy_gnome as gnome
 from proxy_workbench.network import system_proxy_networksetup as setup
@@ -114,6 +117,7 @@ def _mac_switch(host, report, name, device, option):
         if type(value) is not bool or host.read(setup.TOOL, '-get' + option, name) != result:
             raise ValueError
         switch = '-setautoproxystate' if is_pac else '-set' + option + 'state'
+        report.before_write()
         host.read(setup.TOOL, switch, name, 'on' if value else 'off')
 
     detail = name + {'webproxy': ' HTTP', 'securewebproxy': ' HTTPS', 'socksfirewallproxy': ' SOCKS',
@@ -130,6 +134,7 @@ def _mac_dns(host, report, name, device):
         if (type(values) is not list or len(values) > 16 or
                 not all(type(ip) is str and local_dns(ip) for ip in values) or backend.read([name]) != before):
             raise ValueError
+        report.before_write()
         backend.write(before, {name: values})
 
     report.dns(name, before[name], scope=device, value=before[name], target=[], write=write)
@@ -188,8 +193,8 @@ def _linux_proxy(host, report):
             server = get(scheme, 'host')
             if server:
                 port = get(scheme, 'port').split()[-1]
-                addresses.append(f'{server}:{port}')
-        return get('', 'mode'), ';'.join(addresses), get('', 'autoconfig-url')
+                addresses.append((scheme, server, port))
+        return get('', 'mode'), addresses, get('', 'autoconfig-url')
 
     mode, servers, pac = settings()
     if mode not in ('auto', 'manual', 'none'):
@@ -207,10 +212,12 @@ def _linux_proxy(host, report):
         if (value not in ('none', 'auto', 'manual') or settings() != (mode, servers, pac) or
                 host.linux('gsettings', 'writable', schema, 'mode') != 'true'):
             raise ValueError
+        report.before_write()
         host.linux('gsettings', 'set', schema, 'mode', value)
 
     # The same mode switch controls manual proxy and PAC. Only one can be active.
-    for kind, active, address in (('proxy', 'manual', servers), ('pac', 'auto', pac)):
+    manual = ';'.join(f'{server}:{port}' for _, server, port in servers)
+    for kind, active, address in (('proxy', 'manual', manual), ('pac', 'auto', pac)):
         report.proxy(kind, address, mode == active, value=mode, target='none', scope=[scope, servers, pac],
                      write=write if scope and address else None, allowed=mode == active)
 
@@ -246,6 +253,7 @@ def _nm_profile(backend, user, ident, device, report):
                 or backend._active().get(ident) != device or read() != (rights, method, ignore, addresses)):
             raise ValueError
         keys = [ident + '/ipv4.ignore-auto-dns', ident + '/ipv4.dns']
+        report.before_write()
         backend.write(dict(zip(keys, (ignore, addresses))), dict(zip(keys, value)))
 
     report.dns(device, ips, scope=[ident, rights, method], value=[ignore, addresses], target=['no', ''], write=write)
@@ -308,8 +316,21 @@ def _startup(host, report, mac):
     if not stat.S_ISDIR(info.st_mode):
         return
     suffix = '.plist' if mac else '.desktop'
-    entries = sorted((p for p in folder.iterdir() if p.suffix == suffix), key=lambda p: p.name)[:64]
-    for path in entries:
+
+    def candidates(files):
+        for entry in files:
+            if host.stopped() or time.monotonic() >= host.deadline:
+                return
+            if entry.name.endswith(suffix):
+                yield entry.name
+
+    # Keep the same alphabetical sample without loading an entire directory.
+    with os.scandir(folder) as files:
+        entries = heapq.nsmallest(64, candidates(files))
+    for filename in entries:
+        if host.stopped() or time.monotonic() >= host.deadline:
+            return
+        path = folder / filename
         try:
             raw = _read_startup_file(path)
             if raw is None:
@@ -336,7 +357,7 @@ def _startup(host, report, mac):
             combined = name + ' ' + cmd
             if VPN.search(combined) or _WRITES.search(cmd):
                 report.add('startup', 'writer' if _WRITES.search(cmd) else 'suspect', label(name), owner=combined)
-        except ERRORS:
+        except (*ERRORS, ExpatError):
             continue
 
 

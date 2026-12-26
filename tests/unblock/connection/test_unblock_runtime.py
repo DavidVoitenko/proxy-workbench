@@ -1912,6 +1912,44 @@ class SessionTests(SessionCase):
         self.assertEqual(session.select('auto')['selected'], 'auto')
         self.wait(lambda: request(port) == 'a')
 
+    def test_selection_never_opens_an_unproven_exit_even_before_the_next_tick(self):
+        rule = SimpleNamespace(back=lambda: False, past=lambda: False,
+                               server=lambda row, route=(), pairs=False: row.name == 'b')
+        self.health(a=1, b=30)
+        session = self.session(timing=replace(FAST, probe=3600, spare=3600))
+        session.rule = rule
+        session.start([node('a'), node('b')], Options(strategy='fallback'))
+        self.wait(lambda: self.current(session) == 'b' and session._core.controller.current('Auto') == 'a')
+        with session._op:
+            session.select('b')
+            session.select('auto')
+            self.assertEqual(request(session.port), 'b')
+            self.fails('address_unknown', session.select, 'a')
+            self.assertEqual(request(session.port), 'b')
+            self.assertEqual(session.state()['selected'], 'auto')
+
+    def test_late_return_cannot_override_a_new_pin_or_a_removed_favourite(self):
+        session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'))
+        with session._op:
+            epoch = session._epoch
+            session.select('b')
+            session._return_home(epoch, node('a'))
+            self.assertEqual(request(session.port), 'b')
+            session.select('auto')
+            session._route_to('b')
+            session.prefers = lambda row: False
+            session._return_home(epoch, node('a'))
+            self.assertEqual(request(session.port), 'b')
+
+    def test_adding_a_spare_does_not_move_traffic_to_another_stranger(self):
+        session = self.begun(dict(b=30), 'b', options=Options(strategy='fallback'))
+        session.prefers = lambda row: False
+        self.health(a=1, b=30)
+        session.reload([node('a'), node('b')])
+        self.assertEqual(session._core.controller.current('Auto'), 'a')
+        self.assertEqual(request(session.port), 'b')
+        self.assertEqual(self.current(session), 'b')
+
     def test_pinned_node_fails_over_unless_the_choice_is_manual(self):
         for strategy, expected in (('auto', 'a'), ('manual', None)):
             with self.subTest(strategy):

@@ -648,7 +648,7 @@ class Connection:
         public_ok = settings.get('once') or self._service.options()['allow_public']
         previous = [node for node in previous if node.key in allowed and (public_ok or node.source == 'personal')]
         if previous and not self.stopping and self.settings == settings:
-            await self._reload(previous, self.options(settings, port, previous))
+            await self._reload(previous, self.options(settings, port, previous), check=lambda: check(restoring=True))
         raise UnblockError('no_working_node')
 
     def look_again(self):
@@ -873,11 +873,11 @@ class Connection:
             others = [row.node for row in controller.rank(rows) if row.ok] or others
         return [*own, *others][:_LIVE]
 
-    async def _proven(self, nodes, options):
+    async def _proven(self, nodes, options, *, cached_address=False):
         """The one gate to a session: with a promise to hide the address nobody passes who has not shown his exit."""
         generation = self.generation
         return await self._service.exits.proven(nodes, self.settings, options, lambda: (
-            self.stopping or generation != self.generation))
+            self.stopping or generation != self.generation), cached_address=cached_address)
 
     async def _met(self, nodes):
         """The session asks all of these from here, so a stranger among them knows this address now. Of a pair only the
@@ -939,14 +939,16 @@ class Connection:
         return state
 
     async def _reload(self, nodes, options, *, check=None):
-        nodes = await self._proven(nodes, options)
+        if check is not None:
+            check()
+        nodes = await self._proven(nodes, options, cached_address=check is not None)
+        await self._met(nodes)
+        if check is not None:
+            check()
         system, public = self._system, any(node.source != 'personal' for node in nodes)
         if system is not None and system.personal and public:
             system.agree()                      # It was turned on for the owner's nodes only.
         self.extras, self.session.kill_switch = _extras(options), self._card_closes()
-        await self._met(nodes)
-        if check is not None:
-            check()
         if (self._card is not None and not options.tun and self.closes() and not self._refused
                 and not self._service.extra.get('gateway')):     # Its wall stands without the card too.
             # Before the card goes, or for a moment everything would go directly. Who carries the traffic until now may be a

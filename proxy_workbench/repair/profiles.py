@@ -54,7 +54,10 @@ def _patch(text):
             added = nl
         added += nl.join(additions) + nl
         lines.insert(insert, added)
-    return ''.join(lines), [edits, offset, len(added)]
+    result = ''.join(lines)
+    if len(result) > 32768:                    # Undo must be able to read the edited file too.
+        raise ValueError
+    return result, [edits, offset, len(added)]
 
 
 def _unpatch(text, data):

@@ -239,6 +239,18 @@ def _manage(args, data, folder, requested):
     return int(failed)
 
 
+def _unchanged(data, endpoint, current, read):
+    # The prompt can outlive either the local port or the setting we offered to replace.
+    try:
+        if tools.endpoint(data, *endpoint) == endpoint and read() == current:
+            return True
+    except (tools.Unavailable, clients.DevClientError):
+        pass
+    print(tr('Порт или настройки прокси изменились. Повторите команду.',
+             'The port or proxy settings changed. Run the command again.'), file=sys.stderr)
+    return False
+
+
 def _winhttp(args, folder):
     sub = args.winhttp_action
     try:
@@ -268,6 +280,8 @@ def _winhttp(args, folder):
                 print(tr('  Заменит текущую настройку WinHTTP. Прежнее значение сохранится для tools winhttp off.',
                          '  Replaces the current WinHTTP setting. Previous values are saved for tools winhttp off.'))
             if not args.yes and not _confirm(tr('Применить изменения? [д/Н] ', 'Apply changes? [y/N] ')):
+                return 1
+            if not _unchanged(folder.parent, endpoint, plan.current, winhttp.show_proxy):
                 return 1
             winhttp.apply_on(plan)
             print(tr('Готово. Проверить: tools winhttp status. Вернуть: tools winhttp off.',
@@ -322,6 +336,8 @@ def _emulator(args, data, folder):
                 print(tr('  Прежнее значение сохранится для tools emulator off:',
                          '  Previous value is saved for tools emulator off:'), plan.current)
             if not args.yes and not _confirm(tr('Применить изменения? [д/Н] ', 'Apply changes? [y/N] ')):
+                return 1
+            if not _unchanged(data, endpoint, plan.current, lambda: emulator.get_proxy(serial)):
                 return 1
             emulator.apply_on(plan)
             print(tr('Проверить:', 'Check:'), f'adb -s {serial} shell settings get global http_proxy')

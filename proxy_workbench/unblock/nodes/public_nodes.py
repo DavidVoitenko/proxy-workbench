@@ -203,7 +203,7 @@ def public_host(value):
     name = str(value).rstrip('.').lower()
     # A name without a dot is looked up in the local network. inet_aton spellings
     # such as 127.1 or 0x7f000001 are not host names.
-    return '.' in name and not name.endswith(_LOCAL_NAMES) and not re.fullmatch(
+    return '.' in name and not ('.' + name).endswith(_LOCAL_NAMES) and not re.fullmatch(
         r'(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+)){0,3}', name)
 
 

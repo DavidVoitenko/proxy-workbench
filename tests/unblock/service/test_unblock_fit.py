@@ -121,6 +121,8 @@ class RefusalTests(ladder.Case):
 
 
 class RetryTests(ladder.Case):
+    real_own = staticmethod(ladder.base.service_exit.Exits.own)
+
     def connected(self, **options):
         self.ok('add', text='\n'.join(link(name, 440 + i) for i, name in enumerate(('A', 'B', 'C'))))
         self.opens.update('ABC')
@@ -212,6 +214,39 @@ class RetryTests(ladder.Case):
         self.assertEqual(result['code'], 'no_other_server')
         self.assertNotIn(unchecked.name, [net for net, _ in self.visited])
 
+    def test_retry_honours_checked_only_enabled_after_connecting(self):
+        from proxy_workbench.unblock.service import fit
+
+        session = self.connected()
+        self.ok('save_options', checked_only=True)
+        with mock.patch.object(fit, 'proven', lambda node: node == self.first):
+            result = self.job('sites.retry', site='reddit')['result']
+        self.assertFalse(result['changed'])
+        self.assertEqual(session.now, self.first)
+        self.assertEqual([net for net, _ in self.visited], [self.first.name])
+
+    def test_retry_must_not_ask_directly_to_restore_a_route_after_a_network_change(self):
+        session = self.connected(hide_address=True)
+        reload = session.reload
+        calls = []
+
+        def lose_network(nodes, options, **kwargs):
+            if self.first not in nodes:
+                self.service._session_event(dict(event='network_changed', name=None))
+                self.opens.clear()
+            return reload(nodes, options, **kwargs)
+
+        async def direct(proxy=None):
+            calls.append(True)
+            return None
+
+        with (mock.patch.object(session, 'reload', lose_network),
+              mock.patch.object(type(self.service.exits), 'own', self.real_own),
+              mock.patch.object(auto, 'exit_address', direct)):
+            failed = self.job('sites.retry', site='reddit')
+        self.assertFalse(calls)
+        self.assertIn(failed['code'], ('cancelled', 'address_unknown', 'no_working_node'))
+
     def test_exit_country_and_avoid_countries_are_checked(self):
         session = self.connected(hide_address=True)
         wrong_country, avoided_node = self.others
@@ -263,6 +298,19 @@ class RetryTests(ladder.Case):
 
 
 class ScanQuietAndRefusalTests(unittest.TestCase):
+    def test_retry_and_slow_reject_local_names_even_on_redirect(self):
+        from proxy_workbench.unblock.nodes.profile import LOCAL_NAMES
+        from proxy_workbench.unblock.service import fit
+
+        with mock.patch.object(sites.Through, '_open', return_value=('ok', None)) as connect:
+            for name in (*LOCAL_NAMES, 'home.arpa.', 'Router.Home.Arpa', 'x.localhost'):
+                with self.subTest(name=name):
+                    with self.assertRaises(auto.UnblockError):
+                        fit._site(name)
+                    for network in (fit._Through(1), fit._Sample(1)):
+                        self.assertEqual(asyncio.run(network._open(name, 443, 1)), ('refused', None))
+            connect.assert_not_called()
+
     def test_scan_with_few_one_stops_promptly_and_rejects_tls_interception(self):
         from proxy_workbench.unblock.connection import controller
         from proxy_workbench.unblock.diagnosis import diagnose_net as net
@@ -482,8 +530,8 @@ class SlowTests(ladder.Case):
         first = session.now
         orig_proven = self.service.connection._proven
 
-        async def revoke_during_proven(nodes, options):
-            res = await orig_proven(nodes, options)
+        async def revoke_during_proven(nodes, options, **kwargs):
+            res = await orig_proven(nodes, options, **kwargs)
             if first not in nodes:
                 self.service.save_options(dict(allow_public=False))
             return res
@@ -504,6 +552,25 @@ class SlowTests(ladder.Case):
 
 
 class HoursTests(ladder.Case):
+    def test_valid_but_oversized_history_is_bounded_on_read_and_cleanup(self):
+        import time
+        from proxy_workbench.unblock.service import fit
+
+        now = int(time.time())
+        hour = str(time.localtime(now).tm_hour)
+        rows = {f'{i:016x}': [1, 1, 20, now - i] for i in range(2 * fit.HOUR_EACH)}
+        data = {f'net{n}': {hour: rows} for n in range(fit.HOUR_NETWORKS + 1)}
+        data['current'] = {hour: {**rows, 'f' * 16: [1, 1, 30, now]}}
+        self.service.private.set(hours=data)
+        with mock.patch.object(self.service, 'place', return_value='current'):
+            hours = self.service.hours
+            self.assertEqual(len(hours.order(now)), fit.HOUR_EACH)
+            hours.clean(now)
+            saved = self.service.private.get('hours')
+            self.assertEqual(len(saved), fit.HOUR_NETWORKS)
+            self.assertIn('f' * 16, saved['current'][hour])
+            self.assertTrue(all(len(net[hour]) <= fit.HOUR_EACH for net in saved.values()))
+
     def test_morning_and_evening_flip_order_and_keep_unknown_middle(self):
         import time
         from proxy_workbench.unblock.service import fit

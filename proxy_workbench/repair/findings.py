@@ -61,7 +61,8 @@ class Control:
 
 
 class Report:
-    def __init__(self):
+    def __init__(self, before_write):
+        self.before_write = before_write
         self.rows = []
         self.controls = {}
         self.blocked = ''

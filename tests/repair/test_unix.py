@@ -76,6 +76,28 @@ class Mac(Fixture):
             plan.change(self.host(), preview, selected, undo=False, confirmed=True)
         self.assertFalse(self.changes)
 
+    def _protect_during_read(self, kind, option):
+        before, busy = self.fake, False
+        preview, ids = self.choose(kind)
+
+        def fake(tool, *args):
+            nonlocal busy
+            if tool == 'networksetup' and args[0] == option and (self.host().directory / 'undo.json').exists():
+                busy = True
+            return before(tool, *args)
+
+        with patch.object(self, 'fake', fake), self.assertRaisesRegex(UnblockError, 'settings_changed'):
+            plan.change(self.host(), preview, ids, undo=False, confirmed=True, busy=lambda: busy)
+        self.assertTrue(busy)
+        self.assertFalse(self.changes)
+        self.apply(kind, undo=True)
+
+    def test_protection_started_during_the_last_proxy_read(self):
+        self._protect_during_read('proxy', '-getwebproxy')
+
+    def test_protection_started_during_the_last_dns_read(self):
+        self._protect_during_read('dns', '-getdnsservers')
+
     def test_wildcard_netstat_ports_and_launch_agent_writers(self):
         import plistlib
         agents = self.home / 'Library' / 'LaunchAgents'
@@ -134,6 +156,40 @@ class Mac(Fixture):
         result, (_, choices) = self.review()
         self.assertEqual('managed', result['blocked'])
         self.assertEqual({}, choices)
+
+    def test_incomplete_launch_agent_does_not_break_the_whole_inspection(self):
+        agents = self.home / 'Library' / 'LaunchAgents'
+        agents.mkdir(parents=True)
+        (agents / 'broken.plist').write_bytes(b'<?xml version="1.0"?><plist><dict>')
+        result, _ = self.review()
+        self.assertTrue(any(r['kind'] == 'proxy' and r['state'] == 'missing' for r in result['rows']))
+        self.assertFalse(self.changes)
+
+    def test_cancel_stops_reading_startup_files(self):
+        agents = self.home / 'Library' / 'LaunchAgents'
+        agents.mkdir(parents=True)
+        for name in ('one.plist', 'two.plist'):
+            (agents / name).touch()
+        with patch.object(unix, '_read_startup_file', return_value=None) as read:
+            with self.assertRaisesRegex(UnblockError, 'cancelled'):
+                plan.review(self.host(stopped=lambda: read.called))
+            self.assertEqual(read.call_count, 1)
+
+    def test_cancel_during_directory_scan_does_not_collect_the_rest(self):
+        from contextlib import nullcontext
+        agents = self.home / 'Library' / 'LaunchAgents'
+        agents.mkdir(parents=True)
+        listed = []
+
+        def entries():
+            for i in range(200):
+                listed.append(i)
+                yield agents / f'{i}.plist'
+
+        with patch.object(os, 'scandir', return_value=nullcontext(entries())):
+            with self.assertRaisesRegex(UnblockError, 'cancelled'):
+                plan.review(self.host(stopped=lambda: bool(listed)))
+        self.assertEqual(listed, [0])
 
     def test_live_scutil_proxy_and_pac_shown_when_service_is_off(self):
         self.enabled = dict.fromkeys(self.enabled, False)
@@ -228,6 +284,45 @@ class Linux(Fixture):
         self.locked = False
         self.apply('pac', undo=True)
         self.assertEqual('auto', self.mode)
+
+    def test_protection_started_during_the_last_writability_check(self):
+        before, busy = self.fake, False
+        preview, ids = self.choose('proxy')
+
+        def fake(tool, *args):
+            nonlocal busy
+            if tool == 'gsettings' and args[0] == 'writable' and (self.host().directory / 'undo.json').exists():
+                busy = True
+            return before(tool, *args)
+
+        with patch.object(self, 'fake', fake), self.assertRaisesRegex(UnblockError, 'settings_changed'):
+            plan.change(self.host(), preview, ids, undo=False, confirmed=True, busy=lambda: busy)
+        self.assertTrue(busy)
+        self.assertFalse(self.changes)
+
+    def test_proxy_moved_to_another_protocol_invalidates_preview_and_undo(self):
+        before = self.fake
+        scheme = 'http'
+
+        def fake(tool, *args):
+            if tool == 'gsettings' and args[0] == 'get' and args[-1] in ('host', 'port'):
+                if args[1].endswith('.' + scheme):
+                    return "'127.0.0.1'" if args[-1] == 'host' else '8123'
+                return "''"
+            return before(tool, *args)
+
+        self.fake = fake
+        preview, ids = self.choose('proxy')
+        scheme = 'https'
+        with self.assertRaisesRegex(UnblockError, 'settings_changed'):
+            plan.change(self.host(), preview, ids, undo=False, confirmed=True)
+        self.assertFalse(self.changes)
+        self.apply('proxy')
+        scheme = 'socks'
+        result, (_, choices) = self.review()
+        self.assertEqual(result['conflicts'], 1)
+        self.assertFalse(choices)
+        self.assertEqual(self.mode, 'none')
 
     def test_unavailable_tools(self):
         def missing(*args, **kwargs):

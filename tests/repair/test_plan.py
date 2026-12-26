@@ -119,6 +119,21 @@ class Windows(Fixture):
         self.apply('dns', undo=True)
         self.assertEqual(['', '127.0.0.1'], self.changes)
 
+    def test_protection_started_while_opening_the_proxy_transaction(self):
+        preview, ids = self.choose('proxy')
+        views, busy = windows.win._views, False
+
+        def read(tx, **kwargs):
+            nonlocal busy
+            busy = True
+            return views(tx, **kwargs)
+
+        with patch.object(windows.win, '_views', read), self.assertRaisesRegex(UnblockError, 'settings_changed'):
+            plan.change(self.host(), preview, ids, undo=False, confirmed=True, busy=lambda: busy)
+        self.assertTrue(busy)
+        self.assertEqual(self.native.values['ProxyEnable'], encode(1))
+        self.assertNotIn('commit', self.native.events)
+
     def test_no_static_override_no_change(self):
         self.nic['static'] = ''
         self.assertFalse(any('change' in r for r in self.review()[0]['rows'] if r['kind'] == 'dns'))
@@ -183,6 +198,15 @@ class Windows(Fixture):
                 self.assertNotIn('private', (self.host().directory / 'undo.json').read_text())
                 self.apply('wsl', undo=True)
                 self.assertEqual(original, path.read_bytes() if path.exists() else None)
+
+    def test_wsl_cannot_offer_a_change_that_would_be_too_large_to_undo(self):
+        path = self.home / '.wslconfig'
+        original = '#' + 'x' * 32767
+        path.write_text(original)
+        rows = self.review()[0]['rows']
+        self.assertFalse(any(row.get('change') for row in rows if row['kind'] == 'wsl'))
+        self.assertEqual(path.read_text(), original)
+        self.assertFalse((self.host().directory / 'undo.json').exists())
 
     def test_external_edit_wins_and_journal_is_preserved(self):
         self.apply('wsl')

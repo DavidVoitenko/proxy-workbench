@@ -311,17 +311,23 @@ class Session(Guests, Apart, Spare, Ruled):
             node = None if name in (None, 'auto', AUTO) else self._find(name)
             if node and self._core is not None and node.name not in self._members():
                 raise UnblockError('unknown_node')      # An inner link of a chain is not an exit.
+            if node and not self.permitted(node, self._options):
+                raise UnblockError('address_unknown')
             self._chosen = node and node.key
             if self._state == 'on' and self._core is not None and self._core.alive():
                 if node:
-                    target = node.name
+                    self._route_to(node.name)
+                elif not all(self.permitted(other, self._options) for other in self._named.values()):
+                    # The core can pick any group member before the supervisor's next check.
+                    self._choose([row for other in self._live if (row := self._health.get(other.key))],
+                                 self._epoch, complete=True)
                 elif AUTO in self._groups:
                     inner = self._core.controller.current(AUTO)
                     target = (AUTO if not self._ordered() or (inner is not None and self._may_auto(inner))
                               else (inner if inner in self._members() else self._best()))
+                    self._route_to(target)
                 else:
-                    target = self._best()
-                self._route_to(target)
+                    self._route_to(self._best())
             self._event('selected', node)
             self._next, self._failed = 0.0, 0
             self._sweep_now = self._sweep_now or self._state != 'on'
@@ -1177,6 +1183,7 @@ class Session(Guests, Apart, Spare, Ruled):
     def _sweep(self):
         """Test every node of the core. The first answer already opens the way."""
         core, epoch, reloads = self._core, self._epoch, self._reloads
+        keep = self._current if self._state == 'on' and not self._seek else None
         rows, named = [], dict(self._named)
         if not named and self._no_way_back():
             return self._obey(core) and None
@@ -1219,7 +1226,7 @@ class Session(Guests, Apart, Spare, Ruled):
 
         self._test(core, named, found, lambda: self._stop.is_set() or epoch != self._epoch or early_stop.is_set(),
                    parallel=1 if sealed else 64)
-        self._choose(rows, epoch, complete=True)
+        self._choose(rows, epoch, complete=True, keep=keep)
         if self._stop.is_set() or epoch != self._epoch:
             self._sweep_now = True
             return
@@ -1230,7 +1237,7 @@ class Session(Guests, Apart, Spare, Ruled):
             if reloads == self._reloads:
                 self._first.set()
 
-    def _choose(self, rows, epoch, *, complete=False):
+    def _choose(self, rows, epoch, *, complete=False, keep=None):
         """Point the traffic at the chosen node, the automatic group or the best node."""
         with self._op:
             if self._stop.is_set() or self._core is None or epoch != self._epoch:
@@ -1253,7 +1260,11 @@ class Session(Guests, Apart, Spare, Ruled):
                 return                          # The look that follows comes here again.
             target = chosen.name if chosen else next(iter(working))
             # The core changes the server by itself inside the automatic group, so everybody there has to be allowed.
-            if not chosen and AUTO in self._groups and all(self.permitted(node, self._options) for node in self._named.values()):
+            if (not chosen and self._ordered() and keep == self._current and keep in working
+                    and not self._may_auto(keep)):
+                # Adding spares must not undo a failover. _look_home checks preferred servers separately.
+                target = self._current
+            elif not chosen and AUTO in self._groups and all(self.permitted(node, self._options) for node in self._named.values()):
                 self._core.controller.release(AUTO)
                 inner = self._core.controller.current(AUTO)
                 # Keep a checked server when the core's raw-delay group picked an unchecked one within 300 ms.

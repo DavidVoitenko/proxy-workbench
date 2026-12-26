@@ -217,6 +217,9 @@ class Spare:
         with self._op:
             if self._stop.is_set() or epoch != self._epoch or self._state != 'on' or not self.permitted(node, self._options):
                 return
+            # The person may have pinned a server or removed a favourite during the probe.
+            if self._chosen or node.name != self._current and not self.prefers(node):
+                return
             if AUTO in self._groups:
                 order = self._groups[AUTO].members
                 if self._current in order and node.name in order and order.index(node.name) > order.index(self._current):

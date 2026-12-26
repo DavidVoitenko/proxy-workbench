@@ -93,7 +93,7 @@ if ($want.after) {
 '''
 
 
-def _toggle(proxy, value):
+def _toggle(proxy, value, before_write):
     # Reuse the WinINet adapter's transacted comparison. Only flip the enable bit.
     try:
         if type(value) is not bool or value == proxy['on']:
@@ -107,6 +107,7 @@ def _toggle(proxy, value):
                     or active != win._active(current.fields)):
                 raise ValueError
             after = dict(current.fields, ProxyEnable=int(value))
+            before_write()
             if not win.Operations._publish(tx, current, active, after):
                 raise ValueError
         native.notify()
@@ -171,7 +172,7 @@ def inspect(host, report):
         except win.ProxyError:
             safe = False
         report.proxy('proxy', server, on, allowed=on, value=on, target=False, scope=[item['scope'], server],
-                     write=(lambda value: _toggle(item, value)) if safe else None)
+                     write=(lambda value: _toggle(item, value, report.before_write)) if safe else None)
     report.check('proxy', proxy)
     http = data.get('winhttp')
     if type(http) is str:
