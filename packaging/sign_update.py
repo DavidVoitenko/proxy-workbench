@@ -101,7 +101,9 @@ def sign(fields, seed_hex, public_key):
         return dict(values, signature=base64.b64encode(key.sign(message)).decode('ascii'))
 
     if 'entries' in fields:
-        entries = {name: signed(entry) for name, entry in fields['entries'].items()}
+        # Recovery receipts retain just the pointer, without its catalog.
+        extra = {'transition': fields['transition']} if 'transition' in fields else {}
+        entries = {name: signed({**entry, **extra}) for name, entry in fields['entries'].items()}
         return signed(dict(fields, entries=entries), envelope=True)
     return signed(fields)
 
@@ -195,7 +197,7 @@ def _release_artifacts(directory):
     return sorted(artifacts)
 
 
-def run(args):
+def run(args, *, transition=None):
     result = dict(ok=False, signed=False, written=False)
     try:
         catalog = args.release_dir is not None
@@ -212,6 +214,24 @@ def run(args):
                 fields['key_id'] = first['key_id']
         else:
             fields = first
+        if getattr(args, 'transition', None) is not None:
+            _, transition = preflight._read_pointer(args.transition)
+            if transition is None:
+                raise Refusal('invalid_publisher_transition')
+        if transition is not None:
+            from cryptography.exceptions import InvalidSignature
+            from proxy_workbench.delivery import publisher_transition
+
+            if not args.public_key:
+                raise Refusal('invalid_publisher_transition')
+            public = bytes.fromhex(args.public_key)
+            try:
+                new = publisher_transition.verify(transition, public, first['version'], allow_successor=True)
+            except (ValueError, InvalidSignature):
+                raise Refusal('invalid_publisher_transition') from None
+            if new != public:
+                raise Refusal('invalid_publisher_transition')
+            fields['transition'] = transition
         result['fields'] = fields
         if args.sign:
             output = args.output
@@ -249,6 +269,7 @@ def main(argv=None):
     parser.add_argument('--max-data-schema', required=True, type=int)
     parser.add_argument('--target-data-schema', required=True, type=int)
     parser.add_argument('--public-key', help='published Ed25519 public key, 64 hexadecimal digits')
+    parser.add_argument('--transition', type=Path, help='certificate from rotate_update.py for this version')
     parser.add_argument('--sign', action='store_true', help='sign and write --output; prompts for the private key')
     parser.add_argument('--output', type=Path, help='new pointer or catalog file; existing files are never replaced')
     parser.add_argument('--key-stdin', action='store_true',

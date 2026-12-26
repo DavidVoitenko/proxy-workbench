@@ -219,11 +219,11 @@ def release_info(tag, commit=None, *, preparing=False):
     if commit is not None and commit != resolved:
         raise VerificationError('wrong_commit')
     release = _api(f'releases/tags/{tag}')
-    digests, _ = _release_digests(tag, release, preparing=preparing)
+    digests, _ = _release_digests(tag, release, preparing=preparing, for_update=False)
     return resolved, digests
 
 
-def _release_digests(tag, release, *, preparing=False):
+def _release_digests(tag, release, *, preparing=False, for_update=True):
     expected = asset_names(tag)
     # An installed copy must keep recognizing later releases that add packages.
     # Unknown names only take part in the comparison with the attested index.
@@ -262,6 +262,11 @@ def _release_digests(tag, release, *, preparing=False):
         raise VerificationError('incomplete')
     if not preparing and hashlib.sha256(checksum_bytes(digests)).hexdigest() != digests[INDEX]:
         raise VerificationError('mismatch', INDEX)
+    if for_update and newer and catalog:
+        from . import rollout
+
+        if not rollout.allowed(rollout.policy(release), tag[1:]):
+            catalog = None
     return digests, catalog
 
 

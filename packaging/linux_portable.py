@@ -427,6 +427,9 @@ def frozen_main(argv):
             and (not argv or argv[0] not in ('--quit', '--status', '--print-paths'))):
         import webbrowser
         webbrowser.register('appimage-desktop', None, browser, preferred=True)
+    if _launches_app(argv):
+        from proxy_workbench.delivery import rollout
+        return rollout.launch(launch, argv)
     return launch(argv)
 
 

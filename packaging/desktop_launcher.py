@@ -1,6 +1,6 @@
 """Entry point of every frozen GUI build: the desktop host, with a way out.
 
-Two things happen here and neither belongs to the product.
+The packaged host also knows the release schedule of these builds.
 
 **Routing.** A frozen build is one file, and the product inside it is three
 entry points: the desktop host, the interface, and the command line.  The host
@@ -34,10 +34,18 @@ try:
         result = prepare_windows(sys.argv[1:])
         if result is not None:
             raise SystemExit(result)
-    from proxy_workbench.__main__ import main
+    from proxy_workbench.__main__ import _launches_app, main as route
 except Exception as exc:
     quietly(exc)
     raise
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    if not getattr(sys, 'frozen', False) or not _launches_app(args):
+        return route(args)
+    from proxy_workbench.delivery import rollout
+    return rollout.launch(route, args)
 
 
 if __name__ == '__main__':
