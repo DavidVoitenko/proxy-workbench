@@ -12,7 +12,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **Вернуть интернет после любого VPN.** Программа находит, что осталось от другого VPN или прокси, показывает список и по вашему согласию возвращает как было. Есть и ответы на коды ошибок VPN в Windows. [По шагам](docs/start/fix-internet.ru.md)
 - **Подключение быстрее примерно на четверть и спокойнее.** Так вышло в проверке 4.3.1 и 4.4.0 одновременно, по 15 подключений. Если сайт не пускает сервер, программа берёт другой, а не обрывает связь. Она больше не прыгает между бесплатными серверами туда и обратно, а кнопкой можно узнать, что тормозит: сервер, ваша сеть или сам сайт. [Подробнее](docs/vpn/site-fit.ru.md)
-- **Android держит защиту.** Адрес не выглядывает при переходе с Wi-Fi на мобильный интернет, а после сна связь возвращается сама. Приложение готово к Android 17.
+- **Android держит защиту.** Адрес не выглядывает при переходе с Wi-Fi на мобильный интернет, а после сна связь возвращается сама. Робот меняет сеть, обрывает связь и ищет запросы мимо VPN на Android 10 и 16. Приложение готово к Android 17.
 - **«Включён ли VPN?»** [Страница](https://proxyworkbench.com/vpn-check.ru.html) одной кнопкой показывает, какую страну и адрес видят сайты. До нажатия она никого не спрашивает и ничего не хранит.
 - **Расширение для браузера умеет только один сайт или вкладку.** Правила из SwitchyOmega и ZeroOmega переносятся одной кнопкой, видно, что о вас узнают сайты. [Как поставить](docs/start/extension.ru.md)
 - **Файл для вашего роутера.** Для OpenWrt, Keenetic, MikroTik, ASUS, GL.iNet и FRITZ!Box программа готовит настройку со своим сервером и команды, чтобы вернуть как было. [По шагам](docs/start/home-router.ru.md)
@@ -33,7 +33,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **Get the internet back after any VPN.** The app finds what another VPN or proxy has left behind, shows the list and, when you agree, puts everything back. It also explains the error codes of VPNs in Windows. [Step by step](docs/start/fix-internet.md)
 - **Connecting takes about a quarter less time and is calmer.** That came out when 4.3.1 and 4.4.0 were checked at the same moment, 15 connections each. When a site refuses one server, the app takes another one and does not drop the connection. It no longer jumps to and fro between free servers, and a button tells what is slow: the server, your network or the site itself. [More](docs/vpn/site-fit.md)
-- **Android keeps its protection.** Your address does not show while the phone changes from Wi-Fi to mobile data, and after sleep the connection comes back by itself. The app is ready for Android 17.
+- **Android keeps its protection.** Your address does not show while the phone changes from Wi-Fi to mobile data, and after sleep the connection comes back by itself. A robot changes networks, cuts the connection and looks for requests beside the VPN on Android 10 and 16. The app is ready for Android 17.
 - **“Is the VPN on?”** One button on a [page](https://proxyworkbench.com/vpn-check.html) shows which country and address websites see. It asks nobody before you press it and keeps nothing.
 - **The browser extension can take one site or one tab only.** Rules from SwitchyOmega and ZeroOmega move with one button, and you see what sites learn about you. [How to install](docs/start/extension.md)
 - **A file for your router.** For OpenWrt, Keenetic, MikroTik, ASUS, GL.iNet and FRITZ!Box the app prepares the settings with your own server, and the commands that put things back. [Step by step](docs/start/home-router.md)
