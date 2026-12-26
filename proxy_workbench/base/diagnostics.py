@@ -1628,8 +1628,8 @@ class DiagnosticBundle:
         target = Path(path)
         if target.exists() and not overwrite:
             raise FileExistsError(f'refusing to overwrite an existing file: {target}')
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(self.to_json(), encoding='utf-8')
+        from . import vault as os_vault
+        os_vault.atomic_write_private(target, self.to_json().encode('utf-8'))
         return target
 
 

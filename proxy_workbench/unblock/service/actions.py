@@ -23,7 +23,7 @@ from . import (
     guard as service_guard, ikev2 as service_ikev2, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
-    undo as service_undo, repair as service_repair,
+    undo as service_undo, repair as service_repair, vault_actions as service_vault,
 )
 from ..nodes.model import MAX_NAME, UnblockError
 from ..sharing import family_actions, family_lan  # noqa: F401  (register the family panel)

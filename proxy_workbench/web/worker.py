@@ -275,7 +275,13 @@ class WorkerMixin:
                 self.job['eco'] = eco_limits
             if self.log_handle:
                 self.log_handle.close()
-            self.log_handle = (self.data/'gui-run.log').open('wb')
+            from proxy_workbench.base import vault as os_vault
+            log_path = self.data / 'gui-run.log'
+            os_vault.ensure_private_dir(self.data, 0o700)
+            log_flags = (os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+                         | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
+            self.log_handle = os.fdopen(os.open(log_path, log_flags, 0o600), 'wb')
+            os_vault.restrict_path(log_path, 0o600)
             try:
                 self.process = subprocess.Popen(command, stdout=self.log_handle, stderr=subprocess.STDOUT,
                                                 stdin=subprocess.DEVNULL, cwd=ROOT.parent, env=CHILD_ENV)

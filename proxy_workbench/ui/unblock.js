@@ -3393,7 +3393,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
+    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
     sheets.get('country').parent = 'countries';
     sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
     sheets.get('how').parent = 'countries';
@@ -8252,8 +8252,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
+    window.pwbVault?.sync(view, leaveBridge);
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports', 'guard', 'country']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'vault', 'undo', 'ports', 'guard', 'country']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
     }
   }
@@ -8723,7 +8724,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       await findProgram('psiphon-program', 'psiphon');
       await findProgram('psiphon-config', 'psiphon_config');
     },
-    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, check: () => window.pwbCheck?.open(lineBridge), entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns), move: () => window.pwbLeave?.move(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge)};
+    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, check: () => window.pwbCheck?.open(lineBridge), entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns), move: () => window.pwbLeave?.move(leaveBridge), vault: () => window.pwbVault?.open(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold, #ob-phone-other')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();

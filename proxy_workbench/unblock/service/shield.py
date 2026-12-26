@@ -878,11 +878,17 @@ class Shield:
             if now in ('two', 'sealed') and (pair is None or self.proof(pair) != self.proved):
                 now = pair = None               # Not yet proved in use, so nothing is claimed.
         accounts = self._warp_accounts()
+        try:
+            own_count = len(own_servers(service))
+        except UnblockError as exc:
+            if exc.code not in ('vault_locked', 'vault_key_lost'):
+                raise
+            own_count = 0
         return dict(level=options['shield'], now=now, pair=pair and pair.public(),
                     proving=bool(settings.get('pairs')) and view['phase'] == 'connected' and pair is None,
                     walled=service.auto.walled(), spare=len(self.ready()) if pair else 0, stage=self.stage, done=self.done, total=self.total,
                     entry_country=options['entry_country'], own_place=options['own_place'],
-                    own=len(own_servers(service)), tor=service.tor_available(),
+                    own=own_count, tor=service.tor_available(),
                     warp=dict(consent=bool(options['use_warp']), registered=bool(accounts),
                               via_server=all(account.via_server for account in accounts) if accounts else None,
                               direct=any(not account.via_server for account in accounts)))

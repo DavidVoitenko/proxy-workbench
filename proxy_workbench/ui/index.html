@@ -67,6 +67,7 @@
   <script src="/result-card.js" defer></script>
   <script src="/line-check.js" defer></script>
   <script src="/leave.js" defer></script>
+  <script src="/vault.js" defer></script>
   <script src="/own-proxies.js" defer></script>
   <script src="/home-devices.js" defer></script>
   <script src="/unblock.js" defer></script>
@@ -318,6 +319,14 @@
         <div class="ob-risk" id="ob-recover" hidden>
           <p data-i18n="workspace.unblock.recover">After a failure, the computer’s network settings were not restored. Sites may not open.</p>
           <div class="ob-actions"><button type="button" class="button light" id="ob-recover-run" data-i18n="workspace.unblock.recoverRun">Restore the settings</button><button type="button" class="button light" id="ob-recover-keep" hidden data-i18n="workspace.unblock.recoverKeep">Keep the current settings</button></div>
+        </div>
+        <div class="ob-risk" id="ob-vault-alert" hidden>
+          <p id="ob-vault-alert-text" role="status"></p>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-vault-alert-retry" data-i18n="workspace.unblock.vault.retry">Try again</button>
+            <button type="button" class="button light" data-ob-open="receive" data-i18n="workspace.unblock.vault.openBackup">Open a backup</button>
+            <button type="button" class="button light" data-ob-open="vault" data-i18n="workspace.unblock.vault.manage">Lock settings</button>
+          </div>
         </div>
         <details id="ob-must" hidden>
           <summary><span data-i18n="workspace.unblock.must.title">Which sites must open?</span> <span class="hint" id="ob-must-now"></span></summary>
@@ -883,6 +892,25 @@
         <div id="ob-move-message" role="status"></div>
         <div id="ob-move-result" class="ob-review" hidden></div>
         <button type="button" class="ob-quiet" id="ob-move-open" data-i18n="workspace.unblock.move.open">Open a file from the old computer</button>
+      </details>
+
+      <details class="card ob-group" id="ob-vault" hidden>
+        <summary><span><b data-i18n="workspace.unblock.vault.title">Lock keys with the system</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.vault.lead">Off by default. Turn it on to encrypt saved servers and passwords using the key store of your system. Turn it off to return to plain files.</p>
+        <p class="ob-soft" id="ob-vault-status" role="status"></p>
+        <ul id="ob-vault-files" class="hint"></ul>
+        <button type="button" class="ob-go" id="ob-vault-toggle" data-i18n="workspace.unblock.vault.on">Turn lock on</button>
+        <div id="ob-vault-message" role="status"></div>
+        <section class="ob-review" id="ob-vault-recovery" hidden>
+          <p class="ob-risk" data-i18n="workspace.unblock.vault.recoveryLead">Your servers are still on disk and were not deleted. Unlock the system key store and try again, open a backup, or move the locked files aside to start over.</p>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-vault-retry" data-i18n="workspace.unblock.vault.retry">Try again</button>
+            <button type="button" class="button light" data-ob-open="receive" data-i18n="workspace.unblock.vault.openBackup">Open a backup</button>
+          </div>
+          <label class="check-label"><input type="checkbox" id="ob-vault-reset-agree" autocomplete="off"><span data-i18n="workspace.unblock.vault.resetAgree">Move locked files aside (*.locked-*.vault) and turn the lock off</span></label>
+          <button type="button" class="button danger" id="ob-vault-reset" disabled data-i18n="workspace.unblock.vault.reset">Move aside and turn off</button>
+        </section>
+        <button type="button" class="ob-quiet" data-ob-open="undo" data-i18n="workspace.unblock.undo.erase">Delete everything and close the app</button>
       </details>
 
       <details class="card ob-group" id="ob-undo" hidden>

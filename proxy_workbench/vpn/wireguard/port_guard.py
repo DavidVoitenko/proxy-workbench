@@ -125,6 +125,13 @@ def main(args):
         core = _staged_core(directory)
         if select.select([owner], [], [], 0)[0]:
             return 2
+        with suppress(ImportError, OSError, ValueError):
+            import resource
+            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        if sys.platform.startswith('linux'):
+            with suppress(ImportError, OSError, AttributeError, ValueError):
+                import ctypes
+                ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)
         # Do not pass the bootloader's library paths, credentials or runtime
         # configuration into the separately distributed executable.
         env = {name: str(directory) for name in ('HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'TMPDIR')}

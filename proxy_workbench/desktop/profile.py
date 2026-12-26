@@ -180,9 +180,10 @@ def ensure_layout(layout):
     A read-only bundle is a supported state, not a crash: the caller gets a
     LayoutError naming the folder and the override that fixes it.
     """
+    from proxy_workbench.base import vault as os_vault
     for folder in (layout.data, layout.cache, layout.logs):
         try:
-            folder.mkdir(parents=True, exist_ok=True)
+            os_vault.ensure_private_dir(folder, 0o700)
         except OSError as exc:
             raise LayoutError(tr(
                 f'Не удалось создать папку {folder}: {exc}. Укажите writable-путь через {DATA_ENV}.',
@@ -281,12 +282,15 @@ def journal(layout, event, **fields):
     A journal write must never take the background work down with it, so every
     failure here is swallowed: the record is a convenience, not a dependency.
     """
-    record = dict(schema=1, at=time.time(), event=event, **fields)
+    from proxy_workbench.base import vault as os_vault
+    record = dict(schema=1, at=time.time(), event=event, **os_vault.redact_record(fields))
     path = journal_path(layout)
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open('a', encoding='utf-8') as handle:
+        os_vault.ensure_private_dir(path.parent, 0o700)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, 'O_NOFOLLOW', 0)
+        with os.fdopen(os.open(path, flags, 0o600), 'a', encoding='utf-8') as handle:
             handle.write(json.dumps(record, ensure_ascii=False, default=str) + '\n')
+        os_vault.restrict_path(path, 0o600)
         _trim_journal(path)
     except OSError:
         pass
@@ -295,13 +299,12 @@ def journal(layout, event, **fields):
 
 def _trim_journal(path):
     """Keep the file bounded without reading the whole history into memory."""
+    from proxy_workbench.base import vault as os_vault
     try:
         if path.stat().st_size < 512 * 1024:
             return
         lines = path.read_text(encoding='utf-8', errors='replace').splitlines()[-JOURNAL_MAX_RECORDS:]
-        temporary = path.with_name(path.name + '.tmp')
-        temporary.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-        os.replace(temporary, path)
+        os_vault.atomic_write_private(path, ('\n'.join(lines) + '\n').encode('utf-8'))
     except OSError:
         pass
 
@@ -623,6 +626,14 @@ def _unlink(path):
         pass
 
 
+_COPY_EXCLUDED = frozenset({
+    'gateway-password.json',
+    'desktop-instance.lock',
+    'desktop-control.sock',
+    'unblock/owner.json',
+})
+
+
 def _copy_tree(source, destination, database=None):
     """Copy a data folder, taking the database through the SQLite backup API.
 
@@ -630,23 +641,28 @@ def _copy_tree(source, destination, database=None):
     main database is snapshotted by SQLite and the side files are then ignored.
     Returns the backup path, or None when nothing could be written.
     """
+    from proxy_workbench.base import vault as os_vault
     source, destination = Path(source), Path(destination)
     if not source.is_dir():
         return None
     try:
-        destination.mkdir(parents=True, exist_ok=True)
+        os_vault.ensure_private_dir(destination, 0o700)
         for path in sorted(source.rglob('*')):
             if not path.is_file() or path.is_symlink():
+                continue
+            rel = path.relative_to(source)
+            if rel.as_posix() in _COPY_EXCLUDED:
                 continue
             if database is not None and str(path) in {str(database) + ending
                                                       for ending in ('-wal', '-shm', '-journal')}:
                 continue
-            target = destination / path.relative_to(source)
-            target.parent.mkdir(parents=True, exist_ok=True)
+            target = destination / rel
+            os_vault.ensure_private_dir(target.parent, 0o700)
             if database is not None and path == Path(database):
                 _snapshot_database(path, target)
             else:
                 shutil.copy2(path, target)
+            os_vault.restrict_path(target, 0o600)
     except OSError:
         return None
     return destination
