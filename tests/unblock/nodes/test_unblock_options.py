@@ -198,7 +198,7 @@ KINDS = {
     'socks5': {'tls': True, 'name-cert-verify': 'c.example'}, 'http': {'tls': True, 'name-cert-verify': 'c.example'},
 }
 #: Fields that hold a table, so a text is the wrong value for them.
-_TABLES = {'headers', 'reality-opts', 'ech-opts', 'ws-opts', 'grpc-opts', 'h2-opts', 'http-opts', 'xhttp-opts',
+_TABLES = {'shadow-tls-opts', 'headers', 'reality-opts', 'ech-opts', 'ws-opts', 'grpc-opts', 'h2-opts', 'http-opts', 'xhttp-opts',
            'ss-opts', 'mkcp-opts', 'realm-opts', 'amnezia-wg-option'}
 
 

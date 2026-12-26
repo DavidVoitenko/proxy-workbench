@@ -34,7 +34,7 @@ class UnblockError(Exception):
 _COMMON = frozenset({'type', 'server', 'port', 'udp', 'ip-version', 'tfo', 'mptcp', 'smux'})
 #: How the certificate of the server is checked.
 _CHECKED = frozenset({'sni', 'skip-cert-verify', 'fingerprint', 'name-cert-verify'})
-_TLS = _CHECKED | {'tls', 'servername', 'alpn', 'client-fingerprint', 'reality-opts', 'ech-opts'}
+_TLS = _CHECKED | {'tls', 'servername', 'alpn', 'client-fingerprint', 'reality-opts', 'ech-opts', 'shadow-tls-opts'}
 _TRANSPORT = frozenset({'network', 'ws-opts', 'grpc-opts', 'h2-opts', 'http-opts', 'xhttp-opts'})
 
 #: Accepted fields of each outbound type, in Mihomo's own spelling.
@@ -61,13 +61,18 @@ FIELDS = {
     'wireguard': _COMMON | {'ip', 'ipv6', 'private-key', 'public-key', 'pre-shared-key', 'reserved', 'mtu',
                             'persistent-keepalive', 'allowed-ips', 'remote-dns-resolve', 'dns',
                             'amnezia-wg-option'},
-    'anytls': _COMMON | _CHECKED | {'password', 'client-fingerprint', 'alpn', 'ech-opts',
+    'anytls': _COMMON | _CHECKED | {'shadow-tls-opts', 'password', 'client-fingerprint', 'alpn', 'ech-opts',
                                     'idle-session-check-interval', 'idle-session-timeout', 'min-idle-session'},
     'ssh': _COMMON | {'username', 'password', 'private-key', 'private-key-passphrase', 'host-key',
                       'host-key-algorithms'},
     'socks5': _COMMON | {'username', 'password', 'tls', 'skip-cert-verify', 'fingerprint', 'name-cert-verify'},
     'http': _COMMON | _CHECKED | {'username', 'password', 'tls', 'headers'},
 }
+
+# Keep FIELDS as the set available to clients using the pinned 1.19.35.
+IMPORT_FIELDS = {**FIELDS, 'naive': (_COMMON - {'smux'}) | {
+    'username', 'password', 'protocol', 'sni', 'ech-opts', 'insecure-concurrency',
+    'idle-timeout', 'tunnel-timeout', 'udp-over-tcp', 'udp-over-tcp-version'}}
 
 #: Fields that identify an account. They never reach `public()`, logs or errors.
 SECRETS = frozenset({'uuid', 'password', 'token', 'private-key', 'pre-shared-key', 'private-key-passphrase',
@@ -139,11 +144,11 @@ class Node:
 
     @classmethod
     def build(cls, options, name='', source='personal'):
-        if type(options) is not dict or options.get('type') not in FIELDS:
+        if type(options) is not dict or options.get('type') not in IMPORT_FIELDS:
             raise UnblockError('unsupported_type')
         clean = {key: value for key, value in options.items() if value is not None}
-        if clean.keys() - FIELDS[clean['type']]:
-            raise UnblockError('unsupported_field', sorted(clean.keys() - FIELDS[clean['type']])[0])
+        if clean.keys() - IMPORT_FIELDS[clean['type']]:
+            raise UnblockError('unsupported_field', sorted(clean.keys() - IMPORT_FIELDS[clean['type']])[0])
         _plain(clean)
         clean['server'], clean['port'] = host(clean.get('server')), port(clean.get('port'))
         if source not in ('personal', 'public'):
@@ -171,13 +176,15 @@ class Node:
     def security(self):
         if self.options.get('reality-opts'):
             return 'reality'
-        if self.options.get('tls') or self.kind in ('trojan', 'hysteria', 'hysteria2', 'tuic', 'anytls'):
+        if self.options.get('tls') or self.kind in ('trojan', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'naive'):
             return 'tls'
         return 'none'
 
     @property
     def transport(self):
         if self.kind in ('hysteria', 'hysteria2', 'tuic'):
+            return 'quic'
+        if self.kind == 'naive' and self.options.get('protocol') == 'quic':
             return 'quic'
         if self.kind == 'wireguard':
             return 'udp'
@@ -221,7 +228,8 @@ class Node:
 
     def public(self):
         """Safe for the interface and reports. No account data."""
-        return dict(id=self.key[:16], name=self.name, kind=self.kind, server=self.server, port=self.port,
+        from .modern import method, warning
+        return dict(id=self.key[:16], name=self.name, method=method(self), warning=warning(self), kind=self.kind, server=self.server, port=self.port,
                     transport=self.transport, security=self.security, sni=self.sni, source=self.source)
 
 
