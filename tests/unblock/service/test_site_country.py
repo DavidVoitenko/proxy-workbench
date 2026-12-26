@@ -570,8 +570,8 @@ class RuntimeSiteCountryTests(fake.SessionCase):
         session.rule.back.return_value = True
         session.rule.server.return_value = True
         session.look()
-        self.wait(lambda: not session.country_exits())
-        self.assertEqual(session._loaded.site_countries, {})
+        self.wait(lambda: not session._loaded.site_countries)       # The exits close first, the rules go after them.
+        self.assertEqual(session.country_exits(), {})
         self.assertEqual(session._loaded.country_exits, ())
 
     def test_pick_preserves_country_exits_in_long_pool(self):
