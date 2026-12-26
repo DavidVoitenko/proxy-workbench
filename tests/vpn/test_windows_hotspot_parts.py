@@ -392,6 +392,7 @@ class ServiceIntegrationTests(unittest.TestCase):
             shield=SimpleNamespace(shown=lambda row: row),
             open=Mock(),
             wake=Mock(),
+            warm_up=Mock(),
             loop=loop,
             state=lambda: dict(tools={}),
         )
