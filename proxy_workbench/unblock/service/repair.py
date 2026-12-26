@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 from .jobs import blocking, job
-from .promise import DIRECT, may_be_open
 
 
 def _busy(service):
     connection = service.connection
     if (service.restoring or service.coming or service.returning or service.dns_recovery
             or service.marks.get('system_proxy') or service.guard.holds or not service.promise.disconnected
-            or not may_be_open(service.promise.options(), DIRECT, False)
+            or service.promise.closed_wish()
             or connection.session is not None or connection.starting or connection.stopping
             or service.auto.active or service.tools):
         return True

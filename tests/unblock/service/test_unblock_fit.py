@@ -525,6 +525,16 @@ class HoursTests(ladder.Case):
         self.assertGreater(m_order[b.key[:16]], 0)
         self.assertEqual(m_order.get(c.key[:16], 0), 0)
 
+    def test_a_look_that_meets_only_silence_says_nothing_about_the_servers(self):
+        """The Wi-Fi was gone for a minute. Good servers must not stand at the end of the list for that."""
+        from proxy_workbench.unblock.service import fit
+        nodes = [ladder.stranger(str(number), 500 + number) for number in range(fit.LOOK)]
+        rows = [dict(node=node, delay=None, code='timeout') for node in nodes]
+        self.service.hours.learn(rows)
+        self.assertEqual(self.service.hours.order(), {})
+        self.service.hours.learn([dict(node=nodes[0], delay=80, code=None), *rows[1:]])
+        self.assertEqual(len(self.service.hours.order()), fit.LOOK, 'one has answered, so the others are silent themselves')
+
     def test_caps_expiry_throttle_and_hostile_storage(self):
         import time
         from proxy_workbench.unblock.service import fit

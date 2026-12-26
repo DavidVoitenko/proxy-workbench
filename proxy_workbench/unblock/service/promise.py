@@ -114,6 +114,10 @@ class Promise:
         """The wish itself, also while nothing is connected."""
         return hidden(self.options())
 
+    def closed_wish(self):
+        """Any of the three wishes, also while nothing is connected. Repairs of the network wait for the person then."""
+        return not may_be_open(self.options(), DIRECT, False)
+
     # The questions
 
     def back(self):

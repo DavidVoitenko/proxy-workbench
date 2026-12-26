@@ -27,6 +27,16 @@ _ID = re.compile('[0-9a-f]{16}')
 _HOURS = frozenset(map(str, range(24)))
 
 
+def _answered(item):
+    """The same for a result and for a row of the page, where only the code says it."""
+    get = item.get if isinstance(item, dict) else lambda name: getattr(item, name, None)
+    return get('ok') if type(get('ok')) is bool else get('code') is None
+
+
+#: So many servers at once are a look. Nobody of them answers only when the network itself is down or closed.
+LOOK = 8
+
+
 class Hours:
     """Short per-hour memory of which servers answered well on this network. Only affects order."""
 
@@ -67,7 +77,12 @@ class Hours:
             self._service.private.set(hours=data or None)
 
     def learn(self, results, *, now=None):
-        """Record check outcomes by local hour and salted network hash."""
+        """Record check outcomes by local hour and salted network hash. When a whole look has
+        met silence, it was the network: that says nothing about the servers, and good ones must not go to the end for it.
+        """
+        results = list(results)
+        if len(results) >= LOOK and not any(map(_answered, results)):
+            return
         now_ts = int(time.time() if now is None else now)
         hour = str(time.localtime(now_ts).tm_hour)
         net = self._service.place()
@@ -82,15 +97,13 @@ class Hours:
                         continue
                     ref = item.get('node') or item.get('key') or item.get('id')
                     delay = item.get('delay')
-                    ok = item.get('ok') if type(item.get('ok')) is bool else code is None
                 else:
                     code = getattr(item, 'code', None)
                     if code in ('not_checked', 'invalid'):
                         continue
                     ref = getattr(item, 'node', None) or getattr(item, 'key', None) or getattr(item, 'id', None)
                     delay = getattr(item, 'delay', None)
-                    ok = bool(item.ok) if hasattr(item, 'ok') else code is None
-                ref = getattr(ref, 'key', ref)
+                ref, ok = getattr(ref, 'key', ref), _answered(item)
                 if type(ref) is not str or len(ref) < 16:
                     continue
                 ident = ref[:16]
