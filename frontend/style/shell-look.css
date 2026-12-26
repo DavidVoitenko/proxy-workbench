@@ -214,17 +214,17 @@
   .shell-lead { margin: -6px 0 14px !important; text-align: center; font: 500 clamp(18px, 1.9vw, 23px)/1.35 var(--font) !important; color: var(--ink-secondary) !important; text-wrap: balance; }
   :is(#shell-site, #shell-country, #shell-submit, #shell-progress, #shell-feedback) { max-width: 620px !important; }
   #shell-check-options:not([open]) { max-width: 620px; width: 100%; margin-inline: auto; }
-  #shell-site svg { left: 23px !important; width: 24px; height: 24px; color: var(--shell-accent) !important; }
+  #shell-site svg { inset-inline-start: 23px !important; width: 24px; height: 24px; color: var(--shell-accent) !important; }
   #shell-country { position: relative; display: block; width: 100%; margin: 0 auto !important; }
-  #shell-country svg { position: absolute; z-index: 1; left: 23px; top: 50%; width: 24px; height: 24px; margin-top: -12px; color: var(--shell-accent); pointer-events: none; }
-  #shell-country::after { content: ""; position: absolute; right: 27px; top: 50%; width: 9px; height: 9px; margin-top: -8px; border: solid var(--ink-secondary); border-width: 0 2.2px 2.2px 0; transform: rotate(45deg); pointer-events: none; }
+  #shell-country svg { position: absolute; z-index: 1; inset-inline-start: 23px; top: 50%; width: 24px; height: 24px; margin-top: -12px; color: var(--shell-accent); pointer-events: none; }
+  #shell-country::after { content: ""; position: absolute; inset-inline-end: 27px; top: 50%; width: 9px; height: 9px; margin-top: -8px; border: solid var(--ink-secondary); border-width: 0 2.2px 2.2px 0; transform: rotate(45deg); pointer-events: none; }
   #shell-country select {
-    width: 100% !important; height: 62px !important; padding: 0 52px 0 62px !important; border-radius: 22px !important; font: 500 19px/1.2 var(--font) !important; appearance: none; cursor: pointer; text-overflow: ellipsis;
+    width: 100% !important; height: 62px !important; padding-block: 0 !important; padding-inline: 62px 52px !important; border-radius: 22px !important; font: 500 19px/1.2 var(--font) !important; appearance: none; cursor: pointer; text-overflow: ellipsis;
     border: 1px solid var(--shell-edge-strong) !important; color: var(--ink) !important; background: linear-gradient(168deg, rgb(26 50 48 / 86%), rgb(10 21 26 / 90%)) !important;
   }
   [data-theme="light"] #shell-country select { background: var(--shell-glass) !important; }
   #shell-scan #quick-url, #shell-preset:not([hidden]) {
-    height: 72px !important; padding: 0 22px 0 62px !important; border-radius: 22px !important; font-size: 20px !important;
+    height: 72px !important; padding-block: 0 !important; padding-inline: 62px 22px !important; border-radius: 22px !important; font-size: 20px !important;
     border: 1px solid var(--shell-edge-strong) !important; box-shadow: var(--shell-shade) !important;
     background: linear-gradient(168deg, rgb(26 50 48 / 86%), rgb(10 21 26 / 90%)) !important;
   }
@@ -237,12 +237,12 @@
   #shell-scan #stop { border: 1px solid var(--shell-edge-strong) !important; background: var(--shell-glass) !important; box-shadow: var(--shell-shade) !important; }
   #shell-scan #stop:disabled { display: none !important; }
   #shell-progress { margin-top: 4px; position: relative; }
-  #shell-working { padding: 20px 20px 20px 26px !important; gap: 18px !important; }
+  #shell-working { padding-block: 20px !important; padding-inline: 26px 20px !important; gap: 18px !important; }
   #shell-working:hover { border-color: var(--teal-border) !important; }
   .shell-working-label { font-size: 21px !important; gap: 11px; }
   #shell-working b { font-size: 46px !important; font-weight: 780; line-height: 1; letter-spacing: -.04em; }
   .shell-spark-caption { font-size: 15px !important; color: var(--ink-secondary) !important; }
-  #shell-working > svg { width: 36%; max-width: 220px; margin-left: auto; filter: drop-shadow(0 4px 12px var(--teal-glow)); }
+  #shell-working > svg { width: 36%; max-width: 220px; margin-inline-start: auto; filter: drop-shadow(0 4px 12px var(--teal-glow)); }
   #shell-line { stroke-width: 2.6 !important; }
   #shell-working .shell-go svg { width: 26px; height: 26px; color: inherit; filter: none; }
   .shell-working-label > span { text-transform: lowercase; }
@@ -274,14 +274,14 @@
     border-color: var(--shell-edge) !important; background-color: color-mix(in srgb, var(--bg-card) 72%, transparent) !important;
   }
   #shell-results :is(#shell-filter-inline, #shell-common, #shell-secondary) .tb-mini-field select {
-    padding-right: 40px !important; background-image: var(--shell-chevron) !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 20px !important; appearance: none !important; -webkit-appearance: none !important;
+    padding-inline-end: 40px !important; background-image: var(--shell-chevron) !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 20px !important; appearance: none !important; -webkit-appearance: none !important;
   }
-  #shell-results #shell-filter-inline #result-search { padding-left: 46px !important; }
-  #shell-results .results-tb-search .search-icon { left: 16px !important; }
+  #shell-results #shell-filter-inline #result-search { padding-inline-start: 46px !important; }
+  #shell-results .results-tb-search .search-icon { inset-inline-start: 16px !important; }
   #shell-results .results-tb-search .search-icon svg { width: 19px; height: 19px; }
   #shell-filter { padding: 0 18px !important; font-weight: 600 !important; }
   #shell-list { gap: 12px; }
-  .shell-proxy { min-height: 86px; padding-right: 18px; }
+  .shell-proxy { min-height: 86px; padding-inline-end: 18px; }
   .shell-proxy:hover, .shell-proxy:focus-within { border-color: var(--teal-border) !important; }
   .shell-proxy-main { grid-template-columns: 50px minmax(0, 1.3fr) minmax(0, 1fr) 92px minmax(0, .95fr); padding: 14px 20px; }
   .shell-proxy-main > .flag-round { grid-area: flag; width: 48px !important; height: 48px !important; }
@@ -303,7 +303,7 @@
   #shell-results.untouched :is(.shell-filter-bar, .shell-total-pill) { display: none !important; }
   @media (768px <= width < 960px) {
     #shell-filter-inline { grid-template-columns: 1fr 1fr; }
-    .shell-proxy-main { grid-template-columns: 48px minmax(190px, 1fr) 128px 78px; gap: 3px 14px; padding: 12px 12px 12px 18px; }
+    .shell-proxy-main { grid-template-columns: 48px minmax(190px, 1fr) 128px 78px; gap: 3px 14px; padding-block: 12px; padding-inline: 18px 12px; }
     .shell-host.pw-proxy-host { font-size: 18px !important; white-space: nowrap !important; align-self: end; }
     .shell-country { font-size: 15px !important; align-self: start; }
     .shell-proxy .pw-proxy-ms { font-size: 14.5px !important; }
@@ -343,7 +343,7 @@
   .shell-detail-lines > div { display: flex; align-items: center; justify-content: space-between; gap: 6px 18px; min-height: 60px; padding: 10px 0; }
   .shell-detail-lines > div + div { border-top: 1px solid var(--shell-edge); }
   .shell-detail-lines dt { flex: 0 1 auto; font: 500 16px/1.3 var(--font); color: var(--ink-secondary); }
-  .shell-detail-lines dd { flex: none; max-width: 64%; margin: 0; text-align: right; font: 650 17px/1.3 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .shell-detail-lines dd { flex: none; max-width: 64%; margin: 0; text-align: end; font: 650 17px/1.3 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .shell-detail-lines dd[data-mark="hidesYes"] { color: var(--shell-accent); }
   .shell-detail-lines dd[data-mark="hidesPartly"], .shell-detail-lines dd[data-mark="hidesNo"] { color: var(--pw-amber-text); }
   #shell-detail-more { margin: 0; }
@@ -375,7 +375,7 @@
   .shell-home-gateway.empty .shell-art-server { filter: saturate(.35); opacity: .62; }
   #shell-gateway-switch-card { flex-wrap: wrap; }
   @media (width >= 768px) { .empty #shell-gateway-switch-card .shell-switch-copy { flex: 1 1 calc(100% - 330px); } }
-  #shell-gateway-find:not([hidden]) { margin: -6px auto 4px 174px; min-height: 52px !important; padding-inline: 24px !important; border-radius: 16px !important; font-size: 17px !important; font-weight: 700 !important; }
+  #shell-gateway-find:not([hidden]) { margin-block: -6px 4px; margin-inline: 174px auto; min-height: 52px !important; padding-inline: 24px !important; border-radius: 16px !important; font-size: 17px !important; font-weight: 700 !important; }
   .shell-home-gateway:not(.on) :is(#shell-endpoint, .shell-users-card) { display: none !important; }
   /* Until the first answer the card keeps its size and says nothing. */
   .shell-home-gateway.waiting :is(#shell-gateway-state, #shell-gateway-hint) { width: 9ch; border-radius: 10px; background: var(--shell-edge); color: transparent !important; user-select: none; }
@@ -398,7 +398,7 @@
     display: grid !important; gap: 0 !important; margin: 6px 0 -8px !important; padding: 0 !important; border: 0 !important; background: none !important;
   }
   #shell-endpoint #gateway-access > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; padding: 6px 0; border-top: 1px solid var(--shell-edge); font: 500 16px/1.3 var(--font); color: var(--ink-secondary); }
-  #shell-endpoint #gateway-access code { margin-right: auto; font: 650 17px/1.3 var(--font) !important; color: var(--ink) !important; background: none !important; padding: 0 !important; overflow-wrap: anywhere; }
+  #shell-endpoint #gateway-access code { margin-inline-end: auto; font: 650 17px/1.3 var(--font) !important; color: var(--ink) !important; background: none !important; padding: 0 !important; overflow-wrap: anywhere; }
   .shell-home :is(#gateway-access .button, .shell-users-btn, #shell-copy-source) {
     min-height: 44px !important; height: auto !important; padding: 8px 16px !important; border: 1px solid var(--shell-edge) !important; border-radius: 13px !important;
     background: var(--teal-pale) !important; color: var(--shell-accent) !important; font: 600 15px/1.2 var(--font) !important;
@@ -474,10 +474,10 @@
     .shell-results-head { padding-top: 14px; }
     #shell-scan .shell-hero { gap: 13px; padding-top: clamp(20px, 7.4svh, 64px); }
     #shell-scan :is(#quick-url, #shell-preset:not([hidden])), #shell-scan :is(#quick-run, #stop) { height: auto !important; min-height: 64px !important; border-radius: 20px !important; }
-    #shell-scan #quick-url { font-size: 18px !important; padding-left: 56px !important; }
-    :is(#shell-site, #shell-country) svg { left: 20px !important; }
+    #shell-scan #quick-url { font-size: 18px !important; padding-inline-start: 56px !important; }
+    :is(#shell-site, #shell-country) svg { inset-inline-start: 20px !important; }
     #shell-scan :is(#quick-run, #stop) { font-size: 21px !important; }
-    #shell-working { padding: 17px 14px 17px 20px !important; gap: 10px !important; }
+    #shell-working { padding-block: 17px !important; padding-inline: 20px 14px !important; gap: 10px !important; }
     #shell-working b { font-size: 38px !important; }
     .shell-working-label { font-size: 18px !important; gap: 8px; }
     #shell-bar { inset: auto 20px 14px; }
@@ -486,7 +486,7 @@
     #shell-copy-bar > * { pointer-events: auto; }
     #shell-copy { min-height: 62px !important; border-radius: 20px !important; font-size: 19px !important; font-weight: 700 !important; gap: 10px; }
     #shell-copy svg { width: 22px; height: 22px; }
-    #shell-gateway-switch-row { margin-left: 14px; }
+    #shell-gateway-switch-row { margin-inline-start: 14px; }
     #shell-gateway-switch-row .pw-switch { transform: scale(1.2); }
     .shell-surface-card { padding: 18px; gap: 14px; }
     #shell-gateway-find:not([hidden]) { flex: 1 0 100%; margin: 2px 0 0; min-height: 58px !important; }
@@ -541,8 +541,8 @@
     #first-run .first-run-arrow { width: 46px; height: 46px; }
   }
   @media (width < 600px) {
-    .shell-proxy { grid-template-columns: minmax(0, 1fr) 50px; padding-right: 12px; min-height: 84px; }
-    .shell-proxy-main { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px 10px 12px 14px; }
+    .shell-proxy { grid-template-columns: minmax(0, 1fr) 50px; padding-inline-end: 12px; min-height: 84px; }
+    .shell-proxy-main { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px 12px; padding-block: 12px; padding-inline: 14px 10px; }
     .shell-proxy-main > .flag-round { width: 44px !important; height: 44px !important; }
     .shell-host.pw-proxy-host { font-size: 17.5px !important; }
     .shell-proxy .pw-proxy-track { max-width: 116px !important; height: 5px; }

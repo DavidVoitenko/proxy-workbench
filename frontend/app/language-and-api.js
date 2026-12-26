@@ -13,6 +13,18 @@ const LANGS = [
   {code: 'tr', name: 'Türkçe'},
   {code: 'zh', name: '中文'},
   {code: 'ja', name: '日本語'},
+  {code: 'fa', name: 'فارسی', dir: 'rtl', partial: true},
+  {code: 'ar', name: 'العربية', dir: 'rtl', partial: true},
+  {code: 'hi', name: 'हिन्दी', partial: true},
+  {code: 'id', name: 'Bahasa Indonesia', partial: true},
+  {code: 'vi', name: 'Tiếng Việt', partial: true},
+  {code: 'ko', name: '한국어', partial: true},
+  {code: 'ur', name: 'اردو', dir: 'rtl', partial: true},
+  {code: 'bn', name: 'বাংলা', partial: true},
+  {code: 'uz', name: 'Oʻzbekcha', partial: true},
+  {code: 'kk', name: 'Қазақша', partial: true},
+  {code: 'az', name: 'Azərbaycanca', partial: true},
+  {code: 'my', name: 'မြန်မာ', partial: true},
 ];
 
 function langDict(code) {
@@ -22,11 +34,12 @@ function langDict(code) {
 function initialLang() {
   let saved = null;
   try { saved = localStorage.getItem(LANG_KEY); } catch {}
-  if (saved && LANGS.some(l => l.code === saved)) return saved;
+  const resolvedSaved = resolveLangCode(saved);
+  if (resolvedSaved) return resolvedSaved;
   const prefs = navigator.languages || [navigator.language || 'en'];
   for (const pref of prefs) {
-    const code = String(pref || '').toLowerCase().split('-')[0];
-    if (LANGS.some(l => l.code === code)) return code;
+    const code = resolveLangCode(pref);
+    if (code) return code;
   }
   return 'en';
 }
@@ -96,7 +109,8 @@ function t(key, values={}) {
   }
   const dict = messages[lang] || (window.__PW_LANGS && window.__PW_LANGS[lang]) || messages.en || {};
   const fallback = messages.en || {};
-  const text = dict[key] ?? fallback[key] ?? String(key);
+  const raw = Object.hasOwn(dict, key) ? dict[key] : undefined;
+  const text = (typeof raw === 'string' && raw.trim() ? raw : fallback[key]) ?? String(key);
   if (typeof text !== 'string') return String(text ?? key ?? '');
   return text.replace(/\{(\w+)\}/g, (match, name) => name in values ? String(values[name]) : match);
 }
@@ -255,7 +269,8 @@ function failureText(code, part='title') {
   const key = 'workspace.failure.' + code + '.' + part;
   if (!Object.hasOwn(messages.en, key)) return '';
   const dict = messages[lang] || window.__PW_LANGS?.[lang];
-  return typeof dict?.[key] === 'string' ? dict[key] : '';
+  const raw = dict && Object.hasOwn(dict, key) ? dict[key] : undefined;
+  return typeof raw === 'string' && raw.trim() ? raw : messages.en[key];
 }
 
 function failureDescription(code, action=false) {
