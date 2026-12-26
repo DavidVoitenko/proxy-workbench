@@ -18,7 +18,7 @@ It fits two cases: you keep a list of proxies in a repository, or your project b
 
 The list has one proxy per line: `host:port` or `socks5://host:port`. What follows after a space and lines that begin with `#` are ignored.
 
-Whole files to copy: [a daily check with a badge](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/check-list.yml) · [a test of your own proxy server](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/own-proxy.yml)
+Whole files to copy: [a daily check with a badge](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/check-list.yml) · [a test of your own proxy server](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/own-proxy.yml) · [a check from three countries](../../examples/github-action/check-by-country.yml)
 
 ## Settings
 
@@ -52,6 +52,10 @@ Set `badge-file: badge.json` and save the file in the repository, as in the [exa
 ```
 
 It shows, for example, "38 of 500 answered · 2026-12-23". The picture comes from shields.io, a service that is not ours. The date is part of the badge, so everybody sees when the last check was.
+
+## Check a page from several countries
+
+To check one page through proxies from several countries in parallel, copy [check-by-country.yml](../../examples/github-action/check-by-country.yml). It runs a matrix for `DE`, `NL` and `JP`, picks `lists/CC.txt` (or filters `proxies.txt` lines whose second field matches the country code), runs the action with `min-working: '1'`, and verifies that `working` is at least 1 and `working-CC.txt` is not empty.
 
 ## What to know
 

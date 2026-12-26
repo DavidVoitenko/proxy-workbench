@@ -1,0 +1,142 @@
+"""Android emulator-only proxy helper tests using a stateful fake adb runner."""
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+
+from proxy_workbench import __main__ as entry
+from proxy_workbench.base import i18n
+from proxy_workbench.base.local_network import LocalHTTPServer
+from proxy_workbench.integrations.dev import emulator, tools
+from tests.gateway.test_launch_local import Fixture
+from tests.support.offline_guard import offline_network
+
+
+class FakeAdb:
+    """In-memory adb simulating emulators and a physical phone."""
+
+    def __init__(self, devices):
+        self.devices = dict(devices)  # serial -> (state, http_proxy)
+        self.calls = []
+
+    def __call__(self, cmd, shell=False, capture_output=True, text=True, timeout=15):
+        assert shell is False
+        self.calls.append(list(cmd))
+        if cmd == ['adb', 'devices']:
+            lines = ['List of devices attached']
+            for serial, (state, _) in self.devices.items():
+                lines.append(f'{serial}\t{state}')
+            return subprocess.CompletedProcess(cmd, 0, stdout='\n'.join(lines) + '\n', stderr='')
+        if cmd[:2] == ['adb', '-s'] and cmd[3:5] == ['shell', 'settings']:
+            serial = cmd[2]
+            state, current = self.devices[serial]
+            action = cmd[5]
+            if action == 'get':
+                return subprocess.CompletedProcess(cmd, 0, stdout=(current or 'null') + '\n', stderr='')
+            if action == 'put':
+                self.devices[serial] = (state, cmd[8])
+                return subprocess.CompletedProcess(cmd, 0, stdout='', stderr='')
+            if action == 'delete':
+                self.devices[serial] = (state, None)
+                return subprocess.CompletedProcess(cmd, 0, stdout='', stderr='')
+        raise AssertionError(f'unexpected adb command: {cmd}')
+
+
+class EmulatorTests(unittest.TestCase):
+    def setUp(self):
+        attempts = self.enterContext(offline_network())
+        self.addCleanup(self.assertEqual, attempts, [])
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.data = self.home / 'data'
+        self.folder = self.data / 'tools'
+        env = {k: os.environ[k] for k in ('PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP') if k in os.environ}
+        env.update(HOME=str(self.home), USERPROFILE=str(self.home), PROXY_WORKBENCH_DATA=str(self.data))
+        self.enterContext(patch.dict(os.environ, env, clear=True))
+        self.enterContext(patch.object(i18n, 'LANG', 'en'))
+        self.enterContext(patch.object(tools, '_session', return_value={}))
+        self.server = LocalHTTPServer(('127.0.0.1', 0), Fixture)
+        self.server.calls = []
+        self.server.status = 200, b'{"available":1}'
+        worker = threading.Thread(target=self.server.serve_forever, args=(.02,), daemon=True)
+        worker.start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(worker.join)
+        self.addCleanup(self.server.shutdown)
+        self.port = self.server.server_port
+        os.environ['PROXY_WORKBENCH_GATEWAY_PORT'] = str(self.port)
+
+    def cli(self, *args, code=0):
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            actual = entry.main(['tools', *args])
+        self.assertEqual(actual, code, out.getvalue())
+        return out.getvalue()
+
+    def test_ignores_physical_phones_and_offline_emulators(self):
+        fake = FakeAdb({
+            'ABC123PHONE': ('device', None),
+            'emulator-5554': ('device', None),
+            'emulator-5556': ('offline', None),
+        })
+        with patch.object(emulator.shutil, 'which', return_value='/usr/bin/adb'), \
+                patch.object(emulator.subprocess, 'run', fake):
+            self.assertEqual(emulator.list_emulators(), ['emulator-5554'])
+            out = self.cli('emulator', 'status')
+            self.assertIn('emulator-5554', out)
+            self.assertNotIn('ABC123PHONE', out)
+            self.assertIn(f'-http-proxy http://127.0.0.1:{self.port}', out)
+            self.cli('emulator', 'on', '--serial', 'ABC123PHONE', '--yes', code=1)
+
+    def test_on_decline_confirm_and_offline_restore(self):
+        fake = FakeAdb({'emulator-5554': ('device', None)})
+        with patch.object(emulator.shutil, 'which', return_value='/usr/bin/adb'), \
+                patch.object(emulator.subprocess, 'run', fake):
+            with patch('builtins.input', return_value='no') as ask:
+                self.cli('emulator', 'on', code=1)
+                ask.assert_called_once()
+            self.assertIsNone(fake.devices['emulator-5554'][1])
+
+            with patch('builtins.input', return_value='y'):
+                self.cli('emulator', 'on')
+            self.assertEqual(fake.devices['emulator-5554'][1], f'10.0.2.2:{self.port}')
+            self.assertIn('already set', self.cli('emulator', 'on', '--yes'))
+
+            with patch.object(tools, 'endpoint', side_effect=AssertionError):
+                self.cli('emulator', 'off')
+            self.assertEqual(fake.devices['emulator-5554'][1], ':0')
+            self.assertFalse((self.folder / 'emulator-emulator-5554.json').exists())
+
+    def test_restores_previous_proxy_and_leaves_manual_change(self):
+        fake = FakeAdb({'emulator-5554': ('device', 'old.proxy:8080')})
+        with patch.object(emulator.shutil, 'which', return_value='/usr/bin/adb'), \
+                patch.object(emulator.subprocess, 'run', fake):
+            self.cli('emulator', 'on', '--yes')
+            self.assertEqual(fake.devices['emulator-5554'][1], f'10.0.2.2:{self.port}')
+            self.cli('emulator', 'off')
+            self.assertEqual(fake.devices['emulator-5554'][1], 'old.proxy:8080')
+
+            self.cli('emulator', 'on', '--yes')
+            fake.devices['emulator-5554'] = ('device', 'manual:9999')
+            out = self.cli('emulator', 'off')
+            self.assertIn('left as it is', out)
+            self.assertIn('old.proxy:8080', out)
+            self.assertEqual(fake.devices['emulator-5554'][1], 'manual:9999')
+
+    def test_requires_serial_when_multiple_emulators_are_running(self):
+        fake = FakeAdb({
+            'emulator-5554': ('device', None),
+            'emulator-5556': ('device', None),
+        })
+        with patch.object(emulator.shutil, 'which', return_value='/usr/bin/adb'), \
+                patch.object(emulator.subprocess, 'run', fake):
+            out = self.cli('emulator', 'on', '--yes', code=1)
+            self.assertIn('--serial', out)
+
+
+if __name__ == '__main__':
+    unittest.main()

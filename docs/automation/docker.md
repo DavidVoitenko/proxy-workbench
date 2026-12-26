@@ -297,4 +297,16 @@ For YAML with a declared [runtime variable](workspace-plan.md), use the
 `api-yaml` profile and service instead of `api`, with the same project name
 and plan file used during setup.
 
+## Route another container through VPN or the host proxy
+
+To run your own service container behind the `vpn` container on an `internal: true` network (so it cannot bypass VPN if the tunnel stops), copy [compose.container-via-vpn.yml](../../examples/docker-vpn/compose.container-via-vpn.yml). Put `PROXY_WORKBENCH_VPN_PASSWORD` and `PW_VPN_KEY` into a `.env` file beside it (never inside YAML). To undo, run `docker compose -f compose.container-via-vpn.yml down`.
+
+To route an existing Compose service through the local Proxy Workbench port on your host, add [compose.host-proxy-override.yml](../../examples/docker-vpn/compose.host-proxy-override.yml) with `-f`. To print the read-only Docker daemon drop-in (for `docker pull`), Compose fragments and exact undo commands for your active port, run:
+
+```sh
+proxy-workbench tools docker
+```
+
+Proxy Workbench never edits `/etc/systemd/system` and never asks for administrator rights.
+
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

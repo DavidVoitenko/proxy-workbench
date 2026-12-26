@@ -130,4 +130,16 @@ docker compose ps -a
 Перед обновлением остановите контейнеры и сохраните том `workbench-data`. Не выполняйте `down -v`: эта команда удаляет
 данные. Перенос тома, права доступа и проверки без сети описаны [по-английски](docker.md#preserve-an-existing-installation).
 
+## Выход своего контейнера через VPN или локальный прокси
+
+Чтобы ваш контейнер выходил в сеть только через контейнер `vpn` в сети `internal: true` (мимо VPN он не выйдет), возьмите [compose.container-via-vpn.yml](../../examples/docker-vpn/compose.container-via-vpn.yml). Положите `PROXY_WORKBENCH_VPN_PASSWORD` и `PW_VPN_KEY` в файл `.env` рядом с ним (не в YAML). Вернуть как было: `docker compose -f compose.container-via-vpn.yml down`.
+
+Чтобы направить существующий сервис Compose через локальный порт Proxy Workbench на компьютере, подключите [compose.host-proxy-override.yml](../../examples/docker-vpn/compose.host-proxy-override.yml) через `-f`. Показать готовую настройку службы Docker (для `docker pull`), фрагменты Compose и команды возврата для текущего порта можно командой:
+
+```sh
+proxy-workbench tools docker
+```
+
+Proxy Workbench не меняет `/etc/systemd/system` и не просит прав администратора.
+
 Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -93,11 +93,20 @@ proxy-workbench tools run -- git clone https://github.com/owner/project
 У Docker две настройки.
 
 1. **Клиент** (`~/.docker/config.json`): новые сборки и контейнеры получают переменные прокси. Уже запущенные не меняются. Внутри контейнера `127.0.0.1` означает сам контейнер, поэтому на macOS и Windows с Docker Desktop мы пишем [`host.docker.internal`](https://docs.docker.com/desktop/features/networking/): так Docker называет ваш компьютер. На Linux простой `tools on` пропускает Docker; `tools on docker` пишет `127.0.0.1`, и это работает только с `--network host`.
-2. **Служба** скачивает образы (`docker pull`). Команда `tools run -- docker pull` её не меняет. В Docker Desktop откройте [Settings, Resources, Proxies](https://docs.docker.com/desktop/settings-and-maintenance/settings/). На сервере Linux сделайте по [инструкции для службы](https://docs.docker.com/engine/daemon/proxy/); строки команда напечатает. Системные файлы мы не меняем и прав администратора не просим.
+2. **Служба** скачивает образы (`docker pull`). Команда `tools run -- docker pull` её не меняет. В Docker Desktop откройте [Settings, Resources, Proxies](https://docs.docker.com/desktop/settings-and-maintenance/settings/). На сервере Linux сделайте по [инструкции для службы](https://docs.docker.com/engine/daemon/proxy/). Команда `proxy-workbench tools docker` печатает готовый файл для systemd, фрагменты Compose (включая [compose.container-via-vpn.yml](../../examples/docker-vpn/compose.container-via-vpn.yml)) и точные команды возврата. Системные файлы мы не меняем и прав администратора не просим.
 
 ## Ollama
 
 Модели скачивает служба Ollama, поэтому одна команда `run -- ollama pull` ничего не меняет. Остановите работающую службу и запустите `tools run -- ollama serve`. Задаётся только `HTTPS_PROXY`: [Ollama не советует `HTTP_PROXY`](https://docs.ollama.com/faq).
+
+## Смотрите также
+
+- [Посмотреть, к каким узлам ходит нейросеть (`tools run --watch`)](watch-ai-traffic.ru.md)
+- [PowerShell, терминал Mac, WinHTTP и Excel (`tools scope`, `tools winhttp`)](shells-winhttp-excel.ru.md)
+- [Playwright, Selenium и Scrapy через локальный адрес](browsers-and-scrapers.ru.md)
+- [Когда рабочий прокси просит учётную запись Windows (`tools check-proxy`)](windows-proxy-407.ru.md)
+- [Эмулятор Android через Proxy Workbench (`tools emulator`)](android-emulator.ru.md)
+- [Бесплатный список прокси по ссылке без ключа](free-proxy-list-api.ru.md)
 
 ## Если не получилось
 

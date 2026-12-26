@@ -1,0 +1,52 @@
+# Check one page through proxies from three countries using a matrix.
+# Put this file into .github/workflows/ of the repository that holds your list.
+# Prepare lists/DE.txt, lists/NL.txt and lists/JP.txt, or keep country codes
+# after a space in proxies.txt (for example: "198.51.100.10:8080 DE").
+name: Check a page from three countries
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-country:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        country: [DE, NL, JP]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select proxies for this country
+        env:
+          COUNTRY: ${{ matrix.country }}
+        run: |
+          if [ -f "lists/${COUNTRY}.txt" ]; then
+            cp "lists/${COUNTRY}.txt" selected.txt
+          else
+            awk -v cc="$COUNTRY" 'NF >= 2 && $2 == cc { print $1 }' proxies.txt > selected.txt
+          fi
+          if [ ! -s selected.txt ]; then
+            echo "::error::No proxies found for ${COUNTRY}"
+            exit 1
+          fi
+      - id: check
+        uses: DavidVoitenko/proxy-workbench@v4.0.0
+        with:
+          list: selected.txt
+          url: https://example.com/
+          contains: Example Domain
+          sample: '100'
+          min-working: '1'
+          working-file: working-${{ matrix.country }}.txt
+      - name: Verify result
+        env:
+          COUNTRY: ${{ matrix.country }}
+          WORKING: ${{ steps.check.outputs.working }}
+        run: |
+          echo "${COUNTRY}: ${WORKING} working"
+          test "$WORKING" -ge 1
+          test -s "working-${COUNTRY}.txt"

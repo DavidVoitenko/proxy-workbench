@@ -1,0 +1,64 @@
+# Run your container behind the Proxy Workbench VPN container.
+# The `app` container is attached ONLY to the internal network `vpn-net`, so it
+# cannot reach the internet if the VPN stops or fails.
+#
+# Put secrets into a `.env` file beside this file (never into YAML):
+#   PROXY_WORKBENCH_VPN_PASSWORD='replace-with-12-plus-char-password'
+#   PW_VPN_KEY='your-key-or-subscription-url'
+#   # Optional consent to free servers of strangers:
+#   # PW_VPN_STRANGERS='yes'
+#
+# Start:  docker compose -f compose.container-via-vpn.yml up -d
+# Check:  docker compose -f compose.container-via-vpn.yml ps
+#         docker compose -f compose.container-via-vpn.yml exec app wget -qO- https://example.com/ | head -n 5
+# Undo:   docker compose -f compose.container-via-vpn.yml down
+
+services:
+  vpn:
+    image: ${PW_IMAGE:-ghcr.io/davidvoitenko/proxy-workbench:latest}
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 40s
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,size=64m
+    volumes:
+      - vpn-data:/app/data
+    entrypoint: ["python", "-m", "proxy_workbench.container_vpn"]
+    environment:
+      PROXY_WORKBENCH_VPN_PASSWORD: ${PROXY_WORKBENCH_VPN_PASSWORD:?set PROXY_WORKBENCH_VPN_PASSWORD in .env}
+      PW_VPN_KEY: ${PW_VPN_KEY:-}
+      PW_VPN_STRANGERS: ${PW_VPN_STRANGERS:-}
+    networks:
+      - vpn-net
+      - vpn-egress
+    healthcheck:
+      test: ["CMD", "python", "-m", "proxy_workbench.container_health", "vpn"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+
+  app:
+    image: alpine:3.20
+    command: ["sh", "-c", "sleep infinity"]
+    depends_on:
+      vpn:
+        condition: service_healthy
+    networks:
+      - vpn-net
+    environment:
+      HTTP_PROXY: http://workbench:${PROXY_WORKBENCH_VPN_PASSWORD:?set PROXY_WORKBENCH_VPN_PASSWORD in .env}@vpn:7890
+      HTTPS_PROXY: http://workbench:${PROXY_WORKBENCH_VPN_PASSWORD:?set PROXY_WORKBENCH_VPN_PASSWORD in .env}@vpn:7890
+      NO_PROXY: localhost,127.0.0.1,::1,vpn
+
+networks:
+  vpn-net:
+    internal: true
+  vpn-egress:
+
+volumes:
+  vpn-data:
