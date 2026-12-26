@@ -1,5 +1,5 @@
 ---
-title: "All 1,295 functions"
+title: "All 1,301 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,295 functions"
 
 [Русский](functions.ru.md)
 
-1295 functions of version 4.3.1, taken from its code. First those for everybody, then those for experienced people.
+1301 functions of version 4.3.1, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -142,6 +142,7 @@ title: "All 1,295 functions"
 - [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about three seconds to a spare one that is known to work.
 - [Only this site or tab in the browser extension](../start/extension.md). Routes only the current site (or a single tab in Firefox) through the proxy, warning that other traffic goes directly.
 - [Quick site groups in the browser extension](../start/extension.md). Adds preset domain groups for video, AI services and social media in one click.
+- Stay on a working public server without jumping. When a connection moves to another public server, it stays there while that server works. It returns only to your own server, a favourite, a pair with one of them or an order you set yourself.
 
 **Rules of the connection**
 
@@ -222,6 +223,7 @@ title: "All 1,295 functions"
 - [Change IP by switching servers](../vpn/connection-control.md). The app selects another available server taking previous choices into account.
 - [Begin with countries where ChatGPT, Claude, Gemini and Copilot open](../start/ai-services.md). When you need such a service, the app first tries the countries where it has opened lately.
 - [Public report on free servers and proxies](../vpn/server-lists.md). See how long servers last, how often proxies forge sites and how often a connection works.
+- [Remember server quality by hour of day](../vpn/site-fit.md). Keeps bounded local memory by hour (up to 14 days) and changes only check order without removing servers or overriding your choice, favourites, refusals or protection.
 
 **Phones**
 
@@ -629,6 +631,8 @@ title: "All 1,295 functions"
 - [Change the sign and name of the app](../start/phone-android.md). The home screen shows a calculator, notes, weather or a clock. Notices and the widget become neutral too.
 - [Lock the app with the fingerprint or code of the phone](../start/phone-android.md). Asks for the lock of the phone at once, after one minute or after five. The connection goes on meanwhile.
 - [Erase all data of the app with one button](../start/phone-android.md). Deletes connections, settings, lists and reports and closes the app, as after the installation.
+- [Keep the address hidden during network and server changes](../phone/phone-networks.md). The new tunnel starts before the old one closes, and if replacement fails the previous tunnel stays blocked while the screen shows why restart was refused.
+- [Recover gently after sleep on a slow network](../phone/phone-networks.md). An overdue check after sleep runs right away without periodic alarms, and a brief failure on a slow network retries while traffic stays blocked instead of dropping the VPN into an error.
 
 **Giving and receiving**
 
@@ -938,6 +942,8 @@ title: "All 1,295 functions"
 - [Test a tunnel inside a virtual machine](../development/vpn-lab-desktop.md). On an Apple silicon Mac, start a test Linux tunnel and switch profiles without changing Mac routes.
 - [Recover a test tunnel after a failure](../development/vpn-lab-desktop.md). If the VM is lost, restore the last profile manually or allow one automatic restart.
 - [Configure WSL 2 and Docker alongside a VPN](../start/fix-internet.md). Reversibly enables dnsTunneling and autoProxy in ~/.wslconfig and creates a separate docker-proxy.list for docker run --env-file.
+- [Switch server for one site](../vpn/site-fit.md). Checks the site through the current server, remembers refusals (403, 429 or a robot check) for 10 minutes and switches only to a server that opens all required sites without weakening protection.
+- [Find out what is slow: site, server or network](../vpn/site-fit.md). Sends one short request to the site and one to a reference address through the current server (no direct path) and returns site, server, network, ok or unknown with timing and byte count.
 
 **Trusted networks**
 

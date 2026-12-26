@@ -4618,5 +4618,53 @@
   "where": "python -m proxy_workbench.vpn.home_assistant НОВАЯ_ПАПКА",
   "guide": "docs/start/home-assistant-vpn.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "vpn-44-site-retry",
+  "group": "Диагностика VPN",
+  "level": "expert",
+  "ru": "Сменить сервер для одного сайта",
+  "en": "Switch server for one site",
+  "what_ru": "Проверяет сайт через текущий сервер, запоминает отказ (403, 429 или проверку на робота) на 10 минут и переключает только на сервер, открывающий все нужные сайты без ослабления защиты.",
+  "what_en": "Checks the site through the current server, remembers refusals (403, 429 or a robot check) for 10 minutes and switches only to a server that opens all required sites without weakening protection.",
+  "where": "python -m proxy_workbench.unblock.service retry ХОСТ",
+  "guide": "docs/vpn/site-fit.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-44-site-slow",
+  "group": "Диагностика VPN",
+  "level": "expert",
+  "ru": "Узнать, кто тормозит: сайт, сервер или сеть",
+  "en": "Find out what is slow: site, server or network",
+  "what_ru": "Делает по одному короткому запросу к сайту и контрольному адресу через текущий сервер (без прямого выхода) и возвращает код site, server, network, ok или unknown с задержкой и числом байт.",
+  "what_en": "Sends one short request to the site and one to a reference address through the current server (no direct path) and returns site, server, network, ok or unknown with timing and byte count.",
+  "where": "python -m proxy_workbench.unblock.service slow ХОСТ",
+  "guide": "docs/vpn/site-fit.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-44-server-hours",
+  "group": "Страны и серверы",
+  "level": "simple",
+  "ru": "Учитывать работу серверов по часам суток",
+  "en": "Remember server quality by hour of day",
+  "what_ru": "Хранит ограниченную локальную память по часам (до 14 дней) и меняет только порядок проверки, не удаляя серверы и не перекрывая ваш выбор, избранное, отказы и защиту.",
+  "what_en": "Keeps bounded local memory by hour (up to 14 days) and changes only check order without removing servers or overriding your choice, favourites, refusals or protection.",
+  "where": "Автоматически при подключении (service.json)",
+  "guide": "docs/vpn/site-fit.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-44-steady-public",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Оставаться на рабочем чужом сервере без скачков",
+  "en": "Stay on a working public server without jumping",
+  "what_ru": "Если связь перешла на другой чужой сервер, программа остаётся на нём, пока он работает. Назад возвращается только на свой сервер, избранный, пару с ними или порядок, который вы задали сами.",
+  "what_en": "When a connection moves to another public server, it stays there while that server works. It returns only to your own server, a favourite, a pair with one of them or an order you set yourself.",
+  "where": "Автоматически при подключении",
+  "guide": "docs/vpn/site-fit.ru.md",
+  "guide_ok": false
  }
 ]

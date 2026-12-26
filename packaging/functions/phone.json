@@ -2050,5 +2050,29 @@
   "where": "Ещё → Какие приложения через VPN → Переподключить сейчас",
   "guide": "docs/phone/phone-extras.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "phone-44-seamless-switch",
+  "group": "Защита",
+  "level": "simple",
+  "ru": "Держать адрес закрытым при смене сети и сервера",
+  "en": "Keep the address hidden during network and server changes",
+  "what_ru": "Новый туннель запускается до закрытия старого, а при сбое замены старая защита остаётся закрытой и экран показывает причину отказа.",
+  "what_en": "The new tunnel starts before the old one closes, and if replacement fails the previous tunnel stays blocked while the screen shows why restart was refused.",
+  "where": "Автоматически в Android VPN",
+  "guide": "docs/phone/phone-networks.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-44-wake-grace",
+  "group": "Защита",
+  "level": "simple",
+  "ru": "Мягко восстанавливать связь после сна на медленной сети",
+  "en": "Recover gently after sleep on a slow network",
+  "what_ru": "Просроченная проверка после сна запускается сразу без постоянных будильников, а неудачная проверка на медленной сети повторяется при закрытом туннеле, не срывая VPN в ошибку.",
+  "what_en": "An overdue check after sleep runs right away without periodic alarms, and a brief failure on a slow network retries while traffic stays blocked instead of dropping the VPN into an error.",
+  "where": "Автоматически в Android VPN",
+  "guide": "docs/phone/phone-networks.ru.md",
+  "guide_ok": true
  }
 ]

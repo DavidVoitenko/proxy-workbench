@@ -45,7 +45,7 @@ class FeatureMap(unittest.TestCase):
         self.assertEqual(sum(item['id'].startswith('mob-') for item in items), 56)
         self.assertEqual(sum(item['id'].startswith('vpn-v') for item in items), 31)
         next_items = [item for item in items if item.get('next')]
-        self.assertEqual(Counter(item['next'] for item in next_items), {'4.1': 20, '4.2': 9, '4.3': 47, '4.4': 59})
+        self.assertEqual(Counter(item['next'] for item in next_items), {'4.1': 20, '4.2': 9, '4.3': 47, '4.4': 70})
         self.assertTrue(all(item['status'] != 'verified' for item in next_items))
         script = (DOCS / 'development/roadmap.js').read_text(encoding='utf-8')
         sources_block = script.split('const sources = {', 1)[1].split('};', 1)[0]
