@@ -4,6 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [4.4.0] — 2026-12-26
+
 **Интернет, который чинится сам, и подключение, которое не прыгает.**
 
 **Главное**
