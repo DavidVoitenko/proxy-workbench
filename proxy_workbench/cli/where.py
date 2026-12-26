@@ -582,6 +582,9 @@ _EXPLAIN = {
     'www.bamsoftware.com': ('tor_warp', 'on_demand',
                             'устаревшая или справочная ссылка на пакеты для туннеля',
                             'reference URL in tunnel helper'),
+    'overpass-api.de': ('integrations', 'on_demand',
+                        'запрос заведений района из OpenStreetMap по команде places (ODbL-1.0)',
+                        'queries OpenStreetMap places for the places command (ODbL-1.0)'),
 }
 
 _NOT_CONTACTED = {
@@ -626,6 +629,7 @@ _NOT_CONTACTED = {
         'docs.incogniton.com', 'docs.octobrowser.net', 'docs.undetectable.io', 'gologin.com',
         'guide.morelogin.com', 'help.adspower.com', 'help.kameleo.io', 'localapi-doc-en.adspower.com',
         'multilogin.com', 'support.morelogin.com', 'wikipedia.org', 'dom.ru', 'blocklist.de',
+        'opendatacommons.org',
     )},
     # Fictional placeholders and offline test labels
     **{name: 'placeholder' for name in (
@@ -635,7 +639,7 @@ _NOT_CONTACTED = {
     )},
     # Format / XML namespace identifiers
     **{name: 'identifier' for name in (
-        'slsa.dev', 'schemas.xmlsoap.org',
+        'slsa.dev', 'schemas.xmlsoap.org', 'api.w.org',
     )},
     # Sinkhole / block-page address fragments never contacted by the program
     'd0::11': 'block_page',
