@@ -352,6 +352,8 @@ class _Yaml:
                 continue
             entry = self.flow(depth + 1)
             if char == '[':
+                if len(result) > MAX_ENTRIES:
+                    raise ValueError
                 result.append(entry)
                 continue
             value = None
@@ -396,6 +398,8 @@ class _Yaml:
         parents = result.pop('<<')
         merged = {}
         for parent in reversed(parents if type(parents) is list else [parents]):
+            if type(parent) is not dict:
+                raise ValueError
             self.room -= len(parent)
             if self.room < 0:
                 raise ValueError
@@ -457,7 +461,11 @@ def _read_clash(text, found, offset=0):
         if wanted and reader.key(reader.peek()[1])[1].split('#')[0].strip():
             wanted = False                  # A flow list or an alias is read as a whole below.
             try:
-                items += [(None, item) for item in reader.block(0)[name] or ()]
+                block_val = reader.block(0)[name]
+                if block_val is not None:
+                    if type(block_val) is not list:
+                        raise ValueError
+                    items += islice(((None, item) for item in block_val), MAX_ENTRIES + 1)
             except links.BROKEN:
                 found.skip(start + 1 - offset, 'invalid_yaml')
         elif not wanted and any(re.search(r'(?:^|[\s\[{,])&\w', line) for line in reader.lines[start:end]):
@@ -535,7 +543,9 @@ def _json(text):
         return json.loads(re.sub(keep + r',(?=\s*[}\]])', lambda match: match[1] or '', text))
 
 
-def _read_json(value, found):
+def _read_json(value, found, depth=0):
+    if depth > 32:
+        return found.skip(None, 'invalid_entry')
     if type(value) is str:
         return _read_links(value, found, 2)
     if type(value) is list:
@@ -543,7 +553,10 @@ def _read_json(value, found):
             value = {'outbounds' if any('server_port' in item for item in value) else 'proxies': value}
         else:
             for item in value:
-                _read_json(item, found)
+                found.entries += 1
+                if found.entries > MAX_ENTRIES:
+                    found.stop(None)
+                _read_json(item, found, depth + 1)
             return
     if type(value) is not dict:
         return found.skip(None, 'invalid_entry')
@@ -563,7 +576,7 @@ def _read_json(value, found):
             else:
                 found.add(None, _sing_box, item, tags)
     elif 'protocol' in value or 'type' in value:
-        _read_json({'outbounds': [value]} if 'server_port' in value or 'type' not in value else {'proxies': [value]}, found)
+        _read_json({'outbounds': [value]} if 'server_port' in value or 'type' not in value else {'proxies': [value]}, found, depth + 1)
     elif type(value.get('containers')) is list:
         _read_containers(value, found)
     elif type(value.get('servers')) is list or 'method' in value and 'server' in value:

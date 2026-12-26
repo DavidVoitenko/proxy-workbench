@@ -182,14 +182,17 @@ def _url(value, name, *, allow_unsafe=False):
             or parsed.fragment or '\\' in value
             or any(char.isspace() or ord(char) < 0x20 for char in value)):
         raise CatalogError(f"{name}: нужен HTTP(S) URL без credentials и fragment")
+    if not allow_unsafe:
+        from .http import _is_blocked_source_hostname, _is_blocked_source_ip, _source_ip_literal
+        if _is_blocked_source_hostname(hostname):
+            raise CatalogError(f"{name}: private/metadata destination запрещён")
     try:
         address = ipaddress.ip_address(hostname)
     except ValueError:
         address = None
-        if hostname.lower().rstrip(".") in {"localhost", "metadata.google.internal"} or hostname.lower().endswith((".local", ".internal", ".lan")):
-            if not allow_unsafe:
-                raise CatalogError(f"{name}: private/metadata destination запрещён")
-    if address is not None and not address.is_global and not allow_unsafe:
+        if not allow_unsafe and _source_ip_literal(hostname) is not None:
+            raise CatalogError(f"{name}: private/metadata destination запрещён")
+    if address is not None and not allow_unsafe and _is_blocked_source_ip(address):
         raise CatalogError(f"{name}: private/metadata destination запрещён")
     if port is not None and not 1 <= port <= 65535:
         raise CatalogError(f"{name}: некорректный порт")

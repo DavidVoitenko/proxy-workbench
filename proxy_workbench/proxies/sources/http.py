@@ -114,7 +114,7 @@ def _is_blocked_source_hostname(host):
 
     host = host.rstrip('.').lower()
     return (host in SOURCE_METADATA_HOSTS or host == 'localhost' or host.endswith('.localhost')
-            or host.endswith(('.local', '.internal', '.lan', '.home.arpa')))
+            or host.endswith(('.local', '.localdomain', '.internal', '.lan', '.home.arpa')))
 
 
 async def _validate_source_destination(value, allow_private=False):
