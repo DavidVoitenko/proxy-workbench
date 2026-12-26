@@ -127,7 +127,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   sleep=None, sample_limit=50, quiet=False,
                   max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None,
                   _completed_feeds=None, _completed_inputs=None, _batches=None, _keep_completed_page=False,
-                  _open_input=None, _input_prefix=None, _verify_completed=None, polite=None):
+                  _open_input=None, _input_prefix=None, _verify_completed=None, polite=None, bot_signer=None):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -1191,8 +1191,12 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             _collection_budget_error(collection_budget, 'SOURCE_REQUEST_BUDGET')
                         collection_budget['requests'] += 1
                         attempts += 1
+                        request_headers = dict(headers or {})
+                        if bot_signer is not None:
+                            from . import polite_hints
+                            request_headers.update(polite_hints.maybe_sign_headers(bot_signer, 'GET', current_url))
                         response = await fetch_stack.enter_async_context(
-                            _source_stream(client, current_url, allow_private_sources, headers=headers)
+                            _source_stream(client, current_url, allow_private_sources, headers=request_headers or None)
                         )
                         status = response.status_code
                         if polite is not None:

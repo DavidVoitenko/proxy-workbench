@@ -435,6 +435,12 @@ def main(argv=None):
     if argv[:1] == ['page-from-countries']:
         from .cli import page_countries
         return page_countries.main(argv[1:])
+    if argv[:1] == ['places']:
+        from .integrations import places
+        return places.main(argv[1:])
+    if argv[:1] == ['polite-check']:
+        from .proxies.sources import polite_hints
+        return polite_hints.main(argv[1:])
     if argv[:1] == ['region-run']:
         from .sites.regions import run as region_run
         return region_run.main(argv[1:])

@@ -63,6 +63,8 @@ Additional commands (use COMMAND --help)
   workspace-plan, workspace-transfer            set up or securely move a local workspace
   browser-check, region-run, region-report     test your site and compare regional results
   page-from-countries                         compare page prices and watch for changes
+  places                                      export OpenStreetMap places (ODbL-1.0) to CSV/JSON
+  polite-check                                find API, RSS and sitemap hints and sign with Web Bot Auth
   explain-local, evidence-self-check            local model and diagnostic evidence
   browser-groups, group-network-lab             export group ports or reproduce TCP faults
   route-policy, pac-review                      preview PAC decisions and import destination rules
@@ -144,6 +146,8 @@ EPILOG_RU = """примеры:
   workspace-plan, workspace-transfer            создание и перенос рабочей папки
   browser-check, region-run, region-report     проверка сайта и сравнение по странам
   page-from-countries                         цены и доступность страницы по странам
+  places                                      заведения района из OpenStreetMap (ODbL-1.0) в CSV/JSON
+  polite-check                                поиск API, RSS и карты сайта и подпись Web Bot Auth
   explain-local, evidence-self-check            локальная модель и данные для диагностики
   browser-groups, group-network-lab             экспорт портов и имитация сбоев TCP
   route-policy, pac-review                      проверка PAC и импорт правил назначения
