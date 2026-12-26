@@ -32,6 +32,19 @@ Las tiendas de los navegadores todavía no tienen la extensión, así que debe c
 
 Una versión nueva no llega sola. Vuelva a descargar el archivo ZIP, sustituya los archivos en la misma carpeta y pulse la flecha circular de la tarjeta de la extensión.
 
+### Otros navegadores de escritorio
+
+| Navegador | Qué necesita |
+| --- | --- |
+| Edge | Archivo de Chrome, modo de desarrollador en `edge://extensions`. |
+| Opera | Archivo de Chrome, `opera://extensions`. Compruebe el acceso a los sitios que necesita. La VPN o las herramientas de proxy integradas pueden bloquear el control del proxy. |
+| Brave | Archivo de Chrome, `brave://extensions`. Compruebe qué extensión controla el proxy. |
+| Yandex Browser | Pruebe el archivo de Chrome en `browser://extensions` si está disponible cargar una carpeta. |
+| Vivaldi | Archivo de Chrome, `vivaldi://extensions`. |
+| Safari | Ningún archivo sirve. Safari necesita una compilación distinta con otro modo de controlar la red y firma de Apple. |
+
+Las variantes de Chrome necesitan Manifest V3 y permiso para controlar el proxy. El inicio de sesión con contraseña necesita Chrome 108 o un navegador compatible con `webRequestAuthProvider`. Mantenga activas las protecciones del navegador y del administrador si lo impiden.
+
 ## Instalar en Firefox
 
 1. Descomprima el archivo ZIP en una carpeta.
@@ -53,19 +66,48 @@ Firefox conserva un complemento cargado de esta forma solo hasta que cierre el n
 
 ## Qué sitios pasan por el proxy
 
-Abra **Ajustes** en la ventana emergente:
+**Todos los sitios** es la opción predeterminada. `localhost`, las direcciones privadas y las entradas de **Omitir proxy** van directamente. Las reglas de dominio incluyen los subdominios.
 
-- **Todos los sitios** o **Solo los sitios de la lista** (con botones rápidos para YouTube, Instagram, X, ChatGPT, Discord y Spotify, además de un campo para sus propios dominios).
-- **Omitir proxy**: dominios, como los de bancos, que deben conectarse directamente. `localhost` y los rangos de IP privadas siempre se conectan directamente.
+**Al elegir un sitio, una lista o una pestaña, el resto del tráfico va directamente sin la protección de este proxy.** Las imágenes y los vídeos pueden usar otros dominios. La comprobación de conexión sigue usando el proxy. En Chrome esto incluye todas las solicitudes HTTPS a `www.gstatic.com`, porque el navegador oculta la ruta de la página.
+
+1. Abra una página web normal y pulse el icono de la extensión. Elija **Solo este sitio** para enrutar el dominio mostrado en todas las pestañas. En Chrome, `activeTab` permite leer la dirección actual al abrir la ventana emergente.
+2. En Firefox, **Solo esta pestaña** sigue la navegación en esa pestaña. Las demás pestañas y las solicitudes sin identificador de pestaña van directamente.
+3. Revise su elección, pulse **Conectar** y recargue la página. Pulse de nuevo la opción antes de conectar para cancelarla. **Desconectar** restaura los ajustes anteriores del navegador. Cerrar una pestaña seleccionada también desconecta el proxy.
+4. Para una lista guardada, abra **Ajustes → Solo los sitios de la lista**. Elija **Vídeo**, **IA**, **Redes sociales** o servicios sueltos. Añada sus propios dominios, uno por línea, y pulse **Guardar**. Los cambios se aplican en la siguiente conexión. Para volver a la normalidad, elija **Todos los sitios** y revise las excepciones.
+
+## Pasar reglas de SwitchyOmega o ZeroOmega
+
+1. En la extensión antigua elija "Import/Export -> Make backup". Guarde ese archivo en privado.
+2. En Proxy Workbench elija **Ajustes → Importar reglas** y seleccione un archivo `.bak` (JSON de esquema 2) o una lista AutoProxy en UTF-8 o Base64. Los límites son 1 MiB, 256 perfiles y 4096 reglas contando la lista existente.
+3. Revise el modo propuesto, los dominios con proxy y las excepciones. Las entradas omitidas muestran el número de línea o los números de perfil y regla, como `#2/3`. Se admiten dominios simples, incluidos `*.example.org`, `||example.org^` y excepciones como `@@||example.org^`. Los dominios de distintos perfiles usan todos el único proxy elegido. Rutas, patrones complejos, servidores, contraseñas, suscripciones y scripts quedan fuera de la importación.
+4. Pulse **Añadir a la lista**, revise los campos y pulse **Guardar**. Añadir dominios con proxy selecciona **Solo los sitios de la lista**. Las entradas anteriores se conservan. **Cancelar** en la vista previa deja todo igual. Después de guardar, borre las líneas añadidas y recupere el modo anterior para deshacer el cambio.
+
+## Usar un proxy de Workbench en Omega
+
+Haga primero una copia de seguridad de Omega. En la aplicación de escritorio revise la dirección y el puerto de su pasarela HTTP activa. En SwitchyOmega o ZeroOmega cree un perfil "Proxy", escriba HTTP, `127.0.0.1` y ese puerto, aplique los cambios y seleccione el perfil. Solo una extensión debe controlar el proxy.
+
+En ZeroOmega puede [descargar un perfil de pasarela](../gateway/omega-profile.md#download-from-desktop) en "Pasarela -> Herramientas para desarrolladores -> ZeroOmega". Elija conservar los ajustes actuales, revise los cambios y cargue el nuevo archivo con "Import/Export -> Restore from file". Al restaurar se sustituyen los ajustes. Para volver atrás, restaure la copia original y elija el perfil anterior.
+
+## Contraseñas de proxy en Chrome
+
+En **Mi proxy**, elija HTTP y escriba el servidor, el puerto, el usuario y la contraseña. Pulse **Permitir acceso al proxy**. El acceso a todos los sitios permite que el navegador avise de las peticiones de inicio de sesión del proxy para cualquier destino. La extensión responde solo al servidor y puerto de proxy elegidos, una vez por solicitud. Si se rechaza, revise sus datos. Chrome no admite este método de inicio de sesión para SOCKS5.
+
+El perfil del navegador guarda estos datos. Para mantener la contraseña en la aplicación de escritorio, use **Pasarela** con un puerto local privado que no pida contraseña. Mantenga ese puerto cerrado a otros dispositivos.
+
+## Qué ven los sitios
+
+Abra **Qué ven los sitios** para ver la zona horaria y los idiomas del navegador. La extensión no los cambia. **Comprobar IP y WebRTC** contacta con `api64.ipify.org`. El servicio ve la IP de la solicitud de la página de la extensión. En modo de sitio, lista o pestaña, esta solicitud puede ir directamente, así que la página elegida podría mostrar otra dirección.
+
+La comprobación de WebRTC busca direcciones locales sin servidor externo. El navegador puede mostrar un nombre `.local` u ocultar las direcciones. Un resultado vacío no garantiza protección. **Limitar WebRTC al conectar** controla el ajuste del navegador para todas las pestañas. Desmarque la casilla para quitar la restricción de la extensión.
 
 ## Qué debe saber
 
 - **Solo este navegador.** No cambia la conexión de todo el ordenador ni es una VPN del sistema. Los demás programas se conectan directamente.
 - **Servidores de desconocidos.** Los proxies gratuitos pertenecen a otras personas. Su propietario ve qué sitios visita. No introduzca contraseñas ni abra su banco a través de ellos.
-- **Solo HTTPS.** Solo `https://` y `wss://` pasan por un proxy gratuito. Las páginas `http://` sin cifrar se bloquean en vez de enviarse sin protección.
-- **WebRTC.** Mientras está conectada, la extensión establece `webRTCIPHandlingPolicy` en `disable_non_proxied_udp` si el navegador lo permite. Si una política del navegador bloquea este ajuste, WebRTC aún puede mostrar su dirección real.
+- **Solo HTTPS.** Solo `https://` y `wss://` pasan por un proxy gratuito. Las páginas `http://` sin cifrar en los sitios elegidos se bloquean.
+- **WebRTC.** Con la casilla marcada, la extensión establece `webRTCIPHandlingPolicy` en `disable_non_proxied_udp` si el navegador lo permite. Si una política del navegador bloquea este ajuste, WebRTC aún puede mostrar su dirección real.
 - **Etiquetas de país.** El archivo de texto `proxies.txt` no incluye el país en cada línea. Si los metadatos solo indican el número de proxies por país, la extensión lo aclara.
-- **Sin recopilación de datos.** No se recopila ni se envía nada a ninguna parte. Los ajustes se guardan en este navegador.
+- **Almacenamiento local.** Los ajustes y reglas se quedan en el navegador. Las listas y comprobaciones usan servicios externos.
 
 ## Si no funciona
 
@@ -79,7 +121,7 @@ Abra **Ajustes** en la ventana emergente:
 
 ## Constrúyalo usted mismo
 
-Los archivos ZIP se crean a partir de la carpeta [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser). Si quiere crearlos usted mismo, obtenga el código fuente y ejecute este comando con Python 3.11 o posterior. Así obtendrá los mismos archivos:
+Los archivos ZIP se crean a partir de la carpeta [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser). Si quiere crearlos usted mismo, obtenga el código fuente y ejecute este comando con Python 3.11 o posterior. Si al archivo le faltan los nuevos botones, compílelo desde el código fuente actual.
 
 ```sh
 python3 packaging/build_extension.py --target all --out dist/extension --unpack

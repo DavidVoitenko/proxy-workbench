@@ -69,4 +69,6 @@ Safariとほとんどのアプリで使えます。通話、ゲーム、メー�
 
 これらのアプリは他の人が作っており、このプロジェクトは管理していません。
 
+関連ガイド：[1 ファイルの暗号化 DNS と Wi-Fi プロキシ](iphone-dns-proxy.ja.md) · [パソコンなしの 5 つの無料アプリ](iphone-apps.ja.md)。
+
 うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。

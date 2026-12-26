@@ -47,4 +47,6 @@ order: 14
 - **您的 App Store 中既没有 Hiddify 也没有 Karing。** 应用是否上架取决于您的 Apple 账号所在的国家或地区。如果您能用电脑，可以试试[通过电脑的三种方法](phone-iphone.zh-CN.md)，其中包含完全不用应用的方法。
 - **应用要求付费。** Hiddify Proxy & VPN 和 Karing 都是免费的。请在 App Store 中核对开发者名称（Hiddify 为 Holistic Resilience，Karing 为 Supernova Nebula LLC）：商店里有仿冒应用。
 
+另请参阅：[五款免费应用对比表](iphone-apps.zh-CN.md) · [较旧的 iPhone 指南](iphone-old.zh-CN.md) · [iOS 更新后无法使用的排查](iphone-after-update.zh-CN.md)。
+
 没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

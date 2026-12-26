@@ -69,4 +69,6 @@ Safari 和大多数应用都能使用这种连接。电话、游戏、邮件和�
 
 这些应用由其他人开发，本项目无法管理它们。
 
+另请参阅：[单个文件的加密 DNS 和 Wi-Fi 代理](iphone-dns-proxy.zh-CN.md) · [不用电脑的五款免费应用](iphone-apps.zh-CN.md)。
+
 没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

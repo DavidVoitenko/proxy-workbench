@@ -68,4 +68,6 @@ Od tej pory telefon działa bez komputera. Kod daje dostęp do Twojego proxy, wi
 - **Nie masz komputera.** Wystarczy komputer kogoś bliskiego, aby skorzystać z pierwszego albo trzeciego sposobu. Telefon potrzebuje go tylko raz.
 
 
+Zobacz też: [szyfrowany DNS w jednym pliku i proxy w Wi-Fi](iphone-dns-proxy.pl.md) · [pięć darmowych aplikacji bez komputera](iphone-apps.pl.md).
+
 Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

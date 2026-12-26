@@ -47,4 +47,6 @@ VPNをオフにするには、同じ盾をタップします。Karingは12時間
 - **App StoreにHiddifyもKaringもない。** 利用できるかどうかはAppleアカウントの国によって異なります。パソコンが使える場合は、アプリを一切使わない方法も含めた[パソコンを使う3つの方法](phone-iphone.ja.md)を試してください。
 - **アプリが料金を求める。** Hiddify Proxy & VPNもKaringも無料です。偽物があるため、App Storeの開発元名（HiddifyはHolistic Resilience、KaringはSupernova Nebula LLC）を確認してください。
 
+関連ガイド：[5 つの無料アプリの表](iphone-apps.ja.md) · [古い iPhone のガイド](iphone-old.ja.md) · [iOS アップデート後の対処](iphone-after-update.ja.md)。
+
 うまくいきませんでしたか。AIに尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。

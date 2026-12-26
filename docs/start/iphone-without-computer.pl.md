@@ -47,4 +47,6 @@ Aby wyłączyć VPN, naciśnij tę samą tarczę. Karing sam aktualizuje listę 
 - **W Twoim App Store nie ma ani Hiddify, ani Karing.** Dostępność zależy od kraju Twojego konta Apple. Jeśli masz dostęp do komputera, wypróbuj [trzy sposoby z komputerem](phone-iphone.pl.md), w tym sposób zupełnie bez aplikacji.
 - **Aplikacja prosi o pieniądze.** Zarówno Hiddify Proxy & VPN, jak i Karing są darmowe. Sprawdź nazwę dewelopera w App Store (Holistic Resilience dla Hiddify, Supernova Nebula LLC dla Karing): istnieją podobne aplikacje.
 
+Zobacz też: [tabelę pięciu darmowych aplikacji](iphone-apps.pl.md) · [instrukcję dla starszego iPhone’a](iphone-old.pl.md) · [pomoc po aktualizacji iOS](iphone-after-update.pl.md).
+
 Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

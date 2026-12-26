@@ -47,4 +47,6 @@ VPN’i kapatmak için aynı kalkana dokunun. Karing listeyi 12 saatte bir kendi
 - **App Store’unuzda ne Hiddify ne de Karing var.** Bulunabilirlik Apple hesabınızın ülkesine bağlıdır. Bir bilgisayara erişiminiz varsa, hiç uygulama kullanmayan yöntem de dahil olmak üzere [bilgisayarla üç yöntemi](phone-iphone.tr.md) deneyin.
 - **Uygulama para istiyor.** Hem Hiddify Proxy & VPN hem de Karing ücretsizdir. App Store’daki geliştirici adını kontrol edin (Hiddify için Holistic Resilience, Karing için Supernova Nebula LLC); benzer görünümlü sahte uygulamalar var.
 
+Ayrıca bakın: [beş ücretsiz uygulama tablosu](iphone-apps.tr.md) · [eski iPhone rehberi](iphone-old.tr.md) · [iOS güncellemesinden sonra yardım](iphone-after-update.tr.md).
+
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

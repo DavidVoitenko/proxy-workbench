@@ -32,6 +32,19 @@ Tarayıcı mağazalarında uzantı henüz yok, bu yüzden onu elle yükleyin. Py
 
 Yeni sürüm kendiliğinden gelmez. Arşivi yeniden indirin, aynı klasördeki dosyaları değiştirin ve uzantı kartındaki yuvarlak oka tıklayın.
 
+### Diğer masaüstü tarayıcılar
+
+| Tarayıcı | Gerekenler |
+| --- | --- |
+| Edge | Chrome arşivi, `edge://extensions` adresinde geliştirici modu. |
+| Opera | Chrome arşivi, `opera://extensions`. İhtiyacınız olan sitelere erişimi kontrol edin. Yerleşik VPN veya proxy araçları proxy denetimini engelleyebilir. |
+| Brave | Chrome arşivi, `brave://extensions`. Proxy'yi hangi uzantının denetlediğini kontrol edin. |
+| Yandex Browser | Klasörden yükleme varsa `browser://extensions` adresinde Chrome arşivini deneyin. |
+| Vivaldi | Chrome arşivi, `vivaldi://extensions`. |
+| Safari | Hiçbir arşiv uymaz. Safari için farklı ağ denetimi ve Apple imzası olan ayrı bir derleme gerekir. |
+
+Chrome türevleri Manifest V3 ve proxy'yi denetleme izni ister. Parolayla oturum açmak için Chrome 108 veya `webRequestAuthProvider` destekleyen uyumlu bir tarayıcı gerekir. Tarayıcı ve yönetici korumaları bunu engelliyorsa bu korumaları kaldırmayın.
+
 ## Firefox'a yükleyin
 
 1. Arşivi bir klasöre açın.
@@ -53,19 +66,48 @@ Firefox bu şekilde yüklenen bir eklentiyi yalnızca tarayıcıyı kapatana kad
 
 ## Proxy üzerinden açılan siteler
 
-Açılır pencerenin içindeki **Ayarlar**'ı açın:
+**Tüm siteler** varsayılandır. Localhost, özel adresler ve **Proxy'yi atla** içindeki kayıtlar doğrudan gider. Alan adı kuralları alt alan adlarını da kapsar.
 
-- **Tüm siteler** veya **Yalnızca listedeki siteler** seçeneklerinden birini belirleyin. YouTube, Instagram, X, ChatGPT, Discord ve Spotify için hızlı düğmelerin yanı sıra kendi alan adlarınızı ekleyebileceğiniz bir kutu bulunur.
-- Bankalar gibi doğrudan açılması gereken alan adlarını **Proxy'yi atla** bölümüne ekleyin. `localhost` ve özel IP aralıkları her zaman doğrudan açılır.
+**Bir site, liste veya sekme seçtiğinizde diğer trafik bu proxy'nin koruması olmadan doğrudan gider.** Resimler ve videolar başka alan adları kullanabilir. Bağlantı denetimi yine proxy üzerinden yapılır. Chrome'da bu, tarayıcı sayfa yolunu gizlediği için `www.gstatic.com` adresine yapılan tüm HTTPS isteklerini kapsar.
+
+1. Normal bir web sayfası açın ve uzantı simgesine tıklayın. Gösterilen alan adını her sekmede yönlendirmek için **Yalnızca bu site** seçeneğini seçin. Chrome'da `activeTab`, açılır pencereyi açtığınızda uzantının geçerli sayfa adresini okumasına izin verir.
+2. Firefox'ta **Yalnızca bu sekme**, o sekmedeki gezinmeyi izler. Diğer sekmeler ve sekme kimliği olmayan istekler doğrudan gider.
+3. Seçiminizi gözden geçirin, **Bağlan**'a tıklayın ve sayfayı yeniden yükleyin. Bağlanmadan önce seçimi iptal etmek için aynı seçime tekrar tıklayın. **Bağlantıyı kes**, önceki tarayıcı ayarlarını geri yükler. Seçili bir sekmeyi kapatmak da proxy'nin bağlantısını keser.
+4. Kayıtlı bir liste için **Ayarlar → Yalnızca listedeki siteler** yolunu izleyin. **Video**, **Yapay zekâ**, **Sosyal medya** veya tekil hizmetleri seçin. Kendi alan adlarınızı her satıra bir tane olacak şekilde ekleyin ve **Kaydet**'e tıklayın. Değişiklikler bir sonraki bağlantıda etkin olur. Normal duruma dönmek için **Tüm siteler** seçeneğini seçin ve istisnaları gözden geçirin.
+
+## SwitchyOmega veya ZeroOmega'dan kuralları taşıyın
+
+1. Eski uzantıda "Import/Export -> Make backup" seçeneğini seçin. Bu dosyayı gizli tutun.
+2. Proxy Workbench'te **Ayarlar → Kuralları içe aktar** yolunu izleyin ve bir `.bak` dosyası (şema 2 JSON) ya da UTF-8 veya Base64 AutoProxy listesi seçin. Sınırlar 1 MiB, 256 profil ve mevcut liste dahil 4096 kuraldır.
+3. Önerilen modu, proxy alan adlarını ve istisnaları inceleyin. Atlanan kayıtlar satır numaralarını veya `#2/3` gibi profil ve kural numaralarını gösterir. `*.example.org`, `||example.org^` ve `@@||example.org^` gibi basit alan adları ve istisnalar desteklenir. Farklı profillerdeki alan adlarının tümü seçili tek proxy'yi kullanır. Yollar, karmaşık desenler, sunucular, parolalar, abonelikler ve betikler içe aktarılmaz.
+4. **Listeye ekle**'ye tıklayın, alanları gözden geçirin ve **Kaydet**'e tıklayın. Proxy alan adı eklemek **Yalnızca listedeki siteler** seçeneğini etkinleştirir. Mevcut kayıtlar yerinde kalır. Önizlemede **İptal**, her şeyi olduğu gibi bırakır. Kaydettikten sonra değişikliği geri almak için eklenen satırları silin ve eski modu geri seçin.
+
+## Omega'da Workbench proxy'si kullanın
+
+Önce Omega'yı yedekleyin. Masaüstü uygulamasında çalışan HTTP ağ geçidinizin adresini ve bağlantı noktasını kontrol edin. SwitchyOmega veya ZeroOmega'da bir "Proxy" profili oluşturun, HTTP, `127.0.0.1` ve o bağlantı noktasını girin, değişiklikleri uygulayın ve profili seçin. Proxy'yi yalnızca bir uzantı denetlemelidir.
+
+ZeroOmega için "Ağ geçidi -> Geliştirici araçları -> ZeroOmega" altında bir [ağ geçidi profili indirebilirsiniz](../gateway/omega-profile.md#download-from-desktop). Mevcut ayarları korumayı seçin, değişiklikleri inceleyin ve yeni dosyayı "Import/Export -> Restore from file" ile yükleyin. Geri yüklemek mevcut ayarların yerini alır. Geri dönmek için ilk yedeği geri yükleyin ve önceki profili seçin.
+
+## Chrome'da proxy parolaları
+
+**Kendi proxy'niz** altında HTTP seçin ve sunucu adresi, bağlantı noktası, kullanıcı adı ve parolayı girin. **Proxy oturum açmaya izin ver**'e tıklayın. Tüm sitelere erişim izni, tarayıcının herhangi bir hedef için proxy oturum açma isteklerini uzantıya bildirmesini sağlar. Uzantı yalnızca seçili proxy sunucusuna ve bağlantı noktasına, her istekte bir kez yanıt verir. Reddedilirse bilgilerinizi kontrol edin. Chrome, SOCKS5 için bu oturum açma yöntemini desteklemez.
+
+Tarayıcı profili bu bilgileri saklar. Parolayı masaüstü uygulamasında tutmak için parola gerektirmeyen özel yerel bağlantı noktalı **Ağ geçidi** özelliğini kullanın. Bu bağlantı noktasını diğer cihazlara kapalı tutun.
+
+## Siteler ne görür
+
+Tarayıcının saat dilimi ve dilleri için **Siteler ne görür** bölümünü açın. Uzantı bunları değiştirmez. **IP ve WebRTC’yi denetle**, `api64.ipify.org` adresine bağlanır. Hizmet, uzantı sayfası isteğinin IP adresini görür. Site, liste veya sekme modunda bu istek doğrudan gidebilir; bu nedenle seçili sayfa farklı bir adres gösterebilir.
+
+WebRTC denetimi, harici bir sunucu olmadan yerel adresleri arar. Tarayıcı bir `.local` adı gösterebilir veya adresleri gizleyebilir. Boş sonuç koruma garantisi vermez. **Bağlantı sırasında WebRTC’yi sınırla**, tüm sekmeler için tarayıcı ayarını denetler. Uzantının kısıtlamasını kaldırmak için onay kutusunun işaretini kaldırın.
 
 ## Bilmeniz gerekenler
 
 - **Yalnızca bu tarayıcı.** Uzantı tüm bilgisayarın bağlantısını değiştirmez ve sistem VPN'i değildir. Diğer programlar doğrudan bağlanır.
 - **Başkalarının sunucuları.** Ücretsiz proxy'ler başkalarına aittir. Sunucu sahibi hangi siteleri açtığınızı görebilir. Bu proxy'ler üzerinden parola girmeyin ve bankanızı açmayın.
-- **Yalnızca HTTPS.** Ücretsiz proxy üzerinden yalnızca `https://` ve `wss://` adresleri geçer. Şifresiz `http://` sayfaları açık biçimde gönderilmek yerine durdurulur.
-- **WebRTC.** Bağlantı sırasında, tarayıcı izin verirse uzantı `webRTCIPHandlingPolicy` değerini `disable_non_proxied_udp` yapar. Tarayıcı ilkesi bu ayarı engellerse WebRTC gerçek adresinizi gösterebilir.
+- **Yalnızca HTTPS.** Ücretsiz proxy üzerinden yalnızca `https://` ve `wss://` adresleri geçer. Seçili sitelerdeki şifresiz `http://` sayfaları engellenir.
+- **WebRTC.** Onay kutusu seçiliyse ve tarayıcı izin verirse uzantı `webRTCIPHandlingPolicy` değerini `disable_non_proxied_udp` yapar. Tarayıcı ilkesi bu ayarı engellerse WebRTC gerçek adresinizi gösterebilir.
 - **Ülke etiketleri.** Düz `proxies.txt` dosyasında her satır için ülke etiketi yoktur. Üst verilerde yalnızca ülke başına sayılar varsa uzantı bunu açıkça belirtir.
-- **Veri toplanmaz.** Hiçbir şey toplanmaz veya herhangi bir yere gönderilmez. Ayarlar bu tarayıcıda kalır.
+- **Yerel depolama.** Ayarlar ve kurallar tarayıcıda kalır. Listeler ve denetimler dış hizmetleri kullanır.
 
 ## Çalışmadıysa
 
@@ -79,7 +121,7 @@ Açılır pencerenin içindeki **Ayarlar**'ı açın:
 
 ## Kendiniz oluşturun
 
-Arşivler [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser) klasöründen oluşturulur. Kendiniz oluşturmak isterseniz kaynak kodu alın ve bu komutu Python 3.11 veya daha yenisiyle çalıştırın. Aynı dosyaları oluşturur:
+Arşivler [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser) klasöründen oluşturulur. Kendiniz oluşturmak isterseniz kaynak kodu alın ve bu komutu Python 3.11 veya daha yenisiyle çalıştırın. Arşivde yeni düğmeler yoksa güncel kaynak koddan oluşturun.
 
 ```sh
 python3 packaging/build_extension.py --target all --out dist/extension --unpack

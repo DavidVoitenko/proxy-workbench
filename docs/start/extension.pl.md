@@ -32,6 +32,19 @@ W sklepach przeglądarek nie ma jeszcze rozszerzenia, więc wczytaj je ręcznie.
 
 Nowa wersja nie pojawi się sama. Pobierz archiwum ponownie, zastąp pliki w tym samym folderze i kliknij okrągłą strzałkę na karcie rozszerzenia.
 
+### Inne przeglądarki na komputerze
+
+| Przeglądarka | Czego potrzebujesz |
+| --- | --- |
+| Edge | Archiwum Chrome, tryb programisty na `edge://extensions`. |
+| Opera | Archiwum Chrome, `opera://extensions`. Sprawdź dostęp do potrzebnych stron. Wbudowany VPN lub narzędzia proxy mogą blokować sterowanie proxy. |
+| Brave | Archiwum Chrome, `brave://extensions`. Sprawdź, które rozszerzenie steruje proxy. |
+| Yandex Browser | Wypróbuj archiwum Chrome na `browser://extensions`, jeśli dostępna jest opcja ładowania folderu. |
+| Vivaldi | Archiwum Chrome, `vivaldi://extensions`. |
+| Safari | Żadne z archiwów nie pasuje. Safari wymaga osobnej wersji z innym sposobem sterowania siecią i podpisu Apple. |
+
+Odmiany Chrome wymagają obsługi Manifest V3 i uprawnienia do sterowania proxy. Logowanie hasłem wymaga Chrome 108 albo zgodnej przeglądarki z `webRequestAuthProvider`. Zostaw włączone zabezpieczenia przeglądarki i administratora, jeśli blokują tę funkcję.
+
 ## Instalacja w Firefoxie
 
 1. Rozpakuj archiwum do folderu.
@@ -53,19 +66,48 @@ Firefox przechowuje dodatek wczytany w ten sposób tylko do zamknięcia przeglą
 
 ## Które strony korzystają z proxy
 
-Otwórz **Ustawienia** w oknie rozszerzenia:
+Domyślnie wybrane są **Wszystkie strony**. Localhost, adresy prywatne i wpisy w polu **Pomijaj proxy** łączą się bezpośrednio. Reguły domen obejmują subdomeny.
 
-- **Wszystkie strony** albo **Tylko wskazane strony** (z przyciskami YouTube, Instagram, X, ChatGPT, Discord i Spotify oraz polem na własne domeny).
-- **Pomijaj proxy**: domeny, na przykład banków, które muszą łączyć się bezpośrednio. `localhost` i prywatne zakresy adresów IP zawsze łączą się bezpośrednio.
+**Gdy wybierzesz stronę, listę lub kartę, reszta ruchu idzie bezpośrednio bez ochrony tego proxy.** Obrazy i filmy mogą korzystać z innych domen. Test połączenia nadal używa proxy. W Chrome obejmuje to wszystkie żądania HTTPS do `www.gstatic.com`, ponieważ przeglądarka ukrywa ścieżkę strony.
+
+1. Otwórz zwykłą stronę i kliknij ikonę rozszerzenia. Wybierz **Tylko ta strona**, aby kierować pokazaną domenę we wszystkich kartach. W Chrome uprawnienie `activeTab` pozwala rozszerzeniu odczytać adres bieżącej strony po otwarciu okna rozszerzenia.
+2. W Firefoxie **Tylko ta karta** podąża za przejściami w tej karcie. Pozostałe karty i żądania bez identyfikatora karty łączą się bezpośrednio.
+3. Sprawdź wybór, kliknij **Połącz** i odśwież stronę. Kliknij wybór ponownie przed połączeniem, aby go anulować. **Rozłącz** przywraca poprzednie ustawienia przeglądarki. Zamknięcie wybranej karty również rozłącza proxy.
+4. Dla zapisanej listy otwórz **Ustawienia → Tylko wskazane strony**. Wybierz **Wideo**, **AI**, **Społeczności** albo pojedyncze usługi. Dodaj własne domeny po jednej w wierszu i kliknij **Zapisz**. Zmiany zadziałają przy następnym połączeniu. Aby wrócić do zwykłego trybu, wybierz **Wszystkie strony** i sprawdź wyjątki.
+
+## Przenieś reguły ze SwitchyOmega lub ZeroOmega
+
+1. W starym rozszerzeniu wybierz „Import/Export -> Make backup”. Zachowaj ten plik tylko dla siebie.
+2. W Proxy Workbench wybierz **Ustawienia → Importuj reguły** i wskaż plik `.bak` (schemat 2 JSON) albo listę AutoProxy w UTF-8 lub Base64. Limity to 1 MiB, 256 profili i 4096 reguł razem z istniejącą listą.
+3. Sprawdź proponowany tryb, domeny dla proxy i wyjątki. Pominięte wpisy pokazują numery wierszy albo numery profili i reguł, na przykład `#2/3`. Obsługiwane są proste domeny, w tym `*.example.org`, `||example.org^` i wyjątki takie jak `@@||example.org^`. Domeny z różnych profili korzystają z jednego wybranego proxy. Ścieżki, złożone wzorce, serwery, hasła, subskrypcje i skrypty nie są importowane.
+4. Kliknij **Dodaj do listy**, sprawdź pola i kliknij **Zapisz**. Dodanie domen dla proxy wybiera tryb **Tylko wskazane strony**. Istniejące wpisy zostają na miejscu. **Anuluj** w podglądzie zostawia wszystko bez zmian. Po zapisaniu usuń dodane wiersze i przywróć poprzedni tryb, aby cofnąć zmianę.
+
+## Użyj proxy Workbench w Omega
+
+Najpierw zrób kopię zapasową w Omega. W aplikacji na komputer sprawdź adres i port działającej bramy HTTP. W SwitchyOmega lub ZeroOmega utwórz profil „Proxy”, wpisz HTTP, `127.0.0.1` i ten port, zastosuj zmiany i wybierz profil. Proxy powinno sterować tylko jedno rozszerzenie.
+
+Dla ZeroOmega możesz [pobrać profil bramy](../gateway/omega-profile.md#download-from-desktop) w „Brama -> Narzędzia dla programistów -> ZeroOmega”. Wybierz zachowanie obecnych ustawień, sprawdź zmiany i wczytaj nowy plik przez „Import/Export -> Restore from file”. Przywracanie zastępuje ustawienia. Aby wrócić, przywróć pierwotną kopię i wybierz poprzedni profil.
+
+## Hasła proxy w Chrome
+
+W sekcji **Moje proxy** wybierz HTTP i wpisz adres, port, nazwę użytkownika oraz hasło. Kliknij **Zezwól na logowanie do proxy**. Dostęp do wszystkich stron pozwala przeglądarce zgłaszać prośby o logowanie do proxy dla dowolnego celu. Rozszerzenie odpowiada tylko wybranemu serwerowi i portowi, raz na żądanie. W razie odrzucenia sprawdź dane. Chrome nie obsługuje tej metody logowania dla SOCKS5.
+
+Profil przeglądarki zapisuje te dane. Aby trzymać hasło w aplikacji na komputer, użyj sekcji **Brama** z prywatnym lokalnym portem niewymagającym hasła. Trzymaj ten port zamknięty dla innych urządzeń.
+
+## Co widzą strony
+
+Otwórz **Co widzą strony**, aby sprawdzić strefę czasową i języki przeglądarki. Rozszerzenie ich nie zmienia. **Sprawdź IP i WebRTC** łączy się z `api64.ipify.org`. Usługa widzi IP żądania ze strony rozszerzenia. W trybie strony, listy lub karty to żądanie może iść bezpośrednio, więc wybrana strona może pokazywać inny adres.
+
+Sprawdzenie WebRTC szuka lokalnych adresów bez zewnętrznego serwera. Przeglądarka może pokazać nazwę `.local` albo ukryć adresy. Pusty wynik nie gwarantuje ochrony. **Ogranicz WebRTC podczas połączenia** steruje ustawieniem przeglądarki dla wszystkich kart. Odznacz pole wyboru, aby usunąć ograniczenie rozszerzenia.
 
 ## Warto wiedzieć
 
 - **Tylko ta przeglądarka.** Rozszerzenie nie zmienia ustawień całego komputera i nie jest systemowym VPN. Pozostałe programy łączą się bezpośrednio.
 - **Serwery innych osób.** Darmowe proxy należą do innych osób. Właściciel widzi, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie otwieraj banku.
-- **Tylko HTTPS.** Przez darmowe proxy przechodzą wyłącznie adresy `https://` i `wss://`. Strony `http://` są blokowane, zamiast przesyłania ich jawnym tekstem.
-- **WebRTC.** Podczas połączenia rozszerzenie ustawia `webRTCIPHandlingPolicy` na `disable_non_proxied_udp`, jeśli pozwala na to przeglądarka. Jeśli polityka przeglądarki blokuje to ustawienie, WebRTC nadal może ujawnić Twój prawdziwy adres.
+- **Tylko HTTPS.** Przez darmowe proxy przechodzą wyłącznie adresy `https://` i `wss://`. Strony `http://` dla wybranych witryn są blokowane.
+- **WebRTC.** Przy zaznaczonym polu wyboru rozszerzenie ustawia `webRTCIPHandlingPolicy` na `disable_non_proxied_udp`, jeśli pozwala na to przeglądarka. Jeśli polityka przeglądarki blokuje to ustawienie, WebRTC nadal może ujawnić Twój prawdziwy adres.
 - **Etykiety krajów.** Zwykły plik `proxies.txt` nie zawiera kraju przy każdym wierszu. Jeśli metadane podają tylko liczbę proxy dla każdego kraju, rozszerzenie informuje o tym wprost.
-- **Brak zbierania danych.** Żadne dane nie są zbierane ani nigdzie wysyłane. Ustawienia pozostają w tej przeglądarce.
+- **Lokalne przechowywanie.** Ustawienia i reguły zostają w przeglądarce. Listy i sprawdzenia korzystają z usług zewnętrznych.
 
 ## Jeśli się nie udało
 
@@ -79,7 +121,7 @@ Otwórz **Ustawienia** w oknie rozszerzenia:
 
 ## Zbuduj samodzielnie
 
-Archiwa są tworzone z folderu [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser). Jeśli chcesz zbudować je samodzielnie, pobierz kod źródłowy i uruchom to polecenie z użyciem wersji Python 3.11 lub nowszej. Otrzymasz te same pliki:
+Archiwa są tworzone z folderu [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser). Jeśli chcesz zbudować je samodzielnie, pobierz kod źródłowy i uruchom to polecenie z użyciem wersji Python 3.11 lub nowszej. Jeśli w archiwum brakuje nowych przycisków, zbuduj rozszerzenie z bieżących źródeł.
 
 ```sh
 python3 packaging/build_extension.py --target all --out dist/extension --unpack
