@@ -4,7 +4,7 @@ lang: az
 title: "iPhone-un daxili VPN-i: nəyi bacarır və nəyi bacarmır"
 description: "iPhone Settings bölməsi niyə öz IKEv2 serverinizi dəstəkləyir, amma VLESS, WireGuard və açıq server siyahılarını yox."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # iPhone-un daxili VPN-i: nəyi bacarır və nəyi bacarmır

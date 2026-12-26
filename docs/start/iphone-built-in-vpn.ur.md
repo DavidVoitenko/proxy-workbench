@@ -4,7 +4,7 @@ lang: ur
 title: "iPhone کا اندرونی VPN: یہ کیا کر سکتا ہے اور کیا نہیں"
 description: "iPhone کی Settings آپ کے اپنے IKEv2 سرور کو کیوں سپورٹ کرتی ہیں مگر VLESS، WireGuard یا کھلی فہرستوں کو نہیں۔"
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # iPhone کا اندرونی VPN: یہ کیا کر سکتا ہے اور کیا نہیں

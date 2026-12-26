@@ -4,7 +4,7 @@ lang: hi
 title: "iPhone का इनबिल्ट VPN: यह क्या कर सकता है और क्या नहीं"
 description: "iPhone सेटिंग आपके अपने IKEv2 सर्वर को क्यों स्वीकार करती है, पर VLESS, WireGuard या खुली सर्वर सूचियों को नहीं।"
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # iPhone का इनबिल्ट VPN: यह क्या कर सकता है और क्या नहीं

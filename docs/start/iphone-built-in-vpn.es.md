@@ -4,7 +4,7 @@ lang: es
 title: "VPN integrada en iPhone: qué puede y qué no puede hacer"
 description: "Por qué los Ajustes del iPhone admiten su propio servidor IKEv2, pero no VLESS, WireGuard ni listas abiertas de servidores."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # VPN integrada en iPhone: qué puede y qué no puede hacer

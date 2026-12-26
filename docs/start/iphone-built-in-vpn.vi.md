@@ -4,7 +4,7 @@ lang: vi
 title: "VPN tích hợp trên iPhone: làm được gì và không làm được gì"
 description: "Vì sao Cài đặt của iPhone hỗ trợ máy chủ IKEv2 riêng nhưng không hỗ trợ VLESS, WireGuard hay danh sách máy chủ mở."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # VPN tích hợp trên iPhone: làm được gì và không làm được gì

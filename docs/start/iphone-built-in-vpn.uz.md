@@ -4,7 +4,7 @@ lang: uz
 title: "iPhone’dagi o‘rnatilgan VPN: nimalarni qila oladi va nimalarni qila olmaydi"
 description: "Nega iPhone sozlamalari o‘zingizning IKEv2 serveringizni qo‘llab-quvvatlaydi, lekin VLESS, WireGuard yoki ochiq serverlar ro‘yxatini emas."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # iPhone’dagi o‘rnatilgan VPN: nimalarni qila oladi va nimalarni qila olmaydi

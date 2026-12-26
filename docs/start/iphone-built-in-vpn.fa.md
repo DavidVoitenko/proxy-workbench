@@ -4,7 +4,7 @@ lang: fa
 title: "VPN داخلی iPhone: چه کاری می‌تواند و چه کاری نمی‌تواند انجام دهد"
 description: "چرا تنظیمات iPhone از سرور IKEv2 خودتان پشتیبانی می‌کند، اما از VLESS، WireGuard یا فهرست‌های سرور باز نه."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # VPN داخلی iPhone: چه کاری می‌تواند و چه کاری نمی‌تواند انجام دهد

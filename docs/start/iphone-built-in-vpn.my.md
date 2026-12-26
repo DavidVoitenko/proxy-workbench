@@ -4,7 +4,7 @@ lang: my
 title: "iPhone တွင် ပါဝင်ပြီးသား VPN: ဘာလုပ်နိုင်ပြီး ဘာမလုပ်နိုင်သလဲ"
 description: "iPhone Settings က ကိုယ်ပိုင် IKEv2 ဆာဗာကို ပံ့ပိုးသော်လည်း VLESS၊ WireGuard သို့မဟုတ် အဖွင့်ဆာဗာစာရင်းများကို ဘာကြောင့် မပံ့ပိုးသလဲ။"
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # iPhone တွင် ပါဝင်ပြီးသား VPN: ဘာလုပ်နိုင်ပြီး ဘာမလုပ်နိုင်သလဲ

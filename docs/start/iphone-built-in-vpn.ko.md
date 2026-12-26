@@ -4,7 +4,7 @@ lang: ko
 title: "iPhone 기본 VPN: 가능한 것과 불가능한 것"
 description: "iPhone 설정에서 내 IKEv2 서버는 되지만 VLESS, WireGuard, 공개 서버 목록은 안 되는 이유예요."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # iPhone 기본 VPN: 가능한 것과 불가능한 것

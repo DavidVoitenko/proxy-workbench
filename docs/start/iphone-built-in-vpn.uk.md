@@ -4,7 +4,7 @@ lang: uk
 title: "Вбудований VPN на iPhone: що він може і чого не може"
 description: "Чому параметри iPhone підтримують ваш власний сервер IKEv2, але не VLESS, WireGuard чи відкриті списки серверів."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # Вбудований VPN на iPhone: що він може і чого не може

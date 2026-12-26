@@ -4,7 +4,7 @@ lang: id
 title: "VPN bawaan iPhone: apa yang bisa dan tidak bisa dilakukan"
 description: "Mengapa Pengaturan iPhone mendukung server IKEv2 sendiri tetapi tidak mendukung VLESS, WireGuard, atau daftar server terbuka."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # VPN bawaan iPhone: apa yang bisa dan tidak bisa dilakukan

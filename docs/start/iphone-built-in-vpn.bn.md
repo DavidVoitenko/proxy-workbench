@@ -4,7 +4,7 @@ lang: bn
 title: "iPhone-এর বিল্ট-ইন VPN: কী পারে আর কী পারে না"
 description: "কেন iPhone Settings আপনার নিজের IKEv2 সার্ভার সমর্থন করে, কিন্তু VLESS, WireGuard বা খোলা সার্ভার তালিকা নয়।"
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # iPhone-এর বিল্ট-ইন VPN: কী পারে আর কী পারে না

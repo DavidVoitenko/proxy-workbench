@@ -4,7 +4,7 @@ lang: zh-CN
 title: "iPhone 内置 VPN：能做什么，不能做什么"
 description: "为什么 iPhone 设置支持您自己的 IKEv2 服务器，但不支持 VLESS、WireGuard 或公开服务器列表。"
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # iPhone 内置 VPN：能做什么，不能做什么

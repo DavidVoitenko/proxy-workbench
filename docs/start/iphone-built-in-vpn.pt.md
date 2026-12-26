@@ -4,7 +4,7 @@ lang: pt
 title: "VPN nativa do iPhone: o que ela faz e o que não faz"
 description: "Por que os Ajustes do iPhone aceitam seu próprio servidor IKEv2, mas não VLESS, WireGuard nem listas abertas."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # VPN nativa do iPhone: o que ela faz e o que não faz

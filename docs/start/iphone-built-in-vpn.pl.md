@@ -4,7 +4,7 @@ lang: pl
 title: "Wbudowany VPN na iPhonie: co potrafi, a czego nie"
 description: "Dlaczego ustawienia iPhone’a obsługują własny serwer IKEv2, ale nie VLESS, WireGuard ani otwarte listy serwerów."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # Wbudowany VPN na iPhonie: co potrafi, a czego nie

@@ -4,7 +4,7 @@ lang: ja
 title: "iPhone 標準の VPN：できることとできないこと"
 description: "iPhone の設定で自分の IKEv2 サーバーは使えるのに、VLESS や WireGuard、公開サーバーリストは使えない理由。"
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # iPhone 標準の VPN：できることとできないこと

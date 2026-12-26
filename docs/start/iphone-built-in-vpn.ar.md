@@ -4,7 +4,7 @@ lang: ar
 title: "VPN المدمج في iPhone: ما الذي يمكنه فعله وما الذي لا يمكنه فعله"
 description: "لماذا تدعم إعدادات iPhone خادم IKEv2 الخاص بك ولا تدعم VLESS أو WireGuard أو قوائم الخوادم المفتوحة."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # VPN المدمج في iPhone: ما الذي يمكنه فعله وما الذي لا يمكنه فعله

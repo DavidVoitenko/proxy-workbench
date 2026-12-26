@@ -4,7 +4,7 @@ lang: tr
 title: "iPhone'un yerleşik VPN'i: neler yapabilir, neler yapamaz"
 description: "iPhone Ayarlar bölümü neden kendi IKEv2 sunucunuzu destekler ama VLESS, WireGuard veya açık sunucu listelerini desteklemez."
 entrance: open
-order: 14.8
+order: 14.9
 ---
 
 # iPhone'un yerleşik VPN'i: neler yapabilir, neler yapamaz
