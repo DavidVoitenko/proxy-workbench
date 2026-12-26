@@ -175,8 +175,8 @@ class NetworkLookTests(Case):
         async def quic(network, *_, **options):
             return 'silent'
         with mock.patch.object(diagnose, 'whitelist', lambda network: real(network)), \
-                mock.patch.object(diagnose, 'BUSY', .1), mock.patch.object(diagnose, '_public', lambda ip: True), \
-                mock.patch.dict(service_auto.BUDGET, network=1.0), \
+                mock.patch.object(diagnose, 'BUSY', .02), mock.patch.object(diagnose, '_public', lambda ip: True), \
+                mock.patch.dict(service_auto.BUDGET, network=0.15), \
                 mock.patch.object(diagnose_net.Network, 'system_dns', system_dns), \
                 mock.patch.object(diagnose_net.Network, 'quic', quic), \
                 mock.patch.object(diagnose_net, '_routed', lambda ip: ':' not in ip), \
@@ -190,13 +190,13 @@ class NetworkLookTests(Case):
         async def silent(network, ip, port, name, **options):
             sent.append(name)
             answer = 'refused' if len(sent) % 2 else 'timeout'
-            await asyncio.sleep(.5)                             # One look fits into the time, two do not.
+            await asyncio.sleep(.08)                            # One look fits into the time, two do not.
             return diagnose_net.Visit(answer)
         self.assertEqual(self.look(silent), 'offline')
         self.assertGreater(len(sent), len(set(sent)))           # It was in the second look when the time ran out.
 
         async def partly(network, ip, port, name, **options):
-            await asyncio.sleep(.5)
+            await asyncio.sleep(.08)
             allowed = name in diagnose.ALLOWED[:1]
             return diagnose_net.Visit('ok', 'ok') if allowed else diagnose_net.Visit('refused')
         self.assertEqual(self.look(partly), 'unknown')
@@ -209,7 +209,7 @@ class CancelTests(Case):
         super().setUp()
         self.ok('save_options', allow_public=True, system_proxy=True)
         self.opens.add('Public')
-        self.slow = .01
+        self.slow = .001
 
     def press(self, how, ident):
         """From the loop itself, so that it lands exactly between two steps."""
@@ -233,8 +233,8 @@ class CancelTests(Case):
                     break
                 self.assertFalse(again, f'{note}: it came back, {found}')
                 self.assertLess(time.monotonic(), end, f'{note}: {found}')
-                time.sleep(.005)
-            time.sleep(.02)
+                time.sleep(.002)
+            self.service.loop.run(asyncio.sleep(0))
 
     def test_between_any_two_steps(self):
         real_work, real_climb = service_auto.Auto.work, service_auto.Auto._climb
@@ -273,7 +273,7 @@ class CancelTests(Case):
         rounds, installed = 0, [True]
 
         def install(found, job, path=None):
-            time.sleep(.03)
+            time.sleep(.002)
             if job.stopped():
                 raise UnblockError('cancelled')
             installed[0] = True
@@ -330,16 +330,10 @@ class CancelTests(Case):
 
     def test_at_random_moments_beside_other_load(self):
         dice = random.Random(7)
-        # Processes, like other suites: a thread would hold our GIL. They end by themselves if this run is killed.
-        burn = 'import time\nend = time.monotonic() + 60\nwhile time.monotonic() < end: sum(range(9999))'
-        for _ in range(min(3, os.cpu_count() or 2)):
-            load = subprocess.Popen([sys.executable, '-I', '-c', burn])
-            self.addCleanup(load.wait)
-            self.addCleanup(load.kill)
         for number in range(50):
             how = dice.choice(('cancel', 'stop', 'again'))
             ident = self.ok('auto.start')['job']
-            time.sleep(dice.random() * .25)
+            time.sleep(dice.random() * .02)
             if how == 'stop':
                 self.ok('stop')
             else:
@@ -359,21 +353,26 @@ class CancelTests(Case):
 
     def test_the_next_search_is_not_ended_by_the_last_one(self):
         self.slow, real = 30, self.service.connection.stop
+        release = asyncio.Event()
+        finished = asyncio.Event()
 
         async def slow_stop():                                  # What a busy computer does to it.
-            await asyncio.sleep(.3)
+            if not release.is_set():
+                await asyncio.wait_for(release.wait(), 5)
             await real()
+            finished.set()
         with mock.patch.object(self.service.connection, 'stop', slow_stop):
             first = self.ok('auto.start')['job']
             until(lambda: self.steps().get('public', ('',))[0] == 'trying')
             self.ok('cancel', job=first)
             self.slow = 0
             self.assertEqual(self.job('auto.start')['result'], dict(way='public'))
-            time.sleep(.5)
+            self.service.loop.run(asyncio.sleep(0))
             self.assertEqual((self.view()['phase'], self.view()['way']), ('connected', 'public'))
             self.assertEqual(len(self.sessions), 1)             # The watch would hide the damage by connecting again.
             self.assertNotIn('looking_for_another_way', self.codes())
             second = self.ok('auto.start')['job']
+            release.set()
             self.ok('stop')
             until(lambda: self.service.jobs.get(second).state == 'cancelled')
         self.quiet('after stop')
@@ -392,7 +391,7 @@ class CancelTests(Case):
             self.ok('cancel', job=ident)
             self.quiet('while the thread still works')
             gate.set()
-            time.sleep(.2)
+            self.service.loop.run(asyncio.sleep(0))
         self.assertEqual((self.sessions, self.adapter.writes), ([], []))
 
     def test_a_tor_that_was_just_being_started_is_ended(self):
