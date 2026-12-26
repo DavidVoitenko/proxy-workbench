@@ -1,0 +1,40 @@
+---
+layout: guide
+lang: en
+title: "Discord: voice and screen sharing"
+description: "Fix Discord voice errors over a VPN with UDP and route only Discord through the VPN."
+entrance: open
+order: 33
+---
+
+# Discord: voice and screen sharing
+
+[Русский](discord.ru.md)
+
+Discord chat does not open, voice hangs on RTC Connecting or No Route, or screen sharing fails.
+
+[Discord Voice Connection Errors](https://support.discord.com/hc/articles/360028038312-Voice-Connection-Errors) states that Discord voice needs UDP and works only on VPNs that support UDP. A browser-only proxy does not carry Discord's voice traffic.
+
+## Only Discord through the VPN (Windows and Linux)
+
+1. Open Proxy Workbench and choose **Internet**. Press **All ways and settings**, then **Choose which sites go through the connection**.
+2. Under **Programs**, select **Only these programs through the VPN**, press **Choose a program**, and pick Discord (if updates place it in a version folder, select the Discord executable inside it).
+3. Turn on **Whole computer, every program (VPN)** so the app can route per program and carry UDP.
+4. Press **Save**, then **Connect** ([Choose what goes through the VPN](whole-computer.md)). Other apps and games go directly.
+
+On macOS (where per-program selection is hidden), turn on **Entire computer** for voice calls, or use **Only sites from my list** for web chat.
+
+## On an Android phone
+
+1. Open [Workbench VPN](phone-android.md), tap **What for: everything**, and choose **Calls** (or open **More** → **Games and calls**).
+2. Tap **Connect**. To keep only Discord on the VPN, turn off other apps under **More** → **Which apps use the VPN**.
+
+Free servers often drop UDP or disconnect mid-call; for long voice chats and screen sharing, [your own server](own-server.md) is steadier. Do not enter your Discord password on free public servers ([How safe is it?](is-it-safe.md)).
+
+## If it did not work
+
+- **Voice stays on RTC Connecting or No Route.** Make sure **Entire computer** is turned on, then press **Another server** to find one that passes UDP.
+- **Discord stopped working after an update.** An update can move the program file. Remove the old row and pick the new Discord file again.
+- **Voice works only in a browser.** Check local firewall or antivirus rules for Discord as suggested in [Discord Support](https://support.discord.com/hc/articles/360028038312-Voice-Connection-Errors).
+
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

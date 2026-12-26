@@ -22,7 +22,7 @@ You cannot install a VPN app on Nintendo Switch or Switch 2, but the network set
 1. Connect **Workbench VPN** on the phone through a server. Direct bypass mode cannot share. How to install the app: [Android](phone-android.md).
 2. On the main page tap **Give the VPN to a TV** (or open **More → Share the VPN**) and tap **Turn on sharing**. Keep this page open: the **Address** and **Port** stand right below the steps (the port is usually `8899`).
 3. Connect the Switch or Switch 2 to the same Wi-Fi, to the phone hotspot, or with a LAN cable to the same router.
-4. Open the proxy settings: HOME Menu → System Settings → Internet → Internet Settings. Under Registered Networks select your saved network, choose Change Settings, scroll to Proxy Settings, and switch it to On. If a label differs slightly between Switch and Switch 2 system updates, open the saved network settings and look for Proxy.
+4. Open proxy settings ([Nintendo guide](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22411)): HOME Menu → System Settings → Internet → Internet Settings. For Wi-Fi pick your network under Registered Networks; on Switch 2 with LAN through the dock pick Wired Connection under Saved Networks. Choose Change Settings → Proxy Settings → On.
 5. Enter the phone address into Server and the port into Port. Keep Auto-Authentication set to Off (leave login and password empty). Select Save, then **OK**.
 6. Connect to the network or start Test Connection. The phone asks whether the device is yours: tap **Yes, allow**. Run Test Connection on the console again.
 
