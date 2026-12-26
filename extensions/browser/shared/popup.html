@@ -57,9 +57,15 @@
     </div>
     <div class="notice warn" id="scope-note" role="status" hidden></div>
     <label class="rtc-control"><input id="rtc-limit" type="checkbox"> <span id="rtc-label"></span></label>
+    <label class="rtc-control" id="rtc-full" hidden><input id="rtc-disable" type="checkbox"> <span id="rtc-full-label"></span></label>
     <div class="notice warn" id="stranger-banner" role="status" hidden></div>
     <div class="notice bad" id="error-banner" role="alert" hidden></div>
     <div class="notice warn" id="country-note" role="status" hidden></div>
+    <div class="card settings-body" id="tab-country-panel" hidden>
+      <label class="field-label" for="tab-country" id="tab-country-label"></label>
+      <select class="select" id="tab-country"></select>
+      <p class="hint" id="tab-country-hint"></p>
+    </div>
 
     <section class="card source-card" id="source-card" aria-label="Proxy source">
       <div class="segmented" role="radiogroup" id="source-group" aria-label="Proxy source">
@@ -144,6 +150,12 @@
           <textarea id="custom-sites" class="textarea" dir="ltr" rows="3" spellcheck="false" placeholder="example.org"></textarea>
         </div>
 
+        <div id="site-countries-panel">
+          <label class="field-label" for="site-countries" id="site-countries-label"></label>
+          <textarea id="site-countries" class="textarea" dir="ltr" rows="3" maxlength="5400"
+                    spellcheck="false" aria-describedby="site-countries-hint"></textarea>
+          <p class="hint" id="site-countries-hint"></p>
+        </div>
         <label class="field-label" for="bypass-sites" id="bypass-label">Bypass proxy</label>
         <textarea id="bypass-sites" class="textarea" dir="ltr" rows="2" spellcheck="false" placeholder="bank.example"></textarea>
         <p class="hint" id="bypass-hint">These sites and local addresses go directly without proxy protection.</p>

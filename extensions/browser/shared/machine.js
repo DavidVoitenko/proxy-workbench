@@ -27,6 +27,7 @@
       latencyMs: null,
       countryUnverified: false,
       webrtcProtected: false,
+      webrtcDisabled: false,
       errorCode: null,
       errorDetail: '',
       listUpdatedAt: null,
@@ -51,7 +52,7 @@
     function emit(patch) {
       state = { ...state, ...patch };
       if (typeof deps.onState === 'function') {
-        deps.onState({ ...state });
+        deps.onState({ ...state, failedAddresses: state.route ? [...deadSet] : [] });
       }
       if (typeof deps.setBadge === 'function') {
         deps.setBadge({ ...state });
@@ -83,6 +84,18 @@
       });
     }
 
+    function countryCandidates(country) {
+      return countries.candidates(lastList?.entries || [], country, [...deadSet]);
+    }
+
+    function updateList(loaded) {
+      if (state.source === 'free' && ['connected', 'blocked'].includes(state.status)) {
+        lastList = loaded;
+        deadSet.clear();
+      }
+      setMetadata(loaded.metadata, loaded.entries.length);
+    }
+
     async function turnOff(errorCode = null, errorDetail = '', status = 'off') {
       cancelPending();
       const myGen = generation;
@@ -111,6 +124,7 @@
         latencyMs: null,
         countryUnverified: false,
         webrtcProtected: false,
+        webrtcDisabled: false,
         errorCode,
         errorDetail,
         deadCount: deadSet.size,
@@ -214,14 +228,9 @@
 
         // The first candidate already routes browser traffic during the probe.
         if (i === 0) {
-          let protectedNow = false;
-          try {
-            protectedNow = Boolean(await deps.setWebRtcProtected(lastSettings.protectWebRTC !== false));
-          } catch (_) {
-            // The browser may deny the optional setting.
-          }
+          const policy = await applyWebRTC(lastSettings.protectWebRTC !== false, lastSettings.disableWebRTC);
           if (myGen !== generation) return getState();
-          state.webrtcProtected = protectedNow;
+          Object.assign(state, policy);
         }
         let result;
         try {
@@ -230,7 +239,8 @@
         } catch (error) {
           if (myGen !== generation) return getState();
           if (isFailover) return holdRoute('proxy_stopped');
-          return turnOff(error.message === 'auth_required' ? 'auth_required' : 'proxy_stopped', '', 'failed');
+          const code = ['auth_required', 'host_permission'].includes(error.message) ? error.message : 'proxy_stopped';
+          return turnOff(code, '', 'failed');
         }
         if (result.aborted || myGen !== generation) return getState();
 
@@ -256,7 +266,8 @@
         }
       }
 
-      return isFailover ? holdRoute('no_working_proxy') : turnOff('no_working_proxy', '', 'failed');
+      return isFailover || state.countryRoutes.length
+        ? holdRoute('no_working_proxy') : turnOff('no_working_proxy', '', 'failed');
     }
 
     async function connect(settings, options = {}) {
@@ -288,6 +299,7 @@
         bypass: Array.isArray(cfg.bypass) ? [...cfg.bypass] : [],
         siteCountries: cfg.source === 'free' && !cfg.site && cfg.mode !== 'tab' ? cfg.siteCountries || [] : [],
         protectWebRTC: cfg.protectWebRTC,
+        disableWebRTC: cfg.disableWebRTC,
       };
 
       if (cfg.source === 'free') {
@@ -307,7 +319,8 @@
         let loaded = options.listData || lastList;
         if (!loaded || options.refresh) {
           try {
-            loaded = await deps.loadList(Boolean(options.refresh));
+            const needCountries = cfg.country !== 'auto' || state.route.siteCountries.length > 0;
+            loaded = await deps.loadList(Boolean(options.refresh), needCountries);
             if (myGen !== generation) return getState();
             lastList = loaded;
           } catch (err) {
@@ -394,28 +407,39 @@
 
     async function retryBlocked() {
       if (stopping || handlingFailure || state.status !== 'blocked' || !lastSettings) return getState();
-      return connect(lastSettings, { failover: true });
+      const { candidates } = PwbList.chooseCandidates(lastList?.entries, {
+        country: lastSettings.country, exclude: Array.from(deadSet),
+      });
+      return connect(lastSettings, { failover: true, keepDead: candidates.length > 0 });
     }
 
-    async function changeWebRTC(enable) {
-      if (lastSettings) lastSettings = { ...lastSettings, protectWebRTC: enable };
-      if (state.route) state.route = { ...state.route, protectWebRTC: enable };
+    async function applyWebRTC(enable, disable) {
+      try {
+        const result = await deps.setWebRtcProtected(enable, disable);
+        return { webrtcProtected: Boolean(result?.limited ?? result), webrtcDisabled: result?.disabled === true };
+      } catch (_) {
+        return { webrtcProtected: false, webrtcDisabled: false };
+      }
+    }
+
+    async function changeWebRTC(enable, disable = false) {
+      const change = { protectWebRTC: enable, disableWebRTC: disable };
+      if (lastSettings) lastSettings = { ...lastSettings, ...change };
+      if (state.route) state.route = { ...state.route, ...change };
       if (stopping || !['connected', 'searching', 'blocked'].includes(state.status)) return;
       const myGen = generation;
-      let webrtcProtected = false;
-      try {
-        webrtcProtected = Boolean(await deps.setWebRtcProtected(enable));
-      } catch (_) {
-        webrtcProtected = false;
-      }
-      if (myGen === generation) emit({ webrtcProtected });
+      const policy = await applyWebRTC(enable, disable);
+      if (myGen === generation) emit(policy);
     }
 
     function restore(savedState, savedSettings, cachedList) {
       lastList = cachedList || null;
       if (savedSettings) lastSettings = { ...savedSettings, ...savedState?.route };
       if (savedState && typeof savedState === 'object') {
-        state = { ...initialState(), ...savedState };
+        const { failedAddresses, ...saved } = savedState;
+        const failed = new Set(Array.isArray(failedAddresses) ? failedAddresses.slice(0, 1000) : []);
+        deadSet = new Set((lastList?.entries || []).map((p) => p.address).filter((addr) => failed.has(addr)));
+        state = { ...initialState(), ...saved, deadCount: deadSet.size };
       }
       return getState();
     }
@@ -424,6 +448,11 @@
       getState,
       isConnected: () => !stopping && state.status === 'connected',
       setMetadata,
+      updateList,
+      countryCandidates,
+      holdRoute,
+      reinstall: () => install(state.currentProxy, lastSettings, state.isStranger,
+        { blocked: state.status === 'blocked' }),
       connect,
       disconnect,
       handleProxyFailure,

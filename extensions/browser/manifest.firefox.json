@@ -34,6 +34,7 @@
       "shared/list.js",
       "shared/pac.js",
       "shared/countries.js",
+      "shared/country-text.js",
       "shared/machine.js",
       "firefox/adapter.js",
       "shared/runtime.js",

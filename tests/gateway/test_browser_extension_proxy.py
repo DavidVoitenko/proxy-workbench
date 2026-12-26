@@ -21,6 +21,8 @@ import time
 import unittest
 
 CHECK_HOST = 'check.workbench.test'
+SITE_HOST = 'site.workbench.test'
+DIRECT_HOST = 'direct.workbench.test'
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -63,7 +65,9 @@ def _make_cert(root: Path):
         .public_key(key.public_key())
         .not_valid_before(now - timedelta(minutes=1))
         .not_valid_after(now + timedelta(hours=1))
-        .add_extension(x509.SubjectAlternativeName([x509.DNSName(CHECK_HOST)]), critical=False)
+        .add_extension(x509.SubjectAlternativeName([
+            x509.DNSName(host) for host in (CHECK_HOST, SITE_HOST, DIRECT_HOST)
+        ]), critical=False)
         .sign(key, hashes.SHA256())
     )
     pem = serialization.Encoding.PEM
@@ -124,7 +128,8 @@ class _ConnectProxyHandler(BaseHTTPRequestHandler):
         if self.server.killed.is_set():
             self.send_error(502)
             return
-        if target != f'{CHECK_HOST}:443':
+        # A request for DIRECT_HOST can only succeed if it bypassed this proxy.
+        if target not in (f'{CHECK_HOST}:443', f'{SITE_HOST}:{self.server.origin_port}'):
             self.send_error(403)
             return
         try:
@@ -133,6 +138,7 @@ class _ConnectProxyHandler(BaseHTTPRequestHandler):
             self.send_error(502)
             return
         self.server.connects.put(self.server.server_port)
+        self.server.targets.put(target)
         self.send_response_only(200, 'Connection Established')
         self.end_headers()
         self._tunnel(self.connection, upstream)
@@ -226,11 +232,14 @@ def _run_proxy(origin_port, *, gate=None):
     srv.killed = threading.Event()
     srv.gate = gate
     srv.connects = queue.Queue()
+    srv.targets = queue.Queue()
     srv.plain_http = queue.Queue()
     srv.tunnels = set()
 
     def kill():
         srv.killed.set()
+        if srv.gate is not None:
+            srv.gate.set()
         for sock in list(srv.tunnels):
             try:
                 sock.shutdown(socket.SHUT_RDWR)
@@ -272,7 +281,7 @@ def _run_list_server(proxies_txt, fresh_json):
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
 class BrowserExtensionProxyLive(unittest.TestCase):
     def test_connect_failover_disconnect_and_screenshots(self):
-        from playwright.sync_api import expect, sync_playwright
+        from playwright.sync_api import Error, expect, sync_playwright
 
         chrome_path = _find_chrome_executable()
         if not chrome_path:
@@ -323,7 +332,7 @@ class BrowserExtensionProxyLive(unittest.TestCase):
                             args=[
                                 '--headless=new',
                                 f'--ignore-certificate-errors-spki-list={pin}',
-                                f'--host-resolver-rules=MAP {CHECK_HOST} ~NOTFOUND, MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
+                                '--host-resolver-rules=MAP *.workbench.test 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
                                 f'--disable-extensions-except={unpacked}',
                                 f'--load-extension={unpacked}',
                                 '--no-first-run',
@@ -416,7 +425,6 @@ class BrowserExtensionProxyLive(unittest.TestCase):
                             expect(popup.locator('#stranger-banner')).to_be_visible()
                             badge = popup.evaluate('chrome.action.getBadgeText({})')
                             self.assertEqual(badge, 'ON')
-                            popup.wait_for_timeout(350)
                             if shots_dir:
                                 popup.screenshot(path=str(shots_dir / 'popup-connected.png'), full_page=True)
 
@@ -444,7 +452,6 @@ class BrowserExtensionProxyLive(unittest.TestCase):
 
                             # 2. Kill proxy #2 -> health check fails over to proxy #3
                             proxy2.kill()
-                            popup.wait_for_timeout(150)
                             popup.evaluate("chrome.runtime.sendMessage({ action: 'checkHealth' })")
                             expect(popup.locator('#status-meta')).to_contain_text(str(proxy3.server_port), timeout=10000)
                             expect(popup.locator('#status-title')).to_have_text('Подключено')
@@ -455,10 +462,32 @@ class BrowserExtensionProxyLive(unittest.TestCase):
                             page.close()
                             self.assertFalse(proxy3.connects.empty())
 
-                            # 3. Switch off cleanly
+                            # A direct fallback would now reach our HTTPS origin.
+                            site_url = f'https://{SITE_HOST}:{origin.server_port}/echo'
+                            direct_url = f'https://{DIRECT_HOST}:{origin.server_port}/echo'
+                            proxy3.kill()
+                            popup.evaluate("chrome.runtime.sendMessage({ action: 'checkHealth' })")
+                            expect(popup.locator('#app')).to_have_attribute('data-state', 'blocked', timeout=15000)
+                            self.assertEqual(popup.evaluate('chrome.action.getBadgeText({})'), 'STOP')
+                            ctrl = popup.evaluate('chrome.proxy.settings.get({ incognito: false })')
+                            self.assertEqual(ctrl['levelOfControl'], 'controlled_by_this_extension')
+                            self.assertTrue(ctrl['value']['pacScript']['mandatory'])
+                            rtc = 'chrome.privacy.network.webRTCIPHandlingPolicy.get({incognito: false})'
+                            self.assertEqual(popup.evaluate(rtc)['value'], 'disable_non_proxied_udp')
+                            page = context.new_page()
+                            with self.assertRaisesRegex(Error, 'ERR_PROXY_CONNECTION_FAILED|ERR_TUNNEL_CONNECTION_FAILED'):
+                                page.goto(site_url, timeout=10000)
+                            page.close()
+
+                            # 3. Switch off cleanly and verify the direct path is reachable.
                             popup.locator('#connect-btn').click()
                             expect(popup.locator('#status-title')).to_have_text('Не подключено', timeout=5000)
                             self.assertEqual(popup.evaluate('chrome.action.getBadgeText({})'), '')
+                            self.assertNotEqual(popup.evaluate(rtc)['levelOfControl'], 'controlled_by_this_extension')
+                            page = context.new_page()
+                            page.goto(site_url, timeout=10000)
+                            expect(page.locator('body')).to_have_text('ok-via-proxy')
+                            page.close()
 
                             # 4. Kill proxy #3 too -> Connect fails honestly and switches proxy off
                             proxy3.kill()
@@ -469,6 +498,38 @@ class BrowserExtensionProxyLive(unittest.TestCase):
                             self.assertNotEqual(ctrl.get('levelOfControl'), 'controlled_by_this_extension')
                             if shots_dir:
                                 popup.screenshot(path=str(shots_dir / 'popup-failed.png'), full_page=True)
+
+                            # 5. Main and site routes use different local proxies, with a direct exception.
+                            with _run_proxy(origin.server_port) as main, _run_proxy(origin.server_port) as site:
+                                def entry(server, ms):
+                                    return dict(kind='http', address=f'127.0.0.1:{server.server_port}', ms=ms)
+
+                                list_srv.fresh_json = {
+                                    'schema': 1, 'checked_at': '2026-12-26T10:00:00Z',
+                                    'countries': {'NL': [entry(main, 10)], 'PL': [entry(site, 30)]},
+                                }
+                                popup.locator('#settings-summary').click()
+                                popup.locator('#site-countries').fill(f'{SITE_HOST} PL')
+                                popup.locator('#bypass-sites').fill(DIRECT_HOST)
+                                popup.locator('#save-btn').click()
+                                expect(popup.locator('#saved-badge')).to_be_visible()
+                                popup.locator('#connect-btn').click()
+                                expect(popup.locator('#app')).to_have_attribute('data-state', 'connected', timeout=15000)
+                                self.assertEqual(main.targets.get(timeout=5), f'{CHECK_HOST}:443')
+                                page = context.new_page()
+                                page.goto(site_url, timeout=10000)
+                                expect(page.locator('body')).to_have_text('ok-via-proxy')
+                                self.assertEqual(site.targets.get(timeout=5), f'{SITE_HOST}:{origin.server_port}')
+                                page.goto(direct_url, timeout=10000)
+                                expect(page.locator('body')).to_have_text('ok-via-proxy')
+                                site.kill()
+                                with self.assertRaisesRegex(Error, 'ERR_PROXY_CONNECTION_FAILED|ERR_TUNNEL_CONNECTION_FAILED'):
+                                    page.goto(site_url + '?failed', timeout=10000)
+                                page.goto(f'https://{CHECK_HOST}/echo', timeout=10000)
+                                expect(page.locator('body')).to_have_text('ok-via-proxy')
+                                page.close()
+                                popup.locator('#connect-btn').click()
+                                expect(popup.locator('#app')).to_have_attribute('data-state', 'off')
                         finally:
                             context.close()
 

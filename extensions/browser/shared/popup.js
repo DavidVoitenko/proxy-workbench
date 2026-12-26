@@ -145,6 +145,7 @@
   }
 
   function t(key, subs) {
+    if (key.startsWith('extplus_')) return (window.PwbCountryText[activeLang] || window.PwbCountryText.en)[key];
     let text = Object.prototype.hasOwnProperty.call(catalog, key) ? catalog[key] : (FALLBACK_EN[key] || key);
     if (Array.isArray(subs)) {
       subs.forEach((value, idx) => {
@@ -172,7 +173,7 @@
   }
 
   function renderScope(state) {
-    const live = state?.status === 'connected' || state?.status === 'searching';
+    const live = ['connected', 'searching', 'blocked'].includes(state?.status);
     const route = live ? (state.route || snapshot?.settings || draftSettings) : (scope || draftSettings);
     el('scope-actions').hidden = live || !target;
     el('only-tab').hidden = !firefox;
@@ -188,6 +189,9 @@
     if (label) label += '\n' + t('direct_warning');
     if (exceptions?.length) label += (label ? '\n' : '') + t('bypass_label') + ' · ' + exceptions.length +
       '\n' + t('bypass_hint');
+    if (target && exceptions?.some((d) => window.PwbPac.hostMatchesDomain(target.host, d))) {
+      label += '\n' + t('extplus_direct') + ' · ' + target.host;
+    }
     note.hidden = !label;
     note.textContent = label;
   }
@@ -240,7 +244,7 @@
 
   function addRules() {
     if (!preview) return;
-    collectDraftFromInputs();
+    if (!collectDraftFromInputs()) return;
     draftSettings.customSites.push(...preview.sites);
     draftSettings.bypass.push(...preview.bypass);
     if (preview.sites.length) draftSettings.mode = 'sites';
@@ -431,6 +435,10 @@
     el('src-own').textContent = t('source_own');
     el('src-gateway').textContent = t('source_gateway');
     el('country-label').textContent = t('country_label');
+    el('site-countries-label').textContent = t('extplus_sites');
+    el('site-countries-hint').textContent = t('extplus_hint');
+    el('tab-country-label').textContent = t('extplus_tab');
+    el('tab-country-hint').textContent = t('extplus_tab_hint');
     el('refresh-btn').textContent = t('refresh_list');
 
     el('own-paste-label').textContent = t('own_paste_label');
@@ -448,6 +456,8 @@
 
     el('only-tab').textContent = t('only_tab');
     el('rtc-label').textContent = t('rtc_limit');
+    el('rtc-full').hidden = !firefox;
+    el('rtc-full-label').textContent = t('extplus_rtc');
     el('import-btn').textContent = t('import_rules') + ' · SwitchyOmega / ZeroOmega / AutoProxy';
 
     el('add-rules').textContent = t('add_rules');
@@ -521,16 +531,32 @@
 
     const bcp47 = C.toBcp47Lang(activeLang);
     const countries = (state && state.countries) || {};
-    const codes = Object.keys(countries).sort((a, b) => {
+    const codes = Object.keys(countries).filter((code) => /^[A-Z]{2}$/.test(code)).sort((a, b) => {
       return C.getCountryName(a, activeLang).localeCompare(C.getCountryName(b, activeLang), bcp47);
     });
-    for (const code of codes) {
-      const opt = document.createElement('option');
-      opt.value = code;
-      opt.textContent = `${C.getCountryName(code, activeLang)} (${fmtNum(countries[code])})`;
-      select.appendChild(opt);
+    const tab = el('tab-country');
+    const tabValue = snapshot?.tabCountries?.find((row) => row.tabId === target?.id)?.country || 'auto';
+    const showTab = firefox && target && state.status === 'connected' && state.source === 'free' &&
+      state.route?.mode === 'all';
+    el('tab-country-panel').hidden = !showTab;
+    tab.textContent = '';
+    const base = document.createElement('option');
+    base.value = 'auto';
+    base.textContent = t('extplus_default');
+    tab.appendChild(base);
+    for (const value of [currentValue, tabValue]) {
+      if (value !== 'auto' && !codes.includes(value)) codes.push(value);
     }
-    select.value = Array.from(select.options).some((o) => o.value === currentValue) ? currentValue : 'auto';
+    for (const code of codes) {
+      for (const menu of [select, tab]) {
+        const opt = document.createElement('option');
+        opt.value = code;
+        opt.textContent = `${code} · ${C.getCountryName(code, activeLang)} (${fmtNum(countries[code] || 0)})`;
+        menu.appendChild(opt);
+      }
+    }
+    select.value = currentValue;
+    tab.value = tabValue;
   }
 
   function syncDraftInputs() {
@@ -540,6 +566,7 @@
     el('panel-free').hidden = draftSettings.source !== 'free';
     el('panel-own').hidden = draftSettings.source !== 'own';
     el('panel-gateway').hidden = draftSettings.source !== 'gateway';
+    el('site-countries-panel').hidden = draftSettings.source !== 'free';
 
     el('own-scheme').value = draftSettings.ownProxy.scheme || 'http';
     el('own-host').value = draftSettings.ownProxy.host || '';
@@ -556,12 +583,23 @@
     el('sites-panel').hidden = draftSettings.mode !== 'sites';
     el('custom-sites').value = (draftSettings.customSites || []).join('\n');
     el('bypass-sites').value = (draftSettings.bypass || []).join('\n');
+    el('site-countries').value = (draftSettings.siteCountries || []).map((r) => r.site + ' ' + r.country).join('\n');
     el('rtc-limit').checked = draftSettings.protectWebRTC;
+    el('rtc-disable').checked = draftSettings.disableWebRTC;
     renderPresets();
     renderScope(snapshot?.state);
   }
 
   function collectDraftFromInputs() {
+    const rules = window.PwbCountries.readLines(el('site-countries').value);
+    if (!rules) {
+      el('error-banner').textContent = t('extplus_invalid');
+      el('error-banner').hidden = false;
+      el('site-countries').focus();
+      return null;
+    }
+    if (el('error-banner').textContent === t('extplus_invalid')) el('error-banner').hidden = true;
+    draftSettings.siteCountries = rules;
     const pasted = el('own-paste').value.trim();
     if (pasted) {
       const parsed = L.parseOwnProxyLine(pasted);
@@ -593,6 +631,8 @@
   }
 
   function errorMessage(code) {
+    if (code === 'host_permission') return t('extplus_hosts');
+    if (code === 'invalid_countries') return t('extplus_invalid');
     const key = code ? `err_${code}` : 'status_failed';
     if (Object.prototype.hasOwnProperty.call(catalog, key) || Object.prototype.hasOwnProperty.call(FALLBACK_EN, key)) {
       return t(key);
@@ -660,6 +700,14 @@
       }
       stranger.hidden = true;
       err.hidden = true;
+    } else if (state.status === 'blocked') {
+      connectLabel.textContent = t('disconnect');
+      connectBtn.setAttribute('aria-pressed', 'true');
+      title.textContent = t('extplus_blocked');
+      detail.textContent = t(state.errorCode === 'proxy_stopped' ? 'extplus_control' : 'extplus_retry');
+      meta.hidden = true;
+      stranger.hidden = true;
+      err.hidden = true;
     } else if (state.status === 'failed') {
       connectLabel.textContent = t('connect');
       connectBtn.setAttribute('aria-pressed', 'false');
@@ -686,10 +734,21 @@
       }
     }
 
-    countryNote.textContent = t('country_unverified_note');
-    countryNote.hidden = !(state.countryUnverified && (state.status === 'searching' || state.status === 'connected'));
+    const notes = [];
+    if (state.countryUnverified) notes.push(t('country_unverified_note'));
+    const rules = state.countryRoutes || [];
+    if (rules.length) {
+      notes.push(t('extplus_sites') + ' · ' + rules.map((r) => r.site + ' ' + r.country).join(', '));
+      const missing = rules.filter((r) => !r.proxies.length);
+      if (missing.length) notes.push(t('extplus_missing') + ' · ' + missing.map((r) => r.site).join(', '));
+    }
+    countryNote.textContent = notes.join('\n');
+    countryNote.hidden = !notes.length;
 
-    el('honest-webrtc').textContent = state.webrtcProtected ? t('honest_webrtc_on') : t('honest_webrtc_off');
+    const rtcError = firefox && state.route?.disableWebRTC && !state.webrtcDisabled &&
+      ['connected', 'blocked'].includes(state.status);
+    el('honest-webrtc').textContent = state.webrtcDisabled ? t('extplus_rtc_off') :
+      rtcError ? t('extplus_rtc_error') : state.webrtcProtected ? t('honest_webrtc_on') : t('honest_webrtc_off');
     el('list-meta').textContent = state.listCount > 0 ? t('list_meta', [fmtNum(state.listCount)]) : '';
     renderCountries(state);
 
@@ -731,7 +790,7 @@
   }
 
   async function doConnect() {
-    collectDraftFromInputs();
+    if (!collectDraftFromInputs()) return;
     if (draftSettings.source === 'free' && !draftSettings.consentAccepted) {
       openConsentModal();
       return;
@@ -770,18 +829,23 @@
       scope = scope?.tabId != null ? null : { tabId: target.id };
       renderScope(snapshot?.state);
     });
-    el('rtc-limit').addEventListener('change', async () => {
+    async function updateWebRTC() {
       const box = el('rtc-limit');
-      box.disabled = true;
-      const res = await send({ action: 'changeWebRTC', enable: box.checked });
+      const full = el('rtc-disable');
+      full.disabled = box.disabled = true;
+      const res = await send({ action: 'changeWebRTC', enable: box.checked, disable: full.checked });
       if (res?.settings) {
         snapshot = res;
         draftSettings.protectWebRTC = res.settings.protectWebRTC;
+        draftSettings.disableWebRTC = res.settings.disableWebRTC;
         renderState(res.state);
       }
       box.checked = draftSettings.protectWebRTC;
-      box.disabled = false;
-    });
+      full.checked = draftSettings.disableWebRTC;
+      full.disabled = box.disabled = false;
+    }
+    el('rtc-limit').addEventListener('change', updateWebRTC);
+    el('rtc-disable').addEventListener('change', updateWebRTC);
     el('check-ip').addEventListener('click', checkVisibility);
     el('import-btn').addEventListener('click', () => el('rules-file').click());
     el('rules-file').addEventListener('change', previewFile);
@@ -795,7 +859,7 @@
     }
     el('connect-btn').addEventListener('click', async () => {
       const status = snapshot && snapshot.state ? snapshot.state.status : 'off';
-      if (connecting || status === 'connected' || status === 'searching') {
+      if (connecting || ['connected', 'searching', 'blocked'].includes(status)) {
         const res = await send({ action: 'disconnect' });
         if (res && res.state) {
           snapshot = res;
@@ -827,7 +891,7 @@
 
     document.querySelectorAll('#source-group .seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        collectDraftFromInputs();
+        if (!collectDraftFromInputs()) return;
         draftSettings.source = btn.dataset.source;
         syncDraftInputs();
         send({ action: 'saveSettings', settings: { source: draftSettings.source } });
@@ -836,7 +900,7 @@
 
     document.querySelectorAll('#mode-group .seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        collectDraftFromInputs();
+        if (!collectDraftFromInputs()) return;
         clearPreview();
         scope = null;
         draftSettings.mode = btn.dataset.mode;
@@ -849,6 +913,19 @@
       send({ action: 'saveSettings', settings: { country: draftSettings.country } });
     });
 
+    el('tab-country').addEventListener('change', async () => {
+      const menu = el('tab-country');
+      menu.disabled = true;
+      const res = await send({ action: 'tabCountry', tabId: target.id, country: menu.value });
+      if (res?.state) snapshot = res;
+      renderState(snapshot.state);
+      menu.disabled = false;
+      if (!res?.ok) {
+        el('error-banner').hidden = false;
+        el('error-banner').textContent = t('extplus_tab_error');
+      }
+    });
+
     el('refresh-btn').addEventListener('click', async () => {
       const btn = el('refresh-btn');
       btn.disabled = true;
@@ -858,13 +935,17 @@
           snapshot = res;
           renderState(res.state);
         }
+        if (!res?.ok) {
+          el('error-banner').hidden = false;
+          el('error-banner').textContent = t('extplus_refresh');
+        }
       } finally {
         btn.disabled = false;
       }
     });
 
     el('save-btn').addEventListener('click', async () => {
-      collectDraftFromInputs();
+      if (!collectDraftFromInputs()) return;
       const res = await send({ action: 'saveSettings', settings: draftSettings });
       if (!res || res.ok === false) {
         el('error-banner').hidden = false;

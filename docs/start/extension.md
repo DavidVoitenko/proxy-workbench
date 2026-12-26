@@ -18,7 +18,7 @@ The extension is for a computer where nothing can be installed. It changes the a
 ## Download the archive
 
 - For Chrome, Edge, Brave and Opera: [proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
-- For Firefox 109 or newer: [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
+- For Firefox 128 or newer: [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
 
 The stores of the browsers do not have the extension yet, so you load it by hand. You need no Python and no other program. If the download does not start, take the same files [from GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 
@@ -75,6 +75,23 @@ Firefox keeps an add-on loaded this way only until you close the browser. After 
 3. Review your choice, click **Connect** and reload the page. Click a selection again before connecting to cancel it. **Disconnect** restores the previous browser settings. Closing a selected tab also disconnects the proxy.
 4. For a saved list, open **Settings → Listed sites only**. Pick **Video**, **AI**, **Social media** or individual services. Add your own domains one per line and click **Save**. Changes take effect on the next connection. To return to normal, select **All sites** and review the exceptions.
 
+## Choose a country for a site or tab
+
+Under **Free checked**, click **Refresh list**. The **Country** menu shows two-letter codes next to the names. The country reflects the last list check. The exit may have changed since then.
+
+1. Open **Settings → Country by site**. Enter a domain, a space and a country code. Use one line per domain, up to 20 domains.
+2. Click **Save**. The rules apply on the next connection. They include subdomains. A more specific subdomain takes priority. **Bypass proxy** takes priority over both.
+3. In **Listed sites only**, domains with a country also use the proxy. **Only this site** and **Only this tab** use the main country choice. To remove a rule, delete its line and save.
+4. Chrome and Edge apply a domain rule to all tabs. In Firefox, connect in **All sites** mode, open a tab and click the extension icon. Choose **Country for this tab** and reload the page. You can use different countries for the same site in two tabs.
+
+In Firefox the badge shows the chosen tab country code. Requests with that tab ID use its country ahead of any site rule. Exceptions still apply. Requests without a tab ID follow the general rules. Choose **Use site and browser settings** to undo the change. Closing the tab or disconnecting also clears the choice. You can set up to 20 tabs at a time.
+
+The browser gets up to four addresses in the same country for a site or tab. If they fail, the page may stop loading. The extension offers no direct route or other country for that rule. If a new tab choice has no addresses, the extension reports the problem and keeps the previous choice.
+
+## Use the desktop gateway
+
+If the HTTP gateway is already running in Proxy Workbench, choose **Gateway**, check the host and port against the desktop app and click **Connect** in the extension. The extension does not scan for the app or start it. Change the exit in the gateway settings. Click **Disconnect** to restore your browser settings.
+
 ## Move rules from SwitchyOmega or ZeroOmega
 
 1. In the old extension choose "Import/Export -> Make backup". Keep this file private.
@@ -100,13 +117,15 @@ Open **What sites can see** for the browser time zone and languages. The extensi
 
 The WebRTC check looks for local addresses without an external server. The browser may show a `.local` name or hide addresses. An empty result does not guarantee protection. **Limit WebRTC while connected** controls the browser setting for all tabs. Clear the checkbox to remove the extension’s restriction.
 
+Firefox also offers **Turn off WebRTC while connected**. This affects all tabs, including exceptions, and can interrupt calls. It starts unchecked. Clear it or disconnect to restore the previous setting. Chrome and Edge let the extension limit WebRTC traffic over UDP.
+
 ## What to know
 
 - **This browser only.** It does not change the whole computer and is not a system VPN. Other programs go directly.
 - **Strangers' servers.** Free proxies belong to strangers. The owner sees which sites you open. Do not enter passwords or open your bank through them.
 - **HTTPS only.** Only `https://` and `wss://` go through a free proxy. Plain `http://` pages on selected sites are blocked.
 - **WebRTC.** With the checkbox selected, the extension sets `webRTCIPHandlingPolicy` to `disable_non_proxied_udp` when the browser allows it. If a browser policy blocks this setting, WebRTC can still show your real address.
-- **Country labels.** Plain `proxies.txt` has no country tag per line. When metadata lists only per-country counts, the extension says so honestly.
+- **Country labels.** Countries come from `proxies/countries.json` or individual address labels. Country totals alone cannot identify a proxy in the chosen country.
 - **Local storage.** Settings and rules stay in the browser. Lists and checks use external services.
 
 ## If it did not work
@@ -114,7 +133,7 @@ The WebRTC check looks for local addresses without an external server. The brows
 - **Developer mode cannot be turned on.** Whoever manages this computer has forbidden it, and the extension cannot be loaded there.
 - **No working proxy found.** The extension tried up to 12 addresses and turned the proxy off. Try another country, click **Refresh list**, or try again later.
 - **Could not load the proxy list from GitHub or its mirrors.** This network blocks GitHub and its mirrors. Use **My proxy** or **Gateway**.
-- **A proxy died while in use.** For free proxies, the extension tries the next candidate and updates the badge (`...` while searching, `ON` when connected, `X` on failure). Your own proxy and the local gateway never fall back to a stranger's server.
+- **A proxy died while in use.** The extension searches for a replacement free proxy. The badge shows `...` during search, `ON` while connected and `X` if the initial connection fails. If no replacement works, `STOP` means traffic for the main proxy is paused. The extension retries every minute. Country rules and exceptions still apply. Click **Disconnect** to restore your browser settings. Your own proxy and the local gateway never fall back to a stranger's server.
 - **Your bank or a local site fails.** Add its domain to **Bypass proxy** and click **Save**.
 - **Your own proxy with a password fails.** Check the login and password and click **Allow proxy login**.
 - **You need a VPN for the whole computer.** Use the desktop Proxy Workbench app: [Open blocked sites with one button](connect.md).

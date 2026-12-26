@@ -1121,6 +1121,15 @@ test('popup shows scope warning, imports into a draft and requests login rights 
   assert.equal(saved.mode, 'all');
   await node('save-btn').click();
   assert.equal(saved.mode, 'sites');
+  assert.equal(node('site-countries-label').textContent, 'Страна для сайта');
+  node('site-countries').value = 'a.example pl\nb.example NL';
+  await node('save-btn').click();
+  assert.deepEqual(saved.siteCountries, [
+    { site: 'a.example', country: 'PL' }, { site: 'b.example', country: 'NL' },
+  ]);
+  node('site-countries').value = '';
+  await node('save-btn').click();
+  assert.deepEqual(saved.siteCountries, []);
   assert.equal(permission, undefined);
   await node('auth-perm-btn').click();
   assert.deepEqual([...permission.permissions], ['webRequest', 'webRequestBlocking']);
@@ -1598,4 +1607,375 @@ test('PAC builder ignores malformed https testUrl instead of throwing', () => {
   const script = P.buildPacScript({ mode: 'sites', sites: ['example.org'], proxy, testUrl: 'https://' });
   assert.equal(evalPac(script, 'https://example.org/', 'example.org'), 'PROXY proxy.example:8080');
   assert.equal(evalPac(script, 'https://other.example/', 'other.example'), 'DIRECT');
+});
+
+const countryDoc = {
+  schema: 1, checked_at: '2026-12-26T10:00:00Z',
+  countries: {
+    NL: [{ kind: 'http', address: '8.8.8.8:8080', ms: 10 }],
+    PL: [{ kind: 'http', address: '1.1.1.1:8000', ms: 50 },
+      { kind: 'socks5', address: '9.9.9.9:1080', ms: 20 }],
+  },
+};
+const freeSettings = { ...C.cloneDefaultSettings(), consentAccepted: true };
+
+test('country catalog accepts only checked endpoints and bounded validated cache data', () => {
+  const valid = countries.readCatalog(countryDoc);
+  assert.deepEqual(valid.entries.map((p) => p.delay), [10, 20, 50]);
+  assert.deepEqual(valid.metadata.countries, { NL: 1, PL: 2 });
+  for (const bad of [null, {}, { ...countryDoc, checked_at: '2026-02-31T01:02:03Z' },
+    { ...countryDoc, countries: { NL: 1 } }, { ...countryDoc, schema: '1' }]) {
+    assert.equal(countries.readCatalog(bad), null);
+  }
+  const row = countryDoc.countries.NL[0];
+  const invalid = [{ address: '127.0.0.1:8899' }, { ms: true }, { ms: 60001 }, { kind: 'ftp' },
+    { address: '192.168.1.1:1' }, { address: '1.2.3.4:5; DIRECT' }, { address: '8.8.8.8:80#NL' }];
+  const mixed = { ...countryDoc, countries: { NL: [row, row, ...invalid.map((v) => ({ ...row, ...v }))] } };
+  assert.deepEqual(countries.readCatalog(mixed).entries.map((p) => p.address), [row.address]);
+  const cache = { ...valid, fetchedAt: Date.now() };
+  assert.deepEqual(countries.readCache(cache).entries, valid.entries);
+  assert.equal(countries.readCache({ ...cache, entries: new Array(1001).fill(row) }), null);
+  assert.equal(countries.readCache({ ...cache, entries: [{ ...row, address: '127.0.0.1:8899' }] }), null);
+  assert.deepEqual(Array.from(loadRuntime().sanitizeSettings({ country: 'pl' }).siteCountries), []);
+  assert.equal(loadRuntime().sanitizeSettings({}).disableWebRTC, false);
+});
+
+test('PAC and Firefox agree on country chains, missing exits, explicit bypass and blocked traffic', () => {
+  const { entries } = countries.readCatalog(countryDoc);
+  const rules = countries.readLines('Example.org pl\napi.example.org NL\nmissing.example ZZ');
+  assert.equal(rules[0].site, 'api.example.org');
+  for (const bad of ['127.0.0.1 NL', 'a.local PL', 'example.org abc', 'example.org PL more',
+    'www.gstatic.com PL', 'a.test PL\nA.test NL', 'https://a.test PL', 'a.test PL; DIRECT',
+    Array.from({ length: 21 }, (_, i) => i + '.example PL').join('\n')]) {
+    assert.equal(countries.readLines(bad), null, bad);
+  }
+  const cfg = { proxy: entries[0], countryRoutes: countries.routes(rules, entries),
+    isStranger: true, mode: 'sites', sites: ['main.example'], bypass: ['direct.example.org'] };
+  for (const [mode, main] of [[{}, 'PROXY 8.8.8.8:8080'], [{ probeOnly: true }, P.BLOCK_DIRECTIVE],
+    [{ blocked: true, proxy: null }, P.BLOCK_DIRECTIVE]]) {
+    const script = P.buildPacScript({ ...cfg, ...mode });
+    for (const [url, expected] of [
+      ['https://www.example.org/', 'SOCKS5 9.9.9.9:1080; PROXY 1.1.1.1:8000'],
+      ['https://sub.api.example.org/', 'PROXY 8.8.8.8:8080'],
+      ['https://direct.example.org/', 'DIRECT'], ['https://other.example/', 'DIRECT'],
+      ['https://notexample.org/', 'DIRECT'], ['https://main.example/', main],
+      ['http://example.org/', P.BLOCK_DIRECTIVE], ['wss://missing.example/', P.BLOCK_DIRECTIVE],
+    ]) {
+      const host = new URL(url).hostname;
+      assert.equal(evalPac(script, url, host), expected, url);
+      assert.equal(P.decideRoute({ ...cfg, ...mode, url, host }).directive, expected, url);
+    }
+  }
+});
+
+test('dead main route stays mandatory through each check, exhaustion, wake and automatic recovery', async () => {
+  const local = { [C.STORAGE_KEYS.LIST_CACHE]: { ...countries.readCatalog(countryDoc), fetchedAt: Date.now() } };
+  const session = {};
+  const { runtime } = chromeWorker(local, session);
+  const siteCountries = [{ site: 'docs.example', country: 'PL' }];
+  const connected = await runtime.handleMessage({ action: 'connect', settings: { ...freeSettings,
+    country: 'NL', siteCountries, bypass: ['direct.example'] } });
+  assert.equal(connected.state.status, 'connected');
+  await runtime.handleMessage({ action: 'saveSettings', settings: { bypass: ['private.example'], siteCountries: [] } });
+  const held = await runtime.machine.handleProxyFailure();
+  assert.equal(held.status, 'blocked');
+  assert.equal(held.webrtcProtected, false); // Chrome mock has no privacy API.
+  const check = (host) => evalPac(local.script, 'https://' + host + '/', host);
+  assert.equal(check('private.example'), P.BLOCK_DIRECTIVE);
+  assert.equal(check('direct.example'), 'DIRECT');
+  assert.match(check('docs.example'), /^SOCKS5 /);
+  const next = chromeWorker(local, session).runtime;
+  assert.equal((await next.handleMessage({ action: 'getState' })).state.status, 'blocked');
+  const recovered = await next.handleMessage({ action: 'checkHealth' });
+  assert.equal(recovered.state.currentProxy.country, 'NL');
+  assert.equal(check('private.example'), 'PROXY 8.8.8.8:8080');
+  assert.equal(check('direct.example'), 'DIRECT');
+  local[C.STORAGE_KEYS.STATE].status = 'searching';
+  const woken = chromeWorker(local, session).runtime;
+  assert.equal((await woken.handleMessage({ action: 'getState' })).state.status, 'blocked');
+  assert.equal(check('private.example'), P.BLOCK_DIRECTIVE);
+  await woken.handleMessage({ action: 'disconnect' });
+  assert.equal(local.script, undefined);
+});
+
+test('the replacement sees only the probe until it answers, and late answers cannot reconnect', async () => {
+  let clear = 0;
+  let live;
+  const start = Promise.withResolvers();
+  const reply = Promise.withResolvers();
+  const machine = M.createMachine({
+    loadList: async () => countries.readCatalog(countryDoc),
+    applyProxy: async (cfg) => { live = P.buildPacScript({ ...cfg, testUrl: C.DEFAULT_TEST_URL }); },
+    clearProxy: async () => { live = null; clear++; },
+    setWebRtcProtected: async (v) => v,
+    probe: async (candidate) => {
+      if (candidate.country === 'NL') return true;
+      start.resolve();
+      return reply.promise;
+    },
+  });
+  await machine.connect(freeSettings);
+  const replacement = machine.handleProxyFailure();
+  await start.promise;
+  assert.equal(evalPac(live, 'https://page.example/', 'page.example'), P.BLOCK_DIRECTIVE);
+  assert.equal(evalPac(live, 'https://www.gstatic.com/', 'www.gstatic.com'), 'SOCKS5 9.9.9.9:1080');
+  assert.equal(clear, 0);
+  await machine.disconnect();
+  reply.resolve(true);
+  await replacement;
+  assert.equal(clear, 1);
+  assert.equal(live, null);
+  assert.equal(machine.getState().status, 'off');
+});
+
+test('country counts alone cannot route a selected country and a one-site scope stays narrow', async () => {
+  const entries = L.parseProxyList('8.8.8.8:8080');
+  const machine = M.createMachine({
+    loadList: async () => ({ entries, metadata: { countries: { PL: 1 } } }),
+    setWebRtcProtected: async (v) => v, clearProxy: async () => {},
+    applyProxy: async () => assert.fail('wrong country'),
+  });
+  assert.equal((await machine.connect({ ...freeSettings, country: 'PL' })).errorCode, 'no_country_candidates');
+  const local = { [C.STORAGE_KEYS.LIST_CACHE]: { ...countries.readCatalog(countryDoc), fetchedAt: Date.now() } };
+  const { runtime } = chromeWorker(local, {});
+  const bad = await runtime.handleMessage({ action: 'saveSettings', settings: { siteCountries: [{}] } });
+  assert.equal(bad.error, 'invalid_countries');
+  const saved = { ...freeSettings, siteCountries: [{ site: 'other.example', country: 'NL' }] };
+  await runtime.handleMessage({ action: 'connect', settings: saved, scope: { site: 'one.example' } });
+  assert.equal(evalPac(local.script, 'https://other.example/', 'other.example'), 'DIRECT');
+  await runtime.handleMessage({ action: 'disconnect' });
+  await runtime.handleMessage({ action: 'connect', settings: { source: 'gateway' } });
+  assert.equal(evalPac(local.script, 'https://other.example/', 'other.example'), 'PROXY 127.0.0.1:8899');
+  await runtime.handleMessage({ action: 'disconnect' });
+});
+
+test('Firefox MV3 keeps independent tab countries across wake, cleans up and restores WebRTC', async () => {
+  const local = { [C.STORAGE_KEYS.LIST_CACHE]: { ...countries.readCatalog(countryDoc), fetchedAt: Date.now() } };
+  const session = {};
+  const badges = {};
+  let tab = 9;
+  let peer = true;
+  let policy = 'default';
+  const area = (data) => ({
+    get: async (k) => ({ [k]: structuredClone(data[k]) }),
+    set: async (patch) => Object.assign(data, structuredClone(patch)),
+    remove: async (k) => { delete data[k]; },
+  });
+  function wake() {
+    const browser = {
+      runtime: { onMessage: event() }, proxy: { onRequest: event() },
+      action: { setBadgeText: async ({ text, tabId }) => { badges[tabId ?? 'all'] = text; },
+        setBadgeBackgroundColor() {}, setTitle() {} },
+      tabs: { onRemoved: event(), query: async () => [{ id: tab, url: 'https://same.example/' }] },
+      storage: { local: area(local), session: area(session) },
+      privacy: { network: {
+        peerConnectionEnabled: { set: async ({ value }) => { peer = value; }, get: async () => ({ value: peer }),
+          clear: async () => { peer = true; } },
+        webRTCIPHandlingPolicy: { set: async ({ value }) => { policy = value; }, get: async () => ({ value: policy }),
+          clear: async () => { policy = 'default'; } },
+      } },
+    };
+    const ctx = extensionContext(['firefox/adapter.js', 'shared/runtime.js'], {
+      browser, fetch: async () => ({ status: 204 }),
+    });
+    const runtime = ctx.PwbRuntime.start(ctx.PwbFirefoxAdapter.createAdapter());
+    return {
+      send: runtime.handleMessage, close: browser.tabs.onRemoved.handler,
+      route: (tabId, url = 'https://same.example/') => browser.proxy.onRequest.handler({ tabId, url }),
+    };
+  }
+  const first = wake();
+  const settings = { ...freeSettings, country: 'NL', bypass: ['direct.example'],
+    siteCountries: [{ site: 'same.example', country: 'PL' }] };
+  await first.send({ action: 'connect', settings });
+  assert.equal(badges.all, 'ON');
+  assert.equal(peer, true);
+  assert.equal(policy, 'disable_non_proxied_udp');
+  const select = (country) => first.send({ action: 'tabCountry', tabId: tab, country });
+  assert.equal((await select('NL')).ok, true);
+  assert.equal(badges[9], 'NL');
+  assert.equal(first.route(9)[0].host, '8.8.8.8');
+  assert.equal(first.route(10)[0].host, '9.9.9.9');
+  tab = 10;
+  assert.equal((await first.send({ action: 'tabCountry', tabId: 9, country: 'PL' })).ok, false);
+  assert.equal((await select('PL')).ok, true);
+  assert.equal(first.route(10, 'https://direct.example/').type, 'direct');
+  assert.equal(first.route(10, 'http://same.example/')[0].port, 1);
+  const policyResult = await first.send({ action: 'changeWebRTC', enable: true, disable: true });
+  assert.equal(peer, false);
+  assert.equal(policyResult.state.webrtcDisabled, true);
+  const next = wake();
+  assert.equal((await next.route(9))[0].host, '8.8.8.8');
+  const chain = next.route(10, 'https://changed.example/');
+  assert.equal(chain.length, 3);
+  assert.equal(chain[0].proxyDNS, true);
+  assert.equal(chain[1].host, '1.1.1.1');
+  assert.equal(chain[2], null);
+  await next.close(9);
+  assert.equal(next.route(9)[0].host, '9.9.9.9');
+  assert.equal(badges[9], null);
+  await next.send({ action: 'tabCountry', tabId: 10, country: 'auto' });
+  assert.equal(next.route(10, 'https://changed.example/')[0].host, '8.8.8.8');
+  assert.equal((await next.send({ action: 'getState' })).tabCountries.length, 0);
+  await next.send({ action: 'disconnect' });
+  assert.equal(peer, true);
+  assert.equal(policy, 'default');
+  assert.deepEqual(session, {});
+  assert.equal(badges.all, '');
+});
+
+test('Chrome alarm rotates free proxies, holds STOP without clearing, then restores the previous settings', async () => {
+  const local = {};
+  const onAlarm = event();
+  const onProxyError = event();
+  const calls = [];
+  let pac, badge, policy, scheduled, nextState;
+  let answering = '8.8.8.8';
+  let clears = 0;
+  const chrome = {
+    runtime: { onMessage: event() },
+    action: {
+      setBadgeText: ({ text }) => { badge = text; }, setBadgeBackgroundColor() {}, setTitle() {},
+    },
+    alarms: { onAlarm, create: (key) => { scheduled = key; }, clear: () => { scheduled = null; } },
+    proxy: { onProxyError, settings: {
+      get: (_, reply) => reply({ levelOfControl: pac ? 'controlled_by_this_extension' : 'controllable_by_this_extension' }),
+      set: ({ value }, reply) => {
+        assert.equal(value.pacScript.mandatory, true);
+        pac = value.pacScript.data;
+        reply();
+      },
+      clear: (_, reply) => { clears++; pac = null; reply(); },
+    } },
+    privacy: { network: { webRTCIPHandlingPolicy: {
+      set: ({ value }, reply) => { policy = value; reply(); },
+      get: (_, reply) => reply({ value: policy }),
+      clear: (_, reply) => { policy = 'default'; reply(); },
+    } } },
+    storage: { local: {
+      get: (key, reply) => reply({ [key]: local[key] }),
+      set: (patch, reply) => {
+        Object.assign(local, patch);
+        const state = patch[C.STORAGE_KEYS.STATE];
+        if (state && nextState?.status === state.status) nextState.resolve(state);
+        reply();
+      },
+    } },
+  };
+  const ctx = extensionContext(['chrome/adapter.js', 'shared/runtime.js'], {
+    chrome, fetch: async (url, opts) => {
+      calls.push(url);
+      assert.equal(opts.redirect, 'error');
+      assert.equal(opts.credentials, 'omit');
+      if (url === C.COUNTRY_URLS[0]) return { ok: true, text: async () => JSON.stringify(countryDoc) };
+      assert.equal(url, C.DEFAULT_TEST_URL);
+      const probe = evalPac(pac, 'https://www.gstatic.com/', 'www.gstatic.com');
+      return { status: probe.includes(answering) ? 204 : 200 };
+    },
+  });
+  const runtime = ctx.PwbRuntime.start(ctx.PwbChromeAdapter.createAdapter());
+  await runtime.ensureInit();
+  assert.equal(calls.length, 0);
+  assert.equal(scheduled, null);
+  const initialClears = clears;
+  const siteCountries = [{ site: 'only.example', country: 'NL' }];
+  await runtime.handleMessage({ action: 'connect', settings: { ...freeSettings, siteCountries } });
+  assert.equal(badge, 'ON');
+  assert.equal(scheduled, C.HEALTH_ALARM);
+  assert.equal(calls[0], C.COUNTRY_URLS[0]);
+  const tick = async (status, host) => {
+    nextState = { ...Promise.withResolvers(), status };
+    answering = host;
+    onAlarm.handler({ name: scheduled });
+    return nextState.promise;
+  };
+  const changed = await tick('connected', '1.1.1.1');
+  assert.equal(changed.currentProxy.host, '1.1.1.1');
+  assert.equal(evalPac(pac, 'https://only.example/', 'only.example'), P.BLOCK_DIRECTIVE);
+  await tick('blocked', 'none');
+  assert.equal(badge, 'STOP');
+  assert.equal(policy, 'disable_non_proxied_udp');
+  assert.equal(clears, initialClears);
+  assert.equal(evalPac(pac, 'https://normal.example/', 'normal.example'), P.BLOCK_DIRECTIVE);
+  await tick('connected', '8.8.8.8');
+  assert.equal(badge, 'ON');
+  assert.equal(clears, initialClears);
+  await runtime.handleMessage({ action: 'disconnect' });
+  assert.equal(policy, 'default');
+  assert.equal(scheduled, null);
+  assert.equal(badge, '');
+  assert.equal(pac, null);
+  assert.equal(clears, initialClears + 1);
+});
+
+test('legacy list loads without new requests and a cancelled refresh never advances to another mirror', async () => {
+  const calls = [];
+  const started = Promise.withResolvers();
+  let signal;
+  let refreshing = false;
+  const ctx = extensionContext(['shared/runtime.js'], {
+    fetch: async (url, options) => {
+      calls.push(url);
+      if (url === C.DEFAULT_TEST_URL) return { status: 204 };
+      if (url === C.METADATA_URLS[0]) return { ok: true, text: async () => '{"schema":1,"proxies":{"countries":{"NL":1}}}' };
+      if (url === C.PROXY_LIST_URLS[0]) return { ok: true, text: async () => '8.8.8.8:8080' };
+      if (!refreshing) throw new Error('unexpected catalog request');
+      signal = options.signal;
+      started.resolve();
+      return new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
+    },
+  });
+  const runtime = ctx.PwbRuntime.start({
+    storageGet: async () => null, storageSet: async () => {}, setBadge() {},
+    isControllingProxy: async () => false, applyProxy: async () => {}, clearProxy: async () => {},
+    setWebRtcProtected: async (enabled) => enabled,
+  });
+  const res = await runtime.handleMessage({ action: 'connect', settings: freeSettings });
+  assert.equal(res.state.countries.NL, 1);
+  assert.deepEqual(calls, [C.METADATA_URLS[0], C.PROXY_LIST_URLS[0], C.DEFAULT_TEST_URL]);
+  refreshing = true;
+  const refresh = runtime.handleMessage({ action: 'refreshList' });
+  await started.promise;
+  await runtime.handleMessage({ action: 'disconnect' });
+  assert.equal((await refresh).ok, false);
+  assert.equal(signal.aborted, true);
+  assert.equal(calls.length, 4);
+  assert.equal(calls.at(-1), C.COUNTRY_URLS[0]);
+});
+
+test('a sleeping worker advances past the first twelve failed replacements', async () => {
+  const entries = Array.from({ length: 14 }, (_, i) => L.parseProxyLine('8.8.8.' + (i + 1) + ':8080'));
+  const cache = { entries, metadata: { countries: {} }, fetchedAt: Date.now() };
+  let saved;
+  const attempts = [];
+  function worker() {
+    return M.createMachine({
+      onState: (state) => { saved = structuredClone(state); },
+      loadList: async () => cache, applyProxy: async () => {}, setWebRtcProtected: async (on) => on,
+      clearProxy: async () => assert.fail('unexpected clear'),
+      probe: async (candidate) => {
+        attempts.push(candidate.host);
+        return candidate === entries[0] || candidate === entries.at(-1);
+      },
+    });
+  }
+  const first = worker();
+  await first.connect(freeSettings);
+  assert.equal((await first.handleProxyFailure()).status, 'blocked');
+  assert.equal(attempts.length, 13);
+  const next = worker();
+  next.restore(saved, freeSettings, cache);
+  assert.equal((await next.retryBlocked()).currentProxy.host, entries.at(-1).host);
+  assert.deepEqual(attempts, entries.map((row) => row.host));
+});
+
+test('a damaged stored country chain cannot insert a private address or change the country', () => {
+  const rules = [{ site: 'docs.example', country: 'NL' }];
+  const valid = countries.routes(rules, countries.readCatalog(countryDoc).entries);
+  assert.deepEqual(countries.restoreRoutes(rules, valid), valid);
+  for (const proxies of [null, [{}], [{ kind: 'http', address: '127.0.0.1:8080', country: 'NL' }],
+    [{ kind: 'http', address: '1.1.1.1:80', country: 'PL' }]]) {
+    const saved = [{ ...rules[0], proxies }];
+    assert.deepEqual(countries.restoreRoutes(rules, saved), [{ ...rules[0], proxies: [] }]);
+  }
 });

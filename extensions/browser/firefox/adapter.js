@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 (function (root, factory) {
-  root.PwbFirefoxAdapter = factory(root.PwbConstants, root.PwbPac);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (PwbConstants, PwbPac) {
+  root.PwbFirefoxAdapter = factory(root.PwbConstants, root.PwbPac, root.PwbCountries);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (PwbConstants, PwbPac, countries) {
   'use strict';
 
   function createAdapter() {
     let activeConfig = null;
     let proxyListenerInstalled = false;
+    let restoring = null;
+    const sessionKey = 'pwb_ext_route_v1';
+    const tabs = new Map();
+    const session = browser.storage?.session;
     let activeAuth = null;
     let authAttempts = new Map();
     let authListenerInstalled = false;
@@ -28,6 +32,12 @@
       if (state.status === 'searching') {
         return { text: '...', color: '#b45309', title: titled('searching_short') };
       }
+      if (state.status === 'blocked') {
+        const lang = PwbConstants.matchBrowserLang(browser.i18n?.getUILanguage?.() || 'en');
+        const text = globalThis.PwbCountryText;
+        const title = text?.[lang]?.extplus_blocked || text?.en.extplus_blocked || 'STOP';
+        return { text: 'STOP', color: '#b61c43', title };
+      }
       if (state.status === 'failed') {
         return { text: 'X', color: '#b61c43', title: titled('status_failed') };
       }
@@ -37,17 +47,18 @@
     function setBadge(state) {
       const { text, color, title } = badgeAppearance(state);
       try {
-        browser.browserAction.setBadgeText({ text });
-        browser.browserAction.setBadgeBackgroundColor({ color });
-        browser.browserAction.setTitle({ title });
+        browser.action.setBadgeText({ text });
+        browser.action.setBadgeBackgroundColor({ color });
+        browser.action.setTitle({ title });
       } catch (_) {
         // Ignore badge errors.
       }
     }
 
-    function ensureHealthAlarm(enable) {
+    async function ensureHealthAlarm(enable) {
       try {
         if (enable) {
+          if (await browser.alarms.get(PwbConstants.HEALTH_ALARM)) return;
           browser.alarms.create(PwbConstants.HEALTH_ALARM, {
             periodInMinutes: PwbConstants.HEALTH_PERIOD_MIN,
           });
@@ -59,48 +70,75 @@
       }
     }
 
+    function proxyInfo(proxy) {
+      return proxy.kind === 'socks5'
+        ? { type: 'socks', host: proxy.host, port: proxy.port, proxyDNS: true }
+        : { type: 'http', host: proxy.host, port: proxy.port };
+    }
+
+    const blocked = { type: 'http', host: '127.0.0.1', port: 1 };
+
     function onProxyRequest(requestInfo) {
-      if (!activeConfig || !activeConfig.proxy) {
-        return { type: 'direct' };
-      }
-      let host = '';
+      if (restoring) return restoring.then(() => route(requestInfo), () => [blocked, null]);
+      return route(requestInfo);
+    }
+
+    function route({ url, tabId }) {
+      if (!activeConfig) return undefined;
       try {
-        host = new URL(requestInfo.url).hostname;
+        const decision = PwbPac.decideRoute({
+          ...activeConfig, url, host: new URL(url).hostname, requestTabId: tabId,
+          tabRoute: tabs.get(tabId),
+          testUrl: tabId >= 0 ? '' : activeConfig.testUrl,
+        });
+        if (decision.action === 'direct') return { type: 'direct' };
+        // A trailing null ends Firefox's chain before the prior browser proxy.
+        if (decision.action !== 'proxy') return [blocked, null];
+        if (decision.proxies) return [...decision.proxies.map(proxyInfo), null];
+        if (activeConfig.isStranger) return [proxyInfo(activeConfig.proxy), null];
+        return proxyInfo(activeConfig.proxy);
       } catch (_) {
-        return { type: 'direct' };
+        return [blocked, null];
       }
-      const decision = PwbPac.decideRoute({
-        url: requestInfo.url,
-        host,
-        proxy: activeConfig.proxy,
-        isStranger: activeConfig.isStranger,
-        mode: activeConfig.mode,
-        tabId: activeConfig.tabId,
-        requestTabId: requestInfo.tabId,
-        sites: activeConfig.sites,
-        bypass: activeConfig.bypass,
-        testUrl: requestInfo.tabId >= 0 ? '' : activeConfig.testUrl,
-      });
-      if (decision.action === 'direct') {
-        return { type: 'direct' };
-      }
-      if (decision.action === 'block_http') {
-        // proxy.onRequest takes ProxyInfo, not a blocking webRequest response.
-        return { type: 'http', host: '127.0.0.1', port: 1 };
-      }
-      if (activeConfig.proxy.kind === 'socks5') {
-        return {
-          type: 'socks',
-          host: activeConfig.proxy.host,
-          port: Number(activeConfig.proxy.port),
-          proxyDNS: true,
-        };
-      }
-      return {
-        type: 'http',
-        host: activeConfig.proxy.host,
-        port: Number(activeConfig.proxy.port),
-      };
+    }
+
+    function installListener() {
+      if (proxyListenerInstalled) return;
+      browser.proxy.onRequest.addListener(onProxyRequest, { urls: ['<all_urls>'] });
+      proxyListenerInstalled = true;
+    }
+
+    // Register before the first await so the first request can wake an MV3 event page.
+    function waitForRoute(ready) {
+      if (!session) return;
+      installListener();
+      restoring = ready;
+      ready.then(() => { restoring = null; }, () => {});
+    }
+
+    function tabCountries() {
+      return Array.from(tabs, ([tabId, rule]) => ({ tabId, country: rule.country }));
+    }
+
+    async function saveSession(next) {
+      if (session) await session.set({ [sessionKey]: Array.from(next) });
+    }
+
+    function tabBadge(tabId, text) {
+      browser.action?.setBadgeText({ tabId, text }).catch(() => {});
+    }
+
+    async function setTabCountry(tabId, rule) {
+      if (!rule && !tabs.has(tabId)) return true;
+      if (rule && !tabs.has(tabId) && tabs.size >= countries.MAX_TABS) return false;
+      const next = new Map(tabs);
+      if (rule) next.set(tabId, rule);
+      else next.delete(tabId);
+      await saveSession(next);
+      if (rule) tabs.set(tabId, rule);
+      else tabs.delete(tabId);
+      tabBadge(tabId, rule?.country || null);
+      return true;
     }
 
     function onAuthRequired(details) {
@@ -183,6 +221,10 @@
     }
 
     async function applyProxy(config) {
+      if (!config.blocked && browser.permissions?.contains &&
+          !await browser.permissions.contains({ origins: ['<all_urls>'] })) {
+        throw new Error('host_permission');
+      }
       const needsAuth = !config.isStranger && Boolean(config.proxy.username || config.proxy.password);
       if (needsAuth) {
         if (!config.proxy.username || config.proxy.kind !== 'http' || !browser.webRequest?.onAuthRequired) {
@@ -204,44 +246,45 @@
       if (!syncAuthListener(config.proxy, config.isStranger) && needsAuth) {
         throw new Error('auth_required');
       }
-      activeConfig = {
-        proxy: config.proxy,
-        isStranger: Boolean(config.isStranger),
-        mode: config.mode,
-        tabId: config.tabId,
-        sites: Array.isArray(config.sites) ? config.sites : [],
-        bypass: Array.isArray(config.bypass) ? config.bypass : [],
-        testUrl: config.testUrl || PwbConstants.DEFAULT_TEST_URL,
-      };
-      if (!proxyListenerInstalled) {
-        try {
-          browser.proxy.onRequest.addListener(onProxyRequest, { urls: ['<all_urls>'] });
-          proxyListenerInstalled = true;
-        } catch (err) {
-          activeConfig = null;
-          syncAuthListener(null, false);
-          throw err;
-        }
+      try {
+        installListener();
+        await saveSession(tabs);
+        activeConfig = { ...config, testUrl: config.testUrl || PwbConstants.DEFAULT_TEST_URL };
+        await ensureHealthAlarm(true);
+      } catch (err) {
+        syncAuthListener(null, false);
+        throw err;
       }
-      ensureHealthAlarm(true);
     }
 
     async function clearProxy() {
       activeConfig = null;
       syncAuthListener(null, false);
-      ensureHealthAlarm(false);
+      await ensureHealthAlarm(false);
       if (proxyListenerInstalled) {
-        try {
-          browser.proxy.onRequest.removeListener(onProxyRequest);
-        } catch (_) {
-          // Ignore remove errors.
-        }
+        browser.proxy.onRequest.removeListener(onProxyRequest);
         proxyListenerInstalled = false;
       }
+      for (const id of tabs.keys()) tabBadge(id, null);
+      tabs.clear();
+      if (session) await session.remove(sessionKey);
     }
 
     async function isControllingProxy() {
-      return Boolean(activeConfig && proxyListenerInstalled);
+      if (activeConfig) return proxyListenerInstalled;
+      if (!session) return false;
+      const saved = (await session.get(sessionKey))[sessionKey];
+      if (!Array.isArray(saved) || saved.length > countries.MAX_TABS) return false;
+      for (const row of saved) {
+        if (!Array.isArray(row)) continue;
+        const [tabId, rule] = row;
+        if (!Number.isInteger(tabId) || tabId < 0 || !/^[A-Z]{2}$/.test(rule?.country)) continue;
+        const valid = countries.readCache({ entries: rule.proxies, fetchedAt: 0 });
+        const proxies = countries.candidates(valid?.entries || [], rule.country);
+        tabs.set(tabId, { country: rule.country, proxies });
+        tabBadge(tabId, rule.country);
+      }
+      return true;
     }
 
     async function setWebRtcProtected(enable) {
@@ -249,6 +292,7 @@
       if (!policy) return false;
       try {
         if (enable) {
+          if ((await policy.get({})).value === 'proxy_only') return true;
           await policy.set({ value: 'disable_non_proxied_udp' });
           return (await policy.get({})).value === 'disable_non_proxied_udp';
         }
@@ -257,6 +301,17 @@
       } catch (_) {
         return false;
       }
+    }
+
+    async function disableWebRtc(disable) {
+      const peer = browser.privacy?.network?.peerConnectionEnabled;
+      if (!peer) return false;
+      if (!disable) {
+        await peer.clear({});
+        return false;
+      }
+      await peer.set({ value: false });
+      return (await peer.get({})).value === false;
     }
 
     async function storageGet(key) {
@@ -293,6 +348,9 @@
 
     return {
       supportsAuthPermission: true,
+      waitForRoute,
+      tabCountries,
+      setTabCountry,
       isActiveTab: async (id) => {
         const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
         return tab?.id === id && /^https?:\/\//i.test(tab.url || '');
@@ -302,6 +360,7 @@
       clearProxy,
       isControllingProxy,
       setWebRtcProtected,
+      disableWebRtc,
       setBadge,
       storageGet,
       storageSet,

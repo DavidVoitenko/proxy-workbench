@@ -22,7 +22,8 @@
     '.corp',
   ]);
 
-  const BLOCK_DIRECTIVE = 'PROXY 127.0.0.1:0';
+  // An invalid PAC port can be discarded by the browser.
+  const BLOCK_DIRECTIVE = 'PROXY 127.0.0.1:1';
 
   function stripBrackets(host) {
     let clean = String(host || '').trim().toLowerCase();

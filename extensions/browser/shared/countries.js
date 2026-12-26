@@ -17,6 +17,7 @@
     if (doc?.schema !== 1 || typeof doc.checked_at !== 'string' ||
         !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(doc.checked_at) ||
         !Number.isFinite(Date.parse(doc.checked_at)) ||
+        new Date(doc.checked_at).toISOString() !== doc.checked_at.replace('Z', '.000Z') ||
         !doc.countries || typeof doc.countries !== 'object' || Array.isArray(doc.countries)) return null;
     const entries = [];
     const seen = new Set();
@@ -37,6 +38,28 @@
     if (!entries.length) return null;
     entries.sort((a, b) => a.delay - b.delay);
     return { entries, metadata: { countries, checkedAt: doc.checked_at, published: entries.length } };
+  }
+
+  // Only rebuild endpoints from validated fields, including after an MV3 wake.
+  function readCache(raw, allowPrivate = false) {
+    if (!Array.isArray(raw?.entries) || !raw.entries.length || raw.entries.length > 1000 ||
+        !Number.isSafeInteger(raw.fetchedAt) || raw.fetchedAt > Date.now()) return null;
+    const entries = [];
+    for (const row of raw.entries) {
+      if (!['http', 'socks5'].includes(row?.kind) || typeof row.address !== 'string' ||
+          row.address.length > 21) return null;
+      const proxy = list.parseProxyLine(row.kind + '://' + row.address, { allowPrivate });
+      if (!proxy || proxy.address !== row.address) return null;
+      proxy.country = list.validCountry(row.country);
+      proxy.delay = Number.isSafeInteger(row.delay) && row.delay > 0 ? row.delay : null;
+      entries.push(proxy);
+    }
+    const metadata = { countries: {}, checkedAt: null };
+    if (typeof raw.metadata?.checkedAt === 'string') metadata.checkedAt = raw.metadata.checkedAt.slice(0, 40);
+    for (const [code, count] of Object.entries(raw.metadata?.countries || {})) {
+      if (/^[A-Z]{2}$/.test(code) && Number.isSafeInteger(count) && count > 0) metadata.countries[code] = count;
+    }
+    return { entries, metadata, fetchedAt: raw.fetchedAt };
   }
 
   function parseSites(raw) {
@@ -77,5 +100,14 @@
     }));
   }
 
-  return { MAX_TABS, readCatalog, parseSites, readLines, candidates, routes };
+  function restoreRoutes(rules, stored, allowPrivate) {
+    const saved = Array.isArray(stored) ? stored.slice(0, MAX_SITES) : [];
+    return (parseSites(rules) || []).map(({ site, country }) => {
+      const row = saved.find((item) => item?.site === site && item.country === country);
+      const cache = readCache({ entries: row?.proxies, fetchedAt: 0 }, allowPrivate);
+      return { site, country, proxies: candidates(cache?.entries || [], country) };
+    });
+  }
+
+  return { MAX_TABS, readCatalog, readCache, parseSites, readLines, candidates, routes, restoreRoutes };
 });

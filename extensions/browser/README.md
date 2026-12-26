@@ -1,6 +1,6 @@
 # Proxy Workbench browser extension
 
-A small browser extension for Chrome, Edge, Brave, Opera (Manifest V3) and Firefox (Manifest V2 from the same source). It connects this browser with one round button through:
+A small browser extension for Chrome, Edge, Brave, Opera and Firefox 128+ (Manifest V3). It connects this browser with one round button through:
 
 - Free HTTP and SOCKS5 proxies checked every three hours by GitHub Actions for this project (`proxies.txt` with `fresh.json` / `proxies.json` and mirrors).
 - Your own proxy (host, port, optional login and password).
@@ -11,10 +11,12 @@ Settings stay in this browser. The optional IP check contacts `api64.ipify.org` 
 ## Files
 
 - `manifest.chrome.json` and `chrome/`: Manifest V3 adapter using `chrome.proxy.settings` with a generated PAC script.
-- `manifest.firefox.json` and `firefox/`: Manifest V2 adapter using `browser.proxy.onRequest`.
+- `manifest.firefox.json` and `firefox/`: Manifest V3 event page using `browser.proxy.onRequest` and session-only tab rules.
 - `shared/constants.js`: list URLs, mirrors, check URL (`https://www.gstatic.com/generate_204`), timeouts, site presets.
 - `shared/list.js`: parsing and validation of `proxies.txt`, `fresh.json` / `proxies.json`, candidate selection, domain lists, and own proxy input.
 - `shared/pac.js`: shared route decision helper and PAC script generator (local and private ranges always direct, bypass list direct, plain `http://` never sent to a stranger's proxy).
+- `shared/countries.js`: validates the project country catalog, site rules and same-country proxy chains. Chrome and Edge use domains across tabs. Firefox can also override the country for a single tab.
+- `shared/country-text.js`: English and Russian text for country rules, paused traffic and Firefox WebRTC control.
 - `shared/machine.js`: state machine for consent, search (up to 12 candidates, 6 s per check), cancel, failover when a free proxy stops answering, and badge states.
 - `shared/rules.js`: bounded parsing and preview for SwitchyOmega / ZeroOmega (schema 2 JSON) and AutoProxy (UTF-8 or Base64) rule imports.
 - `shared/runtime.js`: storage, mirror fetch with 30 min cache, message handling, and health alarm.
@@ -34,7 +36,7 @@ Every permission in the manifests is requested for a single job:
 | `activeTab` | Chrome | Reads the current tab URL when you open the popup so **Only this site** can offer that domain without `<all_urls>`. |
 | `storage` | Chrome, Firefox | Saves your settings, consent flag, state, and a 30 min cache of the proxy list locally. |
 | `alarms` | Chrome, Firefox | Runs a periodic health check while connected so a dead free proxy is replaced. |
-| `privacy` | Chrome, Firefox | Sets `network.webRTCIPHandlingPolicy` to `disable_non_proxied_udp` while connected when the browser allows it, and clears it on disconnect. |
+| `privacy` | Chrome, Firefox | Sets `network.webRTCIPHandlingPolicy` to `disable_non_proxied_udp` while connected when the browser allows it, and clears it on disconnect. Firefox can also disable peer connections while connected if requested. |
 | `host_permissions` (`raw.githubusercontent.com`, `raw.githack.com`, `cdn.jsdelivr.net`, `www.gstatic.com/generate_204`) | Chrome, Firefox | Reads the checked proxy list from GitHub or its mirrors and opens the small HTTPS check page through the selected proxy. |
 | `<all_urls>` (optional in Chrome, required for `proxy.onRequest` in Firefox) | Chrome, Firefox | In Firefox, `proxy.onRequest` requires `<all_urls>` to route requests. In Chrome it is optional and requested only if you enable proxy login. |
 | `webRequest`, `webRequestAuthProvider` (optional) | Chrome | Optional. Used only when you connect your own proxy with a login and password. |
@@ -46,7 +48,8 @@ Every permission in the manifests is requested for a single job:
 - Free proxies belong to strangers. The owner sees which sites you open. Do not enter passwords or open your bank through them.
 - Only `https://` and `wss://` go through a stranger's proxy. Plain `http://` pages are stopped instead of sent in the clear.
 - WebRTC can still show your real address if the browser blocks changing `webRTCIPHandlingPolicy` or if another policy overrides it.
-- Plain `proxies.txt` does not carry a country tag on every line. When `fresh.json` lists countries only as counts, the extension says honestly that individual lines are unverified for country.
+- A country rule needs an individual country label or a checked endpoint from `proxies/countries.json`. Totals alone cannot identify the country. Labels can change after the list check.
+- When a connected free proxy fails, the replacement sees the HTTPS probe first. The main route stays paused if all attempts fail (`STOP`). The health alarm retries until disconnect. Bypass entries and separate country rules keep their own routes.
 - Firefox removes temporary add-ons on restart until the extension is signed and published in the store.
 
 ## Build reproducible packages

@@ -30,6 +30,12 @@
       if (state.status === 'searching') {
         return { text: '...', color: '#b45309', title: titled('searching_short') };
       }
+      if (state.status === 'blocked') {
+        const lang = PwbConstants.matchBrowserLang(chrome.i18n?.getUILanguage?.() || 'en');
+        const text = globalThis.PwbCountryText;
+        const title = text?.[lang]?.extplus_blocked || text?.en.extplus_blocked || 'STOP';
+        return { text: 'STOP', color: '#b61c43', title };
+      }
       if (state.status === 'failed') {
         return { text: 'X', color: '#b61c43', title: titled('status_failed') };
       }
@@ -58,6 +64,12 @@
         }
       } catch (_) {
         // Ignore alarm errors.
+      }
+    }
+
+    async function resumeAlarm() {
+      if (chrome.alarms?.get && !await chrome.alarms.get(PwbConstants.HEALTH_ALARM)) {
+        ensureHealthAlarm(true);
       }
     }
 
@@ -283,6 +295,7 @@
       isControllingProxy,
       setWebRtcProtected,
       setBadge,
+      resumeAlarm,
       storageGet,
       storageSet,
       onMessage,
