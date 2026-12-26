@@ -820,6 +820,10 @@ class DesktopHost:
         result['connection'] = connection_state(result.get('open_internet'))
         if result['connection']:
             result['tip'] = say({'on': 'tipOn', 'off': 'tipOff', 'lost': 'tipLost'}[result['connection']])
+        if self.platform == 'darwin':
+            opened = result.get('open_internet') or {}
+            result['menu_busy'] = bool(run['running'] or opened.get('phase') not in (None, 'stopped')
+                                       or (proxy or {}).get('state') in ('starting', 'active', 'stopping'))
         result['menu'] = tray_menu(result)
         return result
 
@@ -849,6 +853,8 @@ class DesktopHost:
             self.tray_event(event, request)
             return self.status()
         action = str(request.get('action') or 'status')
+        if action == 'hello' and self.platform == 'darwin' and request.get('menu_bar') is True:
+            return dict(self.status(), menu_bar=True)
         if action in ('status', 'hello'):
             return self.status()
         if action == 'activate':
@@ -1077,7 +1083,7 @@ class DesktopHost:
                 self.sync_platform_tray()
             else:
                 self.tray = Tray(self.layout, address, self.token, on_event=self.tray_event,
-                                 on_spawn=self.tray_spawned)
+                                 on_spawn=self.tray_spawned, on_observing=self.observer.menu_observing)
                 self.tray.reap(self.previous)
                 self.tray.start()
         return self

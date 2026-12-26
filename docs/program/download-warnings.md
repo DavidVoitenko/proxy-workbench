@@ -1,15 +1,17 @@
 # If your system warns about a download
 
-The Windows and Mac builds of Proxy Workbench have no publisher signature yet, which is a paid proof of who the developer is. So your system warns you even when the file is genuine. Compare the file first, then open it. You cannot manage the comparison? Ask someone who can, and do not open the file until then.
+The Windows and Mac builds of Proxy Workbench have no publisher signature yet, which is a paid proof of who the developer is. Your system may warn you even when the file is genuine. Compare the file first, then open it. You cannot manage the comparison? Ask someone who can, and do not open the file until then.
 
 | What you see | What it means |
 | --- | --- |
 | **Windows:** “Windows protected your PC”, “Unknown publisher” | The usual warning about a file without a signature. Follow the three steps below. |
-| **Mac:** “Not Opened”, “Apple could not verify … is free of malware that may harm your Mac” | It sounds frightening, but this is the usual warning too. It means that Apple has not checked the app, not that a virus was found. Follow the three steps below. |
-| **Mac:** “Malware Blocked”, “contains malware”, “will damage your computer” | **Stop.** Do not open the file and do not turn your protection off. Go to [If something is wrong](#if-something-is-wrong). |
+| **Mac:** “Not Opened”, “Apple could not verify … is free of malware that may harm your Mac” | Apple could not confirm the app is safe. Follow the three steps below only if you trust the source. |
+| **Mac:** “App is damaged”, “Malware Blocked”, “contains malware”, “will damage your computer” | **Stop.** Do not open the file and do not turn your protection off. Go to [If something is wrong](#if-something-is-wrong). |
 | **Your antivirus** names a virus or removes the file | **Stop.** Do the same as above. |
 
 The Android file is signed with the project's own key, but the phone may still warn you that the app is not from the store. The [phone guide](../start/phone-android.md) says what to do there.
+
+On a Mac you can [install with one command](../start/mac.md). The script checks the archive checksum before unpacking and tests startup before replacing your existing copy. If the app fails to start, read the message in Terminal. Stop if macOS reports damage or malware.
 
 ## Step 1. Download from the right page
 
@@ -68,13 +70,13 @@ There is no such button, and Windows mentions Smart App Control? This protection
 
 **Mac**
 
-1. Open the downloaded disk image and drag Proxy Workbench to the Applications folder.
-2. Open the app. The Mac says that it could not verify it. Click **Done**, not “Move to Trash”.
+1. Open the verified DMG, drag Proxy Workbench into Applications and eject the disk.
+2. Open the copy in Applications. If Apple cannot verify it, click **Done**. The following steps apply only to this warning.
 3. Open the Apple menu → **System Settings** → **Privacy & Security** and scroll down to “Security”.
 4. Next to the message about Proxy Workbench, click **Open Anyway** and confirm. This button stays there for about an hour after step 2.
 5. The Mac asks for the password of your computer. The system itself asks, to make sure that it is you. The app does not see the password. If a site or a person asks for it, do not give it.
 
-The app opens as a page in your browser. The Mac does not ask again until the next update. [Apple describes the same steps](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+If the button is missing, try opening the verified copy again. An organization may restrict apps on a managed Mac. Leave security on. Once the app opens, you will see its page in your browser. [Apple describes the same steps](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
 
 **Linux**
 

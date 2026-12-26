@@ -192,6 +192,8 @@ class ControlServer:
         self._socket = None
         self._thread = None
         self._stop = threading.Event()
+        self._menu_lock = threading.Lock()
+        self._menu_socket = None
 
     def start(self) -> str:
         """Bind and start serving.  Returns the address to publish, or ''."""
@@ -224,7 +226,8 @@ class ControlServer:
             self.stop()
             return ''
         self._socket.listen(8)
-        self._socket.settimeout(1.0)
+        if self.platform != 'darwin':
+            self._socket.settimeout(1.0)
         self._thread = threading.Thread(target=self._serve, name='desktop-control', daemon=True)
         self._thread.start()
         return self.address
@@ -238,23 +241,40 @@ class ControlServer:
                 continue
             except OSError:
                 return
+            if self._stop.is_set():
+                connection.close()
+                return
             threading.Thread(target=self._session, args=(connection,), daemon=True).start()
 
     def _session(self, connection):
+        try:
+            with connection, contextlib.suppress(OSError):
+                self._requests(connection)
+        finally:
+            with self._menu_lock:
+                if self._menu_socket is connection:
+                    self._menu_socket = None
+
+    def _requests(self, connection):
         buffer = b''
-        with connection, contextlib.suppress(OSError):
-            connection.settimeout(CONTROL_TIMEOUT_S)
-            while not self._stop.is_set():
-                chunk = connection.recv(4096)
-                if not chunk:
-                    return
-                buffer += chunk
-                if len(buffer) > CONTROL_MAX_LINE:
-                    return
-                while b'\n' in buffer:
-                    line, buffer = buffer.split(b'\n', 1)
-                    reply = self.answer(line)
-                    connection.sendall(json.dumps(reply, ensure_ascii=False, default=str).encode('utf-8') + b'\n')
+        while not self._stop.is_set():
+            # Only the authenticated menu can be idle. Partial lines and writes always have a deadline.
+            connection.settimeout(None if not buffer and connection is self._menu_socket else CONTROL_TIMEOUT_S)
+            chunk = connection.recv(4096)
+            if not chunk:
+                return
+            buffer += chunk
+            if len(buffer) > CONTROL_MAX_LINE:
+                return
+            while b'\n' in buffer:
+                line, buffer = buffer.split(b'\n', 1)
+                reply = self.answer(line)
+                if self.platform == 'darwin' and reply.get('menu_bar') is True:
+                    with self._menu_lock:
+                        if self._menu_socket is None and not self._stop.is_set():
+                            self._menu_socket = connection
+                connection.settimeout(CONTROL_TIMEOUT_S)
+                connection.sendall(json.dumps(reply, ensure_ascii=False, default=str).encode('utf-8') + b'\n')
 
     def answer(self, line: bytes) -> dict:
         """One request line to one answer, whatever the line was."""
@@ -275,7 +295,16 @@ class ControlServer:
 
     def stop(self):
         self._stop.set()
+        with self._menu_lock:
+            if self._menu_socket is not None:
+                with contextlib.suppress(OSError):
+                    self._menu_socket.shutdown(socket.SHUT_RDWR)
         connection, self._socket = self._socket, None
+        if connection is not None and self.platform == 'darwin' and self.address:
+            # Wake the blocking accept before closing the listener.
+            with contextlib.suppress(OSError), socket.socket(socket.AF_UNIX) as wake:
+                wake.settimeout(.25)
+                wake.connect(str(self.socket_path))
         if connection is not None:
             with contextlib.suppress(OSError):
                 connection.close()
