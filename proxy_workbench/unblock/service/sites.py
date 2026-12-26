@@ -24,7 +24,7 @@ from ..diagnosis import blocked_sites, diagnose_net
 from ..connection import controller
 from ..nodes import opens
 from ..nodes.model import Node, UnblockError, host
-from ..nodes.profile import encrypted, proven
+from ..nodes.profile import _under, country_sites, encrypted, proven
 from .jobs import Reported, blocking, job
 
 
@@ -57,6 +57,14 @@ _SEARCH = diagnose_net.Ask('/search?q=weather', find=re.compile(
 
 def _site_id(site):
     return _BY_HOST.get(site.removeprefix('www.'), site)
+
+
+def main_sites(sites, countries):
+    """Temporary cores send every site to the candidate, including sites reserved for another exit."""
+    for names in (sites, blocked_sites.SITES):
+        if found := tuple(name for name in names if not _under(name, countries)):
+            return found
+    raise UnblockError('sites_not_open')
 
 
 def typed(text):
@@ -464,7 +472,9 @@ class Sites:
     def _hear(self, settings):
         """Whether a site that refuses every server refuses this computer as well. Blocks. True when `ours` has changed."""
         found = self.suspects()
-        if not found or settings.get('must_open'):
+        if (not found or settings.get('must_open') or self._service.promise.closed_wish()
+                or self._service.guard.holds or settings.get('kill_switch') or settings.get('hide_address')
+                or settings.get('shield', 'one') != 'one' or settings.get('site_countries')):
             return False
         direct = asyncio.run(visits(self.direct(), found, 6.0))
         for site in found:
@@ -514,14 +524,27 @@ class Sites:
         _, found = self._known.get((self._service.network(), node.key), (0.0, None))
         return found is not None and not any(found.values())
 
-    def active_paths(self):
+    def active_paths(self, sites=()):
         session = self._service.connection.session
-        return session.site_paths() if session is not None and hasattr(session, 'site_paths') else {}
+        paths = session.site_paths() if session is not None and hasattr(session, 'site_paths') else {}
+        options = getattr(session, 'loaded', None)
+        if sites and getattr(options, 'site_countries', None):
+            paths = dict(paths)
+            exits = session.country_exits() if hasattr(session, 'country_exits') else {}
+            countries = country_sites(options)
+            for site in sites:
+                # The longest suffix wins. A closed site says nothing about the main server.
+                for suffix, code in countries.items():
+                    if _under(site, (suffix,)):
+                        paths[site] = exits.get(code)
+                        break
+        return paths
 
     def _by_server(self, current, paths, found):
         results = {}
         for site, code in found.items():
-            results.setdefault(paths.get(site, current['id']), {})[site] = code
+            if ident := paths.get(site, current['id']):
+                results.setdefault(ident, {})[site] = code
         return [(self._service.find(ident), answers) for ident, answers in results.items()]
 
     def checked_pair(self, nodes):
@@ -583,7 +606,10 @@ class Sites:
 
         `budget` is a time limit in seconds: what has passed by then is enough.
         """
-        self._sites = sites = self.wanted(settings)
+        sites = self.wanted(settings)
+        if getattr(options, 'site_countries', None) and (countries := country_sites(options)):
+            sites = main_sites(sites, countries)
+        self._sites = sites
         self._country = settings.get('country', '') if settings.get('ladder') else ''
         self._hidden = self._service.exits.beside_the_sites(settings)
         # A first working server can carry traffic while the watch looks for backups.
@@ -895,7 +921,7 @@ class Sites:
             await blocking(connection.session.test)
             return []
         self._sites = sites
-        paths = self.active_paths()
+        paths = self.active_paths(sites)
         found = await self.live(sites, view['port'])
         if any(found.values()):
             await asyncio.sleep(1)
@@ -905,7 +931,7 @@ class Sites:
             if any(found.values()):
                 self._service.auto.lost()
             return self.rows()
-        if current is None or not now['current'] or now['current']['id'] != current['id'] or paths != self.active_paths():
+        if current is None or not now['current'] or now['current']['id'] != current['id'] or paths != self.active_paths(sites):
             return self.rows()                  # Another node has taken over during the look.
         with suppress(UnblockError):
             results = self._by_server(current, paths, found)
@@ -929,7 +955,10 @@ class Sites:
                                                               or settings.get('pairs') or connection.captured()):
                     await self._more(connection, settings)
                 return self.rows()
-            site, code = next((site, code) for site, code in found.items() if code)
+            failure = next(((site, code) for site, code in found.items() if code and paths.get(site, current['id'])), None)
+            if failure is None:
+                return self.rows()
+            site, code = failure
             node = self._service.find(paths.get(site, current['id']))
             self._service.event('site_stopped_opening', node.name, reason=code, site=site)
             for node, answers in results:
@@ -973,7 +1002,7 @@ async def check(service, job, sites, agree):
     if not through:
         from .truth import ask_first
         ask_first(service, agree)
-    paths = service.sites.active_paths()
+    paths = service.sites.active_paths(sites)
     network = service.sites.network(view['port']) if through else service.sites.direct()
     job.progress(0, len(sites))
     country, found = await asyncio.gather(
@@ -981,7 +1010,7 @@ async def check(service, job, sites, agree):
     if through and view['current'] and view['mode'] == 'all' and not (
             service.connection.settings.get('pairs') or service.connection.settings.get('chain')):
         current = service.connection.view()['current']
-        if current and current['id'] == view['current']['id'] and paths == service.sites.active_paths():
+        if current and current['id'] == view['current']['id'] and paths == service.sites.active_paths(sites):
             with suppress(UnblockError):
                 for node, answers in service.sites._by_server(current, paths, found):
                     service.sites.note(node, answers)

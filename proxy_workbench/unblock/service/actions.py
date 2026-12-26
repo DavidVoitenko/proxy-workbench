@@ -314,6 +314,10 @@ def tell(service, before):
         service.jobs.cancel_all('countries_more')
         if service._lists is not None:
             service._lists._found.clear()
+    if any(now[name] != before[name] for name in (
+            'allow_public', 'avoid_countries', 'site_countries', 'checked_only', 'strict_network',
+            'kill_switch', 'hide_address', 'shield', 'chain')):
+        service.jobs.cancel_all('site_country')
     if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public', 'checked_only')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
     if now['site_countries'] != before['site_countries'] or now['avoid_countries'] != before['avoid_countries']:
@@ -340,6 +344,7 @@ def stop(service):
 async def _stopped(service):
     service.returning, service.coming = None, False
     service.jobs.cancel_all('countries_more')
+    service.jobs.cancel_all('site_country')
     if service._lists is not None:
         service._lists._found.clear()
     service.promise.disconnect()                # The one word that gives the direct way back.

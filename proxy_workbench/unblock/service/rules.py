@@ -129,19 +129,19 @@ def _wishes(service, settings, *, unsaved=False):
         if settings.get('shield', 'one') != 'one':
             wishes['shield'] = settings['shield']
         wishes.update({name: settings[name] for name in settings.get('apps_once', APPS) if name in settings})
-        if 'site_countries' in settings:
-            wishes['site_countries'] = dict(settings['site_countries'])
-        for name in ('strategy', 'without_server', 'only', 'pairs'):
-            if name in settings:
-                wishes[name] = settings[name]
     elif unsaved:
         wishes.update(hide_address=hides, chain=pair or [])
         wishes.update({name: settings[name] for name in ('shield', *APPS) if name in settings})
-        if 'site_countries' in settings:
-            wishes['site_countries'] = dict(settings['site_countries'])
-        for name in ('strategy', 'without_server', 'only', 'pairs'):
-            if name in settings:
-                wishes[name] = settings[name]
+    if (settings.get('once') or unsaved) and 'site_countries' in settings:
+        wishes['site_countries'] = dict(settings['site_countries'])
+    # A rule can change live, but only within the route and consent of this connection.
+    for name in ('strategy', 'without_server', 'only', 'pairs', 'strict_network'):
+        if name in settings:
+            wishes[name] = settings[name]
+    if 'allow_public' in settings:
+        wishes['allow_public'] = settings['allow_public'] and (settings.get('once') or options['allow_public'])
+    if settings.get('checked_only'):
+        wishes['checked_only'] = True
     return wishes
 
 
@@ -229,6 +229,8 @@ def country_candidates(service, settings, code, *, exclude=(), sites=()):
             continue
         live = health.get(ident)
         check = checks.get(node.key)
+        if live is not None and live.get('code') is not None:
+            continue
         if node.source != 'personal':
             if seen.get(ident) != code:
                 continue
@@ -238,8 +240,6 @@ def country_candidates(service, settings, code, *, exclude=(), sites=()):
                 continue
         else:
             if service_countries.of(service, node) != code:
-                continue
-            if live is not None and live.get('code') is not None:
                 continue
             if live is None and check is not None and check.get('ok') is False:
                 continue

@@ -141,7 +141,7 @@ class Connection:
         extras = {**self._service.guard.options(), **rules, **device, **self._extra(nodes)}
         if settings.get('weak_link'):
             extras.update(weak_link=True, interval=max(1200, extras.get('interval', 0)))
-        if settings.get('two_paths') and self._two_paths(settings, nodes):
+        if settings.get('two_paths') and not rules.get('site_countries') and self._two_paths(settings, nodes):
             extras['two_paths'] = True
         return Options(strategy=settings['strategy'], mode=mode, domains=domains,
                        direct_domains=direct_domains, chain=settings['chain'],
@@ -174,11 +174,14 @@ class Connection:
 
     def _with_country_exits(self, nodes, settings, options, *, exclude=()):
         from . import rules as service_rules
-        if not options.site_countries or service_rules.site_countries_waits(self._service, settings) is not None:
+        wishes = service_rules._wishes(self._service, settings) if options.site_countries else {}
+        if not options.site_countries or service_rules.site_countries_waits(self._service, wishes) is not None:
             if options.site_countries or options.country_exits:
                 return nodes, replace(options, site_countries={}, country_exits=())
             return nodes, options
-        extra, exits = service_rules.resolve_country_exits(self._service, settings, nodes, exclude=exclude)
+        wishes.update(site_countries=options.site_countries, mode=options.mode, domains=options.domains,
+                      direct_domains=options.direct_domains)
+        extra, exits = service_rules.resolve_country_exits(self._service, wishes, nodes, exclude=exclude)
         if not extra:
             return nodes, replace(options, country_exits=exits)
         have = {node.key for node in nodes}
@@ -422,6 +425,8 @@ class Connection:
         if self.session is None or self.stopping or self._awaited:
             return False
         settings = dict(self._asked if self.holding else self.settings)
+        if not settings.get('once'):
+            settings['site_countries'] = self._service.options()['site_countries']
         if settings.get('only') in ('double', 'sealed'):    # They do not come from the list, but what the person takes out of it ends.
             if gone := self._service.shield.taken_apart():
                 self._service.loop.submit(self._service.auto.take_apart(gone))
@@ -718,7 +723,10 @@ class Connection:
         wishes = service_rules._wishes(self._service, self.settings)
         prev_extras = {key[1:] for item in (self.extras or {}).get('country_exits', ())
                        if (key := item.partition('>')[2]).startswith('!')}
-        if not wishes.get('site_countries') or service_rules.site_countries_waits(self._service, wishes) is not None:
+        active = bool(wishes.get('site_countries')) and service_rules.site_countries_waits(self._service, wishes) is None
+        if self.settings.get('two_paths') and active != bool((self.extras or {}).get('site_countries')):
+            return True                     # A change of selector type needs a new pool and site checks.
+        if not active:
             return bool(prev_extras)
         extra_nodes, _ = await blocking(service_rules.resolve_country_exits, self._service, wishes, self.live_main())
         new_extras = {node.key for node in extra_nodes}

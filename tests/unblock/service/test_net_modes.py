@@ -182,6 +182,52 @@ class Choices(base.Case):
 
 
 class StrictSearch(ladder.Case):
+    def test_quick_proxy_search_never_uses_country_domains_as_probes(self):
+        self.start(allow_public=True, site_countries={'a.test': 'DE'}, must_open=['www.a.test', 'free.test'])
+        searched = [row[1] for row in self.asked if isinstance(row, tuple) and row[0] == 'search']
+        self.assertEqual(searched, [('free.test',)])
+
+    def test_auto_refreshes_country_rules_before_a_new_search(self):
+        self.service.save_nodes([web('One')])
+        self.opens.add('One')
+        self.assertEqual(self.start()['result'], {'way': 'own'})
+        self.ok('save_options', site_countries={'a.test': 'DE'})
+        self.service.auto._read_wishes()
+        self.assertNotIn('without_server', self.service.auto._order())
+        self.ok('save_options', site_countries={})
+        self.service.auto._read_wishes()
+        self.assertIn('without_server', self.service.auto._order())
+
+    def test_main_candidates_never_probe_a_site_reserved_for_a_country(self):
+        self.service.save_nodes([web('One')])
+        self.opens.add('One')
+        watch = self.service.sites
+        with mock.patch.object(watch, '_look', wraps=watch._look) as look:
+            row = self.start(must_open=['www.a.test', 'free.test'], site_countries={'a.test': 'DE'})
+        self.assertEqual(row['result'], {'way': 'own'})
+        self.assertTrue(look.called)
+        for call in look.call_args_list:
+            self.assertEqual(tuple(call.args[1]), ('free.test',))
+
+    def test_auto_does_not_probe_or_fall_back_to_direct_for_a_country_site(self):
+        self.bypass.add(None)
+        settings = dict(allow_public=False, must_open=['www.a.test'])
+        row = self.start(site_countries={'a.test': 'DE'}, **settings)
+        self.assertEqual(row['state'], 'failed')
+        self.assertNotIn('without_server', self.steps())
+        self.assertNotIn(None, self.asked)
+        self.assertEqual(self.start(site_countries={}, **settings)['result'], {'way': 'without_server'})
+
+    def test_no_direct_confirmation_of_refusals_while_protected(self):
+        watch = self.service.sites
+        with mock.patch.object(watch, 'suspects', return_value=['a.test']), \
+                mock.patch.object(sites, 'visits', return_value={'a.test': None}) as visits:
+            for wish in (dict(kill_switch=True), dict(hide_address=True), dict(shield='two'), dict(shield='tor')):
+                with self.subTest(wish=wish):
+                    self.service.private.set(options=wish)
+                    watch._hear(self.service.options())
+                    visits.assert_not_called()
+
     def test_a_failure_on_one_path_does_not_invent_a_failure_for_the_other_site(self):
         one, two = web('One'), web('Two', 80)
         self.service.save_nodes([one, two])

@@ -309,6 +309,9 @@ class Steps:
         _, usable, _ = await blocking(service.proxies.rows)
         if not any(not country or row.get('country') == country for row in usable):
             sites = self._settings['must_open'] or [SITES[2]]       # One that asks programs for nothing.
+            if countries := self._settings.get('site_countries'):
+                from .sites import main_sites
+                sites = list(main_sites(sites, countries))
             await service_proxies.search(service, sites, country, 10,
                                          lambda: generation != self._generation, seconds=SEARCH)
         await service_proxies.take(service, None, 60, tested=False, country=country)

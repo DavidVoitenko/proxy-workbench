@@ -11,7 +11,7 @@ import time
 from ..connection import controller
 from ..nodes import public_nodes
 from ..nodes.model import UnblockError
-from ..nodes.profile import encrypted, proven
+from ..nodes.profile import _under, encrypted, proven
 from . import sites
 from .jobs import blocking, job
 from .rules import avoided
@@ -340,17 +340,21 @@ async def retry(service, job, site):
         session, generation, here = connection.session, connection.generation, service.exits.here()
         settings = dict(connection.settings)
         saved = service.options()
+        countries = (connection.extras or {}).get('site_countries', {})
+        if _under(site, countries):
+            raise UnblockError('shield_on')
         paths = service.sites.active_paths()
         ident = paths.get(site, previous['id'])
         old = service.find(ident)
-        names = tuple(dict.fromkeys((site, *service.sites.wanted(settings))))
+        names = tuple(name for name in dict.fromkeys((site, *service.sites.wanted(settings))) if not _under(name, countries))
 
         def changed(*, restoring=False):
             now = service.options()
             if (job.stopped() and not restoring or generation != connection.generation or session is not connection.session
                     or here != service.exits.here() or settings != connection.settings or service.auto.running
                     or service.private.get('selected') or service.promise.options()['shield'] != 'one'
-                    or any(now[key] != saved[key] for key in ('checked_only', 'avoid_countries', 'must_open', 'hide_address'))
+                    or any(now[key] != saved[key] for key in (
+                        'checked_only', 'avoid_countries', 'must_open', 'hide_address', 'site_countries'))
                     or (not settings.get('once') and settings['allow_public'] and not now['allow_public'])
                     or not restoring and (paths != service.sites.active_paths()
                                           or (session.state()['current'] or {}).get('id') != previous['id'])):
@@ -528,21 +532,22 @@ async def slow(service, job, site):
     site, connection = _site(site), service.connection
     async with _held(service, changing=False) as current:
         ident, session, generation = current['id'], connection.session, connection.generation
-        paths = service.sites.active_paths()
+        control = ('www.gstatic.com', '/generate_204') if site != 'www.gstatic.com' else ('www.cloudflare.com', '/')
+        paths = service.sites.active_paths((site, control[0]))
         here = service.exits.here()
         if (job.stopped() or connection.generation != generation or connection.session is not session
                 or service.exits.here() != here or (session.state()['current'] or {}).get('id') != ident):
             raise UnblockError('cancelled')
         network = _Sample(session.port, session.credentials())
         request = sites._SEARCH if sites._site_id(site) == 'google_search' else sites.diagnose_net.Ask()
-        control = ('www.gstatic.com', '/generate_204') if site != 'www.gstatic.com' else ('www.cloudflare.com', '/')
         async with asyncio.TaskGroup() as group:
             target = group.create_task(_sample(network, site, request))
             reference = group.create_task(_sample(network, control[0], sites.diagnose_net.Ask(control[1], 'HEAD')))
-        if (connection.generation != generation or service.exits.here() != here or paths != service.sites.active_paths()
+        if (connection.generation != generation or service.exits.here() != here
+                or paths != service.sites.active_paths((site, control[0]))
                 or (session.state()['current'] or {}).get('id') != ident):
             raise UnblockError('cancelled')
-        same = paths.get(site, ident) == paths.get(control[0], ident)
+        same = paths.get(site, ident) is not None and paths.get(site, ident) == paths.get(control[0], ident)
         peers = [] if not same or connection.settings.get('pairs') or connection.settings['chain'] else await blocking(
             _peers, service, paths.get(site, ident))
         measured, baseline = target.result(), reference.result()

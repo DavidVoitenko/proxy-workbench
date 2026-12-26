@@ -306,7 +306,7 @@ def named(lists, about=None):
 
 # Leaks ------------------------------------------------------------------------
 
-async def lookups(way, system):
+async def lookups(way, system, *, guard=None):
     """Who looks up names of sites: [{address, country, number, name}], or None when the test did not work.
 
     New names under bash.ws are asked for, and bash.ws tells which resolvers came to it. `system` asks as every
@@ -322,6 +322,8 @@ async def lookups(way, system):
             with suppress(Exception):
                 if system:
                     async with asyncio.timeout(4):
+                        if guard is not None:
+                            guard()             # A system lookup does not go through way.get().
                         await asyncio.get_running_loop().getaddrinfo(name, 80, type=socket.SOCK_STREAM)
                 else:
                     await way.get(f'https://{name}/')    # No certificate fits, but by then the name was looked up.

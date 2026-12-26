@@ -304,10 +304,12 @@ def _video_reply(reply, ranged):
     return match is not None and int(match[1]) >= _VIDEO_BYTES
 
 
-async def _video(way, job, check, end, excluded):
+async def _video(way, job, check, end, excluded, countries):
     import httpx
+    from ..nodes.profile import _under
     sources = (f'{line_check.SPEED}/__down?bytes={_VIDEO_BYTES}', 'https://cachefly.cachefly.net/50mb.test')
-    allowed = [(i, url) for i, url in enumerate(sources) if urlsplit(url).hostname not in excluded]
+    allowed = [(i, url) for i, url in enumerate(sources)
+               if (host := urlsplit(url).hostname) not in excluded and not _under(host, countries)]
     if not allowed:
         raise UnblockError('shield_on')
     total = 0
@@ -366,6 +368,7 @@ async def video(service, job):
         session, generation, here = connection.session, connection.generation, service.exits.here()
         paths = service.sites.active_paths()
         excluded = {name for name, ident in paths.items() if ident != current['id']}
+        countries = (connection.extras or {}).get('site_countries', {})
 
         def check():
             if (job.stopped() or connection.stopping or generation != connection.generation
@@ -384,7 +387,7 @@ async def video(service, job):
         else:
             client = line_check.client(proxy, _VIDEO_SECONDS)
         async with client as way:
-            total, duration, pause, broken = await _video(way, job, check, end, excluded)
+            total, duration, pause, broken = await _video(way, job, check, end, excluded, countries)
         check()
         mbps = total * 8 / 1e6 / duration
         status = 'stalls' if broken or pause >= 2 else 'slow' if mbps < line_check.FAST else 'ok'

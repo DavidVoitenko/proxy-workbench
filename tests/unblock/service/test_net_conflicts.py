@@ -62,7 +62,7 @@ class Routes(unittest.TestCase):
     def test_windows_uses_the_active_route_without_reading_saved_proxy_values(self):
         from proxy_workbench.network import system_proxy_windows as desktop
         with mock.patch.object(truth.sys, 'platform', 'win32'), mock.patch.object(desktop, '_Native') as native:
-            for flags, expected in ((1, False), (2, True), (5, True), (16, None)):
+            for flags, expected in ((1, False), (2, True), (5, True), (9, True), (16, None)):
                 native.return_value.lan.return_value = flags, 'socks=private.test:1080'
                 self.assertIs(truth._foreign_proxy(None), expected)
             manager = mock.Mock()

@@ -809,7 +809,8 @@ async def find_for_site(service, job, country):
     country = clean(country)
     if not country:
         raise UnblockError('invalid_country')
-    settings = service.options()
+    connection = service.connection
+    settings = service_rules._wishes(service, connection.settings if connection.session is not None else None)
     reason = service_rules.site_countries_waits(service, settings)
     if reason in ('shield', 'tor'):
         raise UnblockError('shield_on')
@@ -817,15 +818,31 @@ async def find_for_site(service, job, country):
         raise UnblockError('not_allowed')
     if country in settings['avoid_countries']:
         raise UnblockError('countries_avoided')
-    if service.connection.captured():
+    if connection.captured() or settings['kill_switch'] or service.promise.closed_wish() or service.guard.holds:
         raise UnblockError('not_allowed')
     if service.auto.running:
         raise UnblockError('busy')
+    generation = connection.generation
     allow_public = bool(settings['allow_public'])
+    weak = connection.settings.get('weak_link') if connection.session is not None else settings['weak_link']
+
+    def stopped():
+        now = service.options()
+        return (job.stopped() or service.auto.running or connection.stopping or connection.starting
+                or generation != connection.generation or connection.captured() or service.guard.holds
+                or service.promise.closed_wish() or now['kill_switch'] or country in now['avoid_countries']
+                or allow_public and not now['allow_public']
+                or now['strict_network'] and not settings['strict_network']
+                or now['checked_only'] and not settings['checked_only'])
+
+    def ensure_allowed():
+        if stopped():
+            raise UnblockError('cancelled')
+
+    ensure_allowed()
     await blocking(known_places, service)
 
     def gather():
-        from .connection import is_warp
         away = _banned_keys(service)
         seen_map = service.private.get('seen', {})
         items, keys = [], set()
@@ -833,7 +850,7 @@ async def find_for_site(service, job, country):
             node = entry.node
             if not entry.enabled or node.key in keys or node.key in away:
                 continue
-            if profile.is_local(node.server) or is_warp(node) or service.guard.bad(node):
+            if service.guard.bad(node):
                 continue
             if node.source == 'personal':
                 if of(service, node) == country and not (entry.check and entry.check['ok'] and public['id'] in seen_map):
@@ -847,15 +864,21 @@ async def find_for_site(service, job, country):
     candidates, have = await blocking(gather)
     if allow_public and len(candidates) < 8:
         if not service.lists.nodes:
+            ensure_allowed()
             await service.lists.read(strict=service.promise.hidden_wish())
         known, _ = await blocking(service.lists.left, country)
         if known < FEW_COUNTRY:
+            ensure_allowed()
             await service.lists.read_country(country, strict=service.promise.hidden_wish())
         extra = await blocking(_more_candidates, service, country)
         for node in extra:
             if node.key not in have:
                 candidates.append(node)
                 have.add(node.key)
+    from .connection import is_warp
+    ensure_allowed()
+    candidates = service_rules.allowed(service, candidates, settings)
+    candidates = [node for node in candidates if not profile.is_local(node.server) and not is_warp(node)]
     candidates = service.shield.unseen(candidates[:MORE_PORTION])
     if not candidates:
         return dict(country=country, found=0, checked=0, need_public=not allow_public)
@@ -866,9 +889,6 @@ async def find_for_site(service, job, country):
     options = service.connection.options(probe_settings)
     progress_total = len(candidates)
     job.progress(0, progress_total)
-
-    def stopped():
-        return job.stopped() or service.auto.running or service.connection.stopping or service.connection.captured()
 
     def search():
         lock = threading.Lock()
@@ -888,6 +908,7 @@ async def find_for_site(service, job, country):
 
             def on_result(row):
                 if isinstance(row, service_sites.Seen):
+                    service.sites.note(row.node, row.sites)
                     with lock:
                         if row.place is not None:
                             places[row.node.key[:16]] = row.place
@@ -903,13 +924,16 @@ async def find_for_site(service, job, country):
             with suppress(UnblockError):
                 dns = runtime.Session._resolver(profile.build(candidates, options, mixed_port=1, control_port=2, secret='-'))
             url = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
+            if weak:
+                url['timeout'] = 12.0
             spoken = {}
+            ensure_allowed()
             with service.sites._noted(spoken), controller.Cores(service.data) as cores:
                 rows = controller.check(service.data, candidates, want=8, dns=dns, cancelled=stopped,
                                         on_result=on_check, cores=cores, spoken=spoken, **url)
                 alive = [row.node for row in controller.rank(rows, seed=service.spread_seed()) if row.ok]
                 if alive and not stopped():
-                    scan = service_sites._Scan(cores, needed, timeout=8.0, want=2, dns=dns,
+                    scan = service_sites._Scan(cores, needed, timeout=12.0 if weak else 8.0, want=2, dns=dns,
                                                cancelled=stopped, on_result=on_result, on_site=lambda *_: None,
                                                network=service.sites.network, country=country)
                     scan.spoken = spoken

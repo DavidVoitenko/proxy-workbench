@@ -41,6 +41,23 @@ class Choices(base.Case):
 
 
 class Paths(fake.SessionCase):
+    def test_a_server_named_like_a_site_group_cannot_displace_the_winner(self):
+        self.health(one=1, two=2)
+        two = fake.node('two')
+        group = 'Site-' + two.key[:16]
+        one = replace(fake.node('one'), name=group)
+        session = self.session(profile=profile)
+        session.start([one, two], profile.Options(test_url=fake.URL, two_paths=True,
+                                                 site_paths=('a.test>' + two.key[:16],)))
+        self.assertEqual(session.site_paths(), {'a.test': two.key[:16]})
+        self.assertEqual(session._core.controller.current(group + '+'), 'two')
+
+    def test_large_pool_inside_the_tunnel_still_uses_two_paths(self):
+        session = self.session(profile=profile, port=12345)
+        nodes = tuple(fake.node(f'n{n}') for n in range(runtime.LIVE_MAX + 1))
+        with mock.patch.object(session, '_captured', return_value=True):
+            self.assertEqual(len(session._pick(nodes, profile.Options(two_paths=True))), 2)
+
     def test_a_new_candidate_cannot_displace_a_site_winner_on_reload(self):
         self.health(one=2, two=3, three=1)
         pair = [fake.node('one'), fake.node('two')]
@@ -134,9 +151,11 @@ class Paths(fake.SessionCase):
         session.start([fake.node('one')], options)
         self.assertEqual(session.timing, normal.for_link(True))
         after_weak = session._warm_at
+        after_country = session._country_probe_at
         session.reload([fake.node('one')], profile.Options(test_url=fake.URL))
         self.assertEqual(session.timing, normal)
         self.assertLess(session._warm_at, after_weak)
+        self.assertLess(session._country_probe_at, after_country)
 
     def test_first_to_answer_keeps_new_connections_and_reloads_until_failure(self):
         self.health(one=2, two=10, three=1)
