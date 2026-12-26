@@ -16,7 +16,7 @@
     <string name="trouble_clock">The date or time of this phone is wrong, so sites do not open.</string>
     <string name="help_date">Open date settings</string>
     <string name="health_clock">The date of this phone is wrong</string>
-    <string name="auto_step_block">To hide your address at every moment, also turn on “Block connections without VPN”</string>
+    <string name="auto_step_block">To block traffic while the VPN reconnects, turn on “Block connections without VPN”</string>
     <string name="auto_block_hint">Apps that you keep outside the VPN then have no internet. To turn all this off, open the same place.</string>
     <string name="auto_is_on">“Always-on VPN” is on</string>
     <string name="auto_is_locked">“Always-on VPN” is on, and nothing goes past the VPN</string>

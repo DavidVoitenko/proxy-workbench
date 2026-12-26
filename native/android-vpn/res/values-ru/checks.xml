@@ -16,7 +16,7 @@
     <string name="trouble_clock">Дата или время на телефоне неверны, поэтому сайты не открываются.</string>
     <string name="help_date">Открыть настройки даты</string>
     <string name="health_clock">На телефоне неверная дата</string>
-    <string name="auto_step_block">Чтобы адрес не был виден ни секунды, включите и «Блокировать соединения без VPN»</string>
+    <string name="auto_step_block">Чтобы остановить трафик на время переподключения, включите «Блокировать соединения без VPN»</string>
     <string name="auto_block_hint">Приложения, которые вы оставили без VPN, тогда будут без интернета. Чтобы всё это выключить, откройте то же место.</string>
     <string name="auto_is_on">«Постоянная VPN» включена</string>
     <string name="auto_is_locked">«Постоянная VPN» включена, мимо VPN ничего не идёт</string>

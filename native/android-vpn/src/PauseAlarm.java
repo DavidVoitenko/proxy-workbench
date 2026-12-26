@@ -76,6 +76,16 @@ public final class PauseAlarm extends BroadcastReceiver {
         Widget.changed(context);
     }
 
+    private static void finishAutoOff(Context context) {
+        // The alarm can wake a dead process before Android restarts its sticky service.
+        // For a live session the service checks lockdown and newer requests before stopping.
+        if (TunnelService.active < 0 && !TunnelService.starting()) {
+            TunnelService.clearSavedOn(context);
+            AutoNetWatch.manualOff(context);
+        }
+        cancel(context);
+    }
+
     public static void clearPauseIfPaused(Context context) {
         if (QuickStore.timer(context).kind == PauseTimer.Kind.PAUSE) cancel(context);
     }
@@ -94,7 +104,7 @@ public final class PauseAlarm extends BroadcastReceiver {
         if (timer.expired(now)) {
             if (timer.kind == PauseTimer.Kind.PAUSE) resumeNow(context);
             else {
-                cancel(context);
+                finishAutoOff(context);
                 stopService(context, AUTO_OFF);
             }
             return PauseTimer.NONE;
@@ -135,7 +145,7 @@ public final class PauseAlarm extends BroadcastReceiver {
         if (RESUME.equals(action) && timer.kind == PauseTimer.Kind.PAUSE) {
             resumeNow(context);
         } else if (AUTO_OFF.equals(action) && timer.kind == PauseTimer.Kind.AUTO_OFF) {
-            cancel(context);
+            finishAutoOff(context);
             stopService(context, AUTO_OFF);
         }
     }
@@ -153,9 +163,7 @@ public final class PauseAlarm extends BroadcastReceiver {
                 Widget.changed(context);
                 return true;
             case STAY_OFF:
-                cancel(context);
-                TunnelService.clearSavedOn(context);
-                Widget.changed(context);
+                finishAutoOff(context);
                 return true;
             case REARM_AUTO_OFF:
                 arm(context, AUTO_OFF, 11, timer.untilMs);

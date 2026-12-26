@@ -949,6 +949,16 @@ public final class TunnelService extends VpnService {
         catch (Exception unreadable) { return false; }
     }
 
+    /** Tile, widget and shortcut. Leave the saved search intact if Android refuses the start. */
+    static boolean quickStart(Context context) {
+        try {
+            if (context.startForegroundService(new Intent(context, TunnelService.class).setAction(AGAIN)) == null)
+                return false;
+        } catch (RuntimeException refused) { return false; }
+        AutoRun.searchNext(context);
+        return true;
+    }
+
     /** Only the open mode comes back by itself. The private pool needs a review for every start. */
     private int kept() { return connection != null && connection.request.open ? START_STICKY : START_NOT_STICKY; }
 

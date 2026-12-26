@@ -4,6 +4,7 @@ package org.proxyworkbench.vpn.life;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
@@ -14,6 +15,8 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import java.util.concurrent.FutureTask;
 import org.proxyworkbench.vpn.MainActivity;
+import org.proxyworkbench.vpn.PauseAlarm;
+import org.proxyworkbench.vpn.QuickStore;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.screens.settings.LifeScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
@@ -21,6 +24,7 @@ import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.session.Health;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.PauseTimer;
 import org.proxyworkbench.vpn.state.PowerGuide;
 import org.proxyworkbench.vpn.ui.Ui;
 
@@ -42,6 +46,20 @@ public final class LifeSetup extends Instrumentation {
     @Override public void onCreate(Bundle args) {
         super.onCreate(args);
         start();
+    }
+
+    /** A due alarm can be the first callback in a new process. */
+    private static String checkAutoOff(Context app) {
+        SharedPreferences memory = app.getSharedPreferences("service", Context.MODE_PRIVATE);
+        memory.edit().putBoolean("on", true).apply();
+        QuickStore.timer(app, PauseTimer.of(PauseTimer.Kind.AUTO_OFF, System.currentTimeMillis() - 1));
+        PauseAlarm alarm = new PauseAlarm();
+        alarm.onReceive(app, new Intent(PauseAlarm.RESUME));
+        if (!memory.getBoolean("on", false)) return "stale resume discarded the session";
+        alarm.onReceive(app, new Intent(PauseAlarm.AUTO_OFF));
+        if (memory.getBoolean("on", true) || QuickStore.timer(app).kind != PauseTimer.Kind.NONE)
+            return "expired auto-off left a session to restart";
+        return null;
     }
 
     private String pin(MainActivity activity) throws Exception {
@@ -74,6 +92,14 @@ public final class LifeSetup extends Instrumentation {
                 || (app.getApplicationInfo().flags & ApplicationInfo.FLAG_TEST_ONLY) == 0) throw new AssertionError();
         Bundle result = new Bundle();
         try {
+            FutureTask<String> timer = new FutureTask<>(() -> checkAutoOff(app));
+            runOnMainSync(timer);
+            String failure = timer.get();
+            if (failure != null) {
+                result.putString("setup", failure);
+                finish(0, result);
+                return;
+            }
             OpenStore.save(app, OpenStore.load(app), OpenNodes.EMPTY);
             MainActivity activity = (MainActivity) startActivitySync(new Intent(app, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

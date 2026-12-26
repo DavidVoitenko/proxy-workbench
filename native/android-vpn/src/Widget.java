@@ -191,24 +191,12 @@ public final class Widget extends AppWidgetProvider {
                 }
                 break;
             case RESUME:
-                PauseAlarm.cancel(context);
-                start(context);
-                break;
             case START:
-                PauseAlarm.clearPauseIfPaused(context);
-                start(context);
+                // TunnelService clears the pause once the tunnel is established.
+                if (!TunnelService.quickStart(context)) open(context);
                 break;
             default:
                 open(context);
-        }
-    }
-
-    private static void start(Context context) {
-        AutoRun.searchNext(context);
-        try {
-            context.startForegroundService(new Intent(context, TunnelService.class).setAction(TunnelService.AGAIN));
-        } catch (RuntimeException refused) {
-            open(context);
         }
     }
 

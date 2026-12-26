@@ -36,6 +36,19 @@ class LifeTests(unittest.TestCase):
         self.assertLess(restore.index("return kept(); // it runs already"), restore.index("PauseAlarm.boot(this)"))
         self.assertLess(restore.index("PauseAlarm.boot(this)"), restore.index("enterForeground("))
 
+    def test_auto_off_can_arrive_before_the_service_returns(self):
+        alarm = source("PauseAlarm")
+        # The alarm and a returning activity can both consume the timer before a sticky restart.
+        for entry in ("public static PauseTimer current(", "public void onReceive(", "static boolean boot("):
+            body = alarm.split(entry, 1)[1].split("\n    }", 1)[0]
+            self.assertIn("finishAutoOff(context);", body, entry)
+            if "stopService(context, AUTO_OFF)" in body:
+                self.assertLess(body.index("finishAutoOff(context)"), body.index("stopService(context, AUTO_OFF)"))
+        finish = alarm.split("private static void finishAutoOff(", 1)[1].split("\n    }", 1)[0]
+        self.assertIn("if (TunnelService.active < 0 && !TunnelService.starting()) {", finish)
+        self.assertLess(finish.index("TunnelService.clearSavedOn(context)"), finish.index("cancel(context)"))
+        self.assertIn("AutoNetWatch.manualOff(context)", finish.split("}", 1)[0])
+
     def test_power_guide_does_not_change_android_settings(self):
         app = ET.parse(PHONE / "AndroidManifest.xml").getroot()
         for perm in app.findall("uses-permission"):
@@ -90,6 +103,21 @@ class LifeTests(unittest.TestCase):
         self.assertIn('!"vpn".equals(Look.link(context))', widget)
         self.assertIn("VpnService.prepare(context) == null", widget)
         self.assertIn("state.PowerGuideTest", (PHONE / "build.sh").read_text(encoding="utf-8"))
+
+    def test_refused_quick_start_keeps_the_pause_and_saved_search(self):
+        start = source("TunnelService").split("static boolean quickStart(", 1)[1].split("\n    }", 1)[0]
+        self.assertRegex(start, r"if \(context\.startForegroundService\(.*\) == null\)\s+return false;")
+        self.assertLess(start.index("catch (RuntimeException refused) { return false; }"),
+                        start.index("AutoRun.searchNext(context)"))
+        self.assertIn("if (!TunnelService.quickStart(this)) open();", source("QuickTile"))
+        resume = source("Widget").split("case RESUME:", 1)[1].split("default:", 1)[0]
+        self.assertIn("if (!TunnelService.quickStart(context)) open(context);", resume)
+        self.assertNotIn("PauseAlarm.", resume)
+        for screen in ("Widget", "QuickTile"):
+            self.assertNotIn("AutoRun.searchNext(", source(screen))
+            self.assertIn("catch (RuntimeException unavailable) { permitted = false; }", source(screen))
+        establish = source("TunnelService").split("private void establish(", 1)[1].split("\n    }", 1)[0]
+        self.assertLess(establish.index("builder.establish()"), establish.index("PauseAlarm.clearPauseIfPaused(this)"))
 
 
 class DeviceChecks(unittest.IsolatedAsyncioTestCase):

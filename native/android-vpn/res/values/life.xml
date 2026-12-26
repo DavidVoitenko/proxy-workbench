@@ -10,7 +10,7 @@
     <string-array name="life_xiaomi">
         <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
         <item>In the Workbench VPN app info, open Battery saver and choose No restrictions.</item>
-        <item>In Settings, open Apps → Permissions → Background autostart. Allow Workbench VPN. On some phones, look for Autostart in Security.</item>
+        <item>In Settings, open Apps → Permissions → Background autostart and allow Workbench VPN. On some phones, look in the app permissions or in Security → Autostart.</item>
     </string-array>
     <string-array name="life_huawei">
         <item>Huawei · EMUI</item>
@@ -20,7 +20,7 @@
     <string-array name="life_oppo">
         <item>OPPO · ColorOS</item>
         <item>In the Workbench VPN app info, open Battery usage and allow background activity.</item>
-        <item>If Apps → Auto launch is available, allow Workbench VPN there too.</item>
+        <item>If you see Auto launch in the app info or under Apps, allow it for Workbench VPN.</item>
     </string-array>
     <string-array name="life_vivo">
         <item>vivo, iQOO · Funtouch OS</item>
@@ -39,8 +39,8 @@
     </string-array>
     <string-array name="life_recovery">
         <item>The notification shows the VPN status. Closing the app window normally leaves the VPN running.</item>
-        <item>If Android ends the process, the app can restore an active connection with your saved settings. After a phone restart, unlock it first. An update can also interrupt the VPN. A private pool needs your approval each time.</item>
-        <item>Some phones can still stop the app. After Force stop, open it again. Without Block connections without VPN, traffic can go outside the VPN during a restart.</item>
+        <item>If Android stops or updates the app, it tries to restore the previous connection. After a restart, unlock your phone first. A private pool needs your approval each time.</item>
+        <item>Some phones can still stop the app. After Force stop, open it again. During recovery, traffic can go outside the VPN unless you turn on “Block connections without VPN”.</item>
     </string-array>
     <string-array name="life_shortcut">
         <item>Add a Start shortcut</item>
