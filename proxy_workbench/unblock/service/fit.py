@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import suppress
+from contextlib import asynccontextmanager, suppress
 import math
 import re
 import threading
@@ -188,9 +188,9 @@ class Hours:
         """Prune expired or damaged records from the private file."""
         now_ts = int(time.time() if now is None else now)
         with self._lock:
-            raw = self._service.private.get('hours', {})
+            raw = self._service.private.get('hours')
             data = self._all(now_ts)
-            if data != raw:
+            if raw is not None and (data != raw or not data):
                 self._save(data)
 
     def view(self, now=None):
@@ -219,7 +219,10 @@ class _Through(sites.Through):
 
 def _current(service, *, changing):
     connection = service.connection
-    if not connection.steady():
+    if connection.session is None or connection.starting or connection.stopping:
+        raise UnblockError('not_running')
+    state = connection.session.state()
+    if state['state'] != 'on':
         raise UnblockError('not_running')
     settings, loaded = connection.settings, connection.extras or {}
     if (settings.get('without_server') or connection.door or settings['mode'] != 'all'
@@ -227,7 +230,7 @@ def _current(service, *, changing):
         raise UnblockError('shield_on')
     if service.auto.running or service.sites.busy:
         raise UnblockError('busy')
-    current = connection.session.state()['current']
+    current = state['current']
     if not current:
         raise UnblockError('not_running')
     if changing:
@@ -238,6 +241,22 @@ def _current(service, *, changing):
         if service.private.get('selected') or settings['strategy'] == 'manual':
             raise UnblockError('invalid_selection')
     return current
+
+
+@asynccontextmanager
+async def _held(service, *, changing):
+    """Wait briefly for background rule updates holding `_turn` instead of reporting `not_running`."""
+    connection = service.connection
+    _current(service, changing=changing)
+    try:
+        async with asyncio.timeout(5):
+            await connection._turn.acquire()
+    except TimeoutError:
+        raise UnblockError('busy') from None
+    try:
+        yield _current(service, changing=changing)
+    finally:
+        connection._turn.release()
 
 
 async def _finish(work):
@@ -296,20 +315,20 @@ def _candidates(service, previous, settings):
 async def retry(service, job, site):
     """Try another permitted server for one site, without changing the person's list or saved choice."""
     site, connection = _site(site), service.connection
-    previous = _current(service, changing=True)
-    session, generation, here = connection.session, connection.generation, service.exits.here()
-    settings = dict(connection.settings)
-    old = service.find(previous['id'])
-    names = tuple(dict.fromkeys((site, *service.sites.wanted(settings))))
+    async with _held(service, changing=True) as previous:
+        session, generation, here = connection.session, connection.generation, service.exits.here()
+        settings = dict(connection.settings)
+        old = service.find(previous['id'])
+        names = tuple(dict.fromkeys((site, *service.sites.wanted(settings))))
 
-    def changed():
-        if (job.stopped() or generation != connection.generation or session is not connection.session
-                or here != service.exits.here() or settings != connection.settings or service.auto.running
-                or service.private.get('selected') or service.promise.options()['shield'] != 'one'
-                or (session.state()['current'] or {}).get('id') != previous['id']):
-            raise UnblockError('cancelled')
+        def changed():
+            if (job.stopped() or generation != connection.generation or session is not connection.session
+                    or here != service.exits.here() or settings != connection.settings or service.auto.running
+                    or service.private.get('selected') or service.promise.options()['shield'] != 'one'
+                    or (not settings.get('once') and settings['allow_public'] and not service.options()['allow_public'])
+                    or (session.state()['current'] or {}).get('id') != previous['id']):
+                raise UnblockError('cancelled')
 
-    async with connection._turn:
         changed()
         before = await _ask(_Through(session.port, session.credentials()), [site], 4)
         changed()
@@ -436,7 +455,10 @@ async def _sample(network, site, request):
 def _peers(service, ident):
     """Recent successful checks on this network. Different ports of a single host count once."""
     now, peers = time.time(), {}
-    current = service.find(ident)
+    try:
+        current = service.find(ident)
+    except UnblockError:
+        return []
     for entry, _ in service.entries():
         row = entry.check
         if (entry.enabled and entry.node.server != current.server and row and row['ok']
@@ -478,10 +500,9 @@ def _cause(target, reference, peers):
 async def slow(service, job, site):
     """One small sample of the site and one reference through the same connection. No redirects or retries."""
     site, connection = _site(site), service.connection
-    current = _current(service, changing=False)
-    ident, session, generation = current['id'], connection.session, connection.generation
-    here = service.exits.here()
-    async with connection._turn:
+    async with _held(service, changing=False) as current:
+        ident, session, generation = current['id'], connection.session, connection.generation
+        here = service.exits.here()
         if (job.stopped() or connection.generation != generation or connection.session is not session
                 or service.exits.here() != here or (session.state()['current'] or {}).get('id') != ident):
             raise UnblockError('cancelled')

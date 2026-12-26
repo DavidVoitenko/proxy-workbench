@@ -639,9 +639,14 @@ class Connection:
         self._left = None
         state = await self._reload(nodes, self.options(settings, port, nodes), check=check)
         if state['state'] == 'on' and state['current'] and state['current']['id'] in {node.key[:16] for node in nodes}:
-            return state['current']
+            alone = state['current']
+            if alone['source'] != 'personal' and alone['id'] != self._alone:
+                self._alone = alone['id']
+                await blocking(self._service.shield.carried, alone['id'])
+            return alone
         allowed = {node.key for node in self.candidates(settings)}
-        previous = [node for node in previous if node.key in allowed]
+        public_ok = settings.get('once') or self._service.options()['allow_public']
+        previous = [node for node in previous if node.key in allowed and (public_ok or node.source == 'personal')]
         if previous and not self.stopping and self.settings == settings:
             await self._reload(previous, self.options(settings, port, previous))
         raise UnblockError('no_working_node')
@@ -754,6 +759,11 @@ class Connection:
                 # A new list of nodes must not ask again what the system or the person has refused.
                 self.wants_system = settings['system_proxy'] and not settings['device'] and not self._refused
                 await self._switch()
+                if (self.session is not None and not (settings.get('pairs') or settings['chain'])
+                        and (alone := self.session.state()['current']) and alone['source'] != 'personal'
+                        and alone['id'] != self._alone):
+                    self._alone = alone['id']
+                    await blocking(self._service.shield.carried, alone['id'])
                 await self._service.connected(self.session.port)
                 self.code = self.reason = None
                 if self._owned() and not settings.get('ladder'):

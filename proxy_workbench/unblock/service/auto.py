@@ -978,7 +978,7 @@ class Auto(Double, Steps, FarWays):
         else:
             nodes.sort(key=lambda node: (node.key[:16] not in stars, node.key[:16] != last,
                                          before.get(node.key[:16], len(before)),
-                                         hours.get(node.key[:16], 0)))
+                                         0 if only == 'reserve' else hours.get(node.key[:16], 0)))
         refused = service.sites.declined(service.sites.wanted(settings))
         head = [node for node in nodes if node.key not in refused and (
             node.key[:16] == last or node.key[:16] in stars or node.key[:16] in before

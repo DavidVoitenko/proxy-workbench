@@ -175,10 +175,15 @@ class RetryTests(ladder.Case):
         for action in ('sites.retry', 'sites.slow'):
             self.assertEqual(self.job(action, site='news.test')['code'], 'not_running')
         session = self.connected()
-        for fields in (dict(shield='two'), dict(only='tor'), dict(chain=['a', 'b']),
-                       dict(pairs=['a:b']), dict(without_server=True), dict(mode='except')):
-            with self.subTest(fields=fields), mock.patch.dict(self.service.connection.settings, fields):
-                self.assertEqual(self.job('sites.retry', site='news.test')['code'], 'shield_on')
+        async def noop(*_):
+            pass
+        with (mock.patch.object(self.service.connection, 'follow', noop),
+              mock.patch.object(self.service.connection, 'tick', noop),
+              mock.patch.object(self.service.auto, 'tick', lambda: None)):
+            for fields in (dict(shield='two'), dict(only='tor'), dict(chain=['a', 'b']),
+                           dict(pairs=['a:b']), dict(without_server=True), dict(mode='except')):
+                with self.subTest(fields=fields), mock.patch.dict(self.service.connection.settings, fields):
+                    self.assertEqual(self.job('sites.retry', site='news.test')['code'], 'shield_on')
         self.assertEqual(self.visited, [])
         self.assertEqual(session.now, self.first)
         self.service.sites.direct.assert_not_called()
@@ -345,10 +350,13 @@ class SlowTests(ladder.Case):
 
         session = self.connected()
         # Protection checks while running.
-        with mock.patch.dict(self.service.connection.settings, dict(without_server=True)):
-            self.assertEqual(self.job('sites.slow', site='news.test')['code'], 'shield_on')
-        with mock.patch.dict(self.service.connection.settings, dict(mode='except')):
-            self.assertEqual(self.job('sites.slow', site='news.test')['code'], 'shield_on')
+        async def no_follow(_given):
+            pass
+        with mock.patch.object(self.service.connection, 'follow', no_follow):
+            with mock.patch.dict(self.service.connection.settings, dict(without_server=True)):
+                self.assertEqual(self.job('sites.slow', site='news.test')['code'], 'shield_on')
+            with mock.patch.dict(self.service.connection.settings, dict(mode='except')):
+                self.assertEqual(self.job('sites.slow', site='news.test')['code'], 'shield_on')
         self.assertEqual(fit._cause((120, 403, 'site_refused'), (80, 204, None), [50]), 'site')
         self.assertEqual(fit._cause((120, 429, 'site_rate_limited'), (80, 204, None), [50]), 'site')
         self.assertEqual(fit._cause((120, 503, 'site_error'), (80, 204, None), [50]), 'site')
@@ -428,6 +436,72 @@ class SlowTests(ladder.Case):
             peers = fit._peers(self.service, self.first.key[:16])
         self.assertEqual(sorted(peers), [10, 180])
 
+    def test_slow_and_retry_wait_for_brief_turn_lock_instead_of_not_running(self):
+        from proxy_workbench.unblock.service import fit
+
+        session = self.connected()
+        locked, release = threading.Event(), threading.Event()
+
+        async def hold_turn():
+            async with self.service.connection._turn:
+                locked.set()
+                while not release.is_set():
+                    await asyncio.sleep(.005)
+
+        holder = self.service.loop.submit(hold_turn())
+        self.assertTrue(locked.wait(5))
+        release_timer = threading.Timer(0.05, release.set)
+        release_timer.start()
+        try:
+            async def fake_sample(network, host, request):
+                return (80, 204, None) if host == 'www.gstatic.com' else (100, 200, None)
+
+            with mock.patch.object(fit, '_sample', fake_sample):
+                slow_job = self.job('sites.slow', site='example.test')
+            self.assertEqual((slow_job['state'], slow_job['code'], slow_job['result']['code']), ('done', None, 'ok'))
+        finally:
+            release.set()
+            release_timer.cancel()
+            holder.result(5)
+        self.assertEqual(session.now, self.first)
+
+    def test_peers_handles_missing_current_node(self):
+        from proxy_workbench.unblock.service import fit
+
+        self.assertEqual(fit._peers(self.service, '0' * 16), [])
+
+    def test_retry_aborts_if_public_consent_is_revoked_before_reload(self):
+        from proxy_workbench.unblock.service import fit
+
+        a, b = ladder.stranger('A', 481, '198.51.100.81'), ladder.stranger('B', 482, '198.51.100.82')
+        self.lists = [a, b]
+        self.service.store.save_public([a, b])
+        self.opens.update('AB')
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+        session = self.sessions[-1]
+        first = session.now
+        orig_proven = self.service.connection._proven
+
+        async def revoke_during_proven(nodes, options):
+            res = await orig_proven(nodes, options)
+            if first not in nodes:
+                self.service.save_options(dict(allow_public=False))
+            return res
+
+        def beside(ways, ask):
+            return ask([(way, session.port, way[0].name, 'guest') for way in ways])
+
+        async def visits(network, names, timeout, found=None):
+            return {site: ('site_refused' if network == first.name else None) for site in names}
+
+        session.beside = beside
+        with (mock.patch.object(self.service.connection, '_proven', revoke_during_proven),
+              mock.patch.object(fit, '_Through', lambda port, login=None: login[0] if login else session.now.name),
+              mock.patch.object(sites, 'visits', visits)):
+            row = self.job('sites.retry', site='reddit')
+        self.assertEqual(row['code'], 'cancelled')
+        self.assertEqual(session.now, first)
+
 
 class HoursTests(ladder.Case):
     def test_morning_and_evening_flip_order_and_keep_unknown_middle(self):
@@ -463,8 +537,8 @@ class HoursTests(ladder.Case):
                                     'b' * 16: [5, 2, 50, now], 'c' * 16: [1, 1, 50, now - fit.HOUR_AGE - 10]}}}):
             self.service.private.set(hours=bad)
             self.assertEqual(hours.order(now=now), {})
-        hours.clean(now=now)
-        self.assertIsNone(self.service.private.get('hours'))
+            hours.clean(now=now)
+            self.assertIsNone(self.service.private.get('hours'), bad)
 
         # Write throttle within HOUR_AGAIN.
         one = ladder.stranger('One', 480, '198.51.100.80')
@@ -537,6 +611,39 @@ class HoursTests(ladder.Case):
         self.assertEqual(order[-1], 'Declined')
         self.assertLess(order.index('Star'), order.index('Best'))
         self.assertLess(order.index('Opened'), order.index('Best'))
+
+    def test_hours_does_not_override_fallback_reserve_or_whitelist_order(self):
+        self.ok('add', text='\n'.join(link(name, 520 + i, host=f'198.51.100.{80 + i}')
+                                      for i, name in enumerate(('First', 'Second'))))
+        nodes = [entry.node for entry, _ in self.service.entries()]
+        self.service.hours.learn([
+            dict(node=nodes[0], delay=900, code='timeout'),
+            dict(node=nodes[1], delay=50, code=None),
+        ])
+        seen = []
+
+        def look(found, asked, *_, **__):
+            seen.append([node.name for node in asked])
+            return []
+
+        from proxy_workbench.unblock.service.jobs import Reported
+        base = self.service.options()
+        for label, extra, limited in (
+                ('fallback', dict(strategy='fallback', ladder=False), False),
+                ('reserve', dict(only='reserve', ladder=True, needed=['news.test']), False),
+                ('limits', dict(strategy='auto', ladder=True, needed=['news.test']), True)):
+            seen.clear()
+            self.service.sites.clear()
+            with (self.subTest(label), mock.patch.object(sites.Sites, '_look', look),
+                  mock.patch.object(self.service, 'limits', return_value=limited)):
+                if limited:
+                    self.service.hours.learn([
+                        dict(node=nodes[0], delay=900, code='timeout'),
+                        dict(node=nodes[1], delay=50, code=None),
+                    ])
+                with self.assertRaises(Reported):
+                    self.service.sites.choose(nodes, {**base, **extra}, None, lambda: False)
+            self.assertEqual(seen[0], ['First', 'Second'])
 
 
 class CliTests(unittest.TestCase):

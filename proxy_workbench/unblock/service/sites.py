@@ -554,8 +554,13 @@ class Sites:
         # A first working server can carry traffic while the watch looks for backups.
         self._few = 1 if first and budget is not None else 0
         chosen, stars = self._service.private.get('selected'), self._service.private.get('stars', {})
+        # Approved addresses go first under limits, and servers that check their certificate where somebody reads
+        # along. Both say more than the kind of a server.
+        ordered = (settings.get('only') == 'reserve' or bool(self._service.limits())
+                   or 'tls_intercepted' in getattr(self._service.recent(), 'codes', ()))
+        keep_order = ordered or (settings['strategy'] in ('fallback', 'manual') and not settings.get('ladder'))
         ranked = self._service.ranked(nodes, settings)
-        if hours := self._service.hours.order():
+        if not keep_order and (hours := self._service.hours.order()):
             ranked.sort(key=lambda node: hours.get(node.key[:16], 0))
         nodes = self._nearest(ranked, wanted_country=settings.get('country', ''))
         self._before = before = self._service.opened.order(sites) if settings.get('must_open') else {}
@@ -590,10 +595,6 @@ class Sites:
                 def over():
                     # A filter that lets few servers through needs more tests than an open network.
                     return stopped() or end and time.monotonic() > end + (min(GRACE, budget) if self._answers else 0)
-                # Approved addresses go first under limits, and servers that check their certificate where somebody reads
-                # along. Both say more than the kind of a server.
-                ordered = (settings.get('only') == 'reserve' or bool(self._service.limits())
-                           or 'tls_intercepted' in getattr(self._service.recent(), 'codes', ()))
                 named = bool(settings.get('must_open'))
                 found = self._look(rest, sites, options, lambda: over() or not named and self.suspects(), need, in_order=ordered)
                 if not found and not over() and self._hear(settings):
