@@ -12,8 +12,10 @@ class ServerErrorLanguageTests(unittest.TestCase):
     def setUpClass(cls):
         source = ws.APP_JS.read_text(encoding='utf-8')
         packs = '\n'.join(path.read_text(encoding='utf-8') for path in sorted((ws.APP_JS.parent / 'i18n').glob('*.js')))
-        cls.script = ('const assert = require("node:assert/strict"); const window = {}; let lang = "en";\n'
-                      + ws.js_slice('const messages = {', '// Built-in languages live', source) + packs
+        decoder = ws.js_slice('function flattenLangPack(', 'function ensureLangPack(',
+                              (ws.APP_JS.parent / 'language-menu.js').read_text(encoding='utf-8'))
+        cls.script = ('const assert = require("node:assert/strict"); const window = {__PW_LANGS: {}, __PW_LANGS_PACKED: {}}; let lang = "en";\n'
+                      + ws.js_slice('const messages = {', '// Built-in languages live', source) + decoder + packs
                       + ws.js_slice('function t(key, values={})', 'function applyI18n(', source)
                       + ws.js_slice('async function requestApi(', '/* Proxy Workbench — Micro-Interaction Kit', source))
 
@@ -21,7 +23,6 @@ class ServerErrorLanguageTests(unittest.TestCase):
         with offline_network() as attempts:
             ws.node_ok(self.script + r"""
 const raw = 'PRIVATE-MARKER /Users/private/path https://login:password@fixture.invalid/?token=hidden';
-const languages = {...messages, ...window.__PW_LANGS};
 const UNCHANGED = Symbol('unchanged');
 let response, calls = 0;
 async function guiFetch() {
@@ -40,15 +41,17 @@ async function failure(body, status=400, path='/api/demo') {
   assert.fail('failure expected');
 }
 (async()=>{
+for (const code of Object.keys(window.__PW_LANGS_PACKED || {})) {
+  assert.equal(await decodeLangPack(code), true, 'failed to decode ' + code);
+}
+const languages = {...messages, ...window.__PW_LANGS};
 """ + checks + '\n})().catch(err=>{console.error(err);process.exitCode=1;});')
             self.assertFalse(attempts)
 
     def test_api_codes_and_unknown_fallback_use_the_selected_pack(self):
         self.run_js(r"""
 assert.equal(Object.keys(languages).length, 24);
-const completeLocales = ['en','ru','uk','de','es','fr','pt','it','pl','tr','zh','ja'];
-for (const locale of completeLocales) {
-  const pack = languages[locale];
+for (const [locale, pack] of Object.entries(languages)) {
   lang = locale;
   for (const key of [...Object.values(serverErrorKeys), ...Object.values(legacyServerKeys),
                      'error.unexpected', 'error.logHidden', 'error.retryAfter', 'targetHealth.tip.dns']) {
@@ -69,15 +72,6 @@ for (const locale of completeLocales) {
   assert.equal((await failure({error:'Настройки изменились. Повторите предпросмотр.'})).message,pack['settings.importPreviewStale']);
   assert.equal((await failure({error:'Не удалось создать резервную копию: ' + raw})).message,
     t('maint.backupCreateFailed',{error:pack['error.storage']}));
-}
-const partialLocales = ['fa','ar','hi','id','vi','ko','ur','bn','uz','kk','az','my'];
-for (const locale of partialLocales) {
-  assert.ok(Object.hasOwn(languages, locale), 'missing prepared pack ' + locale);
-  lang = locale;
-  assert.equal((await failure({code:'DNS_ERROR',error:raw})).message,
-    messages.en['targetHealth.dns'] + ' · ' + messages.en['targetHealth.tip.dns']);
-  assert.equal((await failure({code:'session_required',error:raw},403)).message,messages.en['error.session']);
-  assert.equal((await failure({code:'NOT_IN_THE_CATALOG',error:raw},500)).message,messages.en['error.unexpected']);
 }
 """)
 

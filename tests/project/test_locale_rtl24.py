@@ -153,6 +153,15 @@ class I18nSplitToolTests(unittest.TestCase):
     def test_split_creates_chunks_of_500_with_en_and_ru(self):
         with tempfile.TemporaryDirectory() as folder:
             ui = self._copy_ui(folder)
+            (ui / 'i18n' / 'ar.js').write_text(
+                '(function () {\n'
+                '  const dict = {\n'
+                '    "lang.currentName": "العربية",\n'
+                '  };\n'
+                '  (window.__PW_LANGS = window.__PW_LANGS || {}).ar = dict;\n'
+                '})();\n',
+                encoding='utf-8',
+            )
             out = Path(folder) / 'chunks'
             rc = SPLIT['main'](['split', 'ar', '--out-dir', str(out), '--chunk-size', '500', '--ui', str(ui)])
             self.assertEqual(rc, 0)
