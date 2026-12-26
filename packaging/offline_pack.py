@@ -65,8 +65,9 @@ def _create(folder, report, line, target, public):
         tmp = parent / ('.pwb-pack-' + os.urandom(16).hex())
         try:
             with stage.write(tmp) as stream:
-                stream.write(line + signature)
-                for name, row in report['files'].items():
+                _require(stream.write(line + signature) == len(line) + 64, 'storage_error')
+                for name in (pack._FRESH, *sorted(report['files'].keys() - {pack._FRESH})):
+                    row = report['files'][name]
                     with dist._read(dist._local(folder / name), private=False) as (source, info):
                         _require(info.st_size == row['size'], 'changed_file')
                         dist._verify(source, row['size'], row['sha256'], 'changed_file', stream)

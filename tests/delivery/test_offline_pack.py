@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import ssl
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -353,3 +354,112 @@ class Pack(unittest.TestCase):
         self.assertFalse(list(self.home.glob('.pwb-kit-*')))
         self.build()
         self.cli('verify', self.file, *self.args)
+
+    def test_check_servers_refused_by_protection_leaves_history_untouched(self):
+        self.build()
+        folder = self.data / 'unblock'
+        folder.mkdir(parents=True)
+        history = self.data / 'offline-pack/history.json'
+        with patch('proxy_workbench.unblock.connection.controller.check') as test:
+            (folder / 'service.json').write_text(json.dumps(dict(options=dict(kill_switch=True))))
+            refused = self.cli('check-servers', self.file, *self.args, '--allow-network', ok=False)
+            self.assertEqual(refused['code'], 'protection_active')
+            self.assertFalse(history.exists())
+            (folder / 'service.json').write_text(json.dumps(dict(options={})))
+            (folder / 'running.json').write_text(json.dumps(dict(system_proxy=1234)))
+            busy = self.cli('check-servers', self.file, *self.args, '--allow-network', ok=False)
+            self.assertEqual(busy['code'], 'connection_active')
+            self.assertFalse(history.exists())
+            test.assert_not_called()
+
+    def test_clock_backward_does_not_pin_dead_backup_and_tampered_source_rejected(self):
+        raw = self.fresh()
+        github = public_nodes.FRESH_URL
+        first = ORIGIN + '/gh' + public_nodes.BACKUP_PATH + 'fresh.txt'
+        available = {first: raw}
+        self.transport(lambda url: available.get(url, httpx.Response(503)))
+        report = self.request_list('switched')
+        self.assertEqual(report['source'], ORIGIN + '/gh')
+        self.urls.clear()
+        del available[first]
+        available[github] = raw
+        self.clock.return_value = NOW - 10
+        after = self.request_list('clock-back')
+        self.assertEqual(after['source'], 'github')
+        self.assertEqual(self.urls, [github])
+        history = self.data / 'offline-pack/history.json'
+        state = json.loads(history.read_bytes())
+        state.update(source=ORIGIN + '/gh', switched=0)
+        history.write_text(json.dumps(state), encoding='utf-8')
+        self.urls.clear()
+        bad = self.request_list('tampered-source', ok=False)
+        self.assertEqual(bad['code'], 'invalid_history')
+        self.assertEqual(self.urls, [])
+
+    def test_tls_error_does_not_fail_over_to_backup(self):
+        error = httpx.ConnectError('tls')
+        error.__cause__ = ssl.SSLError('bad cert')
+
+        def reply(url):
+            if url == public_nodes.FRESH_URL:
+                raise error
+            return self.fresh()
+
+        self.transport(reply)
+        result = self.request_list('tls-fail', ok=False)
+        self.assertEqual(result['code'], 'tls_error')
+        self.assertEqual(self.urls, [public_nodes.FRESH_URL])
+        self.assertFalse((self.home / 'tls-fail').exists())
+
+    def test_update_follows_safe_github_redirect_and_refuses_unsafe_redirect(self):
+        name, raw = self.catalog()
+        primary = f'{pack.PROJECT_URL}/releases/download/v{VERSION}/'
+        safe_url = f'https://release-assets.githubusercontent.com/github-production-release-asset/{name}'
+        evil_url = f'https://evil.example/{name}'
+        target = [safe_url]
+
+        def reply(url):
+            if url == primary + 'updates.json':
+                return raw
+            if url == primary + name:
+                return httpx.Response(302, headers={'location': target[0]})
+            if url == safe_url:
+                return dmg()
+            return httpx.Response(503)
+
+        self.transport(reply)
+        report = self.update(raw, output='safe-redir')
+        self.assertTrue(report['ok'])
+        self.assertEqual(report['source'], 'github')
+        self.assertEqual(self.urls, [primary + 'updates.json', primary + name, safe_url])
+        self.assertEqual((self.home / 'safe-redir' / name).read_bytes(), dmg())
+
+        self.urls.clear()
+        target[0] = evil_url
+        refused = self.update(raw, ok=False, output='bad-redir')
+        self.assertEqual(refused['code'], 'unsafe_redirect')
+        self.assertEqual(self.urls, [primary + 'updates.json', primary + name])
+        self.assertFalse((self.home / 'bad-redir').exists())
+
+    def test_multi_arch_four_platform_pack_and_truncated_signature(self):
+        extra = {
+            f'proxy-workbench-{VERSION}-macos-x86_64.dmg': dmg(),
+            origin.appimage_name(VERSION, 'arm64'): b'\x7fELF' + bytes(60),
+            f'workbench-vpn-{VERSION}-android-armv7.apk': b'PK\x03\x04' + bytes(60),
+        }
+        all_apps = {**self.apps, **extra}
+        for name, raw in extra.items():
+            (self.release / name).write_bytes(raw)
+        self.sums = origin.checksum_bytes({name: sha(raw) for name, raw in all_apps.items()})
+        (self.release / origin.INDEX).write_bytes(self.sums)
+        plan = self.build(dry=True)
+        self.build()
+        self.assertEqual(plan['bytes'], self.file.stat().st_size)
+        info = self.cli('verify', self.file, *self.args)
+        self.assertEqual(info['bytes'], plan['bytes'])
+        self.cli('unpack', self.file, *self.args, '--output', self.out)
+        self.assertEqual({p.name: p.read_bytes() for p in self.out.iterdir()}, all_apps)
+        line = self.file.read_bytes().splitlines(keepends=True)[0]
+        self.file.write_bytes(line + b'\x00' * 10)
+        short = self.cli('verify', self.file, *self.args, ok=False)
+        self.assertEqual(short['code'], 'invalid_pack_signature')

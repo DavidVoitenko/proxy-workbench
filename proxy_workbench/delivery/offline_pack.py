@@ -60,6 +60,7 @@ def _publisher(path):
 
 
 def _signature(public, line, signature):
+    _require(len(signature) == 64, 'invalid_pack_signature')
     try:
         Ed25519PublicKey.from_public_bytes(public).verify(signature, DOMAIN + line)
     except InvalidSignature:
@@ -137,7 +138,7 @@ def _read_pack(path, public, destination):
         _require(line == canonical and size == info.st_size, 'invalid_pack')
         files = document['files']
         raw = source.read(files[_FRESH]['size'])
-        _require(_sha(raw) == files[_FRESH]['sha256'], 'file_mismatch')
+        _require(len(raw) == files[_FRESH]['size'] and _sha(raw) == files[_FRESH]['sha256'], 'file_mismatch')
         stamp, nodes = _fresh(raw)
         _require(document['expires'] == stamp + signed_list.FRESH, 'invalid_expiry')
         for name in sorted(files.keys() - {_FRESH}):
@@ -188,27 +189,31 @@ def _history(data):
                      and all(type(state[k]) is int and 0 <= state[k] < 10**12 for k in ('stamp', 'switched'))
                      and type(state['digest']) is str and (_DIGEST.fullmatch(state['digest']) if state['stamp']
                                                          else not state['digest'])
-                     and type(state['source']) is str and len(state['source']) <= 300, 'invalid_history')
+                     and type(state['source']) is str and len(state['source']) <= 300
+                     and (state['source'] == _PRIMARY or state['switched'] > 0), 'invalid_history')
         yield (path, dist._destination(path)), state
 
 
 def _advance(state, *, data=None, version=None, sums=None, stamp=None, digest=None):
+    next_state = dict(state, sums=dict(state['sums']))
     if version is not None:
         from proxy_workbench.desktop.updates.desktop import STATE_NAME
 
         updates._require_history(version, data / STATE_NAME)
-        previous = state['version']
+        previous = next_state['version']
         if previous:
             _require(check.desktop.compare_versions(version, previous) >= 0, 'version_rollback')
         if version != previous:
-            state.update(version=version, sums={})
+            next_state.update(version=version, sums={})
         for name, value in sums.items():
-            _require(state['sums'].get(name, value) == value, 'release_changed')
-            state['sums'][name] = value
+            _require(next_state['sums'].get(name, value) == value, 'release_changed')
+            next_state['sums'][name] = value
     if stamp is not None:
-        _require(stamp > state['stamp'] or stamp == state['stamp'] and digest == state['digest'], 'list_rollback')
+        _require(stamp > next_state['stamp'] or stamp == next_state['stamp'] and digest == next_state['digest'],
+                 'list_rollback')
         _require(stamp <= _now() < stamp + signed_list.FRESH, 'expired_list')
-        state.update(stamp=stamp, digest=digest)
+        next_state.update(stamp=stamp, digest=digest)
+    return next_state
 
 
 @contextmanager
@@ -240,32 +245,31 @@ def _network(data, consent):
         yield service
 
 
-def _check_servers(data, nodes, expires, consent):
+def _check_servers(service, data, nodes, expires):
     from proxy_workbench.unblock.connection import controller
     from proxy_workbench.unblock.service.reserve import Reserve, RESERVE_SIZE
 
-    with _network(data, consent) as service:
-        reserve = Reserve(service)
-        before = dist._destination(dist._local(reserve.path))
-        if before is not None:
-            _require(before[2] <= 8 << 20, 'invalid_reserve')
-            document, saved = reserve._read(sure=True)
-            _require(type(document.get('nodes')) is list and len(document['nodes']) == len(saved) <= RESERVE_SIZE
-                     and type(document.get('checked_at')) is int
-                     and type(document.get('worked', [])) is list, 'invalid_reserve')
-        offered = [node for node in nodes if not service.guard.bad(node)][:RESERVE_SIZE]
-        _require(offered, 'no_usable_servers')
-        until = time.monotonic() + 90
-        rows = controller.check(data, offered, timeout=5.0, parallel=16, jobs=1,
-                                cancelled=lambda: time.monotonic() >= until or _now() >= expires)
-        alive = [row.node for row in rows if row.ok]
-        _require(alive, 'no_working_node')
-        _require(_now() < expires, 'expired_list')
-        _require(before == dist._destination(reserve.path), 'changed_file')
-        previous = {node.key for node, _ in reserve._read(sure=True)[1]}
-        reserve.merge(alive, _now())
-        kept = {node.key for node, _ in reserve._read(sure=True)[1]}
-        return dict(checked=len(rows), working=len(alive), added=len(kept - previous))
+    reserve = Reserve(service)
+    before = dist._destination(dist._local(reserve.path))
+    if before is not None:
+        _require(before[2] <= 8 << 20, 'invalid_reserve')
+        document, saved = reserve._read(sure=True)
+        _require(type(document.get('nodes')) is list and len(document['nodes']) == len(saved) <= RESERVE_SIZE
+                 and type(document.get('checked_at')) is int
+                 and type(document.get('worked', [])) is list, 'invalid_reserve')
+    offered = [node for node in nodes if not service.guard.bad(node)][:RESERVE_SIZE]
+    _require(offered, 'no_usable_servers')
+    until = time.monotonic() + 90
+    rows = controller.check(data, offered, timeout=5.0, parallel=16, jobs=1,
+                            cancelled=lambda: time.monotonic() >= until or _now() >= expires)
+    alive = [row.node for row in rows if row.ok]
+    _require(alive, 'no_working_node')
+    _require(_now() < expires, 'expired_list')
+    _require(before == dist._destination(reserve.path), 'changed_file')
+    previous = {node.key for node, _ in reserve._read(sure=True)[1]}
+    reserve.merge(alive, _now())
+    kept = {node.key for node, _ in reserve._read(sure=True)[1]}
+    return dict(checked=len(rows), working=len(alive), added=len(kept - previous))
 
 
 def _stage(path):
@@ -279,16 +283,16 @@ def receive(path, *, public_key_file=None, data=None, output=None, check_servers
     _require(not check_servers or consent is True, 'network_consent_required')
     public = _publisher(public_key_file)
     data = dist._local(data or paths.default_data())
-    with _history(data) as (history, state):
+    with _history(data) as (history, state), (_network(data, consent) if check_servers else nullcontext()) as service:
         with _stage(output) if output is not None else nullcontext() as destination:
             report, nodes = _read_pack(path, public, destination)
             files = report['files']
-            _advance(state, data=data, version=report['version'],
-                     sums={name: row['sha256'] for name, row in files.items() if name != _FRESH},
-                     stamp=report['expires'] - signed_list.FRESH, digest=files[_FRESH]['sha256'])
-            _remember(history, state)
+            next_state = _advance(state, data=data, version=report['version'],
+                                  sums={name: row['sha256'] for name, row in files.items() if name != _FRESH},
+                                  stamp=report['expires'] - signed_list.FRESH, digest=files[_FRESH]['sha256'])
+            _remember(history, next_state)
         if check_servers:
-            report.update(_check_servers(data, nodes, report['expires'], consent))
+            report.update(_check_servers(service, data, nodes, report['expires']))
     return dict(report, ok=True, unpacked=output is not None)
 
 
@@ -299,7 +303,7 @@ def _sources(state, backup):
     roots = public_nodes.backup_roots()
     if not roots:
         return (_PRIMARY,)
-    if state['switched'] and _now() - state['switched'] < HOUR:
+    if state['switched'] and 0 <= _now() - state['switched'] < HOUR:
         _require(state['source'] in (_PRIMARY, *roots), 'backup_changed')
         return (state['source'],)
     return (_PRIMARY, *roots)
@@ -356,8 +360,8 @@ async def _list(client, source, output, history, state, backup):
         await _get(client, url, buffer, public_nodes.MAX_BYTES)
         raw = buffer.getvalue()
     stamp, nodes = _fresh(raw)
-    _advance(state, stamp=stamp, digest=_sha(raw))
-    _remember(history, state, source, backup)
+    next_state = _advance(state, stamp=stamp, digest=_sha(raw))
+    _remember(history, next_state, source, backup)
     local_files.publish_private_file(output, raw)
     return dict(servers=len(nodes), bytes=len(raw), expires=stamp + signed_list.FRESH, sha256=_sha(raw))
 
@@ -377,7 +381,7 @@ async def _update(client, source, output, history, state, backup, data, version,
     check._check_schema(candidate, db.SCHEMA_VERSION)
     _require(0 < candidate.size <= MAX_APP, 'invalid_app_size')
     sums = {origin.CATALOG: pin, name: candidate.sha256}
-    _advance(state, data=data, version=version, sums=sums)
+    next_state = _advance(state, data=data, version=version, sums=sums)
     with _stage(output) as (folder, stage):
         kit._write_new(folder / origin.CATALOG, raw, stage)
         with stage.write(folder / name, sha256=candidate.sha256) as stream:
@@ -385,8 +389,8 @@ async def _update(client, source, output, history, state, backup, data, version,
             handoff._mark_downloaded(folder / name)
         check._verify_package(folder / name, candidate)
         stage.check()
-        _advance(state, data=data, version=version, sums=sums)
-        _remember(history, state, source, backup)
+        next_state = _advance(state, data=data, version=version, sums=sums)
+        _remember(history, next_state, source, backup)
     return dict(version=version, name=name, bytes=candidate.size, sha256=candidate.sha256, applied=False)
 
 
@@ -410,7 +414,9 @@ async def fetch(output, *, data=None, consent=False, backup=False, version=None,
             try:
                 # A new client per origin keeps cookies and connections apart. Use the configured proxy.
                 async with httpx.AsyncClient(follow_redirects=False, timeout=public_nodes.FETCH_TIMEOUT,
-                                             headers={'Accept-Encoding': 'identity'}) as client:
+                                             verify=public_nodes._tls(),
+                                             headers={'Accept-Encoding': 'identity',
+                                                      'User-Agent': public_nodes.USER_AGENT}) as client:
                     if version is None:
                         report = await _list(client, source, output, history, state, backup)
                     else:
