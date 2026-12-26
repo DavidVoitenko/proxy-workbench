@@ -33,13 +33,18 @@ async def get_bytes(url, *, limit):
                         return None
                     raw.extend(chunk)
                 return bytes(raw)
-    except (OSError, TimeoutError, httpx.HTTPError, ValueError):
+    except (OSError, TimeoutError, httpx.HTTPError, httpx.InvalidURL, ValueError):
         return None
+
+
+def _reject_constant(_value):
+    raise ValueError('invalid json constant')
 
 
 async def get_json(url, *, limit=512_000):
     raw = await get_bytes(url, limit=limit)
     try:
-        return json.loads(raw.decode('utf-8'), object_pairs_hook=unique) if raw else None
+        return json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                          parse_constant=_reject_constant) if raw else None
     except (ValueError, RecursionError):
         return None

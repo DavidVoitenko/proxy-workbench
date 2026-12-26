@@ -306,6 +306,7 @@ class PublicSample(unittest.TestCase):
                 (200, {'content-encoding': ' IDENTITY '}, b'{"n":2}', {'n': 2}),
                 (200, {'content-encoding': 'gzip'}, b'{}', None),
                 (200, {}, b'{"n":1,"n":2}', None),
+                (200, {}, b'{"n":NaN}', None), (200, {}, b'{"n":Infinity}', None),
                 (200, {}, b' ' * 32 + b'{}', None), (302, {'location': 'https://invalid.example'}, b'{}', None),
                 (429, {}, b'{}', None), (200, {'content-encoding': 'br'}, b'{}', None), (200, {}, b'\xff', None)):
             def respond(request):
@@ -318,3 +319,4 @@ class PublicSample(unittest.TestCase):
                             for h in seen_headers))
         for bad_limit in (0, -1):
             self.assertIsNone(asyncio.run(public_stats.get_bytes('https://test.example', limit=bad_limit)))
+        self.assertIsNone(asyncio.run(public_stats.get_bytes('https://[::1', limit=32)))
