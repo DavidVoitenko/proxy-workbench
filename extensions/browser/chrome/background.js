@@ -3,6 +3,7 @@ importScripts(
   'shared/constants.js',
   'shared/list.js',
   'shared/pac.js',
+  'shared/countries.js',
   'shared/machine.js',
   'chrome/adapter.js',
   'shared/runtime.js'

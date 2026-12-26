@@ -192,13 +192,13 @@
       testUrl = '',
     } = params || {};
 
-    const directive = safeProxyDirective(proxy);
+    const directive = params.blocked ? BLOCK_DIRECTIVE : safeProxyDirective(proxy);
     const cleanUrl = String(url || '');
     const lowerUrl = cleanUrl.toLowerCase();
     const cleanHost = stripBrackets(host);
     const cleanTestUrl = normalizeTestUrl(testUrl);
 
-    if (cleanTestUrl && isEncryptedUrl(cleanUrl)) {
+    if (!params.blocked && cleanTestUrl && isEncryptedUrl(cleanUrl)) {
       const lowerTest = cleanTestUrl.toLowerCase();
       if (lowerUrl === lowerTest || lowerUrl.startsWith(lowerTest + '?')) {
         return { action: 'proxy', directive, reason: 'probe' };
@@ -219,7 +219,9 @@
     if (mode === 'tab' && (!Number.isInteger(params.tabId) || params.tabId < 0 || params.requestTabId !== params.tabId)) {
       return { action: 'direct', directive: 'DIRECT', reason: 'other_tab' };
     }
-    if (mode === 'sites') {
+    const rule = isStranger && (params.tabRoute ||
+      params.countryRoutes?.find((row) => hostMatchesDomain(cleanHost, row.site)));
+    if (!rule && mode === 'sites') {
       const siteList = normalizeDomainArray(sites);
       let matched = false;
       for (const domain of siteList) {
@@ -237,12 +239,20 @@
       return { action: 'block_http', directive: BLOCK_DIRECTIVE, reason: 'plain_http_blocked' };
     }
 
+    if (rule) {
+      if (!rule.proxies.length) return { action: 'block', directive: BLOCK_DIRECTIVE, reason: 'no_country' };
+      return { action: 'proxy', directive: rule.proxies.map(safeProxyDirective).join('; '),
+        proxies: rule.proxies, reason: 'country' };
+    }
+    if (params.blocked || params.probeOnly) {
+      return { action: 'block', directive: BLOCK_DIRECTIVE, reason: 'failover' };
+    }
     return { action: 'proxy', directive, reason: 'proxied' };
   }
 
   function buildPacScript(config) {
     if (config?.mode === 'tab') throw new Error('unsupported_scope');
-    const directive = safeProxyDirective(config && config.proxy);
+    const directive = config?.blocked ? BLOCK_DIRECTIVE : safeProxyDirective(config && config.proxy);
     const isStranger = config && config.isStranger !== false;
     const mode = config && config.mode === 'sites' ? 'sites' : 'all';
     const sites = normalizeDomainArray(config && config.sites);
@@ -251,6 +261,10 @@
 
     const payload = {
       proxy: directive,
+      probeOnly: Boolean(config.probeOnly),
+      countries: isStranger ? (config.countryRoutes || []).map(({ site, proxies }) => ({
+        site, directive: proxies.map(safeProxyDirective).join('; ') || BLOCK_DIRECTIVE,
+      })) : [],
       block: BLOCK_DIRECTIVE,
       isStranger,
       mode,
@@ -399,7 +413,12 @@
       '    }',
       '    if (isLocalHost(h)) return "DIRECT";',
       '    if (matchesAny(h, CFG.bypass)) return "DIRECT";',
+      '    for (var i = 0; i < CFG.countries.length; i++) {',
+      '      var rule = CFG.countries[i];',
+      '      if (matchesDomain(h, rule.site)) return isEncrypted(u) ? rule.directive : CFG.block;',
+      '    }',
       '    if (CFG.mode === "sites" && !matchesAny(h, CFG.sites)) return "DIRECT";',
+      '    if (CFG.probeOnly) return CFG.block;',
       '    if (CFG.isStranger && !isEncrypted(u)) return CFG.block;',
       '    return CFG.proxy;',
       '  };',

@@ -4,23 +4,27 @@
     root.PwbConstants,
     root.PwbList,
     root.PwbPac,
-    root.PwbMachine
+    root.PwbMachine,
+    root.PwbCountries
   );
   root.PwbRuntime = mod;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (
   PwbConstants,
   PwbList,
   PwbPac,
-  PwbMachine
+  PwbMachine,
+  countries
 ) {
   'use strict';
 
   function isSafeTestUrl(rawUrl) {
+    if (typeof rawUrl !== 'string' || rawUrl.length > 1024) return false;
     try {
       const parsed = new URL(rawUrl);
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
       const host = parsed.hostname.toLowerCase();
-      return host === '127.0.0.1' || host === 'localhost' || host.endsWith('.test');
+      return !parsed.username && !parsed.password &&
+        (host === '127.0.0.1' || host === 'localhost' || host.endsWith('.test'));
     } catch (_) {
       return false;
     }
@@ -28,6 +32,7 @@
 
   function sanitizeTestOverride(raw) {
     if (!raw || typeof raw !== 'object') return null;
+    if (raw.listUrls?.length > 4 || raw.metaUrls?.length > 4) return null;
     const listUrls = Array.isArray(raw.listUrls) ? raw.listUrls.filter(isSafeTestUrl) : [];
     const metaUrls = Array.isArray(raw.metaUrls) ? raw.metaUrls.filter(isSafeTestUrl) : [];
     const testUrl = typeof raw.testUrl === 'string' && isSafeTestUrl(raw.testUrl) ? raw.testUrl : null;
@@ -64,6 +69,7 @@
       }
     }
     if (raw.mode === 'all' || raw.mode === 'sites') base.mode = raw.mode;
+    base.siteCountries = countries.parseSites(raw.siteCountries) || [];
     if (Array.isArray(raw.presets)) {
       const allowed = new Set(PwbConstants.SITE_PRESETS.map((p) => p.id));
       base.presets = Array.from(new Set(raw.presets.filter((id) => allowed.has(id))));
@@ -106,15 +112,17 @@
     return base;
   }
 
-  async function fetchTextWithTimeout(url, timeoutMs) {
+  async function fetchTextWithTimeout(url, timeoutMs, signal) {
     const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal?.addEventListener('abort', abort, { once: true });
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, {
         method: 'GET',
         cache: 'no-store',
         credentials: 'omit',
-        redirect: 'follow',
+        redirect: 'error',
         signal: controller.signal,
       });
       if (!response.ok) throw new Error(`http_${response.status}`);
@@ -153,14 +161,17 @@
       return text;
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      controller.abort();
     }
   }
 
-  async function fetchFirstMirror(urls, parseFn) {
+  async function fetchFirstMirror(urls, parseFn, signal) {
     let lastError = null;
     for (const url of urls) {
+      if (signal?.aborted) throw new Error('cancelled');
       try {
-        const text = await fetchTextWithTimeout(url, PwbConstants.FETCH_TIMEOUT_MS);
+        const text = await fetchTextWithTimeout(url, PwbConstants.FETCH_TIMEOUT_MS, signal);
         const parsed = parseFn(text);
         if (parsed !== null) return parsed;
       } catch (err) {
@@ -186,7 +197,7 @@
       return ov && ov.testUrl ? ov.testUrl : PwbConstants.DEFAULT_TEST_URL;
     }
 
-    async function loadList(forceRefresh) {
+    async function loadList(forceRefresh, signal) {
       const ov = await readOverride();
       const cacheKey = PwbConstants.STORAGE_KEYS.LIST_CACHE;
       if (!forceRefresh && !ov) {
@@ -202,24 +213,36 @@
         }
       }
 
-      const listUrls = ov && ov.listUrls ? ov.listUrls : PwbConstants.PROXY_LIST_URLS;
-      const metaUrls = ov && ov.metaUrls ? ov.metaUrls : PwbConstants.METADATA_URLS;
+      const listUrls = ov ? ov.listUrls || [] : PwbConstants.PROXY_LIST_URLS;
+      const metaUrls = ov ? ov.metaUrls || [] : PwbConstants.METADATA_URLS;
       const allowPrivate = Boolean(ov && ov.allowPrivate);
+
+      if (!ov) {
+        const catalog = await fetchFirstMirror(PwbConstants.COUNTRY_URLS,
+          (text) => countries.readCatalog(JSON.parse(text)), signal).catch(() => null);
+        if (catalog) {
+          const payload = { ...catalog, fetchedAt: Date.now() };
+          await adapter.storageSet(cacheKey, payload);
+          return payload;
+        }
+      }
 
       let metadata = PwbList.parseMetadata(null);
       try {
         metadata = await fetchFirstMirror(metaUrls, (text) => {
           const parsed = JSON.parse(text);
+          if (parsed?.schema === 1) return countries.readCatalog(parsed, allowPrivate);
           return PwbList.parseMetadata(parsed);
-        });
+        }, signal);
+        if (Array.isArray(metadata.entries)) return metadata;
       } catch (_) {
         // Metadata is helpful for country counts, list can still be used without it.
       }
 
       const entries = await fetchFirstMirror(listUrls, (text) => {
         const rows = PwbList.parseProxyList(text, metadata, { allowPrivate });
-        return rows.length > 0 ? rows : null;
-      });
+        return rows.length > 0 && rows.length <= 1000 ? rows : null;
+      }, signal);
 
       const payload = {
         entries,
@@ -252,9 +275,13 @@
     let connectSeq = 0;
     let pendingTab = null;
     let healthCheck = null;
+    let loading = null;
+    let refresh = null;
 
     function disconnectNow() {
       connectSeq += 1;
+      loading?.abort();
+      refresh?.abort();
       return machine.disconnect();
     }
 
@@ -267,7 +294,15 @@
       timeoutMs: PwbConstants.PROBE_TIMEOUT_MS,
       onState: persistState,
       setBadge: (st) => adapter.setBadge(st),
-      loadList,
+      loadList: async (force) => {
+        const controller = new AbortController();
+        loading = controller;
+        try {
+          return await loadList(force, controller.signal);
+        } finally {
+          if (loading === controller) loading = null;
+        }
+      },
       applyProxy: (cfg) => changeProxy(async () => {
         const testUrl = await getTestUrl();
         await adapter.applyProxy({ ...cfg, testUrl });
@@ -286,7 +321,8 @@
           redirect: 'error',
           signal,
         });
-        return response.status === 204 || response.ok;
+        response.body?.cancel().catch(() => {});
+        return response.status === 204;
       },
     });
 
@@ -298,15 +334,17 @@
           settings = sanitizeSettings(savedSettings);
           // setMetadata emits a state. Restore before it can overwrite a live connection.
           const savedState = await adapter.storageGet(PwbConstants.STORAGE_KEYS.STATE);
+          const cachedList = await adapter.storageGet(PwbConstants.STORAGE_KEYS.LIST_CACHE);
           const ownsProxy = await adapter.isControllingProxy();
-          if (savedState && savedState.status === 'connected' && ownsProxy) {
-            machine.restore(savedState, settings);
+          const interrupted = savedState?.status === 'searching' && savedState.isStranger;
+          if (ownsProxy && (interrupted || ['connected', 'blocked'].includes(savedState?.status))) {
+            machine.restore(savedState, settings, cachedList);
+            if (interrupted) await machine.holdRoute('no_working_proxy');
             if (savedState.source === 'own') adapter.restoreAuth?.(savedState.currentProxy, savedState.isStranger);
             adapter.setBadge(machine.getState());
           } else {
             await machine.disconnect();
           }
-          const cachedList = await adapter.storageGet(PwbConstants.STORAGE_KEYS.LIST_CACHE);
           if (cachedList && cachedList.metadata && Array.isArray(cachedList.entries)) {
             machine.setMetadata(cachedList.metadata, cachedList.entries.length);
           }
@@ -333,6 +371,7 @@
           gateway: { ...settings.gateway },
         },
         supportsAuthPermission: Boolean(adapter.supportsAuthPermission),
+        tabCountries: adapter.tabCountries?.() || [],
       };
     }
 
@@ -341,6 +380,26 @@
       const action = msg && typeof msg.action === 'string' ? msg.action : 'getState';
       if (action === 'getState') {
         return publicSnapshot();
+      }
+      if ((action === 'saveSettings' || action === 'connect') && !countries.parseSites(msg.settings?.siteCountries)) {
+        return { ...publicSnapshot(), ok: false, error: 'invalid_countries' };
+      }
+      if (action === 'tabCountry') {
+        const { tabId, country } = msg;
+        const current = machine.getState();
+        if (!adapter.setTabCountry || !machine.isConnected() || current.source !== 'free' ||
+            current.route?.mode !== 'all' || !Number.isInteger(tabId) || tabId < 0 ||
+            (country !== 'auto' && !PwbList.validCountry(country))) {
+          return { ...publicSnapshot(), ok: false, error: 'invalid_scope' };
+        }
+        const seq = connectSeq;
+        const ok = await changeProxy(async () => {
+          if (!await adapter.isActiveTab(tabId) || seq !== connectSeq || !machine.isConnected()) return false;
+          const proxies = country === 'auto' ? [] : machine.countryCandidates(country.toUpperCase());
+          if (country !== 'auto' && !proxies.length) return false;
+          return adapter.setTabCountry(tabId, country === 'auto' ? null : { country: country.toUpperCase(), proxies });
+        });
+        return { ...publicSnapshot(), ok, error: ok ? null : 'no_country_candidates' };
       }
       if (action === 'changeWebRTC') {
         if (typeof msg.enable !== 'boolean') throw new Error('invalid_setting');
@@ -362,8 +421,10 @@
         return publicSnapshot();
       }
       if (action === 'refreshList') {
+        if (refresh) return { ...publicSnapshot(), ok: false };
+        refresh = new AbortController();
         try {
-          const loaded = await loadList(true);
+          const loaded = await loadList(true, refresh.signal);
           machine.setMetadata(loaded.metadata, loaded.entries.length);
           return { ...publicSnapshot(), ok: true };
         } catch (err) {
@@ -372,11 +433,13 @@
             ok: false,
             error: err && err.message ? String(err.message) : 'list_unavailable',
           };
+        } finally {
+          refresh = null;
         }
       }
       if (action === 'connect') {
         const current = machine.getState();
-        if (connectBusy || current.status === 'connected' || current.status === 'searching') return publicSnapshot();
+        if (connectBusy || ['connected', 'searching', 'blocked'].includes(current.status)) return publicSnapshot();
         connectBusy = true;
         pendingTab = msg.scope?.tabId ?? null;
         const mySeq = connectSeq;
@@ -396,7 +459,8 @@
             }
           }
           if (mySeq !== connectSeq) return publicSnapshot();
-          if (live.mode === 'sites' && !live.presets.length && !live.customSites.length) {
+          if (live.mode === 'sites' && !live.presets.length && !live.customSites.length &&
+              !(live.source === 'free' && live.siteCountries.length)) {
             return { ...publicSnapshot(), ok: false, error: 'invalid_scope' };
           }
           if (msg.settings) {
@@ -416,6 +480,10 @@
         return publicSnapshot();
       }
       if (action === 'checkHealth') {
+        if (machine.getState().status === 'blocked') {
+          await machine.retryBlocked();
+          return publicSnapshot();
+        }
         if (machine.isConnected() && !healthCheck) {
           const checkedProxy = machine.getState().currentProxy;
           const controller = new AbortController();
@@ -432,7 +500,8 @@
               redirect: 'error',
               signal: controller.signal,
             });
-            ok = res.status === 204 || res.ok;
+            res.body?.cancel().catch(() => {});
+            ok = res.status === 204;
           } catch (_) {
             ok = false;
           } finally {
@@ -482,9 +551,11 @@
 
     adapter.onTabRemoved?.((id) => {
       if (pendingTab === id || machine.getState().route?.tabId === id) return disconnectNow();
+      if (adapter.setTabCountry) return changeProxy(() => adapter.setTabCountry(id, null));
     });
     const ready = ensureInit();
     adapter.waitForAuth?.(ready);
+    adapter.waitForRoute?.(ready);
     return { ensureInit, handleMessage, machine };
   }
 

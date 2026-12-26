@@ -13,6 +13,7 @@ const C = require('../shared/constants.js');
 const L = require('../shared/list.js');
 const P = require('../shared/pac.js');
 const M = require('../shared/machine.js');
+const countries = require('../shared/countries.js');
 
 function evalPac(script, url, host) {
   const ctx = {};
@@ -450,7 +451,7 @@ test('runtime fetchTextWithTimeout aborts oversized streams before reading remai
     PwbConstants: C,
     PwbList: L,
     PwbPac: P,
-    PwbMachine: M,
+    PwbMachine: M, PwbCountries: countries,
     URL,
     TextDecoder,
     AbortController,
@@ -514,7 +515,7 @@ function loadRuntime() {
   ctx.globalThis = ctx;
   ctx.self = ctx;
   vm.createContext(ctx);
-  for (const rel of ['shared/constants.js', 'shared/list.js', 'shared/pac.js', 'shared/machine.js', 'shared/runtime.js']) {
+  for (const rel of ['shared/constants.js', 'shared/list.js', 'shared/pac.js', 'shared/countries.js', 'shared/machine.js', 'shared/runtime.js']) {
     const src = fs.readFileSync(path.join(EXT_ROOT, rel), 'utf8');
     vm.runInContext(src, ctx, { filename: rel });
   }
@@ -671,10 +672,11 @@ test('manifests, locales, popup markup, and accessibility wiring are complete fo
 function extensionContext(files, globals = {}) {
   const ctx = vm.createContext({
     URL, TextDecoder, TextEncoder, AbortController, atob, setTimeout, clearTimeout,
-    PwbConstants: C, PwbList: L, PwbPac: P, PwbMachine: M,
+    PwbConstants: C, PwbList: L, PwbPac: P, PwbMachine: M, PwbCountries: countries,
     fetch: () => { throw new Error('unexpected network request'); },
     ...globals,
   });
+  if (globals.document) files = ['shared/country-text.js', ...files];
   for (const file of files) vm.runInContext(fs.readFileSync(path.join(EXT_ROOT, file), 'utf8'), ctx);
   return ctx;
 }

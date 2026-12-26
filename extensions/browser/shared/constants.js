@@ -14,6 +14,9 @@
     'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt',
   ]);
 
+  const COUNTRY_URLS = Object.freeze(PROXY_LIST_URLS.map((url) =>
+    url.replace('proxies.txt', 'proxies/countries.json')));
+
   const METADATA_URLS = Object.freeze([
     'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.json',
     'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.json',
@@ -138,6 +141,7 @@
     presets: Object.freeze([]),
     customSites: Object.freeze([]),
     bypass: Object.freeze([]),
+    siteCountries: Object.freeze([]),
     ownProxy: Object.freeze({
       scheme: 'http',
       host: '',
@@ -201,6 +205,7 @@
       presets: [],
       customSites: [],
       bypass: [],
+      siteCountries: [],
       ownProxy: { ...DEFAULT_SETTINGS.ownProxy },
       gateway: { ...DEFAULT_SETTINGS.gateway },
       consentAccepted: false,
@@ -304,6 +309,7 @@
 
   return {
     PROXY_LIST_URLS,
+    COUNTRY_URLS,
     METADATA_URLS,
     DEFAULT_TEST_URL,
     PROBE_TIMEOUT_MS,
