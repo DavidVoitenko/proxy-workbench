@@ -175,6 +175,8 @@ jobs:
             echo "::notice::The people behind this version could not be read. Add them to the text by hand."
           }
       - name: Write the text of the release from CHANGELOG
+        env:
+          PWB_ROLLOUT: ${{ vars.PWB_ROLLOUT }}
         run: |
           python packaging/community/release_text.py "$TAG" --thanks "$RUNNER_TEMP/thanks.md" > dist/notes.md
           test -s dist/notes.md
@@ -922,7 +924,7 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-    timeout-minutes: 45  # three cores, each compiled from nothing
+    timeout-minutes: 90  # two clean builds of all three cores
     outputs:
       android: ${{ steps.review.outputs.android }}
     env:
@@ -963,13 +965,21 @@ jobs:
         with:
           name: android-seeds
           path: ${{ runner.temp }}/seeds
-      - name: Build and verify unsigned Android input without credentials
+      - name: Build and compare two unsigned Android inputs without credentials
         env:
           OUT_DIR: ${{ runner.temp }}/android
           SEEDS: ${{ runner.temp }}/seeds/seed_servers.json
           # The runner has the Android NDK and names its folder in ANDROID_NDK_HOME.
           ABIS: arm64-v8a armeabi-v7a x86_64
-        run: native/android-vpn/build.sh --prepare-release "$TAG"
+          TZ: UTC
+          LC_ALL: C.UTF-8
+          SOURCE_DATE_EPOCH: '315532800'
+        run: |
+          set -eu
+          native/android-vpn/build.sh --prepare-release "$TAG"
+          mv "$OUT_DIR/release-build-path" "$OUT_DIR/first-build-path"
+          GOCACHE="$OUT_DIR/rebuild-cache" native/android-vpn/build.sh --prepare-release "$TAG"
+          python3 -I -B packaging/android_repro.py "$OUT_DIR"
       - name: Sign, verify both schemes and compare APK entries
         env:
           PWB_ANDROID_KEYSTORE_BASE64: ${{ secrets.PWB_ANDROID_KEYSTORE_BASE64 }}

@@ -126,13 +126,25 @@ def _publisher_key(public):
 
 def _verify_publisher(payload, publisher_key, *, catalog=False):
     public = bytes.fromhex(_publisher_key(publisher_key))
-    if payload.get('key_id') != hashlib.sha256(public).hexdigest():
-        raise Refusal('publisher_key_mismatch')
     try:
         from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     except (ImportError, OSError):
         raise Refusal('signature_check_unavailable') from None
+    if 'transition' in payload:
+        from . import publisher_transition
+
+        try:
+            version = payload['version']
+            signer = publisher_transition.verify(payload['transition'], public, version, allow_successor=True,
+                                                  archived=not catalog and version == PRODUCT_VERSION)
+        except (InvalidSignature, UnsupportedAlgorithm, ValueError, TypeError):
+            raise Refusal('invalid_publisher_transition') from None
+        if signer != public and desktop.compare_versions(version, PRODUCT_VERSION) <= 0:
+            raise Refusal('newer_stable_version_required')
+        public = signer
+    if payload.get('key_id') != hashlib.sha256(public).hexdigest():
+        raise Refusal('publisher_key_mismatch')
     try:
         signature = base64.b64decode(payload['signature'], validate=True)
         if base64.b64encode(signature).decode('ascii') != payload['signature']:
@@ -145,7 +157,8 @@ def _verify_publisher(payload, publisher_key, *, catalog=False):
 def _verify_pointer(payload, publisher_key, *, require_newer):
     if not isinstance(payload, dict) or not payload.get('signature') or not payload.get('key_id'):
         raise Refusal('signed_update_manifest_required')
-    if set(payload) != FIELDS or payload['product'] != 'proxy-workbench' or payload['channel'] != 'stable':
+    if (set(payload) - {'transition'} != FIELDS or payload['product'] != 'proxy-workbench'
+            or payload['channel'] != 'stable'):
         raise Refusal('invalid_manifest')
     candidate = desktop.read_manifest(payload)
     if not VERSION.fullmatch(candidate.version) or (
@@ -161,7 +174,8 @@ def _verify_pointer(payload, publisher_key, *, require_newer):
 
 def _verify_catalog(payload, publisher_key, *, require_newer):
     """Authenticate membership and every v1 pointer before selecting a local path."""
-    if (not isinstance(payload, dict) or set(payload) != {'format', 'version', 'entries', 'key_id', 'signature'}
+    if (not isinstance(payload, dict)
+            or set(payload) - {'transition'} != {'format', 'version', 'entries', 'key_id', 'signature'}
             or payload['format'] != CATALOG or not isinstance(payload['version'], str)
             or not VERSION.fullmatch(payload['version']) or not isinstance(payload['entries'], dict)
             or not 1 <= len(payload['entries']) <= len(TARGETS)):
@@ -173,7 +187,8 @@ def _verify_catalog(payload, publisher_key, *, require_newer):
     schemas = set()
     for name, entry in payload['entries'].items():
         candidate = _verify_pointer(entry, publisher_key, require_newer=require_newer)
-        if (name not in allowed or candidate.version != version
+        if (name not in allowed or candidate.version != version or candidate.key_id != payload['key_id']
+                or entry.get('transition') != payload.get('transition')
                 or candidate.url != f'{PROJECT_URL}/releases/download/v{version}/{name}'):
             raise Refusal('wrong_artifact_pointer')
         schemas.add((candidate.min_data_schema, candidate.max_data_schema, entry['target_data_schema']))

@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -278,16 +279,33 @@ def _install(release, args, snapshot, installer):
     return launcher
 
 
-def _switch(entry, expected, target):
+def _switch(entry, expected, target, *, restoring=False):
     """Publish a complete replacement link in one rename. Never remove the previous venv."""
     temp = entry.parent/('.pwb-link-' + os.urandom(16).hex())
     os.symlink(target, temp)
     try:
-        _require(entry.is_symlink() and entry.resolve(strict=True) == expected, 'launcher_changed')
+        # A failed activation may have left a dangling link. Only reclaim our exact target.
+        _require(entry.is_symlink() and (entry.readlink() if restoring else entry.resolve(strict=True)) == expected,
+                 'launcher_changed')
         os.replace(temp, entry)
     finally:
         with suppress(FileNotFoundError):
             temp.unlink()
+
+
+@contextmanager
+def _staging(entry, active):
+    release = Path(tempfile.mkdtemp(prefix=_PREFIX, dir=entry.parent))
+    before = release.lstat()
+    try:
+        yield release
+    except BaseException:
+        # Keep the new venv if another writer took over or the rollback did not finish.
+        with suppress(OSError, RuntimeError):
+            if (entry.is_symlink() and entry.resolve(strict=True) == active
+                    and os.path.samestat(before, release.lstat())):
+                shutil.rmtree(release)
+        raise
 
 
 def _update(args, entry, active, launcher_hash, data, state):
@@ -315,23 +333,23 @@ def _update(args, entry, active, launcher_hash, data, state):
     if args.command == 'review':
         return dict(ok=True, code='reviewed', plan=plan, applied=False, **public)
     _require(args.confirm is True and args.plan == plan, 'plan_changed')
-    release = Path(tempfile.mkdtemp(prefix=_PREFIX, dir=entry.parent))
-    candidate = _install(release, args, snapshot, installer)
-    if mirror is not None:
-        # A long installation can outlive the catalog or a removable device.
-        # Refuse the switch even though the staged snapshot itself was valid.
-        _require(pipx_mirror.select(args)[1] == mirror, 'mirror_changed')
-    _require(_entry(entry) == (entry, active, launcher_hash) and state() == private['workspace'], 'plan_changed')
-    corporate_bundle.publish_private_file(release/'previous.json', _json(private))
-    if mirror is not None:
-        pipx_mirror.require_current(mirror)
-    try:
-        _switch(entry, active, candidate)
-        _require(entry.resolve(strict=True) == candidate, 'activation_failed')
-    except BaseException:
-        if entry.is_symlink() and entry.resolve() == candidate:
-            _switch(entry, candidate, active)
-        raise
+    with _staging(entry, active) as release:
+        candidate = _install(release, args, snapshot, installer)
+        if mirror is not None:
+            # A long installation can outlive the catalog or a removable device.
+            _require(pipx_mirror.select(args)[1] == mirror, 'mirror_changed')
+        _require(_entry(entry) == (entry, active, launcher_hash) and state() == private['workspace'], 'plan_changed')
+        corporate_bundle.publish_private_file(release/'previous.json', _json(private))
+        if mirror is not None:
+            pipx_mirror.require_current(mirror)
+        try:
+            _switch(entry, active, candidate)
+            _require(entry.resolve(strict=True) == candidate and os.access(entry, os.X_OK), 'activation_failed')
+        except BaseException:
+            if entry.is_symlink() and entry.readlink() == candidate:
+                _require(_launcher(active.parents[1], PRODUCT_VERSION) == (active, launcher_hash), 'previous_changed')
+                _switch(entry, candidate, active, restoring=True)
+            raise
     return dict(ok=True, code='applied', plan=plan, applied=True, **public)
 
 
