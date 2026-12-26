@@ -123,7 +123,7 @@ class VersionNotice:
             state = self._state
             version = state['version']
             if rollout.stopped(self._path.parent, version):
-                version = ''
+                version = self._current
             skipped = state['skipped_version']
             available = bool(version and self._remaining()
                              and desktop.compare_versions(version, self._current) > 0

@@ -255,6 +255,9 @@ class SelfUpdate:
             install.quarantine(file)
             by_hand = not install.mac_ready(file, self.place, version)
         self._still()
+        if rollout.stopped(self.data, version):
+            file.unlink(missing_ok=True)
+            raise Problem('not_ready')
         failed = self._state['failed']
         self._save(ready=dict(version=version, file=name, digest=digest, by_hand=by_hand),
                    failed=failed if failed and failed['version'] == version else None)
@@ -302,10 +305,11 @@ class SelfUpdate:
         self._finish_or_open()
 
     def _finish_or_open(self):
-        if rollout.stopped(self.data, self._state['ready']['version']):
+        ready = self._state['ready']
+        if not ready or rollout.stopped(self.data, ready['version']):
             return
-        if self._state['ready'].get('by_hand'):
-            open_file(self.folder / self._state['ready']['file'])
+        if ready.get('by_hand'):
+            open_file(self.folder / ready['file'])
             return
         self._step('installing')
         self._now = True
@@ -363,6 +367,8 @@ class SelfUpdate:
             if not _newer(ready['version'], self.current) or release.file_digest(file) != ready['digest']:
                 file.unlink(missing_ok=True)
                 raise Problem('wrong_checksum')
+            if rollout.stopped(self.data, ready['version']):
+                raise Problem('not_ready')
             backup = install.copy_data(self.data, self.current)
             if rollout.stopped(self.data, ready['version']):
                 raise Problem('not_ready')

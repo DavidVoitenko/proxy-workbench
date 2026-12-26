@@ -69,7 +69,8 @@ def _saved(data):
             restricted, stops = record['restricted'], record['stopped']
             if (isinstance(restricted, str) and (not restricted or check.VERSION.fullmatch(restricted))
                     and isinstance(stops, list) and len(stops) <= _LIMIT
-                    and all(isinstance(v, str) and check.VERSION.fullmatch(v) for v in stops)):
+                    and all(isinstance(v, str) and check.VERSION.fullmatch(v) for v in stops)
+                    and len(set(stops)) == len(stops)):
                 return restricted, stops
     except (OSError, ValueError, check.Refusal):
         pass
@@ -100,7 +101,7 @@ def _remember(data, *, restricted=None, version=None, stop=False):
             if stop:
                 stops = (stops + [version])[-_LIMIT:]
             else:
-                stops.remove(version)
+                stops = [v for v in stops if v != version]
         elif previous == restricted:
             return
         record = dict(restricted=restricted, stopped=stops) if stops else restricted
@@ -113,7 +114,7 @@ def observe(data, release, *, prior=()):
     rule = policy(release)
     if data is not None and rule and not rule[1]:
         _remember(data, version=rule[0], stop=True)
-    elif prior and _stable(release):
+    elif data is not None and prior and _stable(release):
         # A late reply cannot lift a stop learned while this request was in flight.
         version = release['tag_name'][1:]
         body = release.get('body')

@@ -16,6 +16,7 @@ from proxy_workbench.delivery import update_preflight_mirrors as mirrors
 from proxy_workbench.delivery import release_provenance as origin
 from tests.desktop import test_macos_install177 as apple
 from tests.desktop.updates import test_catalog175 as daily, test_desktop_updates as common
+from tests.delivery.test_rollout import metadata
 from tests.delivery.test_sign_update import VERSION
 from tests.support.web_support import ServerFixture
 
@@ -127,6 +128,15 @@ class MirrorMac(unittest.TestCase):
         self.assertFalse(c.opened())
         self.assertEqual(len(c.requests), 1)
         self.assertNotIn('install_token', c.service.catalog.status())
+
+    def test_stop_during_publication_check_blocks_macos_verification_and_cache(self):
+        c = self.case
+        c.release.update(metadata('stop'))
+        self.verify('catalog_unpublished')
+        self.assertFalse(c.opened())
+        self.assertNotIn('install_token', c.service.catalog.status())
+        c.post(dict(action='catalog-check'))
+        self.assertFalse(c.result(c.service, code='catalog_unpublished')['available'])
 
     def test_mismatch_consumes_daily_slot_without_granting_action(self):
         c = self.case

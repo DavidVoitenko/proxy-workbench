@@ -143,6 +143,7 @@ class DailyCatalog(unittest.TestCase):
         stopped = json.dumps(dict(restricted='', stopped=[VERSION]))
         for raw in ('{', '[]', json.dumps(VERSION), json.dumps(dict(restricted=VERSION, stopped=['1.0.0'])),
                     json.dumps(dict(restricted='', stopped=[VERSION, 42])),
+                    json.dumps(dict(restricted='', stopped=[VERSION, VERSION])),
                     '{"stopped": [],' + stopped[1:], stopped + ' ' * 65536):
             with self.subTest(length=len(raw)):
                 marker.write_text(raw)

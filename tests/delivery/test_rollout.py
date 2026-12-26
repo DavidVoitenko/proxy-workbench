@@ -239,9 +239,32 @@ class Rollout(unittest.TestCase):
         app.look()
         self.assertEqual(app.status()['command'], '')
         self.assertFalse(notice.status()['available'] or notice.status()['url'])
+        self.assertEqual(notice.status()['error'], '')
         self.release = dict(metadata(), body='Published again')
         app.look()
         self.assertIn('pipx install', app.status()['command'])
+
+    def test_mid_download_stop_drops_file_and_observe_without_data_is_safe(self):
+        self.assertIsNone(rollout.observe(None, dict(metadata(), body='Notes'), prior=(VERSION,)))
+        self.place = install.Installation('appimage', self.home / 'fixture.AppImage', 'linux-x86_64.AppImage')
+        self.release = dict(metadata(), body='Notes')
+        app = self.app()
+        name = self.place.file(VERSION)
+        digest = hashlib.sha256(b'new').hexdigest()
+
+        def download_then_stop(*args, **kw):
+            app.folder.mkdir(exist_ok=True)
+            path = app.folder / name
+            path.write_bytes(b'new')
+            rollout.observe(self.home, metadata('stop'))
+            return path
+
+        with (patch.object(app.source, 'digests', return_value={name: digest}),
+              patch.object(app.source, 'fetch', side_effect=download_then_stop)):
+            app.look()
+        self.assertIsNone(app._state['ready'])
+        self.assertFalse((app.folder / name).exists())
+        self.assertEqual(app.available(), ('', False))
 
     def test_only_a_valid_answer_for_the_same_version_can_lift_a_stop(self):
         notice = version_notice.VersionNotice(
