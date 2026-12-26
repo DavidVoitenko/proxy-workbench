@@ -9,12 +9,27 @@ from proxy_workbench.base.i18n import tr
 from proxy_workbench.network.dns import system
 from proxy_workbench.unblock.nodes.model import UnblockError
 
-# Only display names leave Security Center. Do not query Win32_Product: it can repair installations.
+# Only display names leave Security Center or Uninstall registry keys.
+# Do not query Win32_Product: it can repair installations.
 WINDOWS = r'''
 $av = try {
   @(Get-CimInstance -Namespace root\SecurityCenter2 -ClassName AntiVirusProduct -Property displayName -OperationTimeoutSec 3 |
     Select-Object -First 32 -ExpandProperty displayName)
 } catch { $null }
+if (-not $av) {
+  $avPattern = 'defender|kaspersky|avast|avg|bitdefender|malwarebytes|eset|nod32|dr\.?\s?web|norton|mcafee|sophos|avira|защитник'
+  $avKeys = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+    'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+  )
+  $av = try {
+    @(Get-ItemProperty -Path $avKeys -ErrorAction SilentlyContinue |
+      ForEach-Object { $_.DisplayName } |
+      Where-Object { $_ -is [string] -and $_ -match $avPattern } |
+      Select-Object -Unique -First 32)
+  } catch { $null }
+}
 '''
 
 _PATHS = {
@@ -27,6 +42,10 @@ _PATHS = {
         'ESET': ('/Applications/ESET Cyber Security.app', '/Applications/ESET Endpoint Security.app'),
         'Sophos': ('/Applications/Sophos/Sophos Endpoint.app', '/Applications/Sophos Home.app'),
         'Kaspersky': ('/Applications/Kaspersky.app', '/Applications/Kaspersky Internet Security.app'),
+        'Norton': ('/Applications/Norton 360.app', '/Applications/Norton Security.app'),
+        'McAfee': ('/Applications/McAfee Endpoint Security for Mac.app', '/Applications/McAfee Total Protection.app'),
+        'Avira': ('/Applications/Avira.app',),
+        'Dr.Web': ('/Applications/Dr.Web Light.app', '/Applications/Dr.Web.app'),
         'ClamAV': ('/opt/homebrew/bin/clamscan', '/usr/local/bin/clamscan'),
     },
     'linux': {
@@ -35,6 +54,7 @@ _PATHS = {
         'Sophos': ('/opt/sophos-spl', '/opt/sophos-av'),
         'ESET': ('/opt/eset/efs', '/opt/eset/eea'),
         'Kaspersky': ('/opt/kaspersky/kesl',),
+        'Dr.Web': ('/opt/drweb.com/bin/drweb-ctl',),
     },
 }
 _NAMES = {
@@ -46,6 +66,13 @@ _NAMES = {
 }
 
 
+def _exists(path):
+    try:
+        return Path(path).exists()
+    except OSError:
+        return False
+
+
 def products(names):
     if type(names) is not list or len(names) > 32:
         return []
@@ -54,7 +81,7 @@ def products(names):
         for name in names)]
 
 
-def detect(host):
+def detect(host, *, exists=None):
     if host.stopped():
         raise UnblockError('cancelled')
     if host.platform == 'win32':
@@ -67,7 +94,8 @@ def detect(host):
         except (ValueError, RecursionError):
             pass
         return []
-    return [brand for brand, paths in _PATHS.get(host.platform, {}).items() if any(Path(p).exists() for p in paths)]
+    check = _exists if exists is None else exists
+    return [brand for brand, paths in _PATHS.get(host.platform, {}).items() if any(check(p) for p in paths)]
 
 
 def guidance(platform, brands):
@@ -116,9 +144,13 @@ def guidance(platform, brands):
                                   'Protection → Antivirus → Quarantine → select the file → Restore.')
         steps['Avast'] = steps['AVG'] = tr('На главном экране откройте «Карантин» → выберите файл → Восстановить.',
                                             'On the main screen open Quarantine → select the file → Restore.')
+        steps['Dr.Web'] = tr('Откройте Dr.Web → Карантин → выберите файл → Восстановить.',
+                             'Open Dr.Web → Quarantine → select the file → Restore.')
     if platform == 'linux':
         steps['Kaspersky'] = tr('Попросите администратора найти файл в резервном хранилище KESL через kesl-control --get-backup-list и сверить SHA-256.',
                                 'Ask your administrator to locate the file with kesl-control --get-backup-list in KESL and verify its SHA-256.')
         steps['ESET'] = tr('Попросите администратора открыть ESET PROTECT → Карантин и проверить путь и сумму файла.',
                            'Ask your administrator to open ESET PROTECT → Quarantine and check the file path and checksum.')
-    return dict(advice=review, products=[dict(name=name, steps=steps[name]) for name in brands])
+        steps['Dr.Web'] = tr('Проверьте карантин командой drweb-ctl quarantine и сверьте SHA-256 файла перед восстановлением.',
+                             'Inspect quarantine with drweb-ctl quarantine and verify the file SHA-256 before restoring it.')
+    return dict(advice=review, products=[dict(name=name, steps=steps[name]) for name in brands if name in steps])

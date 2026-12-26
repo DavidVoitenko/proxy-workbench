@@ -884,7 +884,7 @@ def advise(report, *, has_nodes, has_own_server, has_domain) -> tuple[Advice, ..
     if isinstance(report, WhitelistReport):
         codes, udp, rules = ('whitelist_only',) if report.active else (), 'unknown', report
     else:
-        if trust.site_issue(report) in ('clock', 'dates', 'mismatch'):
+        if report.code == 'unknown' and trust.site_issue(report) in ('clock', 'dates', 'mismatch'):
             return ()
         codes, udp, rules = report.codes, report.udp, report.whitelist
     steps = []

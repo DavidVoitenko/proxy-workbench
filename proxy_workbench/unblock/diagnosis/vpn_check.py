@@ -19,6 +19,7 @@ from .diagnose_net import _context, _tls_outcome
 # Two trace services, one fallback, a DNS test with six names and at most two trust checks.
 _REQUESTS = 13
 _BODY = 8192
+_TOTAL_BYTES = 1_000_000
 _CHANNELS = ('ipv4', 'ipv6', 'dns')
 
 
@@ -46,10 +47,14 @@ def baseline(data):
 
 
 def _verification(error):
-    while error is not None:
+    seen = set()
+    for _ in range(16):
+        if error is None or id(error) in seen:
+            return None
+        seen.add(id(error))
         if isinstance(error, ssl.SSLCertVerificationError):
             return _tls_outcome(error)
-        error = error.__cause__
+        error = error.__cause__ if error.__cause__ is not None else error.__context__
     return None
 
 
@@ -59,15 +64,26 @@ class _Questions:
     def __init__(self, client, guard):
         self.client, self.guard = client, guard
         self.left = _REQUESTS
+        self.bytes = 0
+        self.aborted = None
         self.tls = {}
         self.retry = {}
 
+    def _guard(self):
+        if self.aborted is not None:
+            raise self.aborted
+        try:
+            self.guard()
+        except UnblockError as exc:
+            self.aborted = exc
+            raise
+
     async def get(self, url, *, system=None):
-        self.guard()
-        if self.left <= 0:
+        self._guard()
+        if self.left <= 0 or self.bytes >= _TOTAL_BYTES:
             raise ValueError
         self.left -= 1
-        host = urlsplit(url).hostname
+        host = urlsplit(url).hostname or ''
         # The random names exist only to trigger DNS. Their certificates are expected to fail.
         lookup = host.endswith('.' + line_check.NAMES)
         method = 'HEAD' if lookup or system is not None else 'GET'
@@ -79,30 +95,38 @@ class _Questions:
                     return
                 if response.status_code != 200 or response.headers.get('content-encoding', 'identity') != 'identity':
                     raise ValueError
-                body = await _read_probe_body(response, dict(max_bytes=_BODY), chunks=response.aiter_raw())
+                allowance = min(_BODY, _TOTAL_BYTES - self.bytes)
+                if allowance <= 0:
+                    raise ValueError
+                body = await _read_probe_body(response, dict(max_bytes=allowance), chunks=response.aiter_raw())
+                self.bytes += len(body)
                 return SimpleNamespace(status_code=200, text=body.decode('utf-8'))
         except httpx.ConnectError as error:
             if not lookup and system is None and (issue := _verification(error)):
                 self.tls[host] = issue
                 if issue == 'untrusted':
-                    self.retry[host] = url
+                    # Group by independent destination so retries match certificate_issue().
+                    group = 'names' if host == line_check.NAMES else 'cloud'
+                    self.retry.setdefault(group, (host, url))
             raise
 
     async def certificate(self, proxy):
         local = set()
         if self.retry:
             async with _client(proxy, 'system') as system:
-                for host, url in list(self.retry.items())[:2]:
+                for group, (_, url) in list(self.retry.items()):
                     try:
                         await self.get(url, system=system)
+                    except UnblockError:
+                        raise
                     except (httpx.HTTPError, OSError, ValueError):
                         continue
-                    local.add(host)
+                    local.add(group)
         # The two Cloudflare addresses are a single control for a bad clock or a foreign root.
         outcomes = [self.tls.get(line_check.NAMES)]
         cloud = [value for host, value in self.tls.items() if host != line_check.NAMES]
         outcomes.extend([next(word for word in ('mismatch', 'untrusted', 'expired', 'ok') if word in cloud)] if cloud else [])
-        issue = trust.certificate_issue(outcomes, local=bool(local) and local == self.retry.keys())
+        issue = trust.certificate_issue(outcomes, local=bool(local) and local == set(self.retry))
         if issue:
             return dict(state=issue, advice=trust.certificate_advice(issue))
         return dict(state='verified' if len(outcomes) == 2 and all(outcomes) else 'unknown')
@@ -125,7 +149,14 @@ async def check(*, agree=False, before=None, show=False, proxy=None, guard=lambd
             system = not proxy and not {'https', 'all'} & getproxies().keys()
             four, six, rows = await asyncio.gather(
                 line_check.seen(way), line_check.seen(way, line_check.TRACE6), line_check.lookups(way, system))
+            if way.aborted is not None:
+                raise way.aborted
+            guard()
             certificate = await way.certificate(proxy)
+            if way.aborted is not None:
+                raise way.aborted
+    except UnblockError:
+        raise
     except (httpx.HTTPError, TimeoutError, OSError, ValueError, ImportError):
         raise UnblockError('check_failed') from None
     guard()

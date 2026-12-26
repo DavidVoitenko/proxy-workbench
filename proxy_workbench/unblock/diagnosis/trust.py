@@ -13,8 +13,9 @@ def measurements(host):
     except model.UnblockError:
         return None
     suffix = name.rsplit('.', 1)[-1]
-    if ('.' not in name or ':' in name or '_' in name or not suffix[0].isalpha()
-            or suffix in {'local', 'internal', 'localhost', 'lan', 'home', 'corp', 'onion', 'arpa', 'invalid', 'test', 'example'}):
+    if ('.' not in name or ':' in name or '_' in name or not suffix or not suffix[0].isalpha()
+            or suffix in {'local', 'localdomain', 'internal', 'private', 'intranet', 'localhost',
+                          'lan', 'home', 'corp', 'onion', 'arpa', 'invalid', 'test', 'example'}):
         return None
     return 'https://explorer.ooni.org/search?' + urlencode(dict(test_name='web_connectivity', domain=name))
 
@@ -62,6 +63,7 @@ def site_issue(report):
                    and item.stage == 'tls' and item.outcome in ('expired', 'untrusted', 'mismatch')), None)
     if not failed or report.code not in ('unknown', 'tls_intercepted', 'block_page'):
         return None
-    others = {item.target: item.outcome for item in report.evidence if item.probe in ('doh', 'redirect_doh')}
+    others = {item.target: 'ok' if item.outcome in ('ok', 'nxdomain', 'no_data') else item.outcome
+              for item in report.evidence if item.probe in ('doh', 'redirect_doh')}
     return certificate_issue([failed, *others.values()], local=report.saw('system_trust', 'ok'),
                              replaced=report.code == 'tls_intercepted' and report.confidence == 'high')
