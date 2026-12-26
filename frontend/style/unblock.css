@@ -1485,3 +1485,15 @@ html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="bad"
 #page-unblock #ob-game .ob-facts dd[data-tone="good"] { color: var(--pw-accent, var(--teal)); }
 #page-unblock #ob-game .ob-facts dd[data-tone="warn"] { color: var(--pw-amber, #f59e0b); }
 #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { color: var(--pw-rose, #fb7185); }
+
+#page-unblock .ob-net-choice { min-width: 0; gap: 10px; overflow-wrap: anywhere; }
+#page-unblock .ob-net-choice .hint { margin: 0; }
+#page-unblock #ob-stealth-offer .button { margin-top: 10px; }
+#page-unblock .ob-net-choice .button { white-space: normal; height: auto; line-height: 1.35; }
+#page-unblock .ob-strong-kit { display: grid; justify-items: center; gap: 10px; min-width: 0; }
+#page-unblock .ob-strong-kit .ob-code { padding: 4px; width: min(100%, 360px); }
+#page-unblock #ob-strong-compare { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  #page-unblock .ob-net-choice { padding: 12px; }
+  #page-unblock .ob-net-choice .button { width: 100%; }
+}

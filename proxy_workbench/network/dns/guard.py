@@ -109,6 +109,16 @@ def read(data):
         raise UnblockError('invalid_dns_options') from None
 
 
+def save(data, service=None, protocol='doh'):
+    from proxy_workbench.base.vault import atomic_write_private
+    value = 'off'
+    if service is not None:
+        addresses(service, protocol)
+        value = f'{service} {protocol}'
+    atomic_write_private(Path(data) / FILE, (value + '\n').encode('ascii'))
+    return value
+
+
 def _notice(ru):
     if ru:
         print('Служба видит имена. Чтобы найти сервер VPN, программа может спросить её напрямую с шифрованием.')
@@ -119,7 +129,6 @@ def _notice(ru):
 
 
 def main(argv=None):
-    from proxy_workbench.base.vault import atomic_write_private
     from . import system
     parser = argparse.ArgumentParser(description='Choose encrypted DNS for the next desktop VPN connection.')
     parser.add_argument('--data', type=Path)
@@ -149,12 +158,11 @@ def main(argv=None):
         if args.command == 'status':
             print(' '.join(read(data) or ('off',)))
             return 0
-        value = 'off'
         if args.command == 'on':
-            addresses(args.service, args.protocol)
             _notice(args.ru)
-            value = f'{args.service} {args.protocol}'
-        atomic_write_private(Path(data) / FILE, (value + '\n').encode('ascii'))
+            value = save(data, args.service, args.protocol)
+        else:
+            value = save(data)
         print(value, 'Изменение вступит в силу при следующем подключении.' if args.ru else
               'The change takes effect on the next connection.')
         if args.command == 'on':

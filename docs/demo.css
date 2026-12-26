@@ -21963,6 +21963,17 @@ margin: 0; text-align: end; font-variant-numeric: tabular-nums; overflow-wrap: a
 #page-unblock #ob-game .ob-facts dd[data-tone="good"] { color: var(--pw-accent, var(--teal)); }
 #page-unblock #ob-game .ob-facts dd[data-tone="warn"] { color: var(--pw-amber, #f59e0b); }
 #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { color: var(--pw-rose, #fb7185); }
+#page-unblock .ob-net-choice { min-width: 0; gap: 10px; overflow-wrap: anywhere; }
+#page-unblock .ob-net-choice .hint { margin: 0; }
+#page-unblock #ob-stealth-offer .button { margin-top: 10px; }
+#page-unblock .ob-net-choice .button { white-space: normal; height: auto; line-height: 1.35; }
+#page-unblock .ob-strong-kit { display: grid; justify-items: center; gap: 10px; min-width: 0; }
+#page-unblock .ob-strong-kit .ob-code { padding: 4px; width: min(100%, 360px); }
+#page-unblock #ob-strong-compare { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+#page-unblock .ob-net-choice { padding: 12px; }
+#page-unblock .ob-net-choice .button { width: 100%; }
+}
 #page-unblock .ob-level {
 position: relative; display: inline-block; max-width: 100%; min-height: 48px; padding: 8px 18px 8px 14px; border: 1px solid rgb(180 230 214 / 22%); border-radius: 99px;
 color: var(--ob-white); background: rgb(8 26 26 / 62%); backdrop-filter: blur(10px); cursor: pointer; font: inherit; font-size: 17px; font-weight: 560; line-height: 1.3; text-align: start;
@@ -26297,7 +26308,7 @@ font: 600 16px/1.3 var(--font) !important; letter-spacing: normal !important; te
 min-height: 50px !important; height: auto !important; padding: 10px 15px !important; border: 1px solid var(--shell-edge-strong) !important; border-radius: 14px !important; background-color: var(--bg-input) !important; color: var(--ink) !important; box-shadow: none !important;
 font: 500 16px/1.4 var(--font) !important; letter-spacing: normal !important;
 }
-#ob-panel select:not(#_) { appearance: none !important; -webkit-appearance: none !important; padding-right: 42px !important; text-overflow: ellipsis; background-image: var(--shell-chevron) !important; background-repeat: no-repeat !important; background-position: right 13px center !important; background-size: 20px !important; }
+#ob-panel select:not(#_) { appearance: none !important; -webkit-appearance: none !important; padding-inline-end: 42px !important; text-overflow: ellipsis; background-image: var(--shell-chevron) !important; background-repeat: no-repeat !important; background-position: right 13px center !important; background-size: 20px !important; }
 #ob-panel textarea { font-size: 16px !important; line-height: 1.5 !important; border-radius: 16px !important; }
 #ob-panel :is(input, select, textarea):is([hidden]) { display: none !important; }
 #ob-panel :is(input, select, textarea):focus-visible { border-color: var(--shell-accent) !important; box-shadow: 0 0 0 3px var(--teal-pale) !important; outline: none; }
@@ -26867,12 +26878,25 @@ html[dir="rtl"] aside.sidebar nav::before,
 html[dir="rtl"] aside.sidebar nav::after {
 transform: translate3d(calc(-1 * var(--tab-offset, 0%)), 0, 0);
 }
+html[dir="rtl"] #ob-panel select:not(#_),
 html[dir="rtl"] select,
 html[dir="rtl"] .page:not(#page-unblock) select:not(#_) {
 background-position: left 14px center !important;
 }
-html[dir="rtl"] :is(#tool-return-back svg, #first-run .first-run-arrow svg, #gh-about-back svg, #ob-back svg, .rtl-flip, [data-rtl-flip="true"]) {
+html[dir="rtl"] :is(#tool-return-back svg, #first-run .first-run-arrow svg, #gh-about-back svg, #ob-back svg, .ob-country-open svg, .shell-setting-chev, .rtl-flip, [data-rtl-flip="true"]) {
 transform: scaleX(-1);
+}
+html[dir="rtl"] .ob-promo img {
+right: auto;
+left: 0;
+translate: -4% -51%;
+transform: scaleX(-1);
+}
+@media (max-width: 767px) {
+html[dir="rtl"] .ob-promo img { translate: -30% -50%; }
+}
+:root:is(:lang(my), :lang(bn), :lang(hi), :lang(ur)) #page-unblock :is(.ob-hero h2, #ob-headline, #ob-ways h2, .ob-promo b) {
+line-height: 1.4 !important;
 }
 html[dir="rtl"] #first-run .first-run-card:hover .first-run-arrow {
 transform: translateX(-4px);

@@ -7,6 +7,12 @@ When you open a site, your computer asks a DNS service for its address. Proxy Wo
 
 This choice is off by default. It applies when you connect through a server under **Internet**. Your system DNS settings stay as they are. Apps outside the VPN have a separate switch below.
 
+In the 4.6 window open **Internet → All ways and settings → Protect site addresses (encrypted DNS)**. Under **Who looks up site addresses**, select a service and press **Check and save**. With the VPN disconnected, the check contacts that service directly over HTTPS. It sees your IP address. If it does not respond or protection prevents a direct check, your previous choice stays in place.
+
+From the next connection the service receives the site names you request. To undo, select **Keep current behaviour**, press **Restore defaults** and reconnect. The whole-computer switch is separate.
+
+### From the terminal
+
 1. In a terminal with Proxy Workbench installed, run `python -m proxy_workbench.network.dns.guard list`. If you run from source, use the same Python as the app. For a separate data folder, put `--data "path to folder"` before `list` and before the action in each command below.
 2. Choose a service. Cloudflare and Google Public DNS answer without filtering. Quad9 can block harmful sites. The service sees the names you ask for. To find the VPN server itself and get its ECH settings, the app may contact this service directly over an encrypted connection. It can then see your regular IP address.
 3. For example, run `python -m proxy_workbench.network.dns.guard on cloudflare --protocol doh`. You can replace `cloudflare` with `google` or `quad9`. Start with `doh` (HTTPS). The list also includes `dot` (TLS), `doh3` (HTTP/3) and, for Quad9, `doq` (QUIC). The last two need a VPN server that supports UDP. Preliminary checks of public server addresses use HTTPS or TLS from the same service.

@@ -9693,6 +9693,67 @@ const messages = {
     'workspace.netUi.video.loaded': "Downloaded",
     'workspace.netUi.video.mbps': "{value} Mbit/s",
     'workspace.netUi.video.ms': "{value} ms",
+    'workspace.networkChoice.saveFirst': "Save your changes on this page first so the check uses your chosen modes.",
+    'workspace.networkChoice.find': "Find a way through this network",
+    'workspace.networkChoice.findHint': "In about 12 seconds the app tries up to five methods, contacting servers and encrypted DNS directly and opening the site through a server.",
+    'workspace.networkChoice.findBusy': "Testing ways to connect…",
+    'workspace.networkChoice.failed': "None of the methods worked. Try another server.",
+    'workspace.networkChoice.sni': "The network seems to cut off connections based on the site name.",
+    'workspace.networkChoice.udp': "The network seems to block UDP.",
+    'workspace.networkChoice.cut': "The network seems to interrupt page loads.",
+    'workspace.networkChoice.fingerprint': "The network seems to recognise the app when it connects.",
+    'workspace.networkChoice.poisoned': "The network may be giving out a different server address.",
+    'workspace.networkChoice.original': "The site opened without extra settings.",
+    'workspace.networkChoice.records': "Splitting the first packets helps.",
+    'workspace.networkChoice.browser': "Starting the connection like {browser} helps.",
+    'workspace.networkChoice.encrypted': "Looking up the address over encrypted DNS helps.",
+    'workspace.networkChoice.other': "The site opened through another server on port {port}.",
+    'workspace.networkChoice.use': "Use",
+    'workspace.networkChoice.once': "Use connects the VPN this way for one session. You can forget the suggestion for this network.",
+    'workspace.networkChoice.started': "Connecting the VPN with this method. Stop it on the main screen.",
+    'workspace.networkChoice.forget': "Forget",
+    'workspace.networkChoice.forgot': "Suggestion forgotten for this network.",
+    'workspace.networkChoice.stopped': "Disconnect the VPN first. This check contacts the network directly.",
+    'workspace.networkChoice.protected': "Your protection settings prevent direct checks. Nothing changed.",
+    'workspace.networkChoice.pin': "A different server is already selected. Return to automatic selection or test the selected server again.",
+    'workspace.networkChoice.blocked': "Packet splitting is unavailable in selected sites mode. Nothing changed.",
+    'workspace.networkChoice.dns': "Who looks up site addresses",
+    'workspace.networkChoice.dnsHint': "The service sees site names in the VPN and your IP address during the direct check and VPN server lookup.",
+    'workspace.networkChoice.dnsMore': "DNS over HTTPS takes effect on the next connection. Browser DNS and device discovery may stop working.",
+    'workspace.networkChoice.unchanged': "Keep current behaviour",
+    'workspace.networkChoice.dnsSave': "Check and save",
+    'workspace.networkChoice.dnsOff': "Restore defaults",
+    'workspace.networkChoice.dnsDefault': "The VPN will use its default DNS settings on the next connection.",
+    'workspace.networkChoice.dnsOk': "{name} replied in {ms} ms. The VPN will use this service from the next connection.",
+    'workspace.networkChoice.dnsBusy': "Waiting for the service…",
+    'workspace.networkChoice.dnsFailed': "The service failed the check. Your previous choice still applies.",
+    'workspace.networkChoice.filtered': "Quad9 may block harmful sites.",
+    'workspace.networkChoice.variant': "Installation method",
+    'workspace.networkChoice.normal': "Standard installation",
+    'workspace.networkChoice.strong': "Your own server with three entrances",
+    'workspace.networkChoice.strongHint': "Reality, Hysteria 2 and AmneziaWG. Your computer and phone get separate keys and QR codes.",
+    'workspace.networkChoice.strongDirect': "For the preview the app checks the cover site directly and requests the server key if you leave it blank.",
+    'workspace.networkChoice.noGo': "Go is missing on this computer. Three entrances require Go. Standard installation works without it.",
+    'workspace.networkChoice.noSources': "Three entrances require the app source files with the Android module. You can use standard installation.",
+    'workspace.networkChoice.normalUse': "Use standard installation",
+    'workspace.networkChoice.programs': "Installs Mihomo {version} and AmneziaWG, creates the pwb-strong account and starts two services. Automatic updates stay off.",
+    'workspace.networkChoice.ports': "Opens port {port} for TCP and UDP and {awg} for UDP. The cover site is {cover}.",
+    'workspace.networkChoice.build': "The app builds AmneziaWG with Go on this computer and saves private key files. Installation uses a direct SSH connection to the server.",
+    'workspace.networkChoice.consent': "The fingerprint matches. I agree to install the programs and change firewall rules on the server.",
+    'workspace.networkChoice.install': "Install three entrances",
+    'workspace.networkChoice.inspecting': "Checking the server…",
+    'workspace.networkChoice.building': "Building AmneziaWG on this computer…",
+    'workspace.networkChoice.saving': "Saving keys and QR codes…",
+    'workspace.networkChoice.uploading': "Sending files and starting services on the server…",
+    'workspace.networkChoice.buildFailed': "Go could not build AmneziaWG. Check Go and access to its modules. The server is unchanged.",
+    'workspace.networkChoice.firewall': "Three entrances require a firewall on the server. Nothing changed.",
+    'workspace.networkChoice.ready': "Three entrances installed",
+    'workspace.networkChoice.private': "Import the matching set on each device. Anyone who sees a code or a line can use the server.",
+    'workspace.networkChoice.computer': "Computer",
+    'workspace.networkChoice.phone': "Phone",
+    'workspace.networkChoice.copy': "Copy three keys",
+    'workspace.networkChoice.folder': "Key files saved in {folder}",
+    'workspace.networkChoice.hide': "Hide keys",
     'workspace.netUi.modes.title': "Network modes",
     'workspace.netUi.modes.weakTitle': "Weak connection",
     'workspace.netUi.modes.weakHint': "Checks servers less often and waits longer for replies to save traffic on a slow link.",
@@ -21379,6 +21440,67 @@ const messages = {
     'workspace.netUi.video.loaded': "Загружено",
     'workspace.netUi.video.mbps': "{value} Мбит/с",
     'workspace.netUi.video.ms': "{value} мс",
+    'workspace.networkChoice.saveFirst': "Сначала сохраните изменения на этой странице, чтобы проверить выбранные режимы.",
+    'workspace.networkChoice.find': "Подобрать обход для этой сети",
+    'workspace.networkChoice.findHint': "Примерно за 12 секунд программа проверит до пяти способов, обращаясь к серверам и зашифрованному DNS напрямую, а к сайту через сервер.",
+    'workspace.networkChoice.findBusy': "Проверяем способы подключения…",
+    'workspace.networkChoice.failed': "Пока ни один способ не помог. Попробуйте другой сервер.",
+    'workspace.networkChoice.sni': "Похоже, сеть обрывает соединение по имени сайта.",
+    'workspace.networkChoice.udp': "Похоже, сеть не пропускает UDP.",
+    'workspace.networkChoice.cut': "Похоже, сеть прерывает загрузку страницы.",
+    'workspace.networkChoice.fingerprint': "Похоже, сеть узнаёт программу по началу соединения.",
+    'workspace.networkChoice.poisoned': "Похоже, сеть подменяет адрес сервера.",
+    'workspace.networkChoice.original': "Сайт открылся без дополнительных настроек.",
+    'workspace.networkChoice.records': "Помогает дробление первых пакетов.",
+    'workspace.networkChoice.browser': "Помогает начало соединения как у {browser}.",
+    'workspace.networkChoice.encrypted': "Помогает поиск адреса через зашифрованный DNS.",
+    'workspace.networkChoice.other': "Сайт открылся через другой сервер на порту {port}.",
+    'workspace.networkChoice.use': "Использовать",
+    'workspace.networkChoice.once': "«Использовать» подключит VPN этим способом один раз. Подсказку для этой сети можно забыть.",
+    'workspace.networkChoice.started': "Подключаем VPN выбранным способом. Остановить можно на главном экране.",
+    'workspace.networkChoice.forget': "Забыть",
+    'workspace.networkChoice.forgot': "Подсказка для этой сети удалена.",
+    'workspace.networkChoice.stopped': "Сначала отключите VPN. Проверка обращается к сети напрямую.",
+    'workspace.networkChoice.protected': "Прямая проверка недоступна с выбранной защитой. Настройки не изменились.",
+    'workspace.networkChoice.pin': "Уже выбран другой сервер. Вернитесь к автоматическому выбору или проверьте его ещё раз.",
+    'workspace.networkChoice.blocked': "Дробление пакетов недоступно в режиме «Только выбранные сайты». Настройки не изменились.",
+    'workspace.networkChoice.dns': "Кто отвечает за адреса сайтов",
+    'workspace.networkChoice.dnsHint': "Служба увидит имена сайтов в VPN, а при прямой проверке и поиске сервера также ваш адрес.",
+    'workspace.networkChoice.dnsMore': "DNS через HTTPS заработает со следующего подключения. Отдельный DNS браузера и поиск устройств могут перестать работать.",
+    'workspace.networkChoice.unchanged': "Как сейчас",
+    'workspace.networkChoice.dnsSave': "Проверить и сохранить",
+    'workspace.networkChoice.dnsOff': "Вернуть обычные настройки",
+    'workspace.networkChoice.dnsDefault': "При следующем подключении VPN будет использовать обычные настройки DNS.",
+    'workspace.networkChoice.dnsOk': "{name} отвечает за {ms} мс. VPN будет использовать эту службу со следующего подключения.",
+    'workspace.networkChoice.dnsBusy': "Ждём ответа службы…",
+    'workspace.networkChoice.dnsFailed': "Служба не прошла проверку. Сохранили прежний выбор.",
+    'workspace.networkChoice.filtered': "Quad9 может блокировать опасные сайты.",
+    'workspace.networkChoice.variant': "Способ установки",
+    'workspace.networkChoice.normal': "Обычная установка",
+    'workspace.networkChoice.strong': "Свой сервер с тремя входами",
+    'workspace.networkChoice.strongHint': "Reality, Hysteria 2 и AmneziaWG. У компьютера и телефона будут разные ключи и QR-коды.",
+    'workspace.networkChoice.strongDirect': "Для просмотра программа напрямую проверит сайт маскировки и запросит ключ сервера, если вы его не указали.",
+    'workspace.networkChoice.noGo': "На компьютере нет Go. Для трёх входов он нужен, для обычной установки нет.",
+    'workspace.networkChoice.noSources': "Для трёх входов нужны исходники программы с модулем Android. Можно выбрать обычную установку.",
+    'workspace.networkChoice.normalUse': "Выбрать обычную установку",
+    'workspace.networkChoice.programs': "Установятся Mihomo {version} и AmneziaWG. Программа создаст учётную запись pwb-strong и запустит две службы. Автообновление выключено.",
+    'workspace.networkChoice.ports': "Откроются порты {port} для TCP и UDP и {awg} для UDP. Для маскировки используется {cover}.",
+    'workspace.networkChoice.build': "На компьютере программа соберёт AmneziaWG с помощью Go и сохранит личные файлы с ключами. Для установки она подключится к серверу напрямую по SSH.",
+    'workspace.networkChoice.consent': "Отпечаток совпадает. Разрешаю установить программы и изменить правила сетевого экрана на сервере.",
+    'workspace.networkChoice.install': "Установить три входа",
+    'workspace.networkChoice.inspecting': "Проверяем сервер…",
+    'workspace.networkChoice.building': "Собираем AmneziaWG на компьютере…",
+    'workspace.networkChoice.saving': "Сохраняем ключи и QR-коды…",
+    'workspace.networkChoice.uploading': "Передаём файлы и запускаем службы на сервере…",
+    'workspace.networkChoice.buildFailed': "Go не смог собрать AmneziaWG. Проверьте установку Go и доступ к модулям. Сервер не изменился.",
+    'workspace.networkChoice.firewall': "Для трёх входов нужен сетевой экран на сервере. Настройки не изменились.",
+    'workspace.networkChoice.ready': "Три входа установлены",
+    'workspace.networkChoice.private': "Импортируйте свой набор на каждом устройстве. Кто видит код или строку, может войти на сервер.",
+    'workspace.networkChoice.computer': "Компьютер",
+    'workspace.networkChoice.phone': "Телефон",
+    'workspace.networkChoice.copy': "Копировать три ключа",
+    'workspace.networkChoice.folder': "Файлы с ключами сохранены в папке {folder}",
+    'workspace.networkChoice.hide': "Скрыть ключи",
     'workspace.netUi.modes.title': "Режимы сети",
     'workspace.netUi.modes.weakTitle': "Слабая связь",
     'workspace.netUi.modes.weakHint': "Реже проверяет серверы и дольше ждёт ответа, чтобы меньше тратить трафик при медленной связи.",
@@ -28888,6 +29010,213 @@ function setupNetworkUi(refresh) {
   });
   window.addEventListener('pagehide', clearPoll);
   return {applyState, clearConflicts, routeModes, modesSaved, setOoniFromResult, setAntivirusFromResult};
+}
+// These actions never run from the periodic refresh. Only the DNS selection is read on opening.
+function setupNetworkChoices({el, click, node, task, work, notice, copy, picture, siteName, forgetOwn, label, jobs, dirty, ownBusy}) {
+  const text = (key, values) => uiLabel('networkChoice.' + key, values);
+  const say = (area, key, tone = '', values) => notice(area, {text: text(key, values), tone});
+  const busy = new Set();
+  const reasons = {
+    address_visible: 'protected', busy: 'stopped', invalid_selection: 'pin', invalid_mode: 'blocked',
+    no_working_resolver: 'dnsFailed', go_build_failed: 'buildFailed', firewall_required: 'firewall',
+    program_missing: 'noGo', source_checkout_required: 'noSources',
+  };
+  function run(area, action) {
+    if (busy.has(area)) return;
+    busy.add(area);
+    return work(area, async () => {
+      try { await action(); }
+      catch (error) {
+        const why = reasons[error.code];
+        if (!why) throw error;
+        say(area, why, 'bad');
+      }
+    }).finally(() => { busy.delete(area); render(); });
+  }
+
+  let offer = '';
+  function clearOffer() {
+    offer = '';
+    el('stealth-offer').hidden = true;
+  }
+  function result(reply) {
+    const why = {sni_blocked: 'sni', udp_blocked: 'udp', fingerprint: 'fingerprint',
+      cut: 'cut', throttled: 'cut', dns_poisoned: 'poisoned'}[reply.suspect];
+    const how = {original: 'original', records: 'records', encrypted_dns: 'encrypted',
+      chrome: 'browser', firefox: 'browser'}[reply.method] || 'other';
+    const values = {browser: reply.method === 'chrome' ? 'Chrome' : 'Firefox', port: reply.trials?.at(-1)?.port};
+    return [why && text(why), text(how, values)].filter(Boolean).join(' ');
+  }
+  click('stealth-find', () => run('stealth', async () => {
+    clearOffer();
+    if (dirty()) return say('stealth', 'saveFirst');
+    say('stealth', 'findBusy');
+    const reply = await task('stealth.find', {agree: true, offer: true, async: true});
+    if (reply.code !== 'found') return say('stealth', 'failed', 'bad');
+    notice('stealth', {text: result(reply), tone: 'good'});
+    offer = reply.confirm;
+    el('stealth-offer').hidden = !offer;
+    if (offer) el('stealth-use').focus({preventScroll: true});
+  }));
+  click('stealth-use', () => offer && run('stealth', async () => {
+    if (dirty()) return say('stealth', 'saveFirst');
+    const confirm = offer;
+    clearOffer();
+    await task('stealth.use', {confirm, agree: true});
+    say('stealth', 'started', 'good');
+  }));
+  click('stealth-forget', () => run('stealth', async () => {
+    clearOffer();
+    await task('stealth.forget');
+    say('stealth', 'forgot');
+  }));
+
+  const dns = el('dnsguard-service');
+  let saved = 'off';
+  function dnsLabel() {
+    el('dnsguard-save').hidden = dns.value === 'off' && saved === 'off';
+    el('dnsguard-filter').hidden = dns.value !== 'quad9';
+    el('dnsguard-save').textContent = text(dns.value === 'off' ? 'dnsOff' : 'dnsSave');
+  }
+  el('dns').addEventListener('toggle', () => {
+    if (!el('dns').open) return;
+    run('dnsguard', async () => {
+      try {
+        const current = await task('dnsguard.status');
+        dns.value = saved = current.provider || 'off';
+      } catch (error) {
+        // A damaged saved choice must still be removable.
+        saved = null;
+        dns.value = 'off';
+        throw error;
+      } finally { dnsLabel(); }
+    });
+  });
+  dns.addEventListener('change', () => {
+    notice('dnsguard');
+    dnsLabel();
+  });
+  click('dnsguard-save', () => run('dnsguard', async () => {
+    const provider = dns.value;
+    if (provider !== 'off') say('dnsguard', 'dnsBusy');
+    try {
+      const reply = await task('dnsguard.set', {provider, agree: provider !== 'off'});
+      saved = reply.provider;
+      say('dnsguard', reply.checked ? 'dnsOk' : 'dnsDefault', 'good', {name: dns.selectedOptions[0].textContent, ms: reply.ms});
+    } finally {
+      dns.value = saved || 'off';
+      dnsLabel();
+    }
+  }));
+
+  const variant = el('own-variant'), form = el('own-form');
+  const strong = () => variant.value === 'strong';
+  let reviewed = '', generation = 0, available = false;
+  function reset() {
+    generation++;
+    reviewed = '';
+    el('strong-review').hidden = true;
+    el('strong-agree').checked = false;
+    el('strong-install').disabled = true;
+  }
+  function hide() {
+    el('strong-kits').replaceChildren();
+    el('strong-folder').textContent = '';
+    el('strong-result').hidden = true;
+  }
+  function choose() {
+    forgetOwn();
+    reset();
+    hide();
+    available = false;
+    notice('strong');
+    el('strong').hidden = !strong();
+    el('strong-normal').hidden = true;
+    el('strong-direct').hidden = true;
+    for (const id of ['own-domain', 'own-extra']) el(id).closest('label').hidden = strong();
+    for (const id of ['own-status', 'own-remove']) el(id).hidden = strong();
+    form.hidden = strong();
+    if (strong()) run('strong', async () => {
+      try {
+        const status = await task('strong.status');
+        available = Boolean(status.available);
+      } finally {
+        form.hidden = !available;
+        el('strong-normal').hidden = available;
+        el('strong-direct').hidden = !available;
+      }
+    });
+  }
+  variant.addEventListener('change', choose);
+  click('strong-normal', () => { variant.value = 'normal'; choose(); variant.focus(); });
+  form.addEventListener('input', reset);
+  el('strong-agree').addEventListener('change', () => {
+    el('strong-install').disabled = !reviewed || !el('strong-agree').checked;
+  });
+  function preview() {
+    if (!available) return;
+    reset();
+    hide();
+    const id = generation, cover = el('own-cover').value.trim();
+    return run('strong', async () => {
+      const reply = await task('strong.preview', {host: el('own-host').value.trim(), user: el('own-user').value.trim(),
+        identity: el('own-identity').value.trim(), ssh_port: Number(el('own-port').value), agree: true,
+        host_key: el('own-host-key').value.trim(), cover: siteName(cover) || cover, async: true});
+      if (id !== generation || !strong() || !reply.confirm) return;
+      reviewed = reply.confirm;
+      el('own-cover').value = reply.cover;
+      el('strong-changes').replaceChildren(...[
+        text('programs', {version: reply.version}), text('ports', {port: reply.port, awg: reply.awg_port, cover: reply.cover}),
+        text('build'),
+      ].map(line => node('li', '', line)));
+      el('strong-compare').textContent = label('own.compare', {fingerprint: reply.fingerprint});
+      el('strong-review').hidden = false;
+      el('strong-agree').focus({preventScroll: true});
+      el('strong-review').scrollIntoView({block: 'nearest'});
+    });
+  }
+  function showKits(reply) {
+    const boxes = ['computer', 'phone'].map(device => {
+      const kit = reply.kits[device], box = node('div', 'ob-strong-kit');
+      const button = node('button', 'button light compact', text('copy'));
+      button.type = 'button';
+      button.addEventListener('click', () => copy('own', kit.text));
+      box.append(node('b', '', text(device)), picture(kit.qr, text(device)), button);
+      return box;
+    });
+    el('strong-kits').replaceChildren(...boxes);
+    el('strong-folder').textContent = text('folder', {folder: reply.folder});
+    el('strong-result').hidden = false;
+    el('strong-result').scrollIntoView({block: 'nearest'});
+  }
+  click('strong-install', () => {
+    if (!reviewed || !strong() || !el('strong-agree').checked) return;
+    const confirm = reviewed;
+    reset();
+    run('strong', async () => {
+      const reply = await task('strong.install', {confirm, agree: true});
+      if (el('own').open) showKits(reply);
+      else say('own', 'folder', 'good', {folder: reply.folder});
+    });
+  });
+  click('strong-hide', hide);
+  el('own').addEventListener('toggle', () => {
+    if (!el('own').open) { hide(); reset(); }
+  });
+  dnsLabel();
+  document.addEventListener('pwb:language', dnsLabel);
+
+  function render() {
+    for (const id of ['stealth-find', 'stealth-use', 'stealth-forget']) el(id).disabled = busy.has('stealth');
+    dns.disabled = el('dnsguard-save').disabled = busy.has('dnsguard');
+    variant.disabled = busy.has('strong') || ownBusy();
+    form.inert = strong() && busy.has('strong');
+    form.querySelector('button[type="submit"]').disabled = strong() && (!available || busy.has('strong') || ownBusy());
+    const job = jobs().find(row => row.action === 'strong.install' && row.state === 'running');
+    el('strong-progress').hidden = !job;
+    if (job) el('strong-progress').textContent = text(['inspecting', 'building', 'saving', 'uploading'][job.done] || 'uploading');
+  }
+  return {render, strong, preview, reset};
 }
 // Controls for game mode, NAT/UDP check, before/after ping comparison and Minecraft direct rule.
 function setupGameUi(refresh) {

@@ -2,18 +2,20 @@
 
 from ..nodes.model import UnblockError
 from ..service.jobs import job
+from . import choices  # noqa: F401
 
 
-@job('stealth.find', key='check', wait=True, agree=(bool, False), id=(str, None))
-async def find_stealth(service, job, agree, id):
+@job('stealth.find', key='check', wait=True, agree=(bool, False), id=(str, None), offer=(bool, False))
+async def find_stealth(service, job, agree, id, offer):
     """One explicit comparison. Does not connect the computer or edit any saved key."""
     from .stealth import check
-    return await check(service, job, agree, id)
+    return await check(service, job, agree, id, offer=offer)
 
 
 @job('stealth.forget', key='check', wait=True)
 async def forget_stealth(service, job):
     """Drop this network's hint, keeping ordinary check results."""
+    service.confirm.discard('stealth')
     if service.passing.known('stealth') is not None:
         service.passing.note(stealth=None)
         if service.passing.known('stealth') is not None:

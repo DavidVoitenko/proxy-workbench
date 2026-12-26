@@ -50,6 +50,7 @@ ALIASES = {
 # name goes to the log. tests/unblock/service/test_unblock_service.py compares the list with the modules.
 CODES = frozenset('''
 access_not_active already_bound api_unavailable
+finish_rotation_first firewall_required go_build_failed no_rotation output_exists source_checkout_required
 device_exists device_not_found domain_required
 invalid_access invalid_cert_mode invalid_device invalid_platform too_many_accesses
 account_failed account_required activation_callback_failed adb_command_failed adb_server_required
@@ -467,6 +468,10 @@ class Confirmations:
         if self._clock() >= saved[1]:
             raise UnblockError('confirm_expired')
         return saved[2]
+
+    def discard(self, action):
+        with self._lock:
+            self._plans.pop(action, None)
 
     def clear(self):
         with self._lock:

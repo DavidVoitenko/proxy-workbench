@@ -99,6 +99,42 @@ class ServiceTests(unittest.TestCase):
         self.network.return_value = 'work'
         self.assertEqual(self.service.passing.stealth(), (two.key[:16], 'records'))
 
+    def test_use_is_one_connection_with_the_proven_split_and_both_network_modes(self):
+        from proxy_workbench.unblock.nodes import profile
+        self.service.save_options(dict(weak_link=True, strict_network=True, system_proxy=False))
+        before = self.service.options()
+        self.probe.side_effect = [RESET, OPEN]
+        connection = self.service.connection
+        with patch.object(connection, 'begin') as begin, patch.object(self.service, 'core', return_value={'installed': True}):
+            found = self.find(agree=True, offer=True)
+            self.assertEqual(found['method'], 'records')
+            begin.assert_not_called()
+            self.assertNotIn(found['confirm'], str(self.service.jobs.rows()))
+            reply = self.service.act(dict(action='stealth.use', agree=True, confirm=found['confirm']))
+            self.assertTrue(reply['ok'], reply)
+            settings = begin.call_args.args[0]
+            self.assertTrue(settings['once'])
+            nodes, options = connection.prepare(settings, 8899)
+            self.assertEqual(nodes, self.nodes[:1])
+            self.assertTrue(options.weak_link)
+            self.assertEqual(options.fragment, 'record')
+            config = profile.build(nodes, options, mixed_port=8888)
+            self.assertEqual(config['proxies'][0]['dialer-proxy'], profile.DESYNC)
+            self.assertEqual(self.service.options(), before)
+            self.assertIsNone(connection.options(before).fragment)
+
+    def test_forget_or_a_new_protection_invalidates_the_use_button(self):
+        with patch.object(self.service.connection, 'start') as start:
+            for forget in (True, False):
+                result = self.find(agree=True, offer=True)
+                if forget:
+                    self.assertTrue(self.service.act(dict(action='stealth.forget'))['ok'])
+                else:
+                    self.service.private.set(options=dict(shield='two'))
+                reply = self.service.act(dict(action='stealth.use', agree=True, confirm=result['confirm']))
+                self.assertEqual(reply['code'], 'confirm_expired' if forget else 'address_visible')
+            start.assert_not_called()
+
     def test_failed_hint_is_not_replayed_forever(self):
         self.service.passing.passed(self.nodes[0], 'records')
         self.probe.side_effect = [RESET, OPEN]
@@ -189,6 +225,25 @@ class ServiceTests(unittest.TestCase):
 
 
 class ProbeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_split_helper_only_dials_the_approved_endpoint_with_the_selected_dns(self):
+        from proxy_workbench.network.dns import guard
+        from proxy_workbench.unblock.ways import desync
+        with tempfile.TemporaryDirectory() as folder:
+            guard.save(folder, 'google')
+            node = Node.build(dict(type='trojan', server='edge.example', port=443, password='sample'))
+            bridge = stealth.Bridge(folder, node)
+            try:
+                self.assertEqual({server.address for server in bridge._resolver._servers}, {'8.8.8.8', '8.8.4.4'})
+                with patch.object(desync.Proxy, '_open') as connect:
+                    for host, port in (('other.example', 443), ('edge.example', 80)):
+                        with self.assertRaises(desync._Refused):
+                            await bridge._open(desync._Request(host, port, desync._socks_reply), None)
+                    connect.assert_not_awaited()
+                    await bridge._open(desync._Request(node.server, node.port, desync._socks_reply), None)
+                    connect.assert_awaited_once()
+            finally:
+                await bridge.close()
+
     async def test_slow_page_keeps_the_status_and_byte_count_before_the_trial_expires(self):
         reader, writer = asyncio.StreamReader(), Mock(drain=AsyncMock())
         partial = b'HTTP/1.1 200 OK\r\nContent-Length: 65536\r\n\r\n' + b'x' * 8192

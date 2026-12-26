@@ -139,23 +139,44 @@ class _Probe(controller._Scan):
         return visit
 
 
-async def check(service, job, agree, ident):
+def resolver(data):
+    from ..nodes.dns_guard import scan_dns
+    dns = scan_dns(data, None)
+    if dns:
+        return pins._resolver(dns.resolvers)
+    return desync.Resolver(desync.DNS_SERVERS[:2], mixed=False, timeout=stealth.SECONDS)
+
+
+class Bridge(desync.Proxy):
+    """The same TLS record split and encrypted bootstrap as the successful trial."""
+
+    def __init__(self, data, node):
+        super().__init__(desync.Strategy('records', tls_records=True), resolver=resolver(data))
+        self.target = node.server.lower().rstrip('.'), node.port
+
+    async def _open(self, request, writer):
+        # The local port is exclusively for this server, never a direct route for arbitrary sites.
+        if (request.host.lower().rstrip('.'), request.port) != self.target:
+            raise desync._Refused(request.reply('not_allowed'))
+        return await super()._open(request, writer)
+
+    async def close(self):
+        try:
+            await super().close()
+        finally:
+            await self._resolver.close()
+
+
+async def check(service, job, agree, ident, *, offer=False):
+    from .choices import direct
     agreed(agree)
-    settings = service.options()
+    settings = direct(service, job)
+    service.confirm.discard('stealth')
 
     def guard():
-        if job.stopped():
-            raise UnblockError('cancelled')
-        if (service.promise.closed_wish() or service.guard.holds or service.game.holds
-                or settings['shield'] != 'one' or settings['chain'] or settings['kill_switch']
-                or settings['hide_address']):
-            raise UnblockError('address_visible')
-        if (not service.promise.disconnected or service.connection.view()['phase'] != 'stopped'
-                or service.auto.running or service.restoring or service.coming or service.returning
-                or service.dns_recovery or service.marks.get('system_proxy') or service.options() != settings):
+        if direct(service, job) != settings:
             raise UnblockError('busy')
 
-    guard()
     place = service.place()
     stamp = service.store._stamp()
 
@@ -180,7 +201,7 @@ async def check(service, job, agree, ident):
     try:
         cores = await _finish(stack.enter_context, controller.Cores(service.data))
         probe = _Probe(cores, service.sites.network, unchanged)
-        probe.resolver = desync.Resolver(desync.DNS_SERVERS[:2], mixed=False, timeout=stealth.SECONDS)
+        probe.resolver = resolver(service.data)
         try:
             with service.sites._noted(probe.spoken):
                 result = await stealth.find(nodes, probe, report=service.recent(), remembered=remembered,
@@ -194,5 +215,7 @@ async def check(service, job, agree, ident):
         service.passing.passed(result.choice.original, result.choice.method)
     elif remembered and result.trials and result.trials[0]['method'] == remembered[1]:
         service.passing.note(stealth=None)
+    if offer and result.choice:
+        job.answer = dict(confirm=service.confirm.issue('stealth', (place, settings, result.choice.key)))
     return dict(result.public(), direct=dict(servers=bool(probe.spoken), encrypted_dns=bool(probe.lookups)),
                 applied=False)

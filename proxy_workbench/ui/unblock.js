@@ -5078,6 +5078,7 @@
 
   const jobKeys = {'core.install': 'install', 'auto.start': 'install', subscribe: 'subscribe', refresh: 'subscribe', test: 'test', diagnose: 'why',
     'whitelist.check': 'why', 'desync.find': 'desync', 'public.collect': 'public', 'warp.register': 'wait', 'warp.reregister': 'wait', 'cdn.scan': 'scan', 'tor.install': 'tor',
+    'strong.install': 'server', 'strong.preview': 'server', 'stealth.find': 'test',
     'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download',
     'proxies.find': 'wait', 'proxies.use': 'test', 'proxies.detect': 'test', 'proxies.check': 'test', 'share.find': 'test', 'address.change': 'wait', 'modem.change': 'wait', 'cloud.rotate': 'wait', 'cloud.recover': 'wait'};
   const slots = [...page.querySelectorAll('[data-ob-job]')].map(box => {
@@ -7291,6 +7292,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   async function makeKey(line, command, lines, button) {
     const made = await act('server.create_key');
     forgetOwn();
+    choices.reset();
     el('own-identity').value = made.path;
     el(line).textContent = made.public;
     el(command).textContent = made.command;
@@ -7310,6 +7312,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     openSection('own');
     // The form is filled in already. What happens now stands below it, outside a small window.
     const look = id => el(id).scrollIntoView({block: 'nearest', behavior: 'instant'});
+    if (choices.strong()) return choices.preview();
     const asked = previewOwn();
     look('own-message');
     await asked;
@@ -8237,6 +8240,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   function renderAll() {
     renderHero();
     renderJobs();
+    choices.render();
     renderRoutes();
     renderRules();
     renderNetworks();
@@ -8302,6 +8306,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }
   el('text').addEventListener('input', updatePasteBadge);
   const stopQr = setupServerQr(el, isSubscription);
+  const choices = setupNetworkChoices({el, click, node, task, work, notice, copy, picture, siteName, forgetOwn, label, jobs,
+    dirty: () => routesDirty, ownBusy: () => working.has('own')});
   const networkUi = setupNetworkUi(refresh);
   const gameUi = setupGameUi(refresh);
   click('add-server', openAdd);
@@ -8625,7 +8631,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     });
     if (review) previewHelp();
   });
-  submit('own-form', previewOwn);
+  submit('own-form', () => choices.strong() ? choices.preview() : previewOwn());
   el('own-form').addEventListener('input', forgetOwn);
   click('server-key', () => work('own', () => makeKey('server-key-line', 'server-key-command', 'server-key-lines', 'server-key-copy')));
   click('buy-key', () => work('buy', () => makeKey('buy-line', 'buy-command', 'buy-lines', 'buy-copy')));

@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import re
 import secrets
-import subprocess
 import sys
 import tempfile
 
@@ -20,22 +19,39 @@ from . import install, server, strong_plan, strong_worker
 ACTIONS = ('install', 'rotate', 'finish', 'rollback', 'updates-on', 'updates-off', 'remove')
 
 
-def build_awg(target):
-    """Use the same locked modules as the phone. No Go toolchain on the server."""
+def sources():
     source = Path(__file__).resolve().with_name('awg.go')
     engine = source.parents[3] / 'native/android-vpn/engine'
     if not source.is_file() or not (engine / 'go.sum').is_file():
         raise UnblockError('source_checkout_required')
+    return source, engine
+
+
+async def build_awg(target):
+    """Use the same locked modules as the phone. No Go toolchain on the server."""
+    source, engine = sources()
     env = dict(os.environ, GOOS='linux', GOARCH=target.split('-')[1], CGO_ENABLED='0', GOAMD64='v1', GOWORK='off')
     with tempfile.TemporaryDirectory() as folder:
         output = Path(folder) / 'awg'
         try:
-            subprocess.run(['go', 'build', '-p', '2', '-mod=readonly', '-trimpath', '-tags', 'with_gvisor',
-                            '-o', str(output), str(source)], cwd=engine, env=env, timeout=600, check=True,
-                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            proc = await asyncio.create_subprocess_exec(
+                'go', 'build', '-p', '2', '-mod=readonly', '-trimpath', '-tags', 'with_gvisor',
+                '-o', str(output), str(source), cwd=engine, env=env, stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+            try:
+                async with asyncio.timeout(600):
+                    if await proc.wait():
+                        raise UnblockError('go_build_failed')
+            finally:
+                if proc.returncode is None:
+                    try:
+                        proc.kill()
+                    except ProcessLookupError:
+                        pass
+                    await proc.wait()
             with output.open('rb') as binary:
                 raw = binary.read(32 * 1024**2 + 1)
-        except (OSError, subprocess.SubprocessError):
+        except OSError:
             raise UnblockError('go_build_failed') from None
         if not raw.startswith(b'\x7fELF') or len(raw) > 32 * 1024**2:
             raise UnblockError('go_build_failed')
@@ -104,14 +120,16 @@ def prepare(args, facts):
 
 def _save(item, output):
     # Publish before touching the server. A lost SSH reply cannot lose the new access.
-    files = {}
+    files, kits = {}, {}
     for device in strong_plan.DEVICES:
         text, qr = item.transfer(device)
+        kits[device] = dict(text=text, qr=qr)
         files[device + '.txt'] = text.encode('ascii') + b'\n'
         files[device + '.svg'] = qr.encode('ascii')
     output.mkdir(mode=0o700)
     for name, content in files.items():
         publish_private_file(output / name, content)
+    return kits
 
 
 def _confirm():
@@ -181,7 +199,7 @@ async def execute(args):
             if not _confirm():
                 return False
         if args.action == 'install':
-            blob = build_awg(request['target'])
+            blob = await build_awg(request['target'])
             request.update(awg_sha256=hashlib.sha256(blob).hexdigest(), worker=program.decode('ascii'))
         _save(item, output)
     done = await install._remote(access, request, program=program, blob=blob, timeout=900)

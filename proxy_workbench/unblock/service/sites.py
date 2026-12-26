@@ -310,6 +310,18 @@ class _Scan(controller._Scan):
         self.hidden_async = hidden_async
         self.first = bool(first)
         self.phase_timer = phase_timer
+        self.trial_options = None
+
+    def _proxies(self, users, nodes):
+        from ..nodes import profile
+        proxies = super()._proxies(users, nodes)
+        if options := self.trial_options:
+            for proxy, node in zip(proxies, nodes):
+                profile.trial_proxy(proxy, node, options)
+            if options.fragment:
+                proxies.append(dict(name=profile.DESYNC, type='socks5', server=controller.LOOPBACK,
+                                    port=options.desync_port, udp=False))
+        return proxies
 
     def _run(self, core, nodes):
         from . import fast as service_fast
@@ -860,6 +872,8 @@ class Sites:
                          on_site=site, network=self.network, country=country, hidden=self._hidden,
                          hidden_async=hidden_async, first=short, warm_core=self._service.warm,
                          phase_timer=phase_timer)
+            if getattr(options, 'trial', ()):
+                scan.trial_options = options
             scan.spoken, scan.few = spoken, self._few
             if scan.few:
                 scan.quiet = 0.0 if (scan.few == 1 and short) else .2

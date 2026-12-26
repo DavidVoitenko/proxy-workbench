@@ -1196,6 +1196,19 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <label><input type="checkbox" id="ob-strict-network" autocomplete="off"><span><b data-i18n="workspace.netUi.modes.strictTitle">Strict network</b><small data-i18n="workspace.netUi.modes.strictHint">Looks only for servers on web ports 443 and 80 without falling back to a direct path.</small></span></label>
 <label><input type="checkbox" id="ob-two-paths" autocomplete="off"><span><b data-i18n="workspace.netUi.modes.twoTitle">Two paths</b><small data-i18n="workspace.netUi.modes.twoHint">Compares two servers in parallel and keeps the faster one for each required site.</small></span></label>
 <p class="hint" id="ob-net-modes-note" hidden></p>
+<div class="ob-review ob-net-choice" id="ob-stealth">
+<p class="hint" id="ob-stealth-hint" data-i18n="workspace.networkChoice.findHint">In about 12 seconds the app tries up to five methods, contacting servers and encrypted DNS directly and opening the site through a server.</p>
+<div class="ob-actions">
+<button type="button" class="button light" id="ob-stealth-find" aria-describedby="ob-stealth-hint" data-i18n="workspace.networkChoice.find">Find a way through this network</button>
+<button type="button" class="button light compact" id="ob-stealth-forget" data-i18n="workspace.networkChoice.forget">Forget</button>
+</div>
+<div class="ob-job" data-ob-job="stealth.find" hidden></div>
+<div id="ob-stealth-message" role="status"></div>
+<div id="ob-stealth-offer" hidden>
+<p class="hint" data-i18n="workspace.networkChoice.once">Use connects the VPN this way for one session. You can forget the suggestion for this network.</p>
+<button type="button" class="button primary" id="ob-stealth-use" data-i18n="workspace.networkChoice.use">Use</button>
+</div>
+</div>
 </fieldset>
 <div class="ob-fields">
 <label><span data-i18n="workspace.unblock.strategy.title">How to choose a key</span>
@@ -1326,6 +1339,21 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 </details>
 <details class="ob-section" id="ob-dns">
 <summary><span data-i18n="workspace.unblock.dns.title">Encrypted DNS</span></summary>
+<div class="ob-review ob-net-choice" id="ob-dnsguard">
+<label><b data-i18n="workspace.networkChoice.dns">Who looks up site addresses</b>
+<select id="ob-dnsguard-service" aria-describedby="ob-dnsguard-hint" autocomplete="off">
+<option value="off" data-i18n="workspace.networkChoice.unchanged">Keep current behaviour</option>
+<option value="cloudflare">Cloudflare</option>
+<option value="google">Google</option>
+<option value="quad9">Quad9</option>
+</select>
+</label>
+<p class="hint" id="ob-dnsguard-hint" data-i18n="workspace.networkChoice.dnsHint">The service sees site names in the VPN and your IP address during the direct check and VPN server lookup.</p>
+<p class="hint" data-i18n="workspace.networkChoice.dnsMore">DNS over HTTPS takes effect on the next connection. Browser DNS and device discovery may stop working.</p>
+<p class="hint" id="ob-dnsguard-filter" hidden data-i18n="workspace.networkChoice.filtered">Quad9 may block harmful sites.</p>
+<div class="ob-actions"><button type="button" class="button light" id="ob-dnsguard-save" data-i18n="workspace.networkChoice.dnsSave">Check and save</button></div>
+<div id="ob-dnsguard-message" role="status"></div>
+</div>
 <label class="check-label"><input type="checkbox" role="switch" id="ob-dns-switch" autocomplete="off" aria-describedby="ob-dns-hint"><span data-i18n="workspace.unblock.dns.switch">Encrypted DNS for the whole computer</span></label>
 <p class="hint" id="ob-dns-hint" data-i18n="workspace.unblock.dns.hint">The provider cannot see or replace the addresses of sites. This helps against simple blocks and works without a key.</p>
 <div id="ob-dns-review" class="ob-review" hidden>
@@ -1810,6 +1838,20 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <summary><span data-i18n="workspace.unblock.own.title">Your own server</span></summary>
 <p class="hint" data-i18n="workspace.unblock.own.hint">Rent a server abroad with Debian or Ubuntu, and the app will set it up.</p>
 <button type="button" class="ob-link" data-ob-open="buy" data-i18n="workspace.unblock.buy.none">No server yet? What to buy and where</button>
+<div class="ob-fields">
+<label><span data-i18n="workspace.networkChoice.variant">Installation method</span>
+<select id="ob-own-variant" autocomplete="off">
+<option value="normal" data-i18n="workspace.networkChoice.normal">Standard installation</option>
+<option value="strong" data-i18n="workspace.networkChoice.strong">Your own server with three entrances</option>
+</select>
+</label>
+</div>
+<div id="ob-strong" class="ob-review ob-net-choice" hidden>
+<b data-i18n="workspace.networkChoice.strongHint">Reality, Hysteria 2 and AmneziaWG. Your computer and phone get separate keys and QR codes.</b>
+<p class="hint" id="ob-strong-direct" data-i18n="workspace.networkChoice.strongDirect">For the preview the app checks the cover site directly and requests the server key if you leave it blank.</p>
+<div id="ob-strong-message" role="status"></div>
+<div class="ob-actions"><button type="button" class="button light" id="ob-strong-normal" hidden data-i18n="workspace.networkChoice.normalUse">Use standard installation</button></div>
+</div>
 <form id="ob-own-form" autocomplete="off">
 <div class="ob-fields two">
 <label><span data-i18n="workspace.unblock.own.host">Server address</span><input id="ob-own-host" type="text" required maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
@@ -1833,6 +1875,22 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <button type="button" class="button light" id="ob-own-remove" data-i18n="workspace.unblock.own.remove">Remove from the server</button>
 </div>
 </form>
+<div id="ob-strong-review" class="ob-review ob-net-choice" hidden>
+<h3 data-i18n="workspace.unblock.own.changes">What will change on the server</h3>
+<ul id="ob-strong-changes"></ul>
+<p class="ob-risk" id="ob-strong-compare" dir="auto"></p>
+<label class="check-label"><input type="checkbox" id="ob-strong-agree" autocomplete="off"><span data-i18n="workspace.networkChoice.consent">The fingerprint matches. I agree to install the programs and change firewall rules on the server.</span></label>
+<div class="ob-actions"><button type="button" class="button primary" id="ob-strong-install" disabled data-i18n="workspace.networkChoice.install">Install three entrances</button></div>
+</div>
+<div id="ob-strong-progress" role="status" hidden></div>
+<div class="ob-job" data-ob-job="strong.preview strong.install" hidden></div>
+<div id="ob-strong-result" class="ob-review ob-net-choice" hidden>
+<h3 data-i18n="workspace.networkChoice.ready">Three entrances installed</h3>
+<p class="hint" data-i18n="workspace.networkChoice.private">Import the matching set on each device. Anyone who sees a code or a line can use the server.</p>
+<div class="ob-fields two" id="ob-strong-kits"></div>
+<p class="hint" id="ob-strong-folder"></p>
+<div class="ob-actions"><button type="button" class="button light" id="ob-strong-hide" data-i18n="workspace.networkChoice.hide">Hide keys</button></div>
+</div>
 <div id="ob-own-review" class="ob-review" hidden>
 <h3 data-i18n="workspace.unblock.own.changes">What will change on the server</h3>
 <ul id="ob-own-changes"></ul>

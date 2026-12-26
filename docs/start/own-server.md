@@ -43,6 +43,14 @@ Choose this installation instead of the button above if you want spare entrances
 
 On your computer, open the Proxy Workbench source folder. You need Python 3.11 or later with the packages in `requirements.txt`, OpenSSH and the Go version in `native/android-vpn/engine/go.mod`. Only installation needs Go. The server needs Debian or Ubuntu, an x86-64 or ARM64 processor, Python 3, systemd and nftables or iptables.
 
+In the 4.6 window open **Set up my own server**. Under **Installation method** select **Your own server with three entrances**. If Go or the source files are missing, select **Use standard installation**.
+
+1. Fill in the fields as above. Press **See what will change**. With the VPN disconnected, the app checks the cover site directly and requests the server key if you left it blank.
+2. Review the ports, programs and SSH fingerprint. If the fingerprint matches the one in your hosting panel, confirm the changes and press **Install three entrances**. The app waits for confirmation before logging in.
+3. For the computer, press **Copy three keys** and paste the line into the key field. On the phone, scan its QR code. Press **Hide keys**. Both sets remain in the folder shown on screen.
+
+### From the terminal
+
 Replace `SERVER` with the server address and `COVER` with a cover site name without `https://`. Run this command on your computer.
 
 ```sh

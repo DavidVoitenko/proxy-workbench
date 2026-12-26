@@ -184,6 +184,13 @@ class Connection:
             if extras.get('direct_private') is False and nearby_opts.get('direct_private'):
                 nearby_opts = {**nearby_opts, 'direct_private': False}
             extras.update(nearby_opts)
+        if approved := settings.get('stealth'):
+            if approved[1] == 'records':
+                if mode == 'blocked':
+                    raise UnblockError('invalid_mode')
+                extras.update(fragment='record')
+            if approved[1] in ('records', 'chrome', 'firefox'):
+                extras.update(trial=approved)
         if settings.get('weak_link'):
             extras.update(weak_link=True, interval=max(1200, extras.get('interval', 0)))
         if settings.get('two_paths') and not rules.get('site_countries') and self._two_paths(settings, nodes):
@@ -319,7 +326,12 @@ class Connection:
 
     def candidates(self, settings):
         """Every node that these settings allow, whether it opens the sites or not."""
-        return [node for node in self._allowed(settings) if self._fits(node, settings)]
+        candidates = [node for node in self._allowed(settings) if self._fits(node, settings)]
+        if approved := settings.get('stealth'):
+            candidates = [node for node in candidates if node.key[:16] == approved[0]]
+            if not candidates:
+                raise UnblockError('node_unavailable')
+        return candidates
 
     def _tell_left_out(self, settings):
         """Say once which helpers stay out of this connection."""
@@ -887,7 +899,7 @@ class Connection:
                 await self._service.guard.ready(settings, lambda: self.stopping or generation != self.generation)
                 if generation != self.generation:
                     return
-                port = await self._bypass(settings['use_desync'], settings.get('plain'))
+                port = await self._bypass(settings['use_desync'], settings.get('plain'), settings.get('stealth'))
                 nodes, options = await blocking(self.prepare, settings, port)
                 self._left, self.settings, self._why = before, settings, None
                 self._used = frozenset(node.key for node in nodes) or self._keys(settings)
@@ -1245,15 +1257,23 @@ class Connection:
             await blocking(self.session.select, None)
         self._service.event('node_unavailable', name)
 
-    async def _bypass(self, wanted, plain=False):
+    async def _bypass(self, wanted, plain=False, trial=None):
         """The local helper that opens sites without a server. It lives as long as the session.
 
         `plain` sends everything unchanged: the names are still asked over encrypted DNS.
         """
         if wanted and self._helper is None:
             from ..ways import desync
-            proxy = desync.Proxy(None if plain else self._service.strategy())
-            self._helper = proxy, await proxy.start()
+            if trial and trial[1] == 'records':
+                from ..diagnosis.stealth import Bridge
+                proxy = Bridge(self._service.data, self._service.find(trial[0]))
+            else:
+                proxy = desync.Proxy(None if plain else self._service.strategy())
+            try:
+                self._helper = proxy, await proxy.start()
+            except BaseException:
+                await proxy.close()
+                raise
         return self._helper[1] if wanted else None
 
     async def _switch(self):

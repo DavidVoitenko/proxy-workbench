@@ -27,7 +27,7 @@ from . import (
 )
 from ..nodes import vault_actions as service_vault
 from ..nodes.model import MAX_NAME, UnblockError
-from ..servers import ikev2_actions as service_ikev2
+from ..servers import ikev2_actions as service_ikev2, strong_actions as service_strong
 from ..sharing import family_actions, family_lan  # noqa: F401  (register the family panel)
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere

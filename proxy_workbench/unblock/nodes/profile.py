@@ -161,6 +161,7 @@ class Options:
     site_pins: dict[str, str] = field(default_factory=dict, hash=False)
     pin_exits: tuple = ()              # 'id16>key', with ! before a key used only for pinned sites
     nearby: bool = False              # desktop discovery or isolation, selected by direct_private
+    trial: tuple = ()                  # One approved server and its temporary TLS settings.
     dns_guard: bool = False
     dns_search: tuple = ()             # Suffixes the system may append before asking the tunnel.
 
@@ -177,6 +178,10 @@ class Options:
                               ('fragment', FRAGMENTS)):
             if getattr(self, name) not in tuple(allowed):
                 raise UnblockError('invalid_option', name)
+        if self.trial and (len(self.trial) != 2 or not re.fullmatch('[a-f0-9]{16}', self.trial[0])
+                           or self.trial[1] not in ('records', 'chrome', 'firefox')
+                           or (self.trial[1] == 'records' and (not self.fragment or self.mode == 'blocked'))):
+            raise UnblockError('invalid_option', 'trial')
         if self.two_paths and (self.strategy != 'auto' or self.pairs or self.chain or self.proving):
             raise UnblockError('invalid_option', 'two_paths')
         if self.site_paths and (not self.two_paths or len(self.site_paths) > 8):
@@ -882,9 +887,9 @@ def _outbounds(route, options):
     result, own = [], _numeric(map(resolver, options.dns))
     for link in route.links:
         via = link.via
-        if via is None and options.fragment and fragmentable(link.node):
-            via = DESYNC
         proxy = with_own_dns(link.node.outbound(link.name, via), own)
+        if via is None:
+            trial_proxy(proxy, link.node, options)
         if options.pairs and link.via is not None and _asked_for(link.node):
             proxy['udp'] = False
         if udp_default(link.node):
@@ -898,6 +903,19 @@ def _outbounds(route, options):
     if _guarded(route, options) and options.plain_port is not None:
         result.append(dict(name=STOPPED, type='socks5', server=LOOPBACK, port=options.plain_port, udp=False))
     return result
+
+
+def trial_proxy(proxy, node, options):
+    # Apply changes to the outbound only: selections, pin proofs and stored keys keep their identity.
+    if options.trial:
+        ident, method = options.trial
+        if node.key[:16] != ident:
+            return
+        if method in ('chrome', 'firefox'):
+            proxy['client-fingerprint'] = method
+            return
+    if options.fragment and fragmentable(node):
+        proxy['dialer-proxy'] = DESYNC
 
 
 def fragmentable(node):
