@@ -255,10 +255,12 @@ public final class Look {
         private volatile Look running;
         private volatile boolean cancelled;
         private OpenNodes.Node carrier;
-        private boolean only, every, automatic;
+        private boolean only, every, automatic, requireSession;
 
         /** Manual updates do not wait for Wi-Fi. */
         public Download automatic() { automatic = true; return this; }
+
+        public void sessionOnly() { requireSession = true; }
         private Map<String, Map<String, String>> validators;
         private MetaListener meta;
 
@@ -268,6 +270,12 @@ public final class Look {
             this.keys = keys;
             this.limitMs = limitMs;
             this.progress = progress;
+            requireSession = TunnelService.openSession() && protectedRoute();
+        }
+
+        private boolean protectedRoute() {
+            return keys.hide || keys.tor() || Shield.doubled(context) || TunnelService.health.pair
+                || TunnelService.openSession() && TunnelService.protectsSession(context);
         }
 
         /**
@@ -302,7 +310,9 @@ public final class Look {
         /** The core may have moved to a reserve pair since the download was scheduled. Never retry outside it. */
         private void protect() throws IOException {
             if (automatic && org.proxyworkbench.vpn.PhoneOptions.defer(context)) throw new IOException();
-            if (TunnelService.openSession() && (Shield.doubled(context) || keys.hide || keys.tor() || TunnelService.health.pair)) {
+            if (requireSession && !TunnelService.openSession()) throw new IOException();
+            if (requireSession || TunnelService.openSession() && protectedRoute()) {
+                requireSession = true;
                 String key = TunnelService.lastKey();
                 if (TunnelService.health.state != Health.State.CONNECTED) throw new IOException();
                 if (keys.tor() && !Tor.on(context)) throw new IOException();
@@ -415,8 +425,10 @@ public final class Look {
 
         /** IPv4 addresses of names, from the encrypted resolvers first. Without an answer the name is missing. */
         public Map<String, String> addresses(java.util.Collection<String> names) {
-            if (automatic && org.proxyworkbench.vpn.PhoneOptions.defer(context)) return java.util.Collections.emptyMap();
+            if (requireSession || protectedRoute() || automatic && org.proxyworkbench.vpn.PhoneOptions.defer(context))
+                return java.util.Collections.emptyMap();
             Look look = new Look(context, "names");
+            if (automatic) look.automaticDownload = true;
             look.request.put("Names", new ArrayList<Object>(names));
             Map<String, String> result = new LinkedHashMap<>();
             running = look;

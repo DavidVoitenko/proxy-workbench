@@ -207,6 +207,25 @@ public final class VpnRequestTest {
         VpnRequest after = VpnRequest.open(POOL, String.join(",", road.packageNames()), false, OWN, 10001, INSTALLED, 0)
             .passing(set(car));
         expect(before.names().equals(after.names()) && !after.outdated(before.passing(), false));
+        // A protection change during the Android prompt may only remove exceptions.
+        VpnRequest prompt = VpnRequest.open(POOL, A, false, OWN, 10001, INSTALLED, 0).passing(road.passing());
+        prompt.confirmOpen(POOL);
+        prompt.retainPassing(set(car, B));
+        excluded.clear();
+        prompt.configure(POOL, 1, INSTALLED, allowed::add, excluded::add);
+        expect(excluded.equals(Arrays.asList(OWN, A, car)));
+        expect(prompt.passing().equals(set(car)));
+        // Reopening for road must not activate a manual choice deferred to the next connection.
+        expect(before.manualForReopen(BOTH, set(car, "com.waze")).equals(A));
+        expect(after.manualForReopen(BOTH, set(car)).equals(BOTH));
+        VpnRequest paused = VpnRequest.open(POOL, A, false, OWN, 10001, INSTALLED, 0).passing(set("com.waze"));
+        expect(paused.manualForReopen(BOTH, set(car)).equals(A));
+        paused.confirmOpen(POOL);
+        paused.configure(POOL, 1, INSTALLED, allowed::add, name -> {
+            if (name.equals("com.waze")) throw new Exception();
+        });
+        expect(paused.passing().isEmpty() && paused.count() == 1);
+        expect(paused.outdated(set("com.waze"), false));
         road.keepInside();
         expect(road.passing().isEmpty() && road.names().equals(A));
 

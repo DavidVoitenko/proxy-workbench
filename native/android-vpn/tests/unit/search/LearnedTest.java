@@ -58,6 +58,20 @@ public final class LearnedTest {
         choices.forgetServers();
         expect(!choices.save().contains(server.key) && !choices.save().contains(second.key));
         expect(choices.of("home", NOW + DAY).form == 2 && choices.of("home", NOW + DAY).way == Way.OWN);
+        expect(!choices.save().contains("cell ")); // This network had only a server.
+        // A new server must not refresh an unrelated 4.4 search result or change it on disable.
+        String legacy = "home PUBLIC DATAGRAMS 2 " + NOW + "\n";
+        Learned old = Learned.read(legacy);
+        old.put("home", old.of("home", NOW).carried(server.key, NOW + 29 * DAY));
+        Learned reset = Learned.read(old.save());
+        reset.forgetServers();
+        expect(reset.save().equals(legacy));
+        expect(old.prune(NOW + 30 * DAY));
+        Learned.Memory current = old.of("home", NOW + 30 * DAY);
+        expect(current.way == null && current.kind == null && current.form == 0);
+        expect(server.key.equals(current.preferred(NOW + 30 * DAY)));
+        old.forgetServers();
+        expect(old.size() == 0);
         expect(Learned.read("x PUBLIC - 0 1 link 1\n").size() == 0);
         expect(Learned.read(saved + new String(new char[8193])).size() == 0);
         for (int i = 0; i < 30; i++) choices.put("id" + i, Learned.Memory.NONE.carried(server.key, NOW));

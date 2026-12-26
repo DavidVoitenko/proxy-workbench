@@ -68,13 +68,15 @@ var (
 )
 
 type besideCommand struct {
-	Action  string   `json:"action"` // start, stop, allow, revoke
-	Host    string   `json:"host,omitempty"`
-	Port    int      `json:"port,omitempty"`
-	Address string   `json:"address,omitempty"`
-	Allowed []string `json:"allowed,omitempty"`
-	ApkPath string   `json:"apk_path,omitempty"`
-	ApkName string   `json:"apk_name,omitempty"`
+	Action    string   `json:"action"` // start, stop, allow, revoke
+	Interface string   `json:"interface,omitempty"`
+	Index     int      `json:"index,omitempty"`
+	Host      string   `json:"host,omitempty"`
+	Port      int      `json:"port,omitempty"`
+	Address   string   `json:"address,omitempty"`
+	Allowed   []string `json:"allowed,omitempty"`
+	ApkPath   string   `json:"apk_path,omitempty"`
+	ApkName   string   `json:"apk_name,omitempty"`
 }
 
 type besideEvent struct {
@@ -262,6 +264,8 @@ type besideHub struct {
 
 	mu               sync.Mutex
 	listener         net.Listener
+	link             string
+	index            int
 	host             string
 	port             int
 	apkPath          string
@@ -312,7 +316,12 @@ func parseBesideJSON(body []byte, ev *besideEvent) error {
 func (h *besideHub) isAllowed(peer string) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.listener != nil && h.allowed[peer]
+	return h.allowed[peer] && h.onLinkLocked()
+}
+
+// Android may reuse the same host and guest IPs between two Java network callbacks.
+func (h *besideHub) onLinkLocked() bool {
+	return h.listener != nil && besideSameLink(h.listener, h.link, h.index, h.host)
 }
 
 func (h *besideHub) allowedListLocked() []string {
@@ -385,6 +394,11 @@ func (h *besideHub) start(cmd besideCommand) {
 		return
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
+	if !besideSameLink(ln, cmd.Interface, cmd.Index, ip.String()) {
+		_ = ln.Close()
+		h.emit(besideEvent{Kind: "error", Code: "port_unavailable"})
+		return
+	}
 
 	var apkPath, apkName string
 	var apkSize int64
@@ -408,6 +422,7 @@ func (h *besideHub) start(cmd besideCommand) {
 
 	h.mu.Lock()
 	h.listener = ln
+	h.link, h.index = cmd.Interface, cmd.Index
 	h.host = ip.String()
 	h.port = port
 	h.apkPath = apkPath
@@ -489,7 +504,7 @@ func (h *besideHub) allow(raw string) {
 		return
 	}
 	h.mu.Lock()
-	if h.listener != listener || len(h.allowed) >= besideMaxAllowed {
+	if h.listener != listener || len(h.allowed) >= besideMaxAllowed || !h.onLinkLocked() {
 		h.mu.Unlock()
 		return
 	}
@@ -575,7 +590,7 @@ func (h *besideHub) acceptLoop(ln net.Listener) {
 			continue
 		}
 		h.mu.Lock()
-		if h.listener != ln {
+		if h.listener != ln || !h.onLinkLocked() {
 			h.mu.Unlock()
 			_ = conn.Close()
 			continue
@@ -955,7 +970,7 @@ func (h *besideHub) serveLocal(conn net.Conn, req *http.Request, peer string) {
 	h.mu.Lock()
 	host, port := h.host, h.port
 	apkPath, apkName, apkSize := h.apkPath, h.apkName, h.apkSize
-	isAllowed := h.allowed[peer]
+	isAllowed := h.allowed[peer] && h.onLinkLocked()
 	h.mu.Unlock()
 
 	if host == "" || port <= 0 {

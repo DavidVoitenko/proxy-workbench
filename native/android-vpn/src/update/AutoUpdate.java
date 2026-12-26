@@ -289,6 +289,8 @@ public final class AutoUpdate {
     private static boolean silent(Context context) {
         // A package replacement would end the session and lose the guests.
         if (TunnelService.sharing()) return false;
+        if (connecting() || TunnelService.active >= 0 && (TunnelService.protectsSession(context) || TunnelService.health.pair))
+            return false;
         boolean hide = true;
         try { hide = OpenStore.load(context).state.hide; }
         catch (Exception unreadable) { /* then the person decides */ }
@@ -341,11 +343,11 @@ public final class AutoUpdate {
             if (version == null) throw new OpenNodes.Failure("update_gone");
             File file = file(context, version);
             String digest = verifyReady(context, version, file);
-            give(context, file, digest);
+            give(context, file, digest, !(context instanceof MainActivity));
         }
     }
 
-    private static void give(Context context, File file, String expectedSha256) throws IOException {
+    private static void give(Context context, File file, String expectedSha256, boolean automatic) throws IOException {
         PackageInstaller installer = context.getPackageManager().getPackageInstaller();
         for (PackageInstaller.SessionInfo old : installer.getMySessions()) installer.abandonSession(old.getSessionId());
         PackageInstaller.SessionParams wish = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -357,6 +359,7 @@ public final class AutoUpdate {
             try (OutputStream output = session.openWrite("app", 0, file.length())) {
                 Updates.copyVerified(file, output, expectedSha256);
                 session.fsync(output);
+                if (automatic && !silent(context)) throw new IOException();
             } catch (IOException | RuntimeException failed) {
                 session.abandon();
                 if (failed instanceof OpenNodes.Failure) clean(context);

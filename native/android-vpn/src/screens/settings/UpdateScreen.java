@@ -120,6 +120,7 @@ public final class UpdateScreen extends Screen {
     /** Without a connection the other side sees this phone. Who never wants that is asked first, as before the other checks. */
     private void agreed(Runnable look) {
         if (Shield.unseen(app) && !TunnelService.openSession()) app.confirm(t("shows_address"), t("check"), look);
+        else if (app.state().tor() && !TunnelService.openSession()) app.confirm(t("shows_address"), t("check"), look);
         else look.run();
     }
 

@@ -236,6 +236,28 @@ public final class BesideTest {
         retry.begin(first, 9000);
         ok(retry.onEvent("{\"kind\":\"error\",\"code\":\"no_carrier\"}") && retry.hasPendingResume(),
             "carrier went away during start");
+        // A tap can arrive just after the listener was suspended.
+        retry.begin(first, 9000);
+        ok(retry.onEvent(up), "ready for a guest");
+        retry.allowCommand(guest);
+        retry.suspendForSwitch();
+        retry.revokeCommand(guest);
+        ok(!retry.resumeCommand(Collections.singletonList(first)).contains(guest), "revoked while suspended");
+        ok(retry.onEvent(up), "listener resumed");
+        retry.allowCommand(guest);
+        retry.suspendForSwitch();
+        retry.hotspotChanged(first);
+        ok(!retry.resumeCommand(Collections.singletonList(first)).contains(guest), "same address on a recreated hotspot");
+        String ask = "{\"kind\":\"ask\",\"address\":\"" + guest + "\"}";
+        ok(retry.onEvent(up) && retry.onEvent(ask), "old request");
+        Beside.Snapshot shown = retry.snapshot();
+        retry.suspendForSwitch();
+        retry.hotspotChanged(first);
+        String fresh = retry.resumeCommand(Collections.singletonList(first), new Beside.Hotspot(first, "ap0", 17));
+        ok(fresh.contains("\"index\":17") && fresh.contains("\"interface\":\"ap0\""), "identify the new interface");
+        ok(retry.onEvent(up) && retry.onEvent(ask), "new request at same IP");
+        ok(retry.allowCommand(guest, shown) == null, "old button cannot approve the new guest");
+        ok(retry.allowCommand(guest, retry.snapshot()) != null, "current button works");
         System.out.println("Beside OK");
     }
 }

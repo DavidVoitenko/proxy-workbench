@@ -808,7 +808,7 @@ public final class Known {
         NetworkCapabilities caps = network == null ? null : networks.getNetworkCapabilities(network);
         if (!CoreSession.eligible(caps, false)) return;
         boolean connected = TunnelService.openSession() && TunnelService.health.state == Health.State.CONNECTED && state.index() >= 0;
-        if ((state.hide || Shield.doubled(context)) && !connected) return;
+        if ((state.hide || Shield.doubled(context) || state.tor()) && !connected) return;
         warmNext = now + WARM_RETRY_MS;
         startOpen(context.getApplicationContext(), state, true, false);
     }
@@ -832,6 +832,7 @@ public final class Known {
         loading = true;
         Look.Download task = download = new Look.Download(context, state, 40_000, null);
         if (!manual) task.automatic();
+        else if (TunnelService.openSession()) task.sessionOnly();
         if (TunnelService.openSession() && TunnelService.health.state == Health.State.CONNECTED && state.index() >= 0)
             task.through(state.nodes.get(state.index()), state.hide);
         new Thread(() -> {
@@ -857,7 +858,11 @@ public final class Known {
                         if (download != task) return;
                         if (manual) updateStatus = refreshed ? "phone_lists_done" : "proxies_no_lists";
                         if (gathered) warmNext = 0;
-                        ready(context, state);
+                        if (manual) {
+                            // Updating lists does not authorize direct probes of their servers.
+                            stop();
+                            tell();
+                        } else ready(context, state);
                     });
                 }, "public-lists").start();
             });
@@ -872,7 +877,7 @@ public final class Known {
         Network network = networks == null ? null : networks.getActiveNetwork();
         NetworkCapabilities caps = network == null ? null : networks.getNetworkCapabilities(network);
         long now = SystemClock.elapsedRealtime();
-        if (!AutoRun.strangers(context) || !awake(context) || PhoneOptions.defer(context) || saved.hide || Shield.doubled(context) || AutoRun.view().running()
+        if (!AutoRun.strangers(context) || !awake(context) || PhoneOptions.defer(context) || saved.hide || saved.tor() || Shield.doubled(context) || AutoRun.view().running()
             || tested != 0 && now - tested < TEST_AGAIN_MS
             || !CoreSession.eligible(caps, false)
             || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return;
@@ -883,7 +888,8 @@ public final class Known {
             OpenNodes some = sample(context, saved, others);
             MAIN.post(() -> {
                 if (turn != mine) return;
-                if (some.nodes.isEmpty() || !awake(context) || AutoRun.view().running() || !AutoRun.strangers(context) || saved.hide || Shield.doubled(context)) {
+                if (some.nodes.isEmpty() || !awake(context) || AutoRun.view().running() || !AutoRun.strangers(context)
+                        || saved.hide || saved.tor() || Shield.doubled(context) || PhoneOptions.defer(context)) {
                     turn = null;
                     tell();
                     return;

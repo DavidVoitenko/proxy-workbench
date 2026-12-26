@@ -1266,3 +1266,50 @@ func TestBesideResumeGuestLimit(t *testing.T) {
 		t.Fatal("revocation did not release a place")
 	}
 }
+
+func TestBesideGuestCannotFollowRecreatedInterface(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	hub, events := makeTestHub(t, true, func() int { return 0 })
+	// Same listening address after a restart, but the old interface no longer exists.
+	var cmd besideCommand
+	if err := json.Unmarshal([]byte(`{"action":"start","host":"127.0.0.1","interface":"ap0","index":2147483647,"allowed":["192.168.43.2"]}`), &cmd); err != nil {
+		t.Fatal(err)
+	}
+	cmd.Port = freePort(t)
+	hub.handle(cmd)
+	if hub.isAllowed("192.168.43.2") {
+		t.Fatal("a new interface inherited the previous guest")
+	}
+	if ev := readBesideEvents(t, events, "error"); ev.Code != "port_unavailable" {
+		t.Fatal("interface change must wait for a fresh address check")
+	}
+}
+
+func TestBesideChecksLiveInterfaceBeforeUsingGuestPermission(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	cards, err := net.Interfaces()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, card := range cards {
+		if card.Flags&net.FlagLoopback == 0 {
+			continue
+		}
+		hub, events := makeTestHub(t, true, func() int { return 0 })
+		const guest = "192.168.43.2"
+		hub.handle(besideCommand{Action: "start", Host: "127.0.0.1", Port: freePort(t),
+			Interface: card.Name, Index: card.Index, Allowed: []string{guest}})
+		readBesideEvents(t, events, "started")
+		if !hub.isAllowed(guest) {
+			t.Fatal("existing interface lost its guest")
+		}
+		hub.mu.Lock()
+		hub.index++ // Simulate the old listener surviving a change of index.
+		hub.mu.Unlock()
+		if hub.isAllowed(guest) {
+			t.Fatal("guest accepted before Java noticed the interface change")
+		}
+		return
+	}
+	t.Fatal("missing loopback interface")
+}
