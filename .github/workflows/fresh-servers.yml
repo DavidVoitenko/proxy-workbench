@@ -107,7 +107,7 @@ jobs:
         id: servers
         run: |
           set +e
-          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$RUNNER_TEMP/fresh" --budget 660 --least 100
+          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$RUNNER_TEMP/fresh" --budget 660 --recheck-wait 60 --recheck-budget 180 --least 100
           rc=$?
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
@@ -273,7 +273,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-          for f in fresh.txt proxies.txt fresh.json proxies.json history.json life.json opens.json report.json manifest.txt manifest.sig README.md servers proxies; do
+          for f in fresh.txt reliable.txt proxies.txt fresh.json proxies.json history.json life.json stability.json opens.json report.json manifest.txt manifest.sig README.md servers proxies; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           git commit -m "Update fresh public servers"

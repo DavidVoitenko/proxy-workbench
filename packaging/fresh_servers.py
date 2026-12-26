@@ -48,6 +48,7 @@ def _load_sibling(name: str, filename: str):
 
 
 fresh_life = _load_sibling('fresh_life', 'fresh_life.py')
+fresh_quality = _load_sibling('fresh_quality', 'fresh_quality.py')
 left_out = _load_sibling('left_out', 'left_out.py')
 
 PER_COUNTRY = 100
@@ -325,6 +326,10 @@ class Measured:
     kbps: int = 0
     checks: int = 1
     life_hours: int = 0
+    passes_24h: int = 0
+    attempts_24h: int = 0
+    exit_ip: str = ''
+    verified_twice: bool = False
 
 
 def life_tier(checks: int) -> int:
@@ -353,14 +358,28 @@ def speed_class(kbps: int) -> int:
     return 4
 
 
-def rank_key(row: Measured) -> tuple[int, int, int, int, int, bool, str]:
-    """Ordering key within a country: life tier, speed class, answer time, tie-breakers."""
+def rank_key(row: Measured) -> tuple[int, int, int, int, int, int, int, int, bool, bool, str]:
+    """Ordering key within a country: 24h stability, life tier, speed class, delay, tie-breakers."""
+    if row.attempts_24h > 0:
+        stab = fresh_quality.stability_tier(row.passes_24h, row.attempts_24h)
+        neg_rate = -round(1000 * row.passes_24h / row.attempts_24h)
+        neg_passes = -row.passes_24h
+        skip_verify = bool(row.node.options.get('skip-cert-verify'))
+    else:
+        stab = life_tier(row.checks)
+        neg_rate = 0
+        neg_passes = 0
+        skip_verify = False
     return (
+        stab,
+        neg_rate,
+        neg_passes,
         life_tier(row.checks),
         speed_class(row.kbps),
         row.delay,
         -row.checks,
         -row.kbps,
+        skip_verify,
         row.node.port != 443,
         row.node.key,
     )
@@ -438,14 +457,16 @@ def exportable(node: Node) -> bool:
 
 
 def order_candidates(nodes, limit: int = MAX_CANDIDATES) -> list[Node]:
-    """Deduplicate, keep exportable nodes, and test rare claimed countries first."""
+    """Filter suspicious nodes, deduplicate endpoints, and test rare claimed countries first."""
+    # public_nodes.collect() already enforces public_host() on upstream lists.
+    clean_nodes, _ = fresh_quality.filter_suspicious_nodes(
+        (node for node in nodes if exportable(node)),
+        check_public=False,
+    )
+    deduped_nodes, _ = fresh_quality.dedupe_candidates(clean_nodes)
     groups: dict[str, list[Node]] = defaultdict(list)
     unnamed: list[Node] = []
-    seen: set[str] = set()
-    for node in nodes:
-        if node.key in seen or not exportable(node):
-            continue
-        seen.add(node.key)
+    for node in deduped_nodes:
         code = valid_country(countries.from_title(node.name))
         if code is not None:
             groups[code].append(node)
@@ -465,7 +486,7 @@ def order_candidates(nodes, limit: int = MAX_CANDIDATES) -> list[Node]:
 
 
 def choose_for_country(rows: list[Measured], *, limit: int = PER_COUNTRY, per_subnet: int = PER_SUBNET) -> list[Measured]:
-    """Best servers for one country, preferring subnet diversity without dropping rare servers."""
+    """Best servers for one country, deduplicating endpoints and preferring subnet diversity."""
     best: dict[str, Measured] = {}
     for row in rows:
         if row.delay <= 0:
@@ -473,7 +494,7 @@ def choose_for_country(rows: list[Measured], *, limit: int = PER_COUNTRY, per_su
         previous = best.get(row.node.key)
         if previous is None or rank_key(row) < rank_key(previous):
             best[row.node.key] = row
-    candidates = sorted(best.values(), key=rank_key)
+    candidates, _ = fresh_quality.dedupe_measured(best.values(), rank_key)
     seen_subnet: dict[str, int] = defaultdict(int)
     diverse: list[Measured] = []
     overflow: list[Measured] = []
@@ -518,6 +539,10 @@ def _normalize_measured(row: Measured, code: str) -> Measured:
         kbps=max(0, int(row.kbps)),
         checks=max(1, int(row.checks)),
         life_hours=max(0, int(row.life_hours)),
+        passes_24h=max(0, int(row.passes_24h)),
+        attempts_24h=max(0, int(row.attempts_24h)),
+        exit_ip=row.exit_ip.strip() if isinstance(row.exit_ip, str) else '',
+        verified_twice=bool(row.verified_twice),
     )
 
 
@@ -542,7 +567,15 @@ def select_servers(
     quota = allocate_limits(by_country, total=total)
     trimmed = {code: by_country[code][:count] for code, count in quota.items() if count > 0}
     counts = {code: len(trimmed[code]) for code in sorted(trimmed)}
-    ordered_codes = sorted(trimmed, key=lambda code: (trimmed[code][0].delay, code))
+    ordered_codes = sorted(
+        trimmed,
+        key=lambda code: (
+            fresh_quality.stability_tier(trimmed[code][0].passes_24h, trimmed[code][0].attempts_24h)
+            if trimmed[code][0].attempts_24h > 0 else 0,
+            trimmed[code][0].delay,
+            code,
+        ),
+    )
     chosen: list[Measured] = []
     for turn in zip_longest(*(trimmed[code] for code in ordered_codes)):
         for row in turn:
@@ -592,6 +625,10 @@ def build_summary(
     opened: int,
     answered: int,
     checked_at: str | None = None,
+    recheck: dict | None = None,
+    reliable: dict | None = None,
+    deduped: int = 0,
+    spoof_dropped: int = 0,
 ) -> dict:
     """Small JSON summary next to fresh.txt: timestamp, counts, and per-country stats."""
     counts: dict[str, int] = defaultdict(int)
@@ -624,6 +661,14 @@ def build_summary(
             code: int(round(statistics.median(speed_vals[code])))
             for code in sorted(speed_vals)
         }
+    if isinstance(recheck, dict) and recheck:
+        summary['recheck'] = recheck
+    if isinstance(reliable, dict) and reliable:
+        summary['reliable'] = reliable
+    if int(deduped) > 0:
+        summary['deduped'] = int(deduped)
+    if int(spoof_dropped) > 0:
+        summary['spoof_dropped'] = int(spoof_dropped)
     return summary
 
 
@@ -636,11 +681,19 @@ def _parse_engine_rows(raw_output: str, batch: list[Node]) -> tuple[list[Measure
     opened = 0
     for item in parsed:
         kbps = 0
+        exit_ip = ''
         if isinstance(item, dict):
+            if item.get('forged') is True:
+                continue
             at, delay, country = item.get('at'), item.get('delay'), item.get('country', '')
             raw_kbps = item.get('kbps', 0)
             if type(raw_kbps) is int and raw_kbps > 0:
                 kbps = raw_kbps
+            if 'exit' in item and item.get('exit') not in (None, ''):
+                validated_exit = fresh_quality.valid_global_exit_ip(item.get('exit'))
+                if validated_exit is None:
+                    continue
+                exit_ip = validated_exit
         elif isinstance(item, list) and len(item) >= 2:
             at, delay = item[0], item[1]
             country = item[2] if len(item) >= 3 else ''
@@ -648,12 +701,12 @@ def _parse_engine_rows(raw_output: str, batch: list[Node]) -> tuple[list[Measure
             continue
         if type(at) is not int or not 0 <= at < len(batch):
             continue
-        if type(delay) is not int or delay <= 0:
+        if type(delay) is not int or not 0 < delay <= fresh_quality.MAX_SANE_DELAY_MS:
             continue
         opened += 1
         code = valid_country(country)
         if code is not None:
-            measured.append(Measured(batch[at], code, delay, kbps=kbps))
+            measured.append(Measured(batch[at], code, delay, kbps=kbps, exit_ip=exit_ip))
     return measured, opened
 
 
@@ -763,6 +816,7 @@ def main(
     fetch=None,
     runner=subprocess.run,
     clock=time.monotonic,
+    sleeper=time.sleep,
     now: str | None = None,
 ) -> int:
     """Entry point. Returns 0 on publish, 2 when too few servers answered, 1 on hard failure."""
@@ -778,12 +832,19 @@ def main(
     parser.add_argument('--batch', type=int, default=BATCH_SIZE, help='servers per engine invocation')
     parser.add_argument('--budget', type=int, default=BUDGET_SECONDS, help='total probe time budget in seconds')
     parser.add_argument('--speed-budget', type=int, default=240, help='max total seconds for speed checks')
+    parser.add_argument('--recheck-wait', type=int, default=0, help='seconds to wait before second verification pass')
+    parser.add_argument('--recheck-budget', type=int, default=180, help='seconds budget for second verification pass')
+    parser.add_argument('--reliable-limit', type=int, default=fresh_quality.RELIABLE_MAX, help='max servers in reliable.txt')
     args = parser.parse_args(argv)
 
     stamp, now_ts = _parse_now_timestamp(now)
     prev_life = (
         fresh_life.load_life(args.prev_dir / 'life.json', now_ts=now_ts)
         if args.prev_dir is not None else {}
+    )
+    prev_stability = (
+        fresh_quality.load_stability(args.prev_dir / 'stability.json', now_ts=now_ts)
+        if args.prev_dir is not None else fresh_quality.StabilityState()
     )
 
     try:
@@ -793,28 +854,60 @@ def main(
         return 2
 
     # Servers whose owners asked to be left out are not even asked.
-    candidates = order_candidates(left_out.keep_nodes(collected.nodes), limit=args.max_candidates)
+    kept_nodes = left_out.keep_nodes(collected.nodes)
+    # public_nodes.collect() already enforces public_host() on upstream lists.
+    clean_nodes, spoof_counts = fresh_quality.filter_suspicious_nodes(kept_nodes, check_public=False)
+    spoof_dropped = sum(spoof_counts.values())
+    candidates = order_candidates(clean_nodes, limit=args.max_candidates)
     if not candidates:
         print('No exportable upstream servers found: keeping the previous list.', file=sys.stderr)
         return 2
 
+    recheck_stats: dict = {}
     try:
-        measured, asked, opened = run_engine(
-            args.engine,
-            candidates,
-            batch_size=args.batch,
-            budget=args.budget,
-            speed_budget=args.speed_budget,
-            runner=runner,
-            clock=clock,
-        )
+        if args.recheck_wait > 0:
+            pass1_budget = max(60, args.budget - args.recheck_wait - args.recheck_budget)
+            measured, asked, opened = run_engine(
+                args.engine,
+                candidates,
+                batch_size=args.batch,
+                budget=pass1_budget,
+                speed_budget=0,
+                runner=runner,
+                clock=clock,
+            )
+            if measured:
+                measured, recheck_stats = fresh_quality.recheck_survivors(
+                    measured,
+                    args.engine,
+                    run_engine_fn=run_engine,
+                    wait_seconds=args.recheck_wait,
+                    recheck_budget=args.recheck_budget,
+                    speed_budget=args.speed_budget,
+                    batch_size=args.batch,
+                    runner=runner,
+                    clock=clock,
+                    sleeper=sleeper,
+                )
+        else:
+            measured, asked, opened = run_engine(
+                args.engine,
+                candidates,
+                batch_size=args.batch,
+                budget=args.budget,
+                speed_budget=args.speed_budget,
+                runner=runner,
+                clock=clock,
+            )
     except (subprocess.SubprocessError, OSError, ValueError) as exc:
         print(f'Probe failed ({type(exc).__name__}).', file=sys.stderr)
         return 1
 
     enriched = []
     for row in measured:
-        checks, _, hours = fresh_life.prospective(prev_life, fresh_life.server_key(row.node), now_ts)
+        key = fresh_life.server_key(row.node)
+        checks, _, hours = fresh_life.prospective(prev_life, key, now_ts)
+        passes_24h, attempts_24h = fresh_quality.prospective_24h(prev_stability, key, now_ts)
         enriched.append(Measured(
             node=row.node,
             country=row.country,
@@ -822,10 +915,15 @@ def main(
             kbps=row.kbps,
             checks=checks,
             life_hours=hours,
+            passes_24h=passes_24h,
+            attempts_24h=attempts_24h,
+            exit_ip=row.exit_ip,
+            verified_twice=row.verified_twice,
         ))
 
-    chosen, counts = select_servers(enriched, per_country=args.per_country, total=args.total)
-    answered = len(enriched)
+    deduped_enriched, deduped_dropped = fresh_quality.dedupe_measured(enriched, rank_key)
+    chosen, counts = select_servers(deduped_enriched, per_country=args.per_country, total=args.total)
+    answered = len(deduped_enriched)
     if len(chosen) < args.least:
         print(
             f'Only {len(chosen)} servers answered with a country (need at least {args.least}): '
@@ -834,12 +932,34 @@ def main(
         )
         return 2
 
+    reliable_rows = fresh_quality.select_reliable(
+        deduped_enriched,
+        rank_fn=rank_key,
+        limit=args.reliable_limit,
+    )
+    reliable_meta = (
+        {'published': len(reliable_rows), 'countries': len({row.country for row in reliable_rows})}
+        if reliable_rows else None
+    )
+
     text = render_links(chosen)
-    summary = build_summary(chosen, asked=asked, opened=opened, answered=answered, checked_at=stamp)
+    summary = build_summary(
+        chosen,
+        asked=asked,
+        opened=opened,
+        answered=answered,
+        checked_at=stamp,
+        recheck=recheck_stats or None,
+        reliable=reliable_meta,
+        deduped=deduped_dropped,
+        spoof_dropped=spoof_dropped,
+    )
     args.out_dir.mkdir(parents=True, exist_ok=True)
     _atomic_write(args.out_dir / 'fresh.txt', text)
+    if reliable_rows:
+        _atomic_write(args.out_dir / 'reliable.txt', render_links(reliable_rows))
     _atomic_write(args.out_dir / 'fresh.json', json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
-    country_files = select_country_files(enriched, limit=args.country_limit)
+    country_files = select_country_files(deduped_enriched, limit=args.country_limit)
     if country_files:
         servers_dir = args.out_dir / 'servers'
         servers_dir.mkdir(parents=True, exist_ok=True)
@@ -852,9 +972,11 @@ def main(
             published_keys.add(fresh_life.server_key(row.node))
     new_life = fresh_life.update_life(prev_life, published_keys, now_ts)
     fresh_life.save_life(args.out_dir / 'life.json', new_life, stamp)
+    new_stability = fresh_quality.update_stability(prev_stability, published_keys, now_ts)
+    fresh_quality.save_stability(args.out_dir / 'stability.json', new_stability, stamp)
     print(
         f'asked={asked} opened={opened} answered={answered} '
-        f'published={len(chosen)} countries={len(counts)}'
+        f'published={len(chosen)} reliable={len(reliable_rows)} countries={len(counts)}'
     )
     return 0
 
