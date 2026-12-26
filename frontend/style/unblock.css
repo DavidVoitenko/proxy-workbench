@@ -1453,3 +1453,9 @@ html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="bad"
   #page-unblock .ob-net-card .ob-facts dt { padding-bottom: 1px; }
   #page-unblock .ob-net-card .ob-facts dd { padding-top: 1px; border-top: 0; text-align: start; }
 }
+.ob-site-countries-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.ob-site-countries-add input { flex: 1 1 180px; min-width: 140px; }
+.ob-site-countries-add select { flex: 1 1 150px; min-width: 130px; }
+.ob-site-countries-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ob-site-countries-list .ob-site-country-status { display: inline-flex; gap: 6px; align-items: center; flex: 1 1 auto; min-width: 140px; }
+.ob-site-countries-list .ob-site-country-actions { display: inline-flex; gap: 6px; align-items: center; margin-inline-start: auto; }

@@ -92,3 +92,38 @@ class Profiles(unittest.TestCase):
         self.assertNotIn('two', config['outbounds'][0]['outbounds'])
         missing = profile_singbox.build([self.main], opts).config
         self.assertIn({'domain_suffix': ['a.test'], 'action': 'reject'}, missing['route']['rules'])
+
+    def test_singbox_empty_is_unchanged(self):
+        base = profile_singbox.build([self.main, self.other], profile.Options()).config
+        empty = profile_singbox.build([self.main, self.other], profile.Options(site_countries={})).config
+        self.assertEqual(base, empty)
+
+    def test_inactive_extra_exit_is_dropped_from_proxies(self):
+        opts = profile.Options(mode='blocked', domains=('a.test',),
+                               site_countries={'a.test': 'DE', 'b.test': 'PL'},
+                               country_exits=['PL>!' + self.other.key])
+        doc = self.build(opts)
+        names = [proxy['name'] for proxy in doc['proxies']]
+        self.assertEqual(names, ['one'])
+        self.assertNotIn('two', names)
+
+    def test_elevated_host_accepts_site_countries_and_rejects_bad(self):
+        from proxy_workbench.unblock.connection import elevated_host
+        msg = {
+            'port': 12345,
+            'listen': 12345,
+            'password': 'secret',
+            'options': dict(tun=True, platform=elevated_host.PLATFORM,
+                            site_countries={'a.test': 'DE'},
+                            country_exits=['DE>!' + self.other.key]),
+            'nodes': [
+                dict(name='one', options=self.main.options, source='personal'),
+                dict(name='two', options=self.other.options, source='personal'),
+            ],
+        }
+        config, opts = elevated_host.configuration(msg)
+        self.assertEqual(opts.site_countries, {'a.test': 'DE'})
+        self.assertIn('DOMAIN-SUFFIX,a.test,From-DE', config['rules'])
+        bad = dict(msg, options=dict(msg['options'], site_countries={'localhost': 'DE'}))
+        with self.assertRaises(UnblockError):
+            elevated_host.configuration(bad)

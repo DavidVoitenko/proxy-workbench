@@ -5815,19 +5815,128 @@
     el('ads').setAttribute('aria-busy', String(busy));
     write(el('ads-hint'), label(busy && on ? 'ads.loading' : 'ads.hint'));
     const signature = JSON.stringify([lang, listed]), box = el('programs-list');
-    if (box.dataset.signature === signature) return;
-    box.dataset.signature = signature;
-    box.hidden = !listed.length;
-    box.replaceChildren(...listed.map(item => {
-      const row = node('li'), name = node('b', '', item.name), path = node('small', '', item.path);
-      const remove = button('programs.remove', () => savePrograms(listed.filter(other => other !== item)), 'button light compact');
-      name.dir = 'auto';
-      path.dir = 'ltr';
-      remove.setAttribute('aria-label', label('programs.removeOne', {name: quoted(item.name)}));
-      if (!item.found) name.append(badge('warn', label('programs.gone')));
-      row.append(name, remove, path);
+    if (box.dataset.signature !== signature) {
+      box.dataset.signature = signature;
+      box.hidden = !listed.length;
+      box.replaceChildren(...listed.map(item => {
+        const row = node('li'), name = node('b', '', item.name), path = node('small', '', item.path);
+        const remove = button('programs.remove', () => savePrograms(listed.filter(other => other !== item)), 'button light compact');
+        name.dir = 'auto';
+        path.dir = 'ltr';
+        remove.setAttribute('aria-label', label('programs.removeOne', {name: quoted(item.name)}));
+        if (!item.found) name.append(badge('warn', label('programs.gone')));
+        row.append(name, remove, path);
+        return row;
+      }));
+    }
+    renderSiteCountries();
+  }
+  const siteCountryWaits = {
+    hide: 'siteCountry.waitHide', shield: 'siteCountry.waitShield', tor: 'siteCountry.waitTor',
+    chain: 'siteCountry.waitChain', pinned: 'siteCountry.waitPinned', apps: 'siteCountry.waitApps',
+    without_server: 'siteCountry.waitWithout', gateway: 'siteCountry.waitGateway',
+  };
+  const siteCountriesMap = () => {
+    const raw = view?.options?.site_countries;
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? {...raw} : {};
+  };
+  function fillSiteCountrySelect() {
+    const select = el('site-country-code');
+    if (!select) return;
+    const codes = [...new Set([...COUNTRIES_LIST.map(item => item.code), ...list(places?.countries).map(item => item.country)])];
+    const items = codes.map(code => ({code, title: countryName(code)})).sort((a, b) => a.title.localeCompare(b.title, lang));
+    const signature = lang + JSON.stringify(items.map(item => item.code));
+    if (select.dataset.signature === signature || document.activeElement === select) return;
+    const current = select.value;
+    select.dataset.signature = signature;
+    select.replaceChildren(new Option(label('siteCountry.chooseCountry'), ''),
+      ...items.map(item => new Option(item.title, item.code)));
+    select.value = current;
+    if (select.selectedIndex < 0) select.selectedIndex = 0;
+  }
+  function renderSiteCountries() {
+    const box = el('site-countries'), now = rules();
+    if (!box) return;
+    const known = Boolean(now) && Boolean(view?.options && 'site_countries' in view.options);
+    box.hidden = !known;
+    if (!known) return;
+    fillSiteCountrySelect();
+    const waitKey = siteCountryWaits[now.site_countries_waits];
+    const waitEl = el('site-countries-wait');
+    waitEl.hidden = !waitKey;
+    write(waitEl, waitKey ? label(waitKey) : '');
+    const items = list(now.site_countries);
+    const listEl = el('site-countries-list');
+    const signature = JSON.stringify([lang, items, working.has('site-countries')]);
+    if (listEl.dataset.signature === signature) return;
+    listEl.dataset.signature = signature;
+    listEl.hidden = !items.length;
+    listEl.replaceChildren(...items.map(item => {
+      const row = node('li'), name = node('b', '', item.site), status = node('span', 'ob-site-country-status');
+      const flag = node('span', 'ob-flag'), actions = node('span', 'ob-site-country-actions');
+      const place = countryName(item.country);
+      name.dir = 'ltr';
+      putFlag(flag, item.country);
+      const text = item.state === 'active' ? label('siteCountry.goesFrom', {country: place})
+        : item.state === 'missing' ? label('siteCountry.missing', {country: place})
+        : item.state === 'ignored' ? label('siteCountry.ignored')
+        : item.state === 'paused' ? label(waitKey || 'siteCountry.saved', {country: place})
+        : label('siteCountry.saved', {country: place});
+      status.append(flag, node('small', item.state === 'missing' ? 'ob-programs-wait' : '', text));
+      if (item.state === 'missing') {
+        const find = button('siteCountry.find', () => findSiteCountry(item.country), 'button light compact');
+        find.disabled = working.has('site-countries');
+        actions.append(find);
+      }
+      const remove = button('siteCountry.remove', () => removeSiteCountry(item.site), 'button light compact');
+      remove.setAttribute('aria-label', label('siteCountry.removeOne', {site: item.site}));
+      actions.append(remove);
+      row.append(name, status, actions);
       return row;
     }));
+  }
+  const saveSiteCountries = next => work('site-countries', async () => {
+    await act('save_options', {site_countries: next});
+    notice('site-countries', {key: 'saved', tone: 'good'});
+  });
+  function addSiteCountry() {
+    const rawHost = el('site-country-host').value.trim();
+    const host = siteName(rawHost).replace(/^www\./, '').toLowerCase();
+    const code = el('site-country-code').value.trim().toUpperCase();
+    if (!host || host.includes(':') || !host.includes('.') || host.endsWith('.')) {
+      el('site-country-host').focus();
+      return notice('site-countries', {key: 'siteCountry.badSite', tone: 'bad'});
+    }
+    if (!/^[A-Z]{2}$/.test(code)) {
+      el('site-country-code').focus();
+      return notice('site-countries', {key: 'siteCountry.needCountry', tone: 'bad'});
+    }
+    const next = siteCountriesMap();
+    if (!(host in next) && Object.keys(next).length >= 20) {
+      return notice('site-countries', {key: 'siteCountry.tooManySites', tone: 'bad'});
+    }
+    next[host] = code;
+    if (new Set(Object.values(next)).size > 4) {
+      return notice('site-countries', {key: 'siteCountry.tooManyCountries', tone: 'bad'});
+    }
+    return saveSiteCountries(next).then(() => {
+      el('site-country-host').value = '';
+    });
+  }
+  function removeSiteCountry(host) {
+    const next = siteCountriesMap();
+    delete next[host];
+    return saveSiteCountries(next);
+  }
+  function findSiteCountry(code) {
+    const place = countryName(code);
+    notice('site-countries', {key: 'siteCountry.finding', values: {country: place}});
+    return work('site-countries', async () => {
+      const reply = await task('site_countries.find', {country: code});
+      if (reply?.need_public) return notice('site-countries', {key: 'siteCountry.needPublic', values: {country: place}, tone: 'bad'});
+      if (reply?.found > 0) return notice('site-countries', {key: 'siteCountry.found', values: {country: place}, tone: 'good'});
+      return notice('site-countries', {key: 'siteCountry.notFound', values: {country: place}, tone: 'bad'});
+    });
   }
   const savePrograms = rows => work('programs', async () => {
     await act('save_options', {direct_apps: rows.map(item => item.path)});
@@ -8312,6 +8421,13 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('lost-add', openAdd);
   click('lost-why', () => openSection('why', 'host'));
   submit('routes-form', saveRoutes);
+  click('site-country-add', addSiteCountry);
+  el('site-country-host')?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      addSiteCountry();
+    }
+  });
   click('programs-add', addProgram);
   click('programs-turn-device', turnOnDeviceForPrograms);
   el('programs-mode').addEventListener('change', event => {
@@ -8321,7 +8437,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
   el('avoid-find').addEventListener('input', renderAvoid);
   el('routes-form').addEventListener('input', event => {
-    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks')) return;     // Saved at once.
+    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks') || event.target?.closest('#ob-site-countries')) return;     // Saved at once.
     routesDirty = true;
     notice('routes');
     if (event.target !== el('set-agree')) el('set-agree').checked = false;

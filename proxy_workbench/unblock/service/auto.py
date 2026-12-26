@@ -1590,7 +1590,7 @@ def _pressed(service, remember, **fields):
      country=(str, None), use_tor=(bool, None), use_warp=(bool, None), loyal=(bool, False), shield=(str, None),
      entry_country=(str, None), own_place=(str, None), checked_only=(bool, None), direct_apps=(list, None),
      apps_mode=(str, None), answer_ports=(list, None), listen=(dict, None), weak_link=(bool, None),
-     strict_network=(bool, None), two_paths=(bool, None))
+     strict_network=(bool, None), two_paths=(bool, None), site_countries=(dict, None))
 async def auto_start(service, job, remember, loyal, answer_ports, listen, **changes):
     """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
     `use_tor` lets the search download and use Tor when everything faster has failed, and `use_warp` is the acceptance
@@ -1608,6 +1608,9 @@ async def auto_start(service, job, remember, loyal, answer_ports, listen, **chan
         changes['direct_apps'] = clean_programs(changes['direct_apps'], service.options()['direct_apps'])
     if 'apps_mode' in changes:
         changes['apps_mode'] = clean_apps_mode(changes['apps_mode'])
+    if 'site_countries' in changes:
+        from .rules import clean_site_countries
+        changes['site_countries'] = clean_site_countries(changes['site_countries'])
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     if 'country' in changes:
