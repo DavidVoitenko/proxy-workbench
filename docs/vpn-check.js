@@ -548,7 +548,8 @@
     if (!ips.length) return 'none';
     if (!seen || !(seen instanceof Set) || !seen.size) return 'uncompared';
     const extra = ips.filter(ip => !seen.has(lineOf(ip)));
-    return extra.length ? 'leak' : 'same';
+    if (extra.length) return 'leak';
+    return rtc.status === 'unavailable' ? 'unavailable' : 'same';
   }
   // -- deep helpers end --
 
@@ -654,11 +655,7 @@
 
   async function readLimitedText(response, maxBytes, badReplyMsg) {
     if (!response.body || typeof TransformStream !== 'function') {
-      const textBody = await response.text();
-      if (textBody.length > maxBytes) {
-        throw Object.assign(new Error('too_large'), { userMessage: badReplyMsg });
-      }
-      return textBody;
+      throw Object.assign(new Error('no_stream'), { userMessage: badReplyMsg });
     }
     let remaining = maxBytes;
     const limited = response.body.pipeThrough(new TransformStream({

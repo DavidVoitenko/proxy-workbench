@@ -4278,6 +4278,7 @@
   function refresh() {
     clearTimeout(timer);
     reading ??= read().then(accept, error => {
+      networkUi.applyState(null);
       // Nothing is known any more, so the last state must not stay on the card as if it were true.
       failed = true;
       page.toggleAttribute('data-ob-disabled', ['disabled', 'forbidden'].includes(error.code));
@@ -4308,6 +4309,7 @@
     globalThis.pwbGuardState?.(view);
     countFlow();
     if (!homeReady && 'auto' in view) prepareHome();
+    networkUi.applyState(view);
     failed = false;
     page.removeAttribute('data-ob-disabled');
     if (notices.get('main')?.state) notice('main');
@@ -4345,6 +4347,7 @@
     }
   }
   async function act(action, fields = {}) {
+    if (action === 'start' || action === 'auto.start') networkUi.clearConflicts();
     let reply;
     try {
       reply = await api('/api/unblock', {action, ...fields}, {timeoutMs: 60000});
@@ -5694,6 +5697,10 @@
     renderRoutes();
     (chainFields().find(missingServer) || el('chain-first')).focus();
   }
+  // A different window may have changed protection or withdrawn consent while this form was open.
+  let loadedRoutes;
+  const routeVersion = () => JSON.stringify([options(), view?.options?.kill_switch,
+    view?.options?.use_tor, view?.options?.use_warp, view?.options?.shield]);
   function renderRoutes() {
     const saved = options();
     write(el('routes-now'), view ? label('routes.' + (['all', 'blocked', 'except'].includes(saved.mode) ? saved.mode : 'all')) : '');
@@ -5718,6 +5725,7 @@
     el('reach-open').hidden = !(saved.device === false && view?.capabilities?.device === true && session().phase === 'connected' && !bypassing());
     if (!view) return;
     if (routesDirty) return sets.show();
+    loadedRoutes = routeVersion();
     sets.load(saved);
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
     const stays = view.options?.kill_switch === true;
@@ -5725,8 +5733,8 @@
     el('kill').dataset.own = stays ? 'yes' : '';
     el('tell').checked = saved.tell_lost === true;
     el('strangers').checked = saved.allow_public;
-    el('use-tor').checked = saved.use_tor === true;
-    el('use-warp').checked = saved.use_warp === true;
+    el('use-tor').checked = view.options?.use_tor === true;
+    el('use-warp').checked = view.options?.use_warp === true;
     el('hide').checked = saved.hide_address === true;
     showKill();
     el('use-desync').checked = saved.use_desync;
@@ -5734,6 +5742,11 @@
     sets.show();
   }
   function saveRoutes() {
+    if (!view || loadedRoutes !== routeVersion()) {
+      routesDirty = false;
+      renderRoutes();
+      return notice('routes', {key: 'err.expired', tone: 'bad'});
+    }
     const {box, wrong, base, ids, plan} = sets.read();
     if (box) {
       el(box + '-box').hidden = false;
@@ -5756,10 +5769,17 @@
     }
     return work('routes', async () => {
       const reach = el('routes-form').elements['ob-reach'].value;
-      await apply({...plan, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), ...(!el('hide').checked && el('kill').checked !== Boolean(options().kill_switch) && {kill_switch: el('kill').checked}), allow_public: el('strangers').checked, ...('use_tor' in options() && {use_tor: el('use-tor').checked, use_warp: el('use-warp').checked}),
+      const modes = networkUi.routeModes();
+      const saved = view.options || {};
+      await apply({...plan, ...modes, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}),
+        ...(!el('hide').checked && el('kill').checked !== Boolean(saved.kill_switch) && {kill_switch: el('kill').checked}),
+        allow_public: el('strangers').checked,
+        ...('use_tor' in saved && saved.use_tor !== el('use-tor').checked && {use_tor: el('use-tor').checked}),
+        ...('use_warp' in saved && saved.use_warp !== el('use-warp').checked && {use_warp: el('use-warp').checked}),
         ...('hide_address' in options() && {hide_address: el('hide').checked}), ...('tell_lost' in options() && {tell_lost: el('tell').checked}),
         use_desync: el('use-desync').checked, strategy: el('strategy').value,
         chain: pair[0] ? pair : []});
+      networkUi.modesSaved(modes);
       const remembered = rememberSiteSets(base, ids);
       routesDirty = false;
       if (!remembered && ids.length) return notice('routes', {text: uiLabel('siteSets.storage'), tone: 'bad'});
@@ -5895,8 +5915,20 @@
       return row;
     }));
   }
-  const saveSiteCountries = next => work('site-countries', async () => {
+  const saveSiteCountries = (host, code, rawHost) => work('site-countries', async () => {
+    // A previous edit may have finished while this one waited for its turn.
+    const next = siteCountriesMap();
+    if (code) next[host] = code;
+    else delete next[host];
+    if (Object.keys(next).length > 20) {
+      return notice('site-countries', {key: 'siteCountry.tooManySites', tone: 'bad'});
+    }
+    if (new Set(Object.values(next)).size > 4) {
+      return notice('site-countries', {key: 'siteCountry.tooManyCountries', tone: 'bad'});
+    }
     await act('save_options', {site_countries: next});
+    const field = el('site-country-host');
+    if (code && field.value.trim() === rawHost && el('site-country-code').value === code) field.value = '';
     notice('site-countries', {key: 'saved', tone: 'good'});
   });
   function addSiteCountry() {
@@ -5911,22 +5943,10 @@
       el('site-country-code').focus();
       return notice('site-countries', {key: 'siteCountry.needCountry', tone: 'bad'});
     }
-    const next = siteCountriesMap();
-    if (!(host in next) && Object.keys(next).length >= 20) {
-      return notice('site-countries', {key: 'siteCountry.tooManySites', tone: 'bad'});
-    }
-    next[host] = code;
-    if (new Set(Object.values(next)).size > 4) {
-      return notice('site-countries', {key: 'siteCountry.tooManyCountries', tone: 'bad'});
-    }
-    return saveSiteCountries(next).then(() => {
-      el('site-country-host').value = '';
-    });
+    return saveSiteCountries(host, code, rawHost);
   }
   function removeSiteCountry(host) {
-    const next = siteCountriesMap();
-    delete next[host];
-    return saveSiteCountries(next);
+    return saveSiteCountries(host);
   }
   function findSiteCountry(code) {
     const place = countryName(code);
@@ -6354,6 +6374,7 @@
   const noSuchSite = result => ['dns_not_found', 'nxdomain', 'no_such_site'].includes(result.code) || (result.code === 'unknown' &&
     ['nxdomain', 'not_found'].every(word => list(result.evidence).some(item => item?.outcome === word)));
   function renderFinding() {
+    networkUi.setOoniFromResult(finding?.result);
     const box = el('why-result');
     if (!finding) return box.replaceChildren();
     const {host, result} = finding, absent = noSuchSite(result), code = findings.has(result.code) ? result.code : 'unknown';
@@ -6409,6 +6430,7 @@
     el('repair-undo').disabled = !selectedRepairs(true).length;
   }
   function showRepair(result) {
+    networkUi.setAntivirusFromResult(result);
     repairPlan = result;
     const box = el('repair-list'), choices = el('repair-choices');
     box.replaceChildren();
@@ -8274,6 +8296,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }
   el('text').addEventListener('input', updatePasteBadge);
   const stopQr = setupServerQr(el, isSubscription);
+  const networkUi = setupNetworkUi(refresh);
   click('add-server', openAdd);
   click('add-only', () => { addConnectMode = false; work('main', () => submitKeys()); });
   submit('add', () => {

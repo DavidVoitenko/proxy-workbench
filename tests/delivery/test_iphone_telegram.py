@@ -1,7 +1,9 @@
 """Tests for the one-tap iPhone VPN page, Telegram Mini App bridge, guide and @BotFather kit."""
+import os
 from pathlib import Path
 import re
 import unittest
+from urllib.parse import urlsplit
 
 from proxy_workbench.unblock.sharing import share
 from proxy_workbench.workspace.yaml import loads_own_texts, loads_yaml
@@ -46,6 +48,51 @@ def front_matter(path):
 
 
 class IphoneTelegramPageTests(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1'
+                         and os.environ.get('PROXY_WORKBENCH_SITE'), 'needs Chrome and the built site')
+    def test_country_list_only_after_press_and_clean_telegram_handoff(self):
+        from playwright.sync_api import expect, sync_playwright
+        folder = Path(os.environ['PROXY_WORKBENCH_SITE'])
+        browser = self.enterContext(sync_playwright()).chromium.launch(headless=True)
+        self.addCleanup(browser.close)
+        page = browser.new_page(viewport=dict(width=390, height=844))
+        external = []
+
+        def serve(route):
+            url = urlsplit(route.request.url)
+            if url.hostname == 'local.test':
+                path = folder / url.path.lstrip('/')
+                if path.is_file() and path.resolve().is_relative_to(folder.resolve()):
+                    return route.fulfill(path=path)
+                return route.abort()
+            external.append(url.hostname)
+            route.fulfill(json=dict(published=34, checked_at='2026-12-25T10:00:00Z',
+                                    countries={'DE': 33, 'NL': 1, '<img>': 10}),
+                          headers={'Access-Control-Allow-Origin': '*'})
+
+        page.route('**/*', serve)
+        page.add_init_script("""window.events = [];
+            window.TelegramWebviewProxy = {postEvent: (kind, data) => events.push([kind, JSON.parse(data)])};""")
+        for name in ('iphone.html', 'iphone.ru.html'):
+            external.clear()
+            page.goto(f'https://local.test/{name}#tgWebAppData=user%3Dsample&tgWebAppVersion=8')
+            self.assertEqual(page.evaluate('location.hash'), '')
+            self.assertEqual(page.evaluate('events'), [['web_app_ready', {}]])
+            page.locator('[data-app="happ"]').click()
+            self.assertEqual(external, [])
+            page.locator('#ip-load').click()
+            expect(page.locator('#ip-country')).to_be_enabled()
+            self.assertEqual(external, ['raw.githubusercontent.com'])
+            self.assertEqual(page.locator('#ip-country option').count(), 2)
+            # The picker omits small pools, but the all-country subscription includes them.
+            counts = '34 in 2 countries' if name == 'iphone.html' else '34, стран: 2'
+            self.assertIn(counts, page.locator('#ip-status').text_content())
+            page.locator('#ip-country').select_option('DE')
+            page.locator('#ip-add').click()
+            self.assertEqual(page.evaluate('events[1][1].url'),
+                             f'https://local.test/{name}?step=open&app=happ&country=DE')
+            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
+
     def test_no_filter_ends_the_variable_early(self):
         # Liquid stops at the first "}}" or "}" inside quotes, and then the whole site is not built.
         for tag in re.findall(r'\{\{.*?\}\}', (DOCS / '_layouts/iphone.html').read_text(encoding='utf-8')):
@@ -211,6 +258,34 @@ const frameEvents = [];
 const frameWin = { parent: { postMessage(s, origin) { frameEvents.push([JSON.parse(s), origin]); } } };
 assert.equal(postTelegramEvent('web_app_ready', {}, frameWin), 'iframe');
 assert.deepEqual(frameEvents[0], [{ eventType: 'web_app_ready', eventData: {} }, '*']);
+""")
+
+    def test_theme_parser_does_not_decode_launch_identity(self):
+        helpers = web.js_slice('// -- iphone-miniapp helpers start --', '// -- iphone-miniapp helpers end --', self.js)
+        web.node_ok(helpers + """
+const assert = require('node:assert/strict');
+const URLSearchParams = class extends globalThis.URLSearchParams {
+  constructor(value) {
+    assert.ok(!String(value).includes('tgWebAppData'), 'identity was handed to the URL decoder');
+    super(value);
+  }
+};
+const theme = encodeURIComponent(JSON.stringify({bg_color: '#112233'}));
+const hash = '#tgWebAppData=user%3D%7B%22first_name%22%3A%22Sample%22%7D&tgWebAppThemeParams=' + theme;
+assert.equal(parseTelegramTheme(hash).scheme, 'dark');
+assert.equal(parseTelegramTheme('#tgWebAppData=' + theme).scheme, null);
+""")
+
+    def test_fresh_count_is_an_integer_and_unbounded_bodies_are_not_read(self):
+        helpers = web.js_slice('// -- iphone-miniapp helpers start --', '// -- iphone-miniapp helpers end --', self.js)
+        web.node_ok(helpers + """
+const assert = require('node:assert/strict');
+for (const published of [null, true, [12], '12']) {
+  assert.equal(parseFreshJson(JSON.stringify({published, checked_at: '2026-12-25T10:00:00Z'})), null);
+}
+let read = false;
+const body = {text: async () => { read = true; return 'x'; }};
+assert.rejects(readBoundedText(body, 1)).then(() => assert.equal(read, false));
 """)
 
     def test_fresh_json_validation_and_bounded_reader(self):

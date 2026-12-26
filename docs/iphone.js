@@ -371,10 +371,10 @@
   };
 
   const parseTelegramTheme = hash => {
-    const clean = String(hash || '').replace(/^#/, '');
-    if (!clean) return { vars: {}, scheme: null };
-    const params = new URLSearchParams(clean);
-    const encoded = params.get('tgWebAppThemeParams');
+    // Do not let URLSearchParams decode the account data alongside the theme.
+    const field = /(?:^#?|&)(tgWebAppThemeParams=[^&]*)/.exec(hash || '');
+    if (!field || field[1].length > MAX_THEME_PARAM_LEN * 3 + 20) return { vars: {}, scheme: null };
+    const encoded = new URLSearchParams(field[1]).get('tgWebAppThemeParams');
     if (!encoded || encoded.length > MAX_THEME_PARAM_LEN) return { vars: {}, scheme: null };
     try {
       return sanitizeThemeObject(JSON.parse(encoded));
@@ -460,7 +460,7 @@
     let raw;
     try { raw = JSON.parse(text); } catch { return null; }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-    const published = Number(raw.published);
+    const published = raw.published;
     if (!Number.isSafeInteger(published) || published < 0) return null;
     const checkedMs = typeof raw.checked_at === 'string' ? Date.parse(raw.checked_at) : NaN;
     if (!Number.isFinite(checkedMs)) return null;
@@ -495,11 +495,7 @@
   };
 
   const readBoundedText = async (response, limit) => {
-    if (!response.body || typeof response.body.getReader !== 'function') {
-      const text = await response.text();
-      if (text.length > limit) throw new Error('too_large');
-      return text;
-    }
+    if (!response.body || typeof response.body.getReader !== 'function') throw new Error('no_stream');
     const reader = response.body.getReader();
     const decoder = new TextDecoder('utf-8');
     let total = 0;
@@ -586,6 +582,7 @@
   const fullSection = $('ip-full');
   const handoffSection = $('ip-handoff');
   const countrySelect = $('ip-country');
+  const loadBtn = $('ip-load');
   const appNote = $('ip-app-note');
   const installBtn = $('ip-install');
   const addBtn = $('ip-add');
@@ -732,6 +729,7 @@
         signal: controller.signal,
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
+        redirect: 'error',
       });
       if (!response.ok) throw new Error(String(response.status));
       const text = await readBoundedText(response, MAX_FRESH_BYTES);
@@ -740,10 +738,12 @@
       return parsed;
     } finally {
       clearTimeout(timer);
+      controller.abort();
     }
   };
 
   const loadList = async () => {
+    loadBtn.disabled = true;
     if (statusEl) {
       statusEl.hidden = false;
       statusEl.textContent = T.status_loading || '';
@@ -779,7 +779,7 @@
         }
         const parts = [fmt(T.status_ready, {
           servers: fmtNum(data.published),
-          countries: fmtNum(rows.length),
+          countries: fmtNum(Object.keys(data.countries).length),
           when,
         })];
         if (state.fromMirror) parts.push(T.status_mirror || '');
@@ -791,6 +791,7 @@
           statusEl.classList.toggle('is-warn', stale);
           statusEl.classList.toggle('is-live', !stale);
         }
+        loadBtn.hidden = true;
         render();
         return;
       } catch { /* try next base */ }
@@ -800,17 +801,16 @@
       statusEl.textContent = T.status_error || '';
       statusEl.classList.add('is-error');
     }
-    if (countrySelect) {
-      countrySelect.replaceChildren(new Option(T.country_none || 'Unavailable', ''));
-      countrySelect.disabled = true;
-    }
-    if (addBtn) {
-      addBtn.setAttribute('aria-disabled', 'true');
-      addBtn.removeAttribute('href');
-    }
+    loadBtn.disabled = false;
   };
 
   render();
-  if (state.step === 'full') loadList();
+  if (state.step === 'full' && loadBtn) {
+    if (countrySelect && state.country !== 'ALL') {
+      countrySelect.replaceChildren(new Option(state.country, state.country));
+    }
+    loadBtn.hidden = false;
+    loadBtn.addEventListener('click', loadList);
+  }
 })();
 

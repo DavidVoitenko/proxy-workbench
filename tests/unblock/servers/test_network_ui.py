@@ -313,6 +313,165 @@ class NetworkUi(unittest.TestCase):
         self.page.wait_for_timeout(200)
         expect(self.page.locator('#ob-net-conflict')).to_be_hidden()
 
+    def test_network_mode_edit_cannot_undo_new_protection(self):
+        from playwright.sync_api import expect
+        self.open('routes')
+        self.page.locator('#ob-routes-more > summary').click()
+        self.page.locator('#ob-weak-link').check()
+        self.stub.state['options'].update(hide_address=True, kill_switch=True)
+        with self.page.expect_response(lambda r: r.url.endswith('/api/unblock')
+                                       and r.request.post_data_json['action'] == 'state'):
+            self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        self.page.locator('#ob-sets > summary').click()
+        expect(self.page.locator('#ob-set-list input[value="video"]')).to_be_disabled()
+        self.page.locator('#ob-routes-save').click()
+        expect(self.page.locator('#ob-routes-message')).not_to_be_empty()
+        self.assertNotIn('save_options', self.stub.actions())
+        expect(self.page.locator('#ob-hide')).to_be_checked()
+        expect(self.page.locator('#ob-kill')).to_be_checked()
+
+    def test_rejected_site_country_keeps_the_input_for_correction(self):
+        from playwright.sync_api import expect
+        self.stub.state['options'].update(site_countries={})
+        self.stub.state['saved'] = dict(rules=dict(site_countries=[], programs=[]))
+        self.stub.replies['save_options'] = dict(ok=False, code='invalid_domain')
+        self.open('routes')
+        field = self.page.locator('#ob-site-country-host')
+        field.fill('192.0.2.1')
+        self.page.locator('#ob-site-country-code').select_option('DE')
+        self.page.locator('#ob-site-country-add').click()
+        expect(self.page.locator('#ob-site-countries-message')).not_to_be_empty()
+        self.assertEqual(field.input_value(), '192.0.2.1')
+
+    def test_country_save_does_not_discard_pending_network_modes(self):
+        from playwright.sync_api import expect
+        self.stub.state['options'].update(site_countries={})
+        self.stub.state['saved'] = dict(rules=dict(site_countries=[], programs=[]))
+
+        def save(body):
+            self.stub.state['options'].update({k: v for k, v in body.items() if k != 'action'})
+            return dict(ok=True)
+
+        self.stub.replies['save_options'] = save
+        self.open('routes')
+        self.page.locator('#ob-routes-more > summary').click()
+        weak = self.page.locator('#ob-weak-link')
+        weak.check()
+        self.page.locator('#ob-site-country-host').fill('example.org')
+        self.page.locator('#ob-site-country-code').select_option('DE')
+        self.page.locator('#ob-site-country-add').click()
+        expect(self.page.locator('#ob-site-countries-message')).to_contain_text('Saved')
+        self.assertNotIn('weak_link', next(c for c in self.stub.calls if c['action'] == 'save_options'))
+        self.assertTrue(weak.is_checked())
+        self.page.locator('#ob-routes-save').click()
+        expect(self.page.locator('#ob-routes-message')).to_contain_text('Saved')
+        self.assertTrue(self.stub.state['options']['weak_link'])
+
+    def test_slow_repair_keeps_its_one_use_review(self):
+        from playwright.sync_api import expect
+
+        def inspect(body):
+            return self.stub.job('repair.inspect', lambda: self.stub.state['jobs'][-1].update(more=True))
+
+        def answer(body):
+            if not self.stub.state['jobs'][-1].pop('more', False):
+                return dict(ok=True)
+            return dict(ok=True, rows=[dict(kind='proxy', state='off', change='apply', id='item')],
+                        confirm='review', antivirus=dict(advice='Review the file first.'))
+
+        self.stub.steps = 1
+        self.stub.replies.update({'repair.inspect': inspect, 'answer': answer})
+        self.open('repair')
+        self.page.locator('#ob-repair-inspect').click()
+        expect(self.page.locator('#ob-repair-antivirus')).to_contain_text('Review the file first.')
+        expect(self.page.locator('#ob-repair-inspect')).to_be_enabled()
+        self.assertEqual(self.stub.actions().count('answer'), 1)
+        expect(self.page.locator('#ob-repair-review')).to_be_visible()
+
+    def test_unchecking_show_erases_observed_addresses(self):
+        from playwright.sync_api import expect
+        self.stub.replies['check.vpn'] = dict(
+            ok=True, route='system', ipv4='different', ipv6='unknown', dns='different',
+            certificate=dict(state='verified'), observed=dict(ipv4=['203.0.113.10']),
+        )
+        self.open('check')
+        show = self.page.locator('#ob-vpn-check-show')
+        show.check()
+        self.page.locator('#ob-vpn-check-run').click()
+        box = self.page.locator('#ob-vpn-check-observed')
+        box.locator('summary').click()
+        expect(box).to_contain_text('203.0.113.10')
+        show.uncheck()
+        self.assertTrue(box.is_hidden())
+        self.assertNotIn('203.0.113.10', box.text_content())
+        show.check()
+        self.assertTrue(box.is_hidden())
+
+    def test_unchecking_show_also_discards_a_late_private_answer(self):
+        from playwright.sync_api import expect
+        self.stub.steps = 1
+        self.stub.replies['check.vpn'] = lambda body: self.stub.job(
+            'check.vpn', lambda: self.stub.state['jobs'][-1].update(more=True))
+        self.stub.replies['answer'] = dict(
+            ok=True, route='system', ipv4='different', certificate=dict(state='verified'),
+            observed=dict(ipv4=['203.0.113.10']),
+        )
+        self.open('check')
+        self.page.evaluate("""() => {
+          const send = window.fetch;
+          window.fetch = async (path, opts) => {
+            const response = await send(path, opts);
+            if (path === '/api/unblock' && JSON.parse(opts.body).action === 'answer') {
+              await new Promise(resolve => { window.releaseAnswer = resolve; });
+            }
+            return response;
+          };
+        }""")
+        show = self.page.locator('#ob-vpn-check-show')
+        show.check()
+        with self.page.expect_response(lambda r: r.url.endswith('/api/unblock')
+                                       and r.request.post_data_json['action'] == 'answer'):
+            self.page.locator('#ob-vpn-check-run').click()
+        show.uncheck()
+        show.check()
+        self.page.evaluate("window.releaseAnswer()")
+        expect(self.page.locator('#ob-vpn-check-facts')).to_be_visible()
+        self.assertTrue(self.page.locator('#ob-vpn-check-observed').is_hidden())
+        self.assertNotIn('203.0.113.10', self.page.locator('#ob-vpn-check-card').text_content())
+
+    def test_check_without_comparison_is_not_green(self):
+        from playwright.sync_api import expect
+        self.stub.replies['check.vpn'] = dict(
+            ok=True, route='system', ipv4='observed', ipv6='unknown', dns='unknown',
+            certificate=dict(state='verified'),
+        )
+        self.open('check')
+        self.page.locator('#ob-vpn-check-run').click()
+        expect(self.page.locator('#ob-vpn-check-facts')).to_be_visible()
+        self.assertEqual(self.page.locator('#ob-vpn-check-verdict').get_attribute('data-tone'), 'warn')
+
+    def test_check_can_cancel_before_the_service_wait_expires(self):
+        from playwright.sync_api import expect
+        self.stub.steps = 100
+        self.stub.replies['check.vpn'] = lambda body: self.stub.job('check.vpn', lambda: None)
+        self.open('check')
+        self.page.locator('#ob-vpn-check-run').click()
+        self.page.locator('#ob-vpn-check-cancel').click()
+        expect(self.page.locator('#ob-vpn-check-run')).to_be_enabled()
+        call = next(c for c in self.stub.calls if c['action'] == 'check.vpn')
+        self.assertIs(call.get('async'), True)
+        self.assertEqual(self.stub.actions().count('cancel'), 1)
+
+    def test_video_released_when_service_loses_the_job(self):
+        from playwright.sync_api import expect
+        self.stub.replies['check.video'] = dict(ok=True, job='no-longer-in-history')
+        self.open('check')
+        run = self.page.locator('#ob-video-run')
+        run.click()
+        expect(self.page.locator('#ob-video-progress')).to_be_visible()
+        expect(run).to_be_enabled()
+        expect(self.page.locator('#ob-video-cancel')).to_be_hidden()
+
     def test_check_any_vpn_results_observed_and_errors(self):
         from playwright.sync_api import expect
         self.stub.replies['check.vpn'] = dict(

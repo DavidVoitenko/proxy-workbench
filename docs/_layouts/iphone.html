@@ -52,8 +52,9 @@ layout: base
           <h2>{{ p.step2_title }}</h2>
           <label class="iphone-field" for="ip-country">{{ p.country_label }}</label>
           <select class="slot iphone-select" id="ip-country" disabled>
-            <option value="ALL">{{ p.country_loading }}</option>
+            <option value="ALL">{{ p.country_default }}</option>
           </select>
+          <p class="actions"><button type="button" class="button quiet" id="ip-load" hidden>{{ p.country_load }}</button></p>
           <p class="actions">
             <a class="button" id="ip-add" href="{{ default_karing }}">{{ p.btn_add | replace: hole, "Karing" }}</a>
           </p>

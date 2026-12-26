@@ -128,7 +128,6 @@ if (initToast) {
 }
 
 setupStartChoice();
-setupNetworkUi();
 
 // @include tool-groups.js
 
