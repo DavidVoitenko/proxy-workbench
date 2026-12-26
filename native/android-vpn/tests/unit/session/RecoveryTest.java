@@ -697,8 +697,113 @@ public final class RecoveryTest extends Recovery<String> {
         vpn.order(0, 0);
     }
 
+    private static void sleepSettleOverdue() {
+        for (boolean open : new boolean[]{true, false}) {
+            RecoveryTest vpn = new RecoveryTest(0, false);
+            vpn.hurried = open;
+            vpn.link("wifi");
+            vpn.selectLink("wifi");
+            vpn.checked(vpn.worker);
+            vpn.link("cell");
+            vpn.selectLink("cell");
+            expect(vpn.phase() == Phase.SETTLING && vpn.timer != null);
+            Runnable stale = vpn.timer;
+            vpn.time += vpn.settleMs() - 1;
+            expect(!vpn.checkNow() && vpn.phase() == Phase.SETTLING && vpn.worker == null && vpn.timer == stale);
+            // Deep sleep advances elapsedRealtime while Handler.postDelayed stays frozen.
+            vpn.time += 1;
+            expect(!vpn.checkNow() && vpn.phase() == Phase.CHECKING && vpn.worker != null
+                && vpn.timer == null && vpn.lastNetwork.equals("cell"));
+            Pool.Selection active = vpn.worker;
+            stale.run();
+            expect(vpn.phase() == Phase.CHECKING && vpn.worker == active);
+            vpn.checked(active);
+            expect(vpn.phase() == Phase.WORKS);
+        }
+    }
+
+    private static void wifiToMobileTransitions() {
+        // (a) Mobile comes up before Wi-Fi drops.
+        RecoveryTest vpn = new RecoveryTest(0, false);
+        vpn.hurried = true;
+        vpn.link("wifi");
+        vpn.selectLink("wifi");
+        Pool.Selection old = vpn.worker;
+        vpn.checked(old);
+        vpn.link("cell");
+        vpn.selectLink("cell");
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.removedLink("wifi");
+        vpn.checked(old);
+        vpn.advance(vpn.settleMs());
+        expect(vpn.phase() == Phase.CHECKING && vpn.lastNetwork.equals("cell") && vpn.worker != null);
+        vpn.checked(vpn.worker);
+        expect(vpn.phase() == Phase.WORKS);
+
+        // (b) Wi-Fi drops before mobile arrives.
+        vpn.removedLink("cell");
+        expect(vpn.phase() == Phase.WAITING && vpn.worker == null);
+        vpn.link("cell2");
+        vpn.selectLink("cell2");
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.advance(vpn.resumeLimitMs());
+        expect(vpn.phase() == Phase.CHECKING && vpn.lastNetwork.equals("cell2"));
+        vpn.checked(vpn.worker);
+        expect(vpn.phase() == Phase.WORKS);
+
+        // (c) Wi-Fi flaps back during cooldown.
+        vpn.link("wifi2");
+        vpn.selectLink("wifi2");
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.advance(vpn.settleMs());
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.advance(vpn.resumeLimitMs());
+        expect(vpn.phase() == Phase.CHECKING && vpn.lastNetwork.equals("wifi2"));
+        vpn.checked(vpn.worker);
+        expect(vpn.phase() == Phase.WORKS);
+
+        // (d) Wake with link up but dead internet enters FAILED retry state, then next checkNow() retries immediately.
+        expect(vpn.checkNow());
+        vpn.fail(true);
+        expect(vpn.phase() == Phase.FAILED && vpn.worker == null && vpn.timer != null);
+        Runnable failedRetry = vpn.timer;
+        expect(!vpn.checkNow() && vpn.phase() == Phase.CHECKING && vpn.worker != null && vpn.timer == null);
+        failedRetry.run();
+        vpn.checked(vpn.worker);
+        expect(vpn.phase() == Phase.WORKS);
+
+        // (d2) With automatic backup enabled, a failed server switches immediately to index 1.
+        RecoveryTest backup = new RecoveryTest(0, true);
+        backup.hurried = true;
+        backup.link("wifi");
+        backup.selectLink("wifi");
+        backup.checked(backup.worker);
+        expect(backup.checkNow());
+        backup.fail(true);
+        expect(backup.phase() == Phase.CHECKING && backup.worker != null && backup.worker.index == 1);
+        backup.checked(backup.worker);
+        expect(backup.phase() == Phase.WORKS);
+
+        // (e) Server replacement ignores stale checked(old) and halt keeps tunnel closed.
+        Pool.Selection beforeRenew = vpn.worker;
+        vpn.renew();
+        Pool.Selection replacement = vpn.worker;
+        expect(replacement != null && replacement != beforeRenew && vpn.phase() == Phase.CHECKING);
+        vpn.checked(beforeRenew);
+        expect(vpn.phase() == Phase.CHECKING);
+        vpn.halt("note_blocked");
+        vpn.checked(replacement);
+        vpn.link("cell3");
+        vpn.selectLink("cell3");
+        vpn.renew();
+        vpn.advance(RETRY_MS);
+        expect(!vpn.checkNow() && vpn.phase() == Phase.HALTED && vpn.worker == null && vpn.timer == null);
+    }
+
     public static void main(String[] args) throws Exception {
         waking();
+        sleepSettleOverdue();
+        wifiToMobileTransitions();
         failedReplacement();
         captivePortalValidated();
         leavingHome();

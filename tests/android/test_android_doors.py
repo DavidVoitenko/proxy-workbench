@@ -75,16 +75,20 @@ class Doors(unittest.TestCase):
     def test_build_checks_the_inventory_and_exercises_local_clients(self):
         build = (PHONE / 'build.sh').read_text(encoding='utf-8')
         self.assertLess(build.index('python3 -I -B ../../tests/android/test_android_doors.py'), build.index('go test '))
-        for test in ('usb.UsbProxyTest', 'servers.LocalPageTest', 'session.RecoveryTest'):
+        for test in ('usb.UsbProxyTest', 'servers.LocalPageTest', 'session.RecoveryTest', 'state.AutoNetTest'):
             self.assertIn(test, build)
         for name, guard, access in (
             ('engine/tor.go', 'subtle.ConstantTimeCompare', 'far := w.ready[b.line]'),
+            ('engine/tor.go', 'subtle.ConstantTimeCompare', 'conn.Reject()'),
+            ('engine/beside.go', 'isOwnIPv4(peerIP)', 'go h.serveConn('),
             ('src/servers/LocalPage.java', 'if (!neighbour(peer.getLocalAddress(), from))', 'workers.execute('),
             ('src/usb/UsbProxy.java', 'if (refusal != null)', 'connector.connect('),
             ('src/session/CoreProcess.java', 'peer.getPeerCredentials().getUid()', 'return peer;'),
         ):
             source = (PHONE / name).read_text(encoding='utf-8')
             self.assertLess(source.index(guard), source.index(access), name)
+        usb_protocol = (PHONE / 'src/usb/UsbProtocol.java').read_text(encoding='utf-8')
+        self.assertNotIn('"proxy-workbench"', usb_protocol)
 
 
 if __name__ == '__main__':

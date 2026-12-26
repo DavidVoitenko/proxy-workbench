@@ -17,6 +17,8 @@ public abstract class Recovery<N> {
     private long nextResume;
     private Pool.Selection choice;
     private Runnable pending;
+    private long pendingAt;
+    private boolean pendingResumed;
     private enum Manual { NONE, CHECKING, HELD }
     private Manual manual = Manual.NONE;
 
@@ -76,6 +78,13 @@ public abstract class Recovery<N> {
             return false;
         }
         if (phase == Phase.FAILED) renew();
+        else if (phase == Phase.SETTLING && pending != null && now() >= pendingAt) {
+            boolean resumed = pendingResumed;
+            cancel();
+            if (resumed) nextResume = now() + resumeLimitMs();
+            choice = choice.restart();
+            startProbe();
+        }
         return phase == Phase.WORKS;
     }
 
@@ -291,6 +300,8 @@ public abstract class Recovery<N> {
     private void cancel() {
         if (pending != null) remove(pending);
         pending = null;
+        pendingAt = 0L;
+        pendingResumed = false;
         cancelWorker();
     }
 
@@ -302,10 +313,14 @@ public abstract class Recovery<N> {
     }
 
     private void later(long delay, boolean resumed) {
+        pendingAt = now() + Math.max(0L, delay);
+        pendingResumed = resumed;
         pending = new Runnable() {
             @Override public void run() {
                 if (stopped || pending != this || !online()) return;
                 pending = null;
+                pendingAt = 0L;
+                pendingResumed = false;
                 if (resumed) nextResume = now() + resumeLimitMs();
                 choice = choice.restart();
                 startProbe();

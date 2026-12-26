@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -700,7 +701,7 @@ public final class TunnelService extends VpnService {
                 else builder.addAction(action(this, "face_other", OTHER));
             }
             if (PauseTimer.canPause(true, true, isLockdownEnabled())) {
-                if (connection.nodes != null && connection.nodes.hide) {
+                if (connection.nodes != null && (connection.nodes.hide || protectsSession(this))) {
                     PendingIntent ask = PendingIntent.getActivity(this, 3,
                         new Intent(this, MainActivity.class).setAction(PauseAlarm.ASK_PAUSE).putExtra(PAUSE_TOKEN, pauseNonce),
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -717,7 +718,7 @@ public final class TunnelService extends VpnService {
         boolean good = connection != null && connection.request.open && health.good();
         boolean canOther = good && !alone();
         boolean canPause = good && PauseTimer.canPause(true, true, isLockdownEnabled());
-        boolean hide = connection != null && connection.nodes != null && connection.nodes.hide;
+        boolean hide = connection != null && connection.nodes != null && (connection.nodes.hide || protectsSession(this));
         Discreet.Appearance appearance = DiscreetStore.appearance(this);
         String body = appearance.disguised() ? Discreet.neutralNotificationKey(active >= 0, health.state) : message;
         return appearance.id + "|" + body + "|" + canOther + "|" + canPause + "|" + hide;
@@ -739,7 +740,11 @@ public final class TunnelService extends VpnService {
         if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
         lastNotification = notificationKey(message);
-        startForeground(1, notification(message));
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(1, notification(message), ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
+        } else {
+            startForeground(1, notification(message));
+        }
         foreground = true;
     }
 
@@ -814,7 +819,7 @@ public final class TunnelService extends VpnService {
             return kept();
         }
         if (PAUSE.equals(action) && connection != null && connection.request.open && health.good()
-                && !isLockdownEnabled() && connection.nodes != null && !connection.nodes.hide) {
+                && !isLockdownEnabled() && connection.nodes != null && !connection.nodes.hide && !protectsSession(this)) {
             PauseAlarm.pause(this, PauseTimer.FIFTEEN_MIN_MS);
             return kept();
         }

@@ -1584,7 +1584,13 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         if (!TunnelService.openSession()) return;
         MainActivity app = activity();
         if (app != null) app.disconnect();
-        else context.startService(new Intent(context, TunnelService.class).setAction(TunnelService.STOP));
+        else {
+            try { context.startService(new Intent(context, TunnelService.class).setAction(TunnelService.STOP)); }
+            catch (RuntimeException refused) {
+                try { context.stopService(new Intent(context, TunnelService.class)); }
+                catch (RuntimeException ignored) { }
+            }
+        }
     }
 
     @Override public void use(Way way) {
