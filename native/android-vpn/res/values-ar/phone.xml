@@ -16,7 +16,7 @@
     <string name="phone_data">بيانات الهاتف</string>
     <string name="phone_save">توفير بيانات الهاتف</string>
     <string name="phone_save_hint">حظر الإعلانات وأدوات التتبع في VPN. تنتظر التحديثات التلقائية لقوائم الخوادم والتطبيق شبكة Wi-Fi. يمكنك تشغيل أي منهما أدناه.</string>
-    <string name="phone_ads">يبقي توفير البيانات الفلتر مشغّلًا. يحدد هذا المفتاح ما يحدث بعد ذلك.</string>
+    <string name="phone_ads">يبقي توفير البيانات الفلتر مشغّلًا. يحدد هذا الخيار ما يحدث بعد ذلك.</string>
     <string name="phone_lists">تحديث قوائم الخوادم الآن</string>
     <string name="phone_lists_done">تم فحص قوائم الخوادم.</string>
     <string name="phone_tasker">السماح لـ Tasker بالتحكم في VPN</string>

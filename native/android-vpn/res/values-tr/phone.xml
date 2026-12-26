@@ -16,7 +16,7 @@
     <string name="phone_data">Mobil veri</string>
     <string name="phone_save">Mobil veri tasarrufu</string>
     <string name="phone_save_hint">VPN’de reklamları ve izleyicileri engelleyin. Otomatik sunucu listesi ve uygulama güncellemeleri Wi-Fi’yi bekler. İkisini de aşağıdan başlatabilirsiniz.</string>
-    <string name="phone_ads">Veri tasarrufu filtreyi açık tutar. Bu anahtar sonrasında ne olacağını belirler.</string>
+    <string name="phone_ads">Veri tasarrufu filtreyi açık tutar. Bu seçenek sonrasında ne olacağını belirler.</string>
     <string name="phone_lists">Sunucu listelerini şimdi güncelle</string>
     <string name="phone_lists_done">Sunucu listeleri kontrol edildi.</string>
     <string name="phone_tasker">Tasker’ın VPN’i yönetmesine izin ver</string>

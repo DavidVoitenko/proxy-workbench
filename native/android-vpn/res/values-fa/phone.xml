@@ -16,7 +16,7 @@
     <string name="phone_data">اینترنت همراه</string>
     <string name="phone_save">صرفه‌جویی در اینترنت همراه</string>
     <string name="phone_save_hint">تبلیغات و ردیاب‌ها را در VPN مسدود می‌کند. فهرست سرورها و برنامه فقط با Wi-Fi خودکار به‌روز می‌شوند. هر دو را می‌توانید پایین همین‌جا شروع کنید.</string>
-    <string name="phone_ads">صرفه‌جویی در اینترنت، فیلتر را روشن نگه می‌دارد. این کلید مشخص می‌کند بعد از آن چه شود.</string>
+    <string name="phone_ads">صرفه‌جویی در اینترنت، فیلتر را روشن نگه می‌دارد. این گزینه مشخص می‌کند بعد از آن چه شود.</string>
     <string name="phone_lists">به‌روزرسانی فهرست سرورها</string>
     <string name="phone_lists_done">فهرست سرورها بررسی شد.</string>
     <string name="phone_tasker">اجازه به Tasker برای کنترل VPN</string>
