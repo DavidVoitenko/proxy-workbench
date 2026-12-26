@@ -86,8 +86,11 @@ Licenses:
 Data location:
   by default a per-user folder
     %LOCALAPPDATA%\\proxy-workbench
-  to keep data beside an extracted ZIP copy in a private writable folder:
-    set PROXY_WORKBENCH_PORTABLE=1
+  To keep data beside the program, extract the ZIP into your own local
+  folder outside OneDrive. Before starting the app, open PowerShell in
+  that folder and run this command once:
+    .\\proxy-workbench-cli.exe --portable
+  Keep the folder private. It now holds your profile.
 
 The files in this folder may be read-only. The application never writes here
 unless you ask for portable mode.

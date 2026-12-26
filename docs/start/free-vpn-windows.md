@@ -43,7 +43,7 @@ When uninstalling from **Settings → Apps**, choose **No** when asked to delete
 
 ## Does it work on Windows 7 or with Smart App Control?
 
-Proxy Workbench does not run on Windows 7; an older PC can instead borrow a connection from a newer computer on the same home network ([Windows 7 guide](windows-7.md)). Smart App Control blocks unsigned apps, so keep it on and use another computer or an [Android phone](phone-android.md).
+An older PC running Windows 7 can use a connection shared by a newer computer on the same home network ([Windows 7 guide](windows-7.md)). If Smart App Control blocks the unsigned app, keep protection on and use another computer or an [Android phone](phone-android.md).
 
 ## Can I route only one Windows program through the VPN?
 
@@ -51,10 +51,10 @@ Yes. Under **All ways and settings → Choose which sites go through the connect
 
 ## If it did not work
 
-- **The antivirus removes `mihomo-`.** That is the open-source network helper bundled with the app. Follow [the exact steps](../program/download-warnings.md#the-antivirus-removes-only-the-network-component) rather than turning off the antivirus.
+- **The antivirus removes a file starting with `mihomo-`.** Check [the file name and the warning](../program/download-warnings.md#the-antivirus-removes-only-the-network-component). Keep antivirus protection on.
 - **Only the browser uses the VPN.** Turn on [**Entire computer**](whole-computer.md) and confirm the Windows permission dialog.
 - **After sleep or a Wi-Fi change.** Wait for the network to connect and check the status under **Internet**. If the network asks you to sign in, follow the app's instructions. Keep the kill switch on while troubleshooting.
-- **No internet after a crash, power loss or Windows update.** Reopen the same copy under the same Windows account. The app will try to restore your previous proxy. If another program changed it, open [Fix internet after a VPN](fix-internet.md) and press **Inspect**. This changes nothing.
+- **No internet after a crash, power loss or Windows update.** Reopen the same copy under the same Windows account. The app will try to restore the previous proxy for your connection. If it shows a recovery notice, choose **Check recovery** and review the settings before you press **Restore previous settings**. If another program changed the proxy, open [Fix internet after a VPN](fix-internet.md) and press **Inspect**. This changes nothing.
 - **Work proxy and IPv6.** Leave company settings and IPv6 in place. If a policy or configuration script controls the proxy, ask your administrator how to use a VPN on that network.
 - **Sites open in Windows but fail in WSL 2.** On Windows 11 build 22621 or later you can [apply the WSL 2 settings](fix-internet.md#4-wsl-2-and-docker) separately and reverse them with **Undo**. Save your work and restart WSL after either change.
 

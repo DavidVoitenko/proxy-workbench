@@ -15,6 +15,46 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class WindowsSetup(unittest.TestCase):
+    def test_missing_local_app_data_uses_windows_home_without_losing_an_older_profile(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        shell = root / 'OneDrive' / 'Мои документы'
+        env = dict(USERPROFILE=str(root), HOME=str(shell))
+
+        def data():
+            return host.resolve_layout(env, platform='win32', frozen_=True, executable=root / 'gui.exe').data
+
+        relative = Path('AppData/Local/proxy-workbench')
+        self.assertEqual(data(), root / relative)
+        self.assertFalse(shell.exists())
+        (shell / relative).mkdir(parents=True)
+        self.assertEqual(data(), shell / relative)
+        env['LOCALAPPDATA'] = str(root / 'Local')
+        self.assertEqual(data(), root / 'Local' / 'proxy-workbench')
+
+    def test_incomplete_installer_command_never_becomes_a_general_quit(self):
+        self.enterContext(patch.object(host, 'sys', SimpleNamespace(platform='win32')))
+        self.enterContext(patch.object(host, 'resolve_layout', return_value=None))
+        self.enterContext(patch('proxy_workbench.base.vault.disable_core_dumps'))
+        quit_running = self.enterContext(patch.object(commands, '_quit_running', return_value=0))
+        for extra in ([], [''], ['gui.exe', 'other']):
+            self.assertEqual(commands._host_command(['--quit', '--for-setup', *extra]), 2)
+        quit_running.assert_not_called()
+        self.assertEqual(commands._host_command(['--quit', '--for-setup', 'gui.exe']), 0)
+        quit_running.assert_called_once_with(None, reason='uninstall', expected_program='gui.exe')
+
+    def test_setup_preserves_the_path_type_and_records_only_its_own_entry(self):
+        script = (ROOT / 'packaging/windows-installer.iss').read_text(encoding='ascii')
+        registry = script.split('[Registry]', 1)[1].split('[Run]', 1)[0].replace('\\\n  ', '')
+        marker, path = [line for line in registry.splitlines() if line.startswith('Root:')]
+        self.assertIn('ValueName: "AddedPath"', marker)
+        self.assertIn('uninsdeletevalue uninsdeletekeyifempty', marker)
+        for entry in marker, path:
+            self.assertIn("Check: NeedsAddPath(ExpandConstant('{app}')); Tasks: addtopath", entry)
+        self.assertIn('Flags: preservestringtype', path)
+        remove = script.split('procedure RemoveFromPath', 1)[1].split('\nend;', 1)[0]
+        self.assertIn("RegWriteStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Kept)", remove)
+        self.assertNotIn('RegWriteExpandStringValue', remove)
+
     def test_removal_uses_the_same_profile_as_windows_proxy_recovery(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         user, other = root / 'Мой профиль', root / 'OneDrive' / 'Shell home'

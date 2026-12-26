@@ -38,11 +38,11 @@ def environment(home):
 def offline(folder):
     """No program of this folder reaches any other computer. It needs the administrator, which a CI runner is."""
     netsh = str(Path(os.environ['SystemRoot']) / 'System32' / 'netsh.exe')
-    rule = 'name=pw-delivery-offline'
-    for name in kit.SUBSYSTEMS:
-        subprocess.run([netsh, 'advfirewall', 'firewall', 'add', 'rule', rule, 'dir=out', 'action=block',
-                        f'program={folder / name}'], check=True, timeout=60)
+    rule = f'name=pw-delivery-offline-{os.getpid()}'
     try:
+        for name in kit.SUBSYSTEMS:
+            subprocess.run([netsh, 'advfirewall', 'firewall', 'add', 'rule', rule, 'dir=out', 'action=block',
+                            f'program={folder / name}'], check=True, timeout=60)
         yield
     finally:
         subprocess.run([netsh, 'advfirewall', 'firewall', 'delete', 'rule', rule], check=True, timeout=60)

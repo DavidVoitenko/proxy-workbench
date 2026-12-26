@@ -31,6 +31,31 @@ class DownloadGuidance(unittest.TestCase):
         guard = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, guard, [])
 
+    def test_windows_checks_just_the_file_copied_from_explorer(self):
+        command = 'certutil.exe -hashfile "FILE" SHA256'
+        for suffix in ('.md', '.ru.md'):
+            guide = (ROOT / 'docs/program' / ('download-warnings' + suffix)).read_text(encoding='utf-8')
+            self.assertIn(command, guide)
+            self.assertIn(WINDOWS, guide)
+            self.assertNotIn(r'Get-FileHash ~\Downloads\*', guide)
+        if os.name == 'nt':
+            home = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'Мои загрузки'
+            home.mkdir()
+            sample = home / 'local [1].zip'
+            sample.write_bytes(b'local sample only')
+            (home / 'local 1.zip').write_bytes(b'another file')
+            shell = Path(os.environ['SystemRoot']) / 'System32/cmd.exe'
+            # PowerShell 7 is present on the runners but optional on a local Windows installation.
+            powershell = shutil.which('pwsh.exe') or shell.parent / 'WindowsPowerShell/v1.0/powershell.exe'
+            # Only fixed fixture names enter commands. The directory can contain arbitrary characters.
+            for args in ([shell, '/D', '/V:OFF', '/C', 'certutil.exe', '-hashfile', sample.name, 'SHA256'],
+                         [powershell, '-NoProfile', '-NonInteractive', '-Command', WINDOWS.replace('FILE', sample.name)]):
+                with self.subTest(shell=args[0]):
+                    result = subprocess.run(args, cwd=home, stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+                    self.assertEqual(result.returncode, 0, (result.stderr[:1200], result.stdout[:400]))
+                    hashes = re.findall(rb'[0-9a-f]{64}', result.stdout.lower())
+                    self.assertEqual(hashes, [hashlib.sha256(sample.read_bytes()).hexdigest().encode()])
+
     def check_guidance(self, text, languages):
         # Include linked release badges, even when they precede the download button.
         # Only the list of checksums may come earlier: the guidance names it as the source to compare with.

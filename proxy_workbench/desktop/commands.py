@@ -183,7 +183,9 @@ def _host_command(argv):
         print(json.dumps(answer, ensure_ascii=False, indent=2, default=str), flush=True)
         return 0 if answer.get('ok') else 2
     if command == '--quit':
-        if sys.platform == 'win32' and len(argv) == 3 and argv[1] == '--for-setup':
+        if '--for-setup' in argv:
+            if sys.platform != 'win32' or len(argv) != 3 or argv[1] != '--for-setup' or not argv[2]:
+                return 2
             return _quit_running(layout, reason='uninstall', expected_program=argv[2])
         return _quit_running(layout, reason='uninstall' if argv[1:] == ['--uninstall'] else 'command')
     if command == '--new-gateway-password':
