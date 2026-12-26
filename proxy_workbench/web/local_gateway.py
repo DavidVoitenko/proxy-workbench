@@ -11,7 +11,6 @@ import sqlite3
 from urllib.parse import quote
 
 from proxy_workbench.gateway import recovery as gateway_recovery
-from proxy_workbench.proxies.checks import engine as core
 from proxy_workbench.base.i18n import tr, state_detail_text
 
 
@@ -226,8 +225,9 @@ class GatewayMixin:
     def _reserved_group_ports(self):
         # Called from a group listener thread. Never wait for the UI's
         # lifecycle lock while another thread may be shutting down a listener.
+        personal = getattr(self, '_personal', None)
         return {p for p in (getattr(getattr(self, 'gateway', None), 'port', None),
-                            getattr(self.personal.listener, 'port', None),
+                            getattr(personal.listener, 'port', None) if personal is not None else None,
                             getattr(self, '_gui_port', None), getattr(self, '_api_port', None)) if p}
 
     def groups(self):
@@ -524,6 +524,7 @@ class GatewayMixin:
                     active_profile=self.active_profile_id() or None,
                     pools=[], profiles=[], generations=[])
         try:
+            from proxy_workbench.proxies.checks import engine as core
             with core.Workbench(self.data) as workbench:
                 body['pools'] = [{'id': item.id, 'desired': item.desired,
                                   'collection_id': item.collection_id}
@@ -546,6 +547,7 @@ class GatewayMixin:
             pool_id = str(payload.get('pool_id') or '')
             if pool_id and pool_id != 'default':
                 try:
+                    from proxy_workbench.proxies.checks import engine as core
                     with core.Workbench(self.data) as workbench:
                         if workbench.pools().get(pool_id) is None:
                             raise ValueError('Пул не найден: ' + pool_id)

@@ -12,11 +12,7 @@ import time
 import weakref
 
 from proxy_workbench.base import admission
-from proxy_workbench.base.storage import db as schema
-from proxy_workbench.proxies.checks.geography import geoip
 from proxy_workbench.base import http_outcomes
-from proxy_workbench.proxies.health import summary as target_health
-from proxy_workbench.proxies.checks import engine as core
 from .views import COMPACT_COLUMNS
 from proxy_workbench.base.i18n import state_detail_text
 
@@ -57,6 +53,7 @@ def failed_check(row, collection=''):
 
 
 def in_results(conn, plan, proxies):
+    from proxy_workbench.base.storage import db as schema
     """Whether the results page may show all these addresses.
 
     An export holds only what passed. An address that failed is never in it,
@@ -311,6 +308,7 @@ class ResultPagesMixin:
     def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False,
                     regions=None, filter_stats=None, current_file=False, file_info=None, detail_tokens=False,
                     diagnostics=None):
+        from proxy_workbench.proxies.checks import engine as core
         """One ordered window and the full matching total, optionally counting every view.
 
         Bulk operations still request the complete scope by omitting the window.
@@ -469,6 +467,7 @@ class ResultPagesMixin:
 
     def _recommended_window(self, conn, plan, candidates, offset, stop, file_row, *,
                             defer_rows=False, include_samples=False, detail_tokens=False):
+        from proxy_workbench.proxies.checks import engine as core
         """Score only matches, retaining provenance only through the requested window."""
         import heapq
         from itertools import islice
@@ -532,6 +531,7 @@ class ResultPagesMixin:
         return best
 
     def _recommended_page(self, conn, profile, scored, offset, stop, *, include_samples, detail_tokens):
+        from proxy_workbench.proxies.checks import engine as core
         """Retain admission and country decisions while deferring payloads to the final page."""
         import heapq
 
@@ -578,6 +578,8 @@ class ResultPagesMixin:
     def _result_matches(self, conn, plan, policy, counts, filter_stats=None, *,
                         now=None, excluded=None, ordered=True, detail_tokens=False, keep_rowids=False,
                         diagnostics=None, summary_only=False, defer_samples=False, batch_fresh=False):
+        from proxy_workbench.base.storage import db as schema
+        from proxy_workbench.proxies.checks import engine as core
         """Classify once, counting across tabs before applying the active view."""
         status = plan.get('status') or {}
         scope, access = self.snapshot_scope(status), self.snapshot_access()
@@ -960,10 +962,12 @@ class ResultPagesMixin:
 
     @staticmethod
     def region_code(country):
+        from proxy_workbench.proxies.checks.geography import geoip
         code = country.strip().upper() if isinstance(country, str) and country.isascii() else ''
         return code if geoip.COUNTRY_CODE.fullmatch(code) else None
 
     def matches_filters(self, plan, row, policy, hidden=None, *, now=None, endpoint_hits=None):
+        from proxy_workbench.proxies.checks import engine as core
         """Apply shared filters in order, optionally counting only the first miss."""
         proxy = row.get('proxy', '')
         if plan['search'] and plan['search'] not in proxy.lower():
@@ -1030,12 +1034,14 @@ class ResultPagesMixin:
         return True
 
     def source_keys(self, conn, profile=None, *, proxies=None):
+        from proxy_workbench.proxies.checks import engine as core
         try:
             return core.source_map(conn, profile, proxies=proxies)
         except sqlite3.Error:
             return {}
 
     def results(self, query):
+        from proxy_workbench.proxies.checks import engine as core
         """One page of the current scope, with a digest the client must reuse."""
         plan = self.result_plan(query)
         scope = dict(collection=plan['collection'], measured_collection=plan.get('measured_collection') or '')
@@ -1100,6 +1106,7 @@ class ResultPagesMixin:
 
     @staticmethod
     def _matrix_rows(page, config=None):
+        from proxy_workbench.proxies.health import summary as target_health
         """Project just the attempts for the selected window, in its exact order."""
         rows = []
         for row in page:
@@ -1131,6 +1138,7 @@ class ResultPagesMixin:
         return matrix
 
     def _page_measurements(self, conn, profile, rowids, tokens):
+        from proxy_workbench.base.storage import db as schema
         """One indexed batch in the same transaction, after filtering and paging."""
         marks = ','.join('?' * len(rowids))
         extra = self._detail_identity_columns(schema.columns(conn, 'results')) if tokens else ''

@@ -10,12 +10,10 @@ import subprocess
 import time
 from contextlib import contextmanager
 
-from proxy_workbench.base.storage import db as schema
+from .documents import atomic_write, loaded_errors
 from . import rechecks as gui_rechecks
 from proxy_workbench.base import http_outcomes
 from proxy_workbench.base import paths
-from proxy_workbench.proxies.checks import engine as core
-from proxy_workbench.proxies.sources import catalog as source_catalog
 from .result_scope import normalize_hosting_filter
 from proxy_workbench.base.maintenance import clear_runtime, exclusive_lock
 
@@ -35,6 +33,9 @@ class WorkerMixin:
                 yield
 
     def start(self, payload, max_selection=MAX_SELECTION):
+        from proxy_workbench.base.storage import db as schema
+        from proxy_workbench.proxies.checks import engine as core
+        from proxy_workbench.proxies.sources import catalog as source_catalog
         from .app import (
             CHILD_ENV, COUNTRY_BASES, COUNTRY_UNKNOWNS, MAX_BULK_SELECTION, ROOT, secrets, threading, validate,
         )
@@ -305,7 +306,7 @@ class WorkerMixin:
             log, self.log_handle = self.log_handle, None
             try:
                 try:
-                    core.atomic(self.data/'gui-job.json', json.dumps(self.job))
+                    atomic_write(self.data/'gui-job.json', json.dumps(self.job))
                     (self.data/'gui-selection.json').unlink(missing_ok=True)
                 finally:
                     if log:
@@ -325,7 +326,8 @@ class WorkerMixin:
             with exclusive_lock(self.data / 'workbench.lock'):
                 from .app import MAX_DEFERRED_RECHECKS
                 checked = queue.run(self, MAX_DEFERRED_RECHECKS)
-        except (ValueError, RuntimeError, OSError, sqlite3.Error, schema.DbError, JobError):
+        except (ValueError, RuntimeError, OSError, sqlite3.Error, JobError,
+                *loaded_errors(('proxy_workbench.base.storage.db', 'DbError'))):
             # A stale snapshot or another writer leaves the previous verdicts intact.
             pass
         finally:
@@ -355,7 +357,7 @@ class WorkerMixin:
             self._pending_rechecks.cancel()
             if self.running():
                 if not self._pending_rechecks.active:
-                    core.atomic(self.stop_path, 'stop')
+                    atomic_write(self.stop_path, 'stop')
                 self.job['stopping'] = True
             return dict(stopping=self.running())
 

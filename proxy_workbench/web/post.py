@@ -6,10 +6,7 @@ import sqlite3
 from hmac import compare_digest
 from urllib.parse import urlsplit
 
-from .api import keys as apikeys
-from proxy_workbench.base.storage import db as schema
-from proxy_workbench.proxies.sources import import_history
-from proxy_workbench.proxies.sources import importer
+from .documents import loaded_errors
 from .annotations import AnnotationChanged
 from .collections import ImportPreviewChanged
 from .http import MAX_BODY
@@ -231,6 +228,8 @@ class PostRoutesMixin:
             if path == '/api/api-keys/action':
                 return self.respond(200, self.app.key_action(payload))
             if path in ('/api/import/history/recovery-preview', '/api/import/history/recover'):
+                from proxy_workbench.base.storage import db as schema
+                from proxy_workbench.proxies.sources import import_history
                 try:
                     result = self.app.recover_import(payload, apply=path.endswith('/recover'))
                 except import_history.RecoveryConflict as exc:
@@ -242,6 +241,7 @@ class PostRoutesMixin:
                     return self.respond(400, dict(error='Не удалось восстановить адреса. Проверьте отчёт импорта.'))
                 return self.respond(200, result)
             if path == '/api/import/preview':
+                from proxy_workbench.proxies.sources import importer
                 try:
                     return self.respond(200, self.app.import_preview(payload))
                 except importer.ImportProblem as exc:
@@ -302,7 +302,10 @@ class PostRoutesMixin:
         except DataBusy as exc:
             # A schedule or a finishing check holds the folder for a moment.
             self.respond(409, dict(error=str(exc)))
-        except (importer.ImportProblem, apikeys.ApiKeyError, schema.DbError) as exc:
+        except loaded_errors(
+                ('proxy_workbench.proxies.sources.importer', 'ImportProblem'),
+                ('proxy_workbench.web.api.keys', 'ApiKeyError'),
+                ('proxy_workbench.base.storage.db', 'DbError')) as exc:
             # The modules speak in stable codes; the page needs the sentence,
             # not the code, but it must never see a bare exception class.
             self.respond(400, dict(error=str(exc) or getattr(exc, 'code', '') or

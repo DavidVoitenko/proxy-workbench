@@ -1179,7 +1179,7 @@
           next.focus();
         }
       }
-      if (id === revision && currentTab === 'gateway' && data?.groups.some(group => group.running)) {
+      if (!document.hidden && id === revision && currentTab === 'gateway' && data?.groups.some(group => group.running)) {
         timer = setTimeout(() => request(), 5000);
       }
     }
@@ -1234,6 +1234,10 @@
     if (currentTab === 'gateway') request();
   }
   document.addEventListener('pwb:language', render);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearTimeout(timer);
+    else if (currentTab === 'gateway' && data?.groups.some(group => group.running)) request();
+  });
   document.addEventListener('pwb:tab', () => {
     clearTimeout(timer);
     if (currentTab === 'gateway') request();

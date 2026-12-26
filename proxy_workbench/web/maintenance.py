@@ -11,12 +11,11 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-from proxy_workbench.base.storage import db as schema
-
 
 class MaintenanceMixin:
     def cleanup_preview_view(self):
         """What a data-folder cleanup removes, what it keeps and how big it is."""
+        from proxy_workbench.base.storage import db as schema
         try:
             preview = schema.cleanup_preview(self.data)
         except (schema.DbError, OSError) as exc:
@@ -25,6 +24,7 @@ class MaintenanceMixin:
 
     def cleanup_apply(self, payload):
         """Remove the runtime artifacts the preview named, and report the result."""
+        from proxy_workbench.base.storage import db as schema
         payload = payload or {}
         # Windows does not delete a file that is still open. Before the mutex: a page being read may need it.
         for reader in (self._country_pages, self._stability_pages, self._failure_pages):
@@ -48,6 +48,7 @@ class MaintenanceMixin:
         return body
 
     def retention_policy_of(self, payload):
+        from proxy_workbench.base.storage import db as schema
         payload = payload or {}
         include = payload.get('include')
         protect = payload.get('protect_history', False)
@@ -87,6 +88,7 @@ class MaintenanceMixin:
                                       include=tuple(include), keep_newest=keep)
 
     def retention_preview_view(self, payload=None):
+        from proxy_workbench.base.storage import db as schema
         policy = self.retention_policy_of(payload or {})
         conn = self.read_connection()
         if conn is None:
@@ -100,6 +102,7 @@ class MaintenanceMixin:
         return preview.to_dict()
 
     def retention_apply(self, payload):
+        from proxy_workbench.base.storage import db as schema
         payload = payload or {}
         policy = self.retention_policy_of(payload)
         counts = payload.get('preview_counts')
@@ -125,6 +128,7 @@ class MaintenanceMixin:
         return report.to_dict()
 
     def backup_directory(self):
+        from proxy_workbench.base.storage import db as schema
         directory = self.data / schema.BACKUP_DIRNAME
         if directory.resolve() != directory or (directory.exists() and not directory.is_dir()):
             raise ValueError('Недоступна локальная папка резервных копий.')
@@ -136,6 +140,7 @@ class MaintenanceMixin:
                     schema_version=manifest.schema_version, sha256=manifest.sha256, reason=manifest.reason)
 
     def backups_view(self, payload=None):
+        from proxy_workbench.base.storage import db as schema
         if payload and 'compare' in payload:
             from proxy_workbench.base.storage import backup_recovery as recovery
 
@@ -165,6 +170,7 @@ class MaintenanceMixin:
         return dict(backups=[self.backup_summary(item) for item in manifests])
 
     def backup_create(self):
+        from proxy_workbench.base.storage import db as schema
         source = self.data / schema.DB_FILENAME
         stamp = time.strftime('%Y%m%dT%H%M%S', time.gmtime())
         name = f'{source.name}.manual.{stamp}.{secrets.token_hex(8)}.bak'
@@ -180,6 +186,7 @@ class MaintenanceMixin:
         return dict(self.backup_summary(manifest), verified=True)
 
     def verify_selected_backup(self, source, payload):
+        from proxy_workbench.base.storage import db as schema
         if 'backup_sha256' not in payload:
             return
         artifact = Path(source)
@@ -193,6 +200,7 @@ class MaintenanceMixin:
         raise ValueError('Выбранная резервная копия не прошла проверку.')
 
     def restore_compared_backup(self, payload, *, apply):
+        from proxy_workbench.base.storage import db as schema
         """Preview and publish a reviewed, checksum-pinned database in a new folder."""
         from proxy_workbench.base.storage import backup_recovery as recovery
 
@@ -235,6 +243,7 @@ class MaintenanceMixin:
             raise ValueError('Не удалось восстановить копию. Проверьте свободное место и повторите предпросмотр.') from None
 
     def restore_preview_view(self, payload):
+        from proxy_workbench.base.storage import db as schema
         payload = payload or {}
         source = str(payload.get('source') or '').strip()
         target = str(payload.get('target') or '').strip()
@@ -251,6 +260,7 @@ class MaintenanceMixin:
             raise ValueError('Не удалось прочитать источник: %s' % exc) from None
 
     def restore_apply(self, payload):
+        from proxy_workbench.base.storage import db as schema
         payload = payload or {}
         source = str(payload.get('source') or '').strip()
         target = str(payload.get('target') or '').strip()
@@ -271,6 +281,7 @@ class MaintenanceMixin:
         return report.to_dict()
 
     def data_path_migrate(self, payload):
+        from proxy_workbench.base.storage import db as schema
         """Move the data folder to a new place, with a backup of the old one."""
         from proxy_workbench.workspace import move as workspace_move
 

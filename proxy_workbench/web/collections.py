@@ -12,11 +12,6 @@ import secrets
 import sqlite3
 from contextlib import closing
 
-from proxy_workbench.base.storage import db as schema
-from proxy_workbench.proxies.sources import importer, import_history
-from proxy_workbench.proxies.own.search import selection_collection
-from proxy_workbench.proxies.checks import engine as core
-
 
 class ImportPreviewChanged(ValueError):
     """A compact confirmation must refer to the exact preview still in memory."""
@@ -75,6 +70,7 @@ class CollectionsMixin:
                             (collection_id,)).fetchone()
 
     def collections(self, query=None):
+        from proxy_workbench.base.storage import db as schema
         """The list the interface needs to offer an explicit scope."""
         selected = str((query or {}).get('selected', [''])[0] or '').strip()
         conn = self.read_connection()
@@ -90,6 +86,7 @@ class CollectionsMixin:
                     default_id=schema.PUBLIC_COLLECTION_ID)
 
     def require_collection(self, conn, collection_id):
+        from proxy_workbench.base.storage import db as schema
         """One existing, not archived collection or an honest refusal."""
         wanted = str(collection_id or '').strip()
         if not wanted:
@@ -237,6 +234,7 @@ class CollectionsMixin:
         return dict(collection=wanted, members=rows, total=len(rows))
 
     def create_collection(self, payload):
+        from proxy_workbench.base.storage import db as schema
         """Create a personal list. It starts empty and stays separate."""
         payload = payload or {}
         name = payload.get('name')
@@ -255,6 +253,7 @@ class CollectionsMixin:
                     collections=self.collections().get('collections', []))
 
     def collection_from_selection(self, payload, *, apply=False):
+        from proxy_workbench.proxies.own.search import selection_collection
         name, pairs = selection_collection.request(payload, apply=apply, maximum=self._selection_limit)
         key = self._selection_collection_key
         if name is not None:
@@ -282,6 +281,8 @@ class CollectionsMixin:
             return resolve(conn)
 
     def add_collection_members(self, payload):
+        from proxy_workbench.base.storage import db as schema
+        from proxy_workbench.proxies.checks import engine as core
         """Add addresses to one collection only, skipping repeats and bad lines."""
         payload = payload or {}
         raw = payload.get('proxies')
@@ -327,6 +328,8 @@ class CollectionsMixin:
         return body
 
     def remove_collection_member(self, payload):
+        from proxy_workbench.base.storage import db as schema
+        from proxy_workbench.proxies.checks import engine as core
         """Drop one address from one collection; every other list keeps it."""
         payload = payload or {}
         value = payload.get('proxy')
@@ -353,6 +356,7 @@ class CollectionsMixin:
 
     @staticmethod
     def import_source_of(payload):
+        from proxy_workbench.proxies.sources import importer
         text = payload.get('text')
         name = str(payload.get('name') or 'clipboard')
         channel = str(payload.get('channel') or 'clipboard')
@@ -362,6 +366,7 @@ class CollectionsMixin:
 
     @staticmethod
     def import_mapping_of(payload):
+        from proxy_workbench.proxies.sources import importer
         """The column mapping the page sends, or None when it sends none."""
         raw = payload.get('mapping')
         if not isinstance(raw, dict) or not any(raw.get(role) is not None for role in importer.ROLES):
@@ -369,12 +374,15 @@ class CollectionsMixin:
         return importer.ColumnMapping(**{role: raw.get(role) for role in importer.ROLES})
 
     def import_policy_of(self, collection_id):
+        from proxy_workbench.base.storage import db as schema
+        from proxy_workbench.proxies.sources import importer
         """Public-only for the public base, permissive for a personal list."""
         if collection_id == schema.PUBLIC_COLLECTION_ID:
             return importer.DEFAULT_POLICY
         return importer.EndpointPolicy(public_only=False)
 
     def remember_import_plan(self, plan, token=None, previous_token=None):
+        from proxy_workbench.proxies.sources import importer
         # An issue needs only two 32-bit positions (state and reason). Paging
         # then touches at most the requested 200 rows, even on the last page.
         index = {}
@@ -415,6 +423,7 @@ class CollectionsMixin:
         return plan, token is not None, index
 
     def import_preview(self, payload):
+        from proxy_workbench.proxies.sources import importer
         """Read an import and say what it would do. Writes nothing at all."""
         if not isinstance(payload, dict) or type(payload.get('compact', False)) is not bool:
             raise ValueError('Некорректные параметры предпросмотра.')
@@ -447,6 +456,7 @@ class CollectionsMixin:
 
     @staticmethod
     def import_plan_view(plan, *, token=None, corrected=0):
+        from proxy_workbench.proxies.sources import importer
         if token is None:
             body = plan.to_dict()
         else:
@@ -469,6 +479,7 @@ class CollectionsMixin:
         return body
 
     def import_issues(self, payload):
+        from proxy_workbench.proxies.sources import importer
         """Return only line numbers and reason codes from the pinned preview."""
         keys = {'batch_id', 'preview_token', 'state', 'reason', 'offset', 'limit'}
         if not isinstance(payload, dict) or payload.keys() - keys:
@@ -516,6 +527,7 @@ class CollectionsMixin:
         return body
 
     def _commit_import_plan(self, payload, plan, compact, index):
+        from proxy_workbench.proxies.sources import importer
         partial = payload.get('allow_partial')
         allow_partial = partial is True if compact else bool(partial)
         if compact and plan.mode == 'replace' and plan.removed:
@@ -541,6 +553,7 @@ class CollectionsMixin:
                 raise ValueError(str(exc)) from None
 
     def busy_collection(self, collection_id):
+        from proxy_workbench.proxies.checks import engine as core
         """Why a collection cannot take members right now, or None.
 
         Read *before* the write lock is taken: opening a second connection to
@@ -554,6 +567,7 @@ class CollectionsMixin:
             return None
 
     def import_batches(self, query=None):
+        from proxy_workbench.proxies.sources import importer
         """Recent import batches with their report, newest first."""
         query = query or {}
         wanted = str((query.get('batch') or [''])[0] or '')
@@ -581,6 +595,7 @@ class CollectionsMixin:
             modes=list(importer.MODES), formats=list(importer.FORMATS)))
 
     def import_history(self, query, *, report=False, csv=False):
+        from proxy_workbench.proxies.sources import import_history
         """Only the new GUI views use the private history projection."""
         conn = self.read_connection()
         try:
@@ -594,6 +609,7 @@ class CollectionsMixin:
                 conn.close()
 
     def recover_import(self, payload, *, apply=False):
+        from proxy_workbench.proxies.sources import import_history
         batch, name, scope = import_history.recovery_request(payload, apply=apply)
         if not apply:
             conn = self.read_connection()

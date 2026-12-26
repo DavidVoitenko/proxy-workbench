@@ -27,22 +27,86 @@ from proxy_workbench.desktop import host
 print(*(name for name in sys.modules if name.startswith('proxy_workbench.')), sep='\\n')
 """)
         self.assertIn('proxy_workbench.desktop.host', names)
-        self.assertLessEqual(len(names), 25)
+        self.assertLessEqual(len(names), 20)
         self.assertNotIn('proxy_workbench.proxies.checks.engine', names)
         self.assertNotIn('proxy_workbench.proxies.checks.geography.geo', names)
+
+    def test_start_checks_httpx_without_importing_it(self):
+        out = self.probe("""
+import sys, types
+from proxy_workbench import __main__ as entry
+stub = types.ModuleType('proxy_workbench.desktop.host')
+stub.main = lambda argv: 0
+sys.modules['proxy_workbench.desktop.host'] = stub
+assert entry._start('desktop', []) == 0
+print('httpx' if 'httpx' in sys.modules else 'clean')
+""")
+        self.assertEqual(out, {'clean'})
 
     def test_web_import_budget(self):
         names = self.probe("""
 import sys
 from proxy_workbench.web import app
+assert 'httpx' not in sys.modules
 print(*(name for name in sys.modules if name.startswith('proxy_workbench.')), sep='\\n')
 """)
         self.assertIn('proxy_workbench.web.app', names)
-        self.assertLessEqual(len(names), 220)
-        self.assertNotIn('proxy_workbench.web.api.server', names)
-        self.assertNotIn('proxy_workbench.desktop.updates.desktop_catalog', names)
-        self.assertNotIn('proxy_workbench.desktop.updates.desktop_windows', names)
-        self.assertNotIn('proxy_workbench.proxies.checks.service_catalog', names)
+        self.assertLessEqual(len(names), 65)
+        for forbidden in (
+            'proxy_workbench.proxies.checks.engine',
+            'proxy_workbench.proxies.own.desk',
+            'proxy_workbench.proxies.export.service',
+            'proxy_workbench.proxies.sources.importer',
+            'proxy_workbench.base.storage.db',
+            'proxy_workbench.web.api.server',
+            'proxy_workbench.gateway.server',
+            'proxy_workbench.desktop.host',
+            'proxy_workbench.desktop.updates.desktop_catalog',
+            'proxy_workbench.desktop.updates.desktop_windows',
+            'proxy_workbench.proxies.checks.service_catalog',
+        ):
+            self.assertNotIn(forbidden, names)
+
+    def test_make_server_first_screen_import_budget(self):
+        names = self.probe("""
+import sys, tempfile, threading
+from http.client import HTTPConnection
+from pathlib import Path
+from proxy_workbench.web import app
+with tempfile.TemporaryDirectory() as folder:
+    server = app.make_server(Path(folder), 0, execute_jobs=False)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        conn = HTTPConnection('127.0.0.1', server.server_port, timeout=10)
+        conn.request('GET', '/')
+        assert conn.getresponse().status == 200
+        conn.close()
+        conn = HTTPConnection('127.0.0.1', server.server_port, timeout=10)
+        conn.request('GET', '/api/state', headers={'X-Workbench-Token': server.app.token})
+        assert conn.getresponse().status == 200
+        conn.close()
+    finally:
+        server.shutdown()
+        server.app.close()
+        server.server_close()
+assert 'httpx' not in sys.modules
+print(*(name for name in sys.modules if name.startswith('proxy_workbench.')), sep='\\n')
+""")
+        self.assertIn('proxy_workbench.web.app', names)
+        self.assertLessEqual(len(names), 85)
+        for forbidden in (
+            'proxy_workbench.proxies.checks.engine',
+            'proxy_workbench.proxies.own.desk',
+            'proxy_workbench.gateway.server',
+            'proxy_workbench.web.api.server',
+            'proxy_workbench.proxies.providers.allowlist_desktop',
+            'proxy_workbench.proxies.providers.replacement_schedule',
+            'proxy_workbench.proxies.sources.proposal_sample',
+            'proxy_workbench.network.trust_panel',
+            'proxy_workbench.vpn.host_vpn_panel',
+        ):
+            self.assertNotIn(forbidden, names)
 
 
 class LightPage(unittest.TestCase):
@@ -70,9 +134,85 @@ class LightPage(unittest.TestCase):
         gui = self.fixture.app
         self.assertIsNone(gui.owner_fetch)
         self.assertFalse('export_reader' in vars(gui))
+        self.assertIsNone(gui._personal)
+        self.assertIsNone(gui._home_maintenance)
+        self.assertIsNone(gui._replacement_schedule)
+        self.assertIsNone(gui._direct_control)
+        self.assertIs(gui._gateway_token, app._UNSET)
+        self.assertIs(gui._proposal_samples, app._UNSET)
+        gui.gateway_token = None
+        self.assertIsNone(gui.gateway_token)
+        gui.proposal_samples = None
+        self.assertIsNone(gui.proposal_samples)
         self.assertIs(app.api, server)
         self.assertIsInstance(gui.export_reader, server.Exports)
         self.assertIs(gui.export_reader, gui.export_reader)
+        # Lazy re-exports cache in module globals.
+        from proxy_workbench.proxies.checks import engine
+        self.assertIs(app.core, engine)
+        self.assertIn('core', vars(app))
+
+    def test_saved_private_db_starts_replacement_schedule_eagerly(self):
+        from proxy_workbench.base import paths
+        from proxy_workbench.web import app
+        other = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (other / paths.PRIVATE_DB).write_bytes(b'')
+        scheduled = app.App(other, execute_jobs=False)
+        try:
+            self.assertIsNotNone(scheduled._replacement_schedule)
+        finally:
+            scheduled.close()
+
+    def test_sidecar_caches_unchanged_json_and_invalidates_on_change(self):
+        from proxy_workbench.web.documents import Sidecar
+        path = self.home / 'sidecar.json'
+        sidecar = Sidecar(path, {'items': []})
+        self.assertEqual(sidecar.read(), {'items': []})
+        sidecar.write({'items': [1]})
+        first = sidecar.read()
+        self.assertEqual(first, {'items': [1]})
+        first['items'].append(99)
+        with patch.object(Path, 'read_text', side_effect=OSError('unneeded read')):
+            self.assertEqual(sidecar.read(), {'items': [1]})
+        # Same size and mtime, but a different file (inode/ctime changes).
+        replacement = self.home / 'sidecar-next.json'
+        replacement.write_text('{"items":[2]}', encoding='utf-8')
+        stamp = path.stat().st_mtime_ns
+        os.utime(replacement, ns=(stamp, stamp))
+        replacement.replace(path)
+        self.assertEqual(sidecar.read(), {'items': [2]})
+        sidecar.write({'items': [3]})
+        self.assertEqual(sidecar.read(), {'items': [3]})
+        path.write_text('{broken', encoding='utf-8')
+        self.assertEqual(sidecar.read(), {'items': []})
+
+    def test_index_page_cache_skips_reopen_and_invalidates_on_version_or_flag(self):
+        from proxy_workbench.web import app
+        ui = self.home / 'ui'
+        ui.mkdir()
+        (ui / 'index.html').write_text(
+            '<html><head></head><body>__PRODUCT_VERSION__</body></html>', encoding='utf-8')
+        (ui / 'style.css').write_bytes(b'')
+        (ui / 'app.js').write_bytes(b'')
+        with patch.object(app, 'ROOT', self.home):
+            read = self.fixture.client.get
+            first = read('/')
+            self.assertEqual(first.status_code, 200)
+            self.assertIn(app.PRODUCT_VERSION.encode(), first.content)
+            with patch.object(Path, 'open', side_effect=OSError('unneeded read')):
+                again = read('/')
+                self.assertEqual(again.status_code, 200)
+                self.assertEqual(again.content, first.content)
+            with patch.object(app, 'PRODUCT_VERSION', '9.9.9'):
+                bumped = read('/')
+                self.assertIn(b'9.9.9', bumped.content)
+            with patch.object(self.fixture.app, 'vpn_lab', object()):
+                flagged = read('/')
+                self.assertIn(b'/vpn-lab.js', flagged.content)
+            (ui / 'index.html').write_text(
+                '<html><head></head><body>updated</body></html>', encoding='utf-8')
+            changed = read('/')
+            self.assertIn(b'updated', changed.content)
 
     def test_static_revalidation_skips_io_but_not_replacement(self):
         from proxy_workbench.web import app
@@ -195,5 +335,152 @@ setImmediate(async () => {
     assert.equal(requests,2);
     assert.equal(tray.checked,false);
     assert.equal(timers.size,1);
+});
+""")
+
+    def test_hidden_version_notice_pauses_and_resumes(self):
+        ws.node_ok("""
+const assert = require('node:assert/strict');
+const listeners = {}, nodes = {}, timers = new Map();
+let calls = 0;
+const node = () => ({children: [], dataset:{}, classList:{add(){},remove(){},toggle(){}},
+  append(...args){this.children.push(...args);}, replaceChildren(...args){this.children=args;},
+  setAttribute(){}, addEventListener(){}, closest(){return null;}, querySelector(){return null;},
+  remove(){}, prepend(){}, before(){}, after(){}});
+global.document = {hidden:false, body:node(), getElementById: key => nodes[key] ??= node(),
+  createElement:node, querySelector(){return null;}, addEventListener(name, fn){listeners[name]=fn;}};
+global.window = {};
+global.location = {search:'', hash:''};
+global.currentTab = 'help';
+global.uiLabel = key => key;
+global.t = key => key;
+global.api = async () => {calls++; return {enabled:true, current_version:'1.0.0', checking:false,
+  available:false, skipped_version:'', version:'', notes:'', url:'', error:''};};
+global.clearTimeout = cb => timers.delete(cb);
+global.setTimeout = cb => {timers.set(cb, true); return cb;};
+require('./proxy_workbench/ui/version-notice.js');
+setImmediate(async () => {
+    assert.equal(calls, 1);
+    assert.equal(timers.size, 1);
+    document.hidden = true;
+    listeners.visibilitychange();
+    assert.equal(timers.size, 0);
+    document.hidden = false;
+    await listeners.visibilitychange();
+    assert.equal(calls, 2);
+    assert.equal(timers.size, 1);
+});
+""")
+
+    def test_hidden_own_proxies_watch_pauses_and_resumes(self):
+        ws.node_ok("""
+const assert = require('node:assert/strict');
+const listeners = {}, nodes = {}, timers = new Map();
+let calls = 0, observerCb = null;
+const node = () => ({children:[], value:'5', dataset:{}, classList:{add(){},remove(){},toggle(){}},
+  append(...args){this.children.push(...args);}, replaceChildren(...args){this.children=args;},
+  setAttribute(){}, addEventListener(){}, closest(){return node();}, parentElement:null});
+const root = node();
+nodes['own-watch'] = root;
+global.window = {};
+global.document = {hidden:false, body:node(), getElementById: key => nodes[key] ?? null, createElement:node,
+  querySelector(){return {};}, addEventListener(name, fn){listeners[name]=fn;}};
+global.IntersectionObserver = class { constructor(cb){observerCb=cb;} observe(){} };
+global.uiLabel = key => key;
+global.t = key => key;
+global.api = async () => {calls++; return {ok:true, many:{watch:{minutes:5, least:1, running:false, messages:true}}};};
+global.clearTimeout = cb => timers.delete(cb);
+global.setTimeout = cb => {timers.set(cb, true); return cb;};
+require('./proxy_workbench/ui/own-proxies.js');
+setImmediate(async () => {
+    observerCb([{isIntersecting:true}]);
+    await new Promise(r => setImmediate(r));
+    assert.equal(calls, 1);
+    assert.equal(timers.size, 1);
+    document.hidden = true;
+    listeners.visibilitychange();
+    assert.equal(timers.size, 0);
+    document.hidden = false;
+    listeners.visibilitychange();
+    await new Promise(r => setImmediate(r));
+    assert.equal(calls, 2);
+    assert.equal(timers.size, 1);
+});
+""")
+
+    def test_hidden_exit_rotation_pauses_and_resumes(self):
+        ws.node_ok("""
+const assert = require('node:assert/strict');
+const listeners = {}, nodes = {}, timers = new Map();
+let calls = 0;
+const node = () => ({children:[], dataset:{}, value:'', checked:false, hidden:false, disabled:false, textContent:'',
+  classList:{add(){},remove(){},toggle(){}}, contains(){return false;},
+  append(...args){this.children.push(...args);}, replaceChildren(...args){this.children=args;},
+  setAttribute(){}, addEventListener(){}, closest(){return null;}, before(){}, after(){}});
+const card = node();
+nodes['gateway-lan'] = card;
+global.window = {};
+global.Option = class { constructor(text, value){this.text=text; this.value=value;} };
+global.document = {hidden:false, activeElement:null, body:node(), getElementById: key => nodes[key] ??= node(),
+  createElement:node, querySelector(){return card;}, addEventListener(name, fn){listeners[name]=fn;}};
+global.currentTab = 'gateway';
+global.uiLabel = key => key;
+global.t = key => key;
+global.fmt = String;
+global.api = async () => {calls++; return {state:{tiers:{}, refusals:{}, switches:0, resting:0},
+  settings:{enabled:true, order:['public']}, own:{exits:[]}, links:[]};};
+global.clearTimeout = cb => timers.delete(cb);
+global.setTimeout = cb => {timers.set(cb, true); return cb;};
+require('./proxy_workbench/ui/exit-rotation.js');
+setImmediate(async () => {
+    assert.equal(calls, 1);
+    assert.equal(timers.size, 1);
+    document.hidden = true;
+    listeners.visibilitychange();
+    assert.equal(timers.size, 0);
+    document.hidden = false;
+    listeners.visibilitychange();
+    await new Promise(r => setImmediate(r));
+    assert.equal(calls, 2);
+    assert.equal(timers.size, 1);
+});
+""")
+
+    def test_hidden_group_ports_pauses_and_resumes(self):
+        ws.node_ok("""
+const assert = require('node:assert/strict');
+const listeners = {}, nodes = {}, timers = new Map();
+let calls = 0;
+const node = () => ({children:[], dataset:{}, value:'', checked:false, hidden:false, disabled:false, textContent:'',
+  classList:{add(){},remove(){},toggle(){}}, contains(){return false;},
+  append(...args){this.children.push(...args);}, replaceChildren(...args){this.children=args;},
+  setAttribute(){}, addEventListener(){}, closest(){return null;}, querySelector(){return null;},
+  querySelectorAll(){return [];}, firstElementChild:null, after(){}, before(){}});
+global.Option = class { constructor(text, value){this.text=text; this.value=value;} };
+global.document = {hidden:false, activeElement:null, body:node(),
+  getElementById: key => nodes[key] ??= node(), createElement:node,
+  querySelector(){return null;}, addEventListener(name, fn){listeners[name]=fn;}};
+global.window = {PWBAntidetect:{open(){}}};
+global.currentTab = 'gateway';
+global.uiLabel = key => key;
+global.t = key => key;
+global.fmt = String;
+global.esc = String;
+global.api = async () => {calls++; return {groups:[{id:'g1', running:true, port:9001}],
+  pools:[], protocols:[], profiles:[], collections:[], countries:[]};};
+global.clearTimeout = cb => timers.delete(cb);
+global.setTimeout = cb => {timers.set(cb, true); return cb;};
+require('./proxy_workbench/ui/group-ports.js');
+setImmediate(async () => {
+    assert.equal(calls, 1);
+    assert.equal(timers.size, 1);
+    document.hidden = true;
+    listeners.visibilitychange();
+    assert.equal(timers.size, 0);
+    document.hidden = false;
+    listeners.visibilitychange();
+    await new Promise(r => setImmediate(r));
+    assert.equal(calls, 2);
+    assert.equal(timers.size, 1);
 });
 """)

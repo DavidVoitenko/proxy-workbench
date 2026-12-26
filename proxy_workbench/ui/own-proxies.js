@@ -227,7 +227,7 @@
       }
       if (mine !== asked) return;
       draw();
-      if (seen) timer = setTimeout(look, state?.running ? 1500 : 5000);
+      if (seen && !document.hidden) timer = setTimeout(look, state?.running ? 1500 : 5000);
     }
     for (const item of [every, least]) item.addEventListener('input', () => { touched = true; draw(); });
     form.addEventListener('submit', event => {
@@ -235,6 +235,10 @@
       send({action: 'watch.every', minutes: Number(every.value), least: Number(least.value)});
     });
     document.addEventListener('pwb:language', draw);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearTimeout(timer);
+      else if (seen) look();
+    });
     // The card stands on a page and inside a panel that opens in its own way, so its place on the screen decides.
     new IntersectionObserver(rows => {
       seen = rows.at(-1).isIntersecting;

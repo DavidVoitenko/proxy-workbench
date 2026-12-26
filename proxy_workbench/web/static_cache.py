@@ -7,6 +7,7 @@ import threading
 
 MAX_ASSET_BYTES = 16 * 1024 * 1024
 MAX_TAGS = 256
+MAX_PAGES = 16
 
 
 def _stamp(info):
@@ -46,3 +47,27 @@ class StaticTags:
                 del self._tags[next(iter(self._tags))]
             self._tags[source] = stamp, substitutions, tag
         return content, tag
+
+
+class PageCache:
+    """Bounded cache of rendered index.html variants keyed by file stamp and flags."""
+
+    def __init__(self):
+        self._pages = {}
+        self._lock = threading.Lock()
+
+    def render(self, index_path, key_parts, builder):
+        stamp = _stamp(index_path.stat())
+        key = (stamp, *key_parts)
+        with self._lock:
+            cached = self._pages.get(key)
+        if cached is not None:
+            return cached
+        content, stamp = read_asset(index_path)
+        rendered = builder(content.decode('utf-8').replace('\r\n', '\n').replace('\r', '\n')).encode('utf-8')
+        key = (stamp, *key_parts)
+        with self._lock:
+            if key not in self._pages and len(self._pages) >= MAX_PAGES:
+                del self._pages[next(iter(self._pages))]
+            self._pages[key] = rendered
+        return rendered

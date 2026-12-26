@@ -5,7 +5,6 @@ import re
 import sqlite3
 from contextlib import closing
 
-from proxy_workbench.proxies.checks import engine as core
 from proxy_workbench.base.maintenance import exclusive_lock
 
 
@@ -256,6 +255,7 @@ class JobsMixin:
             # A CLI worker can be alive even when its heartbeat is old. Use
             # the same exclusive writer lock as the background recovery path.
             try:
+                from proxy_workbench.proxies.checks import engine as core
                 with exclusive_lock(self.data/'workbench.lock'), core.Workbench(self.data) as workbench:
                     store = self.job_store(workbench)
                     report = store.recover()
@@ -266,6 +266,7 @@ class JobsMixin:
                 raise ValueError(str(exc)) from None
         if not job_id:
             raise ValueError('Укажите задание.')
+        from proxy_workbench.proxies.checks import engine as core
         with core.Workbench(self.data) as workbench:
             store = self.job_store(workbench)
             try:

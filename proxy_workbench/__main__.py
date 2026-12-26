@@ -132,7 +132,9 @@ def _start(module, argv):
             from .web import app as gui
             return gui.main(argv)
         # Diagnose a missing dependency before the host claims the profile.
-        import httpx  # noqa: F401
+        from importlib.util import find_spec
+        if find_spec('httpx') is None:
+            raise ModuleNotFoundError("No module named 'httpx'", name='httpx')
         from .desktop import host as desktop
         return desktop.main(argv)
     except Exception as exc:

@@ -12,15 +12,15 @@ from bisect import bisect_right
 from pathlib import Path
 
 from proxy_workbench.base import admission
-from proxy_workbench.proxies.checks import engine as core
 from .documents import read_json
 
 
-DOWNLOADS = ('proxies.txt', 'ranked.csv', 'ranked.json', *core.PROTOCOL_EXPORTS.values(), 'hostport.txt', 'proxychains.txt',
+_PROTOCOL_EXPORT_FILES = ('http.txt', 'https.txt', 'socks4.txt', 'socks5.txt')
+DOWNLOADS = ('proxies.txt', 'ranked.csv', 'ranked.json', *_PROTOCOL_EXPORT_FILES, 'hostport.txt', 'proxychains.txt',
              'proxy.pac', 'clash.yaml', 'singbox.json')
 # An empty/stale generation may still be inspected as plain text, but a
 # ready-made client configuration must not be presented as usable.
-EMPTY_SAFE_DOWNLOADS = {'proxies.txt', 'ranked.csv', 'ranked.json', *core.PROTOCOL_EXPORTS.values(),
+EMPTY_SAFE_DOWNLOADS = {'proxies.txt', 'ranked.csv', 'ranked.json', *_PROTOCOL_EXPORT_FILES,
                         'hostport.txt', 'proxychains.txt'}
 
 
@@ -96,16 +96,20 @@ def _snapshot_country_filter(status):
     if any(not isinstance(code, str) or not re.fullmatch('[A-Z]{2}', code)
            for code in included + rule['exclude']):
         raise ValueError('Некорректный код страны в снимке.')
+    from proxy_workbench.proxies.checks import engine as core
     return core.country_criterion(included, rule['exclude'], rule['basis'], rule['unknown'])
 
 
 def read_snapshot(data, *, now=None):
     """Read the current generation once; never take the exclusive data lock."""
     exports = Path(data)/'exports'
-    generation = core.current_generation_name(exports)
+    if not exports.is_dir():
+        return Snapshot(SNAPSHOT_MISSING, directory=exports)
+    from proxy_workbench.proxies.export.files import current_generation_name, export_file
+    generation = current_generation_name(exports)
     if generation:
-        rows_path = core.export_file(exports, 'ranked.json', generation=generation)
-        status_path = core.export_file(exports, 'status.json', generation=generation)
+        rows_path = export_file(exports, 'ranked.json', generation=generation)
+        status_path = export_file(exports, 'status.json', generation=generation)
         try:
             rows = json.loads(rows_path.read_text(encoding='utf-8'))
             status = json.loads(status_path.read_text(encoding='utf-8'))
@@ -156,7 +160,10 @@ class PublicationMixin:
     def _publication_stamp(self):
         """Read the pointer each time. Cache only a bounded named generation."""
         exports = self.data/'exports'
-        generation = core.current_generation_name(exports)
+        if not exports.is_dir():
+            return None
+        from proxy_workbench.proxies.export.files import current_generation_name
+        generation = current_generation_name(exports)
         if not generation:
             return None
         base = exports/'generations'/generation
@@ -281,6 +288,7 @@ class PublicationMixin:
         scope = (status or {}).get('scope') or {}
         countries = frozenset(code for code in (scope.get('countries') or []) if isinstance(code, str))
         protocol = scope.get('protocol')
+        from proxy_workbench.proxies.checks import engine as core
         return admission.Policy(max_age_seconds=max_age,
                                 min_success=float((status or {}).get('min_success') or 2/3),
                                 min_anonymity=str((status or {}).get('min_anonymity') or 'any'),
@@ -301,5 +309,9 @@ class PublicationMixin:
         status = self.export_status() if status is None else status
         if not status or not status.get('published') or status.get('state') == 'error' or status.get('stale'):
             return []
+        exports = self.data/'exports'
+        if not exports.is_dir():
+            return []
+        from proxy_workbench.proxies.export.files import export_file
         return [name for name in DOWNLOADS
-                if core.export_file(self.data/'exports', name, generation=status.get('generation')).is_file()]
+                if export_file(exports, name, generation=status.get('generation')).is_file()]

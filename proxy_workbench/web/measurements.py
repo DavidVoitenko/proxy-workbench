@@ -10,11 +10,6 @@ import sqlite3
 import time
 
 from proxy_workbench.base import admission
-from proxy_workbench.base.storage import db as schema
-from proxy_workbench.proxies.export import service as exportsvc
-from proxy_workbench.proxies.checks import engine as core
-from proxy_workbench.proxies.results import quality
-from proxy_workbench.proxies.health import summary as target_health
 from .result_pages import freshness_of, in_results
 from proxy_workbench.base.i18n import tr
 
@@ -29,6 +24,7 @@ class MeasurementChanged(ValueError):
 
 class MeasurementsMixin:
     def current_results_file(self, payload):
+        from proxy_workbench.proxies.export import service as exportsvc
         """A point-in-time download across the current Fresh tab, without publishing."""
         if not isinstance(payload, dict):
             raise ValueError('Ожидается запрос на скачивание.')
@@ -66,10 +62,12 @@ class MeasurementsMixin:
     @staticmethod
     def recent_checks(conn, row):
         """Return only the timing and recorded outcome of comparable checks."""
+        from proxy_workbench.proxies.results import quality
         return quality.check_history(conn, row, recent=True)['checks']
 
     @staticmethod
     def _detail_record(conn, profile, proxy):
+        from proxy_workbench.base.storage import db as schema
         """Use the endpoint index for current databases and the legacy key otherwise."""
         from .app import _decode_measurement
         sql = 'SELECT payload FROM results WHERE profile=? AND proxy=?'
@@ -105,6 +103,7 @@ class MeasurementsMixin:
 
     @staticmethod
     def _detail_identity_columns(columns):
+        from proxy_workbench.base.storage import db as schema
         # Use fixed schema names. Older three-column databases have none of
         # the additional identity columns carried by current measurements.
         return ''.join(', ' + key for key in schema.RESULTS_NEW_KEY if key in columns)
@@ -114,6 +113,7 @@ class MeasurementsMixin:
         return hmac.digest(self._detail_key, context + record + digest, 'sha256').hex()
 
     def _verified_detail_record(self, conn, plan, cfg, proxy, token):
+        from proxy_workbench.base.storage import db as schema
         from .app import _decode_measurement
         # The token is opaque. Check the indexed candidates for this one
         # address, without accepting a different revision as a fallback.
@@ -152,6 +152,10 @@ class MeasurementsMixin:
             raise MeasurementChanged('Измерение изменилось или недоступно. Обновите результаты.') from None
 
     def detail(self, proxy, *, detail_token=None, filters=None, history_only=False):
+        from proxy_workbench.base.storage import db as schema
+        from proxy_workbench.proxies.checks import engine as core
+        from proxy_workbench.proxies.health import summary as target_health
+        from proxy_workbench.proxies.results import quality
         """Full row with its samples.  Read-only, lock-free, and honest about age.
 
         Defect 5: the details pane must open during a scan or a watch, so no
@@ -239,6 +243,7 @@ class MeasurementsMixin:
         return payload
 
     def test_proxy(self, payload):
+        from proxy_workbench.proxies.checks import engine as core
         """A diagnostic row test that is signed with the volume it really used.
 
         Defect 23 and R18: the quick test must not bypass the shared policy, must

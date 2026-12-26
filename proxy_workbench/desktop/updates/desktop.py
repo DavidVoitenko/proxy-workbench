@@ -8,10 +8,8 @@ import secrets
 import threading
 import time
 
-from proxy_workbench.base.storage import db
-from .. import artifacts, host as desktop
+from .. import artifacts, profile
 from . import version_notice
-from proxy_workbench.delivery import update_preflight as check
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.base.held import patiently
 
@@ -45,6 +43,9 @@ def _recovery_password(value):
 
 def _load(path, *, strict=False):
     empty = dict(enabled=False, checked_at=None, catalog=None, remote=False, remote_at=None, highest='')
+    if not os.path.lexists(path):
+        return empty
+    from proxy_workbench.delivery import update_preflight as check
     try:
         _, state = patiently(lambda: check._read_pointer(path))
         # A previous opt-in was explicitly offline. Never upgrade it to network access.
@@ -67,6 +68,7 @@ def _load(path, *, strict=False):
 
 
 def _read_key(path):
+    from proxy_workbench.delivery import update_preflight as check
     try:
         before = check._stamp(path)
     except FileNotFoundError:
@@ -85,6 +87,7 @@ def _read_key(path):
 
 def _require_key(path, stamp):
     """A missing local key can be pinned only by the running build itself."""
+    from proxy_workbench.delivery import update_preflight as check
     if stamp is not None:
         check._require_unchanged(path, stamp)
     else:
@@ -98,6 +101,7 @@ def _catalog_path(data, remote):
 
 
 def _read_catalog(path, remote):
+    from proxy_workbench.delivery import update_preflight as check
     stamp, payload = check._read_pointer(path)
     if remote:
         if not isinstance(payload, dict) or payload.get('remote') is not True:
@@ -107,6 +111,7 @@ def _read_catalog(path, remote):
 
 
 def _verify_native(package, candidate, original, recheck, publication=None):
+    from proxy_workbench.delivery import update_preflight as check
     # System tools reopen by path. Detect swaps even if the original file is put back.
     directory = package.parent.lstat()
 
@@ -139,6 +144,7 @@ def _verify_native(package, candidate, original, recheck, publication=None):
 def _inspect(data, current, *, cached=None, expected=None, download=None, native_active=None,
              remote=False, fetch=None, highest='', verify_publication=None):
     """Authenticate all pointers before deriving a filename. Only explicit actions access package bytes."""
+    from proxy_workbench.delivery import update_preflight as check
     key_path = data / PUBLIC_KEY
     key_stamp, key = _read_key(key_path)
     folder = data / DIRECTORY
@@ -153,11 +159,11 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, native
         check._require_release_dir(folder)
         stamp, catalog = _read_catalog(path, remote)
     name, candidate = check._select_catalog(catalog, key, require_newer=False)
-    if remote and highest and desktop.compare_versions(candidate.version, highest) < 0:
+    if remote and highest and artifacts.compare_versions(candidate.version, highest) < 0:
         raise check.Refusal('catalog_rollback')
     if fetch and any(digests.get(file) != entry['sha256'] for file, entry in catalog['entries'].items()):
         raise check.Refusal('artifact_mismatch')
-    newer = desktop.compare_versions(candidate.version, current) > 0
+    newer = artifacts.compare_versions(candidate.version, current) > 0
     result = dict(version=candidate.version, artifact=name, sha256=candidate.sha256,
                   size=candidate.size, key_id=candidate.key_id, publisher_verified=True,
                   available=newer, code='available' if newer else 'current')
@@ -173,6 +179,7 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, native
             raise check.Refusal('changed_during_check')
         # The running GUI may have an active WAL. Do not open it or claim the
         # user's data was verified. The stopped-data CLI still gates that step.
+        from proxy_workbench.base.storage import db
         check._check_schema(candidate, db.SCHEMA_VERSION)
         package = folder / name
         platform = 'windows' if package.suffix == '.exe' else 'macos'
@@ -250,11 +257,12 @@ class _Catalog(version_notice.VersionNotice):
                 threading.Thread(target=self._check_installation, name='desktop-receipt', daemon=True).start()
 
     def _check_installation(self):
+        from proxy_workbench.delivery import update_preflight as check
         from . import desktop_receipt as receipt
 
         try:
             result, restore = receipt.inspect(self._path.parent)
-        except (ImportError, OSError, ValueError, RecursionError, check.Refusal, desktop.UpdateError):
+        except (ImportError, OSError, ValueError, RecursionError, check.Refusal, artifacts.UpdateError):
             result, restore = dict(code='invalid_receipt'), None
         with self._condition:
             self._installation, self._restore = result, restore
@@ -284,6 +292,7 @@ class _Catalog(version_notice.VersionNotice):
                 raise ValueError('recovery unavailable') from None
 
     def _restore_copy(self, restore, point_id, password):
+        from proxy_workbench.delivery import update_preflight as check
         def active():
             with self._condition:
                 if self._closed or self._restore is not restore or self._host._quitting:
@@ -338,6 +347,7 @@ class _Catalog(version_notice.VersionNotice):
             raise ValueError('shutdown failed') from None
 
     def _finish_install(self):
+        from proxy_workbench.delivery import update_preflight as check
         from . import desktop_install as installer
 
         with self._condition:
@@ -360,7 +370,7 @@ class _Catalog(version_notice.VersionNotice):
         return self._desktop_ready() and not self._state['remote']
 
     def _check_mirror(self, generation, action, approved):
-        from proxy_workbench.delivery import update_preflight_mirrors as mirrors
+        from proxy_workbench.delivery import update_preflight as check, update_preflight_mirrors as mirrors
 
         def active():
             with self._condition:
@@ -379,7 +389,7 @@ class _Catalog(version_notice.VersionNotice):
             review = action == 'catalog-mirror-plan' and 'version' in result
             if review or (result.get('publisher_verified') and result.get('package_verified')):
                 highest = self._state['highest']
-                if highest and desktop.compare_versions(result['version'], highest) < 0:
+                if highest and artifacts.compare_versions(result['version'], highest) < 0:
                     result = dict(code='catalog_rollback')
                 else:
                     token = 'fetch_token' if review else 'stage_token'
@@ -422,7 +432,7 @@ class _Catalog(version_notice.VersionNotice):
 
     def _finish_mirror(self):
         from . import desktop_install as installer
-        from proxy_workbench.delivery import update_preflight_mirrors as mirrors
+        from proxy_workbench.delivery import update_preflight as check, update_preflight_mirrors as mirrors
 
         with self._condition:
             request, self._pending = self._pending, None
@@ -495,7 +505,7 @@ class _Catalog(version_notice.VersionNotice):
 
     def _check_mirror_publication(self, catalog, unchanged):
         """One explicit metadata check shares the daily GitHub slot. Never change the source."""
-        from proxy_workbench.delivery import update_preflight_mirrors as mirrors
+        from proxy_workbench.delivery import update_preflight as check, update_preflight_mirrors as mirrors
         from . import desktop_catalog as desktop_updates_catalog, desktop_macos as desktop_updates_macos
 
         with self._condition:
@@ -522,7 +532,7 @@ class _Catalog(version_notice.VersionNotice):
             now = int(self._clock())
             self._published = None
             self._state['remote_at'] = now
-            desktop._write_json(self._path, self._state)
+            profile._write_json(self._path, self._state)
             highest = self._state['highest']
 
         tag, digests, digest, _ = desktop_updates_catalog.publication(self._transport, self._current, highest, unchanged)
@@ -538,11 +548,12 @@ class _Catalog(version_notice.VersionNotice):
             if not self._can_use_mirror() or not 0 <= self._clock() - now < version_notice.DAY:
                 raise check.Refusal('check_required')
             self._state['highest'] = version
-            desktop._write_json(self._path, self._state)
+            profile._write_json(self._path, self._state)
             self._published = (catalog, pin)
         return pin
 
     def _fetch(self, generation, *, cached=None, expected=None, downloading=False, native=False):
+        from proxy_workbench.delivery import update_preflight as check
         def active():
             with self._condition:
                 if self._closed or generation != self._generation:
@@ -583,7 +594,7 @@ class _Catalog(version_notice.VersionNotice):
                     active()
                     now = int(self._clock())
                     self._state.update(checked_at=now, remote_at=now, catalog=None)
-                    desktop._write_json(self._path, self._state)
+                    profile._write_json(self._path, self._state)
             result, catalog = _inspect(self._path.parent, self._current, cached=cached, expected=expected,
                                        remote=remote, fetch=fetch if lookup else None, highest=highest,
                                        download=download if downloading else None,
@@ -591,7 +602,7 @@ class _Catalog(version_notice.VersionNotice):
                                        verify_publication=self._check_mirror_publication)
         except check.Refusal as exc:
             result = dict(code=str(exc))
-        except (ValueError, RecursionError, desktop.UpdateError):
+        except (ValueError, RecursionError, artifacts.UpdateError):
             result = dict(code='invalid_manifest')
         except OSError:
             result = dict(code='file_unavailable')
@@ -628,7 +639,7 @@ class _Catalog(version_notice.VersionNotice):
             else:
                 return
             try:
-                desktop._write_json(self._path, self._state)
+                profile._write_json(self._path, self._state)
             except OSError:
                 if lookup:
                     self._state['catalog'] = None
@@ -656,7 +667,7 @@ class _Catalog(version_notice.VersionNotice):
                 if state == self._state and state['enabled']:
                     return
                 try:
-                    desktop._write_json(self._path, state)
+                    profile._write_json(self._path, state)
                 except OSError:
                     if state['enabled']:
                         raise ValueError('preferences unavailable') from None
@@ -728,7 +739,7 @@ class DesktopUpdates(version_notice.VersionNotice):
         if asked:                       # On the disk as well, or the old question comes back with every start.
             updater.take_over()
             with suppress(OSError):
-                desktop._write_json(self._path, self._state)
+                profile._write_json(self._path, self._state)
         updater.confirm()
         updater.run()
 
