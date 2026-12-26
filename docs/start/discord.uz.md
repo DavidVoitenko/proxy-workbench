@@ -30,6 +30,7 @@ Mac’da dastur tanlagich bo‘lmasa, ovozli qo‘ng‘iroqlar uchun **Entire co
 
 1. [Workbench VPN](phone-android.uz.md) ilovasini oching, **Nima uchun: hammasi** tugmasini bosing va **Qo‘ng‘iroqlar**ni tanlang (yoki **Yana** → **O‘yinlar va qo‘ng‘iroqlar**ni oching).
 2. **Ulanish** tugmasini bosing. Boshqa ilovalar manzilingizni ko‘rishiga rozi bo‘lsangiz, **Yana** → **VPN’dan foydalanadigan ilovalar** bo‘limida boshqa ilovalarni o‘chirib qo‘ying.
+3. Ortga qayting va so‘ralsa **Qayta ulanish** tugmasini bosing. Agar Android VPN’siz ulanishlarni bloklasa, boshqa ilovalarda internet bo‘lmaydi.
 
 Bepul serverlar ko‘pincha UDP’ni tashlab yuboradi yoki qo‘ng‘iroq paytida uzilib qoladi; uzoq ovozli suhbatlar va ekran ulashish uchun [o‘z serveringiz](own-server.uz.md) barqarorroq. Discord parolingizni bepul ochiq serverlarda kiritmang ([Bu qanchalik xavfsiz?](is-it-safe.uz.md)).
 

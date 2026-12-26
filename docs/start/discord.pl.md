@@ -28,6 +28,7 @@ Jeśli na Macu nie ma wyboru programów, włącz **Cały komputer** do rozmów g
 
 1. Otwórz [Workbench VPN](phone-android.pl.md), naciśnij **Do czego: wszystko** i wybierz **Rozmowy** (lub otwórz **Więcej** → **Gry i rozmowy**).
 2. Naciśnij **Połącz**. Jeśli zgadzasz się, aby inne aplikacje widziały Twój adres, wyłącz pozostałe aplikacje w sekcji **Więcej** → **Aplikacje przez VPN**.
+3. Wróć i naciśnij **Połącz ponownie**, jeśli pojawi się taki monit. Jeśli Android blokuje połączenia bez VPN, pozostałe aplikacje nie będą miały dostępu do internetu.
 
 Darmowe serwery często gubią UDP albo rozłączają się w trakcie rozmowy; do długich rozmów głosowych i udostępniania ekranu stabilniejszy jest [własny serwer](own-server.pl.md). Nie wpisuj hasła do Discorda na darmowych publicznych serwerach ([Czy to bezpieczne?](is-it-safe.pl.md)).
 

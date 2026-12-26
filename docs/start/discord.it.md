@@ -28,6 +28,7 @@ Se il tuo Mac non ha la scelta dei programmi, attiva **Tutto il computer** per l
 
 1. Apri [Workbench VPN](phone-android.it.md), tocca **Per tutto** e scegli **Chiamate** (oppure apri **Altro** → **Giochi e chiamate**).
 2. Tocca **Connetti**. Se accetti che le altre app vedano il tuo indirizzo, disattiva le altre app in **Altro** → **App che usano la VPN**.
+3. Torna indietro e tocca **Riconnetti ora**, se richiesto. Se Android blocca le connessioni senza VPN, le altre app non avranno accesso a internet.
 
 I server gratuiti spesso bloccano UDP o si scollegano a metà chiamata; per lunghe chat vocali e condivisione schermo, un [tuo server](own-server.it.md) è più stabile. Non inserire la password di Discord su server pubblici gratuiti ([Quanto è sicuro?](is-it-safe.it.md)).
 
