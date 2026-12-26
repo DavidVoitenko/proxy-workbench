@@ -63,6 +63,9 @@ proxy_workbench/integrations/scrapoxy/**
 !proxy_workbench/integrations/telegram/
 proxy_workbench/integrations/telegram/**
 !proxy_workbench/integrations/telegram/*.py
+!proxy_workbench/repair/
+proxy_workbench/repair/**
+!proxy_workbench/repair/*.py
 !proxy_workbench/network/
 proxy_workbench/network/**
 !proxy_workbench/network/*.py

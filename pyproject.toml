@@ -90,6 +90,7 @@ packages = [
   "proxy_workbench.proxies.providers",
   "proxy_workbench.proxies.results",
   "proxy_workbench.proxies.sources",
+  "proxy_workbench.repair",
   "proxy_workbench.reports",
   "proxy_workbench.sites",
   "proxy_workbench.sites.regions",
