@@ -66,6 +66,17 @@ function repaintLanguage() {
   }
   if (resultData?.matrix && !resultBusy && !$('matrix-panel')?.classList.contains('hidden')) renderMatrix(resultData);
   document.dispatchEvent?.(new Event('pwb:language'));
+  // Quick start and the guide have shorter language lists. Keep their own
+  // translations where available and use the shared labels for English fallbacks.
+  if (lang === 'en') return;
+  const mode = $('workspace-mode');
+  if (mode?.textContent === 'Advanced mode') {
+    mode.textContent = mode.title = t('shell.modeAdvanced');
+  }
+  const goal = $('start-guide')?.querySelector(':scope > strong');
+  if (goal?.textContent === messages.en['workspace.unblock.first.title']) {
+    goal.textContent = t('workspace.unblock.first.title');
+  }
 }
 
 // A saved or system language outside `messages` lives in a lazy pack.  It has

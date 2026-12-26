@@ -37,9 +37,12 @@ files.
 3. For messages, keep the same keys and placeholders in `app/en.mjs`,
    `app/ru.mjs` and the translated files in
    [ui/i18n](../proxy_workbench/ui/i18n). The two `// @catalog` directives
-   insert the built-in objects in place. The ten other language packs
-   continue to load separately. Use `python packaging/locale_coverage.py
-   --strict --summary` after rebuilding.
+   insert the built-in objects in place. The other 22 languages load
+   separately. Keep every key, including unchanged product names and units.
+   For packed dictionaries use `python packaging/i18n_split.py assemble
+   CODE changes.json --keep-english-duplicates --format compressed`.
+   Check `python packaging/locale_coverage.py --strict --summary` and
+   `python packaging/i18n_split.py size-report` after rebuilding.
 4. Commit the source edits and their outputs together. CI checks the
    assembly, dictionaries and syntax. Use `git diff --stat` to spot a
    missing output. For other scripts, edit the original file under

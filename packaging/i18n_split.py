@@ -27,6 +27,7 @@ MAX_INPUT_BYTES = 10 * 1024 * 1024
 MAX_CHUNK_SIZE = 5000
 AUTO_COMPRESS_THRESHOLD = 150_000
 INSTALLER_LIMIT_MB = 4.0
+ORIGINAL_PACKS = frozenset('uk de es fr pt it pl tr zh ja'.split())
 
 
 class _TagCollector(HTMLParser):
@@ -274,7 +275,8 @@ def cmd_assemble(args):
             print(f'... and {len(errors) - 50} more error(s)', file=sys.stderr)
         return 1
     merged = {**existing, **incoming}
-    if not args.keep_english_duplicates:
+    # Full packs must explicitly include even identical terms (Tor, IPv6, units).
+    if not args.keep_english_duplicates and not en.keys() <= merged.keys():
         merged = {
             key: value for key, value in merged.items()
             if key == 'lang.currentName' or value != en.get(key)
@@ -323,15 +325,14 @@ def cmd_size_report(args):
     ui = Path(args.ui)
     statuses = LOCALE_TOOL['language_statuses'](ui)
     shipped_raw = shipped_gz = new_raw = new_gz = 0
-    for code, status in statuses.items():
+    for code in statuses:
         if code in ('en', 'ru'):
             continue
         path = ui / 'i18n' / f'{code}.js'
-        if not path.is_file():
-            continue
+        _assert_regular_file(path)
         raw = path.read_bytes()
         gz = len(zlib.compress(raw, 9))
-        if status == 'partial':
+        if code not in ORIGINAL_PACKS:
             new_raw += len(raw)
             new_gz += gz
         else:

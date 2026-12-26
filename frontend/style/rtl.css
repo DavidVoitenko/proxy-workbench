@@ -84,14 +84,32 @@ html[dir="rtl"] aside.sidebar nav::after {
 }
 
 /* Dropdown chevrons move to the inline-end (left) side in RTL. */
+html[dir="rtl"] #ob-panel select:not(#_),
 html[dir="rtl"] select,
 html[dir="rtl"] .page:not(#page-unblock) select:not(#_) {
   background-position: left 14px center !important;
 }
 
 /* Mirror directional arrows and chevrons. */
-html[dir="rtl"] :is(#tool-return-back svg, #first-run .first-run-arrow svg, #gh-about-back svg, #ob-back svg, .rtl-flip, [data-rtl-flip="true"]) {
+html[dir="rtl"] :is(#tool-return-back svg, #first-run .first-run-arrow svg, #gh-about-back svg, #ob-back svg, .ob-country-open svg, .shell-setting-chev, .rtl-flip, [data-rtl-flip="true"]) {
   transform: scaleX(-1);
+}
+
+/* Keep the artwork opposite the text, including its faded inner edge. */
+html[dir="rtl"] .ob-promo img {
+  right: auto;
+  left: 0;
+  translate: -4% -51%;
+  transform: scaleX(-1);
+}
+
+@media (max-width: 767px) {
+  html[dir="rtl"] .ob-promo img { translate: -30% -50%; }
+}
+
+/* Leave space between stacked marks on wrapped headings. */
+:root:is(:lang(my), :lang(bn), :lang(hi), :lang(ur)) #page-unblock :is(.ob-hero h2, #ob-headline, #ob-ways h2, .ob-promo b) {
+  line-height: 1.4 !important;
 }
 
 html[dir="rtl"] #first-run .first-run-card:hover .first-run-arrow {

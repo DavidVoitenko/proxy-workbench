@@ -1,6 +1,5 @@
 """Require all shipped locale keys, without duplicates or broken placeholders."""
 from contextlib import redirect_stdout
-from functools import partial
 import io
 import json
 from pathlib import Path
@@ -8,7 +7,6 @@ from runpy import run_path
 import shutil
 import tempfile
 import unittest
-from unittest import mock
 
 
 TOOL = run_path(str(Path(__file__).resolve().parents[2] / 'packaging' / 'locale_coverage.py'))
@@ -30,6 +28,7 @@ class LocaleCoverageTests(unittest.TestCase):
                 self.assertEqual(row['status'], 'complete')
                 self.assertGreaterEqual(row['present'], 1)
                 self.assertEqual(regressions(row), set(), f'Run python packaging/locale_coverage.py --language {code}')
+                self.assertEqual(row['present'], report['total'])
 
     def test_removed_blank_and_mismatched_pack_entries_are_not_hidden_by_english_fallback(self):
         ui = TOOL['UI']
@@ -66,11 +65,12 @@ class LocaleCoverageTests(unittest.TestCase):
             })
             (copy / 'i18n' / 'fa.js').write_text(packed, encoding='utf-8')
             report = TOOL['audit'](copy)
-            with mock.patch.dict(TOOL['main'].__globals__, audit=partial(TOOL['audit'], copy)), redirect_stdout(io.StringIO()):
-                self.assertEqual(TOOL['main'](['--language', 'fa', '--strict', '--summary']), 1)
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(TOOL['main'](['--language', 'fa', '--strict', '--summary'], ui=copy), 1)
         farsi = report['locales']['fa']
         self.assertEqual(farsi['status'], 'partial')
         self.assertEqual(farsi['present'], 2)
+        self.assertIn('finder.title', farsi['missing'])
         self.assertEqual(farsi['placeholder_mismatches'], ['finder.shortcut'])
         self.assertEqual(farsi['extra'], [])
         self.assertEqual(farsi['duplicates'], [])
@@ -86,7 +86,7 @@ class LocaleCoverageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'demo'):
             TOOL['dictionary']("'button.label': buildLabel(),", 'demo')
 
-    def test_strict_cli_returns_success_for_complete_locale_and_fails_for_partial_language(self):
+    def test_strict_cli_returns_success_for_complete_locales_and_fails_for_missing_keys(self):
         output = io.StringIO()
         with redirect_stdout(output):
             status = TOOL['main'](['--language', 'uk', '--strict', '--json'])
@@ -106,3 +106,12 @@ class LocaleCoverageTests(unittest.TestCase):
         self.assertEqual(global_status, 0)
         with redirect_stdout(io.StringIO()):
             self.assertEqual(TOOL['main'](['--language', 'fa', '--strict', '--summary']), 0)
+        # A partial pack is now a fixture, never one of the shipped languages.
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+            copy = Path(folder)
+            shutil.copyfile(TOOL['UI'] / 'app.js', copy / 'app.js')
+            shutil.copytree(TOOL['UI'] / 'i18n', copy / 'i18n')
+            (copy / 'i18n' / 'fa.js').write_text(
+                SPLIT['render_compressed']('fa', {'lang.currentName': 'فارسی'}), encoding='utf-8')
+            self.assertEqual(TOOL['main'](['--language', 'fa', '--strict', '--summary'], ui=copy), 1)
+            self.assertEqual(TOOL['main'](['--strict', '--summary'], ui=copy), 1)

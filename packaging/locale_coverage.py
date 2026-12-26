@@ -184,7 +184,7 @@ def report_text(report, summary=False):
             yield from keys
 
 
-def main(argv=None):
+def main(argv=None, *, ui=UI):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--language', help='show only this language code')
     parser.add_argument('--complete-only', action='store_true', help='skip partial languages awaiting translation')
@@ -195,7 +195,7 @@ def main(argv=None):
                         help='exit 1 for missing, blank, duplicate or extra keys and placeholder differences')
     args = parser.parse_args(argv)
     try:
-        report = audit(include_partial=not args.complete_only)
+        report = audit(ui, include_partial=not args.complete_only)
     except (OSError, ValueError, SyntaxError) as error:
         parser.error(str(error))
     if args.language:
