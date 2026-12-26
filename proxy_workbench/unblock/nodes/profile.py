@@ -20,7 +20,7 @@ depend on it.
 from __future__ import annotations
 
 from contextlib import suppress
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from functools import lru_cache
 import ipaddress
 import json
@@ -154,6 +154,9 @@ class Options:
     two_paths: bool = False
     site_paths: tuple = ()             # 'site>server id', from the two successful site checks of this session
 
+    site_countries: dict[str, str] = field(default_factory=dict, hash=False)
+    country_exits: tuple = ()          # 'CC>key', with ! before a key used only for this country
+
     def __post_init__(self):
         for item in fields(self):
             value = getattr(self, item.name)
@@ -178,6 +181,15 @@ class Options:
                     or ':' in name or name.endswith('.') or name.rpartition('.')[2].isdigit() or name != host(name)):
                 raise UnblockError('invalid_option', 'site_paths')
             seen.add(name)
+        object.__setattr__(self, 'site_countries', site_countries(self.site_countries))
+        codes, keys = set(), set()
+        for item in self.country_exits:
+            code, _, key = item.partition('>')
+            if (code not in self.site_countries.values() or not re.fullmatch('!?[a-f0-9]{64}', key)
+                    or code in codes or key.lstrip('!') in keys):
+                raise UnblockError('invalid_option', 'country_exits')
+            codes.add(code)
+            keys.add(key.lstrip('!'))
         if self.pairs and self.chain:
             raise UnblockError('invalid_option', 'pairs')
         for name, low, high in (('interval', 10, 86400), ('tolerance', 0, 65535)):
@@ -385,6 +397,64 @@ def targets(values):
     return tuple(names), tuple(networks)
 
 
+def site_countries(values):
+    """A site is a DNS suffix, never an address, a rule fragment or a network-local name."""
+    if type(values) is not dict or len(values) > 20:
+        raise UnblockError('invalid_option', 'site_countries')
+    result = {}
+    for raw, code in values.items():
+        if type(raw) is not str or len(raw) > 253 or not raw.isprintable() or raw != raw.strip(' []'):
+            raise UnblockError('invalid_domain')
+        try:
+            name = host(raw).rstrip('.')
+        except UnblockError:
+            raise UnblockError('invalid_domain') from None
+        if (name in result or '.' not in name or ':' in name or name.rpartition('.')[2].isdigit()
+                or _under(name, ('localhost', *LOCAL_NAMES))):
+            raise UnblockError('invalid_domain')
+        if type(code) is not str or not re.fullmatch('[a-zA-Z]{2}', code):
+            raise UnblockError('invalid_country')
+        result[name] = code.upper()
+    if len(set(result.values())) > 4:
+        raise UnblockError('invalid_option', 'site_countries')
+    return result
+
+
+def _under(name, suffixes):
+    return any(name == suffix or name.endswith('.' + suffix) for suffix in suffixes)
+
+
+def country_sites(options):
+    """Only sites already covered by the VPN. An explicit direct exception keeps its scope."""
+    if (not options.site_countries or options.chain or options.pairs or options.proving or options.gateway
+            or options.strategy == 'manual' or _only_apps(options)):
+        return {}
+    listed = targets(options.domains)[0] if options.mode == 'blocked' else ()
+    direct = (*targets(options.direct_domains)[0], *country_names(options.direct_countries)) if options.mode != 'all' else ()
+    return {name: options.site_countries[name] for name in sorted(options.site_countries, key=len, reverse=True)
+            if (options.mode != 'blocked' or _under(name, listed)) and not _under(name, direct)}
+
+
+def country_groups(route, options, missing=()):
+    """A single proved exit per country. Unresolved sites get only a refusal."""
+    sites = country_sites(options)
+    if not sites:
+        return {}
+    known = {link.node.key: link for link in route.links if link.name not in missing}
+    result = {}
+    taken = {link.name for link in route.links}
+    for item in options.country_exits:
+        code, _, key = item.partition('>')
+        link = known.get(key.lstrip('!'))
+        if link is None or code not in sites.values() or is_local(link.node.server):
+            continue
+        group = 'From-' + code
+        while group in taken:
+            group += '+'
+        result[code] = group, link
+    return result
+
+
 def country_names(codes):
     """Top-level domains of the countries."""
     result = {}
@@ -583,11 +653,17 @@ def plan(nodes, options):
         raise UnblockError('public_nodes_need_consent')
     away = visitors(options)
     pool = named([node for node in nodes if node.key not in away] if away else nodes)
+    extra = {key[1:] for item in options.country_exits if (key := item.partition('>')[2]).startswith('!')}
+    if extra and not country_sites(options):
+        pool = tuple(node for node in pool if node.key not in extra)
     if options.pairs:
         return _paired(pool, options.pairs)
     if not options.chain:
-        return Plan(tuple(Link(node.name, node, None) for node in pool), tuple(node.name for node in pool),
-                    any(_readable((node,), options.strangers) for node in pool))
+        main = [node for node in pool if node.key not in extra] if extra else pool
+        if extra and not main:
+            raise UnblockError('no_nodes')
+        return Plan(tuple(Link(node.name, node, None) for node in pool), tuple(node.name for node in main),
+                    any(_readable((node,), options.strangers) for node in main))
     if len(options.chain) < 2:
         raise UnblockError('chain_too_short')
     route = []
@@ -756,6 +832,8 @@ def _groups(route, options):
         exits.insert(0, 'REJECT')
         for group, target, _ in _site_groups(route, options):
             groups.append(dict(name=group, type='select', proxies=[OPEN, target]))
+    for group, link in country_groups(route, options).values():
+        groups.append(dict(name=group, type='select', proxies=[link.name], **{'empty-fallback': 'REJECT'}))
     if past_a_closed_gateway(options):
         groups.append({'name': SPARE, 'type': 'select', 'proxies': [OPEN, 'DIRECT']})
         if _guarded(route, options):
@@ -818,11 +896,22 @@ class _Rules:
         for rule, tail in self._conditions(name, **match) if name else (('MATCH', ''),):
             self.through(rule, tail)
 
-    def through(self, rule, tail='', paths=()):
-        if self.guard_plain:
+    def countries(self, route, options):
+        groups = country_groups(route, options)
+        for name, code in country_sites(options).items():
+            rule = f'DOMAIN-SUFFIX,{name}'
+            if code not in groups:
+                self.lines.append(rule + ',REJECT')
+                continue
+            group, link = groups[code]
+            guard = not options.allow_plain_http and _readable((link.node,), options.strangers)
+            self.through(rule, target=group, guard=guard)
+
+    def through(self, rule, tail='', paths=(), *, target=OPEN, guard=False):
+        if self.guard_plain or guard:
             this, ports = '' if rule == 'MATCH' else f',({rule}{tail})', '/'.join(map(str, PLAIN_PORTS))
             pages = '/'.join(map(str, PAGE_PORTS))
-            self.lines += [f'AND,((NETWORK,TCP),(DST-PORT,{pages}),{site}{this}),{OPEN}' for site in self.opened]
+            self.lines += [f'AND,((NETWORK,TCP),(DST-PORT,{pages}),{site}{this}),{target}' for site in self.opened]
             if self.told:                       # A port of ours that is gone refuses as well.
                 self.lines.append(f'AND,((NETWORK,TCP),(DST-PORT,{ports}){this}),{STOPPED}')
             self.lines.append(f'AND,((DST-PORT,{ports}){this}),REJECT' if this else f'DST-PORT,{ports},REJECT')
@@ -830,7 +919,7 @@ class _Rules:
         for group, _, names in paths:
             for site in names:
                 self.lines += [f'DOMAIN,{site},{group}', f'DOMAIN,{site},REJECT']
-        self.lines += [f'{rule},{OPEN}{tail}', f'{rule},REJECT{tail}']
+        self.lines += [f'{rule},{target}{tail}', f'{rule},REJECT{tail}']
 
     def spare(self, source):
         """The same for who may go directly while no server works."""
@@ -908,6 +997,7 @@ def _rules(route, options):
     direct_names += country_names(options.direct_countries)
     if options.mode == 'blocked':
         rules.direct('direct', udp=not only_apps, whose=mine, names=direct_names, networks=direct_networks, apps=options.direct_apps)
+        rules.countries(route, options)
         rules.tunnel('tunnel', names=tunnel_names, networks=tunnel_networks, apps=options.apps)
         if only_apps:
             rules.through(PORT_TYPES)
@@ -917,6 +1007,7 @@ def _rules(route, options):
         add('MATCH,DIRECT')
         return rules
     if options.mode == 'except':
+        rules.countries(route, options)
         rules.tunnel('tunnel', names=tunnel_names, networks=tunnel_networks, apps=options.apps)
         rules.direct('direct', names=direct_names, networks=direct_networks, apps=options.direct_apps)
         if options.geoip:
@@ -924,6 +1015,7 @@ def _rules(route, options):
             rules.lines += [f'GEOIP,{code.upper()},DIRECT' for code in options.direct_countries]
     else:
         rules.direct('direct', apps=options.direct_apps)
+        rules.countries(route, options)
     if past_a_closed_gateway(options):
         # The container itself looks for the next server, and with the adapter in place its questions come from there.
         for item in (TUN_NETWORKS[0], *spared(options)):
@@ -1089,7 +1181,8 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         # Finds the site name when a program connects to an address it resolved itself.
         # Two sites can share an address, and then the last question about it has named the wrong one. For a child's device
         # the name in the connection itself counts.
-        'sniffer': {'enable': options.mode != 'all' or bool(options.refused_domains or options.kid_devices or options.site_paths),
+        'sniffer': {'enable': options.mode != 'all' or bool(options.refused_domains or options.kid_devices
+                                                                  or options.site_paths or country_sites(options)),
                     'parse-pure-ip': True, 'force-dns-mapping': bool(options.kid_devices), 'override-destination': False,
                     'sniff': {'TLS': {'ports': [443, 8443]}, 'HTTP': {'ports': [80, 8080]},
                               'QUIC': {'ports': [443]}}},
