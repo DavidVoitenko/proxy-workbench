@@ -558,6 +558,7 @@ html:not(.js) .iphone-way > h2 {
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
+.iphone-steps, .iphone-steps > li { max-width: none; }
 .iphone-step-body { min-width: 0; }
 .iphone-step-body h2 {
   margin: 0 0 .65rem;

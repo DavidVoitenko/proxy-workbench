@@ -46,6 +46,11 @@ def front_matter(path):
 
 
 class IphoneTelegramPageTests(unittest.TestCase):
+    def test_no_filter_ends_the_variable_early(self):
+        # Liquid stops at the first "}}" or "}" inside quotes, and then the whole site is not built.
+        for tag in re.findall(r'\{\{.*?\}\}', (DOCS / '_layouts/iphone.html').read_text(encoding='utf-8')):
+            self.assertNotRegex(tag[2:-2], '[{}]')
+
     @classmethod
     def setUpClass(cls):
         cls.data = loads_own_texts((DOCS / '_data' / 'iphone.yml').read_bytes())

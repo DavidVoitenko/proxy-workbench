@@ -3,6 +3,7 @@ layout: base
 ---
 {%- include setup.html -%}
 {%- assign p = site.data.iphone[lang] | default: site.data.iphone.en -%}
+{%- assign hole = '{app}' -%}
 {%- assign raw_base = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers" -%}
 {%- assign cdn_base = "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers" -%}
 {%- assign default_list = raw_base | append: "/fresh.txt" -%}
@@ -41,7 +42,7 @@ layout: base
           </div>
           <p class="small iphone-note" id="ip-app-note">{{ p.app_karing_note }}</p>
           <p class="actions">
-            <a class="button quiet" id="ip-install" href="https://apps.apple.com/app/id6472431552" target="_blank" rel="noopener">{{ p.btn_install | replace: "{app}", "Karing" }}</a>
+            <a class="button quiet" id="ip-install" href="https://apps.apple.com/app/id6472431552" target="_blank" rel="noopener">{{ p.btn_install | replace: hole, "Karing" }}</a>
           </p>
         </div>
       </li>
@@ -54,9 +55,9 @@ layout: base
             <option value="ALL">{{ p.country_loading }}</option>
           </select>
           <p class="actions">
-            <a class="button" id="ip-add" href="{{ default_karing }}">{{ p.btn_add | replace: "{app}", "Karing" }}</a>
+            <a class="button" id="ip-add" href="{{ default_karing }}">{{ p.btn_add | replace: hole, "Karing" }}</a>
           </p>
-          <p class="small iphone-note" id="ip-add-note">{{ p.add_note_browser | replace: "{app}", "Karing" }}</p>
+          <p class="small iphone-note" id="ip-add-note">{{ p.add_note_browser | replace: hole, "Karing" }}</p>
           <p class="small iphone-note iphone-missing" id="ip-missing-hint" role="status" aria-live="polite" hidden></p>
         </div>
       </li>
@@ -90,7 +91,7 @@ layout: base
 
   <details class="plate iphone-manual" id="ip-manual">
     <summary>{{ p.manual_summary }}</summary>
-    <p id="ip-manual-text">{{ p.manual_text | replace: "{app}", "Karing" }}</p>
+    <p id="ip-manual-text">{{ p.manual_text | replace: hole, "Karing" }}</p>
     <p class="iphone-address-wrap"><code id="ip-address" dir="ltr">{{ default_list }}</code></p>
     <p class="actions">
       <button class="button quiet" type="button" id="ip-copy">{{ p.btn_copy }}</button>
