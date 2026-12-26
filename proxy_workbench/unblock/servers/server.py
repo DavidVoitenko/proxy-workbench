@@ -507,14 +507,14 @@ def ports(plan):
     return [row for row in found if row[1]]
 
 
-def _firewall(plan):
+def _firewall(plan, *, openings=None):
     """The same openings in the syntax of each tool a Debian or Ubuntu server may use.
 
     The spellings are the canonical ones printed by `ufw show added` and
     `iptables -S`, so the installer can compare them with the existing rules.
     """
     value = dict(ufw=[], iptables=[], ip6tables=[], nft=dict(ip=[], ip6=[], inet=[]), **_limits(plan))
-    for protocol, number in ports(plan):
+    for protocol, number in (ports(plan) if openings is None else openings):
         if (protocol, number) == ('tcp', plan.cdn_port):
             continue
         value['ufw'].append(f'allow {number}/{protocol}')
