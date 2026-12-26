@@ -47,9 +47,9 @@
     function setBadge(state) {
       const { text, color, title } = badgeAppearance(state);
       try {
-        browser.action.setBadgeText({ text });
-        browser.action.setBadgeBackgroundColor({ color });
-        browser.action.setTitle({ title });
+        browser.browserAction.setBadgeText({ text });
+        browser.browserAction.setBadgeBackgroundColor({ color });
+        browser.browserAction.setTitle({ title });
       } catch (_) {
         // Ignore badge errors.
       }
@@ -108,7 +108,7 @@
       proxyListenerInstalled = true;
     }
 
-    // Register before the first await so the first request can wake an MV3 event page.
+    // A persistent background keeps tab rules in memory even before storage.session existed.
     function waitForRoute(ready) {
       if (!session) return;
       installListener();
@@ -125,7 +125,7 @@
     }
 
     function tabBadge(tabId, text) {
-      browser.action?.setBadgeText({ tabId, text }).catch(() => {});
+      browser.browserAction?.setBadgeText?.({ tabId, text }).catch(() => {});
     }
 
     async function setTabCountry(tabId, rule) {

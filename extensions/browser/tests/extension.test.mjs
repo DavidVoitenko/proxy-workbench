@@ -1071,6 +1071,7 @@ test('popup shows scope warning, imports into a draft and requests login rights 
   const messages = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, '_locales/ru/messages.json'), 'utf8'));
   let saved = C.cloneDefaultSettings();
   saved.customSites.push('existing.example');
+  saved.gateway.scheme = 'socks5';
   let permission;
   let requests = 0;
   const browser = {
@@ -1101,6 +1102,10 @@ test('popup shows scope warning, imports into a draft and requests login rights 
   await ready.promise;
   assert.match(node('only-site').textContent, /demo\.example/);
   assert.equal(node('only-tab').hidden, false);
+  assert.equal(node('rtc-full').hidden, true);
+  assert.equal(node('rtc-limited').hidden, true);
+  assert.equal(node('rtc-unavailable').hidden, false);
+  assert.match(node('rtc-unavailable').textContent, /WebRTC.*недоступн/);
   node('only-tab').click();
   assert.match(node('scope-note').textContent, /НЕ защищает/);
   node('only-tab').click();
@@ -1121,6 +1126,7 @@ test('popup shows scope warning, imports into a draft and requests login rights 
   assert.equal(saved.mode, 'all');
   await node('save-btn').click();
   assert.equal(saved.mode, 'sites');
+  assert.equal(saved.gateway.scheme, 'socks5');
   assert.equal(node('site-countries-label').textContent, 'Страна для сайта');
   node('site-countries').value = 'a.example pl\nb.example NL';
   await node('save-btn').click();
@@ -1133,6 +1139,7 @@ test('popup shows scope warning, imports into a draft and requests login rights 
   assert.equal(permission, undefined);
   await node('auth-perm-btn').click();
   assert.deepEqual([...permission.permissions], ['webRequest', 'webRequestBlocking']);
+  assert.equal(permission.origins, undefined);
   assert.equal(requests, 1);
 });
 
@@ -1749,7 +1756,96 @@ test('country counts alone cannot route a selected country and a one-site scope 
   await runtime.handleMessage({ action: 'disconnect' });
 });
 
-test('Firefox MV3 keeps independent tab countries across wake, cleans up and restores WebRTC', async () => {
+test('Firefox keeps the published MV2 identity and permissions, Chromium stays MV3', () => {
+  const ff = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, 'manifest.firefox.json')));
+  assert.equal(ff.manifest_version, 2);
+  assert.equal(ff.browser_specific_settings.gecko.strict_min_version, '109.0');
+  assert.equal(ff.browser_specific_settings.gecko.id, 'browser-proxy@proxy-workbench.org');
+  assert.equal(ff.browser_action.default_popup, 'shared/popup.html');
+  assert.equal(ff.background.persistent, true);
+  assert.ok(ff.permissions.includes('<all_urls>'));
+  assert.deepEqual(ff.optional_permissions, ['webRequest', 'webRequestBlocking']);
+  assert.equal(typeof ff.content_security_policy, 'string');
+  assert.match(ff.content_security_policy, /script-src 'self';/);
+  for (const key of ['action', 'host_permissions', 'optional_host_permissions']) assert.ok(!(key in ff));
+  const chrome = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, 'manifest.chrome.json')));
+  assert.equal(chrome.manifest_version, 3);
+  assert.equal(chrome.background.service_worker, 'background.js');
+  assert.deepEqual(chrome.optional_host_permissions, ['<all_urls>']);
+});
+
+test('Firefox loads 4.5 storage without session storage or a site prompt, then fails over and releases STOP', async () => {
+  // Captured from saveSettings + acceptConsent in the published 4.5.0 Firefox ZIP, with synthetic inputs.
+  const local = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, 'tests/firefox-storage-4.5.json')));
+  const previous = structuredClone(local.pwb_ext_settings_v1);
+  const manifest = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, 'manifest.firefox.json')));
+  const badges = new Map();
+  let active = 9;
+  let online = true;
+  let probes = 0;
+  const browser = {
+    runtime: { onMessage: event() }, proxy: { onRequest: event() },
+    tabs: { onRemoved: event(), query: async () => [{ id: active, url: 'https://same.example/' }] },
+    browserAction: {
+      setBadgeText: async ({ tabId, text }) => badges.set(tabId, text),
+      setBadgeBackgroundColor() {}, setTitle() {},
+    },
+    permissions: { contains: async ({ origins }) => origins.every((url) => manifest.permissions.includes(url)) },
+    storage: { local: {
+      get: async (key) => ({ [key]: structuredClone(local[key]) }),
+      set: async (patch) => Object.assign(local, structuredClone(patch)),
+    } },
+  };
+  const ctx = vm.createContext({ URL, AbortController, setTimeout, clearTimeout, browser,
+    fetch: async () => { probes++; return { status: online ? 204 : 503 }; } });
+  ctx.self = ctx;
+  for (const file of manifest.background.scripts) {
+    vm.runInContext(fs.readFileSync(path.join(EXT_ROOT, file), 'utf8'), ctx);
+  }
+  const send = ctx.__pwbRuntime.handleMessage;
+  const initial = await send({ action: 'getState' });
+  const upgraded = { ...previous, disableWebRTC: false, siteCountries: [] };
+  assert.deepEqual(structuredClone(initial.settings), upgraded);
+  assert.deepEqual(local.pwb_ext_settings_v1, previous);
+  assert.equal(initial.state.status, 'off');
+  assert.equal(probes, 0);
+  assert.ok(!browser.proxy.onRequest.handler);
+  await send({ action: 'saveSettings', settings: { theme: 'light' } });
+  assert.deepEqual(local.pwb_ext_settings_v1, { ...upgraded, theme: 'light' });
+  local.pwb_ext_list_cache_v1 = { ...countries.readCatalog(countryDoc), fetchedAt: Date.now() };
+  const settings = { source: 'free', mode: 'all', country: 'auto',
+    siteCountries: [{ site: 'same.example', country: 'PL' }] };
+  const connected = await send({ action: 'connect', settings });
+  assert.equal(connected.state.status, 'connected');
+  assert.equal(badges.get(undefined), 'ON');
+  const route = (tabId, url = 'https://same.example/') => browser.proxy.onRequest.handler({ tabId, url });
+  assert.equal(route(9)[0].host, '9.9.9.9');
+  for (const [tabId, country] of [[9, 'NL'], [10, 'PL']]) {
+    active = tabId;
+    assert.equal((await send({ action: 'tabCountry', tabId, country })).ok, true);
+    assert.equal(badges.get(tabId), country);
+  }
+  assert.equal(route(9)[0].host, '8.8.8.8');
+  assert.equal(route(10)[0].host, '9.9.9.9');
+  await browser.tabs.onRemoved.handler(9);
+  assert.equal(route(9)[0].host, '9.9.9.9');
+  assert.equal(badges.get(9), null);
+  await ctx.__pwbRuntime.machine.handleProxyFailure();
+  assert.equal(route(11, 'https://other.example/')[0].host, '9.9.9.9');
+  online = false;
+  assert.equal((await send({ action: 'checkHealth' })).state.status, 'blocked');
+  assert.equal(badges.get(undefined), 'STOP');
+  assert.equal(route(11, 'https://other.example/')[0].port, 1);
+  assert.equal(route(10)[0].host, '9.9.9.9');
+  const off = await send({ action: 'disconnect' });
+  assert.equal(off.tabCountries.length, 0);
+  assert.equal(browser.proxy.onRequest.handler, null);
+  assert.equal(badges.get(undefined), '');
+  assert.equal(badges.get(10), null);
+  assert.ok(!('pwb_ext_route_v1' in local));
+});
+
+test('Firefox MV2 keeps independent tab countries across wake, cleans up and restores WebRTC', async () => {
   const local = { [C.STORAGE_KEYS.LIST_CACHE]: { ...countries.readCatalog(countryDoc), fetchedAt: Date.now() } };
   const session = {};
   const badges = {};
@@ -1764,7 +1860,7 @@ test('Firefox MV3 keeps independent tab countries across wake, cleans up and res
   function wake() {
     const browser = {
       runtime: { onMessage: event() }, proxy: { onRequest: event() },
-      action: { setBadgeText: async ({ text, tabId }) => { badges[tabId ?? 'all'] = text; },
+      browserAction: { setBadgeText: async ({ text, tabId }) => { badges[tabId ?? 'all'] = text; },
         setBadgeBackgroundColor() {}, setTitle() {} },
       tabs: { onRemoved: event(), query: async () => [{ id: tab, url: 'https://same.example/' }] },
       storage: { local: area(local), session: area(session) },
