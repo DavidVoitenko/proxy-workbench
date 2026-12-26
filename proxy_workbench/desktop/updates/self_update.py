@@ -39,9 +39,11 @@ LINGER = 20                             # seconds for the old program to end aft
 STARTS = 2                              # how often it may start in vain before the old one returns
 SOON = frozenset(('offline', 'not_ready', 'cut'))       # a download with one of these goes on in an hour
 PASSING = frozenset(('in_use', 'no_space', 'backup_failed', 'not_writable'))
-_FIELDS = dict(auto=(bool, type(None)), checked_at=(int, type(None)), version=str, notes=str, code=str,
-               ready=(dict, type(None)), failed=(dict, type(None)), installed=(dict, type(None)))
-_EMPTY = dict(auto=None, checked_at=None, version='', notes='', code='', ready=None, failed=None, installed=None)
+_BASE_FIELDS = dict(auto=(bool, type(None)), checked_at=(int, type(None)), version=str, notes=str, code=str,
+                    ready=(dict, type(None)), failed=(dict, type(None)), installed=(dict, type(None)))
+_FIELDS = dict(_BASE_FIELDS, keep_connection=bool)
+_EMPTY = dict(auto=None, checked_at=None, version='', notes='', code='', ready=None, failed=None, installed=None,
+              keep_connection=False)
 
 
 def _load(path, *, fallback=None):
@@ -58,8 +60,13 @@ def _load(path, *, fallback=None):
         return dict(_EMPTY if fallback is None else fallback)
     except (OSError, ValueError, RecursionError):
         return dict(_EMPTY)
-    if (not isinstance(state, dict) or state.keys() != _FIELDS.keys()
+    if not isinstance(state, dict):
+        return dict(_EMPTY)
+    if state.keys() == _BASE_FIELDS.keys():
+        state = dict(state, keep_connection=False)
+    if (state.keys() != _FIELDS.keys()
             or not all(isinstance(state[key], kind) for key, kind in _FIELDS.items())
+            or type(state['keep_connection']) is not bool
             or state['version'] and not release.VERSION.fullmatch(state['version'])):
         return dict(_EMPTY)
     for name, keys in (('ready', ('version', 'file', 'digest')), ('failed', ('version', 'code')),
@@ -91,6 +98,9 @@ class SelfUpdate:
         self._wake = threading.Condition(threading.RLock())
         self._worker, self._busy, self._asked, self._closed = None, '', '', False
         self._share, self._now, self._lock, self.held = 0.0, False, None, False
+        self._handover_lease = None
+        from proxy_workbench.unblock.connection import handover as connection_handover
+        connection_handover.enable_for_data(self.data, self._state['keep_connection'])
         self._tidy()
 
     # What is known
@@ -135,8 +145,19 @@ class SelfUpdate:
         if self._state['auto'] is None:
             self._save(auto=True)
 
+    @property
+    def keep_connection(self):
+        """Whether seamless VPN core handover during update is opted in. Off by default."""
+        return bool(self._state.get('keep_connection', False))
+
+    def attach_handover(self, lease):
+        """Attach a prepared HandoverLease to transfer during finish()."""
+        self._handover_lease = lease
+
     def status(self):
         """For the page and the menu. Nothing is asked here."""
+        from proxy_workbench.delivery import handover as delivery_handover
+        support = delivery_handover.support_status()
         with self._wake:
             state, ready, failed = self._state, self._state['ready'], self._state['failed']
             version = ready['version'] if ready else state['version']
@@ -159,7 +180,11 @@ class SelfUpdate:
                 progress=round(self._share * 100) if phase == 'downloading' else None,
                 code=(failed or {}).get('code') or state['code'], failed=(failed or {}).get('version', ''), file=ready['file'] if ready else '',
                 updated=updated['before'] if updated and updated.get('confirmed') and updated['version'] == self.current
-                and self.clock() - updated.get('at', 0) < DAY else '')
+                and self.clock() - updated.get('at', 0) < DAY else '',
+                keep_connection=self.keep_connection,
+                handover_supported=support['supported'],
+                handover_code=support['code'],
+                handover_reason=support['reason'])
 
     def available(self):
         """The version for the menu near the clock, and whether one click there is enough."""
@@ -277,6 +302,12 @@ class SelfUpdate:
             self._save(auto=payload['enabled'])
             with self._wake:
                 self._wake.notify_all()
+        elif set(payload) == {'action', 'enabled'} and name == 'self-keep-connection' and type(payload['enabled']) is bool:
+            self._save(keep_connection=payload['enabled'])
+            from proxy_workbench.unblock.connection import handover as connection_handover
+            connection_handover.enable_for_data(self.data, payload['enabled'])
+            with self._wake:
+                self._wake.notify_all()
         elif payload == {'action': 'self-check'}:
             self._ask('check')
         elif payload == {'action': 'self-install'}:
@@ -320,7 +351,11 @@ class SelfUpdate:
     def close(self):
         with self._wake:
             self._closed = True
+            keep_flag = self._handover_lease is not None
             self._wake.notify_all()
+        if not keep_flag:
+            from proxy_workbench.unblock.connection import handover as connection_handover
+            connection_handover.enable_for_data(self.data, False)
 
     # The end of the process, after the ports and the data folder are free
 
@@ -350,6 +385,8 @@ class SelfUpdate:
         exchange = install.Exchange(self.place, self._state['ready']['version'])
         installed = self._install(exchange)
         self._lock.close()              # The program that starts now must not wait for this one.
+        if self._handover_lease is not None:
+            return self._finish_with_handover(exchange, installed, arguments, environment)
         if self._now:
             if not installed:
                 self.start_program(self.place, arguments, environment)
@@ -359,6 +396,36 @@ class SelfUpdate:
                 self._give_back(exchange)
                 self.start_program(self.place, arguments, environment)
         return 0
+
+    def _finish_with_handover(self, exchange, installed, arguments, environment):
+        from . import handover as update_handover
+        lease, self._handover_lease = self._handover_lease, None
+        coordinator = update_handover.HandoverCoordinator(self.data, lease)
+        try:
+            if not self._now:
+                return 0
+            if not installed:
+                coordinator.publish('rollback')
+                coordinator.start_waiting()
+                self.start_program(self.place, arguments, environment)
+                coordinator.wait_accepted(COMES_UP)
+                return 0
+            row = self._state['installed']
+            coordinator.publish(row['token'])
+            coordinator.start_waiting()
+            child = self.start_program(self.place, arguments, dict(
+                os.environ if environment is None else environment, **{install.QUIET: '1'}))
+            came_up = self._came_up(child, abort=lambda: coordinator.rejected)
+            if came_up and coordinator.wait_accepted(min(5.0, COMES_UP)):
+                return 0
+            install.end(child, self.place)
+            self._give_back(exchange)
+            coordinator.reset_for_rollback()
+            self.start_program(self.place, arguments, environment)
+            coordinator.wait_accepted(COMES_UP)
+            return 0
+        finally:
+            coordinator.close()
 
     def _install(self, exchange):
         ready = self._state['ready']
@@ -385,7 +452,7 @@ class SelfUpdate:
         self._clear()
         return True
 
-    def _came_up(self, child):
+    def _came_up(self, child, *, abort=None):
         """Whether the new version has said so itself: on its own address, with its number and the token of this update.
 
         A process that lives says nothing. On Windows a program that has crashed lives on behind the window that
@@ -394,6 +461,8 @@ class SelfUpdate:
         row = self._state['installed']
         end = time.monotonic() + COMES_UP
         while time.monotonic() < end:
+            if abort is not None and abort():
+                return False
             if word(self.data) == (row['version'], row['token']):
                 return True
             now = _load(self._path, fallback=self._state)['installed']
@@ -555,6 +624,9 @@ def _nothing_left_to_import(data):
     import encodings.idna as _                  # noqa: F811
     from proxy_workbench.base.storage import db as _    # noqa: F811
     from proxy_workbench.base import startup_help as _    # noqa: F811
+    from proxy_workbench.delivery import handover as _    # noqa: F811
+    from proxy_workbench.unblock.connection import handover as _    # noqa: F811
+    from . import handover as _    # noqa: F811
     install.myself()
     word(data)
 

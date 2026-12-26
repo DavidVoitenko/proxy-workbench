@@ -690,9 +690,11 @@ def one_copy(data):
 class Cores:
     """The pinned core: copied and verified once, then started as often as needed."""
 
-    def __init__(self, data):
+    def __init__(self, data, *, transferable=False):
         self.data = Path(data)
         self.version = None
+        self.transferable = bool(transferable)
+        self._stage = None
         self._stack = ExitStack()
 
     def __enter__(self):
@@ -704,13 +706,23 @@ class Cores:
             raise UnblockError('unsupported_platform')
         with _codes():
             binary, digest, self.version = vpn_distribution.resolve_pinned(self.data)
-            copy = _COPIES.get(self.data)
-            self._tool = copy and copy.take(runtime, binary, digest, self.version)
-            if self._tool:
-                self._stack.callback(copy.leave)
+            if self.transferable and sys.platform in ('darwin', 'linux') and os.getuid() != 0:
+                from . import handover
+                self._stage = handover.stage_transferable_core(binary, digest, self.version)
+                self._tool = self._stage.tool
+                self._stack.callback(self._stage.cleanup)
             else:
-                self._tool = self._stack.enter_context(runtime.verified_core(binary, digest, self.version))
+                copy = _COPIES.get(self.data)
+                self._tool = copy and copy.take(runtime, binary, digest, self.version)
+                if self._tool:
+                    self._stack.callback(copy.leave)
+                else:
+                    self._tool = self._stack.enter_context(runtime.verified_core(binary, digest, self.version))
         return self
+
+    def detach(self):
+        if self._stage is not None:
+            self._stage.detached = True
 
     def __exit__(self, *_):
         with suppress(OSError):
@@ -722,6 +734,9 @@ class Cores:
             return _windows(self._tool, port, config.to_bytes(), reservation)
         if not os.getuid():
             return _unguarded([str(self._tool)], port, config.to_bytes(), reservation)
+        if self.transferable:
+            from . import handover
+            return handover.start_transferable(self._tool, port, config, reservation)
         from proxy_workbench.vpn.wireguard import port_runtime as runtime
         return runtime.start(self._tool, port, config, reservation)
 
@@ -802,9 +817,45 @@ class Core:
             if self.controller.settings().get('mixed-port') != port or probe.connect_ex((LOOPBACK, port)):
                 raise UnblockError('port_unavailable')
 
+    @property
+    def pid(self):
+        return getattr(self._child, 'pid', None)
+
+    @property
+    def guard_pid(self):
+        return getattr(self._child, 'guard_pid', None)
+
+    @property
+    def core_started(self):
+        return getattr(self._child, 'core_started', '')
+
+    @property
+    def keepalive_fd(self):
+        return getattr(self._child, 'keepalive_fd', None)
+
+    @property
+    def transferable(self):
+        return callable(getattr(self._child, 'detach', None))
+
+    def detach(self):
+        self._detached = True
+        return self._child.detach()
+
+    def force_close(self):
+        self._detached = False
+        if hasattr(self._child, 'detached'):
+            self._child.detached = False
+        if hasattr(self._child, 'close_keepalive'):
+            self._child.close_keepalive()
+        return self.close()
+
     def close(self):
         """False when the end of the process could not be confirmed in the usual way."""
         with self._lock:
+            if getattr(self, '_detached', False):
+                with suppress(VpnError, OSError, subprocess.SubprocessError):
+                    self._stack.close()
+                return True
             try:
                 self._stack.close()
             except (VpnError, OSError, subprocess.SubprocessError):

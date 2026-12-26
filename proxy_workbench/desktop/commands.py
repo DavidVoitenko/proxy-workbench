@@ -104,6 +104,9 @@ def main(argv=None):
             updater.hold()
     finally:
         host.release()
+    if host._handover_lease is not None and not updater.held:
+        host._handover_lease.abort()
+        host._handover_lease = None
     if broken:
         return self_update.start_again(given, environment, updater.place)
     # Only the normal return path reaches this point, after both listeners,
