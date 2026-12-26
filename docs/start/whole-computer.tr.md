@@ -72,4 +72,4 @@ VPN kesildiğinde sitelerin gerçek adresinizi görmemesi için **Tüm yöntemle
 - **Linux anahtarı göstermiyor.** Masaüstü ortamında `pkexec` gerekir. `polkit` paketini (bazı sistemlerde `pkexec`) yükleyip uygulamayı yeniden başlatın.
 - **Bir site açılmıyor.** Siteyi **Şunlar dışında hepsi** listesine ekleyin.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

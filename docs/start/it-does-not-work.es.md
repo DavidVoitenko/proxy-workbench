@@ -56,14 +56,17 @@ Si oculta su dirección o usa la protección Doble, la comprobación directa de 
 
 ## Pida ayuda
 
-1. En un ordenador, active el **Modo avanzado**, abra **Cómo funciona** y pulse **Informar de un problema**. En un teléfono Android, copie el informe como se explica arriba y vaya al paso 3.
-2. Explique qué hizo y pulse **Copiar informe**. Todo el mundo puede leer lo que publique, así que no incluya enlaces, contraseñas ni direcciones de servidores.
-3. Publíquelo en los [debates del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions). Puede escribir en cualquier idioma. Necesita una cuenta gratuita de GitHub y ese sitio está en inglés.
+1. En un ordenador, pulse **¿No funcionó? Escríbanos** en la tarjeta del error, en la comprobación de la conexión o en **Cómo funciona**. En un teléfono Android, toque **¿No funcionó? Escríbanos** en la tarjeta **Aún sin conexión** o en **Más**.
+2. Escriba qué quería abrir y qué ocurrió. No incluya contraseñas, claves ni direcciones privadas. Lea el texto listo debajo de su nota.
+3. Elija **Copiar y abrir Telegram** (no necesita cuenta de GitHub) o **Copiar y abrir GitHub**, y pegue el texto en el chat o en un debate nuevo. Si ambos están bloqueados ahora mismo, elija **Solo copiar** y envíelo más tarde. La aplicación no envía nada por sí sola.
 
 ## Si no ha funcionado
 
 - **El sistema no le deja abrir la aplicación.** Consulte [cómo abrirla de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download) (en inglés).
+- **Conectado, pero no se abre nada.** [Cinco motivos en orden](connected-but-nothing-opens.es.md).
+- **Otra VPN molesta.** [Desactívela o elimínela](turn-off-vpn.es.md).
+- **¿Le han cobrado por una VPN?** [Cómo cancelar el pago](cancel-vpn-subscription.es.md).
 - **Hay muy pocos proxies.** Consulte [Buscar proxies gratuitos que funcionen](find-free-proxies.es.md).
 - **La aplicación del teléfono no funciona.** Consulte [Android](phone-android.es.md#si-no-ha-funcionado) o [iPhone](phone-iphone.es.md#si-no-ha-funcionado).
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

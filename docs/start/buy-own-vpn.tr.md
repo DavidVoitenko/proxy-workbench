@@ -203,4 +203,4 @@ Tahmin yürütmedik: “bulunamadı”, incelediğimiz sayfalarda o fiyata rastl
 
 Çalışmıyor mu? Satıcıya hemen yazın; para iadesi için çoğu zaman yalnızca bir iki gününüz olur.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

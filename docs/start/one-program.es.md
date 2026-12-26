@@ -9,7 +9,7 @@ order: 9
 
 # Un programa a través de la VPN
 
-[Русский](one-program.es.md)
+[English](one-program.md)
 
 ¿Un juego o la aplicación del banco no funciona con la VPN? Permítale conectarse directamente. O al revés: quizá solo un programa necesita la VPN.
 
@@ -41,4 +41,4 @@ El navegador y los demás programas seguirán conectándose como siempre.
 - **La fila dice «no encontrado».** Una actualización ha movido el programa. Quite la fila y vuelva a seleccionarlo.
 - **El programa no tiene un campo para el proxy.** En ese caso, es más fácil usar [**Todo el ordenador**](whole-computer.es.md) y dejar fuera una lista de programas.
 
-¿Algo no funciona? Pregúntele a una IA o [escriba al proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

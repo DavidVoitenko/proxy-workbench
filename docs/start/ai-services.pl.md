@@ -50,4 +50,4 @@ Po wyrażeniu zgody na publiczne serwery aplikacja odczytuje też plik `opens.js
 - **Często się to zdarza.** Te usługi blokują wiele darmowych adresów. [Własne proxy](own-proxy.pl.md) działa stabilniej, a jego adres się nie zmienia.
 - **Wolisz terminal.** Jeśli masz pakiet Pythona, `proxy-workbench unblock check` sprawdza połączenie z tego miejsca (i pokazuje te same liczby krajów oraz sugestie, gdy zapisany jest świeży plik `opens.json`), a `proxy-workbench unblock up --auto --for chatgpt --system-proxy` szuka rozwiązania i łączy przeglądarkę. Dla wszystkich usług wpisz `ai`. W instalatorze Windows polecenie to `proxy-workbench-cli`.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

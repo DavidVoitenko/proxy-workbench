@@ -46,7 +46,7 @@ order: 1
 - **关闭页面。** 连接仍会保持。要断开连接，请重新打开 Proxy Workbench。在 Mac 上也可以用时钟旁边的菜单断开。
 - **重启电脑。** 在 **所有方式与设置 → 选择哪些网站走连接** 中勾选 **电脑启动时自动连接**，应用启动后就会重新连接。如果开启了 **整台电脑**，请自行点击 **连接**：系统每次都会询问是否允许。
 - **指定必须能打开的网站。** 点击 **所有方式与设置**，再点击 **设置必须能打开的网站** 和 **哪些网站必须能打开？**。最多输入八个，然后点击 **保存**。应用只会通过能打开所有这些网站的方式连接。
-- **每次都隐藏自己的地址。** 有些方法不用服务器，网站会看到您的真实地址。点击 **所有方式与设置**，再点击 **选择哪些网站走连接**，勾选 **始终隐藏我的地址** 并点击 **保存**。应用会跳过这些方式。浏览器通话和某些程序仍可能绕过 VPN；也请开启[**整台电脑**](whole-computer.zh-CN.md)。
+- **每次都隐藏自己的地址。** <a id="always-hide"></a>有些方法不用服务器，网站会看到您的真实地址。点击 **所有方式与设置**，再点击 **选择哪些网站走连接**，勾选 **始终隐藏我的地址** 并点击 **保存**。应用会跳过这些方式。浏览器通话和某些程序仍可能绕过 VPN；也请开启[**整台电脑**](whole-computer.zh-CN.md)。
 
 <a id="one-command"></a>
 
@@ -80,4 +80,4 @@ irm https://proxyworkbench.com/install.ps1 | iex
 - **Cloudflare WARP。** 这是另一种免费方式，由 Cloudflare 公司提供。点击 **所有方式与设置**，再点击 **适合有经验的用户** 和 **Cloudflare WARP**。勾选 **我接受 Cloudflare 的条款**，然后点击 **获取密钥**。接着再次点击 **连接**。
 - **更多。** [连接自己的服务器](i-have-a-key.zh-CN.md)或[分享您的网络](help-relatives.zh-CN.md)。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

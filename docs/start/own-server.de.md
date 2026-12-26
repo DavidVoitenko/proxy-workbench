@@ -46,4 +46,4 @@ Für Fortgeschrittene. Sie mieten einen kleinen Server in einem anderen Land. Di
 - **Es ging erst und dann nicht mehr.** Klicken Sie auf **Server prüfen**. Wenn er funktioniert, ist vielleicht seine Adresse gesperrt. Fragen Sie den Hosting-Anbieter nach einer anderen.
 - **Sie brauchen den Server nicht mehr.** Klicken Sie auf **Vom Server entfernen**. Löschen Sie danach den Server auf der Hosting-Seite, sonst bezahlen Sie weiter.
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

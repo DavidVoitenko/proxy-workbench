@@ -43,4 +43,4 @@ order: 2
 - <b>AIサービスに拒否される。</b> [ChatGPTなどのAIサービス](ai-services.ja.md)を見てください。
 - <b>ほかの問題。</b> [うまくいかないときの対処](it-does-not-work.ja.md)を読んでください。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

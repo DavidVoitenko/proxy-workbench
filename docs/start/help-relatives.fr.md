@@ -46,4 +46,4 @@ Sur un téléphone Android, elle appuie sur **Plus**, puis sur **Mon serveur ou 
 - **C’est lent.** Chaque page passe deux fois par votre connexion, à l’aller et au retour.
 - **Vous vivez tous les deux là où les sites sont bloqués.** Vous ne pourrez pas l’aider de cette façon. Si vous avez un serveur qui fonctionne, [transmettez-le](without-internet.fr.md).
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Cela n’a pas marché ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

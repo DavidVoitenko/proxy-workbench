@@ -40,4 +40,4 @@ order: 21
 - <b>時間内に全部確認できなかった。</b> 簡易確認は 3 分で停止します。長いリストには、<b>チェック</b>ページの<b>その他の設定</b>にある詳しいフォームを使ってください。詳しくは[マニュアル](../program/manual.en.md#check)をご覧ください。
 - <b>左側の名前が違う。</b> <b>詳細モード</b>がオンです。上部で押すと、このページで説明している簡単な画面に戻ります。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに書いてください。

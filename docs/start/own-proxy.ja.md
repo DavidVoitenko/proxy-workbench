@@ -47,4 +47,4 @@ order: 10
 - <b>SOCKS4の場合：</b> 古い種類のためVPNでは使えません。販売元にSOCKS5を頼んでください。
 - <b>サイトがアドレスを拒否する。</b> 同じプロキシを多くの人が使っている可能性があります。別のアドレスを頼んでください。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

@@ -50,4 +50,4 @@ Depois que você concordar em usar servidores públicos, o aplicativo também l�
 - **Acontece com frequência.** Esses serviços bloqueiam muitos endereços gratuitos. [Seu próprio proxy](own-proxy.pt.md) costuma ser mais estável e mantém o mesmo endereço.
 - **Você prefere usar o terminal.** Com o pacote Python, `proxy-workbench unblock check` verifica o acesso daqui (e mostra as mesmas contagens por país e sugestões quando um `opens.json` recente está salvo) e `proxy-workbench unblock up --auto --for chatgpt --system-proxy` encontra um caminho e conecta o navegador. Para todos os serviços, escreva `ai`. No instalador do Windows, o comando é `proxy-workbench-cli`.
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -47,4 +47,4 @@ No Telegram, abra **Configurações → Avançado → Tipo de conexão** e escol
 - **O Telegram parou depois que você fechou o aplicativo ou reiniciou o computador.** Abra o aplicativo, volte ao mesmo lugar e pressione **Ativar para o Telegram**. O Telegram se conecta de novo sozinho. Ou desative o proxy como explicado acima.
 - **Nada resolveu.** Talvez a sua rede também bloqueie o site do Telegram. Nesse caso, [conecte com um botão](connect.pt.md).
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -40,4 +40,4 @@ Niektóre darmowe proxy zamiast prawdziwej strony pokazują podrobioną kopię, 
 - **Nie wszystko udało się sprawdzić na czas.** To szybkie sprawdzanie kończy się po trzech minutach. Przy długiej liście użyj pełnego formularza w **Więcej ustawień** na stronie **Test**. Wyjaśnia go [podręcznik](../program/manual.en.md#check) (po angielsku).
 - **Nazwy po lewej są inne.** Jest włączony **Zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

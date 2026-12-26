@@ -72,4 +72,4 @@ Para que los sitios no vean su dirección real cuando la VPN se desconecte, abra
 - **En Linux no aparece el interruptor.** El escritorio necesita `pkexec`. Instale el paquete `polkit` (en algunos sistemas, `pkexec`) y vuelva a abrir la aplicación.
 - **Un sitio no se abre.** Añádalo a **Todos excepto**.
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

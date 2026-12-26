@@ -61,4 +61,4 @@ La mayoría de los televisores domésticos Samsung (Tizen) y LG (webOS) no tiene
 - **Samsung, LG o Apple TV no tiene menú de proxy.** Es normal en los modelos domésticos con Tizen, webOS y tvOS. Use un router, duplique toda la pantalla o conecte un cable HDMI.
 - **El televisor se quedó sin internet al dejar de compartir la conexión.** Desactive el proxy manual en los ajustes de red del televisor.
 
-¿Algo no funciona? Pregunte a una IA o [escriba al proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

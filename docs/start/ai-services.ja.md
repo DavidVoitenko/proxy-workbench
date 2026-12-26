@@ -50,4 +50,4 @@ AI サービスのページが表示されても、国や接続元のアドレ�
 - <b>何度も起きる。</b> こうしたサービスは多くの無料アドレスをブロックします。[自分のプロキシ](own-proxy.ja.md)なら接続が安定しやすく、アドレスも変わりません。
 - <b>ターミナルを使いたい。</b> Python パッケージでは、`proxy-workbench unblock check` で接続元から確認し（新しい `opens.json` が保存されている場合は、同じ国別件数と候補も表示されます）、`proxy-workbench unblock up --auto --for chatgpt --system-proxy` で接続方法を探してブラウザーを接続します。すべてのサービスを対象にする場合は `ai` と入力します。Windows インストーラーでは `proxy-workbench-cli` を使います。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに書いてください。

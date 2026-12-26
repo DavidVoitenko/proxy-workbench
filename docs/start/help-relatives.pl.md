@@ -46,4 +46,4 @@ Na telefonie z Androidem naciśnij **Więcej**, potem **Mój własny serwer lub 
 - **Połączenie jest wolne.** Każda strona przechodzi przez Twoje łącze dwa razy: w obie strony.
 - **W obu miejscach strony są blokowane.** Udostępnianie nie pomoże. Jeśli masz działający serwer, [przekaż do niego dostęp](without-internet.pl.md).
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

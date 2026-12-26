@@ -48,4 +48,4 @@ iPhone 用户可以试试[这三种方法](phone-iphone.zh-CN.md)。
 - **关闭应用或重启电脑后 Telegram 就不能用了。** 启动应用，打开原来的页面，再次点击 **为 Telegram 开启**。Telegram 会自动重新连接。也可以按上面的说明关闭代理。
 - **还是不行。** 您的网络也可能屏蔽了 Telegram 网站。这种情况下，请[一键连接](connect.zh-CN.md)。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

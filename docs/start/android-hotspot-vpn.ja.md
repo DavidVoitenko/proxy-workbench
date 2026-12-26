@@ -44,4 +44,6 @@ order: 2.2
 
 見知らぬ人の無料サーバー経由で銀行を開いたり、パスワードを入力したりしないでください（[安全に使えますか？](is-it-safe.ja.md)）。
 
+2台目のスマホ、USBケーブルでつないだパソコン、スマホをプロキシとして使う方法、またはiPhoneでの3つの方法は、[スマホの VPN を別のスマホやパソコンと共有する](share-from-phone.ja.md)を見てください。
+
 うまくいかない場合は、AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

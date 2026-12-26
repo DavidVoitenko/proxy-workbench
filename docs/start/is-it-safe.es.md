@@ -9,13 +9,15 @@ order: 4
 
 # ¿Es seguro?
 
-[Русский](is-it-safe.es.md)
+[English](is-it-safe.md)
 
 Un servidor de otra persona sirve para páginas y vídeos. No lo use para contraseñas, el banco, el trabajo ni documentos.
 
 Otras personas administran los servidores y proxies gratuitos. No las conocemos y no podemos responder por ellas. La aplicación obtiene sus direcciones de listas públicas de internet. Nadie sabe por qué alguien deja un servidor abierto para todo el mundo; incluso podría ser un proxy que quedó abierto por error.
 
 ## Quién ve qué
+
+<!-- who-sees -->
 
 | Forma de conexión | Quién ve los sitios que abre | Sirve para | No sirve para |
 | --- | --- | --- | --- |
@@ -82,4 +84,4 @@ En Android, abra **Más → Una aplicación discreta**:
 
 ¿Prefiere no usar servidores de desconocidos? Elija [un proxy o una VPN de alguien de confianza](i-have-a-key.es.md), o configure [su propio servidor](own-server.es.md). En [Privacidad](../privacy.md) encontrará las direcciones a las que se conecta la aplicación.
 
-¿Algo no funciona? Pregúntele a una IA o [escriba al proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

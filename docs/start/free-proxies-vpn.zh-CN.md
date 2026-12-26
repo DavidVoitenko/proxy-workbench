@@ -45,4 +45,4 @@ order: 11
 - **刚才能用，现在不行了。** 免费代理通常只能用几小时，不是几个月。请重新搜索。
 - **您需要代理地址本身。** 请看[查找能用的免费代理](find-free-proxies.zh-CN.md)。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

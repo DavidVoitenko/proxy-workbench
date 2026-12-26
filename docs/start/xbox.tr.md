@@ -48,8 +48,7 @@ Xbox Ağ ayarları bölümünde Ağ bağlantısını test et seçeneğini çalı
 
 ## Neler geçer ve bağlantı nasıl geri alınır
 
-- Windows tüneli veya yönlendirici Xbox trafiğini taşıdığında mağaza, video uygulamaları ve indirmeler VPN'den geçer.
-- Çevrimiçi oyun ve grup sohbeti UDP kullanır. Ücretsiz sunucularda UDP yavaş olabilir veya NAT türü katı olabilir. UDP üzerinden çevrimiçi oyun için kendi sunucunuzun bulunduğu bir yönlendirici en güvenilir seçenektir.
+- Windows tüneli veya yönlendirici Xbox trafiğini taşıdığında mağaza, video uygulamaları ve indirmeler VPN'den geçer; UDP üzerinden çevrimiçi oyun ve sesli sohbet en iyi şekilde yönlendiricide kendi sunucunuzla çalışır.
 - Xbox'ta kapatılacak bir proxy ayarı yoktur. İşiniz bitince Windows'ta Mobil etkin noktayı veya internet bağlantısı paylaşımını kapatın ve Xbox'ı normal ev Wi-Fi'nize ya da yönlendiricinize yeniden bağlayın.
 
 ## Çalışmadıysa
@@ -58,4 +57,4 @@ Xbox Ağ ayarları bölümünde Ağ bağlantısını test et seçeneğini çalı
 - **Çevrimiçi oyun veya sesli sohbet çalışmıyor.** Ücretsiz sunucuda UDP veya NAT sorunu olabilir. Başka bir sunucu deneyin ya da yönlendiricide kendi sunucunuzu kullanın.
 - **Kabloyu çıkarınca internet yok.** Xbox'ı ev Wi-Fi'nize yeniden bağlayın ve IP ile DNS ayarlarının Otomatik olduğunu kontrol edin.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

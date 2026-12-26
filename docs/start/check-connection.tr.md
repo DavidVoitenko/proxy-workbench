@@ -44,4 +44,4 @@ Bağlandınız ve sunucunun iyi çalışıp çalışmadığını mı merak ediyo
 - **Adres temiz görünmesine rağmen bir site sizi kabul etmiyor.** Site, veri merkezlerinin tüm adreslerini reddediyor olabilir. Ev interneti adresi kullanan [kendi proxy'niz](own-proxy.tr.md) daha çok işe yarayabilir.
 - **Tarayıcıdaki aramalar.** Telefonda yapılan kontrol, tarayıcının içindeki sızıntıları göremez. Bilgisayardaki kontrol de yalnızca testi açtığınız tarayıcıya bakar.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

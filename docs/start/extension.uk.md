@@ -127,4 +127,4 @@ Firefox зберігає завантажене таким способом до
 python3 packaging/build_extension.py --target all --out dist/extension --unpack
 ```
 
-Щось не працює? Запитайте ШІ або [напишіть команді проєкту](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Щось не працює? Запитайте ШІ або напишіть проєкту в [Telegram](https://t.me/david1799) чи на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

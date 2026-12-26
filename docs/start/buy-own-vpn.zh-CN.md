@@ -203,4 +203,4 @@ order: 29
 
 无法使用？请马上联系商家，很多时候只有一两天可以申请退款。
 
-遇到问题？可以询问 AI，或在[项目讨论区留言](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？可以询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

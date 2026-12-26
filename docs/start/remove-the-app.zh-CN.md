@@ -41,4 +41,4 @@ order: 5
 - **您已经删除了程序。** 重新安装，完成第 1 至第 3 步，再删除一次。
 - **Telegram 连不上。** 它的代理还开着，请按第 5 步操作。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

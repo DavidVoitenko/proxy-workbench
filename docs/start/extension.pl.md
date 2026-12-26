@@ -127,4 +127,4 @@ Archiwa są tworzone z folderu [extensions/browser](https://github.com/DavidVoit
 python3 packaging/build_extension.py --target all --out dist/extension --unpack
 ```
 
-Coś nie działa? Zapytaj AI albo [napisz do projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

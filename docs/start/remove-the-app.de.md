@@ -40,4 +40,4 @@ Hat die App einen Server für Sie eingerichtet? Klicken Sie vor Schritt 1 wie [h
 - **Sie haben das Programm schon gelöscht.** Installieren Sie es erneut, führen Sie die Schritte 1 bis 3 aus und löschen Sie es noch einmal.
 - **Telegram verbindet sich nicht.** Der Proxy ist noch eingeschaltet. Wiederholen Sie Schritt 5.
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

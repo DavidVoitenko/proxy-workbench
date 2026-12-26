@@ -9,7 +9,7 @@ order: 18
 
 # Nintendo Switch y Switch 2 a través de una VPN
 
-[Русский](nintendo-switch.es.md)
+[English](nintendo-switch.md)
 
 No puede instalar una aplicación VPN en Nintendo Switch o Switch 2, pero los ajustes de red incluyen un proxy manual. Un proxy es la dirección de su teléfono o su ordenador, que envía el tráfico web de la consola a través de la VPN.
 
@@ -52,4 +52,4 @@ No puede instalar una aplicación VPN en Nintendo Switch o Switch 2, pero los aj
 - **eShop se abre, pero los juegos en línea no.** El tráfico de los juegos por UDP pasa al margen del proxy. Para jugar en línea necesita un router con su propio servidor.
 - **No hay internet después de desactivar el uso compartido.** Vuelva a poner Ajustes del proxy en Desactivado en Switch o Switch 2 y guarde los cambios.
 
-¿No funciona algo? Pregunte a una IA o [escriba al proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

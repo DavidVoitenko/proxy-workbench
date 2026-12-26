@@ -48,7 +48,7 @@ Cette méthode fonctionne sur un ordinateur et [sur un téléphone Android](#sur
 - **« Service indisponible. »** Le site ne répond pas ou vous demande d’attendre. Vérifiez son adresse et réessayez plus tard.
 - **Ils fonctionnaient il y a une heure, mais plus maintenant.** C’est normal avec les proxys gratuits. Vérifiez-les juste avant de les utiliser.
 - **Vous voulez savoir pourquoi un proxy a échoué.** Choisissez **Proxys** à gauche, ouvrez **Plus de réglages** et choisissez **Échoué**.
-- **Les noms à gauche sont différents.** Le mode **Avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite ici.
 - **L’internet à la maison ralentit pendant la recherche.** De nombreuses connexions à la fois peuvent surcharger un petit routeur. L’application ralentit quand le routeur les refuse. Attendez la fin de la recherche.
+- **Les noms à gauche sont différents.** Le mode **Avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite ici.
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

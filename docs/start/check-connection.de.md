@@ -44,4 +44,4 @@ Sie sind verbunden und möchten wissen, ob der Server gut ist? Ein Knopf beantwo
 - **Eine Website lehnt Sie trotz sauberer Adresse ab.** Vielleicht lehnt sie alle Adressen von Rechenzentren ab. [Ein eigener Proxy](own-proxy.de.md) mit einer Privatanschluss-Adresse hilft öfter.
 - **Anrufe im Browser.** Die Prüfung auf dem Handy erkennt keine Lecks im Browser. Die Prüfung am Computer prüft nur den Browser, in dem Sie sie öffnen.
 
-Funktioniert etwas nicht? Fragen Sie eine KI oder [schreiben Sie an das Projekt](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

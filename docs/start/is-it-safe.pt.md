@@ -17,6 +17,8 @@ Desconhecidos operam os servidores e proxies gratuitos. Não sabemos quem são e
 
 ## Quem vê o quê
 
+<!-- who-sees -->
+
 | Método | Quem vê os sites que você acessa | Serve para | Não serve para |
 | --- | --- | --- | --- |
 | **Servidor grátis** | O dono do servidor, que é um desconhecido. Ele também vê seu endereço. | Sites e vídeos sem fazer login | Senhas, banco, trabalho, documentos e torrents |
@@ -82,4 +84,4 @@ Não sabe do que precisa? [Proxy, VPN, Tor ou DNS](vpn-proxy-tor-dns.pt.md). Que
 
 Prefere não usar servidores de desconhecidos? Use [um proxy ou uma VPN de alguém em quem confia](i-have-a-key.pt.md) ou configure [seu próprio servidor](own-server.pt.md). A página [Privacidade](../privacy.md) informa quais endereços o aplicativo consulta.
 
-Algo não funcionou? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

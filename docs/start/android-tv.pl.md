@@ -61,4 +61,4 @@ W większości domowych telewizorów Samsung (Tizen) i LG (webOS) w ustawieniach
 - **W telewizorze Samsung, LG lub Apple TV nie ma menu proxy.** W domowych modelach z Tizen, webOS i tvOS to normalne. Użyj routera, wyświetlania całego ekranu albo kabla HDMI.
 - **Po zakończeniu udostępniania telewizor stracił dostęp do internetu.** Wyłącz ręczne proxy w ustawieniach sieci telewizora.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

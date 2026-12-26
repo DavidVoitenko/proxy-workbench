@@ -25,7 +25,7 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 
 ![L’application est connectée : le gros bouton rond, le pays et la vitesse](../assets/screenshots/open/connected.fr.webp)
 
-**À savoir.** Quand l’application se connecte avec un proxy gratuit ou sans serveur, votre fournisseur internet voit toujours les sites que vous ouvrez.
+> **À savoir.** Quand l’application se connecte avec un proxy gratuit ou sans serveur, votre fournisseur internet voit toujours les sites que vous ouvrez.
 
 ## Si ça n’a pas marché
 
@@ -79,4 +79,4 @@ Sous Linux et macOS, le script lance une fois la nouvelle application avant d’
 - **Cloudflare WARP.** Une autre solution gratuite, proposée par l’entreprise Cloudflare. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Pour les utilisateurs avertis** et **Cloudflare WARP**. Cochez **J’accepte les conditions de Cloudflare**, puis appuyez sur **Obtenir une clé**. Ensuite, appuyez de nouveau sur **Se connecter**.
 - **Plus.** [Connecter votre propre serveur](i-have-a-key.fr.md) ou [partager votre internet](help-relatives.fr.md).
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

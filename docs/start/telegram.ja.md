@@ -47,4 +47,4 @@ Telegram で<b>設定 → 詳細 → 接続の種類</b>を開き、<b>プロキ
 - <b>アプリを閉じた後、またはパソコンの再起動後に Telegram が止まる。</b> アプリを起動して同じ画面を開き、<b>Telegram 用にオンにする</b>をもう一度押します。Telegram は自動で再接続します。上記の手順でプロキシをオフにする方法もあります。
 - <b>何をしてもつながらない。</b> ネットワークが Telegram の公式サイトもブロックしている可能性があります。その場合は[ボタン 1 つで接続](connect.ja.md)してください。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

@@ -9,14 +9,14 @@ order: 16
 
 # Un televisor, una consola o un router
 
-[Русский](tv-console-router.es.md)
+[English](tv-console-router.md)
 
 No siempre se puede instalar una VPN en una consola o un televisor. Un proxy es una dirección de su teléfono u ordenador que envía el tráfico web a través de la VPN. Puede ayudarle el ordenador, el teléfono Android o el router. Busque su dispositivo.
 
 | Dispositivo | Qué puede ayudar | ¿Debe quedarse encendido el ordenador? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.es.md), [Nintendo Switch y Switch 2](nintendo-switch.es.md), televisor con ajustes de proxy | Una dirección y un puerto de un teléfono Android o del ordenador | Sí (o un teléfono) |
-| [Un teléfono Android anterior a la versión 10](#telefono-antiguo) | Una dirección y un puerto desde un ordenador | Sí |
+| [Un teléfono Android anterior a la versión 10](#old-phone) | Una dirección y un puerto desde un ordenador | Sí |
 | [Android TV, Google TV, decodificadores y Fire TV](android-tv.es.md) | Nuestra aplicación directamente en el televisor | No |
 | [Xbox (Series X, Series S, One)](xbox.es.md) | Una zona Wi-Fi de Windows, un cable Ethernet desde Windows, un router o una [pasarela Linux por cable](home-gateway.es.md) | Sí, o un router / Linux |
 | [Apple TV (tvOS)](apple-tv.es.md) | Una aplicación gratuita del App Store (tvOS 17+), una [pasarela Linux por cable](home-gateway.es.md), un router, duplicar pantalla con AirPlay o un cable HDMI | No (app/router) / Linux |
@@ -38,7 +38,7 @@ El ordenador muestra **Funciona a través de este ordenador.** junto al disposit
 
 La tienda, los vídeos y las descargas pasan por el ordenador. La mayoría de los juegos en línea pasan por fuera del proxy; para ellos necesita un router. Cuando apague el ordenador, desactive también el proxy en la consola o se quedará sin internet.
 
-<a id="telefono-antiguo"></a>
+<a id="old-phone"></a>
 
 ## Un teléfono Android anterior a la versión 10
 
@@ -90,4 +90,4 @@ El router necesita [un servidor propio](i-have-a-key.es.md). Los servidores grat
 - **Funcionó, pero dejó de hacerlo.** Es posible que el router haya asignado otra dirección al ordenador o al teléfono, o que se haya detenido la conexión compartida del teléfono. La página muestra la dirección actual: vuelva a introducirla en la consola.
 - **No hay internet después de detenerlo.** Desactive el proxy en los ajustes de red de la consola o el televisor.
 
-¿Algo no funciona? Pregúntele a una IA o [escriba al proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

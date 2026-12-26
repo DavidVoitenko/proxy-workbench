@@ -51,4 +51,4 @@ order: 20
 - <b>検索中、自宅のインターネットが遅くなる。</b> 同時に多くの接続を行うため、小さなルーターに負荷がかかります。ルーターが接続を拒否すると、アプリは速度を落とします。検索が終わるまで待ってください。
 - <b>左側の名前が違う。</b> <b>詳細モード</b>がオンです。上部で押すと、このページで説明している簡単な画面に戻ります。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに書いてください。

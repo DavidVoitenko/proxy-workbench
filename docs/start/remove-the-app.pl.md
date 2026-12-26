@@ -40,4 +40,4 @@ Aplikacja skonfigurowała dla Ciebie serwer? Przed krokiem 1 naciśnij **Usuń z
 - **Program został już usunięty.** Zainstaluj go ponownie, wykonaj kroki 1–3 i usuń jeszcze raz.
 - **Telegram się nie łączy.** Jego proxy nadal jest włączone: wykonaj krok 5.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

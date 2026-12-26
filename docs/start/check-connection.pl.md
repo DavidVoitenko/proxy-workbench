@@ -44,4 +44,4 @@ Masz połączenie i chcesz sprawdzić, czy serwer jest dobry? Jeden przycisk odp
 - **Strona odmawia dostępu, chociaż adres jest czysty.** Może blokować wszystkie adresy centrów danych. Częściej pomaga [własne proxy](own-proxy.pl.md) z domowym adresem.
 - **Rozmowy w przeglądarce.** Sprawdzanie na telefonie nie wykryje wycieków wewnątrz przeglądarki. Na komputerze test obejmuje tylko tę przeglądarkę, w której go otworzysz.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

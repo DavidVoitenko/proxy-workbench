@@ -31,4 +31,4 @@ order: 13
 - <b>地址看起来正常，但网站仍不让您访问。</b> 网站可能会拒绝所有数据中心的 IP 地址。使用[自己的代理](own-proxy.zh-CN.md)（家庭网络 IP 地址）通常更容易访问。
 - <b>浏览器里的通话。</b> 手机上的检查无法发现浏览器内部的泄漏。电脑上的检查也只检查您打开检查页面的那个浏览器。
 
-遇到问题？请询问 AI，或[联系项目](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

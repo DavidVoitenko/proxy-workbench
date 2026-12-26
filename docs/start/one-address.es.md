@@ -48,4 +48,4 @@ Deje Proxy Workbench abierto mientras usa su programa. Puede cerrar la página e
 - **Los nombres de la izquierda son distintos.** Está activado el modo **Avanzado**. Púlselo arriba para volver a la vista sencilla que explica esta página.
 - **Quiere volver a como estaba antes.** Desactive el proxy en los ajustes de su programa.
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

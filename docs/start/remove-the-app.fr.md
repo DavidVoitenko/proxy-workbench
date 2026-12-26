@@ -13,6 +13,8 @@ order: 5
 
 Vous n’avez plus besoin de Proxy Workbench ? Rendez d’abord à l’ordinateur ses réglages habituels, puis supprimez l’application.
 
+**Le bouton qu’il vous faut : Tout retirer de cet ordinateur**
+
 ## Sur un ordinateur
 
 1. Ouvrez l’application et choisissez **Internet** à gauche. Appuyez sur **Toutes les méthodes et réglages**, puis **Tout retirer de cet ordinateur**.
@@ -38,4 +40,4 @@ L’application a configuré un serveur pour vous ? Avant l’étape 1, appuyez 
 - **Vous avez déjà supprimé le programme.** Réinstallez-le, faites les étapes 1 à 3, puis supprimez-le de nouveau.
 - **Telegram ne se connecte pas.** Son proxy est encore activé : faites l’étape 5.
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

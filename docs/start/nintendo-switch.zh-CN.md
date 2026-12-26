@@ -52,4 +52,4 @@ Nintendo Switch 和 Switch 2 不能安装 VPN 应用，但网络设置支持手�
 - <b>eShop 能打开，在线游戏不能用。</b>游戏流量会通过 UDP 绕过代理。在线游戏需要带有自己的服务器的路由器。
 - <b>关闭共享后无法上网。</b>请在 Switch 或 Switch 2 上将**代理设置**改回**关闭**并**保存**。
 
-遇到问题？可以询问 AI，或[联系项目团队](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

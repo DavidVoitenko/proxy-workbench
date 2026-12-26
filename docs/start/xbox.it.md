@@ -48,9 +48,8 @@ Esegui Test connessione di rete nelle Impostazioni di rete Xbox, poi apri il neg
 
 ## Cosa passa e come tornare indietro
 
-- Quando il tunnel di Windows o il router gestisce il traffico della Xbox, il negozio, le app video e i download passano dalla VPN.
-- I giochi online e la chat di gruppo usano UDP. Con i server gratuiti UDP può essere lento o il NAT può risultare stretto. Per giocare online tramite UDP, la soluzione più affidabile è un router con un tuo server.
-- Xbox non ha un’impostazione proxy da disattivare. Quando hai finito, disattiva Hotspot mobile o la condivisione della connessione Internet in Windows e ricollega Xbox al normale Wi-Fi o router di casa.
+- Quando il tunnel di Windows o il router gestisce il traffico della Xbox, il negozio, i video e i download passano dalla VPN; il gioco online e la chat vocale su UDP funzionano meglio con un tuo server sul router.
+- Quando hai finito, disattiva Hotspot mobile o la condivisione della connessione Internet in Windows e ricollega Xbox al Wi-Fi di casa.
 
 ## Se non ha funzionato
 

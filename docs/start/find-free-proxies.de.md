@@ -17,9 +17,9 @@ Die App beginnt mit einer Liste, die vor ein paar Stunden geprüft wurde, und nu
 
 > **Sie möchten nur gesperrte Seiten öffnen?** Dann [klicken Sie auf einen Knopf](connect.de.md). Das geht einfacher und schneller.
 
-**Diesen Knopf brauchen Sie: Suchen**
-
 Das funktioniert am Computer und [auf einem Android-Handy](#auf-einem-android-handy).
+
+**Diesen Knopf brauchen Sie: Suchen**
 
 ## So geht es
 
@@ -31,8 +31,6 @@ Das funktioniert am Computer und [auf einem Android-Handy](#auf-einem-android-ha
 
 ![Die App hat funktionierende Proxys gefunden](../assets/screenshots/open/quick-start-found.de.webp)
 
-**Gut zu wissen.** Kostenlose Proxys werden von Fremden betrieben. Geben Sie darüber niemals Passwörter ein und öffnen Sie nicht Ihre Bank.
-
 ## Auf einem Android-Handy
 
 1. Öffnen Sie [Workbench VPN](phone-android.de.md) und tippen Sie auf **Mehr**, dann auf **Kostenlose Proxys**.
@@ -40,15 +38,17 @@ Das funktioniert am Computer und [auf einem Android-Handy](#auf-einem-android-ha
 3. Brauchen Sie ein bestimmtes Land oder nur **HTTP** oder **SOCKS5**? Wählen Sie es oberhalb der Liste aus.
 4. Tippen Sie auf einen Proxy, um seine Adresse zu kopieren oder sich damit zu verbinden. Mit **Alle kopieren** übernehmen Sie die ganze Liste.
 
+**Gut zu wissen.** Kostenlose Proxys werden von Fremden betrieben. Geben Sie darüber niemals Passwörter ein und öffnen Sie nicht Ihre Bank.
+
 ## Wenn es nicht geklappt hat
 
 - **Es wurden nur wenige oder gar keine gefunden.** Öffnen Sie **Weitere Einstellungen**, leeren Sie das Feld **Länder**, aktivieren Sie **Alle aktiven Quellen** und klicken Sie noch einmal auf **Suchen**.
-- **„Dienst nicht verfügbar.“** Die Website antwortet nicht oder bittet Sie zu warten. Prüfen Sie die Adresse und versuchen Sie es später erneut.
 - **Sie öffnen Telegram oder YouTube nicht.** Öffnen Sie **Weitere Einstellungen**, wählen Sie das unter **Wofür brauchen Sie den Proxy?** aus und suchen Sie erneut.
 - **Sie sind langsam oder Websites halten Sie für einen Roboter.** Aktivieren Sie unter **Suchen** die Option **Nur schnelle** oder **Nur unauffällige** und suchen Sie erneut. Das dauert dann länger.
+- **„Dienst nicht verfügbar.“** Die Website antwortet nicht oder bittet Sie zu warten. Prüfen Sie die Adresse und versuchen Sie es später erneut.
 - **Vor einer Stunde gingen sie noch, jetzt nicht mehr.** Bei kostenlosen Proxys ist das normal. Prüfen Sie sie direkt, bevor Sie sie nutzen.
 - **Sie möchten wissen, warum ein Proxy nicht funktioniert.** Wählen Sie links **Proxys**, öffnen Sie **Weitere Einstellungen** und wählen Sie **Fehlgeschlagen**.
-- **Die Namen links sind anders.** Die Option **Erweiterter Modus** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht zurückzukehren, die auf dieser Seite beschrieben wird.
 - **Während der Suche ist Ihr Internet zu Hause langsam.** Viele gleichzeitige Verbindungen belasten einen kleinen Router. Wenn der Router sie ablehnt, wird die App langsamer. Warten Sie, bis die Suche beendet ist.
+- **Die Namen links sind anders.** Die Option **Erweiterter Modus** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht zurückzukehren, die auf dieser Seite beschrieben wird.
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

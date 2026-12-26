@@ -25,7 +25,7 @@ order: 1
 
 ![L’app è connessa: il grande pulsante rotondo, il paese e la velocità](../assets/screenshots/open/connected.it.webp)
 
-**Da sapere.** Quando l’app usa un proxy gratuito o un modo senza server, anche il tuo provider internet vede quali siti apri.
+> **Da sapere.** Quando l’app usa un proxy gratuito o un modo senza server, anche il tuo provider internet vede quali siti apri.
 
 ## Se non ha funzionato
 
@@ -45,7 +45,7 @@ order: 1
 - **Chiudere la pagina.** La connessione resta attiva. Per disconnetterti, riapri Proxy Workbench. Su Mac puoi farlo anche dal menu accanto all’orologio.
 - **Riavviare il computer.** Seleziona **Connetti all’avvio del computer** in **Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione**: l’app si avvia e si riconnette. Se è attivo **Tutto il computer**, premi tu **Connetti**: il sistema chiede il permesso ogni volta.
 - **Indicare i siti che devono aprirsi.** Premi **Tutti i metodi e le impostazioni**, poi **Impostare quali siti devono aprirsi** e **Quali siti devono aprirsi?**. Scrivine fino a otto e premi **Salva**. L’app si connette solo tramite un modo che li apre tutti.
-- **Nascondere sempre il tuo indirizzo.** Alcuni modi aprono un sito senza un server e in quel caso il sito vede il tuo indirizzo. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**, seleziona **Nascondi sempre il mio indirizzo** e premi **Salva**. L’app salta questi modi. Le chiamate nel browser e alcuni programmi possono comunque aggirare la VPN: attiva anche [**Tutto il computer**](whole-computer.it.md).
+- **Nascondere sempre il tuo indirizzo.** <a id="always-hide"></a>Alcuni modi aprono un sito senza un server e in quel caso il sito vede il tuo indirizzo. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**, seleziona **Nascondi sempre il mio indirizzo** e premi **Salva**. L’app salta questi modi. Le chiamate nel browser e alcuni programmi possono comunque aggirare la VPN: attiva anche [**Tutto il computer**](whole-computer.it.md).
 
 <a id="one-command"></a>
 
@@ -79,4 +79,4 @@ Su Linux e macOS lo script avvia una volta la nuova app prima di confermare che 
 - **Cloudflare WARP.** Un altro metodo gratuito, tramite la società Cloudflare. Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Cloudflare WARP**. Seleziona **Accetto le condizioni di Cloudflare** e premi **Ottieni una chiave**. Poi premi di nuovo **Connetti**.
 - **Altro.** [Collega il tuo server](i-have-a-key.it.md) o [condividi la tua connessione](help-relatives.it.md).
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

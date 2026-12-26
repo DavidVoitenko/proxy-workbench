@@ -17,6 +17,8 @@ order: 4
 
 ## 谁能看到什么
 
+<!-- who-sees -->
+
 | 连接方式 | 谁能看到您访问的网站 | 适合做什么 | 不适合做什么 |
 | --- | --- | --- | --- |
 | **免费服务器** | 陌生的服务器所有者。他们也能看到您的地址。 | 无需登录即可浏览网站和看视频 | 密码、银行、工作、文件、种子下载 |
@@ -82,4 +84,4 @@ order: 4
 
 不想使用陌生人的服务器？可以使用[自己信任的代理或 VPN](i-have-a-key.zh-CN.md)，也可以设置[自己的服务器](own-server.zh-CN.md)。应用会查询哪些 IP 地址，请查看[隐私说明](../privacy.md)。
 
-遇到问题？可以询问 AI，或[联系项目](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

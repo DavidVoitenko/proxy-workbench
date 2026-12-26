@@ -56,14 +56,17 @@ Wenn Sie Ihre Adresse verbergen oder doppelten Schutz verwenden, wird die direkt
 
 ## Fragen Sie andere
 
-1. Schalten Sie am Computer **Für Fortgeschrittene** ein, öffnen Sie **So funktioniert es** und drücken Sie **Problem melden**. Kopieren Sie auf einem Android-Handy den Bericht wie oben beschrieben und fahren Sie mit Schritt 3 fort.
-2. Beschreiben Sie, was Sie getan haben, und drücken Sie **Meldung kopieren**. Alle können Ihren Beitrag lesen. Lassen Sie daher Links, Passwörter und Serveradressen weg.
-3. Veröffentlichen Sie den Bericht in den [Projektdiskussionen](https://github.com/DavidVoitenko/proxy-workbench/discussions). Sie können in jeder Sprache schreiben. Dafür brauchen Sie ein kostenloses GitHub-Konto. Die Webseite ist auf Englisch.
+1. Drücken Sie am Computer auf der Fehlerkarte, in der Verbindungsprüfung oder unter **So funktioniert es** auf **Klappt nicht? Schreiben Sie uns**. Tippen Sie auf einem Android-Handy auf der Karte **Noch keine Verbindung** oder unter **Mehr** auf **Klappt nicht? Schreiben Sie uns**.
+2. Schreiben Sie, was Sie öffnen wollten und was passiert ist. Lassen Sie Passwörter, Schlüssel und private Adressen weg. Lesen Sie den fertigen Text unter Ihrer Notiz.
+3. Wählen Sie **Kopieren, Telegram öffnen** (kein GitHub-Konto nötig) oder **Kopieren, GitHub öffnen** und fügen Sie den Text in den Chat oder eine neue Diskussion ein. Wenn beides gerade gesperrt ist, wählen Sie **Nur kopieren** und schicken Sie den Text später. Die App selbst sendet nichts.
 
 ## Wenn es nicht funktioniert
 
 - **Das System lässt Sie die App nicht öffnen.** Lesen Sie, [wie Sie sie sicher öffnen](../program/download-warnings.md#if-your-system-warns-about-a-download).
+- **Verbunden, aber nichts öffnet sich.** [Fünf Gründe der Reihe nach](connected-but-nothing-opens.de.md).
+- **Ein anderes VPN ist im Weg.** [Schalten Sie es aus oder entfernen Sie es](turn-off-vpn.de.md).
+- **Geld für ein VPN abgebucht?** [So kündigen Sie](cancel-vpn-subscription.de.md).
 - **Es gibt zu wenige Proxys.** Siehe [Funktionierende kostenlose Proxys finden](find-free-proxies.de.md).
 - **Die App auf dem Handy funktioniert nicht.** Siehe [Android](phone-android.de.md#wenn-es-nicht-funktioniert) oder [iPhone](phone-iphone.de.md#wenn-es-nicht-funktioniert).
 
-Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -48,9 +48,8 @@ Ejecute Probar conexión de red en Configuración de red de Xbox y abra la tiend
 
 ## Qué pasa por la VPN y cómo volver a la conexión habitual
 
-- Cuando el túnel de Windows o el router lleva el tráfico de Xbox, la tienda, las aplicaciones de vídeo y las descargas pasan por la VPN.
-- Los juegos en línea y el chat de grupo usan UDP. En servidores gratuitos, UDP puede ir lento o dar un NAT estricto. Para jugar en línea con UDP, la opción más fiable es un router con su propio servidor.
-- Xbox no tiene ajustes de proxy que deba desactivar. Al terminar, desactive la zona con cobertura inalámbrica móvil o el uso compartido de la conexión a Internet en Windows y vuelva a conectar Xbox a la red Wi-Fi o al router de casa.
+- Con un túnel de Windows o un router, la tienda, los vídeos y las descargas usan la VPN; los juegos en línea y la voz por UDP funcionan mejor con su propio servidor en un router.
+- Al terminar, desactive la zona con cobertura inalámbrica móvil o el uso compartido de la conexión a Internet en Windows y vuelva a conectar Xbox a su red Wi-Fi de casa.
 
 ## Si no funciona
 
@@ -58,4 +57,4 @@ Ejecute Probar conexión de red en Configuración de red de Xbox y abra la tiend
 - **Los juegos en línea o el chat de voz no funcionan.** A menudo se debe a UDP o al NAT de un servidor gratuito. Pruebe otro servidor o use su propio servidor en un router.
 - **No hay internet después de desconectar el cable.** Vuelva a conectar Xbox a la red Wi-Fi de casa y compruebe que Configuración de IP y Configuración de DNS estén en Automático.
 
-¿No funciona algo? Pregunte a una IA o [escriba al proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

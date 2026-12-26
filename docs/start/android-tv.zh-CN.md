@@ -61,4 +61,4 @@ order: 20
 - **Samsung、LG 或 Apple TV 没有代理菜单。** 普通家用 Tizen、webOS 和 tvOS 型号没有此选项很常见。请使用路由器、全屏镜像或 HDMI 线。
 - **停止分享后电视无法上网。** 在电视的网络设置中关闭手动代理。
 
-遇到问题？请询问 AI，或[联系项目](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

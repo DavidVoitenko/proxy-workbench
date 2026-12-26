@@ -19,7 +19,7 @@ Não tem certeza de qual sistema a sua TV usa? [Qual opção serve para a minha 
 
 ## No Android TV, Google TV, TV Box ou Fire TV
 
-Você precisa do Android 10 ou mais novo. Baixe `android-arm64.apk`. Se a TV não aceitar, baixe `android-armv7.apk`. Veja [qual arquivo baixar](phone-android.pt.md).
+Você precisa do Android 10 ou mais novo. Baixe `android-arm64.apk`. Se a TV não aceitar, baixe `android-armv7.apk`. Veja [qual arquivo baixar](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### Como passar o APK para a TV
 
@@ -61,4 +61,4 @@ A maioria das TVs domésticas Samsung (Tizen) e LG (webOS) não tem configuraç�
 - **A Samsung, LG ou Apple TV não tem menu de proxy.** Isso é normal nos modelos domésticos Tizen, webOS e tvOS. Use um roteador, espelhamento da tela inteira ou um cabo HDMI.
 - **A TV ficou sem internet depois que o compartilhamento parou.** Desative o proxy manual nas configurações de rede da TV.
 
-Algo não funcionou? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

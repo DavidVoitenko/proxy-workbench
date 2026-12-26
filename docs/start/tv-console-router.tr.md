@@ -51,7 +51,7 @@ Bazı uygulamalar Wi-Fi proxy’sini yok sayar ve bilgisayarın dışından bağ
 
 ## Android telefondan
 
-Android TV, Google TV veya TV kutusunda Workbench VPN'i doğrudan TV'ye yükleyin. PlayStation, Switch, proxy menüsü olan başka bir TV veya aynı Wi-Fi ağına ya da telefonun erişim noktasına bağlı bir tablet için telefon VPN bağlantısını paylaşabilir:
+Android TV, Google TV veya TV kutusunda Workbench VPN'i doğrudan TV'ye yükleyin. PlayStation, Switch, proxy menüsü olan başka bir TV veya aynı Wi-Fi ağına ya da telefonun erişim noktasına bağlı bir tablet için telefon VPN bağlantısını paylaşabilir ([normal erişim noktası neden VPN’i atlar](android-hotspot-vpn.tr.md)):
 
 1. Telefonda Workbench VPN'i bir sunucu üzerinden bağlayın. Sunucusuz modda paylaşım yapılamaz.
 2. Ana sayfada **VPN’i TV ile paylaş**’a dokunun (veya **Daha fazla → VPN’i paylaş** bölümünü açın) ve **Paylaşımı aç**'a dokunun. Sayfada **Adres** ve **Bağlantı noktası** görünür (genellikle bağlantı noktası `8899`).
@@ -90,4 +90,4 @@ Yönlendirici için [kendi sunucunuz](i-have-a-key.tr.md) gerekir. Ücretsiz sun
 - **Çalıştı ama sonra durdu.** Yönlendirici bilgisayara veya telefona başka bir adres vermiş ya da telefondaki paylaşım durmuş olabilir. Sayfada güncel adres görünür; konsola yeniden girin.
 - **Durdurduktan sonra internet yok.** Konsol veya TV'nin ağ ayarlarında proxy'yi kapatın.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

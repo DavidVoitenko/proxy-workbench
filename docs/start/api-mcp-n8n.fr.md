@@ -44,4 +44,4 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou par [vé
 - **Vous utilisez Docker.** Dans un conteneur, `127.0.0.1` désigne le conteneur lui-même. Lisez le [guide Docker](../automation/docker.md) (en anglais).
 - **Les noms à gauche sont différents.** Le mode **Avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite ici.
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

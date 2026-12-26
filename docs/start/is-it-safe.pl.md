@@ -17,6 +17,8 @@ Darmowymi serwerami i proxy zarządzają nieznajomi. Nie znamy ich i nie możemy
 
 ## Kto co widzi
 
+<!-- who-sees -->
+
 | Sposób połączenia | Kto widzi otwierane strony | Do czego się nadaje | Do czego się nie nadaje |
 | --- | --- | --- | --- |
 | **Bezpłatny serwer** | Jego właściciel, czyli nieznajomy. Widzi też Twój adres. | Strony i filmy bez logowania | Hasła, bank, praca, dokumenty, torrenty |
@@ -59,7 +61,9 @@ Jeśli adres strony był prawidłowy, a przeglądarka nie oznaczyła jej jako �
 
 ## Za co odpowiadasz
 
-- **Prawo.** Przepisy dotyczące VPN i proxy różnią się w zależności od kraju. Sprawdź, jakie obowiązują u Ciebie. Odpowiadasz za sposób korzystania z aplikacji.
+- **Prawo.** Przepisy dotyczące VPN i proxy różnią się w zależności od kraju. Sprawdź, jakie obowiązują u Ciebie. Odpowiadasz za sposób korzystania z aplikacji ([Czy VPN jest legalny tam, gdzie mieszkasz?](is-vpn-legal.pl.md)).
+- **W pracy.** Użytek komercyjny i wewnętrzny jest dozwolony na naszych licencjach; najpierw zapytaj administratora IT ([Czy mogę używać Proxy Workbench w pracy?](use-at-work.pl.md)).
+- **Bez konta i reklam.** Aplikacja nie wymaga rejestracji, nie ma reklam ani nie prosi o dokumenty ([VPN bez rejestracji, reklam i dokumentów](no-account-no-ads.pl.md)).
 - **Serwery innych osób.** Nie przeprowadzaj przez nie ataków, nie rozsyłaj spamu, nie włamuj się i nie pobieraj ogromnych plików. Korzystają z nich też inni.
 - **Brak gwarancji.** Aplikacja jest darmowa i nie ma gwarancji, zgodnie z licencjami: [na komputer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) i [na Androida](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Ta strona nie jest poradą prawną. [Warunki korzystania](../terms.md)
 
@@ -76,6 +80,8 @@ Na Androidzie otwórz **Więcej → Aplikacja, która się nie wyróżnia**:
 - **Blokada aplikacji.** Wymagaj odcisku palca, rozpoznania twarzy, PIN-u lub wzoru przy otwieraniu aplikacji, od razu albo po 1 lub 5 minutach działania w tle. Strony nigdy nie pojawiają się na liście ostatnich aplikacji. Połączenie, przycisk szybkich ustawień i przyciski powiadomień nadal działają, więc zawsze możesz wyłączyć połączenie.
 - **Usuń wszystko.** Po jednym potwierdzeniu usuwa z telefonu wszystkie zapisane połączenia, ustawienia, listy i raporty, a następnie zamyka aplikację tak jak po instalacji.
 
+Nie wiesz, czego potrzebujesz? [Proxy, VPN, Tor czy DNS](vpn-proxy-tor-dns.pl.md). Chcesz pozbyć się VPN? [Wyłącz go lub usuń](turn-off-vpn.pl.md) i [anuluj płatność](cancel-vpn-subscription.pl.md).
+
 Nie chcesz korzystać z serwerów nieznajomych? Wybierz [proxy lub VPN od zaufanej osoby](i-have-a-key.pl.md) albo skonfiguruj [własny serwer](own-server.pl.md). Informacje o adresach, z którymi łączy się sama aplikacja, znajdziesz w dokumencie [Prywatność](../privacy.md).
 
-Coś nie działa? Zapytaj AI albo napisz do [projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

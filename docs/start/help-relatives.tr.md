@@ -46,4 +46,4 @@ Android telefonda **Daha fazla**, ardından **Kendi sunucum veya proxy** düğme
 - **Yavaş çalışıyor.** Her sayfa bağlantınızdan iki kez geçer: gider ve döner.
 - **İkiniz de sitelerin engellendiği yerlerde yaşıyorsunuz.** Paylaşım işe yaramaz. Çalışan bir sunucunuz varsa [onu paylaşın](without-internet.tr.md).
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

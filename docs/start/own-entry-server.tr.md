@@ -44,4 +44,4 @@ Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama hen�
 - **Çalışıyordu, sonra durdu.** Aynı bölümü açıp yeniden denetleyin. Uygulama iki sunucudan hangisinin yanıt vermediğini söyler.
 - **Vazgeçtiniz.** Ödemeye devam etmemek için barındırma sitelerinden iki sunucuyu da silin.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

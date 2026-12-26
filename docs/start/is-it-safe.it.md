@@ -17,6 +17,8 @@ I server e i proxy gratuiti sono gestiti da sconosciuti. Non li conosciamo e non
 
 ## Chi vede cosa
 
+<!-- who-sees -->
+
 | Metodo | Chi vede i siti che apri | Va bene per | Non usarlo per |
 | --- | --- | --- | --- |
 | **Server gratuito** | Il proprietario, uno sconosciuto. Vede anche il tuo indirizzo. | Siti e video senza accedere | Password, banca, lavoro, documenti, torrent |

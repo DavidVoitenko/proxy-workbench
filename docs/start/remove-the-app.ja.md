@@ -36,8 +36,8 @@ Proxy Workbench はもう必要ありませんか。まずパソコンの設定�
 
 ## うまくいかないとき
 
-- <b>すでにアプリを削除した。</b> もう一度インストールし、手順 1 から 3 を行ってから、再度削除してください。
 - <b>インターネットにつながらなくなった。</b> アプリを再インストールして起動し、[設定を元に戻します](it-does-not-work.ja.md#インターネットがまったく使えなくなったとき)。そのあと、もう一度削除してください。
+- <b>すでにアプリを削除した。</b> もう一度インストールし、手順 1 から 3 を行ってから、再度削除してください。
 - <b>Telegram がつながらない。</b> Telegram のプロキシがまだ有効です。手順 5 を行ってください。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

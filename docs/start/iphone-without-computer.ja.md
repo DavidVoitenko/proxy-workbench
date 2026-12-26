@@ -9,7 +9,9 @@ order: 14
 
 # パソコンなしでiPhoneに無料VPNを設定する
 
-パソコンがなくても、iPhoneやiPadでブロックされたサイトを開けます。無料です。必要なのは、App Storeの無料アプリと、3時間ごとに確認している公開サーバー一覧のアドレスだけです。アプリはほかの人が作っており、このプロジェクトでは管理していません。
+[English](iphone-without-computer.md)
+
+パソコンがなくても、iPhoneや[iPad](tablet.ja.md)でブロックされたサイトを開けます。どの方法が合うかわからない場合は、[3つの短い質問に答えてください](iphone.ja.md)。無料です。必要なのは、App Storeの無料アプリと、3時間ごとに確認している公開サーバー一覧のアドレスだけです。アプリはほかの人が作っており、このプロジェクトでは管理していません。
 
 これらのサーバーはほかの人が運営しているため、どのサイトを開いたかが運営者にわかります。サーバー経由でパスワードを入力したり、銀行を開いたりしないでください。
 
@@ -49,4 +51,4 @@ VPNをオフにするには、同じ盾をタップします。Karingは12時間
 
 関連ガイド：[5 つの無料アプリの表](iphone-apps.ja.md) · [古い iPhone のガイド](iphone-old.ja.md) · [iOS アップデート後の対処](iphone-after-update.ja.md)。
 
-うまくいきませんでしたか。AIに尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AIに尋ねるか、[Telegram](https://t.me/david1799)または[GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)でプロジェクトに連絡してください。

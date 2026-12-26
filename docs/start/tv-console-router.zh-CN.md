@@ -90,4 +90,4 @@ Android TV、Google TV 或电视盒子可以直接在电视上安装 Workbench V
 - <b>刚才还能用，后来不行了。</b>路由器可能给电脑或手机分配了另一个地址，也可能是手机停止了共享。页面会显示当前地址，请在游戏机上重新输入。
 - <b>停止后无法上网。</b>请在游戏机或电视的网络设置中关闭代理。
 
-遇到问题？可以询问 AI，或[联系项目](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？可以询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

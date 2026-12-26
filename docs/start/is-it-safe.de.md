@@ -17,6 +17,8 @@ Die kostenlosen Server und Proxys werden von Fremden betrieben. Wir kennen sie n
 
 ## Wer sieht was
 
+<!-- who-sees -->
+
 | Weg | Wer sieht, welche Websites Sie öffnen | Geeignet für | Nicht geeignet für |
 | --- | --- | --- | --- |
 | **Kostenloser Server** | Der Betreiber, ein Fremder. Er sieht auch Ihre Adresse. | Websites und Videos ohne Anmeldung | Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents |
@@ -59,7 +61,9 @@ War die Adresse der Website korrekt und hat der Browser weder „Nicht sicher“
 
 ## Was in Ihrer Verantwortung liegt
 
-- **Das Gesetz.** Die Gesetze zu VPNs und Proxys sind von Land zu Land verschieden. Informieren Sie sich über die Regeln bei Ihnen. Sie sind für die Nutzung der App verantwortlich.
+- **Das Gesetz.** Die Gesetze zu VPNs und Proxys sind von Land zu Land verschieden. Informieren Sie sich über die Regeln bei Ihnen. Sie sind für die Nutzung der App verantwortlich ([Ist ein VPN dort legal, wo Sie leben?](is-vpn-legal.de.md)).
+- **Bei der Arbeit.** Kommerzielle und interne Nutzung ist unter unseren Lizenzen erlaubt; fragen Sie zuerst Ihre IT-Administration ([Darf ich Proxy Workbench bei der Arbeit nutzen?](use-at-work.de.md)).
+- **Kein Konto und keine Werbung.** Die App braucht keine Registrierung, Werbung oder Ausweisdokumente ([VPN ohne Registrierung, Werbung oder Ausweis](no-account-no-ads.de.md)).
 - **Server anderer.** Keine Angriffe, kein Spam, kein Einbrechen und keine riesigen Downloads über diese Server. Andere nutzen sie ebenfalls.
 - **Keine Gewährleistung.** Die App ist kostenlos und wird laut ihren Lizenzen ohne Gewährleistung bereitgestellt: [für den Computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) und [für Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Diese Seite ist keine Rechtsberatung. [Nutzungsbedingungen](../terms.md)
 
@@ -76,6 +80,8 @@ War die Adresse der Website korrekt und hat der Browser weder „Nicht sicher“
 - **App-Sperre.** Lassen Sie beim Öffnen der App den Fingerabdruck, das Gesicht, die PIN oder das Muster Ihres Handys abfragen, sofort oder nachdem die App 1 oder 5 Minuten im Hintergrund war. Seiten erscheinen nie in der Liste der zuletzt verwendeten Apps. Die Verbindung, die Schaltfläche in den Schnelleinstellungen und die Hinweisschaltflächen funktionieren weiter, damit Sie die Verbindung jederzeit ausschalten können.
 - **Alles löschen.** Nach einer Bestätigung werden alle gespeicherten Verbindungen, Einstellungen, Listen und Protokolle vom Handy gelöscht und die App geschlossen, wie direkt nach der Installation.
 
+Sie wissen nicht genau, was Sie brauchen? [Was wählen: Proxy, VPN, Tor oder DNS](vpn-proxy-tor-dns.de.md). Möchten Sie ein VPN loswerden? [Schalten Sie es aus oder entfernen Sie es](turn-off-vpn.de.md), und [kündigen Sie die Zahlung](cancel-vpn-subscription.de.md).
+
 Möchten Sie ganz ohne Fremde auskommen? Nutzen Sie [einen Proxy oder ein VPN von jemandem, dem Sie vertrauen](i-have-a-key.de.md), oder richten Sie [Ihren eigenen Server](own-server.de.md) ein. Welche Adressen die App selbst abfragt, steht unter [Datenschutz](../privacy.md).
 
-Funktioniert etwas nicht? Fragen Sie eine KI oder [schreiben Sie an das Projekt](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

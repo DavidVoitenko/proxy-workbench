@@ -40,4 +40,4 @@ Manche kostenlosen Proxys zeigen statt der echten Website eine gefälschte Kopie
 - **Es wurde nicht alles rechtzeitig geprüft.** Diese schnelle Prüfung endet nach drei Minuten. Für eine lange Liste verwenden Sie das vollständige Formular unter **Weitere Einstellungen** auf der Seite **Prüfen**. Das [Handbuch](../program/manual.en.md#check) erklärt es (auf Englisch).
 - **Die Namen links sind anders.** Die Option **Erweiterter Modus** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht zurückzukehren, die auf dieser Seite beschrieben wird.
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

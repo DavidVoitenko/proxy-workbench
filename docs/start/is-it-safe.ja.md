@@ -17,6 +17,8 @@ order: 4
 
 ## 誰に何が見えるか
 
+<!-- who-sees -->
+
 | 方法 | 開いたサイトがわかる人 | 向いている用途 | 使わない用途 |
 | --- | --- | --- | --- |
 | <b>無料サーバー</b> | 運営者（他人）。あなたのアドレスもわかります。 | ログインしないサイトや動画 | パスワード、銀行、仕事、書類、トレント |
@@ -82,4 +84,4 @@ Androidでは、<b>その他 → 目立たないアプリ</b>を開きます。
 
 他人のサーバーを使いたくない場合は、[信頼できる人からプロキシやVPNを入手する](i-have-a-key.ja.md)か、[自分のサーバーを設定](own-server.ja.md)してください。アプリが問い合わせるアドレスは[プライバシー](../privacy.md)に記載しています。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトに連絡](https://github.com/DavidVoitenko/proxy-workbench/discussions)してください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

@@ -72,4 +72,4 @@ VPNが切れたときにサイトへ自分のアドレスが伝わらないよ�
 - <b>Linuxでスイッチが表示されない。</b> デスクトップ環境に`pkexec`が必要です。`polkit`パッケージ（システムによっては`pkexec`）をインストールし、アプリを再起動します。
 - <b>サイトが開かない。</b> <b>次を除くすべて</b>に追加します。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

@@ -203,4 +203,4 @@ Nous n’avons rien deviné : « non indiqué » signifie que les pages consult�
 
 Ça ne fonctionne pas ? Écrivez aussitôt au vendeur : le délai de remboursement n’est souvent que d’un ou deux jours.
 
-Un problème ? Demandez à une IA ou [écrivez au projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

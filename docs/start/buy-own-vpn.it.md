@@ -195,4 +195,4 @@ Non abbiamo fatto supposizioni: «non indicato» significa che le pagine lette n
 
 Non funziona? Scrivi subito al venditore: spesso hai solo uno o due giorni per chiedere il rimborso.
 
-Qualcosa non funziona? Chiedi a un’IA o [scrivi al progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

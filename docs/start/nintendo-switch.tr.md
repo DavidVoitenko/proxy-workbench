@@ -22,7 +22,7 @@ Nintendo Switch’e veya Switch 2’ye VPN uygulaması yükleyemezsiniz, ancak a
 1. Telefonda **Workbench VPN**’i bir sunucu üzerinden bağlayın. Doğrudan bağlantı modunda paylaşım yapılamaz. Uygulamayı yükleme: [Android](phone-android.tr.md).
 2. Ana sayfada **VPN’i TV ile paylaş** seçeneğine dokunun (veya **Daha fazla → VPN’i paylaş** bölümünü açın) ve **Paylaşımı aç** düğmesine dokunun. Bu sayfayı açık tutun: **Adres** ve **Bağlantı noktası** adımların hemen altında görünür (bağlantı noktası genellikle `8899` olur).
 3. Switch’i veya Switch 2’yi aynı Wi-Fi ağına, telefonun erişim noktasına ya da aynı yönlendiriciye LAN kablosuyla bağlayın.
-4. Proxy ayarlarını açın: HOME Menüsü → Sistem Ayarları → İnternet → İnternet Ayarları. Wi-Fi için Kayıtlı Ağlar altında ağınızı seçin; Switch 2’de dock üzerinden kablolu (LAN) bağlantı için Kayıtlı Ağlar altında Kablolu Bağlantı’yı seçin. Ayarları Değiştir → Proxy Ayarları → Açık yolunu izleyin.
+4. Proxy ayarlarını açın ([Nintendo rehberi](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22411)): HOME Menüsü → Sistem Ayarları → İnternet → İnternet Ayarları. Wi-Fi için Kayıtlı Ağlar altında ağınızı seçin; Switch 2’de dock üzerinden kablolu (LAN) bağlantı için Kayıtlı Ağlar altında Kablolu Bağlantı’yı seçin. Ayarları Değiştir → Proxy Ayarları → Açık yolunu izleyin.
 5. Telefon adresini Sunucu alanına, bağlantı noktasını Bağlantı Noktası alanına girin. Otomatik Kimlik Doğrulama ayarını Kapalı tutun (kullanıcı adı ve parola alanlarını boş bırakın). Kaydet’i, ardından **Tamam**’ı seçin.
 6. Ağa bağlanın veya Bağlantı Testi’ni başlatın. Telefon cihazın size ait olup olmadığını sorar: **Evet**’e dokunun. Konsolda Bağlantı Testi’ni yeniden çalıştırın.
 
@@ -52,4 +52,4 @@ Nintendo Switch’e veya Switch 2’ye VPN uygulaması yükleyemezsiniz, ancak a
 - **eShop açılıyor ama çevrimiçi oyun açılmıyor.** UDP üzerinden oyun trafiği proxy’yi atlar. Çevrimiçi oyun için kendi sunucunuzun bulunduğu bir yönlendirici gerekir.
 - **Paylaşımı kapattıktan sonra internet yok.** Switch veya Switch 2’de Proxy Ayarları’nı Kapalı yapıp kaydedin.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [projeye yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

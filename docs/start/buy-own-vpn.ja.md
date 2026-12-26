@@ -203,4 +203,4 @@ VPS、または「仮想サーバー」と呼ばれるものです。注文時�
 
 使えない場合はすぐに販売元へ連絡してください。返金を受けられる期間が1、2日しかないことがあります。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトに連絡](https://github.com/DavidVoitenko/proxy-workbench/discussions)してください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

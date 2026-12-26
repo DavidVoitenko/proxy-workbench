@@ -72,4 +72,4 @@ proxy-workbench unblock up --device --only-app /usr/lib/firefox/firefox
 - **Linux 没有显示开关。** 桌面环境需要 `pkexec`。安装 `polkit` 软件包（有些系统的软件包名是 `pkexec`），然后重新启动应用。
 - **某个网站拒绝连接。** 把它加入 **除以下网站外的全部** 列表。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

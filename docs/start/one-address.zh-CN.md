@@ -48,4 +48,4 @@ order: 22
 - **左侧名称不一样。** 这是因为开启了 **高级模式**。点击页面顶部的按钮，即可回到本页介绍的简洁视图。
 - **想恢复原来的设置。** 在程序设置中关闭代理。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

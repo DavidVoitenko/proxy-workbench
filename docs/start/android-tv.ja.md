@@ -9,9 +9,11 @@ order: 20
 
 # Android TV、Google TV、テレビボックス、Apple TV、Samsung、LG
 
-[Русский](android-tv.ja.md)
+[English](android-tv.md)
 
 Android TV、Google TV、テレビボックス、Fire TV（APKファイルをインストールできる場合）では、アプリをテレビに直接インストールできます。Android非搭載のテレビやApple TVでは、ルーター、画面全体のミラーリング、HDMIケーブル、または利用できる場合はプロキシ設定を使います。
+
+お使いのテレビのシステムがわからない場合は、[自分のテレビに合う方法](tv-brands.ja.md)を確認してください。Fire TV Stickは[Fire TV](fire-tv.ja.md)（Fire OS 8以降が必要です）、TizenとwebOSは[SamsungとLG](tv-samsung-lg.ja.md)を見てください。
 
 **使うボタン：接続**
 
@@ -46,9 +48,10 @@ Android 10以降が必要です。`android-arm64.apk` を使います。テレ�
 
 家庭用のSamsung（Tizen）やLG（webOS）の多くは、ネットワークメニューにプロキシ設定がなく、IPアドレスとDNSのみ設定できます。手動プロキシを設定できるのは、一部の古い機種や業務用モデルです。
 
-- **Apple TV（tvOS）。** 一般向けApple TVには、Wi-Fiまたはネットワーク設定に手動プロキシメニューがありません（tvOSのプロキシはMDMまたはApple Configuratorの構成プロファイルでのみ設定できます）。[自分のサーバー](i-have-a-key.ja.md)を使うルーター、VPNに接続したパソコンやスマートフォンからのAirPlayによる画面全体のミラーリング、またはパソコンからのHDMIケーブルを使います。
+- **Apple TV（tvOS）。** 一般向けApple TVには、Wi-Fiまたはネットワーク設定に手動プロキシメニューがありません（tvOSのプロキシはMDMまたはApple Configuratorの構成プロファイルでのみ設定できます）。App Storeの無料VPNアプリ（tvOS 17以降）、自宅ゲートウェイ、ルーター、AirPlayによる画面全体のミラーリング、またはHDMIケーブルを使います。[Apple TV で VPN を使う](apple-tv.ja.md)を参照してください。
 - **テレビにプロキシ設定がある場合。** Androidスマートフォン（**その他 → VPN をほかの端末で使う**）またはパソコン（**すべての方法と設定 → スマートフォン、テレビ、ゲーム機、ルーターを接続 → テレビとゲーム機**）からVPNを共有します。テレビのプロキシメニューにアドレスとポートを入力し、ログイン名とパスワードは空欄のままにして、Androidでは**許可**（パソコンでは**はい、許可**）をタップします。プロキシ経由ではストア、動画、ダウンロードの通信がVPNを通ります（TCPのみ）。UDPを使うオンラインゲームや、テレビのプロキシを無視するアプリの通信はVPNを通りません。共有を止めたら、テレビを再びインターネットに接続できるように、テレビのプロキシをオフにします。
 - **HDMIケーブルまたは画面全体のミラーリング。** Proxy Workbenchを実行しているパソコンをHDMIケーブルでテレビにつなぎ、動画をパソコンで開きます。動画プレーヤー内のキャストまたはAirPlayボタンでは、テレビが動画をVPNを通さずに直接読み込むため使えません。代わりに画面全体をミラーリングします（一部の有料サービスではミラーリングが禁止されています）。
+- **Linuxの自宅ゲートウェイ。** Dockerを使ってルーターにLANケーブルで常時接続されたLinuxパソコンがあれば、ルーターに触れずに[家全体の VPN](home-gateway.ja.md)を実行し、Samsung、LG、またはApple TVにIP、ゲートウェイ、DNSだけを入力して使えます。
 - **ルーター。** WireGuardまたはOpenClash対応ルーターと[自分のサーバー](i-have-a-key.ja.md)があれば、パソコンの電源を切っても使えます。[テレビ、ゲーム機、ルーター](tv-console-router.ja.md)を参照してください。
 
 ## うまくいかないとき
@@ -58,4 +61,4 @@ Android 10以降が必要です。`android-arm64.apk` を使います。テレ�
 - **Samsung、LG、Apple TVにプロキシメニューがない。** 一般向けのTizen、webOS、tvOSモデルでは通常のことです。ルーター、画面全体のミラーリング、またはHDMIケーブルを使います。
 - **共有を止めたあとテレビがインターネットにつながらない。** テレビのネットワーク設定で手動プロキシをオフにしてください。
 
-うまくいかない場合は、AIに尋ねるか、[プロジェクトに連絡](https://github.com/DavidVoitenko/proxy-workbench/discussions)してください。
+うまくいかない場合は、AIに尋ねるか、[Telegram](https://t.me/david1799)または[GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)でプロジェクトに連絡してください。

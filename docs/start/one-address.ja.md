@@ -48,4 +48,4 @@ order: 22
 - <b>左側の項目名が違う。</b> <b>詳細モード</b>がオンになっています。上部のボタンを押すと、このページで説明しているシンプルな表示に戻ります。
 - <b>元の設定に戻したい。</b> プログラムの設定でプロキシをオフにします。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

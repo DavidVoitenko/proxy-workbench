@@ -40,4 +40,4 @@ order: 5
 - **Ya borró el programa.** Vuelva a instalarlo, haga los pasos 1 a 3 y bórrelo otra vez.
 - **Telegram no se conecta.** El proxy sigue activado: haga el paso 5.
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

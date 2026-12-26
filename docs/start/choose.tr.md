@@ -18,10 +18,14 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 ## 1. Siteler açılsın istiyorum
 
 - **Bu bilgisayarda:** [tek bir düğmeye basın](connect.tr.md).
-- **Yüklemeden yalnızca tarayıcıda:** [tarayıcı eklentisi](extension.tr.md).
 - **Android telefonda:** [telefondaki aynı düğme](phone-android.tr.md).
-- **iPhone'da:** [üç yol](phone-iphone.tr.md).
+- **iPhone'da:** [üç soruyu yanıtlayarak size uyan tek yolu seçin](iphone.tr.md) (tüm seçenekler: [bilgisayarla](phone-iphone.tr.md) veya [bilgisayarsız](iphone-without-computer.tr.md)).
 - **Satın aldığım bir proxy üzerinden:** [kendi proxy'm üzerinden bağlanın](own-proxy.tr.md).
+
+<details markdown="1">
+<summary>Diğer durumlar</summary>
+
+- **Yüklemeden yalnızca tarayıcıda:** [tarayıcı eklentisi](extension.tr.md).
 - **ChatGPT ve diğer yapay zekâ hizmetleri:** [kabul ettikleri bir adres bulun](ai-services.tr.md).
 - **Telegram:** [mesajlarınızı geri getirin](telegram.tr.md).
 - **Tüm programlar veya yalnızca bazı siteler:** [VPN'den nelerin geçeceğini seçin](whole-computer.tr.md).
@@ -30,15 +34,24 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 - **Belirli bir ülke:** [ülke seçin](choose-country.tr.md).
 - **Bu sunucu iyi mi?** [Hızını ve adresini denetleyin](check-connection.tr.md).
 - **Güvenli mi?** [Kimin ne gördüğünü öğrenin](is-it-safe.tr.md).
+- **VPN nedir?** [Proxy, VPN, Tor veya DNS](vpn-proxy-tor-dns.tr.md).
 - **Denetlenmiş sunucuların canlı listesi:** [şu anda çalışan sunucular ve harita](https://proxyworkbench.com/servers.tr.html).
+
+</details>
 
 ## 2. VPN değil, proxy arıyorum
 
 - **Ücretsiz proxy'ler:** [çalışan ücretsiz proxy bulun](find-free-proxies.tr.md).
 - **Bir listem var:** [listemi denetleyin](check-my-list.tr.md).
 - **Bir program için:** [proxy'leri kendi değiştiren tek bir adres](one-address.tr.md).
+
+<details markdown="1">
+<summary>Diğer durumlar</summary>
+
 - **Bir betik, yapay zekâ ajanı veya n8n için:** [bağlayın](api-mcp-n8n.tr.md).
 - **Ücretsiz VPN olarak:** [ücretsiz proxy'lerle bağlanın](free-proxies-vpn.tr.md).
+
+</details>
 
 ## 3. Uygulamayı birine vermek istiyorum
 
@@ -49,6 +62,12 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 - **Yalnızca bankalar gibi birkaç site çalışıyor:** [yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md).
 - **Bir site açılmıyor:** [nedenini bulun](site-does-not-open.tr.md).
 - **Uygulama çalışmıyor:** [karşılaştığınız mesajı bulun](it-does-not-work.tr.md).
+- **Bağlandı ama hiçbir şey açılmıyor:** [beş neden](connected-but-nothing-opens.tr.md).
+
+## Başka bir VPN
+
+- **Engel oluyor:** [kapatın veya kaldırın](turn-off-vpn.tr.md).
+- **Ücret kesiyor:** [aboneliği iptal edin](cancel-vpn-subscription.tr.md).
 
 ## Uygulama zaten yüklü
 

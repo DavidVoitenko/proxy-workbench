@@ -25,7 +25,6 @@ Non puoi installare un’app VPN sulla PlayStation, ma nelle impostazioni di ret
 4. Apri le impostazioni del proxy sulla console:
    - Su PS5 vai in Impostazioni → Rete → Impostazioni → Configura connessione Internet. Evidenzia la rete Wi-Fi o LAN, premi il tasto Opzioni sul controller DualSense, scegli Impostazioni avanzate e apri Server proxy.
    - Su PS4 vai in Impostazioni → Rete → Configura connessione Internet, scegli Usa Wi-Fi o Usa un cavo LAN, poi Personalizzata. Lascia Impostazioni indirizzo IP su Automatico, Nome host DHCP su Non specificare, Impostazioni DNS su Automatico e Impostazioni MTU su Automatico finché non compare Server proxy.
-   - Se dopo un aggiornamento del sistema una voce ha un nome diverso, apri le impostazioni della rete salvata e cerca Server proxy.
 5. Imposta Server proxy su Usa e compila i campi esatti: Indirizzo (da **Indirizzo** sul telefono o computer) e Numero di porta (da **Porta**). Non ci sono campi per nome utente o password. Seleziona Fatto.
 6. Avvia Verifica connessione Internet sulla console. Sul telefono compare la domanda se il dispositivo è tuo: tocca **Sì**. Avvia di nuovo Verifica connessione Internet.
 

@@ -48,9 +48,8 @@ Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置。在 **设置 �
 
 ## 哪些流量会经过 VPN，以及如何恢复
 
-- Windows 隧道或路由器转发 Xbox 流量时，商店、视频应用和下载会通过 VPN。
-- 在线游戏和派对语音聊天使用 UDP。免费服务器上的 UDP 可能较慢，也可能导致 NAT 类型严格。要通过 UDP 在线游戏，最可靠的选择是使用带有自己服务器的路由器。
-- Xbox 没有可关闭的代理设置。使用完毕后，请关闭 Windows 移动热点或 Internet 连接共享，并让 Xbox 重新连接到平时使用的家庭 Wi-Fi 或路由器。
+- Windows 隧道或路由器转发 Xbox 流量时，商店、视频应用和下载会通过 VPN；在线游戏和 UDP 语音通话最适合在路由器上使用您自己的服务器。
+- 使用完毕后，请关闭 Windows 移动热点或 Internet 连接共享，并让 Xbox 重新连接到平时使用的家庭 Wi-Fi。
 
 ## 如果设置后没有效果
 
@@ -58,4 +57,4 @@ Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置。在 **设置 �
 - <b>在线游戏或语音聊天无法使用。</b>这通常与免费服务器上的 UDP 或 NAT 有关。请尝试其他服务器，或在路由器上使用自己的服务器。
 - <b>拔掉网线后没有网络。</b>让 Xbox 重新连接到家庭 Wi-Fi，并确认 IP 设置和 DNS 设置为 **自动**。
 
-遇到问题？请询问 AI，或在[项目讨论区留言](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

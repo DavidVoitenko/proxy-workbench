@@ -44,4 +44,4 @@ order: 13
 - <b>アドレスに問題がないのにサイトで拒否される。</b> データセンターのアドレスをすべて拒否するサイトがあります。自宅のアドレスを使う[自分のプロキシ](own-proxy.ja.md)なら、開けることがあります。
 - <b>ブラウザーでの通話。</b> スマホの確認では、ブラウザー内の通信漏れを調べられません。パソコンの確認で調べるのは、その確認ページを開いたブラウザーだけです。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトに連絡](https://github.com/DavidVoitenko/proxy-workbench/discussions)してください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

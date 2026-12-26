@@ -44,4 +44,6 @@ Daha fazla ayrıntı ve sorun giderme: [TV, konsol veya yönlendirici: Android t
 
 Yabancıların ücretsiz sunucuları üzerinden bankacılık açmayın veya parola girmeyin ([Bu güvenli mi?](is-it-safe.tr.md)).
 
+İkinci bir telefon, USB kablosuyla bilgisayar, telefonu proxy olarak kullanma veya iPhone için üç yöntem hakkında bilgi almak için [Telefon VPN’ini başka bir telefon veya bilgisayarla paylaşın](share-from-phone.tr.md) sayfasına bakın.
+
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

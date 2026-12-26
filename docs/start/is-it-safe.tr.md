@@ -17,6 +17,8 @@ Yabancıların işlettiği bir sunucuyu siteler ve videolar için kullanabilirsi
 
 ## Kim neyi görebilir?
 
+<!-- who-sees -->
+
 | Yöntem | Açtığınız siteleri kim görür? | Uygun olduğu işler | Uygun olmadığı işler |
 | --- | --- | --- | --- |
 | **Ücretsiz sunucu** | İşleten yabancı kişi. Adresinizi de görür. | Oturum açmadan girilen siteler ve videolar | Parolalar, banka, iş, belgeler, torrentler |
@@ -82,4 +84,4 @@ Ne aradığınızdan emin değil misiniz? [Proxy, VPN, Tor veya DNS](vpn-proxy-t
 
 Hiç yabancı sunucu kullanmamayı mı tercih edersiniz? [Güvendiğiniz birinden proxy veya VPN alın](i-have-a-key.tr.md) ya da [kendi sunucunuzu kurun](own-server.tr.md). Uygulamanın kendisinin hangi adreslere bağlandığını [Gizlilik](../privacy.md) sayfasında bulabilirsiniz.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

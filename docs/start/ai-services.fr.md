@@ -50,4 +50,4 @@ Après avoir accepté les serveurs publics, l’application lit aussi `opens.jso
 - **Cela arrive souvent.** Ces services bloquent beaucoup d’adresses gratuites. [Votre propre proxy](own-proxy.fr.md) est plus stable et garde la même adresse.
 - **Vous préférez le terminal.** Avec le paquet Python, `proxy-workbench unblock check` vérifie depuis votre réseau (et affiche les mêmes nombres par pays et suggestions quand un fichier `opens.json` récent est enregistré), et `proxy-workbench unblock up --auto --for chatgpt --system-proxy` cherche une solution et connecte le navigateur. Pour tous les services, écrivez `ai`. Avec l’installateur Windows, la commande est `proxy-workbench-cli`.
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -46,4 +46,4 @@ Pour les utilisateurs avertis. Vous louez un petit serveur dans un autre pays et
 - **Ça a fonctionné, puis ça s’est arrêté.** Cliquez sur **Vérifier le serveur**. S’il fonctionne, son adresse est peut-être bloquée : demandez-en une autre à l’hébergeur.
 - **Vous n’en avez plus besoin.** Cliquez sur **Retirer du serveur**. Supprimez ensuite le serveur sur le site de l’hébergeur, sinon vous continuerez à payer.
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

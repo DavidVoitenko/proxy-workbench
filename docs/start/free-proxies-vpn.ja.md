@@ -45,4 +45,4 @@ order: 11
 - <b>使えたのに止まった。</b> 無料プロキシは数か月ではなく、数時間で使えなくなることがあります。もう一度探してください。
 - <b>プロキシのアドレスが必要。</b> [使える無料プロキシを探す](find-free-proxies.ja.md)を見てください。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

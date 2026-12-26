@@ -46,4 +46,4 @@ Android では<b>その他</b>、<b>自分のサーバーまたはプロキシ</
 - <b>遅い。</b> ページの通信は、行きと戻りの 2 回、あなたの回線を通ります。
 - <b>2 人ともサイトがブロックされる場所にいる。</b> 共有では解決できません。使えるサーバーがある場合は、[相手に渡してください](without-internet.ja.md)。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

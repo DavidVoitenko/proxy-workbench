@@ -46,4 +46,4 @@ order: 31
 - <b>使えていたのに止まった。</b> <b>サーバーを確認</b>を押します。サーバーが動いているなら、アドレスがブロックされた可能性があります。ホスティング会社に別のアドレスを頼んでください。
 - <b>もう使わない。</b> <b>サーバーから削除</b>を押します。そのあとホスティング会社のサイトでもサーバーを削除してください。削除しないと料金がかかり続けます。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

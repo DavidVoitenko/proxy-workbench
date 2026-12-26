@@ -44,4 +44,4 @@ Un servidor le da un enlace que empieza por `vless://`, `vmess://`, `ss://`, `tr
 - **El servidor le rechaza.** El enlace está desactualizado. Obtenga otro desde el servidor.
 - **Tiene un proxy con usuario y contraseña.** Consulte [Mi propio proxy](own-proxy.es.md).
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

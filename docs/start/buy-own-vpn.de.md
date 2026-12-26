@@ -11,7 +11,7 @@ order: 29
 
 [English](buy-own-vpn.md)
 
-<!-- {% comment %} Die Website zeigt hier ihren eigenen Hinweis zur Version. -->
+<!-- {% comment %} The site shows its own note about the version here. -->
 > **Sie brauchen eine Version neuer als 3.3.3.** Die Nummer steht unten auf der App-Seite. Gibt es in der [Liste der Veröffentlichungen](https://github.com/DavidVoitenko/proxy-workbench/releases) keine neuere Version, sind diese Knöpfe noch nicht in der App.
 <!-- {% endcomment %} -->
 
@@ -203,4 +203,4 @@ Wir haben nichts geraten: „nicht gefunden“ heißt, dass die gelesenen Seiten
 
 Funktioniert es nicht? Schreiben Sie sofort dem Anbieter. Für eine Erstattung bleiben oft nur ein oder zwei Tage.
 
-Funktioniert etwas nicht? Fragen Sie eine KI oder [schreiben Sie an das Projekt](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

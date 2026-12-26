@@ -43,4 +43,4 @@ order: 2
 - **AI 服务拒绝连接。** 请看[ChatGPT 和其他 AI 服务](ai-services.zh-CN.md)。
 - **其他情况。** 请看[不管用时怎么办](it-does-not-work.zh-CN.md)。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

@@ -44,4 +44,4 @@ Vous êtes connecté et voulez savoir si le serveur est bon ? Un bouton répond 
 - **Un site refuse l’accès alors que l’adresse a bonne réputation.** Il peut refuser toutes les adresses de centres de données. [Votre propre proxy](own-proxy.fr.md), avec une adresse de domicile, est souvent plus efficace.
 - **Appels dans le navigateur.** La vérification sur téléphone ne détecte pas les fuites dans un navigateur. Sur ordinateur, elle vérifie uniquement le navigateur dans lequel vous l’ouvrez.
 
-Un problème ? Demandez à une IA ou [écrivez au projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

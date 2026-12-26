@@ -48,9 +48,8 @@ Execute Testar conexão de rede nas Configurações de rede do Xbox e abra a loj
 
 ## O que passa pela VPN e como voltar
 
-- Quando o túnel do Windows ou o roteador encaminha o tráfego do Xbox, a loja, os apps de vídeo e os downloads passam pela VPN.
-- Os jogos online e o bate-papo em grupo usam UDP. Em servidores grátis, o UDP pode ser lento ou resultar em NAT restrito. Para jogar online por UDP, um roteador com seu próprio servidor é a opção mais confiável.
-- O Xbox não tem uma configuração de proxy para desativar. Quando terminar, desative o Ponto de acesso móvel ou o compartilhamento de internet no Windows e conecte o Xbox de novo ao Wi-Fi ou roteador de casa.
+- Pelo túnel do Windows ou roteador, a loja, os vídeos e os downloads usam a VPN; os jogos online e a voz por UDP funcionam melhor com seu próprio servidor em um roteador.
+- Quando terminar, desative o Ponto de acesso móvel ou o compartilhamento de internet no Windows e conecte o Xbox de novo ao Wi-Fi de casa.
 
 ## Se não funcionou
 
@@ -58,4 +57,4 @@ Execute Testar conexão de rede nas Configurações de rede do Xbox e abra a loj
 - **O jogo online ou o bate-papo por voz falha.** Muitas vezes, o motivo é o UDP ou o NAT de um servidor grátis. Tente outro servidor ou use seu próprio servidor em um roteador.
 - **Não há internet depois de desconectar o cabo.** Conecte o Xbox de novo ao Wi-Fi de casa e confira se as configurações de IP e DNS estão em Automático.
 
-Algo não funcionou? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

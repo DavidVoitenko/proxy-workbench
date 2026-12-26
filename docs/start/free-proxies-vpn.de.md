@@ -45,4 +45,4 @@ Diese Proxys werden von fremden Menschen betrieben. Der Betreiber sieht Ihre Adr
 - **Es hat funktioniert und dann aufgehört.** Kostenlose Proxys halten oft nur Stunden, nicht Monate. Starten Sie die Suche erneut.
 - **Sie brauchen die Adressen selbst.** Siehe [Funktionierende kostenlose Proxys finden](find-free-proxies.de.md).
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

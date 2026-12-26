@@ -90,4 +90,4 @@ O roteador precisa de [um servidor seu](i-have-a-key.pt.md). Servidores gratuito
 - **Funcionou, mas parou.** O roteador pode ter dado outro endereço ao computador ou ao celular, ou o compartilhamento pelo celular pode ter parado. A página mostra o endereço atual: digite-o de novo no console.
 - **Sem internet depois de parar.** Desative o proxy nas configurações de rede do console ou da TV.
 
-Algo não funcionou? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

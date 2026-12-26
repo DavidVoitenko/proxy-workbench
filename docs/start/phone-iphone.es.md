@@ -73,4 +73,4 @@ Otras personas crean estas aplicaciones y este proyecto no las controla.
 
 Vea también: [DNS cifrado en un archivo y proxy en Wi-Fi](iphone-dns-proxy.es.md) · [cinco aplicaciones gratuitas sin ordenador](iphone-apps.es.md).
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

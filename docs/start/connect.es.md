@@ -25,7 +25,7 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 
 ![La aplicación está conectada: botón redondo grande, país y velocidad](../assets/screenshots/open/connected.es.webp)
 
-**Tenga en cuenta.** Cuando la aplicación se conecta mediante un proxy gratuito o una opción sin servidor, su proveedor de internet sigue viendo qué sitios abre.
+> **Tenga en cuenta.** Cuando la aplicación se conecta mediante un proxy gratuito o una opción sin servidor, su proveedor de internet sigue viendo qué sitios abre.
 
 ## Si no ha funcionado
 
@@ -45,7 +45,9 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 - **Cerrar la página.** La conexión seguirá activa. Para desconectarse, vuelva a abrir Proxy Workbench. En Mac, también puede hacerlo desde el menú junto al reloj.
 - **Reiniciar el ordenador.** Marque **Conectar al encender el ordenador** en **Todas las opciones y ajustes → Elegir qué sitios pasan por la conexión**. La aplicación se iniciará y volverá a conectarse. Si está activado **Todo el ordenador**, pulse **Conectar** usted mismo: el sistema le pedirá permiso cada vez.
 - **Indicar qué sitios deben abrirse.** Pulse **Todas las opciones y ajustes**, después **Indicar qué sitios deben abrirse** y **¿Qué sitios deben abrirse?**. Escriba hasta ocho y pulse **Guardar**. La aplicación solo se conecta mediante una opción que abra todos esos sitios.
-- **Ocultar siempre su dirección.** Algunas opciones abren un sitio sin servidor, y entonces el sitio ve su dirección. Pulse **Todas las opciones y ajustes**, después **Elegir qué sitios pasan por la conexión**, marque **Ocultar siempre mi dirección** y pulse **Guardar**. Así, la aplicación omite esas opciones. Las llamadas del navegador y algunos programas aún pueden pasar fuera de la VPN: active también [**Todo el ordenador**](whole-computer.es.md).
+- **Ocultar siempre su dirección.** <a id="always-hide"></a>Algunas opciones abren un sitio sin servidor, y entonces el sitio ve su dirección. Pulse **Todas las opciones y ajustes**, después **Elegir qué sitios pasan por la conexión**, marque **Ocultar siempre mi dirección** y pulse **Guardar**. Así, la aplicación omite esas opciones. Las llamadas del navegador y algunos programas aún pueden pasar fuera de la VPN: active también [**Todo el ordenador**](whole-computer.es.md).
+
+<a id="one-command"></a>
 
 ## Instalar con un solo comando
 
@@ -77,4 +79,4 @@ En Linux y macOS el script inicia la nueva aplicación una vez antes de indicar 
 - **Cloudflare WARP.** Es otra opción gratuita, a través de la empresa Cloudflare. Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Cloudflare WARP**. Marque **Acepto las condiciones de Cloudflare** y pulse **Obtener una clave**. Después, pulse **Conectar** otra vez.
 - **Más.** [Conecte su propio servidor](i-have-a-key.es.md) o [comparta su conexión a internet](help-relatives.es.md).
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

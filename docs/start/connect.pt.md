@@ -25,13 +25,13 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 
 ![O aplicativo está conectado: botão redondo grande, país e velocidade](../assets/screenshots/open/connected.pt.webp)
 
-**É bom saber.** Quando o aplicativo se conecta por um proxy gratuito ou por um caminho sem servidor, seu provedor de internet ainda vê quais sites você acessa.
+> **É bom saber.** Quando o aplicativo se conecta por um proxy gratuito ou por um caminho sem servidor, seu provedor de internet ainda vê quais sites você acessa.
 
 ## Se não funcionar
 
 - **“Ainda não deu”.** A internet funciona, mas esta rede bloqueou tudo o que o aplicativo encontrou. Toque em **Tentar de novo**.
 - **Não ajudou.** Deixe o aplicativo aberto e conecte-se a outra rede Wi-Fi ou ao ponto de acesso de um celular. Durante uma hora e meia, o aplicativo detecta uma nova rede e tenta de novo sozinho. Se nada acontecer, pressione **Tentar de novo**.
-- **“Esta rede exige que você faça login ou pague antes. Abra qualquer site no navegador e faça isso: a busca continua sozinha.”**
+- **“Esta rede exige que você faça login ou pague antes.”** Abra qualquer site no navegador e faça isso. A busca continua sozinha.
 - **Nada ajuda.** Tente de novo mais tarde ou em outra rede: proxies gratuitos aparecem e desaparecem. Se comprou um proxy, [conecte-se por ele](own-proxy.pt.md).
 - **Um site continua sem abrir.** Toque em **Todos os métodos e ajustes**, depois em **Descobrir por que um site não abre**, e [digite o endereço](site-does-not-open.pt.md).
 - **Um programa não passa pela VPN.** Ative [**Todo o computador**](whole-computer.pt.md).
@@ -45,7 +45,7 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 - **Fechar a janela.** A conexão continua. Para desconectar, abra o Proxy Workbench de novo. No Mac, o menu perto do relógio também permite fazer isso.
 - **Reiniciar o computador.** Marque **Conectar ao ligar o computador** em **Todos os métodos e ajustes → Escolher quais sites usam a conexão**. Assim, o aplicativo inicia e conecta de novo. Com **Todo o computador** ativado, pressione **Conectar** você mesmo: o sistema pede autorização toda vez.
 - **Indicar sites que precisam abrir.** Pressione **Todos os métodos e ajustes**, depois **Definir quais sites devem abrir** e **Quais sites precisam abrir?**. Digite até oito e pressione **Salvar**. O aplicativo só conecta por um caminho que abra todos eles.
-- **Esconder sempre seu endereço.** Algumas opções abrem o site sem servidor, e então o site vê seu endereço. Pressione **Todos os métodos e ajustes**, depois **Escolher quais sites usam a conexão**, marque **Sempre ocultar meu endereço** e pressione **Salvar**. O aplicativo ignora esses caminhos. Chamadas no navegador e alguns programas ainda podem passar fora da VPN: ative também [**Todo o computador**](whole-computer.pt.md).
+- **Esconder sempre seu endereço.** <a id="always-hide"></a>Algumas opções abrem o site sem servidor, e então o site vê seu endereço. Pressione **Todos os métodos e ajustes**, depois **Escolher quais sites usam a conexão**, marque **Sempre ocultar meu endereço** e pressione **Salvar**. O aplicativo ignora esses caminhos. Chamadas no navegador e alguns programas ainda podem passar fora da VPN: ative também [**Todo o computador**](whole-computer.pt.md).
 
 <a id="one-command"></a>
 
@@ -79,4 +79,4 @@ No Linux e no macOS, o script inicia o novo aplicativo uma vez antes de informar
 - **Cloudflare WARP.** Mais uma opção gratuita, pela empresa Cloudflare. Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Cloudflare WARP**. Marque **Aceito os termos da Cloudflare** e pressione **Obter uma chave**. Depois, pressione **Conectar** de novo.
 - **Mais opções.** [Conecte seu próprio servidor](i-have-a-key.pt.md) ou [compartilhe sua internet](help-relatives.pt.md).
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

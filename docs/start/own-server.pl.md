@@ -46,4 +46,4 @@ Dla zaawansowanych. Wynajmujesz mały serwer w innym kraju, a aplikacja go konfi
 - **Działało, ale przestało.** Naciśnij **Sprawdź serwer**. Jeśli działa, adres mógł zostać zablokowany. Poproś firmę hostingową o inny.
 - **Nie potrzebujesz już serwera.** Naciśnij **Usuń z serwera**. Potem usuń serwer na stronie firmy hostingowej, bo inaczej nadal będziesz za niego płacić.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

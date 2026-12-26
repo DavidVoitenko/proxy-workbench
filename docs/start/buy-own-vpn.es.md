@@ -9,7 +9,7 @@ order: 29
 
 # Una VPN segura propia: qué comprar y dónde
 
-[Русский](buy-own-vpn.es.md)
+[English](buy-own-vpn.md)
 
 <!-- {% comment %} El sitio muestra aquí su propio aviso sobre la versión. -->
 > **Necesita una versión posterior a la 3.3.3.** El número aparece al pie de la página de la aplicación. Si en la [lista de versiones](https://github.com/DavidVoitenko/proxy-workbench/releases) no hay ninguna posterior, estos botones aún no están en la aplicación.
@@ -203,4 +203,4 @@ No inventamos los datos: «no lo encontramos» significa que no figuraba en las 
 
 ¿No funciona? Escriba enseguida al vendedor: muchas veces solo tiene uno o dos días para pedir el reembolso.
 
-¿Algo no funciona? Pregúntele a una IA o [escriba al proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

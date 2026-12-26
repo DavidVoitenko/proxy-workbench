@@ -48,4 +48,4 @@ Deneyimli kullanıcılar içindir. Başka bir ülkede küçük bir sunucu kirala
 - **Çalışıyordu, sonra durdu.** **Sunucuyu denetle** düğmesine basın. Çalışıyorsa adres engellenmiş olabilir; barındırma şirketinden başka adres isteyin.
 - **Artık ihtiyacınız yok.** **Sunucudan kaldır** düğmesine basın. Ödemeye devam etmemek için barındırma sitesindeki sunucuyu da silin.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

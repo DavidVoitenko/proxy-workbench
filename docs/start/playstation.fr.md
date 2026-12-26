@@ -11,23 +11,22 @@ order: 17
 
 [English](playstation.md)
 
-Vous ne pouvez pas installer d’application VPN sur une PlayStation, mais ses réglages réseau acceptent un proxy. Un proxy est une adresse de votre téléphone ou de votre ordinateur qui fait passer le trafic web de la console par le VPN.
+Vous ne pouvez pas installer d’application VPN sur une PlayStation, mais vous pouvez configurer un proxy ([guide Sony](https://www.playstation.com/en-us/support/connectivity/internet-connect-playstation/)). La PlayStation ne prend pas en charge les réseaux IPv6 uniquement.
 
-**Il vous faut :** une PS5 ou une PS4, ainsi qu’un téléphone Android ou un ordinateur connecté au même Wi-Fi domestique ou au point d’accès du téléphone, ou au même routeur par câble. Un Wi-Fi invité sépare les appareils et ne fonctionnera pas.
+**Il vous faut :** une PS5 ou une PS4, ainsi qu’un téléphone Android ou un ordinateur sur le même réseau domestique (pas sur un Wi-Fi invité).
 
 **Le bouton qu’il vous faut : Partager le VPN** (Android)
 
 ## Depuis un téléphone Android
 
-1. Connectez **Workbench VPN** sur le téléphone via un serveur. Le mode de contournement direct ne permet pas le partage. Pour installer l’application : [Android](phone-android.fr.md).
-2. Ouvrez **Plus → Partager le VPN** et appuyez sur **Activer le partage**. Gardez cette page ouverte : l’**Adresse** et le **Port** se trouvent juste sous les étapes (le port est généralement `8899`).
-3. Connectez la PlayStation au même Wi-Fi, au point d’accès du téléphone ou au même routeur domestique avec un câble LAN.
-4. Ouvrez les réglages du proxy sur la console :
-   - Sur PS5, ouvrez **Paramètres → Réseau → Paramètres → Configurer la connexion Internet**. Sélectionnez votre réseau Wi-Fi ou LAN, appuyez sur la touche **Options** de la manette DualSense, choisissez **Paramètres avancés**, puis ouvrez **Serveur proxy**.
-   - Sur PS4, ouvrez **Paramètres → Réseau → Configurer la connexion Internet**, choisissez **Utiliser le Wi-Fi** ou **Utiliser un câble LAN**, puis **Personnalisé**. Laissez **Réglage de l’adresse IP** sur **Automatique**, **Nom d’hôte DHCP** sur **Ne pas spécifier**, **Réglages DNS** sur **Automatique** et **Réglages MTU** sur **Automatique**, jusqu’à ce que **Serveur proxy** apparaisse.
-   - Si un nom de réglage a changé après une mise à jour du système, ouvrez les réglages du réseau enregistré et cherchez **Serveur proxy**.
-5. Choisissez **Utiliser**, puis saisissez l’adresse et le port affichés sur le téléphone. La PlayStation ne propose pas de champs pour le nom d’utilisateur ou le mot de passe du proxy.
-6. Lancez **Tester la connexion Internet** sur la console. Le téléphone vous demande si l’appareil est à vous : appuyez sur **Oui**. Relancez **Tester la connexion Internet**.
+1. Connectez **Workbench VPN** sur le téléphone via un serveur (le mode de contournement direct ne permet pas le partage ; [guide d’installation](phone-android.fr.md)).
+2. Ouvrez **Plus → Partager le VPN** et appuyez sur **Activer le partage**. Votre **Adresse** et votre **Port** s’affichent (généralement `8899`).
+3. Connectez la PlayStation au même Wi-Fi, au point d’accès du téléphone ou au routeur domestique par câble LAN.
+4. Ouvrez les champs du proxy :
+   - PS5 : **Paramètres → Réseau → Paramètres → Configurer la connexion Internet**. Sélectionnez votre réseau, appuyez sur **Options** sur la manette, choisissez **Paramètres avancés**, puis **Serveur proxy**.
+   - PS4 : **Paramètres → Réseau → Configurer la connexion Internet → Personnalisé** (laissez IP, DHCP, DNS et MTU sur Automatique jusqu’à ce que **Serveur proxy** apparaisse).
+5. Réglez **Serveur proxy** sur **Utiliser** et remplissez les champs exacts : **Adresse** (depuis **Adresse** sur le téléphone ou l’ordinateur) et **Numéro de port** (depuis **Port**). Il n’y a pas de champs d’identifiant. Sélectionnez **Terminé**.
+6. Lancez **Tester la connexion Internet**. Appuyez sur **Oui** sur le téléphone, puis relancez le test sur la PlayStation.
 
 **Comment vérifier que ça fonctionne :** le test de connexion sur la PlayStation réussit, l’adresse de la console apparaît sous **Appareils autorisés** sur le téléphone, et la boutique ou la vidéo s’ouvre dans le pays du VPN.
 
@@ -43,7 +42,7 @@ Vous ne pouvez pas installer d’application VPN sur une PlayStation, mais ses r
 ## Ce qui passe par le VPN et comment rétablir la connexion
 
 - PlayStation Store, les applications vidéo et les téléchargements de jeux passent par le VPN (TCP uniquement).
-- Les jeux en ligne utilisent surtout UDP et contournent le proxy. Pour jouer en ligne, il faut un routeur avec [votre propre serveur](i-have-a-key.fr.md). Voir [télé, console ou routeur](tv-console-router.fr.md).
+- Les jeux en ligne utilisent surtout UDP et contournent le proxy. Pour jouer en ligne, il vous faut [votre propre serveur](i-have-a-key.fr.md) sur un routeur, ou un [VPN pour toute la maison](home-gateway.fr.md) sur un ordinateur Linux relié par câble avec votre propre serveur (les serveurs gratuits conviennent pour la boutique, les vidéos et les téléchargements, pas pour jouer en ligne avec des amis). Voir [télé, console ou routeur](tv-console-router.fr.md).
 - Sur le téléphone Android, l’autorisation ne dure que le temps de la session. Si le VPN ou le Wi-Fi se coupe, le partage s’arrête automatiquement. Appuyez sur **Déconnecter** à côté de l’appareil ou sur **Arrêter le partage** pour y mettre fin.
 - Sur l’ordinateur, l’accès reste enregistré sur le même réseau domestique après un redémarrage (jusqu’à 8 appareils à la fois). Appuyez sur **Retirer** à côté de l’appareil ou sur **Désactiver pour tous** pour y mettre fin.
 - Quand le partage s’arrête ou que l’ordinateur est éteint, la PlayStation n’a plus Internet. Ouvrez le même menu **Serveur proxy** et réglez-le sur **Ne pas utiliser**.
@@ -55,4 +54,4 @@ Vous ne pouvez pas installer d’application VPN sur une PlayStation, mais ses r
 - **La boutique s’ouvre, mais pas les jeux en ligne.** Le trafic de jeu en UDP contourne le proxy. Pour jouer en ligne, il faut un routeur avec votre propre serveur.
 - **Internet ne fonctionne plus après l’arrêt du partage.** Réglez de nouveau **Serveur proxy** sur **Ne pas utiliser** sur la PlayStation.
 
-Un problème ? Demandez à une IA ou [écrivez au projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

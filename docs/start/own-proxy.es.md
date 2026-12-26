@@ -32,7 +32,7 @@ Ha comprado un proxy y quiere que el ordenador o el teléfono se conecte a inter
 
 ## Una dirección o varias
 
-- **Varios proxies.** Péguelos todos, uno por línea. La aplicación usa el más rápido y pasa al siguiente si uno falla. Si no responde ninguno de sus proxies, le preguntará antes de usar un servidor gratuito. Hasta que responda, no se abrirá ningún sitio.
+- **Varios proxies.** Péguelos todos, uno por línea. La aplicación usa el más rápido y pasa al siguiente si uno falla. Si no responde ninguno de sus proxies, le preguntará antes de usar un servidor gratuito.
 - **Siempre la misma dirección.** Abra **Todas las opciones y ajustes → Para usuarios con experiencia → Mis servidores** y pulse **Usar** junto a un proxy. La aplicación seguirá usando ese.
 - **Una dirección nueva en cada conexión.** Es para programas, no para el navegador: [Una dirección para mi programa](one-address.es.md).
 - **Comprobar una lista larga en su sitio.** Consulte [Comprobar mi propia lista](check-my-list.es.md).
@@ -47,4 +47,4 @@ Ha comprado un proxy y quiere que el ordenador o el teléfono se conecte a inter
 - **SOCKS4.** La VPN no puede usar este tipo antiguo. Pida al vendedor uno SOCKS5.
 - **Un sitio rechaza la dirección.** Muchas personas usan el mismo proxy. Pida otra dirección.
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

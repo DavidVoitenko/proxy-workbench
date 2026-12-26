@@ -41,4 +41,4 @@ Tarayıcı ve diğer programlar her zamanki gibi internete bağlanır.
 - **Satırda “bulunamadı” yazıyor.** Güncelleme programın yerini değiştirmiştir. Satırı kaldırıp programı yeniden seçin.
 - **Programda proxy alanı yok.** Bu durumda dışarıda kalacak programların listesini kullanarak [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini ayarlamak daha kolaydır.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

@@ -127,4 +127,4 @@ WebRTC の確認は、外部サーバーを使わずにローカルアドレス�
 python3 packaging/build_extension.py --target all --out dist/extension --unpack
 ```
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトに連絡](https://github.com/DavidVoitenko/proxy-workbench/discussions)してください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。
