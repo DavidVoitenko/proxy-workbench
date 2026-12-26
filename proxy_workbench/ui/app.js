@@ -11416,6 +11416,7 @@ const messages = {
     'tray.noticeStrangeFailed': "Unfamiliar network, and the VPN did not turn itself on. Open the app.",
     'tray.noticeHome': "You are in your own network. The VPN has turned itself off.",
     'a11y.skipToMain': "Skip to main content",
+    'uxaudit.keysBootstrapNotice': 'No administrator key yet. Issue the first one; its secret is shown once.',
   },
   ru: {
     // The page with all tools
@@ -13169,7 +13170,7 @@ const messages = {
     'gateway.copyCode': 'Скопировать код',
     'gateway.copy': 'Скопировать адрес',
     'mobile.heading': 'Мобильные профили и клиенты',
-    'mobile.lead': 'Конфигурации клиентов закрыты при пустом или просроченном пуле: трафик блокируется, а не уходитDIRECT. Локальный шлюз поддерживает TCP, но не UDP-звонки.',
+    'mobile.lead': 'Конфигурации клиентов закрыты при пустом или просроченном пуле: трафик блокируется, а не уходит в DIRECT. Локальный шлюз поддерживает TCP, но не UDP-звонки.',
     'mobile.singboxTitle': 'sing-box (iOS и Android)',
     'mobile.singboxDesc': 'Конфигурация с автоматической группой прокси; перед TUN проверьте версию клиента и правила маршрутизации.',
     'mobile.clashTitle': 'Clash / Mihomo',
@@ -22814,6 +22815,7 @@ const messages = {
     'tray.noticeStrangeFailed': "Незнакомая сеть, а VPN сам не включился. Откройте приложение.",
     'tray.noticeHome': "Вы в своей сети. VPN выключился сам.",
     'a11y.skipToMain': "Перейти к основному содержимому",
+    'uxaudit.keysBootstrapNotice': 'Административного ключа пока нет. Выпустите первый ключ: его секрет покажется один раз.',
   }
 };
 
@@ -36131,7 +36133,7 @@ function renderConnectPath(value) {
   if (poolBox) {
     poolBox.textContent = online
       ? `${gateway.address} · ${fmt(gateway.proxies || 0)}`
-      : (lang === 'ru' ? 'ротирующий прокси выключен' : 'rotating proxy is off');
+      : t('gateway.offline');
   }
   // Step 3 states the fields this listener really has.  A hard-coded port is a
   // promise the run may not keep (--gateway-port can pick another one), and
@@ -39842,6 +39844,85 @@ function setupDiagnosticsListeners() {
   setupConnectButtonState();
   setupDialogFocusReturn();
 })();
+// UX audit helpers: localize backend bootstrap notice and hide redundant empty-search hint.
+(() => {
+  'use strict';
+
+  const ENGLISH_BOOTSTRAP_PREFIX = 'There is no administrator key yet.';
+
+  function syncBootstrapNotice() {
+    const note = $('keys-bootstrap-note');
+    if (!note) return;
+    const text = (note.textContent || '').trim();
+    if (text.startsWith(ENGLISH_BOOTSTRAP_PREFIX)) {
+      note.dataset.uxauditBootstrap = '1';
+    }
+    if (note.dataset.uxauditBootstrap !== '1') return;
+    if (lang === 'en') {
+      const enText = t('uxaudit.keysBootstrapNotice');
+      if (note.textContent !== enText) note.textContent = enText;
+      return;
+    }
+    const translated = t('uxaudit.keysBootstrapNotice');
+    if (note.textContent !== translated) note.textContent = translated;
+  }
+
+  function setupBootstrapNoticeTranslation() {
+    const note = $('keys-bootstrap-note');
+    if (!note) return;
+    let busy = false;
+    const run = () => {
+      if (busy) return;
+      busy = true;
+      try { syncBootstrapNotice(); } finally { busy = false; }
+    };
+    run();
+    new MutationObserver(run).observe(note, { childList: true, characterData: true, subtree: true });
+    document.addEventListener('pwb:language', run);
+  }
+
+  function syncCountryEmptyNotice() {
+    const list = $('ob-country-lists');
+    const search = $('ob-country-find');
+    const hint = $('ob-country-hint');
+    if (!list || !search) return;
+    const hasQuery = search.value.trim().length > 0;
+    const hasHint = Boolean(hint && hint.textContent.trim().length > 0);
+    const emptyText = t('workspace.unblock.countries.none');
+    for (const p of list.querySelectorAll('p.hint')) {
+      const matches = p.textContent.trim() === emptyText;
+      if (matches || p.dataset.uxauditHiddenEmpty === '1') {
+        const shouldHide = !hasQuery && hasHint;
+        p.hidden = shouldHide;
+        if (shouldHide) p.dataset.uxauditHiddenEmpty = '1';
+        else delete p.dataset.uxauditHiddenEmpty;
+      }
+    }
+  }
+
+  function setupCountryEmptyNotice() {
+    const list = $('ob-country-lists');
+    const search = $('ob-country-find');
+    const hint = $('ob-country-hint');
+    if (!list || !search) return;
+    let busy = false;
+    const run = () => {
+      if (busy) return;
+      busy = true;
+      try { syncCountryEmptyNotice(); } finally { busy = false; }
+    };
+    run();
+    new MutationObserver(run).observe(list, { childList: true, subtree: true });
+    if (hint) {
+      new MutationObserver(run).observe(hint, { childList: true, characterData: true, subtree: true });
+    }
+    search.addEventListener('input', run);
+    document.addEventListener('pwb:language', run);
+  }
+
+  setupBootstrapNoticeTranslation();
+  setupCountryEmptyNotice();
+})();
 
 // ---------------------------------------------------------------------------
 // The background layer
@@ -40836,7 +40917,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         PWKit.createStateCard(cardHost, {
           kind: retry ? 'error' : 'empty',
           title: retry ? t('shell.errorTitle') : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
-          description: retry ? (errText || t('error.app')) : (errText || t('shell.emptyDesc')),
+          description: retry ? (errText || t('error.app')) : filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc'),
           actionLabel: t(retry ? 'results.retry' : filtered ? 'shell.resetFilters' : 'shell.title'),
           onAction: () => {
             if (retry) return loadResults();

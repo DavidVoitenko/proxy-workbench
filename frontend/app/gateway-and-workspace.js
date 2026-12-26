@@ -116,7 +116,7 @@ function renderConnectPath(value) {
   if (poolBox) {
     poolBox.textContent = online
       ? `${gateway.address} · ${fmt(gateway.proxies || 0)}`
-      : (lang === 'ru' ? 'ротирующий прокси выключен' : 'rotating proxy is off');
+      : t('gateway.offline');
   }
   // Step 3 states the fields this listener really has.  A hard-coded port is a
   // promise the run may not keep (--gateway-port can pick another one), and
