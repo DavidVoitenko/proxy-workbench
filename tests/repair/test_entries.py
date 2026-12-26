@@ -44,7 +44,7 @@ class ServiceActions(Fixture):
         change.update(agree=True, confirm=act(dict(action='repair.inspect', port=8181))['confirm'])
         self.assertTrue(act(change)['ok'])
         path = self.host().directory / 'docker-proxy.list'
-        self.assertIn(':8181', path.read_text())
+        self.assertIn(':8181', path.read_text(encoding='utf-8'))
         self.assertEqual('confirm_expired', act(change)['code'])
         review = act(dict(action='repair.inspect'))
         self.assertTrue(act(dict(change, confirm=review['confirm'], undo=True))['ok'])
@@ -112,7 +112,7 @@ class ErrorCodes(Fixture):
         self.assertEqual(set('628 691 720 789 806 809 868'.split()), set(CODES))
         for lang in ('ru', 'en'):
             with patch.object(i18n, 'LANG', lang):
-                catalog = Path(f'frontend/app/{lang}.mjs').read_text()
+                catalog = (Path(__file__).resolve().parents[2] / 'frontend' / 'app' / f'{lang}.mjs').read_text(encoding='utf-8')
                 keys = dict(re.findall(r"'workspace.unblock.repair\.(\d+)': (.+),", catalog))
                 for code in CODES:
                     status, text = self.cli(code, '--json')

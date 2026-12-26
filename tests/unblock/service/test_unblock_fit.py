@@ -190,9 +190,15 @@ class RetryTests(ladder.Case):
         self.assertEqual(session.now, self.first)
         self.service.sites.direct.assert_not_called()
 
+    def _forget_others(self):
+        # Keep the running server's exit proof so the background watch loop does not drop it.
+        self.service.exits._seen = {
+            key: value for key, value in self.service.exits._seen.items() if key[1] == self.first.key
+        }
+
     def test_unknown_exit_can_never_be_loaded(self):
         session = self.connected(hide_address=True)
-        self.service.exits._seen.clear()
+        self._forget_others()
         for node in self.others:
             self.exits[node.name] = None
         log = list(session.log)
@@ -254,10 +260,17 @@ class RetryTests(ladder.Case):
         wrong.country = 'DE'
         avoid = auto.Address('203.0.113.51')
         avoid.country = 'NL'
-        self.service.exits._seen.clear()
+        self._forget_others()
         self.exits[wrong_country.name] = wrong
         self.exits[avoided_node.name] = avoid
-        with mock.patch.dict(self.service.connection.settings, dict(country='NL', avoid_countries=['NL'])):
+
+        async def noop(*_):
+            pass
+
+        with (mock.patch.object(self.service.connection, 'follow', noop),
+              mock.patch.object(self.service.connection, 'tick', noop),
+              mock.patch.object(self.service.auto, 'tick', lambda: None),
+              mock.patch.dict(self.service.connection.settings, dict(country='NL', avoid_countries=['NL']))):
             self.visited.clear()
             result = self.job('sites.retry', site='reddit')['result']
         self.assertFalse(result['changed'])
@@ -276,7 +289,7 @@ class RetryTests(ladder.Case):
         others = [node for node in session.nodes if node != self.first]
         self.codes, self.visited = {}, []
         self.codes[self.first.name, 'www.reddit.com'] = 'site_refused'
-        self.service.exits._seen.clear()
+        self._forget_others()
         good_node = others[-1]
         for node in others:
             self.exits[node.name] = '203.0.113.99' if node == good_node else None

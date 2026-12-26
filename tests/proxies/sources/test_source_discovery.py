@@ -210,6 +210,17 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(str(ctx.exception), 'proposals_symlink')
         path.unlink()
 
+        target = self.home / 'target.json'
+        target.write_text('{"schema_version": 1, "proposals": []}', encoding='utf-8')
+        path.symlink_to(target)
+        real_open = os.open
+        nofollow = getattr(os, 'O_NOFOLLOW', 0)
+        with mock.patch.object(discovery.os, 'open', lambda p, flags, *args: real_open(p, flags & ~nofollow, *args)):
+            with self.assertRaises(ValueError) as ctx:
+                discovery._load_proposals(self.home)
+        self.assertEqual(str(ctx.exception), 'proposals_symlink')
+        path.unlink()
+
         path.write_text('{corrupt', encoding='utf-8')
         with self.assertRaises(ValueError):
             discovery._load_proposals(self.home)

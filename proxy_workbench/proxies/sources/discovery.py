@@ -111,7 +111,7 @@ def _load_proposals(data: Path | str) -> list[dict]:
         raise ValueError('proposals_symlink')
     if info.st_size > MAX_PROPOSALS_BYTES:
         raise ValueError('proposals_too_large')
-    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
+    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
     try:
         with os.fdopen(os.open(path, flags), 'rb') as stream:
             opened = os.fstat(stream.fileno())

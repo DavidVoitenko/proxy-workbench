@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -236,7 +237,21 @@ class UpdateTrust(unittest.TestCase):
         path = data / 'update-mirrors.json'
         with patch.object(nodes, 'BACKUP_ROOTS', (ORIGIN,)):
             self.assertEqual(backup.main(['--plan', str(path), '--version', VERSION, '--sha256', sha(self.catalog)]), 0)
+        self.assertEqual(
+            json.loads(path.read_text(encoding='ascii')),
+            dict(version=VERSION, catalog_sha256=sha(self.catalog), mirrors=[ROOT_URL]),
+        )
         self.enterContext(patch.object(delivery, '_desktop_cache', return_value=self.home / 'cache'))
+        if os.name == 'nt' and sys.version_info < (3, 13):
+            with self.assertRaisesRegex(check.Refusal, '^private_storage_unavailable$'):
+                delivery._desktop_plan(data)
+            self.assertEqual(delivery.desktop_download(data, None, lambda: None),
+                             dict(code='private_storage_unavailable'))
+            return
+        with patch.object(delivery, 'os', SimpleNamespace(name='nt')), \
+                patch.object(delivery, 'sys', SimpleNamespace(version_info=(3, 12, 0))):
+            with self.assertRaisesRegex(check.Refusal, '^private_storage_unavailable$'):
+                delivery._request(VERSION, sha(self.catalog))
         plan, public = delivery._desktop_plan(data)
         self.assertEqual(plan['mirrors'], (ROOT_URL,))
         expected = self.artifact.read_bytes()

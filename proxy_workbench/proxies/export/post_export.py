@@ -74,7 +74,7 @@ def _load_local_json(path: Path) -> dict[str, Any] | None:
     if info.st_size > MAX_CONFIG_BYTES:
         raise PostExportError('config_too_large')
     try:
-        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
         with os.fdopen(os.open(path, flags), 'rb') as stream:
             opened = os.fstat(stream.fileno())
             if not paths.regular_file(opened) or not os.path.samestat(info, opened):
@@ -146,7 +146,7 @@ def _read_export_rows(export_dir: Path, generation: str | None, *, required=Fals
         before = json_path.lstat()
         if not paths.regular_file(before) or before.st_size > MAX_EXPORT_JSON_BYTES:
             raise ValueError
-        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
         with os.fdopen(os.open(json_path, flags), 'rb') as stream:
             info = os.fstat(stream.fileno())
             if not paths.regular_file(info) or not os.path.samestat(before, info):
