@@ -289,6 +289,7 @@ class App(
                      f'These files were damaged, so the application started new ones: {names}. '
                      'The old ones are kept next to them.'), flush=True)
         self.token = secrets.token_urlsafe(32)
+        self.mutex = threading.RLock()
         self._personal = None
         self._home_maintenance = None
         self._replacement_schedule = None
@@ -329,7 +330,6 @@ class App(
         self.gateway_password_given = False
         self.geo_cache = (None, None)
         self.asn_cache = (None, None)
-        self.mutex = threading.RLock()
         from proxy_workbench.network import system_proxy_runtime
         from proxy_workbench.vpn import lab_runtime as vpn_lab_runtime
         self.system_proxy = system_proxy_runtime.configured(self)
