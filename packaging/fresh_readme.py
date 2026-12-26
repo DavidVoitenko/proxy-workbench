@@ -46,6 +46,8 @@ fresh_proxy_countries = _load_sibling('fresh_proxy_countries', 'fresh_proxy_coun
 fresh_proxy_lists = _load_sibling('fresh_proxy_lists', 'fresh_proxy_lists.py')
 fresh_quality = _load_sibling('fresh_quality', 'fresh_quality.py')
 
+from proxy_workbench.unblock.sharing import iphone_profiles  # noqa: E402
+
 DEFAULT_REPO = 'DavidVoitenko/proxy-workbench'
 DEFAULT_BRANCH = 'servers'
 LIVE_PAGE_URL = 'https://proxyworkbench.com/servers.html'
@@ -367,6 +369,7 @@ def render_readme(
     survival: dict | None = None,
     has_reliable: bool = False,
     reliable_count: int = 0,
+    has_iphone_profiles: bool = False,
     survival_buckets: dict | None = None,
     repo: str = DEFAULT_REPO,
     branch: str = DEFAULT_BRANCH,
@@ -466,6 +469,9 @@ def render_readme(
             if reliable_count > 0 else 'Most reliable VPN servers (first press)'
         )
         lines.append(_link_row(rel_label, 'reliable.txt'))
+    if has_iphone_profiles:
+        lines.append(_link_row('iPhone auto-switching profile (sing-box, Karing, Hiddify)', 'iphone.json'))
+        lines.append(_link_row('iPhone auto-switching profile (Clash, Mihomo)', 'iphone.yaml'))
     lines.append(_link_row('All free proxies', 'proxies.txt'))
     http_count = kinds.get('http', 0)
     socks5_count = kinds.get('socks5', 0)
@@ -479,6 +485,9 @@ def render_readme(
     lines.append(_link_row('Proxy counts JSON', 'proxies.json'))
     lines.append(_link_row('History JSON (last 90 days)', 'history.json'))
     lines.append(_link_row('One country (replace DE)', 'servers/DE.txt'))
+    if has_iphone_profiles:
+        lines.append(_link_row('One country sing-box profile (replace DE)', 'servers/DE.json'))
+        lines.append(_link_row('One country Clash profile (replace DE)', 'servers/DE.yaml'))
     lines.append('')
 
     lines.append('## Countries')
@@ -713,6 +722,20 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     proxy_country_count = fresh_proxy_countries.sync_country_proxies(proxy_country_src, out_dir)
     has_proxy_lists = fresh_proxy_lists.sync_proxy_lists(new_dir, prev_dir, out_dir, now=ref_dt)
 
+    iphone_info = iphone_profiles.build_branch_profiles(out_dir)
+    has_iphone_profiles = bool(iphone_info['sing_box'] or iphone_info['clash'])
+    if has_iphone_profiles:
+        summary['iphone_profiles'] = {
+            'sing_box': iphone_info['sing_box'],
+            'clash': iphone_info['clash'],
+            'countries': iphone_info['countries'],
+        }
+        summary_changed = True
+        fresh_servers._atomic_write(
+            out_dir / 'fresh.json',
+            json.dumps(summary, ensure_ascii=False, indent=2) + '\n',
+        )
+
     badges = render_badges(summary, proxies_summary)
     for rel_path, svg in badges.items():
         target = out_dir / rel_path
@@ -730,6 +753,7 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
         survival=effective_survival,
         has_reliable=has_reliable,
         reliable_count=reliable_count,
+        has_iphone_profiles=has_iphone_profiles,
         survival_buckets=survival_buckets or None,
     )
     fresh_servers._atomic_write(out_dir / 'README.md', readme)
@@ -744,6 +768,7 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
         'proxy_countries': proxy_country_count,
         'has_proxy_lists': has_proxy_lists,
         'has_reliable': has_reliable,
+        'iphone_profiles': iphone_info,
         'branch_bytes': branch_bytes,
     }
 

@@ -495,7 +495,7 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('git init -b servers', publish)
         self.assertIn('git push --force', publish)
         files = re.search(r'for f in (.+?); do', publish)[1].split()
-        self.assertCountEqual(files, ('fresh.txt', 'reliable.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'history.json',
+        self.assertCountEqual(files, ('fresh.txt', 'reliable.txt', 'iphone.json', 'iphone.yaml', 'proxies.txt', 'fresh.json', 'proxies.json', 'history.json',
                                       'life.json', 'stability.json', 'opens.json', 'report.json', 'manifest.txt', 'manifest.sig',
                                       'README.md', 'servers', 'proxies'))
 

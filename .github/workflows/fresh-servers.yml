@@ -273,7 +273,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-          for f in fresh.txt reliable.txt proxies.txt fresh.json proxies.json history.json life.json stability.json opens.json report.json manifest.txt manifest.sig README.md servers proxies; do
+          for f in fresh.txt reliable.txt iphone.json iphone.yaml proxies.txt fresh.json proxies.json history.json life.json stability.json opens.json report.json manifest.txt manifest.sig README.md servers proxies; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           git commit -m "Update fresh public servers"

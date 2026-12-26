@@ -49,6 +49,6 @@ order: 14
 - **В вашем App Store нет ни Hiddify, ни Karing.** Наличие обоих приложений зависит от страны учётной записи Apple. Если есть компьютер, подойдут [три способа через компьютер](phone-iphone.ru.md), в том числе совсем без приложений.
 - **Приложение просит деньги.** И Hiddify Proxy & VPN, и Karing бесплатные. Проверьте имя разработчика в App Store (Holistic Resilience у Hiddify, Supernova Nebula LLC у Karing): там бывают двойники.
 
-Смотрите также: [таблицу пяти бесплатных приложений](iphone-apps.ru.md) · [инструкцию для старого iPhone](iphone-old.ru.md) · [помощь после обновления iOS](iphone-after-update.ru.md).
+Смотрите также: [профиль с автосменой сервера](iphone-auto-switch.ru.md) · [таблицу пяти бесплатных приложений](iphone-apps.ru.md) · [инструкцию для старого iPhone](iphone-old.ru.md) · [помощь после обновления iOS](iphone-after-update.ru.md).
 
 Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
