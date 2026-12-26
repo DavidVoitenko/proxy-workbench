@@ -85,6 +85,7 @@ Additional commands (use COMMAND --help)
   vpn-leaks, dns-lab, domain-blocklist           local evidence and DNS tests
   vpn-compat                                    compare subscribed devices with a server snapshot
   vpn-grants                                    review or revoke local device grants
+  peers                                         one-time WireGuard invites for one port, games or home exit
   Device VPN is not enabled by these commands.
 
 set PROXY_WORKBENCH_LANG=ru for Russian messages."""
@@ -157,6 +158,7 @@ EPILOG_RU = """примеры:
   exit-sample                                   проверка стабильности выхода на своём HTTPS-сервисе
   provider-audit, exit-audit, research-report    стоимость и статистика проверок
   pool-alerts, home-metrics                      мониторинг сохранённых публикаций
+  peers                                         одноразовые приглашения WireGuard для порта, игры или выхода через дом
   orphans                                        архив и возврат адресов на отдельной копии
   corporate-ca, corporate-chain, corporate-check сертификаты и проверка одного HTTPS-адреса
   settings-transfer                             шифрование, расшифровка и объединение представлений

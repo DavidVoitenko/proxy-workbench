@@ -1,0 +1,500 @@
+"""Tests for single-purpose WireGuard peer invitations, NAT assessment, and loopback port gate."""
+from __future__ import annotations
+
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import ipaddress
+import json
+import os
+from pathlib import Path
+import pickle
+import socket
+import struct
+import tempfile
+import threading
+import unittest
+
+from proxy_workbench import __main__ as main_entry
+from proxy_workbench.unblock.servers.portmap import Mapping, Opened
+from proxy_workbench.vpn import peer_tunnel, peers
+from proxy_workbench.vpn.exits import VpnError
+from proxy_workbench.vpn.wireguard import profile as wg_profile
+
+
+PUBLIC = '198.51.100.7' if ipaddress.ip_address('198.51.100.7').is_global else '9.9.9.7'
+PUBLIC_RELAY = '198.51.100.20:51820' if ipaddress.ip_address('198.51.100.20').is_global else '9.9.9.20:51820'
+
+
+class FakeClock:
+    def __init__(self, start=1_800_000_000.0):
+        self.wall = float(start)
+        self.mono = 100.0
+
+    def time(self) -> float:
+        return self.wall
+
+    def monotonic(self) -> float:
+        return self.mono
+
+    def advance(self, seconds: float) -> None:
+        self.wall += seconds
+        self.mono += seconds
+
+
+class FakePortMap:
+    def __init__(self):
+        self.opened = []
+        self.closed_calls = 0
+
+    def open(self, wanted):
+        mappings = tuple(
+            Mapping(proto, internal, external, '198.51.100.10', 'pcp', 3600)
+            for proto, internal, external in wanted
+        )
+        self.opened.extend(mappings)
+        return Opened('198.51.100.10', mappings)
+
+    def close(self):
+        self.closed_calls += 1
+        self.opened.clear()
+        return ()
+
+
+class PeerCase(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.data_dir = Path(self._tmp.name)
+        self.clock = FakeClock()
+
+    def store(self) -> peers.PeerStore:
+        return peers.PeerStore(self.data_dir, clock=self.clock.time, monotonic=self.clock.monotonic)
+
+    def fails(self, code: str, fn, *args, **kwargs):
+        with self.assertRaises(VpnError) as caught:
+            fn(*args, **kwargs)
+        self.assertEqual(caught.exception.code, code)
+
+    def issue(self, store, preset='single', **kwargs):
+        shown = store.preview(preset, **kwargs)
+        issued = store.create_invite(shown['confirm'])
+        return shown, issued, issued.take()
+
+
+class PresetsAndConfigsTests(PeerCase):
+    def test_exact_preset_ports_and_validation(self):
+        self.assertEqual(
+            {(r.protocol, r.port) for r in peers.PRESETS['moonlight'].default_ports},
+            {('tcp', 47984), ('tcp', 47989), ('tcp', 48010), ('udp', 47998), ('udp', 47999), ('udp', 48000)},
+        )
+        self.assertEqual(
+            {(r.protocol, r.port) for r in peers.PRESETS['steam_link'].default_ports},
+            {('tcp', 27036), ('udp', 27031), ('udp', 27036)},
+        )
+        self.assertEqual(peers.resolve_ports('minecraft_java'), (peers.PortRule('tcp', 25565),))
+        self.assertEqual(peers.resolve_ports('minecraft_java', port=51234), (peers.PortRule('tcp', 51234),))
+        self.assertEqual(peers.resolve_ports('minecraft_bedrock'), (peers.PortRule('udp', 19132),))
+        self.assertEqual(peers.resolve_ports('single', port=8080, protocol='both'),
+                         (peers.PortRule('tcp', 8080), peers.PortRule('udp', 8080)))
+        self.assertEqual(peers.resolve_ports('home_exit'), ())
+
+        self.fails('invalid_preset', peers.resolve_ports, 'unknown')
+        self.fails('invalid_port', peers.resolve_ports, 'single')
+        self.fails('invalid_port', peers.resolve_ports, 'single', port=0)
+        self.fails('invalid_port', peers.resolve_ports, 'single', port=70000)
+        self.fails('invalid_protocol', peers.resolve_ports, 'single', port=443, protocol='icmp')
+        self.fails('invalid_ports', peers.resolve_ports, 'moonlight', port=1234)
+        self.fails('invalid_ports', peers.resolve_ports, 'home_exit', port=80)
+        self.fails('invalid_ports', peers.resolve_ports, 'single',
+                   ports=[peers.PortRule('tcp', 1000 + i) for i in range(peers.MAX_PORTS_PER_PEER + 1)])
+
+    def test_generated_wireguard_configs_pass_profile_audit(self):
+        store = self.store()
+        for preset, kwargs, expected_allowed in (
+            ('single', {'port': 3389, 'endpoint': '198.51.100.5:51820'}, '10.66.0.1/32'),
+            ('moonlight', {'endpoint': '[2001:db8::5]:51820'}, '10.66.0.1/32'),
+            ('home_exit', {'endpoint': '198.51.100.9:51820'}, '0.0.0.0/0'),
+        ):
+            with self.subTest(preset=preset):
+                _, _, ticket = self.issue(store, preset, **kwargs)
+                claimed = store.claim(ticket)
+                parsed = wg_profile.parse(claimed.client_wg)
+                report = wg_profile.audit(claimed.client_wg)
+                self.assertTrue(report['importable'], report)
+                self.assertEqual(parsed.allowed_ips, (expected_allowed,))
+                if preset == 'home_exit':
+                    self.assertEqual(parsed.dns_servers, (peers.HOST_TUNNEL_IP,))
+                else:
+                    self.assertEqual(parsed.dns_servers, ())
+        host_cfg = store.active_wg_config()
+        self.assertEqual(host_cfg.count('[Peer]'), 3)
+
+    def test_minecraft_lan_motd_formatting(self):
+        self.assertEqual(
+            peer_tunnel.format_minecraft_lan_motd('My [Cool] World\n!', 25565),
+            b'[MOTD]My Cool World![/MOTD][AD]25565[/AD]',
+        )
+        self.fails('invalid_port', peer_tunnel.format_minecraft_lan_motd, 'World', 0)
+
+
+class InviteSecurityAndNatTests(PeerCase):
+    def test_one_time_invite_claim_replay_expiry_and_clock_rollback(self):
+        store = self.store()
+        shown = store.preview('minecraft_java', label='Friend PC', invite_ttl_seconds=120, ttl_seconds=600)
+        self.assertEqual(shown['ports'], [{'protocol': 'tcp', 'port': 25565}])
+        self.assertEqual(shown['closed_scope'], ['other_ports', 'home_network', 'internet'])
+
+        # Preview confirmation token works only once.
+        issued = store.create_invite(shown['confirm'])
+        self.fails('confirmation_required', store.create_invite, shown['confirm'])
+
+        ticket = issued.take()
+        self.fails('invite_already_used', issued.take)
+
+        # Tampered ticket fails.
+        bad_ticket = ticket[:-1] + ('A' if ticket[-1] != 'A' else 'B')
+        self.fails('invalid_invite', store.claim, bad_ticket)
+
+        # Valid claim works once and returns Minecraft hint.
+        claimed = store.claim(ticket)
+        self.assertEqual(claimed.minecraft_lan_hint, '10.66.0.1:25565')
+        self.fails('invite_already_used', store.claim, ticket)
+
+        # Expired invite cannot be claimed even if wall clock moves backward.
+        _, _, expiring_ticket = self.issue(store, 'single', port=9000, invite_ttl_seconds=60)
+        self.clock.advance(61)
+        self.clock.wall -= 120  # wall-clock rollback attack
+        self.fails('invite_expired', store.claim, expiring_ticket)
+
+        # Access expires and disappears from active host WireGuard config.
+        self.clock.advance(700)
+        self.assertEqual(store.active_wg_config().count('[Peer]'), 0)
+        self.assertFalse(store.authorize_gate(claimed.peer_id, claimed.gate_token, 'tcp', 25565))
+
+    def test_no_secrets_in_status_journal_repr_pickle_or_storage(self):
+        store = self.store()
+        _, issued, ticket = self.issue(store, 'single', port=8080, label='Laptop')
+        claimed = store.claim(ticket)
+
+        raw_file = store.path.read_text(encoding='utf-8')
+        self.assertNotIn(ticket, raw_file)
+
+        status_text = json.dumps(store.status())
+        journal_text = json.dumps(store.journal())
+        for secret in (ticket, claimed.gate_token):
+            self.assertNotIn(secret, status_text)
+            self.assertNotIn(secret, journal_text)
+            self.assertNotIn(secret, repr(issued))
+            self.assertNotIn(secret, repr(claimed))
+            self.assertNotIn(secret, repr(store))
+        self.assertNotIn('PrivateKey', status_text)
+        self.assertNotIn('PresharedKey', status_text)
+
+        with self.assertRaises(TypeError):
+            pickle.dumps(store)
+        with self.assertRaises(TypeError):
+            pickle.dumps(claimed)
+
+        # Secret-like labels are rejected.
+        self.fails('invalid_label', store.preview, 'single', port=8080, label='my secret token')
+        self.fails('invalid_label', store.preview, 'single', port=8080, label='a' * 30)
+
+    def test_honest_nat_assessment(self):
+        direct = peers.assess_nat(PUBLIC, mapped=True)
+        self.assertEqual((direct.mode, direct.direct_possible, direct.needs_relay), ('direct', True, False))
+
+        cgnat = peers.assess_nat('100.64.0.12', mapped=False)
+        self.assertEqual((cgnat.mode, cgnat.reason, cgnat.recommendation), ('relay_needed', 'carrier_nat', 'own_server'))
+
+        double_nat = peers.assess_nat('192.168.1.1', mapped=False)
+        self.assertEqual((double_nat.mode, double_nat.reason, double_nat.recommendation), ('relay_needed', 'double_nat', 'own_server'))
+
+        refused = peers.assess_nat(PUBLIC, mapped=False)
+        self.assertEqual((refused.mode, refused.reason), ('relay_needed', 'router_refused'))
+
+        relay = peers.assess_nat('100.64.0.12', relay_endpoint=PUBLIC_RELAY)
+        self.assertEqual((relay.mode, relay.needs_relay, relay.relay_endpoint), ('own_relay', False, PUBLIC_RELAY))
+
+        self.fails('invalid_relay', peers.assess_nat, relay_endpoint='127.0.0.1:51820')
+
+    def test_max_peers_limit(self):
+        store = self.store()
+        for idx in range(peers.MAX_PEERS):
+            self.issue(store, 'single', port=10000 + idx, label=f'P{idx}')
+        shown = store.preview('single', port=20000)
+        self.fails('too_many_peers', store.create_invite, shown['confirm'])
+
+    def test_storage_backward_compatibility_and_corruption_errors(self):
+        store_path = self.data_dir / 'vpn-peers' / 'peers.json'
+        store_path.parent.mkdir(parents=True, exist_ok=True)
+        store_path.write_text(json.dumps({'schema': 1}), encoding='utf-8')
+        store = self.store()
+        status = store.status()
+        self.assertFalse(status['enabled'])
+        self.assertEqual(status['counts']['active'], 0)
+
+        store_path.write_text('{broken json', encoding='utf-8')
+        self.fails('storage_failed', self.store)
+
+        store_path.write_text(' ' * (peers.MAX_FILE_BYTES + 10), encoding='utf-8')
+        self.fails('storage_failed', self.store)
+
+
+class ProtectionPrecedenceTests(PeerCase):
+    def test_protection_blocks_invite_and_stops_running_session(self):
+        store = self.store()
+        for flag in (
+            {'kill_switch': True},
+            {'always_hide': True},
+            {'strict_network': True},
+            {'shield': 'two'},
+            {'chain': ['srv1']},
+            {'use_tor': True},
+        ):
+            with self.subTest(flag=flag):
+                shown = store.preview('single', port=8080, protection=flag)
+                self.assertTrue(shown['protection_conflicts'])
+                self.fails('blocked_by_protection', store.create_invite, shown['confirm'])
+
+                fake_ports = FakePortMap()
+                session = peer_tunnel.PeerSession(store, ports=fake_ports)
+                self.fails('blocked_by_protection', session.start, protection=flag, open_router_ports=True)
+                self.assertFalse(session.running)
+                self.assertEqual(fake_ports.opened, [])
+
+        fake_ports = FakePortMap()
+        session = peer_tunnel.PeerSession(store, ports=fake_ports)
+        state = session.start(open_router_ports=True)
+        self.assertTrue(state['running'])
+        self.assertEqual(len(fake_ports.opened), 1)
+
+        stopped = session.enforce_protection({'kill_switch': True})
+        self.assertTrue(stopped)
+        self.assertFalse(session.running)
+        self.assertTrue(session.stopped_by_protection)
+        self.assertEqual(fake_ports.closed_calls, 1)
+
+
+class LoopbackGateTests(PeerCase):
+    def _start_tcp_echo(self):
+        stop = threading.Event()
+        accepted_closed = threading.Event()
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind(('127.0.0.1', 0))
+        srv.listen(4)
+        srv.settimeout(0.2)
+        port = srv.getsockname()[1]
+
+        def serve():
+            while not stop.is_set():
+                try:
+                    conn, _ = srv.accept()
+                except TimeoutError:
+                    continue
+                except OSError:
+                    break
+                conn.settimeout(5.0)
+                try:
+                    while not stop.is_set():
+                        chunk = conn.recv(4096)
+                        if not chunk:
+                            break
+                        conn.sendall(chunk)
+                except OSError:
+                    pass
+                finally:
+                    conn.close()
+                    accepted_closed.set()
+            srv.close()
+
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        self.addCleanup(lambda: (stop.set(), thread.join(3.0)))
+        return port, accepted_closed
+
+    def _start_udp_echo(self):
+        stop = threading.Event()
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.bind(('127.0.0.1', 0))
+        sock.settimeout(0.2)
+        port = sock.getsockname()[1]
+
+        def serve():
+            while not stop.is_set():
+                try:
+                    data, addr = sock.recvfrom(4096)
+                except TimeoutError:
+                    continue
+                except OSError:
+                    break
+                sock.sendto(b'echo:' + data, addr)
+            sock.close()
+
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        self.addCleanup(lambda: (stop.set(), thread.join(3.0)))
+        return port
+
+    def test_tcp_single_port_isolation_hostile_handshake_and_instant_revoke(self):
+        allowed_port, server_saw_close = self._start_tcp_echo()
+        forbidden_port, _ = self._start_tcp_echo()
+
+        store = self.store()
+        _, _, ticket = self.issue(store, 'minecraft_java', port=allowed_port, ttl_seconds=600)
+        claimed = store.claim(ticket)
+
+        session = peer_tunnel.PeerSession(store)
+        state = session.start()
+        self.addCleanup(session.stop)
+        gate_port = state['tcp_port']
+
+        # Disallowed port refused even with valid token.
+        with socket.create_connection(('127.0.0.1', gate_port), timeout=5.0) as sock:
+            sock.sendall(peer_tunnel._encode_header(b'T', forbidden_port, claimed.peer_id, claimed.gate_token))
+            self.assertEqual(sock.recv(2), b'NO')
+
+        # Wrong token refused.
+        with socket.create_connection(('127.0.0.1', gate_port), timeout=5.0) as sock:
+            sock.sendall(peer_tunnel._encode_header(b'T', allowed_port, claimed.peer_id, 'wrong_' + 'x' * 30))
+            self.assertEqual(sock.recv(2), b'NO')
+
+        # Hostile malformed handshakes do not crash the gate.
+        for bad in (b'BAD1T\x00\x50\x01a\x01b', b'PWP1T\x00\x50\xff' + b'a' * 20, b'\x00\x01'):
+            with socket.create_connection(('127.0.0.1', gate_port), timeout=5.0) as sock:
+                sock.settimeout(5.0)
+                sock.sendall(bad)
+                sock.shutdown(socket.SHUT_WR)
+                self.assertIn(sock.recv(16), (b'NO', b''))
+
+        # Allowed port passes data through PeerClientBridge, then drops immediately on revoke.
+        with peer_tunnel.PeerClientBridge(
+            '127.0.0.1', gate_port, claimed.peer_id, claimed.gate_token, allowed_port, protocol='tcp'
+        ) as bridge:
+            with socket.create_connection(('127.0.0.1', bridge.local_port), timeout=5.0) as sock:
+                sock.settimeout(5.0)
+                sock.sendall(b'hello-minecraft')
+                self.assertEqual(sock.recv(64), b'hello-minecraft')
+
+                self.assertTrue(session.revoke(claimed.peer_id))
+                self.assertTrue(server_saw_close.wait(5.0))
+                self.assertEqual(sock.recv(64), b'')
+
+            # Reconnect after revoke is rejected.
+            with socket.create_connection(('127.0.0.1', bridge.local_port), timeout=5.0) as sock:
+                sock.settimeout(5.0)
+                self.assertEqual(sock.recv(64), b'')
+
+        # Stopping restores clean disabled state.
+        session.stop()
+        self.assertFalse(session.running)
+        self.assertIsNone(session.state()['tcp_port'])
+
+    def test_udp_allowed_port_and_revoke(self):
+        allowed_port = self._start_udp_echo()
+        forbidden_port = self._start_udp_echo()
+
+        store = self.store()
+        _, _, ticket = self.issue(store, 'minecraft_bedrock', port=allowed_port, ttl_seconds=600)
+        claimed = store.claim(ticket)
+
+        session = peer_tunnel.PeerSession(store)
+        state = session.start()
+        self.addCleanup(session.stop)
+        gate_udp = state['udp_port']
+
+        with peer_tunnel.PeerClientBridge(
+            '127.0.0.1', gate_udp, claimed.peer_id, claimed.gate_token, allowed_port, protocol='udp'
+        ) as bridge:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+                client.settimeout(3.0)
+                client.sendto(b'ping', ('127.0.0.1', bridge.local_port))
+                reply, _ = client.recvfrom(2048)
+                self.assertEqual(reply, b'echo:ping')
+
+        # Disallowed UDP port is dropped silently.
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as raw:
+            raw.settimeout(0.3)
+            raw.sendto(
+                peer_tunnel._encode_header(b'U', forbidden_port, claimed.peer_id, claimed.gate_token) + b'nope',
+                ('127.0.0.1', gate_udp),
+            )
+            with self.assertRaises(TimeoutError):
+                raw.recvfrom(2048)
+
+        # Revoke stops subsequent UDP forwarding.
+        self.assertTrue(session.revoke(claimed.peer_id))
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as raw:
+            raw.settimeout(0.3)
+            raw.sendto(
+                peer_tunnel._encode_header(b'U', allowed_port, claimed.peer_id, claimed.gate_token) + b'after',
+                ('127.0.0.1', gate_udp),
+            )
+            with self.assertRaises(TimeoutError):
+                raw.recvfrom(2048)
+
+
+class CliTests(PeerCase):
+    def _run_cli(self, *args, stdin_text=''):
+        out, err = io.StringIO(), io.StringIO()
+        old_stdin = os.sys.stdin
+        try:
+            os.sys.stdin = io.StringIO(stdin_text)
+            with redirect_stdout(out), redirect_stderr(err):
+                code = main_entry.main(['peers', '--data', str(self.data_dir), *args, '--json'])
+        finally:
+            os.sys.stdin = old_stdin
+        return code, json.loads(out.getvalue() or '{}'), err.getvalue()
+
+    def test_cli_full_lifecycle_and_errors(self):
+        code, data, _ = self._run_cli('presets')
+        self.assertEqual(code, 0)
+        ids = {row['id'] for row in data['presets']}
+        self.assertTrue({'single', 'moonlight', 'steam_link', 'minecraft_java', 'minecraft_bedrock', 'home_exit'} <= ids)
+
+        code, nat, _ = self._run_cli('nat-check', '--outside-address', '100.64.1.2')
+        self.assertEqual(code, 0)
+        self.assertEqual(nat['nat']['reason'], 'carrier_nat')
+
+        code, preview, _ = self._run_cli('preview', '--preset', 'moonlight', '--label', 'Living Room')
+        self.assertEqual(code, 0)
+
+        code, invite, _ = self._run_cli('invite', '--confirm', preview['confirm'])
+        self.assertEqual(code, 0)
+        ticket = invite['ticket']
+        peer_id = invite['peer_id']
+
+        code, claimed, _ = self._run_cli('claim', '--ticket-stdin', stdin_text=ticket + '\n')
+        self.assertEqual(code, 0, claimed)
+        self.assertIn('[Interface]', claimed['client_wg'])
+
+        code, replay, _ = self._run_cli('claim', '--ticket-stdin', stdin_text=ticket + '\n')
+        self.assertEqual(code, 1)
+        self.assertEqual(replay['code'], 'invite_already_used')
+        self.assertNotIn(ticket, json.dumps(replay))
+
+        code, status, _ = self._run_cli('status')
+        self.assertEqual(code, 0)
+        self.assertEqual(status['counts']['active'], 1)
+        self.assertNotIn(ticket, json.dumps(status))
+
+        code, host_wg, _ = self._run_cli('wg-host')
+        self.assertEqual(code, 0)
+        self.assertEqual(host_wg['config'].count('[Peer]'), 1)
+
+        code, rev, _ = self._run_cli('revoke', '--peer', peer_id)
+        self.assertEqual(code, 0)
+        self.assertTrue(rev['revoked'])
+
+        code, rev_all, _ = self._run_cli('revoke-all')
+        self.assertEqual(code, 0)
+        self.assertEqual(rev_all['revoked_count'], 0)
+
+        with self.assertRaises(SystemExit) as caught:
+            with redirect_stderr(io.StringIO()):
+                main_entry.main(['peers', 'claim'])
+        self.assertEqual(caught.exception.code, 2)
+
+
+if __name__ == '__main__':
+    unittest.main()

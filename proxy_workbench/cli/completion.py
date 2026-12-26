@@ -233,6 +233,7 @@ def _grammar(names):
     from proxy_workbench.proxies.own.search import signed_find
     from proxy_workbench.proxies.jobs import watch as watch_jobs, stage_inputs
     from proxy_workbench.network import tailnet_exit
+    from proxy_workbench.vpn import peers as vpn_peers
     from proxy_workbench.sites import reference_pack
     from proxy_workbench.network.corporate import personal_ca as corporate_personal_ca
     flags(stage_inputs._parser(), 'stage-inputs')
@@ -240,6 +241,7 @@ def _grammar(names):
     flags(signed_find._parser(), 'signed-find')
     flags(watch_jobs._parser(), 'watch-jobs')
     flags(tailnet_exit._parser(), 'tailnet-exit')
+    flags(vpn_peers._parser(), 'peers')
     from proxy_workbench.vpn import observe as vpn_observe
     flags(vpn_observe._parser(), 'vpn-observe')
     flags(reference_pack._parser(), 'reference-pack')
