@@ -15,7 +15,7 @@ import time
 from proxy_workbench.base.i18n import tr, utf8_output
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.sharing.share_page import _is_home
-from .home_dns import site
+from .dns import site
 
 
 LIMIT, FLOWS, KEEP = 512, 2048, 24 * 3600
@@ -164,7 +164,7 @@ async def _watch(service, night, allowed):
 def _gateway(data, env):
     """Use the ordinary container entry point, including its wall, signal handlers and shutdown."""
     from proxy_workbench.unblock.service import jobs
-    from . import container
+    from .. import container
     night = Night(gateway=True, enabled=True)
     network = ipaddress.IPv4Network(container.network_info(env)['subnet'])
     allowed = tuple(map(ipaddress.ip_network, container._wall_args(env)[1]))
@@ -199,11 +199,11 @@ def main(argv=None):
     utf8_output()
     args = list(sys.argv[1:] if argv is None else argv)
     if args not in (['--gateway'], ['show']):
-        print('python -m proxy_workbench.vpn.home_night {--gateway,show}')
+        print('python -m proxy_workbench.vpn.home.night {--gateway,show}')
         return 0 if args == ['--help'] else 2
     from proxy_workbench.base import paths
     from proxy_workbench.unblock.service.service import ask
-    from . import container
+    from .. import container
     try:
         if (sys.platform != 'linux' or not Path('/.dockerenv').exists()
                 or container.mode_of(os.environ) != 'gateway'):

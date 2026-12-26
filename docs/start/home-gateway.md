@@ -43,7 +43,7 @@ You run one container on that Linux computer and change only **IP**, **Gateway**
 On a Mac or Windows computer you can run a small DNS-only mode for a TV that lets you change only DNS:
 
 ```sh
-python -m proxy_workbench.vpn.home_desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
+python -m proxy_workbench.vpn.home.desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
 ```
 
 How it works:
@@ -183,7 +183,7 @@ The container handles IPv4 only. If your router gives out IPv6, devices keep the
 If you do not have an always-on Linux computer, you can run a foreground IPv4 web gateway on a regular Mac or Windows computer for chosen devices:
 
 ```sh
-python -m proxy_workbench.vpn.home_desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
+python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
 ```
 
 - `--host` is this computer's address in a private home network (not a public Wi-Fi or a virtual adapter).
@@ -208,7 +208,7 @@ What you need and honest limits:
 You can see which home device downloads how much between midnight and 06:00 and where, counted only in memory on this computer. It is off by default, kept for at most 24 hours (or until the next calendar day), capped at 512 rows, never written to a file and never sent outside. It works only in whole-home gateway mode, not in TV DNS-only mode.
 
 - On Mac or Windows, add `--night` to the `gateway` command above. The totals are printed when you press `Ctrl+C`.
-- On the Linux Docker gateway, start the container command with `python -m proxy_workbench.vpn.home_night --gateway` and read the current totals with `python -m proxy_workbench.vpn.home_night show`.
+- On the Linux Docker gateway, start the container command with `python -m proxy_workbench.vpn.home.night --gateway` and read the current totals with `python -m proxy_workbench.vpn.home.night show`.
 
 ## When a server stops and how to switch back
 

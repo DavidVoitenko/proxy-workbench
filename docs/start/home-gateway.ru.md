@@ -43,7 +43,7 @@ order: 34
 На компьютере с Mac или Windows можно запустить режим только DNS для телевизора, где меняется одно поле DNS:
 
 ```sh
-python -m proxy_workbench.vpn.home_desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
+python -m proxy_workbench.vpn.home.desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
 ```
 
 Как это работает:
@@ -186,7 +186,7 @@ PW_VPN_UDP='yes'
 Если постоянно включённого компьютера с Linux нет, можно запустить веб-шлюз IPv4 на обычном Mac или Windows только для выбранных устройств:
 
 ```sh
-python -m proxy_workbench.vpn.home_desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
+python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
 ```
 
 - `--host` это адрес этого компьютера в домашней сети (не общественный Wi-Fi и не виртуальный адаптер).
@@ -211,7 +211,7 @@ python -m proxy_workbench.vpn.home_desktop gateway --host 192.168.1.10 --device 
 Можно посмотреть, какое домашнее устройство сколько скачивает и отправляет с полуночи до 06:00 и куда. Подсчёт ведётся только в памяти на этом компьютере. По умолчанию он выключен, данные хранятся не дольше 24 часов (или до следующего дня), не более 512 строк, в файл не пишутся и наружу не уходят. Работает только в режиме всего дома, не в режиме только DNS для телевизора.
 
 - На Mac или Windows добавьте `--night` к команде `gateway` выше. Итог выведется при остановке через `Ctrl+C`.
-- В шлюзе Docker на Linux запустите `python -m proxy_workbench.vpn.home_night --gateway`, а итоги смотрите командой `python -m proxy_workbench.vpn.home_night show`.
+- В шлюзе Docker на Linux запустите `python -m proxy_workbench.vpn.home.night --gateway`, а итоги смотрите командой `python -m proxy_workbench.vpn.home.night show`.
 
 ## Когда сервер перестаёт отвечать и как вернуть сеть
 

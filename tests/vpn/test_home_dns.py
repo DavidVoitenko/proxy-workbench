@@ -8,7 +8,7 @@ from unittest import mock
 
 from proxy_workbench.network.dns import lab
 from proxy_workbench.unblock.ways import tls_hello
-from proxy_workbench.vpn import home_dns as dns
+from proxy_workbench.vpn.home import dns
 
 
 HOST, TV, ROUTER = '192.168.3.8', '192.168.3.60', '192.168.3.1'

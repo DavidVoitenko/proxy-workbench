@@ -9,7 +9,8 @@ from unittest import mock
 
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.service import jobs
-from proxy_workbench.vpn import container, home_night as night
+from proxy_workbench.vpn import container
+from proxy_workbench.vpn.home import night
 
 
 DEVICE = '192.168.1.50'

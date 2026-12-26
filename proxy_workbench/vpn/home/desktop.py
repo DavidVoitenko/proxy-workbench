@@ -21,7 +21,7 @@ from proxy_workbench.base.i18n import tr, utf8_output
 from proxy_workbench.gateway import lan, relay, server
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.sharing import handoff_page, share_page
-from . import home_dns, home_night
+from . import dns as home_dns, night as home_night
 
 
 _LIMIT, _RATE, _IDLE = 96, 48, 180
@@ -298,7 +298,7 @@ async def run(home):
 
 def main(argv=None):
     utf8_output()
-    parser = argparse.ArgumentParser(prog='python -m proxy_workbench.vpn.home_desktop', allow_abbrev=False,
+    parser = argparse.ArgumentParser(prog='python -m proxy_workbench.vpn.home.desktop', allow_abbrev=False,
                                      description=tr('Только для домашней сети.', 'For a home network only.'))
     parser.add_argument('mode', choices=['gateway', 'tv'])
     parser.add_argument('--host', required=True)

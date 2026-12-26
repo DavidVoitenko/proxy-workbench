@@ -10,7 +10,7 @@ from unittest import mock
 
 from proxy_workbench.gateway import lan
 from proxy_workbench.network.dns import lab
-from proxy_workbench.vpn import home_desktop as desktop, home_dns as dns, home_night
+from proxy_workbench.vpn.home import desktop, dns, night as home_night
 from .test_home_dns import HOST, ROUTER, SITE, TV, flight, query
 
 
