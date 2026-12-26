@@ -1,6 +1,7 @@
 """The operating system pointed at a running session: a separate, explicit and reversible step."""
 from __future__ import annotations
 
+import threading
 import time
 from types import SimpleNamespace
 
@@ -14,10 +15,40 @@ class _Manager(system_proxy_runtime.Manager):
 
     owner = 'open_internet'
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._settled = threading.Event()
+
     def open(self, choice):
         with self._lock:
             self._ready()
+            self._settled.clear()
             return self._launch(choice)
+
+    def _active(self):
+        super()._active()
+        self._settled.set()
+
+    def _work(self, choice, reviewed):
+        try:
+            super()._work(choice, reviewed)
+        finally:
+            self._settled.set()
+
+    def stop(self):
+        try:
+            return super().stop()
+        finally:
+            self._settled.set()
+
+    def wait_started(self, timeout):
+        deadline = time.monotonic() + max(0.0, timeout)
+        while (status := self.status())['state'] == 'starting':
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            self._settled.wait(remaining)
+        return status
 
     def join(self, timeout):
         if (thread := self._thread) is not None:
@@ -87,9 +118,12 @@ class SystemProxy:
             except system_proxy.ProxyError as exc:
                 raise UnblockError(str(exc)) from None
             self._promised = personal       # Only now: a refused second call must not touch a running switch.
-        deadline = time.monotonic() + timeout
-        while (status := self.status())['state'] == 'starting' and time.monotonic() < deadline:
-            time.sleep(.05)
+        if hasattr(self._manager, 'wait_started'):
+            status = self._manager.wait_started(timeout)
+        else:
+            deadline = time.monotonic() + timeout
+            while (status := self.status())['state'] == 'starting' and time.monotonic() < deadline:
+                time.sleep(.05)
         if status['state'] not in ('active', 'starting'):
             raise UnblockError(status['code'] or 'switch_failed')
         return status

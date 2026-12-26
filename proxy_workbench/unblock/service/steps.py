@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+import time
 
 from ..diagnosis.blocked_sites import BLOCKED, SITES, domains
 from ..nodes.model import UnblockError
@@ -264,10 +265,16 @@ class Steps:
                 service.lists.portion(near, LISTED_FOR_PAIRS // 2, seed=seed) if near else ()), *(
                 () if country and near else service.lists.elsewhere({country, near}, LISTED_FOR_PAIRS, seed=seed))]
 
+        begun, recorded = time.monotonic(), False
+
         async def early(nodes):
+            nonlocal recorded
             await blocking(store.save_public, nodes, replace=False)
             if country:
                 listed()
+            if not recorded:
+                recorded = True
+                self._phases.record('list_read', time.monotonic() - begun)
             self._early.set()
 
         async def there():
@@ -291,6 +298,8 @@ class Steps:
             await blocking(store.save_public, [*stay, *nodes], replace=complete)
             listed()
         finally:
+            if not recorded:
+                self._phases.record('list_read', time.monotonic() - begun)
             self._early.clear()
 
     async def _step_proxies(self):

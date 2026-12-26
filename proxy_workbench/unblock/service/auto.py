@@ -34,6 +34,7 @@ from ..nodes.model import UnblockError
 from .connection import REACHED, broken_promise
 from .countries import clean, of, only as in_country
 from .exit import hides, refusal
+from . import fast as service_fast
 from .jobs import Reported, blocking, code_of, job, report
 from .rules import APPS, allowed, avoided, clean_apps_mode, clean_programs, left_out
 from .shield import LATER, SEALED, Double, checked
@@ -90,7 +91,7 @@ async def _door(host, proxy, allow_warp):
     import httpx
     from proxy_workbench.base import tls
     with suppress(httpx.HTTPError, OSError, ValueError):
-        async with httpx.AsyncClient(proxy=proxy, verify=tls.default_context(), trust_env=False, timeout=5) as client:
+        async with service_fast.trace_client(proxy, tls.default_context(), 5) as client:
             reply = await client.get(f'https://{host}/cdn-cgi/trace')
         rows = dict(line.partition('=')[::2] for line in reply.text.splitlines()) if reply.status_code == 200 else {}
         warp_state = rows.get('warp', 'off')
@@ -175,6 +176,7 @@ class Auto(Double, Steps, FarWays):
         self._calm = 0.0                        # Somebody talks or plays: no better server before this moment.
         self._upgrade = 0.0                     # Next look for a checked server beside an unchecked one.
         self._phase, self._timings = None, {}
+        self._phases = service_fast.PhaseTimer()
 
     def _mark_time(self, phase):
         """Charge overlapping work only once, to the phase the press is waiting for."""
@@ -208,7 +210,8 @@ class Auto(Double, Steps, FarWays):
                     more=not self._service.private.get('more_asked'),      # Nobody has asked about Tor and WARP yet.
                     code=self.code, network=self.network, installing=self.running and self._downloading,
                     address_open=self.exposed and self.way == 'without_server', country=self.looked,
-                    keeps=self.running and self._before is not None, timings_ms=dict(self._timings))
+                    keeps=self.running and self._before is not None, timings_ms=dict(self._timings),
+                    phases_ms=self._phases.snapshot())
 
     @property
     def home(self):
@@ -294,8 +297,10 @@ class Auto(Double, Steps, FarWays):
             self._loyal = bool(settings.get('loyal'))       # A return after a restart is no press.
             self.code, self.steps = None, _rows(self._order())
             connection.code = connection.reason = None
-            self._phase = ('prepare', getattr(job, 'pressed', time.monotonic()),
+            pressed = getattr(job, 'pressed', time.monotonic())
+            self._phase = ('prepare', pressed,
                            dict.fromkeys(('prepare', 'search', 'connect', 'verify', 'finish'), 0.0))
+            self._phases.reset(pressed)
             service.sites.clear()
             service.exits.forget()
             service.wake()
@@ -319,6 +324,7 @@ class Auto(Double, Steps, FarWays):
                 raise
             finally:
                 self._mark_time(None)
+                self._phases.finish()
                 self._before, self._anew, service.lists.skip = None, False, frozenset()
             if code := self.code:
                 reason = connection.reason
@@ -636,6 +642,8 @@ class Auto(Double, Steps, FarWays):
             return await self._ladder(first)
 
     def _warm(self):
+        if self._service.warm.enabled and self._service.warm.ensure():
+            return
         with suppress(UnblockError), controller.Cores(self._service.data):
             pass
 
@@ -973,22 +981,13 @@ class Auto(Double, Steps, FarWays):
         last = self._memory().get('node')
         before = service.opened.order(self._settings['must_open'])
         hours = service.hours.order()
-        checks = {entry.node.key: entry.check for entry, _ in service.entries()}
+        country_ranks = service.country_hours.order() if service_fast.COUNTRY_HOUR_ORDER else {}
         stars = service.private.get('stars', {})
-        if only == 'public':
-            from ..nodes import spread
-            seed = service.spread_seed()
-            nodes.sort(key=lambda node: (
-                node.key[:16] not in stars,
-                node.key[:16] != last,
-                before.get(node.key[:16], len(before)),
-                hours.get(node.key[:16], 0),
-                spread.hash_key(seed, node.key),
-            ))
-        else:
-            nodes.sort(key=lambda node: (node.key[:16] not in stars, node.key[:16] != last,
-                                         before.get(node.key[:16], len(before)),
-                                         0 if only == 'reserve' else hours.get(node.key[:16], 0)))
+        nodes = service_fast.rank_nodes(
+            service, nodes, only=only, last=last, before=before, hours=hours,
+            country_ranks=country_ranks, stars=stars, seed=service.spread_seed() if only == 'public' else None,
+        )
+        checks = {entry.node.key: entry.check for entry, _ in service.entries()}
         refused = service.sites.declined(service.sites.wanted(settings))
         head = [node for node in nodes if node.key not in refused and (
             node.key[:16] == last or node.key[:16] in stars or node.key[:16] in before
@@ -1031,8 +1030,10 @@ class Auto(Double, Steps, FarWays):
             # No program gets into two servers before they are proved in use.
             settings['proving'] = f'proof-{secrets.token_hex(12)}'
         starting = connection.begin(settings)
+        core_started = time.monotonic()
         # A cancellation must still let the start return the system settings under its own lock.
         await asyncio.shield(asyncio.wrap_future(starting))
+        self._phases.record('core_start', time.monotonic() - core_started)
         self._mark_time('verify')
         if connection.code or connection.session is None:
             code, connection.code = connection.code or 'no_working_node', None
@@ -1049,7 +1050,10 @@ class Auto(Double, Steps, FarWays):
                 await (connection.without(exc.detail, before, nodes) if switched else connection.give_up())
                 raise
         away = way != 'without_server' and self._service.options()['avoid_countries']
+        verify_started = time.monotonic()
         hidden = await self._service.guard.proved(self._measure) if settings['hide_address'] or away else None
+        if settings['hide_address'] or away:
+            self._phases.record('exit_proof', time.monotonic() - verify_started)
         if settings['hide_address'] and (code := self._refused(hidden)):
             ident = self._exit[0]               # It works, but not for what the person has asked for.
             await (connection.without(ident, before, nodes) if switched else connection.give_up())
@@ -1075,7 +1079,9 @@ class Auto(Double, Steps, FarWays):
         place, connection = self._service.network(), self._service.connection
         if (self._direct is None or self._direct[0] != place) and not connection.captured():
             here = self._service.exits.here()
+            started = time.monotonic()
             found = await exit_address()
+            self._phases.record('own_address', time.monotonic() - started)
             # A card has begun meanwhile, so this may be the address of the server, or the computer is somewhere else now.
             if connection.captured() or here != self._service.exits.here():
                 return
@@ -1111,6 +1117,25 @@ class Auto(Double, Steps, FarWays):
         place, here = self._service.network(), self._service.exits.here()
         connection = self._service.connection
         sealed = connection.settings.get('only') == 'sealed'
+        if (not again and not sealed and not connection.settings.get('pairs') and not connection.settings.get('chain')
+                and service_fast.REUSE_FRESH_EXIT):
+            own = self.known_address()
+            if own is not None:
+                with suppress(UnblockError):
+                    node = self._service.find(ident)
+                    fresh = self._service.exits.lately_fresh(node, service_fast.FRESH_PROOF_AGE)
+                    need_country = bool((self._settings or {}).get('country')
+                                        or self._service.options()['avoid_countries'])
+                    if (fresh is not None and hides(node, fresh, own) is True
+                            and (not need_country or getattr(fresh, 'country', None) is not None)):
+                        self._exit, self._where = (ident, True), place
+                        self._country = getattr(fresh, 'country', None)
+                        self._address = fresh
+                        self._service.guard.note('address', True, ident)
+                        if self._country and self._service.private.get('seen', {}).get(ident) != self._country:
+                            with suppress(UnblockError):
+                                await blocking(self._service.private.merge, 'seen', **{ident: self._country})
+                        return True
         found = self._address = await (exit_address(connection.through(), allow_warp=True) if sealed
                                        else exit_address(connection.through()))
         if found is not None and place == self._service.network() and (connection.view()['current'] or {}).get('id') == ident and not (

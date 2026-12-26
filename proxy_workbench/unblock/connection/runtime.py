@@ -153,11 +153,12 @@ class Session(Guests, Apart, Spare, Ruled):
     """
 
     def __init__(self, data, *, port=0, password=None, kill_switch=True, on_event=None, timing=None,
-                 cores=None, profile=None, route=local_network.route_addresses, device=None):
+                 cores=None, profile=None, route=local_network.route_addresses, device=None, warm=None):
         self.data, self.kill_switch, self.port = data, kill_switch, _port(port) if port else 0
         self.timing = self._normal = timing or Timing()
         self._password, self._on_event, self._route = password, on_event, route
         self._make_cores, self._profile = cores or (lambda: Cores(data)), profile
+        self._warm = warm
         # Tests bring cores of their own. Those need no administrator's process unless the test brings that too.
         self._make_device = None if device is False else (device or (None if cores else _device))
         self.rule = None                    # See `Ruled`. Asked at every opening and once a second.
@@ -835,7 +836,13 @@ class Session(Guests, Apart, Spare, Ruled):
     def _new_core(self, options):
         captures = getattr(options, 'tun', False)
         _past_the_adapter(captures)
-        return self._device.core() if self._device is not None and captures else Core(self._cores)
+        if self._device is not None and captures:
+            return self._device.core()
+        if not captures and self._warm is not None:
+            claimed = self._warm.claim(wait=True, refill=False)
+            if claimed is not None:
+                return claimed
+        return Core(self._cores)
 
     def _exchange(self, pool, live, options, device):
         """Between a core of the person and one of the administrator. The port waits closed for the moment between."""

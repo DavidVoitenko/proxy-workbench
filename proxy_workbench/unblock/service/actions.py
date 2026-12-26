@@ -35,6 +35,8 @@ from .tools import Tool, agreed, given, stopper
 
 @action('state')
 def state(service):
+    if service.application is not None:
+        service.warm_up()
     return service.state()
 
 

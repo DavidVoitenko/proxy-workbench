@@ -109,6 +109,45 @@ class Connection:
         self.holding = False                        # The session has no server yet and keeps everything closed.
         self.tried = frozenset()                    # The ids that the last start gave to a session that is closed by now.
         self._asked, self._later = {}, 0.0          # What the person wants as soon as there is a server for it.
+        self._state_event = self._state_loop = None
+
+    def _notify_state(self):
+        event, loop = self._state_event, self._state_loop
+        if event is None or loop is None:
+            return
+        with suppress(RuntimeError):
+            loop.call_soon_threadsafe(event.set)
+
+    async def wait_state(self, predicate, timeout):
+        """Wait until `predicate()` becomes true or `timeout` elapses, driven by state events."""
+        from . import fast as service_fast
+        if predicate():
+            return True
+        deadline = time.monotonic() + max(0.0, timeout)
+        if not service_fast.EVENT_WAITS:
+            while not predicate():
+                if time.monotonic() >= deadline:
+                    return False
+                await asyncio.sleep(.05)
+            return True
+        loop = asyncio.get_running_loop()
+        if self._state_event is None or self._state_loop is not loop:
+            self._state_event = asyncio.Event()
+            self._state_loop = loop
+        event = self._state_event
+        while not predicate():
+            event.clear()
+            if predicate():
+                return True
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            with suppress(TimeoutError):
+                await asyncio.wait_for(event.wait(), timeout=remaining)
+        return True
+
+    async def wait_settled(self, timeout=20.0):
+        return await self.wait_state(lambda: self.session is None or self.steady(), timeout)
 
     # What a person asked for, checked before anything starts
 
@@ -875,6 +914,7 @@ class Connection:
             finally:
                 if generation == self.generation:
                     self.starting = self._opening = False
+                self._notify_state()
 
     async def _ask_first(self, nodes, settings):
         """The application comes back after a restart, and the own server is silent: the connection opens closed.
@@ -994,12 +1034,8 @@ class Connection:
             if not self.door:
                 self.settings = {**self.settings, 'proving': f'proof-{secrets.token_hex(12)}'}
                 await blocking(partial(self.session.change, proving=self.settings['proving']))
-        end = time.monotonic() + 10
-        while self.session is not None and self.session.state()['state'] != 'on':
-            if time.monotonic() > end or self.stopping:
-                return False
-            await asyncio.sleep(.05)
-        return self.session is not None
+        await self.wait_state(lambda: self.session is None or self.stopping or self.session.state()['state'] == 'on', 10.0)
+        return self.session is not None and not self.stopping and self.session.state()['state'] == 'on'
 
     async def let_in(self):
         """The pair has proved itself. From now on every program gets in."""
@@ -1017,6 +1053,7 @@ class Connection:
         self._service.wake()                    # The watch may have fallen asleep while there was no session.
         state = await blocking(self.session.start, nodes, options)
         self._card = options if options.tun else None
+        self._notify_state()
         return state
 
     async def _reload(self, nodes, options, *, check=None):
@@ -1040,6 +1077,7 @@ class Connection:
             await self._switch()
         state = await blocking(self.session.reload, nodes, options, finish=self._may_finish())
         self._card = options if options.tun else None       # A refused card is none.
+        self._notify_state()
         return state
 
     def _may_finish(self):
@@ -1378,6 +1416,7 @@ class Connection:
             self._service._lists._found.clear()
         if helper is not None:
             await helper[0].close()
+        self._notify_state()
         await self._service.connected(None)
 
     # What the interface shows
