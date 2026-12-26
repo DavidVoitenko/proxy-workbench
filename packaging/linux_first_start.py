@@ -43,6 +43,8 @@ def _failed_doctor_message(raw):
         return None
     if not isinstance(doctor, dict) or doctor.get('ok') is not False:
         return None
+    if not isinstance(doctor.get('checks'), list):
+        return 'Offline checks failed.'
     failed = [
         row['name']
         for row in doctor.get('checks', ())
@@ -79,7 +81,8 @@ def check(log, expected, *, stderr=b'', exit_code=0):
         ci_appimage.check_reports(PROFILE, paths, doctor)
         if (status.get('ok') is not True
                 or not isinstance(status.get('url'), str)
-                or not re.fullmatch(r'http://127\.0\.0\.1:[0-9]{1,5}/', status['url'])):
+                or not (url := re.fullmatch(r'http://127\.0\.0\.1:([1-9][0-9]{0,4})/', status['url']))
+                or int(url[1]) > 65535):
             raise ValueError('Desktop did not answer on loopback')
     except (TypeError, KeyError, AttributeError, RecursionError, json.JSONDecodeError) as error:
         raise ValueError('Incomplete startup report from the AppImage') from error

@@ -1,6 +1,8 @@
 name: Linux first start
 
 on:
+  push:
+    branches: [ci/linuxstable]
   workflow_dispatch:
   schedule:
     - cron: '21 5 * * 2'
@@ -48,6 +50,8 @@ jobs:
       matrix:
         include:
           - {name: Ubuntu, id: ubuntu, image: 'ubuntu:24.04'}
+          - {name: Debian, id: debian, image: 'debian:13-slim'}
+          - {name: Arch Linux, id: arch, image: 'archlinux:base'}
           - {name: Linux Mint, id: linuxmint, image: 'local/linuxmint:live'}
           - {name: Fedora, id: fedora, image: 'registry.fedoraproject.org/fedora:44'}
           - {name: Kali, id: kali, image: 'kalilinux/kali-rolling:latest'}
@@ -91,9 +95,10 @@ jobs:
           docker run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
             --user 10001:10001 --pids-limit 256 --memory 2g --tmpfs /tmp:exec,size=1g,mode=1777 \
             --mount "type=bind,src=$PWD/${files[0]},dst=/input.AppImage,readonly" \
-            --entrypoint /usr/bin/timeout -i "$IMAGE" -k 10 240 /bin/sh -s \
-            < packaging/linux_first_start.sh > "$out" 2> "$err"
+            --mount "type=bind,src=$PWD/packaging/linux_first_start.sh,dst=/probe.sh,readonly" \
+            --entrypoint /usr/bin/timeout "$IMAGE" -k 10 240 /bin/sh /probe.sh > "$out" 2> "$err"
           status=$?
           set -e
+          echo "Container exit $status, report bytes $(wc -c < "$out")"
           cat "$err" >&2
           python3 packaging/linux_first_start.py "$DISTRO" --stderr "$err" --exit-code "$status" < "$out"

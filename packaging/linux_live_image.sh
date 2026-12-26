@@ -24,6 +24,6 @@ if ! command -v unsquashfs; then
     export PATH="$PWD/tools/usr/bin:$PATH"
 fi
 # Avoid device nodes and the live installer's kernel, firmware and boot files.
-unsquashfs -no-xattrs -no-progress -d root live.squashfs -excludes dev boot usr/lib/modules usr/lib/firmware
+unsquashfs -no-xattrs -no-progress -excludes -d root live.squashfs dev boot usr/lib/modules usr/lib/firmware
 rm live.squashfs
 tar --owner=0 --group=0 -C root -cf - . | docker import - "local/$1:live"
