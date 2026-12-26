@@ -107,6 +107,22 @@ Numbers of 22 and 23 December 2026, public lists, one computer:
 
 The lists change every hour, so your numbers will differ.
 
+## A bought proxy as the third step
+
+This option is off by default and does not change the usual Double protection configuration. It runs a separate local TCP port on `127.0.0.1` that sends traffic through your active proved Double pair and then through one bought HTTP or SOCKS5 proxy with a login and password:
+
+`first server → second server → HTTP/SOCKS5 → site`
+
+1. Connect with **Double** protection and wait until the pair is proved.
+2. Run `python -m proxy_workbench.unblock.ways.chain` and paste the `http://` or `socks5://` link with its login and password at the hidden prompt, or pass `--proxy-id ID` for a saved personal proxy from `proxy-workbench unblock list`.
+3. Point the program you want to use at the printed `127.0.0.1:PORT` address. Stop with **Ctrl+C**.
+
+The command prints the full order of hops without the login, password or label. The password is never placed in command arguments or logs. The system proxy and routes are not changed.
+
+Only TCP traffic passes through this port. UDP, unencrypted HTTP ports and direct exceptions stay closed. If any of the three hops stops answering, the saved proxy changes, or the Double protection pair or level changes, the port closes without falling back to one server or a direct connection.
+
+Pairs that use WireGuard or public servers with a domain name are not supported on this extra port yet.
+
 ## From the command line
 
 The commands of the terminal follow the saved level: `up` finds a pair when **Double** is chosen. A command that would use one server is refused with an explanation.

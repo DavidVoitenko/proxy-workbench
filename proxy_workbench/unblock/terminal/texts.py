@@ -74,6 +74,8 @@ TEXT = {
                          'Name the sites for the blocked mode: --site example.org'),
     'subscription_failed': ('Подписка не загрузилась. Прежние ключи сохранены.',
                             'The subscription did not load. The previous keys are kept.'),
+    'subscription_device_required': ('Подписка требует номер устройства. Разрешите отправку случайного номера для этой подписки.',
+                                     'The subscription requests a device ID. Allow sending a random number for this subscription.'),
     'https_required': ('Адрес подписки должен начинаться с https://', 'The subscription address must start with https://'),
     'unknown_node': ('Нет такого ключа. Посмотрите id: proxy-workbench unblock list',
                      'There is no such key. See the ids: proxy-workbench unblock list'),
