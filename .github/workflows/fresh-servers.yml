@@ -135,7 +135,7 @@ jobs:
         id: proxies
         run: |
           set +e
-          python packaging/fresh_proxies.py --engine "$RUNNER_TEMP/engine" --out-dir "$RUNNER_TEMP/fresh" --budget 540 --least 20
+          python packaging/fresh_proxies.py --engine "$RUNNER_TEMP/engine" --out-dir "$RUNNER_TEMP/fresh" --budget 540 --least 20 --telegram
           rc=$?
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"

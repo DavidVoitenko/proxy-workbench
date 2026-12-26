@@ -282,6 +282,13 @@ def _singbox_convertible_pool(nodes: Sequence[Node], options: profile.Options, l
     return usable, skipped
 
 
+def _idle_after_two_checks(config: dict) -> None:
+    # Let video buffer between requests. Do not slow down probes during use.
+    for group in config['outbounds']:
+        if group['type'] == 'urltest':
+            group['idle_timeout'] = f"{2 * int(group['interval'].removesuffix('s'))}s"
+
+
 def build_singbox_profile(
     nodes: Sequence[Node],
     *,
@@ -306,6 +313,7 @@ def build_singbox_profile(
             if not batch:
                 raise UnblockError('nothing_supported', 'sing-box')
             continue
+        _idle_after_two_checks(rendered.config)
         _assert_singbox_invariants(rendered.config)
         body = _encode_singbox(rendered.config)
         if len(body) <= max_bytes:
@@ -326,13 +334,14 @@ def _attach_fallback_group(config: dict, options: profile.Options) -> None:
     exits = [name for name in (auto_group.get('proxies') or ()) if name not in profile.DIRECT]
     if not exits:
         raise UnblockError('nothing_supported', 'clash')
+    auto_group['lazy'] = True
     fallback_group = {
         'name': _FALLBACK_GROUP,
         'type': 'fallback',
         'proxies': list(exits),
         'url': options.test_url,
         'interval': options.interval,
-        'lazy': False,
+        'lazy': True,
         'timeout': 8000,
         'max-failed-times': 2,
         'empty-fallback': 'REJECT',
@@ -628,6 +637,7 @@ def smart_pool(nodes, *, sing_box, limit=ALL_TARGET, capacity=SMART_MAX):
         if len(regular) > len(main):
             base = profile_singbox.build(main, options).config
             auto['interval'] = next(o['interval'] for o in base['outbounds'] if o['tag'] == profile.AUTO)
+        _idle_after_two_checks(cfg)
         _assert_singbox_invariants(cfg)
     else:
         cfg = profile.build(regular, options, mixed_port=7890)
@@ -639,7 +649,7 @@ def smart_pool(nodes, *, sing_box, limit=ALL_TARGET, capacity=SMART_MAX):
     return SmartPool(cfg, groups, pair)
 
 
-def smart_profile(pool, labels, *, sing_box):
+def smart_profile(pool, labels, *, sing_box, country_names):
     """Render one language. The original LAN, DNS, IPv6 and plain-port rules stay first."""
     cfg = copy.deepcopy(pool.config)
     groups_key, name, members = ('outbounds', 'tag', 'outbounds') if sing_box else ('proxy-groups', 'name', 'proxies')
@@ -667,7 +677,7 @@ def smart_profile(pool, labels, *, sing_box):
     flags = {}
     for code, exits in sorted(pool.countries.items()):
         flag = ''.join(chr(ord('🇦') + ord(c) - ord('A')) for c in code)
-        flags[code] = flag + ' ' + code
+        flags[code] = flag + ' ' + country_names.get(code, code)
         groups.append({**auto, name: flags[code], members: exits, **({} if sing_box else {'lazy': True})})
     selector(labels['country'], [labels['fastest'], *flags.values()])
     rules = cfg['route']['rules'] if sing_box else cfg['rules']

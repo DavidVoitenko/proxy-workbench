@@ -183,3 +183,8 @@ footer button { font-size: 1rem; }
   .power { font-size: 1.45rem; }
   .readout { min-height: 124px; }
 }
+.my-controls { margin: .8rem 0; padding-block: .4rem; border-block: 1px solid var(--line); }
+.my-controls p { margin: 0 0 .45rem; }
+.smart-result { color: var(--warning); }
+.import:not([href]) { opacity: .7; cursor: default; }
+.check { scroll-margin-block: 1rem; }

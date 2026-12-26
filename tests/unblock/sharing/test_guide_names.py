@@ -121,10 +121,10 @@ def extension(code):
     return shown + [part + '.' for text in shown for part in text.split('. ')] + browsers[code].split('|') + ['ON']  # the badge
 
 
-def iphone(guide, code):
+def iphone(code):
     """The words of the site for an iPhone, of the switches inside the profile and of the two apps around them."""
-    page = 'my' if guide.startswith('iphone-home-screen') else 'iphone'
-    found = list(loads_own_texts((DOCS / '_data' / f'{page}.yml').read_bytes())[code].values())
+    found = [text for page in ('my', 'iphone') for text in loads_own_texts((DOCS / '_data' / f'{page}.yml').read_bytes())[code].values()]
+    found += [text.replace('{app}', 'sing-box') for text in found]
     source = (ROOT / 'packaging/fresh_iphone.py').read_text(encoding='utf-8')
     labels = ast.literal_eval(re.search(r'(?ms)^_WORDS = (\{.*?^\})', source)[1])[code]
     others = dict(en='Groups|Mode|Sites|Start sing-box|Add to Home Screen|Open as Web App|Set VPN',
@@ -136,9 +136,15 @@ def meant(guide, part, line, pages):
     """The pages that a line can mean: the application for Android has words of its own for the same things."""
     if guide.startswith('extension'):
         return extension('ru' if guide.endswith('.ru.md') else 'en')
+    if guide.startswith('free-telegram-proxy'):
+        page = (DOCS / 'pages' / guide.replace('free-', '').replace('.md', '.html')).read_text(encoding='utf-8')
+        found = re.findall(r'<(?:a|button|strong)\b[^>]*>([^<{]+)', page)
+        telegram = ('Данные и память|Настройки прокси|Прокси|Тип соединения|Использовать прокси' if '.ru.' in guide else
+                    'Data and Storage|Proxy Settings|Proxy|Connection Type|Use Proxy').split('|')
+        return [plain(text).strip(' ·') for text in found] + telegram + list(pages.values())
     if guide.startswith(('iphone-auto-switch', 'iphone-home-screen')):
         code = 'ru' if guide.endswith('.ru.md') else 'en'
-        return [plain(text) for text in iphone(guide, code)] + list(pages.values())
+        return [plain(text) for text in iphone(code)] + list(pages.values())
     phone = guide.startswith('phone-android') or 'Android' in part
     computer = not phone or re.search('computer|компьютер', line)
     return [text for key, text in pages.items() if (phone or 'Android' in line if str(key).startswith('phone.') else computer)]
