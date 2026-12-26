@@ -1,0 +1,26 @@
+{$WORKBENCH_DOMAIN} {
+    handle /oauth2/* {
+        reverse_proxy oauth2-proxy:4180 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Uri {uri}
+        }
+    }
+
+    handle {
+        forward_auth oauth2-proxy:4180 {
+            uri /oauth2/auth
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Uri {uri}
+            copy_headers X-Auth-Request-User X-Auth-Request-Email
+            @unauth status 401
+            handle_response @unauth {
+                redir * /oauth2/start?rd={uri} 302
+            }
+        }
+
+        reverse_proxy api:8765 {
+            header_up Host api:8765
+            header_up Authorization "Bearer {$PROXY_WORKBENCH_API_TOKEN}"
+        }
+    }
+}

@@ -1,0 +1,109 @@
+# Ready-made example: protect Proxy Workbench HTTP API with OIDC work accounts
+# (oauth2-proxy + Caddy). Disabling a user at your identity provider closes
+# their access after OAUTH2_PROXY_COOKIE_REFRESH (default 15m).
+#
+# The `api` container stays on the internal-only network with no published
+# ports. Clients never see PROXY_WORKBENCH_API_TOKEN or the OIDC client secret.
+#
+# Copy `.env.example` to `.env`, fill in real values, and start:
+#   docker compose -f compose.oidc.yml up -d
+# Undo:
+#   docker compose -f compose.oidc.yml down
+
+services:
+  caddy:
+    image: caddy:2.9-alpine
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    ports:
+      - "80:80"
+      - "${PW_HTTPS_PORT:-443}:443"
+    environment:
+      WORKBENCH_DOMAIN: ${WORKBENCH_DOMAIN:?set WORKBENCH_DOMAIN in .env}
+      PROXY_WORKBENCH_API_TOKEN: ${PROXY_WORKBENCH_API_TOKEN:?set PROXY_WORKBENCH_API_TOKEN in .env}
+    depends_on:
+      oauth2-proxy:
+        condition: service_started
+      api:
+        condition: service_healthy
+    networks:
+      - oidc-egress
+      - oidc-internal
+
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.8.1
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    restart: unless-stopped
+    environment:
+      OAUTH2_PROXY_PROVIDER: "oidc"
+      OAUTH2_PROXY_OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:?set OIDC_ISSUER_URL in .env}
+      OAUTH2_PROXY_CLIENT_ID: ${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID in .env}
+      OAUTH2_PROXY_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set OIDC_CLIENT_SECRET in .env}
+      OAUTH2_PROXY_COOKIE_SECRET: ${OAUTH2_COOKIE_SECRET:?set OAUTH2_COOKIE_SECRET in .env}
+      OAUTH2_PROXY_REDIRECT_URL: "https://${WORKBENCH_DOMAIN:?set WORKBENCH_DOMAIN in .env}/oauth2/callback"
+      OAUTH2_PROXY_WHITELIST_DOMAINS: ${WORKBENCH_DOMAIN:?set WORKBENCH_DOMAIN in .env}
+      OAUTH2_PROXY_EMAIL_DOMAINS: ${OIDC_EMAIL_DOMAIN:?set OIDC_EMAIL_DOMAIN in .env}
+      OAUTH2_PROXY_ALLOWED_GROUPS: ${OIDC_ALLOWED_GROUP:-}
+      OAUTH2_PROXY_SCOPE: "openid email profile offline_access"
+      OAUTH2_PROXY_HTTP_ADDRESS: "0.0.0.0:4180"
+      OAUTH2_PROXY_UPSTREAMS: "static://202"
+      OAUTH2_PROXY_REVERSE_PROXY: "true"
+      OAUTH2_PROXY_SET_XAUTHREQUEST: "true"
+      OAUTH2_PROXY_COOKIE_SECURE: "true"
+      OAUTH2_PROXY_COOKIE_HTTPONLY: "true"
+      OAUTH2_PROXY_COOKIE_SAMESITE: "lax"
+      OAUTH2_PROXY_COOKIE_REFRESH: ${OIDC_COOKIE_REFRESH:-15m}
+      OAUTH2_PROXY_COOKIE_EXPIRE: ${OIDC_COOKIE_EXPIRE:-8h}
+      OAUTH2_PROXY_PASS_ACCESS_TOKEN: "false"
+      OAUTH2_PROXY_PASS_AUTHORIZATION_HEADER: "false"
+      OAUTH2_PROXY_PASS_HOST_HEADER: "false"
+      OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
+    networks:
+      - oidc-egress
+      - oidc-internal
+
+  api:
+    image: ${PW_IMAGE:-ghcr.io/davidvoitenko/proxy-workbench:latest}
+    hostname: api
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    restart: unless-stopped
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    volumes:
+      - workbench-data:/app/data
+    command: ["serve", "--host", "0.0.0.0"]
+    environment:
+      PROXY_WORKBENCH_API_TOKEN: ${PROXY_WORKBENCH_API_TOKEN:?set PROXY_WORKBENCH_API_TOKEN in .env}
+    networks:
+      - oidc-internal
+    healthcheck:
+      test: ["CMD", "python", "-m", "proxy_workbench.container_health", "api"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+networks:
+  oidc-internal:
+    internal: true
+  oidc-egress:
+
+volumes:
+  caddy-data:
+  caddy-config:
+  workbench-data:
