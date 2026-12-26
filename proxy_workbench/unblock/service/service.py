@@ -55,6 +55,8 @@ _BLOCKED = ('source_unreachable', 'source_timeout', 'source_tls_error', 'source_
 _PATIENT = 4.0
 # Names of the session's events for the interface. None hides a technical one.
 _EVENTS = dict(started=None, online=None, supervisor_error=None, node_found='connected')
+_owners = weakref.WeakValueDictionary()
+_owners_lock = threading.Lock()
 
 
 class Private:
@@ -179,7 +181,8 @@ class Service:
             except OSError:
                 raise UnblockError('store_unwritable') from None
             self._lock = lock
-            atexit.register(_close, weakref.ref(self))
+            with _owners_lock:
+                _owners[id(self)] = self
             if self._want_control:
                 self._listen()
         with suppress(UnblockError):        # Without free space the next start does it.
@@ -365,6 +368,8 @@ class Service:
             if self._closed:
                 return
             self._closed = True
+            with _owners_lock:
+                _owners.pop(id(self), None)
             server, self._server = self._server, None
         self.jobs.cancel_all()
         self.confirm.clear()
@@ -1227,10 +1232,14 @@ class Service:
                     dns_recovery=self.dns_recovery)
 
 
-def _close(reference):
-    service = reference()
-    if service is not None:
-        service.close()
+@atexit.register
+def _close_owners():
+    # One handler for the process. Closing a folder can also close other services.
+    with _owners_lock:
+        owners = list(_owners.values())
+    for service in reversed(owners):
+        with suppress(Exception):
+            service.close()
 
 
 def ask(folder, payload, *, timeout=90.0):

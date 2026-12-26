@@ -21,7 +21,7 @@ import time
 from .control import _load_json
 from proxy_workbench.base.held import BRIEF, patiently
 from proxy_workbench.base.i18n import tr
-from proxy_workbench.base.paths import PACKAGE
+from proxy_workbench.base.paths import PACKAGE, regular_file
 
 # A marker file next to the executable is the only portable-mode signal: an
 # environment variable is a per-launch override, not a durable decision.
@@ -36,6 +36,7 @@ READ_CHUNK = 1024 * 1024
 PREFERENCES_NAME = 'desktop-preferences.json'
 JOURNAL_NAME = 'desktop-journal.jsonl'
 JOURNAL_MAX_RECORDS = 400
+JOURNAL_MAX_BYTES = 512 * 1024
 
 
 class DesktopError(Exception):
@@ -282,6 +283,12 @@ def journal_path(layout):
     return layout.data / JOURNAL_NAME
 
 
+def _journal_opener(path, flags):
+    # Let open() own the descriptor even if constructing the stream fails.
+    flags |= getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    return os.open(path, flags, 0o600)
+
+
 def journal(layout, event, **fields):
     """One durable line about something the user cannot see happen.
 
@@ -292,25 +299,42 @@ def journal(layout, event, **fields):
     record = dict(schema=1, at=time.time(), event=event, **os_vault.redact_record(fields))
     path = journal_path(layout)
     try:
+        line = (json.dumps(record, ensure_ascii=False, default=str) + '\n').encode('utf-8')
+        if len(line) > JOURNAL_MAX_BYTES:
+            return record
         os_vault.ensure_private_dir(path.parent, 0o700)
-        flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, 'O_NOFOLLOW', 0)
-        with os.fdopen(os.open(path, flags, 0o600), 'a', encoding='utf-8') as handle:
-            handle.write(json.dumps(record, ensure_ascii=False, default=str) + '\n')
+        with open(path, 'ab', opener=_journal_opener) as handle:
+            if not regular_file(os.fstat(handle.fileno())):
+                return record
+            handle.write(line)
         os_vault.restrict_path(path, 0o600)
         _trim_journal(path)
-    except OSError:
+    except (OSError, ValueError):
         pass
     return record
+
+
+def _journal_tail(path):
+    with open(path, 'rb', opener=_journal_opener) as handle:
+        info = os.fstat(handle.fileno())
+        if not regular_file(info):
+            return []
+        size = info.st_size
+        handle.seek(max(0, size - JOURNAL_MAX_BYTES - 1))
+        data = handle.read(JOURNAL_MAX_BYTES + 1)
+    if size > JOURNAL_MAX_BYTES:
+        data = data.partition(b'\n')[2]  # Never interpret a fragment as an event.
+    return data.splitlines()
 
 
 def _trim_journal(path):
     """Keep the file bounded without reading the whole history into memory."""
     from proxy_workbench.base import vault as os_vault
     try:
-        if path.stat().st_size < 512 * 1024:
+        if path.stat().st_size < JOURNAL_MAX_BYTES:
             return
-        lines = path.read_text(encoding='utf-8', errors='replace').splitlines()[-JOURNAL_MAX_RECORDS:]
-        os_vault.atomic_write_private(path, ('\n'.join(lines) + '\n').encode('utf-8'))
+        lines = _journal_tail(path)[-JOURNAL_MAX_RECORDS:]
+        os_vault.atomic_write_private(path, b''.join(line + b'\n' for line in lines))
     except OSError:
         pass
 
@@ -318,14 +342,16 @@ def _trim_journal(path):
 def read_journal(layout, limit=20):
     path = journal_path(layout)
     try:
-        lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+        lines = _journal_tail(path)
     except OSError:
         return []
     found = []
     for line in lines[-int(limit):]:
         try:
-            found.append(json.loads(line))
-        except ValueError:
+            row = json.loads(line.decode('utf-8'))
+            if type(row) is dict:
+                found.append(row)
+        except (ValueError, RecursionError):
             continue
     return found
 
