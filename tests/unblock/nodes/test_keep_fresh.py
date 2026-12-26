@@ -274,6 +274,35 @@ class ShortRenewal(unittest.TestCase):
         self.assertEqual(self.calls, [])
         self.assertFalse(self.out.exists())
 
+    def test_full_and_partial_signatures_still_open_in_44_and_45(self):
+        # signed_list and opens.verify_manifest_file are identical in both releases.
+        from proxy_workbench.unblock.nodes import opens, signed_list
+
+        self.snapshot(120)
+        original = contents(self.before)
+        self.assertEqual(self.cli(self.engine), 0, self.log.getvalue())
+        stamp = '2026-12-25T10:30:00Z'
+        self.assertEqual(self.sign(self.out, '--base-dir', str(self.before), '--time', stamp), 0)
+        updated = original | contents(self.out)
+        public = (self.key.public_key().public_bytes_raw().hex(),)
+        now = opens.parse_utc(stamp)
+        for snapshot in (original, updated):
+            manifest, signature = snapshot['manifest.txt'], snapshot['manifest.sig']
+            self.assertTrue(manifest.startswith(b'version 1\n'))
+            for name in ('fresh.txt', 'servers/DE.txt', 'reliable.txt', 'servers/DE.reliable.txt', 'opens.json'):
+                if name == 'servers/DE.reliable.txt' and snapshot is original:
+                    continue
+                raw = snapshot[name]
+                self.assertTrue(opens.verify_manifest_file(name, raw, manifest, signature, keys=public, now=now), name)
+                self.assertFalse(opens.verify_manifest_file(name, raw + b'x', manifest, signature, keys=public, now=now))
+                if name.endswith('.txt'):
+                    self.assertTrue(raw.startswith(f'# signed 1 {name} '.encode()))
+                    body = signed_list.proved(name, raw, public)
+                    self.assertEqual(body, raw.split(b'\n', 1)[1])
+                    self.assertTrue(signed_list.whole(raw, body, now=now))
+        self.assertEqual(original['fresh.txt'], updated['fresh.txt'])
+        self.assertNotEqual(original['reliable.txt'], updated['reliable.txt'])
+
     def test_partial_signing_preserves_the_full_snapshot_and_proves_all_outputs(self):
         self.snapshot()
         before = contents(self.before)

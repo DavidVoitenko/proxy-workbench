@@ -55,6 +55,30 @@ class Choices(base.Case):
             row = self.job('sites.slow', site='news.test')
         self.assertEqual(row['result']['code'], 'unknown')
 
+    def test_upgrade_from_44_and_45_without_opt_ins_keeps_the_same_routes(self):
+        # The saved defaults of each release, independent of today's OPTIONS.
+        old = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
+                   kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
+                   auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], apps_mode='direct',
+                   block_ads=False, avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='',
+                   own_place='', checked_only=False, strange_on=False, home_off=False)
+        later = dict(old, weak_link=False, strict_network=False, two_paths=False, site_countries={})
+        for release, saved in [('4.4', old), ('4.5', later)]:
+            with self.subTest(release):
+                self.service.private.set(options=saved)
+                current = self.ok('state')['options']
+                self.assertEqual({key: current[key] for key in saved}, saved)
+                for key in ('weak_link', 'strict_network', 'two_paths', 'game_mode', 'minecraft_direct'):
+                    self.assertIs(current[key], False, key)
+                self.assertEqual(current['site_countries'], {})
+                self.assertEqual(current['minecraft_servers'], [])
+                self.assertEqual(self.service.private.get('options'), saved)
+                self.assertEqual(self.sessions, [])
+                options = self.service.connection.options(self.service.options())
+                self.assertEqual(document(options), document(profile.Options()))
+                self.assertEqual(hashlib.sha256(document(options)).hexdigest(),
+                                 '54fde18173753f8d686d7b946e59bfa168af0d431c62cc3a92529483408e62d8')
+
     def test_old_settings_round_trip_bad_values_and_identical_disabled_document(self):
         names = ('weak_link', 'strict_network', 'two_paths')
         self.service.private.set(options={'tell_lost': False, 'unknown_before': True, 'weak_link': 'yes'})
