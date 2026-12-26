@@ -135,6 +135,12 @@ class LinuxFirstStartWorkflowTests(unittest.TestCase):
     def test_live_images_exclude_devices_instead_of_selecting_them(self):
         script = (ROOT / 'packaging/linux_live_image.sh').read_text(encoding='utf-8')
         self.assertRegex(script, r'unsquashfs .*?-excludes .*?live\.squashfs dev boot')
+        self.assertIn('var/lib/snapd/void', script)
+
+    def test_timeout_does_not_depend_on_the_container_coreutils(self):
+        wf = (ROOT / '.github/workflows/linux-first-start.yml').read_text(encoding='utf-8')
+        self.assertRegex(wf, r'timeout -k 10 240 docker run .*--init')
+        self.assertIn('--entrypoint /bin/sh "$IMAGE" /probe.sh', wf)
 
     def test_shell_scripts_parse_cleanly(self):
         for rel in ('packaging/linux_first_start.sh', 'packaging/linux_live_image.sh'):

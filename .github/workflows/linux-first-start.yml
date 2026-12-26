@@ -91,14 +91,61 @@ jobs:
           test "$EXPECTED" = "$(sha256sum "${files[0]}" | cut -d' ' -f1)"
           out="$RUNNER_TEMP/first-start.out"
           err="$RUNNER_TEMP/first-start.err"
+          cid="$RUNNER_TEMP/first-start.cid"
+          trap 'if test -s "$cid"; then docker rm -f "$(cat "$cid")" >/dev/null 2>&1 || true; fi' EXIT
           set +e
-          docker run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+          timeout -k 10 240 docker run --rm --init --cidfile "$cid" --pull never --network none --read-only \
+            --cap-drop ALL --security-opt no-new-privileges \
             --user 10001:10001 --pids-limit 256 --memory 2g --tmpfs /tmp:exec,size=1g,mode=1777 \
             --mount "type=bind,src=$PWD/${files[0]},dst=/input.AppImage,readonly" \
             --mount "type=bind,src=$PWD/packaging/linux_first_start.sh,dst=/probe.sh,readonly" \
-            --entrypoint /usr/bin/timeout "$IMAGE" -k 10 240 /bin/sh /probe.sh > "$out" 2> "$err"
+            --entrypoint /bin/sh "$IMAGE" /probe.sh > "$out" 2> "$err"
           status=$?
           set -e
           echo "Container exit $status, report bytes $(wc -c < "$out")"
-          cat "$err" >&2
+          head -c 8192 "$err" >&2
           python3 packaging/linux_first_start.py "$DISTRO" --stderr "$err" --exit-code "$status" < "$out"
+
+  desktop:
+    needs: appimage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Prepare the desktop test image
+        run: |
+          context=$(mktemp -d)
+          python -m pip wheel --wheel-dir "$context/wheels" '.[tray]'
+          python packaging/verify_wheel.py "$context"/wheels/proxy_workbench-*.whl
+          mkdir "$context/checks"
+          cp packaging/{linux_desktop_check.sh,verify_linux_desktop.py,verify_tray_{linux,wayland}.py} "$context/checks/"
+          docker build --tag local/linux-desktop:check -f - "$context" <<'DOCKER'
+          FROM ubuntu:24.04
+          RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              dbus-daemon dconf-service dconf-gsettings-backend libglib2.0-bin gsettings-desktop-schemas \
+              libkf5config-bin libproxy-tools pipx python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 \
+              sway waybar grim fonts-dejavu-core
+          COPY wheels /wheels
+          COPY checks /checks
+          DOCKER
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: first-start
+          path: dist
+      - name: Check pipx, GNOME, Plasma, crash recovery and the Wayland tray offline
+        env:
+          EXPECTED: ${{ needs.appimage.outputs.sha256 }}
+        run: |
+          files=(dist/*-linux-x86_64.AppImage)
+          test "${#files[@]}" -eq 1
+          test "$EXPECTED" = "$(sha256sum "${files[0]}" | cut -d' ' -f1)"
+          docker run --init --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --mount "type=bind,src=$PWD/${files[0]},dst=/input.AppImage,readonly" \
+            --user 65534:65534 -e HOME=/nonexistent --tmpfs /nonexistent:exec,size=1g,uid=65534,mode=700 \
+            --tmpfs /run/user/65534:uid=65534,mode=700 --tmpfs /tmp:exec,size=1g,mode=1777 \
+            --pids-limit 512 --memory 2g local/linux-desktop:check /usr/bin/timeout -k 10 480 /bin/sh /checks/linux_desktop_check.sh

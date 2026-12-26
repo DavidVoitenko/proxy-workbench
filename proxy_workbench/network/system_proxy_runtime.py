@@ -30,6 +30,12 @@ def native():
         from .system_proxy_windows import Operations
         return sp.Windows, Operations()
     if sys.platform.startswith('linux'):
+        desktops = os.environ.get('XDG_CURRENT_DESKTOP', '').split(':')
+        if ('KDE' in desktops and 'GNOME' not in desktops
+                and (os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY') == '1'
+                     or (default_dir() / 'system-proxy-recovery.json').exists())):
+            from .system_proxy_kde import KDE, Operations
+            return KDE, Operations()
         from .system_proxy_gnome import DesktopGNOME, desktop_operations
         return DesktopGNOME, desktop_operations()
     return None, None
