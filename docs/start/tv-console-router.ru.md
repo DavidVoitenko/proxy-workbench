@@ -19,11 +19,11 @@ order: 16
 | [Телефон с Android ниже 10](#old-phone) | Адрес и порт от компьютера | Да |
 | [Android TV, Google TV, приставки, Fire TV](android-tv.ru.md) | Наше приложение прямо на телевизоре | Нет |
 | [Xbox (Series X, Series S, One)](xbox.ru.md) | Точка доступа Windows, кабель Ethernet от Windows, роутер или [шлюз на Linux по кабелю](home-gateway.ru.md) | Да, или роутер / Linux |
-| [Apple TV (tvOS)](android-tv.ru.md#телевизоры-без-android-samsung-lg-и-другие) | Роутер, повтор всего экрана по AirPlay, кабель HDMI или [шлюз на Linux по кабелю](home-gateway.ru.md) | Да, или роутер / Linux |
+| [Apple TV (tvOS)](apple-tv.ru.md) | Бесплатное приложение из App Store (tvOS 17+), [шлюз на Linux по кабелю](home-gateway.ru.md), роутер, AirPlay или HDMI | Нет (приложение/роутер) / Linux |
 | [Телевизоры без Android (Samsung, LG)](tv-samsung-lg.ru.md) | Кабель HDMI, повтор всего экрана, роутер или [шлюз на Linux по кабелю](home-gateway.ru.md) (прокси есть лишь на редких моделях) | Да, или роутер / Linux |
 | Всё дома | Роутер и ваш собственный сервер либо [шлюз на Linux по кабелю](home-gateway.ru.md) | Нет (роутер) / Linux |
 
-Короткие инструкции по устройствам: [PlayStation](playstation.ru.md) · [Nintendo Switch](nintendo-switch.ru.md) · [Xbox](xbox.ru.md) · [Android TV, Fire TV, Apple TV, Samsung и LG](android-tv.ru.md) · [VPN на весь дом](home-gateway.ru.md) · [Какой способ подойдёт моему телевизору](tv-brands.ru.md) · [Fire TV Stick](fire-tv.ru.md) · [Samsung и LG](tv-samsung-lg.ru.md).
+Короткие инструкции по устройствам: [PlayStation](playstation.ru.md) · [Nintendo Switch](nintendo-switch.ru.md) · [Xbox](xbox.ru.md) · [Apple TV](apple-tv.ru.md) · [Android TV, Fire TV, Apple TV, Samsung и LG](android-tv.ru.md) · [VPN на весь дом](home-gateway.ru.md) · [Какой способ подойдёт моему телевизору](tv-brands.ru.md) · [Fire TV Stick](fire-tv.ru.md) · [Samsung и LG](tv-samsung-lg.ru.md).
 
 ## PlayStation, Nintendo Switch, телевизор, где можно указать прокси (с компьютера)
 
@@ -51,7 +51,7 @@ order: 16
 
 ## С телефона Android
 
-На Android TV, Google TV или ТВ-приставку лучше поставить Workbench VPN прямо на телевизор. Для PlayStation, Switch, другого телевизора с настройкой прокси или планшета в той же сети Wi-Fi или на точке доступа телефона можно раздать VPN с телефона:
+На Android TV, Google TV или ТВ-приставку лучше поставить Workbench VPN прямо на телевизор. Для PlayStation, Switch, другого телевизора с настройкой прокси или планшета в той же сети Wi-Fi или на точке доступа телефона можно раздать VPN с телефона ([почему обычная раздача идёт мимо VPN](android-hotspot-vpn.ru.md)):
 
 1. Подключите Workbench VPN на телефоне через сервер. В режиме без сервера раздача недоступна.
 2. На главной странице нажмите **Раздать VPN на телевизор** (или откройте **Ещё → Раздать VPN**), затем нажмите **Включить раздачу**. Строки **Адрес** и **Порт** появятся на экране (обычно порт `8899`).
@@ -76,7 +76,7 @@ order: 16
 ## Apple TV, Samsung, LG или Xbox
 
 - **Xbox (Series X|S, One):** настройки прокси нет. Подойдут мобильный хот-спот Windows с переключателем **Весь компьютер**, кабель Ethernet с общим доступом Windows или роутер. Подробнее: [Xbox](xbox.ru.md).
-- **Apple TV (tvOS):** на обычных моделях нет ручного прокси в настройках Wi-Fi (только профили конфигурации через MDM). Подойдут роутер со своим сервером, повтор всего экрана по AirPlay с компьютера или телефона с VPN либо кабель HDMI.
+- **Apple TV (tvOS):** на обычных моделях нет ручного прокси в настройках Wi-Fi (только профили конфигурации через MDM). Смотрите [Apple TV через VPN](apple-tv.ru.md): бесплатные приложения из App Store (tvOS 17+), домашний шлюз на Linux, AirPlay, HDMI или роутер.
 - **Samsung (Tizen) и LG (webOS):** на домашних моделях обычно нет пункта прокси (только IP и DNS). Подключите компьютер кабелем HDMI или повторите весь экран.
 - Кнопка трансляции или AirPlay внутри видеоплеера не поможет: телевизор загрузит видео сам, мимо VPN. Повторите на телевизоре весь экран (некоторые платные сервисы это запрещают).
 

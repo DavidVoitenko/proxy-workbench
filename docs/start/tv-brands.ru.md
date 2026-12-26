@@ -42,6 +42,6 @@ order: 16.5
 - **Tizen или webOS:** наше приложение поставить нельзя. Смотрите [Samsung и LG](tv-samsung-lg.ru.md).
 - **Titan OS или VIDAA:** наше приложение сделано для Android и туда не ставится. Подойдут кабель HDMI от компьютера, [роутер со своим сервером](tv-console-router.ru.md#для-опытных-роутер) или [домашний шлюз](home-gateway.ru.md), если телевизор позволяет вписать шлюз и DNS вручную.
 - **Roku:** наше приложение не ставится, а при [настройке сети](https://support.roku.com/en-us/article/connect-to-wifi) спрашивают только тип подключения, сеть Wi-Fi и пароль, поэтому шлюз и прокси вписать некуда. Подойдёт [роутер со своим сервером](tv-console-router.ru.md#для-опытных-роутер) или [точка доступа Windows](tv-samsung-lg.ru.md#через-компьютер-с-windows).
-- **tvOS (Apple TV):** смотрите [телевизоры без Android](android-tv.ru.md#телевизоры-без-android-samsung-lg-и-другие).
+- **tvOS (Apple TV):** смотрите [Apple TV через VPN](apple-tv.ru.md).
 
 Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

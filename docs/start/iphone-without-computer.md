@@ -11,7 +11,7 @@ order: 14
 
 [Русский](iphone-without-computer.ru.md)
 
-This is how blocked sites open on an iPhone or iPad when you have no computer. Not sure which way fits? [Answer three short questions](iphone.md). It costs nothing. You need a free app from the App Store and the address of our open server list, which is checked every 3 hours. Other people make the app, and this project does not control it.
+This is how blocked sites open on an iPhone or [iPad](tablet.md) when you have no computer. Not sure which way fits? [Answer three short questions](iphone.md). It costs nothing. You need a free app from the App Store and the address of our open server list, which is checked every 3 hours. Other people make the app, and this project does not control it.
 
 Strangers run these servers and see which sites you open. Do not type passwords or open your bank through them.
 

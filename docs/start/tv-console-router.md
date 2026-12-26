@@ -19,11 +19,11 @@ A console or a TV cannot always install a VPN. A proxy is an address of your pho
 | [An Android phone older than 10](#old-phone) | An address and port from a computer | Yes |
 | [Android TV, Google TV, boxes, Fire TV](android-tv.md) | Our app right on the TV | No |
 | [Xbox (Series X, Series S, One)](xbox.md) | A Windows hotspot, an Ethernet cable from Windows, a router, or a [wired Linux gateway](home-gateway.md) | Yes, or a router / Linux |
-| [Apple TV (tvOS)](android-tv.md#tvs-without-android-samsung-lg-and-others) | A router, AirPlay whole-screen mirroring, an HDMI cable, or a [wired Linux gateway](home-gateway.md) | Yes, or a router / Linux |
+| [Apple TV (tvOS)](apple-tv.md) | A free App Store app (tvOS 17+), a [wired Linux gateway](home-gateway.md), a router, AirPlay mirroring or HDMI | No (app/router) / Linux |
 | [TVs without Android (Samsung, LG)](tv-samsung-lg.md) | An HDMI cable, whole-screen mirroring, a router, or a [wired Linux gateway](home-gateway.md) (a proxy only on rare models) | Yes, or a router / Linux |
 | Everything at home | A router and your own server, or a [wired Linux gateway](home-gateway.md) | No (router) / Linux |
 
-Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](nintendo-switch.md) · [Xbox](xbox.md) · [Android TV, Fire TV, Apple TV, Samsung and LG](android-tv.md) · [VPN for the whole home](home-gateway.md) · [Which way fits my TV](tv-brands.md) · [Fire TV Stick](fire-tv.md) · [Samsung and LG](tv-samsung-lg.md).
+Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](nintendo-switch.md) · [Xbox](xbox.md) · [Apple TV](apple-tv.md) · [Android TV, Fire TV, Apple TV, Samsung and LG](android-tv.md) · [VPN for the whole home](home-gateway.md) · [Which way fits my TV](tv-brands.md) · [Fire TV Stick](fire-tv.md) · [Samsung and LG](tv-samsung-lg.md).
 
 ## PlayStation, Nintendo Switch, a TV with a proxy setting (from a computer)
 
@@ -51,7 +51,7 @@ Some apps ignore the Wi-Fi proxy and go past the computer. When the computer is 
 
 ## From an Android phone
 
-On an Android TV, Google TV or TV box, install Workbench VPN right on the TV. For a PlayStation, Switch, another TV with a proxy menu, or a tablet on the same Wi-Fi or on the phone hotspot, the phone can share its VPN:
+On an Android TV, Google TV or TV box, install Workbench VPN right on the TV. For a PlayStation, Switch, another TV with a proxy menu, or a tablet on the same Wi-Fi or on the phone hotspot, the phone can share its VPN ([why a regular hotspot skips the VPN](android-hotspot-vpn.md)):
 
 1. Connect Workbench VPN on the phone through a server. Direct bypass mode cannot share.
 2. On the main page tap **Give the VPN to a TV** (or open **More → Share the VPN**) and tap **Turn on sharing**. The **Address** and **Port** appear on the page (usually port `8899`).
@@ -76,7 +76,7 @@ The `/proxy.pac` file sends public sites through the phone without falling back 
 ## Apple TV, Samsung, LG or Xbox
 
 - **Xbox (Series X|S, One):** there is no proxy setting. Use a Windows mobile hotspot with **Entire computer**, an Ethernet cable with Windows internet connection sharing, or a router. See [Xbox](xbox.md).
-- **Apple TV (tvOS):** consumer models have no manual proxy menu under Wi-Fi settings (only configuration profiles via MDM). Use a router with your own server, AirPlay whole-screen mirroring from a computer or phone on VPN, or an HDMI cable.
+- **Apple TV (tvOS):** consumer models have no manual proxy menu under Wi-Fi settings (only configuration profiles via MDM). See [Apple TV through a VPN](apple-tv.md) for free App Store apps (tvOS 17+), the Linux home gateway, AirPlay mirroring, HDMI or a router.
 - **Samsung (Tizen) and LG (webOS):** consumer models usually have no proxy menu (only IP and DNS). Connect a computer with an HDMI cable and mirror the whole screen.
 - The cast or AirPlay button inside a video player does not help: the TV loads the video itself, past the VPN. Mirror the whole screen instead (some paid services forbid mirroring).
 

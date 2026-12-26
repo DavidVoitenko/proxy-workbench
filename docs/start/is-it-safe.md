@@ -61,7 +61,9 @@ If the address of the site was right, and the browser neither marked it “Not s
 
 ## What is up to you
 
-- **The law.** Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app.
+- **The law.** Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app ([Is a VPN legal where you live?](is-vpn-legal.md)).
+- **At work.** Commercial and internal use is allowed under our licenses; ask your IT administrator first ([Can I use it at work?](use-at-work.md)).
+- **No account or ads.** The app needs no registration, ads or documents ([VPN without registration, ads or ID](no-account-no-ads.md)).
 - **Other people's servers.** No attacks, no spam, no breaking in and no huge downloads through them. Others use them too.
 - **No warranty.** The app is free and comes without a warranty, as its licences say: [for the computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) and [for Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). This page is not legal advice. [Terms of use](../terms.md)
 
