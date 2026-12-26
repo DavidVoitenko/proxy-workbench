@@ -1,0 +1,17 @@
+name: Site speed
+on:
+  push:
+    branches: ["ci/sitefast"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Build as GitHub Pages does
+        uses: actions/jekyll-build-pages@v1
+        with: {source: ./docs, destination: ./_site}
+      - run: find _site -name '*.html' | wc -l
