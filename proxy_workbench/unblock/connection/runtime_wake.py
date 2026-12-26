@@ -118,7 +118,6 @@ class Wake:
                 with self._op:
                     if not self._stop.is_set() and epoch == self._epoch and self._core is core:
                         self._passed(core, delay)
-                        self._route_exits()
                         self._scans = 0
                         self._seek = False
                         self._sweep_now = False

@@ -584,6 +584,62 @@ class UnblockSessionWakeTests(unittest.TestCase):
             self.assertTrue(service.game.holds)
             self.assertEqual(service.game.silent['id'], self.a.key[:16])
 
+    def test_adopted_country_and_pin_on_current_server_survive_until_rechecked(self):
+        ident = self.a.key[:16]
+        opts = Options(game_mode=True, site_countries={'a.test': 'DE'}, site_pins={'b.test': ident},
+                       country_exits=('DE>' + self.a.key,), pin_exits=(f'{ident}>{self.a.key}',))
+        _, core, ctrl = make_session(self.tmp.name, [self.a], {'node-a': 30}, clock=self.clock)
+        selectors = ('From-DE', 'Pin-' + ident)
+        for group in selectors:
+            ctrl.group_map[group] = controller.Group(group, 'select', (REJECT, 'node-a'), 'node-a')
+            ctrl.selected[group] = 'node-a'
+        adoption = SimpleNamespace(
+            core=core, port=ctrl.port, password=None, kill_switch=True, pool=(self.a,), live=(self.a,),
+            options=opts, groups=ctrl.group_map, current='node-a', chosen=None, target='node-a',
+            state='on', started_at=self.clock.time(), instance='fixture', closes=True,
+        )
+        fresh = runtime.Session(self.tmp.name, cores=lambda: None, device=False)
+        self.addCleanup(fresh.stop)
+        with mock.patch.object(fresh, '_watch'), mock.patch.object(fresh, '_meter'), mock.patch.object(fresh, '_overhear'):
+            fresh.adopt(adoption)
+            fresh._next = self.clock.monotonic() + fresh.timing.probe
+            fresh._step(True)
+            self.assertEqual(fresh.country_exits(), {'DE': ident})
+            self.assertEqual(fresh.pin_exits(), {ident})
+            self.assertEqual(ctrl.delay_calls, ['node-a'])
+            self.assertFalse(any(name in selectors for name, target in ctrl.select_history))
+            ctrl.health['node-a'] = 'timeout'
+            fresh.notify('wake')
+            fresh._step(True)
+            self.assertEqual([ctrl.selected[group] for group in selectors], [REJECT, REJECT])
+
+    def test_update_notice_on_an_adopted_game_uses_its_port_or_waits(self):
+        from proxy_workbench.desktop.updates import desktop, handover, self_install, self_update, version_notice
+        from proxy_workbench.unblock.service.service import Service
+
+        session, core, ctrl = make_session(self.tmp.name, [self.a], {'node-a': 30}, clock=self.clock,
+                                          options=Options(game_mode=True))
+        session._game_locked = self.a.key
+        session.port = ctrl.port
+        adopted = SimpleNamespace(port=session.port, options=session.loaded, live=session.live())
+        service = Service(self.tmp.name)
+        self.addCleanup(service.close)
+        service.private.set(options={'system_proxy': False})
+        with mock.patch.object(service, 'wake'):
+            handover.PendingAdoption(None, session, adopted).attach_to_service(service)
+        host = SimpleNamespace(_unblock=SimpleNamespace(service=service))
+        updater = self_update.SelfUpdate(self.tmp.name, self.tmp.name, place=self_install.Installation('pipx'),
+                                         port=lambda: self_update.connection_port(host))
+        notices = desktop.DesktopUpdates(self.tmp.name)
+        self.addCleanup(notices.close)
+        with mock.patch.object(updater, 'run'), mock.patch.object(version_notice, '_latest', return_value=(None, '')) as read:
+            notices.bind(updater)
+            notices.action({'action': 'refresh'})
+            read.assert_called_once_with(None, proxy=f'http://127.0.0.1:{session.port}')
+            session._state = 'offline'
+            notices.action({'action': 'refresh'})
+            self.assertEqual(read.call_count, 1)
+
     def test_network_change_checks_pins_beyond_the_four_country_slots(self):
         extras = [make_node(f'exit-{i}', server=f'203.0.113.{10+i}') for i in range(6)]
         codes = ('DE', 'PL', 'FR', 'IT')

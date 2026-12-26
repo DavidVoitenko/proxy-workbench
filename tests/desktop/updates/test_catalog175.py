@@ -126,7 +126,9 @@ class DailyCatalog(unittest.TestCase):
         request = common.SignedUpdates.confirmation(self.result(service, code='available'))
         self.release.update(metadata('stop'))
         self.https.side_effect = self.package_request
-        with patch.object(updates.desktop, '_write_json', side_effect=OSError('full')):
+        # Both the rollout record and the catalog cache live on the read-only volume.
+        with (patch.object(self_update.desktop, '_write_json', side_effect=OSError('full')),
+              patch.object(updates.profile, '_write_json', side_effect=OSError('full'))):
             service.action(request)
             item = self.result(service)
         self.assertEqual(item['code'], 'catalog_unpublished')

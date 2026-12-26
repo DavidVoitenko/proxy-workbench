@@ -356,7 +356,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             self._named = {node.name: node for node in adoption.live}
             # The next loss or wake must also close selectors opened by the previous process.
             for name, group in adoption.groups.items():
-                if name.startswith(('From-', 'Pin-')) and (node := self._node(group.now)):
+                if (name.startswith(('From-', 'Pin-')) and group.members and group.now == group.members[-1]
+                        and (node := self._node(group.now))):
                     self._site_exits[name] = node.key
             self._current = adoption.current
             self._last_good = adoption.current
@@ -1229,6 +1230,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             self._device = None
             self._live, self._pool, self._named, self._refused = (), (), {}, {}
             self._split = {}
+            self._site_exits = {}
             self._game_locked = None
             self._state, self._code = 'off', None
         self._first.set()
@@ -1411,7 +1413,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         if now < self._country_probe_at or not (keys := self._site_probe_keys()) or self._sealed_keys():
             return
         targets = {name: node for name, node in self._named.items()
-                   if node.key in keys and name != self._current}
+                   if node.key in keys and (name != self._current or node.key not in self._health)}
         self._country_probe_at = now + self.timing.spare
         if not targets:
             return
@@ -1693,7 +1695,10 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 if group.startswith('From-') and self.rule is not None and not self.rule.past():
                     continue
                 if group.startswith(('From-', 'Pin-')) and (node := self._node(info.members[-1])):
-                    if (row := self._health.get(node.key)) and row.ok and self.permitted(node, self._loaded):
+                    # Adoption carries the verified selection, but no measurement history.
+                    row = self._health.get(node.key)
+                    alive = row.ok if row else self._adopted and self._site_exits.get(group) == node.key
+                    if alive and self.permitted(node, self._loaded):
                         selected[group] = node.key
         for group in self._site_exits.keys() - selected.keys():
             controller.select(group, REJECT)
@@ -1837,6 +1842,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 self._last_good = after
         if node:
             self._remember([Result(node, delay)])
+            self._route_exits()
         if after != before and node:
             # The automatic group moved by itself between two requests.
             self._event('switched', node)

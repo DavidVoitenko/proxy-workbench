@@ -15,19 +15,19 @@ The app is free. You do not need an Apple developer account.
 
 ## Install with one command
 
-If the app is open, press **Disconnect** and choose **Quit** from the menu bar. Press Command + Space and open **Terminal**. Run this command only if you trust the project website and its GitHub releases.
+If the app is open, press **Disconnect** and choose **Quit** from the menu bar. Press Command + Space and open Terminal. Run this command only if you trust the project website and its GitHub releases.
 
 ```sh
 curl -fsSL https://proxyworkbench.com/install.sh | sh
 ```
 
-To read the script first, leave out `| sh`. It chooses the download for your processor and checks the archive's SHA-256 against the release **before unpacking**. This confirms that the files match. The build has no publisher signature yet. Only the new copy from this verified archive is unpacked without carrying over the quarantine flag. Mac security stays on.
+To read the script first, leave out `| sh`. It chooses the download for your processor and checks the archive's SHA-256 against the release before unpacking. This confirms that the files match. The build has no publisher signature yet. Only the new copy from this verified archive is unpacked without carrying over the quarantine flag. Mac security stays on.
 
-In Finder, press **Shift + Command + G**, enter `~/Applications` and open **Proxy Workbench**. The app opens in your browser.
+In Finder, press `Shift + Command + G`, enter `~/Applications` and open **Proxy Workbench**. The app opens in your browser.
 
 ## If you prefer a download
 
-Choose **About This Mac** from the Apple menu. Pick the matching DMG on the [download page](https://proxyworkbench.com/download.html).
+Choose “About This Mac” from the Apple menu. Pick the matching DMG on the [download page](https://proxyworkbench.com/download.html).
 
 | What you see | File to choose |
 | --- | --- |

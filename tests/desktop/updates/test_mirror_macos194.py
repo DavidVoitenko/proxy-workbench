@@ -222,6 +222,7 @@ class MirrorMac(unittest.TestCase):
                 raise OSError('private operating system detail')
             write(path, state)
 
-        with patch.object(desktop, '_write_json', side_effect=fail_reservation):
+        with (patch.object(desktop, '_write_json', side_effect=fail_reservation),
+              patch.object(updates.profile, '_write_json', side_effect=fail_reservation)):
             self.verify('file_unavailable')
         self.assertFalse(c.requests or c.opened())
