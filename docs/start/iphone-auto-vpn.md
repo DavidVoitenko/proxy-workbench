@@ -33,7 +33,7 @@ Shortcuts triggers on named networks rather than on any unknown Wi-Fi, so target
 2. Choose your home network, pick disconnecting from it, choose **Run Immediately** and add the **Karing** action to turn VPN on.
 3. Make a second automation that turns **Karing** off when you join your home network.
 
-To keep VPN connected all the time, open **Settings → VPN**, tap the “i” next to **Karing** and turn on **Connect On Demand** (or **Always keep connected** inside Karing).
+To keep VPN connected all the time, open **Settings → VPN**, tap the “i” next to **Karing** and turn on **Connect On Demand** (or **Always keep connected** inside Karing). For profiles that also switch dead servers on their own, see [Auto-switching VPN profile on iPhone](iphone-auto-switch.md).
 
 If VPN keeps turning itself on and you want to stop it, see [How to turn off or remove any VPN](turn-off-vpn.md).
 

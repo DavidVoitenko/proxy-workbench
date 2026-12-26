@@ -353,3 +353,75 @@ readBoundedText(oversized, 150).then(
         for label, limit in (('Короткое описание (`About`)', 120), ('`About`', 120), ('Описание (`Description`)', 512), ('`Description`', 512)):
             for match in re.finditer(rf'\| \*\*{re.escape(label)}\*\* \| `([^`]+)` \|', kit):
                 self.assertLessEqual(len(match.group(1)), limit, match.group(1))
+
+    def test_auto_switching_profiles_apps_and_guide(self):
+        # All 5 apps match share.deeplink() and ios_profile.app_number().
+        from proxy_workbench.unblock.sharing import ios_profile
+
+        expected = {}
+        for app_id in ('sing-box', 'karing', 'hiddify', 'clash-mi', 'happ'):
+            expected[f'store|{app_id}'] = str(ios_profile.app_number(app_id))
+            for target_url in (
+                'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json',
+                'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml',
+                'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt',
+            ):
+                expected[f'link|{app_id}|{target_url}'] = share.deeplink(app_id, target_url, 'Workbench')
+
+        helpers = web.js_slice('// -- iphone-miniapp helpers start --', '// -- iphone-miniapp helpers end --', self.js)
+        web.node_ok(helpers + f"""
+const assert = require('node:assert/strict');
+const expected = {expected!r};
+for (const [key, want] of Object.entries(expected)) {{
+  if (key.startsWith('store|')) {{
+    const app = key.slice(6);
+    assert.equal(APPS[app].store, want, key);
+  }} else {{
+    const [, app, url] = key.split('|');
+    assert.equal(APPS[app].link(url), want, key);
+  }}
+}}
+assert.equal(profileUrl(LIST_BASE, 'sing-box', 'ALL', ['DE']), LIST_BASE + 'iphone.json');
+assert.equal(profileUrl(LIST_BASE, 'sing-box', 'DE', ['DE']), LIST_BASE + 'servers/DE.json');
+assert.equal(profileUrl(LIST_BASE, 'sing-box', 'FR', ['DE']), LIST_BASE + 'iphone.json');
+assert.equal(profileUrl(LIST_BASE, 'sing-box', '../bad', ['DE']), LIST_BASE + 'iphone.json');
+assert.equal(profileUrl(LIST_BASE, 'clash', 'ALL', ['DE']), LIST_BASE + 'iphone.yaml');
+assert.equal(profileUrl(LIST_BASE, 'clash', 'DE', ['DE']), LIST_BASE + 'servers/DE.yaml');
+assert.equal(profileUrl(LIST_BASE, 'clash', 'FR', ['DE']), LIST_BASE + 'iphone.yaml');
+assert.equal(profileUrl(LIST_BASE, 'links', 'DE', ['DE']), LIST_BASE + 'servers/DE.txt');
+const parsed = parseFreshJson(JSON.stringify({{
+  published: 50,
+  checked_at: '2026-12-26T10:00:00Z',
+  countries: {{ DE: 40, NL: 10 }},
+  iphone_profiles: {{ sing_box: 48, clash: 48, countries: ['DE', 'bad', 'NL'] }},
+}}));
+assert.deepEqual(parsed.iphoneProfiles, {{ singBox: 48, clash: 48, countries: ['DE', 'NL'] }});
+""")
+
+        # sing-box is offered first and selected by default; previous buttons remain.
+        self.assertIn('data-app="sing-box" aria-checked="true"', self.layout)
+        for app_id in ('karing', 'hiddify', 'clash-mi', 'happ'):
+            self.assertIn(f'data-app="{app_id}"', self.layout)
+        self.assertLess(self.layout.index('data-app="sing-box"'), self.layout.index('data-app="karing"'))
+        self.assertIn('id="ip-profile-note"', self.layout)
+        self.assertIn('id="ip-ondemand"', self.layout)
+        self.assertIn('id="ip-raw-address"', self.layout)
+        self.assertIn('path="start/iphone-auto-switch"', self.layout)
+        self.assertIn('Connect On Demand', self.data['en']['step3_ondemand_text'])
+        self.assertIn('Подключаться по требованию', self.data['ru']['step3_ondemand_text'])
+
+        en_guide = DOCS / 'start' / 'iphone-auto-switch.md'
+        ru_guide = DOCS / 'start' / 'iphone-auto-switch.ru.md'
+        for path, lang in ((en_guide, 'en'), (ru_guide, 'ru')):
+            text = path.read_text(encoding='utf-8')
+            fm = front_matter(path)
+            self.assertEqual((fm['layout'], fm['lang'], fm['entrance'], fm['order']), ('guide', lang, 'open', 14.05))
+            self.assertNotIn('—', text)
+            self.assertNotIn('!', text)
+            self.assertIn('iphone.json', text)
+            self.assertIn('iphone.yaml', text)
+        self.assertIn('Ask an AI or write to the project', en_guide.read_text(encoding='utf-8'))
+        self.assertIn('Спросите ИИ или напишите проекту', ru_guide.read_text(encoding='utf-8'))
+        self.assertIn('Подключаться по требованию', ru_guide.read_text(encoding='utf-8'))
+        self.assertIn('Connect On Demand', en_guide.read_text(encoding='utf-8'))
+

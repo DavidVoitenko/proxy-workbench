@@ -320,21 +320,38 @@
   const once = value => encodeURIComponent(value);
   // Schemes match proxy_workbench/unblock/sharing/share.py.
   const APPS = {
+    'sing-box': {
+      name: 'sing-box',
+      store: '6785326793',
+      format: 'sing-box',
+      noteKey: 'app_singbox_note',
+      link: url => `sing-box://import-remote-profile?url=${once(url)}#${once(PROFILE_NAME)}`,
+    },
     karing: {
       name: 'Karing',
       store: '6472431552',
+      format: 'sing-box',
       noteKey: 'app_karing_note',
       link: url => `karing://install-config?url=${once(once(url))}&name=${once(PROFILE_NAME)}`,
     },
     hiddify: {
       name: 'Hiddify',
       store: '6596777532',
+      format: 'sing-box',
       noteKey: 'app_hiddify_note',
       link: url => `hiddify://import/${url}#${once(PROFILE_NAME)}`,
+    },
+    'clash-mi': {
+      name: 'Clash Mi',
+      store: '6744321968',
+      format: 'clash',
+      noteKey: 'app_clashmi_note',
+      link: url => `clashmi://install-config?url=${once(once(url))}&name=${once(PROFILE_NAME)}`,
     },
     happ: {
       name: 'Happ',
       store: '6504287215',
+      format: 'links',
       noteKey: 'app_happ_note',
       link: url => `happ://add/${url}`,
     },
@@ -443,6 +460,17 @@
     return safeCountry === 'ALL' ? `${cleanBase}fresh.txt` : `${cleanBase}servers/${safeCountry}.txt`;
   };
 
+  const profileUrl = (base, format, country, profileCountries) => {
+    const cleanBase = base.endsWith('/') ? base : `${base}/`;
+    const safeCountry = validCountry(country);
+    if (format === 'links') return listUrl(cleanBase, safeCountry);
+    const ext = format === 'clash' ? 'yaml' : 'json';
+    const rootFile = `${cleanBase}iphone.${ext}`;
+    if (safeCountry === 'ALL') return rootFile;
+    if (Array.isArray(profileCountries) && !profileCountries.includes(safeCountry)) return rootFile;
+    return `${cleanBase}servers/${safeCountry}.${ext}`;
+  };
+
   const storeUrl = app => `https://apps.apple.com/app/id${APPS[validApp(app)].store}`;
 
   const buildHandoffUrl = (origin, pathname, app, country, fromMirror) => {
@@ -472,7 +500,17 @@
         }
       }
     }
-    return { published, checkedAt: new Date(checkedMs), countries };
+    let iphoneProfiles = null;
+    if (raw.iphone_profiles && typeof raw.iphone_profiles === 'object' && !Array.isArray(raw.iphone_profiles)) {
+      const rp = raw.iphone_profiles;
+      const singBox = Number.isSafeInteger(rp.sing_box) && rp.sing_box > 0 ? rp.sing_box : 0;
+      const clash = Number.isSafeInteger(rp.clash) && rp.clash > 0 ? rp.clash : 0;
+      const profCountries = Array.isArray(rp.countries)
+        ? rp.countries.filter(code => typeof code === 'string' && COUNTRY_RE.test(code))
+        : [];
+      iphoneProfiles = { singBox, clash, countries: profCountries };
+    }
+    return { published, checkedAt: new Date(checkedMs), countries, iphoneProfiles };
   };
 
   const pickCountries = (counts, locale) => {
@@ -568,11 +606,13 @@
 
   const query = new URLSearchParams(location.search);
   const state = {
-    app: validApp(query.get('app')),
+    app: query.has('app') ? validApp(query.get('app')) : 'sing-box',
     country: validCountry(query.get('country')),
     fromMirror: query.get('from') === 'mirror',
     base: query.get('from') === 'mirror' ? cdnBase : rawBase,
     step: query.get('step') === 'open' ? 'open' : 'full',
+    profileCountries: null,
+    hasProfiles: true,
   };
 
   const appButtons = [...document.querySelectorAll('#ip-apps .iphone-app-btn')];
@@ -586,6 +626,7 @@
   const appNote = $('ip-app-note');
   const installBtn = $('ip-install');
   const addBtn = $('ip-add');
+  const profileNote = $('ip-profile-note');
   const addNote = $('ip-add-note');
   const missingHint = $('ip-missing-hint');
   const handoffOpen = $('ip-handoff-open');
@@ -594,13 +635,23 @@
   const manualText = $('ip-manual-text');
   const addressEl = $('ip-address');
   const copyBtn = $('ip-copy');
+  const rawWrap = $('ip-raw-wrap');
+  const rawAddressEl = $('ip-raw-address');
+  const copyRawBtn = $('ip-copy-raw');
   const copyStatus = $('ip-copy-status');
 
   const currentListUrl = () => listUrl(state.base, state.country);
+  const currentTargetUrl = () => {
+    const app = APPS[state.app];
+    const format = (app.format !== 'links' && state.hasProfiles) ? app.format : 'links';
+    return profileUrl(state.base, format, state.country, state.profileCountries);
+  };
 
   const render = () => {
     const app = APPS[state.app];
-    const url = currentListUrl();
+    const rawList = currentListUrl();
+    const url = currentTargetUrl();
+    const isProfile = app.format !== 'links' && state.hasProfiles;
     const store = storeUrl(state.app);
     const deeplink = app.link(url);
     const inHandoff = state.step === 'open';
@@ -626,12 +677,17 @@
       addBtn.target = inTelegram ? '_blank' : '';
       addBtn.rel = inTelegram ? 'noopener' : '';
     }
+    if (profileNote) {
+      profileNote.textContent = isProfile ? (T.profile_auto_note || '') : (T.profile_links_note || '');
+    }
     if (addNote) {
       addNote.textContent = inTelegram ? (T.add_note_telegram || '') : fmt(T.add_note_browser, { app: app.name });
     }
     if (missingHint) missingHint.hidden = true;
     if (manualText) manualText.textContent = fmt(T.manual_text, { app: app.name });
     if (addressEl) addressEl.textContent = url;
+    if (rawWrap) rawWrap.hidden = !isProfile;
+    if (rawAddressEl) rawAddressEl.textContent = rawList;
 
     if (handoffOpen) {
       handoffOpen.href = deeplink;
@@ -709,13 +765,27 @@
 
   if (copyBtn && addressEl && copyStatus) {
     copyBtn.addEventListener('click', async () => {
-      const value = currentListUrl();
+      const value = currentTargetUrl();
       try {
         await navigator.clipboard.writeText(value);
         copyStatus.textContent = T.copied_ok || 'Copied.';
       } catch {
         const sel = window.getSelection && window.getSelection();
         if (sel) sel.selectAllChildren(addressEl);
+        copyStatus.textContent = T.copied_select || '';
+      }
+    });
+  }
+
+  if (copyRawBtn && rawAddressEl && copyStatus) {
+    copyRawBtn.addEventListener('click', async () => {
+      const value = currentListUrl();
+      try {
+        await navigator.clipboard.writeText(value);
+        copyStatus.textContent = T.copied_ok || 'Copied.';
+      } catch {
+        const sel = window.getSelection && window.getSelection();
+        if (sel) sel.selectAllChildren(rawAddressEl);
         copyStatus.textContent = T.copied_select || '';
       }
     });
@@ -756,6 +826,13 @@
         const rows = pickCountries(data.countries, lang);
         state.base = base;
         state.fromMirror = base === cdnBase;
+        if (data.iphoneProfiles) {
+          state.hasProfiles = data.iphoneProfiles.singBox > 0 || data.iphoneProfiles.clash > 0;
+          state.profileCountries = data.iphoneProfiles.countries;
+        } else {
+          state.hasProfiles = false;
+          state.profileCountries = [];
+        }
 
         if (countrySelect) {
           const options = [new Option(fmt(T.country_all, { n: fmtNum(data.published) }), 'ALL')];
