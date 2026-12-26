@@ -483,6 +483,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone에서 앱 하나 제외](https://proxyworkbench.com/start/iphone-exclude-app.ko.html)
 - [iPhone DNS 및 Wi-Fi 프록시](https://proxyworkbench.com/start/iphone-dns-proxy.ko.html)
 - [Telegram으로 iPhone](https://proxyworkbench.com/start/iphone-telegram.ko.html)
+- [iPhone: 서버가 저절로 바뀌어요](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 - [iPhone 기본 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ko.html)
 - [Mac의 Safari](https://proxyworkbench.com/start/safari-mac.ko.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.ko.html)

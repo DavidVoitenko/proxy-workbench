@@ -493,6 +493,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [استثنا کردن یک برنامه در iPhone](https://proxyworkbench.com/start/iphone-exclude-app.fa.html)
 - [DNS و پروکسی Wi-Fi در iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.fa.html)
 - [آیفون از طریق تلگرام](https://proxyworkbench.com/start/iphone-telegram.fa.html)
+- [آیفون: سرور خودش عوض می‌شود](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 - [VPN داخلی آیفون](https://proxyworkbench.com/start/iphone-built-in-vpn.fa.html)
 - [Safari در مک](https://proxyworkbench.com/start/safari-mac.fa.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.fa.html)

@@ -483,6 +483,7 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [iPhone’da bitta ilovani chiqarib tashlash](https://proxyworkbench.com/start/iphone-exclude-app.uz.html)
 - [iPhone’da DNS va Wi-Fi proksi](https://proxyworkbench.com/start/iphone-dns-proxy.uz.html)
 - [Telegram orqali iPhone](https://proxyworkbench.com/start/iphone-telegram.uz.html)
+- [iPhone: server o‘zi almashadi](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 - [iPhone ichki VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uz.html)
 - [Mac’da Safari](https://proxyworkbench.com/start/safari-mac.uz.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.uz.html)

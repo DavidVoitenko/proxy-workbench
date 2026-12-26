@@ -483,6 +483,7 @@ Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden
 - [eine App ohne VPN auf dem iPhone](https://proxyworkbench.com/start/iphone-exclude-app.de.html)
 - [DNS und WLAN-Proxy auf dem iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.de.html)
 - [iPhone über Telegram](https://proxyworkbench.com/start/iphone-telegram.de.html)
+- [iPhone: Server wechselt von selbst](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 - [integriertes iPhone-VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.de.html)
 - [Safari auf dem Mac](https://proxyworkbench.com/start/safari-mac.de.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.de.html)

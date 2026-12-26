@@ -483,6 +483,7 @@ Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la b
 - [exclure une app sur iPhone](https://proxyworkbench.com/start/iphone-exclude-app.fr.html)
 - [DNS et proxy Wi-Fi sur iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.fr.html)
 - [iPhone via Telegram](https://proxyworkbench.com/start/iphone-telegram.fr.html)
+- [iPhone : le serveur change tout seul](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 - [VPN intégré sur iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.fr.html)
 - [Safari sur Mac](https://proxyworkbench.com/start/safari-mac.fr.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.fr.html)
