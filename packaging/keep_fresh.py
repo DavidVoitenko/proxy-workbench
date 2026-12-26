@@ -30,37 +30,10 @@ PASS_SECONDS = 90
 WAIT_SECONDS = 60
 
 
-def check_snapshot(directory: Path) -> dict[str, int]:
+def check_snapshot(directory: Path, *, previous_full=False) -> dict[str, int]:
     """Validate before probing and measure the same files as the full collector."""
-    size = count = 0
-    sizes = {}
-    limits = {'manifest.txt': opens.MANIFEST_MAX_BYTES, 'manifest.sig': opens.SIG_MAX_BYTES}
-    for folder in (directory, directory / 'servers', directory / 'proxies'):
-        if folder.is_symlink():
-            raise ValueError('Unsafe snapshot directory')
-        if not folder.exists():
-            continue
-        for path in folder.iterdir():
-            if folder == directory and path.name in ('.git', 'servers', 'proxies'):
-                continue
-            if path.is_symlink() or not path.is_file():
-                raise ValueError('Unsafe snapshot file')
-            length = path.stat().st_size
-            count += 1
-            size += length
-            if count > 2048 or size > 2 * quality.BRANCH_MAX_BYTES or length > limits.get(path.name, profiles.MAX_INPUT_BYTES):
-                raise ValueError('Oversized snapshot')
-            name = path.relative_to(directory).as_posix()
-            # The full job measures the branch before adding the report and signatures.
-            if name in ('report.json', 'manifest.txt', 'manifest.sig'):
-                continue
-            if name in ('fresh.txt', 'reliable.txt') or (folder == directory / 'servers' and path.suffix == '.txt'):
-                with path.open('rb') as stream:
-                    head = stream.readline(8192)
-                    if head.startswith(b'# signed 1 ') and stream.readline(128) == fresh_sign.RENEW:
-                        length -= len(head) + len(fresh_sign.RENEW)
-            sizes[name] = length
-    if not any(fresh_sign.verify_directory(directory, fresh_sign._load_public_key(key))[0]
+    sizes = fresh_sign.snapshot_sizes(directory, limit=2 * quality.BRANCH_MAX_BYTES)
+    if not any(fresh_sign.verify_directory(directory, fresh_sign._load_public_key(key), previous_full=previous_full)[0]
                for key in signed_list.KEYS):
         raise ValueError('Unverified snapshot')
     return sizes
@@ -169,14 +142,19 @@ def build_updates(verified: list[servers.Measured], sizes: dict[str, int]) -> di
 def main(argv=None, *, runner=subprocess.run, sleeper=time.sleep) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--prev-dir', required=True, type=Path)
-    parser.add_argument('--engine', required=True, type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--engine', type=Path)
+    mode.add_argument('--verify-previous', action='store_true', help='check the full builder’s input without probing')
     parser.add_argument('--out-dir', type=Path)
     parser.add_argument('--dry-run', action='store_true', help='probe and build in memory only')
     args = parser.parse_args(argv)
-    if not args.dry_run and not args.out_dir:
+    if not args.verify_previous and not args.dry_run and not args.out_dir:
         parser.error('--out-dir is required unless --dry-run is set')
 
     try:
+        if args.verify_previous:
+            check_snapshot(args.prev_dir, previous_full=True)
+            return 0
         if not args.dry_run and args.out_dir.resolve().is_relative_to(args.prev_dir.resolve()):
             raise ValueError('Write updates outside the base snapshot')
         sizes = check_snapshot(args.prev_dir)

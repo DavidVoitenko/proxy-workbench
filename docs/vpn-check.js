@@ -100,17 +100,23 @@
 
   function parseTrace(text) {
     if (typeof text !== 'string' || !text || text.length > 16384) return null;
-    let ip = '';
-    let loc = '';
+    let ip = null;
+    let loc = null;
     for (const raw of text.split(/\r?\n/)) {
       const eq = raw.indexOf('=');
       if (eq < 1) continue;
       const key = raw.slice(0, eq).trim();
       const val = raw.slice(eq + 1).trim();
-      if (key === 'ip' && val.length <= 45) ip = val;
-      if (key === 'loc') loc = val.toUpperCase();
+      if (key === 'ip') {
+        if (ip !== null || val.length > 45) return null;
+        ip = val;
+      }
+      if (key === 'loc') {
+        if (loc !== null || !/^[a-z]{2}$/i.test(val)) return null;
+        loc = val.toUpperCase();
+      }
     }
-    if (!/^[A-Z]{2}$/.test(loc) || !isValidIp(ip)) return null;
+    if (!loc || loc === 'XX' || loc === 'ZZ' || !isValidIp(ip)) return null;
     return { ip, loc };
   }
 
@@ -297,11 +303,15 @@
     });
   }
 
-  async function fetchTrace(url = TRACE_URL) {
+  async function fetchTrace(url = TRACE_URL, signal) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), TRACE_TIMEOUT_MS);
+    const stop = () => ctrl.abort();
+    const timer = setTimeout(stop, TRACE_TIMEOUT_MS);
+    signal?.addEventListener('abort', stop);
     try {
-      const opts = { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: ctrl.signal };
+      signal?.throwIfAborted();
+      const opts = { cache: 'no-store', credentials: 'omit', redirect: 'error',
+        referrerPolicy: 'no-referrer', signal: ctrl.signal };
       const response = await fetch(url, opts);
       if (!response.ok) {
         const msg = String(text.err_refused || 'HTTP {n}').replace('{n}', String(response.status));
@@ -328,6 +338,7 @@
       throw Object.assign(err || new Error('network'), { userMessage: text.err_network });
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', stop);
       ctrl.abort();
     }
   }
@@ -342,12 +353,12 @@
 
   // Most lines have an IPv4 and an IPv6 address. Sites see one of them and WebRTC may name the other: that is no leak.
   // So an address of the other kind is compared with what a site sees over that kind.
-  async function seenBySites(ip, others, loc) {
+  async function seenBySites(ip, others, loc, signal) {
     const seen = new Set([lineOf(ip)]);
     const other = kindOf(ip) === 6 ? 4 : 6;
     if (others.some(item => kindOf(item) === other)) {
       try {
-        const trace = await fetchTrace(TRACE_BY_KIND[other]);
+        const trace = await fetchTrace(TRACE_BY_KIND[other], signal);
         if (trace.loc === loc && kindOf(trace.ip) === other) seen.add(lineOf(trace.ip));
       } catch {}
     }
@@ -413,24 +424,46 @@
     results.hidden = false;
   }
 
+  function clearAddresses() {
+    state.ip = '';
+    state.rtcIps = [];
+    state.ipShown = state.rtcShown = false;
+    ipEl.textContent = rtcIpEl.textContent = '';
+    ipToggle.setAttribute('aria-pressed', 'false');
+    rtcToggle.setAttribute('aria-pressed', 'false');
+  }
+
+  let check;
+  window.addEventListener?.('pagehide', () => {
+    check?.abort();
+    results.hidden = true;
+    clearAddresses();
+    setStatus('', '');
+  });
+
   async function runCheck() {
     if (state.busy) return;
     state.busy = true;
     startBtn.disabled = true;
     startBtn.textContent = text.btn_checking;
     results.hidden = true;
+    clearAddresses();
     resetAnswer();
     setStatus('', text.status_loading);
-    let check;
     try {
       check = new AbortController();
-      const [trace, rtc] = await Promise.all([fetchTrace(), probeWebRtc(WEBRTC_TIMEOUT_MS, check.signal)]);
-      showResults(trace, rtc, await seenBySites(trace.ip, rtc.ips, trace.loc));
+      const { signal } = check;
+      const [trace, rtc] = await Promise.all([fetchTrace(TRACE_URL, signal), probeWebRtc(WEBRTC_TIMEOUT_MS, signal)]);
+      if (signal.aborted) return;
+      const seen = await seenBySites(trace.ip, rtc.ips, trace.loc, signal);
+      if (signal.aborted) return;
+      showResults(trace, rtc, seen);
       setStatus('ok', text.status_done);
     } catch (err) {
-      setStatus('error', (err && err.userMessage) || text.err_network);
+      if (!check?.signal.aborted) setStatus('error', (err && err.userMessage) || text.err_network);
     } finally {
       check?.abort();
+      check = null;
       state.busy = false;
       startBtn.disabled = false;
       startBtn.textContent = text.btn_again;

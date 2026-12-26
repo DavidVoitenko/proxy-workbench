@@ -29,7 +29,7 @@ env:
 
 jobs:
   due:
-    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    if: github.repository == 'DavidVoitenko/proxy-workbench' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -64,6 +64,9 @@ jobs:
       contents: read
       actions: read
     outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      digest: ${{ steps.seal.outputs.digest }}
+      base: ${{ steps.previous.outputs.base }}
       publish: ${{ steps.check.outputs.publish }}
       hard_fail: ${{ steps.check.outputs.hard_fail }}
     steps:
@@ -84,6 +87,7 @@ jobs:
           (cd native/android-vpn/engine && CGO_ENABLED=0 go build -mod=readonly -trimpath \
             -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o "$RUNNER_TEMP/engine" .)
       - name: Check survival of previous list
+        id: previous
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -96,10 +100,24 @@ jobs:
             cd "$PREV"
             git init -q
             git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-            if GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code --heads "$URL" servers >/dev/null 2>&1; then
-              GIT_TERMINAL_PROMPT=0 git fetch -q --depth 1 "$URL" refs/heads/servers && git checkout -q FETCH_HEAD || true
-            fi
           )
+          rc=0
+          GIT_TERMINAL_PROMPT=0 git -C "$PREV" ls-remote --exit-code --heads "$URL" servers >/dev/null || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            (
+              cd "$PREV"
+              GIT_TERMINAL_PROMPT=0 git fetch -q --depth 1 "$URL" refs/heads/servers
+              git checkout -q FETCH_HEAD
+              base=$(git rev-parse HEAD)
+              [[ "$base" =~ ^[0-9a-f]{40}$ ]]
+              echo "base=$base" >> "$GITHUB_OUTPUT"
+            )
+            env -u GH_TOKEN python packaging/keep_fresh.py --prev-dir "$PREV" --verify-previous
+          elif [ "$rc" -eq 2 ]; then
+            echo "base=absent" >> "$GITHUB_OUTPUT"
+          else
+            exit "$rc"
+          fi
           if [ -s "$PREV/fresh.txt" ]; then
             SEEDTOOL_SPEED_BUDGET=0 env -u GH_TOKEN python packaging/fresh_history.py --engine "$RUNNER_TEMP/engine" --prev-dir "$PREV" --out-dir "$RUNNER_TEMP/fresh" --sample 300 --budget 90 || true
           fi
@@ -189,6 +207,7 @@ jobs:
         if: steps.check.outputs.publish == 'true'
         env:
           REPORT_JSDELIVR: '1'
+          PREVIOUS: ${{ steps.previous.outputs.base }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
@@ -208,8 +227,13 @@ jobs:
             if [ "$rc" -eq 0 ]; then
               GIT_TERMINAL_PROMPT=0 git fetch -q --depth 1 "$URL" refs/heads/servers
               git checkout -q FETCH_HEAD
+              if [ -n "${PREVIOUS+x}" ]; then
+                [[ "$PREVIOUS" =~ ^[0-9a-f]{40}$ ]]
+                test "$(git rev-parse HEAD)" = "$PREVIOUS"
+              fi
               echo "Loaded previous servers branch snapshot."
             elif [ "$rc" -eq 2 ]; then
+              test "${PREVIOUS-absent}" = absent
               echo "No previous servers branch snapshot found."
             else
               echo "Failed to check whether branch servers exists (exit $rc)." >&2
@@ -239,11 +263,24 @@ jobs:
           set -eu
           python packaging/fresh_sign.py sign --dir "$RUNNER_TEMP/publish"
           test -s "$RUNNER_TEMP/publish/manifest.txt"
+          test -s "$RUNNER_TEMP/publish/manifest.sig"
+      - name: Seal publication files
+        id: seal
+        if: steps.check.outputs.publish == 'true'
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          unsafe=$(find publish \( -name '.*' -o ! \( -type f -o -type d \) \) -print -quit)
+          test -z "$unsafe"
+          tar -cf snapshot.tar -C publish .
+          digest=$(sha256sum snapshot.tar)
+          echo "digest=${digest%% *}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: upload
         if: steps.check.outputs.publish == 'true'
         with:
           name: fresh-servers
-          path: ${{ runner.temp }}/publish
+          path: ${{ runner.temp }}/snapshot.tar
           retention-days: 1
           if-no-files-found: error
           overwrite: true
@@ -258,13 +295,28 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          name: fresh-servers
-          path: ${{ runner.temp }}/publish-servers
+          artifact-ids: ${{ needs.collect.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/download
+      - name: Check publication files
+        env:
+          EXPECTED: ${{ needs.collect.outputs.digest }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          actual=$(sha256sum download/snapshot.tar)
+          test "${actual%% *}" = "$EXPECTED"
+          mkdir publish-servers
+          tar -xf download/snapshot.tar -C publish-servers
       - name: Replace the orphan servers branch with a single commit
         env:
+          BASE: ${{ needs.collect.outputs.base }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          [[ "$BASE" = absent || "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          if [ "$BASE" = absent ]; then BASE=''; fi
           WORK="$RUNNER_TEMP/publish-servers"
           test -s "$WORK/fresh.json"
           test -s "$WORK/README.md"
@@ -277,7 +329,7 @@ jobs:
             if [ -e "$f" ]; then git add "$f"; fi
           done
           git commit -m "Update fresh public servers"
-          GIT_TERMINAL_PROMPT=0 git push --force "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/servers
+          GIT_TERMINAL_PROMPT=0 git push --force-with-lease="refs/heads/servers:$BASE" "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/servers
       - name: Fail the run if one collector crashed
         if: needs.collect.outputs.hard_fail == 'true'
         run: |

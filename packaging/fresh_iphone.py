@@ -16,13 +16,19 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fresh_quality  # noqa: E402
 from proxy_workbench.base.licences import UNICODE  # noqa: E402
+from proxy_workbench.unblock.connection.pins import dial_hosts  # noqa: E402
+from proxy_workbench.unblock.nodes import links, public_nodes  # noqa: E402
 from proxy_workbench.unblock.sharing import iphone_profiles  # noqa: E402
 
 
@@ -413,8 +419,61 @@ LEGACY_BYTES = iphone_profiles.MAX_PROFILES_TOTAL_BYTES
 MAX_ALL_BYTES = 4_700_000
 
 
+def _profile_input(path):
+    ip = iphone_profiles
+    result = []
+    seen = 0
+    for line in ip._read_bounded(path).splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        seen += 1
+        if seen > ip.MAX_INPUT_LINES:
+            break
+        for node in ip.parse_public_links(line):
+            if fresh_quality.suspicious_reason(node) or not all(map(public_nodes.public_host, dial_hosts(node))):
+                continue
+            # The extra Clash group is not reserved by the general profile builder.
+            if node.name == ip._FALLBACK_GROUP:
+                try:
+                    line = links.to_link(node.replace(name=f'{node.kind.upper()} {seen}'))
+                except ip.UnblockError:
+                    continue
+            result.append(line)
+    return ''.join(line + '\n' for line in result)
+
+
 def build(directory, *, all_limit=iphone_profiles.ALL_TARGET, country_limit=iphone_profiles.COUNTRY_TARGET,
           max_file_bytes=iphone_profiles.MAX_PROFILE_BYTES, max_total_bytes=MAX_ALL_BYTES):
+    ip = iphone_profiles
+    target = directory / 'servers'
+    if directory.is_symlink() or target.is_symlink():
+        raise ValueError('Unsafe profile directory')
+    # Build from clean inputs without changing signed lists or reusing an old profile.
+    with tempfile.TemporaryDirectory() as temp:
+        work = Path(temp)
+        sources = [directory / 'reliable.txt', directory / 'fresh.txt']
+        sources.extend(path for path in target.glob('??.txt') if ip._COUNTRY_TXT_RE.fullmatch(path.name))
+        for source in sources:
+            if text := _profile_input(source):
+                ip._atomic_write_bytes(work / source.relative_to(directory), text.encode())
+        info = _build(work, all_limit, country_limit, max_file_bytes, max_total_bytes)
+        generated = set()
+        for path in work.rglob('*'):
+            if path.is_file() and path.suffix != '.txt':
+                output = directory / path.relative_to(work)
+                ip._atomic_write_bytes(output, path.read_bytes())
+                generated.add(output)
+    managed = {target / f'iphone{suffix}.{ext}' for ext in ('yaml', 'json')
+               for suffix in ('', *('.' + lang for lang in LABELS))}
+    managed.update(target / name for name in ('iphone.srs', 'iphone.mrs', 'iphone.LICENSE'))
+    managed.update(directory / name for name in ('iphone.json', 'iphone.yaml'))
+    managed.update(path for path in target.glob('??.*') if ip._COUNTRY_PROFILE_RE.fullmatch(path.name))
+    for path in managed - generated:
+        ip._remove_if_exists(path)
+    return info
+
+
+def _build(directory, all_limit, country_limit, max_file_bytes, max_total_bytes):
     ip = iphone_profiles
     limit = max(1, all_limit)
     info = ip.build_branch_profiles(directory, all_limit=limit, country_limit=country_limit,
@@ -422,8 +481,6 @@ def build(directory, *, all_limit=iphone_profiles.ALL_TARGET, country_limit=ipho
                                     max_total_bytes=min(max_total_bytes, LEGACY_BYTES))
     target = directory / 'servers'
     info['smart'] = {}
-    if target.is_symlink():
-        return info
     files = {}
     if info['sing_box'] or info['clash']:
         nodes = [*ip.parse_public_links(ip._read_bounded(directory / 'reliable.txt')),
@@ -462,12 +519,6 @@ def build(directory, *, all_limit=iphone_profiles.ALL_TARGET, country_limit=ipho
                 files = {**rules, **profiles}
                 info['smart'] = features
                 break
-    # Rebuilding after an owner's opt-out must also retire every stale translation.
-    managed = {f'iphone{suffix}.{ext}' for ext in ('yaml', 'json')
-               for suffix in ('', *('.' + lang for lang in LABELS))}
-    managed.update(('iphone.srs', 'iphone.mrs', 'iphone.LICENSE'))
-    for name in managed - files.keys():
-        ip._remove_if_exists(target / name)
     for name, data in files.items():
         ip._atomic_write_bytes(target / name, data)
         info['total_bytes'] += len(data)

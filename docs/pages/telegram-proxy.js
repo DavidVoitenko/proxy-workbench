@@ -40,7 +40,9 @@
 
   async function snapshot() {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const stop = () => controller.abort();
+    const timer = setTimeout(stop, 8000);
+    window.addEventListener?.('pagehide', stop);
     try {
       const response = await fetch(get('json').href, {
         signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer'
@@ -75,6 +77,7 @@
       return {rows, time: new Date(doc.checked_at)};
     } finally {
       clearTimeout(timer);
+      window.removeEventListener?.('pagehide', stop);
       controller.abort();
     }
   }

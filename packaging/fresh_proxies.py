@@ -99,7 +99,7 @@ def parse_global_proxy(value: str, default_kind: str = '') -> tuple[str, str, in
 
     Returns `(canonical_ip_port, ip_str, port, normalized_kind)` or `None`.
     """
-    if not isinstance(value, str):
+    if not isinstance(value, str) or len(value) > 128 or not isinstance(default_kind, str):
         return None
     raw = value.strip()
     if not raw or '@' in raw or any(ch.isspace() or ord(ch) < 0x20 for ch in raw):
@@ -131,7 +131,7 @@ def parse_global_proxy(value: str, default_kind: str = '') -> tuple[str, str, in
     if ':' not in host_port or host_port.count(':') != 1:
         return None
     host, port_text = host_port.split(':', 1)
-    if not host or not port_text.isdigit():
+    if not host or not re.fullmatch(r'[0-9]{1,5}', port_text):
         return None
     port = int(port_text)
     if not 1 <= port <= 65535:
@@ -401,9 +401,9 @@ def _parse_proxy_rows(raw_output: str, batch: list[ProxyCandidate]) -> tuple[lis
             continue
         if type(delay) is not int or delay <= 0:
             continue
-        candidate_addr = item.get('address') or batch[at].address
-        parsed_addr = parse_global_proxy(str(candidate_addr), kind)
-        if parsed_addr is None:
+        candidate_addr = item.get('address', batch[at].address)
+        parsed_addr = parse_global_proxy(candidate_addr, kind)
+        if parsed_addr is None or parsed_addr[0] != batch[at].address or parsed_addr[3] != kind:
             continue
         address, ip_str, port, _ = parsed_addr
         opened += 1
@@ -489,21 +489,21 @@ async def collect_upstream_proxies(*, sources=None, timeout: float = 120.0, coll
     with tempfile.TemporaryDirectory(prefix='fresh-proxies-') as tmp:
         db = proxytool.open_db(Path(tmp) / 'proxies.sqlite3')
         try:
-            async with asyncio.timeout(timeout):
-                await proxytool.collect(
-                    db,
-                    list(chosen),
-                    [],
-                    timeout=20,
-                    max_source_bytes=2 * 1024 * 1024,
-                    max_source_candidates=50_000,
-                    quiet=True,
-                    allow_private_sources=False,
-                    allow_private_endpoints=False,
-                )
-        except TimeoutError:
-            pass  # Keep whatever lists finished before the collection budget ended.
-        try:
+            try:
+                async with asyncio.timeout(timeout):
+                    await proxytool.collect(
+                        db,
+                        list(chosen),
+                        [],
+                        timeout=20,
+                        max_source_bytes=2 * 1024 * 1024,
+                        max_source_candidates=50_000,
+                        quiet=True,
+                        allow_private_sources=False,
+                        allow_private_endpoints=False,
+                    )
+            except TimeoutError:
+                pass  # Keep whatever lists finished before the collection budget ended.
             countries = {
                 row[0]: row[1]
                 for row in db.execute('SELECT proxy, country FROM candidate_meta')
@@ -551,16 +551,25 @@ async def collect_upstream_proxies(*, sources=None, timeout: float = 120.0, coll
 
 
 def _read_json_dict(path: Path) -> dict | None:
+    text = _read_nonempty_text(path, 256 * 1024)
+    if text is None:
+        return None
     try:
-        data = json.loads(path.read_text(encoding='utf-8'))
-    except (OSError, UnicodeError, ValueError):
+        data = json.loads(text)
+    except (ValueError, RecursionError):
         return None
     return data if isinstance(data, dict) else None
 
 
-def _read_nonempty_text(path: Path) -> str | None:
+def _read_nonempty_text(path: Path, limit: int = 4 * 1024 * 1024) -> str | None:
     try:
-        text = path.read_text(encoding='utf-8')
+        if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
+            return None
+        with path.open('rb') as stream:
+            raw = stream.read(limit + 1)
+        if len(raw) > limit:
+            return None
+        text = raw.decode('utf-8')
     except (OSError, UnicodeError):
         return None
     return text if text.strip() else None

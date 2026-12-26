@@ -113,6 +113,8 @@
   let list = null;
   let last = null;
   let previousIP = '';
+  let thanked = false;
+  let offlineEnabled = false;
 
   function read(key) {
     try { return localStorage.getItem(prefix + key); } catch { return null; }
@@ -130,7 +132,9 @@
   }
 
   function remember() {
-    if (save.checked && !save.disabled) write(snapshot, JSON.stringify({ last, list, profile: choice.value }));
+    if (!offlineEnabled || !save.checked || save.disabled) return;
+    write(snapshot, JSON.stringify({ last, list, profile: choice.value }));
+    if (thanked) write('thanks', '1');
   }
 
   function showResult() {
@@ -151,8 +155,11 @@
   for (const id of ['same', 'different']) {
     get(id).addEventListener('click', () => {
       for (const answer of ['same', 'different']) get(answer).setAttribute('aria-pressed', String(answer === id));
-      // Only a person whose country has changed has something to thank for. Without storage a dismissal could not last.
-      if (id === 'different' && !panel && read('thanks') !== '1' && write('thanks', '1')) get('thanks').hidden = false;
+      if (id === 'different' && !panel && !thanked && read('thanks') !== '1') {
+        thanked = true;
+        if (offlineEnabled && save.checked && !save.disabled) write('thanks', '1');
+        get('thanks').hidden = false;
+      }
       get('answer').textContent = t[id];
     });
   }
@@ -407,6 +414,13 @@
   const worker = new URL('my-sw.js', scope).href;
   const cachePrefix = 'pw-my-' + lang + '-';
   const saved = get('saved');
+  // Another tab may have removed the offline copy during a country check.
+  window.addEventListener('storage', event => {
+    if ((event.key === null || event.key === prefix + snapshot) && event.newValue === null) {
+      offlineEnabled = save.checked = false;
+      saved.textContent = '';
+    }
+  });
   async function registration() {
     const found = await navigator.serviceWorker.getRegistration(scope);
     return found?.scope === scope && found.active?.scriptURL === worker ? found : null;
@@ -417,10 +431,14 @@
     try {
       save.checked = Boolean(await registration());
       if (!save.checked) return;
-      saved.textContent = t.saved;
       const raw = read(snapshot);
-      if (!raw || raw.length > 32768) return;
+      if (!raw || raw.length > 32768) {
+        saved.textContent = t.save_error;
+        return;
+      }
       const data = JSON.parse(raw);
+      offlineEnabled = true;
+      saved.textContent = t.saved;
       if (!last && isRegion(data?.last?.country) && isTime(data.last.time)) {
         last = { country: data.last.country, time: data.last.time };
         showResult();
@@ -465,15 +483,21 @@
     try {
       if (save.checked) {
         await installCopy();
+        offlineEnabled = true;
         saved.textContent = t.saved;
       } else {
-        const reg = await registration();
-        if (reg) await reg.unregister();
-        write(snapshot, null);
-        for (const name of await caches.keys()) {
-          if (name.startsWith(cachePrefix)) await caches.delete(name);
+        // Revoking storage must survive a failed unregister or an in-flight check.
+        offlineEnabled = false;
+        const removed = write(snapshot, null);
+        try {
+          const reg = await registration();
+          if (reg) await reg.unregister();
+        } finally {
+          for (const name of await caches.keys()) {
+            if (name.startsWith(cachePrefix)) await caches.delete(name);
+          }
         }
-        saved.textContent = '';
+        saved.textContent = removed ? '' : t.save_error;
       }
     } catch {
       save.checked = Boolean(await registration().catch(() => null));

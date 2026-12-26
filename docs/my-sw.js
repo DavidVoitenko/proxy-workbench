@@ -6,7 +6,7 @@ const lang = page.endsWith('/my.ru.html') ? 'ru' : 'en';
 const stem = lang === 'ru' ? 'my.ru' : 'my';
 const prefix = 'pw-my-' + lang + '-';
 // Bump when changing the offline page or its assets.
-const version = prefix + '2';
+const version = prefix + '3';
 const files = [
   stem + '.html', 'my.js', 'my.css', 'assets/' + stem + '.webmanifest',
   'assets/apple-touch-icon.png', 'assets/icon.png', 'assets/icon-512.png',
@@ -22,6 +22,7 @@ self.addEventListener('install', event => {
       const cache = await caches.open(version);
       await cache.addAll(files.map(url => new Request(url, {
         credentials: 'omit', cache: 'reload', redirect: 'error', signal: controller.signal,
+        referrerPolicy: 'no-referrer',
       })));
       await self.skipWaiting();
     } finally {
@@ -50,5 +51,6 @@ self.addEventListener('fetch', event => {
   }
   if (!files.includes(url.href)) return;
   event.respondWith(caches.match(url.href, { cacheName: version })
-    .then(cached => cached || fetch(request)));
+    .then(cached => cached?.url === url.href && cached.status === 200 &&
+      cached.type === 'basic' && !cached.redirected ? cached : fetch(request)));
 });

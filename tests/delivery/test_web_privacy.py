@@ -1,0 +1,301 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Exercise the actual page handlers and Worker on local fixtures."""
+from pathlib import Path
+import unittest
+
+from tests.support import web_support as web
+
+ROOT = Path(__file__).resolve().parents[2]
+DOCS = ROOT / 'docs'
+IPHONE = (DOCS / 'iphone.js').read_text(encoding='utf-8')
+MY = (DOCS / 'my.js').read_text(encoding='utf-8')
+CHECK = (DOCS / 'vpn-check.js').read_text(encoding='utf-8')
+WORKER = (ROOT / 'packaging/telegram-bot/worker.js').read_text(encoding='utf-8')
+ASSERT = "const assert = require('node:assert/strict');\n"
+END = "\n})().then(() => console.log('done')).catch(e => { console.error(e); process.exitCode = 1; });"
+PAGE = ASSERT + r"""
+const window = new EventTarget();
+function element() {
+  return {dataset:{}, classList:{add(){},remove(){},toggle(){},contains(){return false;}},
+    addEventListener(event, fn) { this[event] = fn; },
+    setAttribute(k,v) {this[k]=v}, getAttribute(k) {return this[k]}, removeAttribute(k) {delete this[k]},
+    replaceChildren(){}, querySelector(){return element()}, hidden:true, textContent:'{}'};
+}
+const nodes = {};
+const find = id => nodes[id] ??= element();
+const document = {...element(), documentElement:{lang:'en'}, getElementById:find, querySelectorAll:() => [],
+  querySelector:key => key === '.iphone-stage' ? null : find(key)};
+const Option = class {};
+const history = {replaceState(){}};
+const navigator = {language:'en'};
+const matchMedia = () => ({matches:false});
+"""
+
+
+class Pages(unittest.TestCase):
+    def run_js(self, prelude, source, check):
+        self.assertEqual(web.node_ok(PAGE + prelude + source + '\n(async () => {\n' + check + END).strip(), 'done')
+
+    def test_summary_bounds(self):
+        helpers = web.js_slice('// -- iphone-miniapp helpers start --', '// -- iphone-miniapp helpers end --', IPHONE)
+        web.node_ok(ASSERT + helpers + r"""
+const doc = {published:3, checked_at:'2025-01-01T00:00:00Z', countries:{DE:2, NL:4, XX:1, ZZ:1}};
+assert.deepEqual(parseFreshJson(JSON.stringify(doc)).countries, {DE:2});
+assert.equal(parseFreshJson(JSON.stringify({...doc,published:Number.MAX_SAFE_INTEGER})), null);
+""")
+
+    def test_handoff_cannot_navigate_off_site_or_change_the_subscription_source(self):
+        self.run_js("""
+const location = new URL('https://site.test//other.test/iphone.html?step=open&from=mirror');
+find('ip-handoff-back').href='/iphone.html';
+const fetch = () => assert.fail();
+""", IPHONE, """
+assert.equal(new URL(find('ip-handoff-back').href,location).origin,location.origin);
+const target = () => new URL(find('ip-handoff-open').href).searchParams.get('url');
+const original = target();
+assert.equal(new URL(original).host, 'raw.githubusercontent.com');
+find('ip-mirror').checked = true;
+find('ip-mirror').change();
+assert.equal(new URL(target()).host, 'cdn.jsdelivr.net');
+find('ip-mirror').checked = false;
+find('ip-mirror').change();
+assert.equal(target(),original);
+""")
+
+    def test_list_failure_and_navigation_never_silently_switch_to_a_mirror(self):
+        self.run_js("""
+const location = new URL('https://site.test/iphone.html');
+const calls = [];
+const fetch = async url => { calls.push(url); throw Error('offline'); };
+""", IPHONE, """
+const original = find('ip-add').href;
+await find('ip-load').click();
+assert.equal(calls.length, 1);
+assert.equal(find('ip-add').href, original);
+assert.equal(find('ip-mirror-box').hidden, false);
+find('ip-mirror').checked = true;
+find('ip-mirror').change();
+await find('ip-load').click();
+assert.equal(calls.length, 2);
+assert.equal(new URL(calls[1]).hostname,'cdn.jsdelivr.net');
+find('ip-mirror').checked = false;
+find('ip-mirror').change();
+assert.equal(find('ip-add').href, original);
+""")
+
+    def test_frame_does_not_disclose_a_choice_to_an_arbitrary_parent(self):
+        helpers = web.js_slice('// -- iphone-miniapp helpers start --', '// -- iphone-miniapp helpers end --', IPHONE)
+        web.node_ok(ASSERT + helpers + """
+const sent = [];
+const frame = {parent:{postMessage(msg, origin){sent.push(origin)}}, document:{referrer:'https://other.test/'}};
+const url = 'https://proxyworkbench.com/iphone.html?country=DE';
+postTelegramEvent('web_app_open_link',{url},frame);
+assert.deepEqual(sent, []);
+frame.document.referrer = 'https://web.telegram.org/a/';
+postTelegramEvent('web_app_open_link',{url},frame);
+assert.deepEqual(sent, ['https://web.telegram.org']);
+""")
+
+    def test_summary_cannot_swap_a_profile_for_a_plain_list(self):
+        self.run_js("""
+const location = new URL('https://site.test/iphone.html');
+let profiles;
+const fetch = async () => Response.json({published:3, checked_at:'2025-01-01T00:00:00Z',
+  countries:{DE:3}, iphone_profiles:profiles});
+""", IPHONE, """
+const original=find('ip-add').href;
+for (profiles of [undefined, {}, {sing_box:0,clash:2,countries:['DE']}]) {
+  await find('ip-load').click();
+  assert.equal(find('ip-add').href,original);
+  assert.ok(find('ip-address').textContent.endsWith('/iphone.json'));
+  assert.ok(find('ip-raw-address').textContent.endsWith('/fresh.txt'));
+}
+profiles = {sing_box:1,clash:2,countries:[]};
+find('ip-country').value='DE';
+find('ip-country').change();
+await find('ip-load').click();
+assert.equal(find('ip-add').href,undefined);
+assert.equal(find('ip-handoff-open').href,undefined);
+assert.ok(find('ip-copy').disabled);
+""")
+
+    def test_comparison_does_not_write_storage_without_opt_in(self):
+        self.run_js("""
+const location = new URL('https://site.test/my.html');
+document.getElementById = id => id === 'ip-check' ? null : find(id);
+const localStorage = {getItem:()=>null,setItem(){writes++},removeItem(){writes++}};
+let writes = 0;
+find('country').value='ALL';
+find('main').dataset.base='https://site.test/';
+find('my-text').textContent='{"last":"{when}"}';
+const fetch = async () => new Response('ip=203.0.113.1\\nloc=PT');
+""", MY, """
+await find('check').click();
+find('different').click();
+assert.equal(writes,0);
+assert.equal(find('thanks').hidden,false);
+find('dismiss').click();
+find('different').click();
+assert.equal(find('thanks').hidden,true);
+""")
+
+    def test_check_rejects_conflicting_addresses_and_countries(self):
+        helpers = web.js_slice('// -- helpers start --', '// -- helpers end --', CHECK)
+        web.node_ok(ASSERT + helpers + r"""
+for (const extra of ['ip=203.0.113.2','loc=NL','ip=','loc=']) {
+  assert.equal(parseTrace(extra+'\nip=203.0.113.1\nloc=DE'),null);
+}
+""")
+
+    def test_failed_unregistration_never_restores_or_rewrites_the_snapshot(self):
+        self.run_js("""
+const location = new URL('https://site.test/my.html');
+document.getElementById = id => id === 'ip-check' ? null : find(id);
+const writes = [], removed = [];
+const localStorage = {getItem:()=>null,setItem:key=>writes.push(key), removeItem:key=>removed.push(key)};
+const caches = window.caches = {keys:async()=>['pw-my-en-2','pw-my-ru-2'],delete:async key=>removed.push(key)};
+const reg = {scope:location.href,active:{scriptURL:'https://site.test/my-sw.js'},
+  unregister:async()=>{throw Error('denied')}};
+navigator.serviceWorker = {getRegistration:async()=>reg};
+find('country').value='ALL';
+find('main').dataset.base='https://site.test/';
+find('my-text').textContent='{"last":"{when}","save_error":"failed"}';
+const fetch = async () => new Response('ip=203.0.113.1\\nloc=PT');
+""", MY, """
+await new Promise(setImmediate);
+const save = find('save');
+assert.equal(save.checked, true);
+save.checked = false;
+await save.change();
+await find('check').click();
+assert.equal(find('saved').textContent,'failed');
+assert.deepEqual(removed,['pw.my.offline.en','pw-my-en-2']);
+assert.deepEqual(writes,[]);
+""")
+
+    def test_offline_shell_only_uses_cached_responses_from_the_exact_url(self):
+        source = (DOCS / 'my-sw.js').read_text()
+        self.run_js("""
+const handlers = {}, scope = 'https://site.test/my.html';
+const self = {registration:{scope}, addEventListener:(name,cb)=>handlers[name]=cb};
+let cached;
+const caches = {match:async()=>cached};
+const fetch = async()=> 'network';
+""", source, """
+function load(){
+  let promise;
+  handlers.fetch({request:{url:scope,method:'GET',mode:'navigate'}, respondWith:p=>promise=p});
+  return promise;
+}
+cached = {ok:true,status:200,url:scope,redirected:false,type:'basic'};
+assert.equal(await load(), cached);
+for (const change of [{url:''},{url:'https://other.test/my.html'},{redirected:true},{status:206}]) {
+  cached = {ok:true,status:200,url:scope,redirected:false,type:'basic',...change};
+  assert.equal(await load(), 'network');
+}
+""")
+
+    def test_leaving_telegram_picker_cancels_pending_list_request(self):
+        source = (DOCS / 'pages/telegram-proxy.js').read_text()
+        self.run_js("""
+let signal;
+find('tg-json').href='https://feed.test/telegram.json';
+const fetch = async (url, opts) => {
+  signal = opts.signal;
+  return new Promise((resolve,reject) => signal.addEventListener('abort',()=>reject(Error('gone'))));
+};
+""", source, """
+window.dispatchEvent(new Event('pagehide'));
+assert.ok(signal.aborted);
+await new Promise(setImmediate);
+assert.equal(find('tg-open').href,undefined);
+assert.equal(find('tg-failed').hidden,false);
+""")
+
+    def test_pagehide_closes_the_probe_and_cancels_the_download(self):
+        self.run_js("""
+let closed=false, signal, opts;
+window.RTCPeerConnection=class {
+  createDataChannel(){}
+  createOffer(){return new Promise(()=>{});}
+  close(){closed=true;}
+};
+const fetch = async (url,options) => {
+  opts=options;
+  signal=opts.signal;
+  return new Promise((resolve,reject) => signal.addEventListener('abort',()=>reject(Error('gone'))));
+};
+""", CHECK, """
+assert.equal(signal,undefined);
+const done = find('#vc-start').click();
+window.dispatchEvent(new Event('pagehide'));
+assert.equal(signal.aborted,true);
+assert.equal(closed,true);
+assert.equal(opts.referrerPolicy,'no-referrer');
+await done;
+""")
+
+    def test_rechecking_clears_previously_revealed_site_and_webrtc_addresses(self):
+        self.run_js("""
+window.RTCPeerConnection=class {
+  createDataChannel(){}
+  async createOffer(){}
+  setLocalDescription(){
+    this.onicecandidate({candidate:{address:'203.0.113.2'}});
+    this.onicecandidate({candidate:null});
+  }
+  close(){}
+};
+const fetch=async () => new Response('ip=203.0.113.1\\nloc=DE');
+""", CHECK, """
+await find('#vc-start').click();
+find('#vc-ip-toggle').click();
+find('#vc-rtc-toggle').click();
+assert.equal(find('#vc-ip').textContent,'203.0.113.1');
+assert.equal(find('#vc-rtc-ip').textContent,'203.0.113.2');
+const next=find('#vc-start').click();
+assert.ok(!find('#vc-ip').textContent.includes('203.0.113.1'));
+assert.ok(!find('#vc-rtc-ip').textContent.includes('203.0.113.2'));
+await next;
+""")
+
+
+class Bot(unittest.TestCase):
+    def worker(self, check):
+        prelude = ASSERT + """
+const fake = {WORKER_URL:'https://worker.test',WEBHOOK_SECRET:'a'.repeat(32),BOT_TOKEN:'12345:'+'x'.repeat(20)};
+const calls = [];
+const fetch = async (url, opts) => {
+  assert.equal(opts.redirect,'error');
+  calls.push(new URL(url).hostname);
+  return Response.json({ok:true});
+};
+function request(id, origin=fake.WORKER_URL, secret=fake.WEBHOOK_SECRET) {
+  return new Request(origin+'/telegram', {method:'POST',
+    headers:{'content-type':'application/json','X-Telegram-Bot-Api-Secret-Token':secret},
+    body:JSON.stringify({update_id:id,message:{text:'/help',chat:{id:3,type:'private'},from:{id:3,is_bot:false}}})});
+}
+"""
+        js = WORKER.replace('export default {', 'const worker = {', 1)
+        self.assertEqual(web.node_ok(prelude + js + '\n(async () => {\n' + check + END).strip(), 'done')
+
+    def test_webhook_is_bound_to_the_configured_https_origin(self):
+        self.worker("""
+assert.equal((await worker.fetch(request(1,fake.WORKER_URL,'bad'),fake)).status,403);
+for (const origin of ['http://worker.test','https://other.test']) {
+  assert.equal((await worker.fetch(request(2,origin),fake)).status,404);
+}
+assert.equal(calls.length,0);
+assert.equal((await worker.fetch(request(2),fake)).status,200);
+assert.deepEqual(calls,['api.telegram.org']);
+""")
+
+    def test_throttled_updates_do_not_displace_accepted_updates(self):
+        self.worker("""
+await Promise.all([worker.fetch(request(1),fake),worker.fetch(request(1),fake)]);
+assert.equal(calls.length,1);
+for (let i=2;i<=LIMIT+1;i++) await worker.fetch(request(i),fake);
+assert.equal(calls.length,LIMIT);
+assert.equal(seen.size,LIMIT);
+assert.ok(seen.has(1));
+""")

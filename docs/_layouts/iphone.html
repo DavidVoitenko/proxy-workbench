@@ -59,6 +59,10 @@ layout: base
             <option value="ALL">{{ p.country_default }}</option>
           </select>
           <p class="actions"><button type="button" class="button quiet" id="ip-load" hidden>{{ p.country_load }}</button></p>
+          <label id="ip-mirror-box" class="small iphone-note" hidden>
+            <input id="ip-mirror" type="checkbox" autocomplete="off">
+            {% if lang == 'ru' %}Получать списки и профили через зеркало jsDelivr. Ему будет виден ваш IP-адрес. Копия может устареть.{% else %}Use the jsDelivr mirror for lists and profiles. It sees your IP address. Its copy may be out of date.{% endif %}
+          </label>
           <div id="ip-smart-box" hidden>
             <label><input id="ip-smart" type="checkbox" autocomplete="off"> {{ p.smart_choose }}</label>
             <p class="small iphone-note">{{ p.smart_hint }}</p>

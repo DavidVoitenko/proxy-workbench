@@ -58,6 +58,7 @@ async function requestJson(url, options, limit) {
     return {status: response.status, body};
   } finally {
     clearTimeout(timer);
+    controller.abort();
   }
 }
 
@@ -128,16 +129,22 @@ async function tagFor(id, nonce) {
   return new DataView(bytes).getBigUint64(0);
 }
 
-async function allowed(id) {
+async function allowed(id, number) {
   if (Date.now() >= windowEnd) {
     windowEnd = Date.now() + 60000;
     rates.clear();
     salt = crypto.randomUUID();
   }
-  const tag = await tagFor(id, salt);
+  const nonce = salt;
+  const tag = await tagFor(id, nonce);
+  if (nonce !== salt) return allowed(id, number);
+  // Two deliveries can finish hashing at once. Reserve only accepted updates.
+  if (seen.has(number)) return false;
   const n = rates.get(tag) || 0;
   if (n >= LIMIT || (!n && rates.size >= MAX_PEOPLE)) return false;
   rates.set(tag, n + 1);
+  seen.set(number, Date.now() + 600000);
+  if (seen.size > 4096) seen.delete(seen.keys().next().value);
   return true;
 }
 
@@ -320,10 +327,8 @@ async function webhook(request, env) {
   }
   if (seen.has(number)) return ack();
   if (now < retryAt) return ack(503);
-  seen.set(number, now + 600000);
-  if (seen.size > 4096) seen.delete(seen.keys().next().value);
   try {
-    if (!await allowed(item.id)) return ack();
+    if (!await allowed(item.id, number)) return ack();
     if (item.callback) {
       await telegram(env, 'answerCallbackQuery', {callback_query_id: item.callback}).catch(() => {});
     }
@@ -369,9 +374,9 @@ export default {
     if (typeof env.BOT_TOKEN !== 'string' || !/^[1-9]\d{4,15}:[A-Za-z0-9_-]{20,128}$/.test(env.BOT_TOKEN)) return ack(503);
     const url = new URL(request.url);
     try {
-      if (url.pathname === '/telegram') return await webhook(request, env);
       // Do not register a URL derived from an untrusted Host header.
       if (env.WORKER_URL !== url.origin || url.protocol !== 'https:') return ack(404);
+      if (url.pathname === '/telegram') return await webhook(request, env);
       if (url.pathname === '/enable') return await enable(env, url);
       if (url.pathname === '/disable') return ack(await telegram(env, 'deleteWebhook', {}));
       return ack(404);

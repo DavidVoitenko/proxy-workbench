@@ -29,7 +29,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 from cryptography.hazmat.primitives import serialization
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from proxy_workbench.unblock.nodes import signed_list  # noqa: E402
+from proxy_workbench.unblock.nodes import opens, signed_list  # noqa: E402
 
 MANIFEST_VERSION = 1
 MANIFEST_NAME = 'manifest.txt'
@@ -39,9 +39,10 @@ ENV_KEY = 'LIST_SIGNING_KEY'
 #: A new list appears every three hours, but Hiddify connects again after each renewal, so it is asked half as often.
 RENEW = b'#profile-update-interval: 6\n'
 
-_ROOT_FILES = ('fresh.txt', 'iphone.json', 'iphone.yaml', 'opens.json', 'proxies.txt', 'reliable.txt', 'report.json')
-_COUNTRY_FILE_RE = re.compile(r'^[A-Z]{2}\.txt$')
+_STATS = ('fresh.json', 'history.json', 'life.json', 'proxies.json', 'stability.json')
+_ROOT_FILES = (*_STATS, 'fresh.txt', 'iphone.json', 'iphone.yaml', 'opens.json', 'proxies.txt', 'reliable.txt', 'report.json')
 _SERVER_MANIFEST_RE = re.compile(r'^[A-Z]{2}\.(?:txt|reliable\.txt|json|yaml)$')
+_GROUPS_RE = re.compile(r'iphone(?:\.(?:[a-z]{2}|zh-CN))?\.(?:json|yaml)|iphone\.(?:srs|mrs|LICENSE)')
 _TIME_RE = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
 _ENTRY_RE = re.compile(r'^([0-9a-f]{64}) (\d+) ([A-Za-z0-9_./-]+)$')
 _HEX_RE = re.compile(r'^[0-9a-fA-F]{64}$')
@@ -55,10 +56,46 @@ def _is_manifest_path(rel_path: str) -> bool:
         return False
     folder, name = parts
     if folder == 'servers':
-        return bool(_SERVER_MANIFEST_RE.fullmatch(name))
+        return bool(_SERVER_MANIFEST_RE.fullmatch(name) or _GROUPS_RE.fullmatch(name))
     if folder == 'proxies':
-        return name.endswith('.txt') and '/' not in name and not name.startswith('.') and '..' not in name
+        return name == 'telegram.json' or (name.endswith('.txt') and not name.startswith('.') and '..' not in name
+                                            and bool(re.fullmatch(r'[A-Za-z0-9_.-]+', name)))
     return False
+
+
+def snapshot_sizes(directory: Path, *, limit: int = 16 * 1024 * 1024) -> dict[str, int]:
+    """Bound a snapshot before reading lists, following no links."""
+    from proxy_workbench.unblock.sharing import iphone_profiles as profiles
+
+    size = count = 0
+    sizes = {}
+    limits = {'manifest.txt': opens.MANIFEST_MAX_BYTES, 'manifest.sig': opens.SIG_MAX_BYTES}
+    for folder in (directory, directory / 'servers', directory / 'proxies'):
+        if folder.is_symlink():
+            raise ValueError('Unsafe snapshot directory')
+        if not folder.exists():
+            continue
+        for path in folder.iterdir():
+            if folder == directory and path.name in ('.git', 'servers', 'proxies'):
+                continue
+            if path.is_symlink() or not path.is_file():
+                raise ValueError('Unsafe snapshot file')
+            length = path.stat().st_size
+            count += 1
+            size += length
+            if count > 2048 or size > limit or length > limits.get(path.name, profiles.MAX_INPUT_BYTES):
+                raise ValueError('Oversized snapshot')
+            name = path.relative_to(directory).as_posix()
+            # The full job measures the branch before adding the report and signatures.
+            if name in ('report.json', 'manifest.txt', 'manifest.sig'):
+                continue
+            if name in ('fresh.txt', 'reliable.txt') or (folder == directory / 'servers' and path.suffix == '.txt'):
+                with path.open('rb') as stream:
+                    head = stream.readline(8192)
+                    if head.startswith(b'# signed 1 ') and stream.readline(128) == RENEW:
+                        length -= len(head) + len(RENEW)
+            sizes[name] = length
+    return sizes
 
 
 def collect_manifest_files(directory: Path) -> list[str]:
@@ -68,17 +105,13 @@ def collect_manifest_files(directory: Path) -> list[str]:
         path = directory / name
         if path.is_file() and not path.is_symlink():
             found.append(name)
-    servers_dir = directory / 'servers'
-    if servers_dir.is_dir() and not servers_dir.is_symlink():
-        for entry in servers_dir.iterdir():
-            if entry.is_file() and not entry.is_symlink() and _SERVER_MANIFEST_RE.fullmatch(entry.name):
-                found.append(f'servers/{entry.name}')
-    proxies_dir = directory / 'proxies'
-    if proxies_dir.is_dir() and not proxies_dir.is_symlink():
-        for entry in proxies_dir.iterdir():
-            if (entry.is_file() and not entry.is_symlink()
-                    and entry.name.endswith('.txt') and not entry.name.startswith('.')):
-                found.append(f'proxies/{entry.name}')
+    for folder in ('servers', 'proxies'):
+        parent = directory / folder
+        if not parent.is_symlink() and parent.is_dir():
+            for entry in parent.iterdir():
+                rel_path = f'{folder}/{entry.name}'
+                if _is_manifest_path(rel_path) and not entry.is_symlink() and entry.is_file():
+                    found.append(rel_path)
     return sorted(found)
 
 
@@ -225,19 +258,27 @@ def _remove_if_exists(path: Path) -> None:
         pass
 
 
-def verify_directory(directory: Path, public_key: Ed25519PublicKey) -> tuple[bool, str]:
+def verify_directory(directory: Path, public_key: Ed25519PublicKey, *, previous_full=False) -> tuple[bool, str]:
     """Verify manifest.sig, manifest.txt structure, file hashes, sizes, and exact file set."""
     manifest_path = directory / MANIFEST_NAME
     sig_path = directory / SIGNATURE_NAME
-    if not manifest_path.is_file() or manifest_path.is_symlink():
+    try:
+        snapshot_sizes(directory)
+    except (ValueError, OSError):
+        return False, 'Unsafe snapshot directory.'
+    if manifest_path.is_symlink() or not manifest_path.is_file():
         return False, 'Missing manifest.txt.'
-    if not sig_path.is_file() or sig_path.is_symlink():
+    if sig_path.is_symlink() or not sig_path.is_file():
         return False, 'Missing manifest.sig.'
 
-    manifest_bytes = manifest_path.read_bytes()
     try:
-        sig_text = sig_path.read_text(encoding='ascii').strip()
-        sig_bytes = base64.b64decode(sig_text.encode('ascii'), validate=True)
+        with manifest_path.open('rb') as handle:
+            manifest_bytes = handle.read(opens.MANIFEST_MAX_BYTES + 1)
+        with sig_path.open('rb') as handle:
+            signature = handle.read(opens.SIG_MAX_BYTES + 1)
+        if len(manifest_bytes) > opens.MANIFEST_MAX_BYTES or len(signature) > opens.SIG_MAX_BYTES:
+            return False, 'Oversized manifest or signature.'
+        sig_bytes = base64.b64decode(signature.strip(), validate=True)
     except (OSError, UnicodeError, binascii.Error, ValueError):
         return False, 'Invalid manifest.sig encoding.'
     if len(sig_bytes) != 64:
@@ -256,8 +297,10 @@ def verify_directory(directory: Path, public_key: Ed25519PublicKey) -> tuple[boo
     for expected_hash, expected_size, rel_path in entries:
         listed_paths.add(rel_path)
         target = directory / rel_path
-        if not target.is_file() or target.is_symlink():
+        if target.is_symlink() or not target.is_file():
             return False, f'Missing file: {rel_path}.'
+        if target.stat().st_size != expected_size:
+            return False, f'Size mismatch: {rel_path}.'
         actual_hash, actual_size = _sha256_and_size(target)
         if actual_size != expected_size:
             return False, f'Size mismatch: {rel_path}.'
@@ -265,6 +308,11 @@ def verify_directory(directory: Path, public_key: Ed25519PublicKey) -> tuple[boo
             return False, f'Hash mismatch: {rel_path}.'
 
     actual_paths = set(collect_manifest_files(directory))
+    # Only the full builder can migrate old statistics and regenerate Groups and Telegram.
+    if previous_full and not listed_paths.intersection(_STATS):
+        actual_paths.difference_update(_STATS)
+        actual_paths.discard('proxies/telegram.json')
+        actual_paths = {name for name in actual_paths if not name.startswith('servers/iphone.')}
     extra = sorted(actual_paths - listed_paths)
     if extra:
         return False, f'Extra file: {extra[0]}.'
@@ -341,18 +389,23 @@ def _only_short_updates(directory: Path) -> bool:
 
 
 def _cmd_sign(directory: Path, timestamp: str | None, base_dir: Path | None = None) -> int:
-    if not directory.is_dir():
+    if directory.is_symlink() or not directory.is_dir():
         print('Target directory does not exist.', file=sys.stderr)
         return 1
     sig_path = directory / SIGNATURE_NAME
     if base_dir is not None:
-        if directory.is_symlink() or base_dir.is_symlink() or directory.resolve().is_relative_to(base_dir.resolve()):
+        if base_dir.is_symlink() or directory.resolve().is_relative_to(base_dir.resolve()):
             print('Sign updates outside the base snapshot.', file=sys.stderr)
             return 1
-        _remove_if_exists(sig_path)
-        if not _only_short_updates(directory):
-            print('Unexpected or missing update files.', file=sys.stderr)
-            return 1
+    _remove_if_exists(sig_path)
+    try:
+        snapshot_sizes(directory)
+    except (OSError, ValueError):
+        print('Unsafe or oversized snapshot.', file=sys.stderr)
+        return 1
+    if base_dir is not None and not _only_short_updates(directory):
+        print('Unexpected or missing update files.', file=sys.stderr)
+        return 1
     raw_key = os.environ.get(ENV_KEY, '')
     try:
         private_key = _load_private_key(raw_key) if raw_key.strip() else None
