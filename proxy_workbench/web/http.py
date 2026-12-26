@@ -136,7 +136,11 @@ class BrowserSessionMixin:
 
     def serve_static(self, source, mime, *, substitutions=()):
         """A UI file with a content ETag: reloads revalidate instead of resending."""
-        content, etag = self.server.static_tags.read(source, substitutions, self.etag_matches)
+        tags = getattr(self.server, 'static_tags', None)
+        if tags is None:
+            from .static_cache import StaticTags
+            tags = StaticTags()
+        content, etag = tags.read(source, substitutions, self.etag_matches)
         if content is None:
             return self.not_modified(etag)
         return self.respond(200, content, mime, etag=etag, cache='no-cache')

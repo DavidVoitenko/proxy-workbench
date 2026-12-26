@@ -948,7 +948,10 @@ class Handler(
                     # produces a new URL, so browsers never serve a stale copy.
                     return content.replace('__STYLE_V__', style_v).replace('__JS_V__', js_v)
 
-                return self.respond(200, self.server.page_cache.render(ROOT/'ui/index.html', key_parts, _build_page),
+                cache = getattr(self.server, 'page_cache', None)
+                if cache is None:
+                    cache = PageCache()
+                return self.respond(200, cache.render(ROOT/'ui/index.html', key_parts, _build_page),
                                     'text/html; charset=utf-8')
             if path.path in UI_ASSETS:
                 source, mime = UI_ASSETS[path.path]
