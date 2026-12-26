@@ -201,3 +201,27 @@ class Router(unittest.TestCase):
         with mock.patch.object(home_router, 'publish_private_file', side_effect=fail_second):
             self.assertFalse(self.run_cli('openwrt', 1).exists())
         self.assertTrue((self.run_cli('openwrt', 0) / 'home.conf').exists())
+
+    @unittest.skipUnless(os.name == 'posix', 'Requires owner-only POSIX permissions')
+    def test_wireguard_rejects_local_and_unspecified_endpoints_but_allows_lan(self):
+        for index, endpoint in enumerate((
+                '127.0.0.1:51820', '127.10.20.30:51820', '0.0.0.0:51820', '[::1]:51820', '[::]:51820',
+                '[::ffff:127.0.0.1]:51820', 'localhost:51820', 'localhost.:51820', 'sub.localhost.:51820')):
+            with self.subTest(endpoint=endpoint):
+                self.write(self.conf.replace('vpn.example.org:51820', endpoint))
+                folder = self.root / f'rejected-{index}'
+                output = io.StringIO()
+                with redirect_stdout(output), redirect_stderr(output), mock.patch('socket.getaddrinfo', side_effect=AssertionError):
+                    result = home_router.main(['--own-server', 'openwrt', str(self.source), str(folder)])
+                self.assertEqual(result, 1)
+                self.assertFalse(folder.exists())
+                self.assertIn('Endpoint points to the router itself or nowhere', output.getvalue())
+                self.assert_private(output.getvalue())
+        for endpoint in ('192.168.1.10:51820', '10.0.0.5:51820', '[fd00::1]:51820'):
+            with self.subTest(endpoint=endpoint):
+                self.write(self.conf.replace('vpn.example.org:51820', endpoint))
+                folder = self.run_cli('openwrt', 0)
+                self.assertIn(f'Endpoint = {endpoint}'.encode('ascii'), (folder / 'home.conf').read_bytes())
+                (folder / 'home.conf').unlink()
+                (folder / 'steps.txt').unlink()
+                folder.rmdir()

@@ -77,9 +77,45 @@ def _guide(target, clash):
     return '\n\n'.join((steps, use, caution, undo)) + '\n'
 
 
+class _EndpointError(ValueError):
+    pass
+
+
+def _local_endpoint_error():
+    return _EndpointError(tr(
+        'Endpoint указывает на сам роутер или в никуда. Такой файл лишит роутер интернета.',
+        'Endpoint points to the router itself or nowhere. This file would cut the router off from the internet.'))
+
+
+def _has_local_endpoint(raw):
+    # Check before wg.parse rejects unspecified addresses with a generic code.
+    text = raw.decode('utf-8', 'ignore') if isinstance(raw, (bytes, bytearray)) else str(raw)
+    in_peer = False
+    for line in text.splitlines():
+        clean = line.partition('#')[0].strip()
+        if clean.startswith('['):
+            in_peer = clean == '[Peer]'
+        elif in_peer:
+            key, sep, value = clean.partition('=')
+            if sep and key.strip() == 'Endpoint':
+                val = value.strip()
+                host, sep, _ = val[1:].partition(']:') if val.startswith('[') else val.rpartition(':')
+                if sep and _is_local(host):
+                    return True
+    return False
+
+
 def _wireguard(raw):
     # Rebuild from fields so comments and unparsed text cannot become router commands.
-    conf = wg.parse(raw)
+    try:
+        conf = wg.parse(raw)
+    except wg.WireGuardProfileError as exc:
+        if (exc.code == 'endpoint_invalid' and all(r['code'] == 'endpoint_invalid' for r in exc.reasons)
+                and _has_local_endpoint(raw)):
+            raise _local_endpoint_error() from None
+        raise
+    if _is_local(conf.endpoint_host):
+        raise _local_endpoint_error()
     if set(wg.audit(raw)['warnings']) - {'ipv6_not_routed', 'ipv6_route_without_address', 'dns_not_set'}:
         raise ValueError
     if (conf.search_domains or '0.0.0.0/0' not in conf.allowed_ips
@@ -187,6 +223,9 @@ def main(argv=None):
         return 0 if args == ['--help'] else 2
     try:
         export(*args[1:])
+    except _EndpointError as exc:
+        print(exc, file=sys.stderr)
+        return 1
     except (OSError, ValueError, UnblockError, RecursionError, NotImplementedError):
         print(tr('Файл не создан. Проверьте личный профиль, права 0600, тип роутера и новое имя папки.',
                  'No profile written. Check your personal profile, mode 0600, router type and new folder name.'), file=sys.stderr)

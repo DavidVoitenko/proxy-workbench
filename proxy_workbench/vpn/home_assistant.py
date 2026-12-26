@@ -5,8 +5,10 @@ from contextlib import suppress
 import json
 import os
 from pathlib import Path
+import signal
 import sys
 import tempfile
+import threading
 
 from proxy_workbench import __version__
 from proxy_workbench.base.i18n import tr, utf8_output
@@ -110,19 +112,32 @@ def run():
             print(tr('Приложение выключено.', 'App disabled.'))
             return 0
         from . import container
-        # Each start gets only the current server, even after the previous key was removed.
-        with tempfile.TemporaryDirectory(dir='/app/data') as data:
-            previous_data = os.environ.get('PROXY_WORKBENCH_DATA')
-            os.environ['PROXY_WORKBENCH_DATA'] = data
-            os.environ[container.cli.PASSWORD] = env[container.cli.PASSWORD]
-            try:
-                return container.main(env, [])
-            finally:
-                os.environ.pop(container.cli.PASSWORD, None)
-                if previous_data is not None:
-                    os.environ['PROXY_WORKBENCH_DATA'] = previous_data
-                else:
-                    os.environ.pop('PROXY_WORKBENCH_DATA', None)
+        # Remove the temp folder on SIGTERM while preparing instead of dying immediately.
+        previous = None
+        if threading.current_thread() is threading.main_thread():
+            def _stop(signum, _frame):
+                signal.signal(signum, signal.SIG_IGN)
+                raise SystemExit(128 + signum)
+            with suppress(ValueError, OSError):
+                previous = signal.signal(signal.SIGTERM, _stop)
+        try:
+            # Each start gets only the current server, even after the previous key was removed.
+            with tempfile.TemporaryDirectory(dir='/app/data') as data:
+                previous_data = os.environ.get('PROXY_WORKBENCH_DATA')
+                os.environ['PROXY_WORKBENCH_DATA'] = data
+                os.environ[container.cli.PASSWORD] = env[container.cli.PASSWORD]
+                try:
+                    return container.main(env, [])
+                finally:
+                    os.environ.pop(container.cli.PASSWORD, None)
+                    if previous_data is not None:
+                        os.environ['PROXY_WORKBENCH_DATA'] = previous_data
+                    else:
+                        os.environ.pop('PROXY_WORKBENCH_DATA', None)
+        finally:
+            if previous is not None:
+                with suppress(ValueError, OSError):
+                    signal.signal(signal.SIGTERM, previous)
     except (OSError, ValueError, UnblockError, RecursionError):
         print(tr('Не удалось запустить приложение. Проверьте личный ключ VLESS и пароль.',
                  'Could not start the app. Check your personal VLESS key and password.'), file=sys.stderr)

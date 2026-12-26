@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import signal
 import tempfile
 import unittest
 from unittest import mock
@@ -173,3 +174,46 @@ class LocalApp(unittest.TestCase):
             self.assertEqual(app.main([str(folder)]), 1)
         self.assertFalse(folder.exists())
         self.assertEqual(app.main([str(folder)]), 0)
+
+    @unittest.skipUnless(os.name == 'posix', 'Requires POSIX SIGTERM delivery')
+    def test_run_cleans_up_temp_folder_on_sigterm_during_prepare(self):
+        password = uuid.uuid4().hex
+        link = f'vless://{uuid.uuid4()}@vpn.example.org:443?security=tls&type=tcp'
+        options = json.dumps(dict(enabled=True, server=link, password=password)).encode()
+        for op in ('setgroups', 'setgid', 'setuid'):
+            self.enterContext(mock.patch.object(os, op, create=True))
+        self.enterContext(mock.patch.object(app.wg, 'read_local_conf', return_value=(options, [])))
+        self.enterContext(mock.patch.object(os, 'environ', {'PROXY_WORKBENCH_DATA': '/kept'}))
+        real_temp = tempfile.TemporaryDirectory
+        self.enterContext(mock.patch.object(tempfile, 'TemporaryDirectory', side_effect=lambda **_: real_temp(dir=self.root)))
+        self.enterContext(mock.patch.object(container, 'working_folder'))
+        start = self.enterContext(mock.patch.object(container.cli, 'main', return_value=0))
+        created = []
+        sentinel_calls = []
+
+        def sentinel(_signum, _frame):
+            sentinel_calls.append(True)
+
+        previous = signal.signal(signal.SIGTERM, sentinel)
+        self.addCleanup(signal.signal, signal.SIGTERM, previous)
+
+        def interrupt_prepare(data, _env):
+            folder = Path(data)
+            created.append(folder)
+            self.assertTrue(folder.is_dir())
+            os.kill(os.getpid(), signal.SIGTERM)
+            return 1
+
+        with mock.patch.object(container, '_prepare', side_effect=interrupt_prepare):
+            with self.assertRaises(SystemExit) as caught:
+                app.run()
+
+        self.assertEqual(caught.exception.code, 128 + signal.SIGTERM)
+        self.assertEqual(sentinel_calls, [])
+        self.assertIs(signal.getsignal(signal.SIGTERM), sentinel)
+        self.assertEqual(len(created), 1)
+        self.assertFalse(created[0].exists())
+        self.assertEqual(list(self.root.iterdir()), [])
+        self.assertNotIn(container.cli.PASSWORD, os.environ)
+        self.assertEqual(os.environ.get('PROXY_WORKBENCH_DATA'), '/kept')
+        start.assert_not_called()
