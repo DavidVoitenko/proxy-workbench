@@ -270,16 +270,17 @@ class Service:
         asks for a password. Until then at least the browser is protected, and `truth` says that it is no more.
         """
         from .shield import LATER
+        from . import wake as service_wake
         # What was closed by the rule comes back closed, and looks for a server with the saved choices.
         connection, self.returning = self.connection, self.private.get('resume') or dict(action='start')
         await connection.obey()
         try:
             for pause in self.returns:
-                await asyncio.sleep(pause)
+                await service_wake.wait(self, pause)
                 for _ in range(120):
                     if await blocking(self.network):
                         break
-                    await asyncio.sleep(1)
+                    await service_wake.wait(self, 1)
                 if (connection.session is not None and not connection.holding or connection.starting or self.auto.active
                         or not self._left_connected()):
                     return
@@ -870,6 +871,9 @@ class Service:
                     self.exits.moved()
                     self._auto.unmeasured()
                     self.guard.seen.pop('address', None)
+        if row['event'] in ('online', 'network_changed', 'woke'):
+            from . import wake as service_wake
+            service_wake.on_session_event(self, row['event'])
         if row['event'] == 'probe_failed':
             return self.loop.submit(self.auto.doubt())
         if row['event'] == 'node_rejected' and row.get('node'):
@@ -966,9 +970,10 @@ class Service:
         self.loop.submit(self._watch())
 
     async def _watch(self):
+        from . import wake as service_wake
         due = time.monotonic() + 600
         while True:
-            await asyncio.sleep(self.tick)
+            await service_wake.wait(self, self.tick)
             for tool in list(self.tools.values()):
                 if tool.refresh is not None:
                     with suppress(Exception):

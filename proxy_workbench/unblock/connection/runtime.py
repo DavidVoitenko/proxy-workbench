@@ -25,6 +25,7 @@ from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, 
 from .runtime_guests import Guests
 from .runtime_apart import SPARE, SPARE_PLAIN, Apart
 from .runtime_spare import Spare
+from .runtime_wake import Wake
 from ..service.promise import CLOSED
 from .system_switch import SystemProxy, _Manager        # noqa: F401  (`_Manager` is a part of this module for its users)
 
@@ -144,7 +145,7 @@ def _route(options):
         ident for pair in getattr(options, 'pairs', ()) for ident in pair.split(':'))
 
 
-class Session(Guests, Apart, Spare, Ruled):
+class Session(Guests, Apart, Spare, Ruled, Wake):
     """One local port that leads through the best working node.
 
     `port` 0 or a busy port selects a free one. Without `password` the port is
@@ -202,6 +203,7 @@ class Session(Guests, Apart, Spare, Ruled):
         self._next, self._signal, self._sweep_now, self._seek = 0.0, None, False, False
         self._ear = threading.Event()   # Something for the supervisor while it waits for an answer.
         self._forget_doubts()
+        self._reset_wake_state()
         self._leaving = []              # (time, core, connections) that may still end on a server we have left
         self._cut = False               # There is no network, while the port is held without a core.
         self._target = None             # What the main group was pointed at last: a server, or the automatic group.
@@ -339,6 +341,7 @@ class Session(Guests, Apart, Spare, Ruled):
             self._groups = adoption.groups
             self._named = {node.name: node for node in adoption.live}
             self._current = adoption.current
+            self._last_good = adoption.current
             self._chosen = adoption.chosen
             self._target = adoption.target
             self._state = adoption.state
@@ -511,6 +514,8 @@ class Session(Guests, Apart, Spare, Ruled):
         """A native signal of the desktop: 'network' or 'wake'. Starts a new test."""
         if reason not in ('network', 'wake'):
             raise UnblockError('invalid_event')
+        if self._handed_over:
+            return
         self._signal = reason
         self._kick.set()
 
@@ -1074,6 +1079,8 @@ class Session(Guests, Apart, Spare, Ruled):
             self._pool, self._live, self._options = pool, live, options
             self._set_timing(options)
             self._groups, self._named, self._dns, self._current = groups, named, dns, keep
+            if self._last_good not in named:
+                self._last_good = None
             if keep or self.closes or stay_direct:
                 self._target = keep or (REJECT if self.closes else 'DIRECT')
             # Without the old node the first answer must open the way, not the end of the whole test.
@@ -1275,16 +1282,8 @@ class Session(Guests, Apart, Spare, Ruled):
             self._first.set()               # Also for a reload that came while there was no network.
             return None
         if self._signal or self._state == 'offline':
-            self._slow = None
             reason, self._signal = self._signal, None
-            self._event({'wake': 'woke', 'network': 'network_changed'}.get(reason, 'online'))
-            # Old connections belong to the old network and would only hang.
-            core.controller.close_all()
-            core.controller.flush_dns()
-            self._sweep_now = True
-            self._renew_dns(core)
-            if self._state == 'on':
-                self._seek = not self._answers(core)
+            return self._on_signal(core, reason)
         if self._sweep_now or self._state != 'on' and time.monotonic() >= self._next:
             self._sweep_now = False
             return self._sweep()
@@ -1382,7 +1381,7 @@ class Session(Guests, Apart, Spare, Ruled):
                     self._base = Traffic(0, 0, base.up_total + last.up_total, base.down_total + last.down_total)
             self._keep_port()
         pauses = self.timing.restart
-        if self._stop.wait(pauses[min(self._crashes, len(pauses)) - 1]):
+        if self._wait_restart(pauses[min(self._crashes, len(pauses)) - 1]):
             return
         epoch, live = self._epoch, self._live
         if self._crashes % 3 == 0 and len(live) > 1 and not _route(self._options):
@@ -1618,6 +1617,8 @@ class Session(Guests, Apart, Spare, Ruled):
                 current_node = self._named.get(after)
                 if current_node is not None:
                     self._game_locked = current_node.key
+            if after is not None:
+                self._last_good = after
         if after is not None and before != after:
             if before is None and self._leaving:        # A reload has given them their time already.
                 going = {ident for _, _, rows in self._leaving for ident in rows}
@@ -1708,6 +1709,8 @@ class Session(Guests, Apart, Spare, Ruled):
             self._target = after
         with self._lock:
             before, self._current = self._current, after
+            if after is not None:
+                self._last_good = after
         if node:
             self._remember([Result(node, delay)])
         if after != before and node:
