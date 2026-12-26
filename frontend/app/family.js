@@ -1,0 +1,220 @@
+// Links, pairing codes and confirmations live only in this window.
+function createFamilyPage({el, label, node, button, picture, nameOf, named, nodes, tools, task, work,
+                           notice, copy, saveFile, openSection, day}) {
+  const part = id => el('family-' + id), panel = el('family'), source = part('source');
+  el('ways').querySelector('[data-ob-open="phone"]').after(part('open'));
+  el('help').before(panel);
+  const text = (key, values) => label('family.' + key, values);
+  const clear = box => { box.replaceChildren(); box.hidden = true; };
+  const show = (box, ...items) => { box.replaceChildren(...items); box.hidden = false; };
+  const line = (...items) => {
+    const row = node('div', 'ob-actions');
+    row.append(...items);
+    return row;
+  };
+  const submit = (id, run) => part(id).addEventListener('submit', event => {
+    event.preventDefault();
+    run();
+  });
+  const click = (id, run) => part(id).addEventListener('click', run);
+  const localErrors = {
+    wrong_code: 'badCode', fingerprint_mismatch: 'badCode', connection_failed: 'badCode',
+    public_network: 'badWifi', network_unclear: 'badWifi', port_map_failed: 'badWifi',
+    nothing_to_share: 'noneFound', public_nodes_need_consent: 'needPublic', shield_on: 'protected',
+    stop_first: 'stopFirst', in_use: 'changed', review_changed: 'changed', expired: 'expired',
+    link_too_long: 'badLink', invalid_link: 'badLink', local_server: 'badLink', unsupported_link: 'badLink',
+    not_encrypted: 'badLink', invalid_reply: 'badCode'
+  };
+  const run = fn => work('family', async () => {
+    try { await fn(); }
+    catch (error) {
+      if (!Object.hasOwn(localErrors, error.code)) throw error;
+      notice('family', {key: 'family.' + localErrors[error.code], tone: 'bad'});
+    }
+    if (!part('message').matches(':empty')) part('message').scrollIntoView({block: 'nearest'});
+  });
+  let undo = '', pairing = '', choices = '', revision = 0, preview = 0;
+  const forget = () => {
+    revision++;
+    clear(part('output'));
+    part('until').textContent = '';
+    part('until').hidden = true;
+    part('limits').hidden = true;
+  };
+  function showLimits(info) {
+    const {mb_per_day, days, devices} = info.limits;
+    part('mb').value = mb_per_day ?? '';
+    part('days').value = days ?? '';
+    part('devices').value = devices ?? '';
+    part('until').textContent = info.expires ? text('until', {date: day(info.expires)}) : '';
+    part('until').hidden = !info.expires;
+    part('limits').hidden = false;
+  }
+  function loadGuest() {
+    const selected = guest();
+    if (!selected || !panel.open || !part('send').open) return;
+    const current = revision, id = source.value;
+    run(async () => {
+      const info = await task('family.guest', {guest: selected.id});
+      if (current === revision && panel.open && source.value === id && part('send').open) showLimits(info);
+    });
+  }
+  const cancel = () => {
+    preview++;
+    clear(part('review'));
+  };
+  const guest = () => tools().sharing?.list?.find(row => 'guest:' + row.id === source.value);
+  const destination = row => row.kind.toUpperCase() + ' · ' + (row.server.includes(':') ? '[' + row.server + ']' : row.server) + ':' + row.port;
+  click('share', () => openSection('help'));
+  click('keys', () => openSection('keys'));
+  click('ask', () => run(async () => {
+    const answer = await task('family.report');
+    if (!panel.open) return;
+    const phase = label('phase.' + (answer.phase === 'unknown' ? 'error' : answer.phase));
+    const report = [text('request'), phase, text('issue.' + answer.issue), text('counts', answer)].join('\n');
+    show(part('report'), ...report.split('\n').map(value => node('p', '', value)), node('p', 'hint', text('manual')),
+      line(button('family.copyReport', () => copy('family', report)),
+        button('phone.file', () => saveFile({name: 'help-report.txt', content: report})),
+        button('phone.hide', () => clear(part('report')))));
+  }));
+
+  function review(answer, current) {
+    if (!panel.open || current !== preview) return;
+    const box = part('review'), rows = node('ul');
+    rows.append(...answer.servers.map(row => node('li', '', destination(row))));
+    const actions = line(button('family.cancel', cancel));
+    if (answer.confirm) actions.prepend(button('family.apply', () => run(async () => {
+      if (current !== preview || !panel.open) return;
+      const result = await task('family.apply', {confirm: answer.confirm});
+      cancel();
+      undo = result.undo;
+      part('saved').hidden = false;
+      part('saved').scrollIntoView({block: 'nearest'});
+    }), 'button primary'));
+    show(box, node('p', '', text(!answer.confirm ? 'known' : answer.public ? 'newPublic' : 'newOwn')),
+      rows, node('p', 'hint', answer.skipped ? text('skipped', {count: answer.skipped}) : ''), actions);
+    box.scrollIntoView({block: 'nearest'});
+  }
+  part('text').addEventListener('input', cancel);
+  submit('form', () => {
+    cancel();
+    const value = part('text').value.trim(), current = preview;
+    part('text').value = '';
+    run(async () => review(await task('family.preview', {text: value}), current));
+  });
+  part('file').addEventListener('change', () => {
+    const file = part('file').files[0];
+    part('file').value = '';
+    if (!file) return;
+    cancel();
+    part('text').value = '';
+    const current = preview;
+    run(async () => {
+      if (!file.size || file.size > 2048) return notice('family', {key: 'family.badLink', tone: 'bad'});
+      const value = await file.text();
+      if (current === preview) review(await task('family.preview', {text: value}), current);
+    });
+  });
+  click('undo', () => run(async () => {
+    await task('family.undo', {confirm: undo});
+    undo = '';
+    part('saved').hidden = true;
+    notice('family', {key: 'family.undone', tone: 'good'});
+  }));
+
+  source.addEventListener('change', () => { forget(); render(); loadGuest(); });
+  click('make', () => {
+    forget();
+    const current = revision, selected = guest(), id = source.value;
+    run(async () => {
+      if (!id || current !== revision) return;
+      const made = await task('family.link', {consent: true, ...(selected ? {guest: selected.id} : {id})});
+      if (current !== revision || !panel.open || source.value !== id || !part('send').open) return;
+      const output = part('output');
+      show(output, node('p', '', destination(made)),
+        line(button('copyLink', () => copy('family', made.link)),
+          button('phone.file', () => saveFile({name: 'family.txt', content: made.link})),
+          button('phone.hide', forget)));
+      if (made.qr_svg) output.append(picture(made.qr_svg, text('qr')));
+      else output.append(node('p', 'hint', text('noQr')));
+      if (made.limits) showLimits(made);
+    });
+  });
+  submit('limits', () => {
+    const selected = guest();
+    if (!selected || !window.confirm(text('confirmLimits', {name: named(selected.name)}))) return;
+    const change = {guest: selected.id, mb: +part('mb').value, days: +part('days').value, devices: +part('devices').value};
+    const current = revision, id = 'guest:' + selected.id;
+    run(async () => {
+      await task('family.limits', {...change, consent: true});
+      clear(part('output'));
+      const info = await task('family.guest', {guest: selected.id});
+      if (current === revision && panel.open && source.value === id && part('send').open) showLimits(info);
+      notice('family', {key: 'family.changedLimits', tone: 'good'});
+    });
+  });
+
+  click('offer', () => run(async () => {
+    if (!panel.open || !part('lan').open) return;
+    const result = await task('family.offer', {consent: true});
+    if (!panel.open || !part('lan').open) return task('family.stop');
+    pairing = result.pairing;
+    render();
+  }));
+  click('copy-code', () => { if (pairing) copy('family', pairing); });
+  click('stop', () => run(() => task('family.stop')));
+  submit('receive', () => {
+    cancel();
+    const code = part('code').value.trim(), current = preview;
+    part('code').value = '';
+    run(async () => {
+      if (!panel.open || !part('lan').open || current !== preview) return;
+      review(await task('family.receive', {code, consent: true}), current);
+    });
+  });
+  function closeLan() {
+    part('code').value = '';
+    if (pairing) {
+      pairing = '';
+      run(() => task('family.stop'));
+    }
+  }
+  part('lan').addEventListener('toggle', () => { if (!part('lan').open) closeLan(); });
+  part('send').addEventListener('toggle', () => { if (!part('send').open) forget(); else loadGuest(); });
+  panel.addEventListener('toggle', () => {
+    if (panel.open) return render();
+    closeLan();
+    forget();
+    cancel();
+    clear(part('report'));
+    part('text').value = '';
+    notice('family');
+  });
+  function render() {
+    if (!panel.open) return;
+    const guests = tools().sharing?.list || [];
+    const items = [...guests.map(row => ['guest:' + row.id, named(row.name)]),
+      ...nodes().filter(row => row.enabled && row.source === 'personal' &&
+        ['ss', 'vless', 'trojan', 'hysteria2', 'tuic', 'vmess'].includes(row.kind))
+        .map(row => [row.id, nameOf(row)])];
+    const signature = JSON.stringify([lang, items]);
+    if (signature !== choices) {
+      const current = source.value;
+      choices = signature;
+      source.replaceChildren(new Option(text(items.length ? 'pick' : 'empty'), ''),
+        ...items.map(([id, name]) => new Option(name, id)));
+      source.value = items.some(row => row[0] === current) ? current : '';
+      if (source.value !== current) forget();
+    }
+    part('make').disabled = !source.value;
+    part('outdated').hidden = !guest()?.outdated;
+    if (guest()?.outdated && !part('output').hidden) forget();
+    const active = tools().family;
+    if (!active?.running) pairing = '';
+    part('wait').hidden = !pairing;
+    part('offer').hidden = part('receive').hidden = Boolean(active?.running);
+    part('stop').hidden = !active?.running;
+    if (pairing) part('left').textContent = text('left', active);
+  }
+  return {render};
+}

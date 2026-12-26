@@ -9507,6 +9507,64 @@ const messages = {
     'workspace.unblock.phone.hide': "Hide",
     'workspace.unblock.phone.alt': "QR code with your server",
     'workspace.unblock.phone.skipped': "Servers that this app does not support: {count}",
+    'workspace.unblock.family.title': "Family and friends",
+    'workspace.unblock.family.hint': "One link for a phone, tablet and computer. Only accept it from someone you trust.",
+    'workspace.unblock.family.ask': "Ask for help",
+    'workspace.unblock.family.incoming': "Link from someone close",
+    'workspace.unblock.family.read': "Open a link file",
+    'workspace.unblock.family.saved': "Saved. The VPN has not switched. You can undo the last addition for 10 minutes.",
+    'workspace.unblock.family.undo': "Undo addition",
+    'workspace.unblock.family.undone': "Addition undone.",
+    'workspace.unblock.family.send': "Give a server or send a replacement",
+    'workspace.unblock.family.choose': "Select a server you may share. For a separate key and limits, start sharing your internet above and select one guest here.",
+    'workspace.unblock.family.which': "Server or guest",
+    'workspace.unblock.family.risk': "The link, QR code and file contain the key. Anyone who gets a copy can use it. Send it privately.",
+    'workspace.unblock.family.make': "Make a link and QR code",
+    'workspace.unblock.family.devices': "Addresses at once",
+    'workspace.unblock.family.term': "Only this guest changes. The term starts again today. Usage stays. Starting sharing again applies the common limits.",
+    'workspace.unblock.family.change': "Change this guest’s limits",
+    'workspace.unblock.family.confirmLimits': "Change the limits for “{name}” and restart the term?",
+    'workspace.unblock.family.changedLimits': "Limits changed. The guest keeps the same key.",
+    'workspace.unblock.family.until': "Access until {date}.",
+    'workspace.unblock.family.lan': "Share finds on home Wi-Fi",
+    'workspace.unblock.family.local': "Only on your own Wi-Fi. Both computers must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.",
+    'workspace.unblock.family.how': "Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other computer.",
+    'workspace.unblock.family.offer': "Share once",
+    'workspace.unblock.family.copyCode': "Copy pairing code",
+    'workspace.unblock.family.code': "Code from your other computer",
+    'workspace.unblock.family.receive': "Receive once and review",
+    'workspace.unblock.family.left': "Sharing {count} servers. {seconds} seconds left. Closing this panel ends the transfer.",
+    'workspace.unblock.family.request': "I need help with the VPN in Proxy Workbench. If I need a different server, please send me a new link.",
+    'workspace.unblock.family.issue.core': "The component that runs the VPN is missing.",
+    'workspace.unblock.family.issue.login': "The server rejected the key.",
+    'workspace.unblock.family.issue.offline': "The network connection was lost.",
+    'workspace.unblock.family.issue.sites': "Sites failed to open.",
+    'workspace.unblock.family.issue.server': "The server is not responding.",
+    'workspace.unblock.family.issue.empty': "There are no enabled servers in the list.",
+    'workspace.unblock.family.issue.other': "The VPN status does not show the cause.",
+    'workspace.unblock.family.issue.none': "The VPN is reporting no error right now.",
+    'workspace.unblock.family.counts': "Enabled servers {enabled}. Checked on this network {checked}. Passed {passed}.",
+    'workspace.unblock.family.manual': "Review the text and send it yourself. It contains no addresses or keys. Open the reply link below.",
+    'workspace.unblock.family.copyReport': "Copy report",
+    'workspace.unblock.family.cancel': "Cancel",
+    'workspace.unblock.family.apply': "Add to my list",
+    'workspace.unblock.family.newPublic': "These public servers passed a check on the other computer. Protection stays the same. You decide when to connect.",
+    'workspace.unblock.family.newOwn': "One personal server will be added. Your other servers and protection stay the same. The app will not connect automatically. Check the address with the sender.",
+    'workspace.unblock.family.known': "Nothing to add. The list is unchanged.",
+    'workspace.unblock.family.skipped': "Already saved or excluded earlier {count}.",
+    'workspace.unblock.family.qr': "QR code with the server link",
+    'workspace.unblock.family.noQr': "Too long for a QR code. Copy the link or save the file.",
+    'workspace.unblock.family.pick': "Choose from the list",
+    'workspace.unblock.family.empty': "No suitable servers or guests yet",
+    'workspace.unblock.family.badCode': "Check your network and code. Get a fresh code if this one expired or was used.",
+    'workspace.unblock.family.badWifi': "Use the same home Wi-Fi on both computers.",
+    'workspace.unblock.family.noneFound': "No eligible public servers passed a check in the last day.",
+    'workspace.unblock.family.needPublic': "Allow public servers on both computers to share finds.",
+    'workspace.unblock.family.protected': "This transfer is unavailable with your current protection.",
+    'workspace.unblock.family.stopFirst': "Disconnect the VPN before undoing the addition.",
+    'workspace.unblock.family.changed': "The list changed. Check My servers.",
+    'workspace.unblock.family.expired': "Access is paused. Check the guest’s expiry and usage.",
+    'workspace.unblock.family.badLink': "Use the complete link from Family and friends, up to 2048 characters, for a supported encrypted server.",
     'workspace.unblock.help.title': "Help someone close: share your internet",
     'workspace.unblock.help.hint': "For those who live where sites open freely. Your relative goes online through this computer while it is on.",
     'workspace.unblock.help.risk': "Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router.",
@@ -21060,6 +21118,64 @@ const messages = {
     'workspace.unblock.phone.hide': "Скрыть",
     'workspace.unblock.phone.alt': "QR-код с вашим сервером",
     'workspace.unblock.phone.skipped': "Серверов, которые это приложение не поддерживает: {count}",
+    'workspace.unblock.family.title': "Близкие",
+    'workspace.unblock.family.hint': "Одна ссылка для телефона, планшета и компьютера. Принимайте её только от тех, кому доверяете.",
+    'workspace.unblock.family.ask': "Попросить помощи",
+    'workspace.unblock.family.incoming': "Ссылка от близкого",
+    'workspace.unblock.family.read': "Открыть файл со ссылкой",
+    'workspace.unblock.family.saved': "Серверы сохранены. VPN не переключался. Последнее добавление можно отменить в течение 10 минут.",
+    'workspace.unblock.family.undo': "Отменить добавление",
+    'workspace.unblock.family.undone': "Добавление отменено.",
+    'workspace.unblock.family.send': "Дать сервер или прислать замену",
+    'workspace.unblock.family.choose': "Выберите сервер, которым вам разрешено делиться. Для отдельного ключа с лимитами сначала поделитесь своим интернетом по кнопке выше. Затем выберите здесь одного гостя.",
+    'workspace.unblock.family.which': "Сервер или гость",
+    'workspace.unblock.family.risk': "Ссылка, QR-код и файл содержат ключ. Доступ получит каждый, у кого есть копия. Отправляйте только лично.",
+    'workspace.unblock.family.make': "Создать ссылку и QR-код",
+    'workspace.unblock.family.devices': "Адресов одновременно",
+    'workspace.unblock.family.term': "Изменения коснутся только этого гостя. Срок начнётся сегодня, расход сохранится. При новом запуске общего доступа снова действуют общие лимиты.",
+    'workspace.unblock.family.change': "Изменить лимиты гостя",
+    'workspace.unblock.family.confirmLimits': "Изменить лимиты для «{name}» и начать срок заново?",
+    'workspace.unblock.family.changedLimits': "Лимиты изменены. Прежний ключ остаётся у гостя.",
+    'workspace.unblock.family.until': "Доступ до {date}.",
+    'workspace.unblock.family.lan': "Поделиться находками по домашнему Wi-Fi",
+    'workspace.unblock.family.local': "Только в своей сети. На обоих компьютерах нужно разрешить общедоступные серверы. Передача идёт напрямую по Wi-Fi в обход VPN. Личные серверы остаются у вас.",
+    'workspace.unblock.family.how': "На 5 минут откроется доступ к списку из 8 или менее общедоступных серверов, прошедших проверку за последние сутки. Передайте одноразовый код только на свой второй компьютер.",
+    'workspace.unblock.family.offer': "Поделиться один раз",
+    'workspace.unblock.family.copyCode': "Копировать код связи",
+    'workspace.unblock.family.code': "Код со второго компьютера",
+    'workspace.unblock.family.receive': "Получить один раз и посмотреть",
+    'workspace.unblock.family.left': "Серверов в списке {count}. Осталось {seconds} с. Если закрыть окно, передача прекратится.",
+    'workspace.unblock.family.request': "Нужна помощь с VPN в Proxy Workbench. Если нужен другой сервер, пришлите мне новую ссылку.",
+    'workspace.unblock.family.issue.core': "В программе нет части, которая запускает VPN.",
+    'workspace.unblock.family.issue.login': "Сервер не принял ключ.",
+    'workspace.unblock.family.issue.offline': "Соединение с сетью потеряно.",
+    'workspace.unblock.family.issue.sites': "Не удалось открыть сайты.",
+    'workspace.unblock.family.issue.server': "Сервер не отвечает.",
+    'workspace.unblock.family.issue.empty': "Нет включённых серверов в списке.",
+    'workspace.unblock.family.issue.other': "По состоянию VPN причину определить не удалось.",
+    'workspace.unblock.family.issue.none': "Сейчас VPN не сообщает об ошибке.",
+    'workspace.unblock.family.counts': "Включено серверов {enabled}. В этой сети проверено {checked}, из них ответили {passed}.",
+    'workspace.unblock.family.manual': "Проверьте текст и отправьте его близкому сами. Здесь нет адресов и ключей. Ответную ссылку откройте ниже.",
+    'workspace.unblock.family.copyReport': "Копировать отчёт",
+    'workspace.unblock.family.cancel': "Отказаться",
+    'workspace.unblock.family.apply': "Добавить в список",
+    'workspace.unblock.family.newPublic': "Добавятся общедоступные серверы. Их проверил другой компьютер. Настройки защиты сохранятся. Подключение выбираете вы.",
+    'workspace.unblock.family.newOwn': "Добавится один личный сервер. Прежние серверы и защита сохранятся. Программа не подключится сама. Сверьте адрес с близким.",
+    'workspace.unblock.family.known': "Нечего добавлять. Список не изменился.",
+    'workspace.unblock.family.skipped': "Уже есть в списке или исключены ранее {count}.",
+    'workspace.unblock.family.qr': "QR-код со ссылкой на сервер",
+    'workspace.unblock.family.noQr': "Ссылка не помещается в QR-код. Скопируйте её или сохраните файл.",
+    'workspace.unblock.family.pick': "Выберите из списка",
+    'workspace.unblock.family.empty': "Пока нет подходящих серверов или гостей",
+    'workspace.unblock.family.badCode': "Проверьте сеть и код. Если код уже использован или истёк, получите новый.",
+    'workspace.unblock.family.badWifi': "Нужна одна домашняя сеть Wi-Fi на обоих компьютерах.",
+    'workspace.unblock.family.noneFound': "Нет подходящих общедоступных серверов с успешной проверкой за последние сутки.",
+    'workspace.unblock.family.needPublic': "Для обмена находками разрешите общедоступные серверы на обоих компьютерах.",
+    'workspace.unblock.family.protected': "При выбранной защите передача недоступна.",
+    'workspace.unblock.family.stopFirst': "Сначала отключите VPN, затем отмените добавление.",
+    'workspace.unblock.family.changed': "Список изменился. Проверьте раздел «Мои серверы».",
+    'workspace.unblock.family.expired': "Доступ приостановлен. Проверьте срок и расход гостя.",
+    'workspace.unblock.family.badLink': "Нужна целая ссылка из раздела «Близкие» до 2048 знаков на поддерживаемый сервер с шифрованием.",
     'workspace.unblock.help.title': "Помочь близкому: поделиться своим интернетом",
     'workspace.unblock.help.hint': "Для тех, у кого сайты открываются свободно. Близкий человек выходит в интернет через этот компьютер, пока он включён.",
     'workspace.unblock.help.risk': "Всё, что гости делают в интернете, будет выглядеть так, будто это делаете вы. Делитесь только с теми, кому доверяете. Проверьте, что это разрешает провайдер. Приложение откроет порт на роутере.",
@@ -27028,6 +27144,226 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
   /** A single server is no answer at this level. The page with the choice says so, where the choice can be changed. */
   const refuse = () => { open('guard'); notice('guard', {key: 'err.shieldOn', tone: 'bad'}); };
   return {home, render, load, level, refuse, another, paired: () => Boolean(pair())};
+}
+// Links, pairing codes and confirmations live only in this window.
+function createFamilyPage({el, label, node, button, picture, nameOf, named, nodes, tools, task, work,
+                           notice, copy, saveFile, openSection, day}) {
+  const part = id => el('family-' + id), panel = el('family'), source = part('source');
+  el('ways').querySelector('[data-ob-open="phone"]').after(part('open'));
+  el('help').before(panel);
+  const text = (key, values) => label('family.' + key, values);
+  const clear = box => { box.replaceChildren(); box.hidden = true; };
+  const show = (box, ...items) => { box.replaceChildren(...items); box.hidden = false; };
+  const line = (...items) => {
+    const row = node('div', 'ob-actions');
+    row.append(...items);
+    return row;
+  };
+  const submit = (id, run) => part(id).addEventListener('submit', event => {
+    event.preventDefault();
+    run();
+  });
+  const click = (id, run) => part(id).addEventListener('click', run);
+  const localErrors = {
+    wrong_code: 'badCode', fingerprint_mismatch: 'badCode', connection_failed: 'badCode',
+    public_network: 'badWifi', network_unclear: 'badWifi', port_map_failed: 'badWifi',
+    nothing_to_share: 'noneFound', public_nodes_need_consent: 'needPublic', shield_on: 'protected',
+    stop_first: 'stopFirst', in_use: 'changed', review_changed: 'changed', expired: 'expired',
+    link_too_long: 'badLink', invalid_link: 'badLink', local_server: 'badLink', unsupported_link: 'badLink',
+    not_encrypted: 'badLink', invalid_reply: 'badCode'
+  };
+  const run = fn => work('family', async () => {
+    try { await fn(); }
+    catch (error) {
+      if (!Object.hasOwn(localErrors, error.code)) throw error;
+      notice('family', {key: 'family.' + localErrors[error.code], tone: 'bad'});
+    }
+    if (!part('message').matches(':empty')) part('message').scrollIntoView({block: 'nearest'});
+  });
+  let undo = '', pairing = '', choices = '', revision = 0, preview = 0;
+  const forget = () => {
+    revision++;
+    clear(part('output'));
+    part('until').textContent = '';
+    part('until').hidden = true;
+    part('limits').hidden = true;
+  };
+  function showLimits(info) {
+    const {mb_per_day, days, devices} = info.limits;
+    part('mb').value = mb_per_day ?? '';
+    part('days').value = days ?? '';
+    part('devices').value = devices ?? '';
+    part('until').textContent = info.expires ? text('until', {date: day(info.expires)}) : '';
+    part('until').hidden = !info.expires;
+    part('limits').hidden = false;
+  }
+  function loadGuest() {
+    const selected = guest();
+    if (!selected || !panel.open || !part('send').open) return;
+    const current = revision, id = source.value;
+    run(async () => {
+      const info = await task('family.guest', {guest: selected.id});
+      if (current === revision && panel.open && source.value === id && part('send').open) showLimits(info);
+    });
+  }
+  const cancel = () => {
+    preview++;
+    clear(part('review'));
+  };
+  const guest = () => tools().sharing?.list?.find(row => 'guest:' + row.id === source.value);
+  const destination = row => row.kind.toUpperCase() + ' · ' + (row.server.includes(':') ? '[' + row.server + ']' : row.server) + ':' + row.port;
+  click('share', () => openSection('help'));
+  click('keys', () => openSection('keys'));
+  click('ask', () => run(async () => {
+    const answer = await task('family.report');
+    if (!panel.open) return;
+    const phase = label('phase.' + (answer.phase === 'unknown' ? 'error' : answer.phase));
+    const report = [text('request'), phase, text('issue.' + answer.issue), text('counts', answer)].join('\n');
+    show(part('report'), ...report.split('\n').map(value => node('p', '', value)), node('p', 'hint', text('manual')),
+      line(button('family.copyReport', () => copy('family', report)),
+        button('phone.file', () => saveFile({name: 'help-report.txt', content: report})),
+        button('phone.hide', () => clear(part('report')))));
+  }));
+
+  function review(answer, current) {
+    if (!panel.open || current !== preview) return;
+    const box = part('review'), rows = node('ul');
+    rows.append(...answer.servers.map(row => node('li', '', destination(row))));
+    const actions = line(button('family.cancel', cancel));
+    if (answer.confirm) actions.prepend(button('family.apply', () => run(async () => {
+      if (current !== preview || !panel.open) return;
+      const result = await task('family.apply', {confirm: answer.confirm});
+      cancel();
+      undo = result.undo;
+      part('saved').hidden = false;
+      part('saved').scrollIntoView({block: 'nearest'});
+    }), 'button primary'));
+    show(box, node('p', '', text(!answer.confirm ? 'known' : answer.public ? 'newPublic' : 'newOwn')),
+      rows, node('p', 'hint', answer.skipped ? text('skipped', {count: answer.skipped}) : ''), actions);
+    box.scrollIntoView({block: 'nearest'});
+  }
+  part('text').addEventListener('input', cancel);
+  submit('form', () => {
+    cancel();
+    const value = part('text').value.trim(), current = preview;
+    part('text').value = '';
+    run(async () => review(await task('family.preview', {text: value}), current));
+  });
+  part('file').addEventListener('change', () => {
+    const file = part('file').files[0];
+    part('file').value = '';
+    if (!file) return;
+    cancel();
+    part('text').value = '';
+    const current = preview;
+    run(async () => {
+      if (!file.size || file.size > 2048) return notice('family', {key: 'family.badLink', tone: 'bad'});
+      const value = await file.text();
+      if (current === preview) review(await task('family.preview', {text: value}), current);
+    });
+  });
+  click('undo', () => run(async () => {
+    await task('family.undo', {confirm: undo});
+    undo = '';
+    part('saved').hidden = true;
+    notice('family', {key: 'family.undone', tone: 'good'});
+  }));
+
+  source.addEventListener('change', () => { forget(); render(); loadGuest(); });
+  click('make', () => {
+    forget();
+    const current = revision, selected = guest(), id = source.value;
+    run(async () => {
+      if (!id || current !== revision) return;
+      const made = await task('family.link', {consent: true, ...(selected ? {guest: selected.id} : {id})});
+      if (current !== revision || !panel.open || source.value !== id || !part('send').open) return;
+      const output = part('output');
+      show(output, node('p', '', destination(made)),
+        line(button('copyLink', () => copy('family', made.link)),
+          button('phone.file', () => saveFile({name: 'family.txt', content: made.link})),
+          button('phone.hide', forget)));
+      if (made.qr_svg) output.append(picture(made.qr_svg, text('qr')));
+      else output.append(node('p', 'hint', text('noQr')));
+      if (made.limits) showLimits(made);
+    });
+  });
+  submit('limits', () => {
+    const selected = guest();
+    if (!selected || !window.confirm(text('confirmLimits', {name: named(selected.name)}))) return;
+    const change = {guest: selected.id, mb: +part('mb').value, days: +part('days').value, devices: +part('devices').value};
+    const current = revision, id = 'guest:' + selected.id;
+    run(async () => {
+      await task('family.limits', {...change, consent: true});
+      clear(part('output'));
+      const info = await task('family.guest', {guest: selected.id});
+      if (current === revision && panel.open && source.value === id && part('send').open) showLimits(info);
+      notice('family', {key: 'family.changedLimits', tone: 'good'});
+    });
+  });
+
+  click('offer', () => run(async () => {
+    if (!panel.open || !part('lan').open) return;
+    const result = await task('family.offer', {consent: true});
+    if (!panel.open || !part('lan').open) return task('family.stop');
+    pairing = result.pairing;
+    render();
+  }));
+  click('copy-code', () => { if (pairing) copy('family', pairing); });
+  click('stop', () => run(() => task('family.stop')));
+  submit('receive', () => {
+    cancel();
+    const code = part('code').value.trim(), current = preview;
+    part('code').value = '';
+    run(async () => {
+      if (!panel.open || !part('lan').open || current !== preview) return;
+      review(await task('family.receive', {code, consent: true}), current);
+    });
+  });
+  function closeLan() {
+    part('code').value = '';
+    if (pairing) {
+      pairing = '';
+      run(() => task('family.stop'));
+    }
+  }
+  part('lan').addEventListener('toggle', () => { if (!part('lan').open) closeLan(); });
+  part('send').addEventListener('toggle', () => { if (!part('send').open) forget(); else loadGuest(); });
+  panel.addEventListener('toggle', () => {
+    if (panel.open) return render();
+    closeLan();
+    forget();
+    cancel();
+    clear(part('report'));
+    part('text').value = '';
+    notice('family');
+  });
+  function render() {
+    if (!panel.open) return;
+    const guests = tools().sharing?.list || [];
+    const items = [...guests.map(row => ['guest:' + row.id, named(row.name)]),
+      ...nodes().filter(row => row.enabled && row.source === 'personal' &&
+        ['ss', 'vless', 'trojan', 'hysteria2', 'tuic', 'vmess'].includes(row.kind))
+        .map(row => [row.id, nameOf(row)])];
+    const signature = JSON.stringify([lang, items]);
+    if (signature !== choices) {
+      const current = source.value;
+      choices = signature;
+      source.replaceChildren(new Option(text(items.length ? 'pick' : 'empty'), ''),
+        ...items.map(([id, name]) => new Option(name, id)));
+      source.value = items.some(row => row[0] === current) ? current : '';
+      if (source.value !== current) forget();
+    }
+    part('make').disabled = !source.value;
+    part('outdated').hidden = !guest()?.outdated;
+    if (guest()?.outdated && !part('output').hidden) forget();
+    const active = tools().family;
+    if (!active?.running) pairing = '';
+    part('wait').hidden = !pairing;
+    part('offer').hidden = part('receive').hidden = Boolean(active?.running);
+    part('stop').hidden = !active?.running;
+    if (pairing) part('left').textContent = text('left', active);
+  }
+  return {render};
 }
 
 // The first launch asks once what the person came for. The answer chooses the page
