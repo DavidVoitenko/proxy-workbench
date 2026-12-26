@@ -25,6 +25,7 @@ from . import (
     undo as service_undo, repair as service_repair,
 )
 from ..nodes.model import MAX_NAME, UnblockError
+from ..sharing import family_actions, family_lan  # noqa: F401  (register the family panel)
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
 from .rules import APPS, clean_apps_mode, clean_programs

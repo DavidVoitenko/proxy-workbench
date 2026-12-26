@@ -1822,6 +1822,75 @@
         </details>
       </details>
     </section>
+    <div hidden>
+      <button type="button" id="ob-family-open" data-ob-open="family">
+        <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20v-.6a6.4 5.6 0 0 1 12.8 0v.6M16 4.7a3.6 3.6 0 0 1 0 6.7m2.2 2.9q3.2 1 3.2 5"/></svg></span>
+        <span data-i18n="workspace.unblock.family.title">Family and friends</span>
+      </button>
+      <details class="ob-section" id="ob-family">
+        <summary><span data-i18n="workspace.unblock.family.title">Family and friends</span></summary>
+        <p class="hint" data-i18n="workspace.unblock.family.hint">One link for a phone, tablet and computer. Only accept it from someone you trust.</p>
+        <div class="ob-actions">
+          <button type="button" class="button light" id="ob-family-ask" data-i18n="workspace.unblock.family.ask">Ask for help</button>
+          <button type="button" class="button light" id="ob-family-share" data-i18n="workspace.unblock.ways.w.help">Share my internet</button>
+        </div>
+        <div class="ob-review" id="ob-family-report" hidden></div>
+
+        <form id="ob-family-form" autocomplete="off">
+          <label><span data-i18n="workspace.unblock.family.incoming">Link from someone close</span>
+            <input id="ob-family-text" type="password" dir="ltr" autocomplete="off" spellcheck="false" maxlength="2048">
+          </label>
+          <div class="ob-actions">
+            <button type="submit" class="button primary" data-i18n="workspace.unblock.preview">See what will change</button>
+            <label class="button light"><span data-i18n="workspace.unblock.family.read">Open a link file</span><input id="ob-family-file" class="ob-sr" type="file" accept=".txt"></label>
+          </div>
+        </form>
+        <div class="ob-review" id="ob-family-review" role="status" hidden></div>
+        <div class="ob-actions" id="ob-family-saved" hidden>
+          <span class="hint" data-i18n="workspace.unblock.family.saved">Saved. The VPN has not switched. You can undo the last addition for 10 minutes.</span>
+          <button type="button" class="button light" id="ob-family-undo" data-i18n="workspace.unblock.family.undo">Undo addition</button>
+          <button type="button" class="button light" id="ob-family-keys" data-i18n="workspace.unblock.keys.title">My servers</button>
+        </div>
+
+        <details id="ob-family-send">
+          <summary data-i18n="workspace.unblock.family.send">Give a server or send a replacement</summary>
+          <p class="hint" data-i18n="workspace.unblock.family.choose">Select a server you may share. For a separate key and limits, start sharing your internet above and select one guest here.</p>
+          <label><span data-i18n="workspace.unblock.family.which">Server or guest</span><select id="ob-family-source" autocomplete="off"></select></label>
+          <p class="hint" id="ob-family-outdated" hidden data-i18n="workspace.unblock.help.outdated">The old invitation no longer works. Copy it again and send the new one.</p>
+          <div class="ob-risk" data-i18n="workspace.unblock.family.risk">The link, QR code and file contain the key. Anyone who gets a copy can use it. Send it privately.</div>
+          <div class="ob-actions"><button type="button" class="button primary" id="ob-family-make" data-i18n="workspace.unblock.family.make">Make a link and QR code</button></div>
+          <div class="ob-review" id="ob-family-output" hidden></div>
+          <form id="ob-family-limits" autocomplete="off" hidden>
+            <div class="ob-fields three">
+              <label><span data-i18n="workspace.unblock.help.limit">Traffic per day, MB</span><input id="ob-family-mb" type="number" required min="50" max="1000000"></label>
+              <label><span data-i18n="workspace.unblock.help.days">For how many days</span><input id="ob-family-days" type="number" required min="1" max="365"></label>
+              <label><span data-i18n="workspace.unblock.family.devices">Addresses at once</span><input id="ob-family-devices" type="number" required min="1" max="100"></label>
+            </div>
+            <p class="hint" data-i18n="workspace.unblock.family.term">Only this guest changes. The term starts again today. Usage stays. Starting sharing again applies the common limits.</p>
+            <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.family.change">Change this guest’s limits</button></div>
+          </form>
+        </details>
+
+        <details id="ob-family-lan">
+          <summary data-i18n="workspace.unblock.family.lan">Share finds on home Wi-Fi</summary>
+          <p class="hint" data-i18n="workspace.unblock.family.local">Only on your own Wi-Fi. Both computers must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.</p>
+          <p class="hint" data-i18n="workspace.unblock.family.how">Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other computer.</p>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-family-offer" data-i18n="workspace.unblock.family.offer">Share once</button>
+            <button type="button" class="button light" id="ob-family-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button>
+          </div>
+          <div id="ob-family-wait" class="ob-review" hidden>
+            <p id="ob-family-left" role="status"></p>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-family-copy-code" data-i18n="workspace.unblock.family.copyCode">Copy pairing code</button></div>
+          </div>
+          <form id="ob-family-receive" autocomplete="off">
+            <label><span data-i18n="workspace.unblock.family.code">Code from your other computer</span><input type="password" autocomplete="off" id="ob-family-code" dir="ltr" spellcheck="false" maxlength="70" required></label>
+            <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.family.receive">Receive once and review</button></div>
+          </form>
+        </details>
+        <div id="ob-family-message" role="status"></div>
+      </details>
+    </div>
 
     <!-- Page: Scan Dashboard (Dense 1-Screen Dashboard) -->
     <section class="page active" id="page-scan">
