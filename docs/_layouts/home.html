@@ -73,7 +73,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
           <p class="lead">{% include line.html key="intro.vpn" %}</p>
           <ol class="walk-steps">
             {%- for number in steps %}{% capture step %}open.step{{ number }}{% endcapture %}
-            <li data-step="{{ number }}"{% if number == "1" %} class="is-now"{% endif %}><button type="button" data-go="{{ number }}">{{ number }}<i data-cable="down"></i></button><span>{% include line.html key=step %}</span></li>
+            <li data-step="{{ number }}"{% if number == "1" %} class="is-now"{% endif %}><button type="button" data-go="{{ number }}" aria-label="{{ number }}: {{ f[step] | markdownify | strip_html | strip | escape }}" aria-describedby="vpn-step-{{ number }}">{{ number }}<i data-cable="down" aria-hidden="true"></i></button><span id="vpn-step-{{ number }}">{% include line.html key=step %}</span></li>
             {%- endfor %}
           </ol>
           {% include link.html path="open" %}<p class="actions"><a class="button quiet" href="{{ url }}">{{ f["open.link"] }}</a></p>
@@ -109,7 +109,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
             <div><dt>{{ p.show.opened }}</dt><dd data-count="opened">438</dd></div>
             <div><dt>{{ p.show.kept }}</dt><dd data-count="published">305</dd></div>
           </dl>
-          <p class="live-line">{% include link.html path="servers" %}<i class="lamp is-on"></i><a href="{{ url }}">{{ sd.heading }}</a><span class="live-now"> · {{ p.show.vpn_pool | default: "Separate VPN servers" }}: <b data-count="servers">2 266</b> · {{ p.show.vpn_countries | default: "Countries with VPN" }}: <b data-count="countries">57</b> <span class="live-when" data-word="{{ sd.checked_prefix | escape }}"></span></span></p>
+          <p class="live-line">{% include link.html path="servers" %}<i class="lamp is-on" aria-hidden="true"></i><a href="{{ url }}">{{ sd.heading }}</a><span class="live-now"> · {{ p.show.vpn_pool | default: "Separate VPN servers" }}: <b data-count="servers">2 266</b> · {{ p.show.vpn_countries | default: "Countries with VPN" }}: <b data-count="countries">57</b> <span class="live-when" data-word="{{ sd.checked_prefix | escape }}"></span></span></p>
         </div>
       </div>
     </div>
@@ -180,7 +180,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
       <div class="who plate rise" data-way="free">
         <div class="who-tabs" role="tablist" aria-label="{{ f["choice.what"] | escape }}">
           {%- for choice in front.choices %}{% capture title %}choice.{{ choice }}{% endcapture %}
-          <button type="button" role="tab" id="way-{{ choice }}" aria-controls="who-{{ choice }}" data-way="{{ choice }}">{{ f[title] }}</button>
+          <button type="button" role="tab" id="way-{{ choice }}" aria-controls="who-{{ choice }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" data-way="{{ choice }}">{{ f[title] }}</button>
           {%- endfor %}
         </div>
         <div class="who-line" aria-hidden="true">

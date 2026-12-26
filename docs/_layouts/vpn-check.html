@@ -34,7 +34,7 @@ layout: base
     </div>
   </section>
 
-  <section class="site-wrap vc-results-wrap" id="vc-results" hidden aria-live="polite">
+  <section class="site-wrap vc-results-wrap" id="vc-results" hidden>
     <div class="vc-grid">
       <article class="card vc-card" id="vc-card-ip">
         <h2>{{ p.card_ip_title }}</h2>
@@ -51,7 +51,7 @@ layout: base
             <dd>
               <div class="well vc-readout">
                 <code id="vc-ip" dir="ltr"></code>
-                <button type="button" class="station vc-toggle" id="vc-ip-toggle" aria-pressed="false">{{ p.btn_show_ip }}</button>
+                <button type="button" class="station vc-toggle" id="vc-ip-toggle" aria-pressed="false" aria-label="{{ p.btn_show_ip | escape }}: {{ p.card_ip_title | escape }}">{{ p.btn_show_ip }}</button>
               </div>
             </dd>
           </div>
@@ -77,7 +77,7 @@ layout: base
         </p>
         <div class="well vc-readout" id="vc-rtc-extra" hidden>
           <code id="vc-rtc-ip" dir="ltr"></code>
-          <button type="button" class="station vc-toggle" id="vc-rtc-toggle" aria-pressed="false">{{ p.btn_show_ip }}</button>
+          <button type="button" class="station vc-toggle" id="vc-rtc-toggle" aria-pressed="false" aria-label="{{ p.btn_show_ip | escape }}: {{ p.card_rtc_title | escape }}">{{ p.btn_show_ip }}</button>
         </div>
       </article>
 
@@ -88,7 +88,7 @@ layout: base
           <button type="button" class="station vc-choice" id="vc-ans-yes" data-answer="yes" aria-pressed="false">{{ p.ask_yes }}</button>
           <button type="button" class="station vc-choice" id="vc-ans-no" data-answer="no" aria-pressed="false">{{ p.ask_no }}</button>
         </div>
-        <div class="vc-answer" id="vc-answer" hidden>
+        <div class="vc-answer" id="vc-answer" role="status" aria-live="polite" hidden>
           <p id="vc-answer-text"></p>
           <p class="vc-links">
             {%- include link.html path="start/whole-computer" -%}

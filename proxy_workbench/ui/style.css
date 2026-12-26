@@ -31934,3 +31934,62 @@ main:has(> #page-unblock.active) { position: relative; }
 @media (prefers-reduced-motion: reduce) { .ob-is-working .ob-mark { animation: none; } }
 [data-reduced-motion="true"] .ob-is-working .ob-mark { animation: none; }
 #page-unblock[data-ob-paused] .ob-is-working .ob-mark { animation-play-state: paused; }
+/* Accessibility safeguards: skip link, dialog focus rings, forced colors and reduced motion. */
+
+.pw-skip-link {
+  position: fixed;
+  top: -6rem;
+  inset-inline-start: 1rem;
+  z-index: 10050;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  background: #065f46;
+  color: #ffffff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+}
+
+.pw-skip-link:focus,
+.pw-skip-link:focus-visible {
+  top: 0.75rem;
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+#main-content:focus {
+  outline: none;
+}
+
+dialog[open] :focus-visible {
+  outline: 2px solid var(--pw-ring, #10b981);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .pw-focus-managed :focus-visible,
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+
+  .pw-focus-canvas {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  dialog[open],
+  dialog::backdrop,
+  .shell-sheet[open],
+  .shell-sheet::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

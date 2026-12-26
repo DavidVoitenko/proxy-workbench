@@ -87,8 +87,8 @@
 .map-tip strong { display: block; margin-bottom: .18rem; color: #f6faf8; font-weight: 700; }
 .map-tip span { display: block; color: #c7dcd3; }
 .map-tip-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem .85rem; margin-top: .55rem; padding-top: .45rem; border-top: 1px solid rgb(255 255 255 / .14); }
-.map-tip-jump { display: inline-flex; align-items: center; min-height: 2rem; color: #55d6a5; font-size: .875rem; font-weight: 650; text-decoration: none; }
-.map-tip-jump:hover { text-decoration: underline; text-underline-offset: .22em; }
+.site .map-tip a.map-tip-jump { display: inline-flex; align-items: center; min-height: 2rem; color: #55d6a5; font-size: .875rem; font-weight: 650; text-decoration: none; }
+.site .map-tip a.map-tip-jump:hover { color: #8ff5cd; text-decoration: underline; text-underline-offset: .22em; }
 .map-tip-close { display: inline-flex; align-items: center; justify-content: center; min-width: 2.25rem; min-height: 2.25rem; padding: 0 .45rem; border: 1px solid rgb(255 255 255 / .24); border-radius: 8px; background: rgb(255 255 255 / .08); color: #f6faf8; font: inherit; font-size: 1.125rem; line-height: 1; cursor: pointer; }
 .map-tip-close:hover { background: rgb(255 255 255 / .16); }
 

@@ -684,6 +684,9 @@
       tip.append(el('span', null, T.map_tip_none || 'none'));
     }
     if (pinned) {
+      // Interactive controls inside a popup must not use role="tooltip".
+      tip.setAttribute('role', 'region');
+      tip.setAttribute('aria-label', `${row.name} (${row.code})`);
       const actions = el('div', { class: 'map-tip-actions' });
       const jump = el('a', { class: 'map-tip-jump', href: '#countries-section' }, T.map_jump_links || 'Jump to links ↓');
       const closeBtn = el('button', {
@@ -697,6 +700,19 @@
       });
       actions.append(jump, closeBtn);
       tip.append(actions);
+    } else {
+      tip.setAttribute('role', 'tooltip');
+      tip.removeAttribute('aria-label');
+    }
+    if (!tip.dataset.escBound) {
+      tip.dataset.escBound = '1';
+      tip.addEventListener('keydown', ev => {
+        if (ev.key === 'Escape' && state.selectedCountry) {
+          ev.preventDefault();
+          clearCountry(state.selectedCountry);
+          hideTip();
+        }
+      });
     }
     tip.classList.toggle('is-pinned', pinned);
     tip.hidden = false;
@@ -722,6 +738,8 @@
     if (!els.mapTip) return;
     els.mapTip.hidden = true;
     els.mapTip.classList.remove('is-pinned');
+    els.mapTip.setAttribute('role', 'tooltip');
+    els.mapTip.removeAttribute('aria-label');
   }
 
   function syncSelectedTip() {
@@ -946,8 +964,9 @@
         if (ev.key === 'Enter' || ev.key === ' ') {
           ev.preventDefault();
           select(true);
-        } else if (ev.key === 'Escape' && state.selectedCountry) {
-          clearCountry(row.code);
+        } else if (ev.key === 'Escape') {
+          if (state.selectedCountry) clearCountry(row.code);
+          hideTip();
         } else if (STEPS[ev.key]) {
           ev.preventDefault();
           goOnMap(g, STEPS[ev.key]);
@@ -1058,12 +1077,13 @@
           class: 'live-mini-copy',
           'data-copy-rel': rel,
           'data-copy-url': state.activeBase + rel,
+          'aria-label': `${T.copy_url || 'Copy link'}: ${row.name || row.code}`,
         }, T.copy_url || 'Copy link');
         bindCopyButton(copyBtn, true);
         const alt = el('span', { class: 'live-row-alt' });
         alt.append(
           el('a', { class: 'live-app', href: HIDDIFY + RAW_BASE + rel, title: T.hiddify_open || 'Add to Hiddify', 'aria-label': `${T.hiddify_open || 'Add to Hiddify'}: ${row.name || row.code}` }, 'Hiddify'),
-          el('a', { href: CDN_BASE + rel }, T.link_mirror || 'mirror'),
+          el('a', { href: CDN_BASE + rel, 'aria-label': `${T.link_mirror || 'mirror'}: ${row.name || row.code}` }, T.link_mirror || 'mirror'),
         );
         wrap.append(copyBtn, alt);
         tdList.append(wrap);

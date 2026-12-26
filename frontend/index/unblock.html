@@ -9,7 +9,7 @@
 
       <section class="card" id="ob-main" aria-labelledby="ob-state">
         <!-- unblock.js moves the form into the disclosure below once the first key exists. -->
-        <button type="button" id="ob-simple" class="ob-link" hidden></button>
+        <button type="button" id="ob-simple" class="ob-link" hidden data-i18n="workspace.simpleView.simple">Simple view</button>
         <div id="ob-first">
           <form id="ob-add" autocomplete="off">
             <label for="ob-text" data-i18n="workspace.unblock.keyLabel">Paste a key or subscription address</label>
@@ -575,7 +575,7 @@
         <div class="ob-job" data-ob-job="repair.inspect repair.change" hidden></div>
         <div id="ob-repair-message" role="status"></div>
         <div id="ob-repair-list"></div>
-        <section class="ob-review ob-net-av" id="ob-repair-antivirus" hidden aria-labelledby="ob-repair-av-title"></section>
+        <section class="ob-review ob-net-av" id="ob-repair-antivirus" hidden aria-labelledby="ob-repair-av-title"><h3 id="ob-repair-av-title" hidden></h3></section>
         <section id="ob-repair-review" class="ob-review" hidden>
           <p class="ob-risk" data-i18n="workspace.unblock.repair.risk">Traffic and DNS may go directly. Select only changes you understand. Previous settings are saved before each step.</p>
           <div id="ob-repair-choices"></div>

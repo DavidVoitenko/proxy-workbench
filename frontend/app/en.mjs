@@ -11357,4 +11357,5 @@ export default {
     'tray.noticeStrangeAsk': "Unfamiliar network. Open the app and turn the VPN on.",
     'tray.noticeStrangeFailed': "Unfamiliar network, and the VPN did not turn itself on. Open the app.",
     'tray.noticeHome': "You are in your own network. The VPN has turned itself off.",
+    'a11y.skipToMain': "Skip to main content",
   };

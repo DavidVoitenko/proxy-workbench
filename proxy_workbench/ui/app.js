@@ -11378,6 +11378,7 @@ const messages = {
     'tray.noticeStrangeAsk': "Unfamiliar network. Open the app and turn the VPN on.",
     'tray.noticeStrangeFailed': "Unfamiliar network, and the VPN did not turn itself on. Open the app.",
     'tray.noticeHome': "You are in your own network. The VPN has turned itself off.",
+    'a11y.skipToMain': "Skip to main content",
   },
   ru: {
     // The page with all tools
@@ -22738,6 +22739,7 @@ const messages = {
     'tray.noticeStrangeAsk': "Незнакомая сеть. Откройте приложение и включите VPN.",
     'tray.noticeStrangeFailed': "Незнакомая сеть, а VPN сам не включился. Откройте приложение.",
     'tray.noticeHome': "Вы в своей сети. VPN выключился сам.",
+    'a11y.skipToMain': "Перейти к основному содержимому",
   }
 };
 
@@ -25957,7 +25959,11 @@ function createSkeleton(el, opts = {}) {
  * ===================================================================== */
 function createFocusRing(rootEl = document, opts = {}) {
   const scope = rootEl === document ? document.documentElement : rootEl;
-  scope.classList.add('pw-focus-managed');
+  const forcedColors = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(forced-colors: active)').matches;
+  if (!forcedColors) {
+    scope.classList.add('pw-focus-managed');
+  }
 
   const canvas = document.createElement('canvas');
   canvas.className = 'pw-focus-canvas';
@@ -26070,7 +26076,8 @@ function createFocusRing(rootEl = document, opts = {}) {
   }
 
   function onKeydown(e) {
-    if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ') {
+    if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' '
+        || e.key === 'Escape' || e.key === 'Home' || e.key === 'End' || e.key === 'PageUp' || e.key === 'PageDown') {
       keyboardMode = true;
     }
   }
@@ -39658,6 +39665,108 @@ function setupDiagnosticsListeners() {
   document.addEventListener('pwb:language', draw);
   if ($('ob-guard-rows')) globalThis.pwbGuardRows($('ob-guard-rows'), 'now');
   if ($('ob-guard-details')) globalThis.pwbGuardRows($('ob-guard-details'), 'rows');
+})();
+// Accessibility helpers: skip link, ARIA state sync and modal focus return.
+(() => {
+  'use strict';
+
+  function visibleHeading() {
+    const firstRun = $('first-run');
+    if (firstRun && !firstRun.hidden) {
+      return firstRun.querySelector('h1');
+    }
+    const activePage = document.querySelector('.page.active');
+    if (activePage) {
+      return activePage.querySelector('h1');
+    }
+    return $('main-content') || document.querySelector('main');
+  }
+
+  function setupSkipLink() {
+    const skip = $('skip-to-main');
+    if (!skip) return;
+    skip.addEventListener('click', event => {
+      const target = visibleHeading();
+      if (!target) return;
+      event.preventDefault();
+      if (target.tabIndex < 0 || !target.hasAttribute('tabindex')) {
+        target.tabIndex = -1;
+      }
+      target.focus({ preventScroll: false });
+    });
+  }
+
+  function setupThemeToggleState() {
+    const btn = $('theme-toggle');
+    if (!btn) return;
+    const sync = () => {
+      const isDark = document.documentElement.dataset.theme === 'dark';
+      btn.setAttribute('aria-pressed', String(isDark));
+    };
+    sync();
+    new MutationObserver(sync).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+  }
+
+  function setupConnectButtonState() {
+    const hero = $('ob-hero');
+    const btn = $('ob-connect');
+    if (!hero || !btn) return;
+    const sync = () => {
+      // Keep the button description attached even before unblock.js finishes loading.
+      if (btn.getAttribute('aria-describedby') !== 'ob-state ob-note') {
+        btn.setAttribute('aria-describedby', 'ob-state ob-note');
+      }
+      btn.setAttribute('aria-pressed', String(hero.dataset.phase === 'connected'));
+    };
+    sync();
+    new MutationObserver(sync).observe(hero, {
+      attributes: true,
+      attributeFilter: ['data-phase'],
+    });
+  }
+
+  function setupDialogFocusReturn() {
+    if (typeof HTMLDialogElement === 'undefined') return;
+    const openers = new WeakMap();
+    const originalShowModal = HTMLDialogElement.prototype.showModal;
+    if (typeof originalShowModal === 'function' && !originalShowModal._pwA11yWrapped) {
+      const wrapped = function showModalWithFocusReturn() {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active !== document.body && active !== document.documentElement) {
+          openers.set(this, active);
+        }
+        return originalShowModal.apply(this, arguments);
+      };
+      wrapped._pwA11yWrapped = true;
+      HTMLDialogElement.prototype.showModal = wrapped;
+    }
+
+    document.addEventListener('close', event => {
+      const dialog = event.target;
+      if (!(dialog instanceof HTMLDialogElement)) return;
+      const opener = openers.get(dialog);
+      openers.delete(dialog);
+      if (!opener) return;
+      // Restore only when the dialog itself did not move focus back to a valid control.
+      queueMicrotask(() => {
+        const current = document.activeElement;
+        if (current && current !== document.body && current !== document.documentElement) return;
+        if (opener.isConnected && !opener.closest('[hidden]') && typeof opener.focus === 'function') {
+          if (typeof opener.checkVisibility !== 'function' || opener.checkVisibility()) {
+            opener.focus({ preventScroll: true });
+          }
+        }
+      });
+    }, true);
+  }
+
+  setupSkipLink();
+  setupThemeToggleState();
+  setupConnectButtonState();
+  setupDialogFocusReturn();
 })();
 
 // ---------------------------------------------------------------------------
