@@ -65,7 +65,7 @@ class Steps:
 
         The entry leads through two servers, so it waits for the keys unless the limits are certain.
         """
-        entry = None if self._single else await self._entry()
+        entry = None if self._single or self._settings.get('strict_network') else await self._entry()
         if entry is None:
             if not self._keys():
                 raise _Skip('no_nodes')

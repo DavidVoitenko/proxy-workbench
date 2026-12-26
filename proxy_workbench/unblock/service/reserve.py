@@ -191,6 +191,9 @@ class Reserve:
         service, now = self._service, time.time()
         if not service.reserve_wanted() or service.auto.running or time.monotonic() < self._due:
             return False
+        settings = service.connection.settings if service.connection.session is not None else service.options()
+        if settings.get('weak_link') or settings.get('strict_network'):
+            return False
         at = (self.view() or {}).get('checked_at')
         from ..nodes import spread
         jitter = spread.jitter_seconds(service.spread_seed(), 'reserve', spread.JITTER_SECONDS)

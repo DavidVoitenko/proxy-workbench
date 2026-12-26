@@ -358,3 +358,37 @@ def report_suggest(service, operator, region, network):
     from ..diagnosis import field_data
     return field_data.suggest(operator, region, network, whitelist=service.limits(),
                               summary=field_data.read(service.folder)).public()
+
+
+@action('network.suggest')
+def suggest(service):
+    """Claim a suggestion once. No network request, and only the person changes a setting."""
+    from ..connection.runtime import Timing
+    from ..diagnosis.diagnose_net import SAMPLE
+    from .sites import PERIOD, WEAK_PERIOD
+
+    def hourly(weak):
+        checks = int(3600 / (WEAK_PERIOD if weak else PERIOD))
+        return {'probes': int(3600 / Timing().for_link(weak).probe), 'site_checks': checks, 'sample_bytes': checks * SAMPLE}
+
+    connection, auto = service.connection, service.auto
+    suggestion = None
+    with service._life:
+        saved = service.private.get('options', {})
+        session = connection.session
+        if session is not None and connection.steady():
+            if ('weak_link' not in saved and not connection.settings.get('weak_link')
+                    and not service.private.get('weak_offered', False) and session.weak_line()):
+                service.private.set(weak_offered=True)
+                suggestion = 'weak_link'
+        elif not (auto.running or connection.starting or connection.stopping):
+            silent = connection.code in ('no_working_node', 'node_unavailable', 'own_silent') or (
+                auto.code in ('nothing_worked', 'entry_needed', 'own_silent') and auto.network != 'offline'
+                and any(row['way'] in ('own', 'public', 'reserve') and row['state'] == 'failed' and
+                        row['code'] in ('timeout', 'no_working_node', 'sites_not_open') for row in auto.steps))
+            if (silent and connection.reason in (None, 'timeout', 'refused', 'tls', 'unknown')
+                    and not connection.settings.get('strict_network') and 'strict_network' not in saved
+                    and not service.private.get('strict_offered', False) and service.options()['shield'] == 'one'):
+                service.private.set(strict_offered=True)
+                suggestion = 'strict_network'
+    return {'suggestion': suggestion, 'hourly': {'normal': hourly(False), 'weak_link': hourly(True)}}

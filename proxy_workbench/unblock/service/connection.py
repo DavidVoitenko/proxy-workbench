@@ -26,7 +26,8 @@ OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
                auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], apps_mode='direct',
                block_ads=False, avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='',
-               own_place='', checked_only=False, strange_on=False, home_off=False)
+               own_place='', checked_only=False, strange_on=False, home_off=False,
+               weak_link=False, strict_network=False, two_paths=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -97,7 +98,7 @@ class Connection:
         self._used = frozenset()
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
         self._spare = False                         # None of the person's own nodes answered: strangers help out.
-        self._alone = None                          # The stranger that was last seen carrying everything.
+        self._alone = frozenset()                   # Strangers last seen carrying traffic without another hop.
         self._opening = False                       # The first way is open, but not yet the one that was asked for.
         self._own = False                           # A server of the person carried the traffic last.
         self._parted = False                        # The person has taken the last one away himself.
@@ -136,11 +137,24 @@ class Connection:
         mode = rules.pop('mode', settings['mode'])
         domains = rules.pop('domains', settings['domains'])
         direct_domains = rules.pop('direct_domains', settings['direct_domains'])
+        extras = {**self._service.guard.options(), **rules, **device, **self._extra(nodes)}
+        if settings.get('weak_link'):
+            extras.update(weak_link=True, interval=max(1200, extras.get('interval', 0)))
+        if settings.get('two_paths') and self._two_paths(settings, nodes):
+            extras['two_paths'] = True
         return Options(strategy=settings['strategy'], mode=mode, domains=domains,
                        direct_domains=direct_domains, chain=settings['chain'],
                        pairs=settings.get('pairs') or (), proving=settings.get('proving') or '',
                        allow_public=settings['allow_public'], desync_port=port,
-                       **{**self._service.guard.options(), **rules, **device, **self._extra(nodes)})
+                       **extras)
+
+    def _two_paths(self, settings, nodes):
+        from ..nodes.profile import is_local
+        return (settings['strategy'] == 'auto' and not hidden(settings) and not self._service.promise.hidden_wish()
+                and not (settings['chain'] or settings.get('pairs') or settings.get('without_server')
+                         or settings.get('country') or settings.get('avoid_countries') or self._service.extra.get('gateway')
+                         or self._service.private.get('selected') or settings.get('only') in ('double', 'sealed', 'tor', 'warp'))
+                and not any(is_local(node.server) for node in nodes))
 
     def _rule_changes(self, wanted):
         return {
@@ -218,7 +232,7 @@ class Connection:
             profile.build([], options, mixed_port=1, control_port=2, secret='-')
             return [], options
         nodes = self.candidates(settings)
-        without = settings['use_desync'] and settings['mode'] == 'blocked'
+        without = settings['use_desync'] and settings['mode'] == 'blocked' and not settings.get('strict_network')
         if not nodes and not without and self._allowed(settings):
             raise UnblockError('local_helper_needs_bypass')     # There are only such helpers.
         if not nodes and settings['chain']:
@@ -230,6 +244,8 @@ class Connection:
             raise UnblockError('no_server_there')
         if not nodes and self._service.options()['avoid_countries'] and self._service.usable(settings['allow_public']):
             raise UnblockError('countries_avoided')
+        if not nodes and settings.get('strict_network') and self._service.usable(settings['allow_public']):
+            raise UnblockError('no_working_node')
         if not nodes and self._service.usable(True):
             raise UnblockError('public_nodes_need_consent')
         if not nodes and not without:
@@ -333,12 +349,16 @@ class Connection:
                       or self._service.options()['shield'] != 'one'
                       or running and self.settings.get('shield', 'one') != 'one'):
             raise UnblockError('shield_on')     # One server instead of two or of Tor would be less without a word.
+        settings = self._wanted if self.starting else self.settings
+        if ident and (running or self.starting) and settings.get('strict_network'):
+            from .rules import web_like
+            if not web_like(self._service.find(ident)):
+                raise UnblockError('invalid_selection')
         if running and ident and not self.settings['allow_public'] and self._stranger(ident):
             if not self._service.options()['allow_public']:
                 raise UnblockError('public_nodes_need_consent')     # `start` asks the same when nothing runs yet.
             self.settings = {**self.settings, 'allow_public': True}
         self._service.private.set(selected=ident)
-        settings = self._wanted if self.starting else self.settings
         if ident and (running or self.starting) and settings.get('country'):
             place = service_countries.of(self._service, self._service.find(ident)) or ''
             if settings['country'] != place:
@@ -636,19 +656,21 @@ class Connection:
     async def swap(self, nodes, settings, check):
         """One explicit retry under the connection lock. Keep the old route if the new servers die on arrival."""
         previous, port = self._service.auto._running_nodes(), self.bypass_port()
+        paths = self._service.sites.active_paths() if settings.get('two_paths') else {}
         self._left = None
         state = await self._reload(nodes, self.options(settings, port, nodes), check=check)
         if state['state'] == 'on' and state['current'] and state['current']['id'] in {node.key[:16] for node in nodes}:
             alone = state['current']
-            if alone['source'] != 'personal' and alone['id'] != self._alone:
-                self._alone = alone['id']
-                await blocking(self._service.shield.carried, alone['id'])
+            await self._carried(state)
             return alone
         allowed = {node.key for node in self.candidates(settings)}
         public_ok = settings.get('once') or self._service.options()['allow_public']
         previous = [node for node in previous if node.key in allowed and (public_ok or node.source == 'personal')]
         if previous and not self.stopping and self.settings == settings:
-            await self._reload(previous, self.options(settings, port, previous), check=lambda: check(restoring=True))
+            options = self.options(settings, port, previous)
+            if options.two_paths and paths:
+                options = replace(options, site_paths=tuple(f'{name}>{ident}' for name, ident in paths.items()))
+            await self._reload(previous, options, check=lambda: check(restoring=True))
         raise UnblockError('no_working_node')
 
     def look_again(self):
@@ -759,11 +781,8 @@ class Connection:
                 # A new list of nodes must not ask again what the system or the person has refused.
                 self.wants_system = settings['system_proxy'] and not settings['device'] and not self._refused
                 await self._switch()
-                if (self.session is not None and not (settings.get('pairs') or settings['chain'])
-                        and (alone := self.session.state()['current']) and alone['source'] != 'personal'
-                        and alone['id'] != self._alone):
-                    self._alone = alone['id']
-                    await blocking(self._service.shield.carried, alone['id'])
+                if self.session is not None:
+                    await self._carried(self.session.state())
                 await self._service.connected(self.session.port)
                 self.code = self.reason = None
                 if self._owned() and not settings.get('ladder'):
@@ -849,9 +868,14 @@ class Connection:
         if sites and nodes and not settings['chain'] and not settings.get('pairs'):
             nodes = await blocking(self._service.sites.choose, nodes, {
                 **settings, 'ladder': True, 'needed': list(sites)} if shut else settings, options, stopped, first=first and not shut)
+            if options.two_paths and not self._service.sites.checked_pair(nodes):
+                # With a whole-device tunnel, the ladder may have only provisional candidates.
+                options = replace(options, two_paths=False)
+            elif options.two_paths and options.mode == 'all':
+                options = replace(options, site_paths=self._service.sites.paths(nodes, settings['must_open']))
         elif self._spare and len(nodes) > _LIVE:
             nodes = await self._shorter(nodes, stopped)
-        if self._spare and len(nodes) <= 40:    # An own node that is back takes over within a minute.
+        if self._spare and len(nodes) <= 40 and not settings.get('weak_link'):    # An own node that is back takes over within a minute.
             options = replace(options, interval=min(options.interval, 60))
         if settings['strategy'] == 'manual' and not settings['chain']:
             # The first answer opens the way, so nobody else may be there to give it.
@@ -868,6 +892,8 @@ class Connection:
         others = [node for node in nodes if node.source != 'personal']
         if not self.captured():                 # Inside a whole-computer VPN a test would measure that VPN.
             url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
+            if self.settings.get('weak_link'):
+                url['timeout'] = 12.0
             await blocking(self._service.shield.met.ask, others)
             rows = await blocking(controller.check, self._service.data, others, want=20, cancelled=stopped, **url)
             others = [row.node for row in controller.rank(rows) if row.ok] or others
@@ -1014,6 +1040,10 @@ class Connection:
                          if node.key[:16] == chosen and self._fits(node, settings)), None)
             if node is None:
                 return self._service.private.forget('selected')
+            if settings.get('strict_network'):
+                from .rules import web_like
+                if not web_like(node):
+                    return
             # A long list was shortened to its working nodes, or a stranger was chosen while own nodes work.
             # Continue with those and the chosen one.
             kept = {row['id'] for row in state['nodes'][:_LIVE - 1]}
@@ -1149,6 +1179,23 @@ class Connection:
         """Whether no live switch owns the note about the system settings."""
         return self._system is None or self._system.status()['state'] == 'recovery'
 
+    async def _carried(self, state):
+        """A stranger seeing both the address and a site cannot be a second hop later."""
+        current = state['current']
+        if not current or self.settings.get('pairs') or self.settings['chain']:
+            return False
+        carriers = {current['id']} if current['source'] != 'personal' else set()
+        if self.settings.get('two_paths'):
+            paths = set(self._service.sites.active_paths().values())
+            carriers.update(row['id'] for row in state['nodes'] if row['id'] in paths and row['source'] != 'personal')
+        if not carriers:
+            return False                        # A personal server leaves the last stranger unchanged.
+        new = carriers - self._alone
+        self._alone = frozenset(carriers)
+        for ident in new:
+            await blocking(self._service.shield.carried, ident)
+        return bool(new)
+
     async def tick(self):
         """Once a second: changes made by another process, and the system proxy after an outage."""
         if self._turn.locked() or self.stopping:
@@ -1166,10 +1213,7 @@ class Connection:
         state = self.session.state()            # Read after the wait: the person may have chosen another server in it.
         if state['state'] == 'off' and not self.starting:
             return await self._ended(state.get('code'))
-        alone = state['current'] if state['state'] == 'on' and not (self.settings.get('pairs') or self.settings['chain']) else None
-        if alone and alone['source'] != 'personal' and alone['id'] != self._alone:
-            self._alone = alone['id']           # It sees the address and the sites, so it is no second server later.
-            await blocking(self._service.shield.carried, alone['id'])
+        if state['state'] == 'on' and await self._carried(state):
             if self.session is None or self._turn.locked():
                 return
             state = self.session.state()
@@ -1264,7 +1308,8 @@ class Connection:
             await self._settled()
             if self._service.options()['strategy'] != 'manual':
                 self._service.private.forget('selected')
-        self.session = self._helper = self._system = self._pinned = self._alone = None
+        self.session = self._helper = self._system = self._pinned = None
+        self._alone = frozenset()
         self._left_out, self._spare, self._opening, self._own = frozenset(), False, False, False
         self.holding, self._asked = False, {}
         self._service.truth.partly = False
@@ -1318,6 +1363,9 @@ class Connection:
         sites = 'direct' if not captured else 'connection' if on else 'closed'
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
+            weak_link=bool(running and settings.get('weak_link')), two_paths=bool(on and row.get('two_paths')),
+            strict_network=bool(running and settings.get('strict_network') and settings.get('shield') == 'one'
+                                and not settings.get('chain')),
             code=self.code or ('auth' if running and not on and self._why == 'auth' else None),
             reason=self.reason or (self._why or None if running and not on and str(self._why).startswith('proxy_') else None),
             way=way if on else None, sites=sites,

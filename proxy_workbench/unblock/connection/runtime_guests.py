@@ -91,6 +91,7 @@ class Guests:
         else:
             core.controller.load(self._builder().encode(dict(config, **{'mixed-port': self.port})))
         self._keep_spare(core, config)
+        self._restore_paths(core, config, options)
         with self._lock:
             self._loaded, self._locked = strict, closes
         core.listen(self.port)
