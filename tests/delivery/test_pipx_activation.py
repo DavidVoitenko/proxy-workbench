@@ -85,6 +85,20 @@ class Interrupted(unittest.TestCase):
         self.assertEqual(self.entry.read_bytes(), b'other')
         self.assertEqual(self.old.read_bytes(), b'old')
 
+    def test_competing_link_through_staging_is_not_left_dangling(self):
+        def redirect(release, *args):
+            helper = release / 'current'
+            helper.symlink_to(self.old)
+            replacement = self.home / 'replacement'
+            replacement.symlink_to(helper)
+            os.replace(replacement, self.entry)
+            raise InterruptedError
+
+        self.install.side_effect = redirect
+        with self.assertRaises(InterruptedError):
+            self.apply()
+        self.assertEqual(self.entry.read_bytes(), b'old')
+
     def test_success_keeps_both_versions_and_the_receipt(self):
         self.assertTrue(self.apply()['applied'])
         self.assertEqual(self.entry.read_bytes(), b'new')

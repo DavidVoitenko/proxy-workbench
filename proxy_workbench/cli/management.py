@@ -48,20 +48,18 @@ def management_command(args):
             host = Host()
             brands = antivirus.detect(host)
             info = antivirus.guidance(host.platform, brands)
-            lines = [f"{item['name']}: {item['steps']}" for item in info['products']]
-            lines.append(info['advice'])
+            lines = [info['advice']]
+            lines.extend(f"{item['name']}: {item['steps']}" for item in info['products'])
             return emit(args, dict(platform=host.platform, **info), '\n'.join(lines))
         if args.command == 'diagnose' and action == 'vpn-check':
-            import asyncio
-            from pathlib import Path
             from proxy_workbench.unblock.diagnosis import vpn_check
             from proxy_workbench.unblock.nodes.model import UnblockError
             if len(args.items) not in (1, 2) or (len(args.items) == 2 and args.items[1] != 'show'):
                 raise WorkbenchError(tr('Используйте: diagnose vpn-check [show] --yes',
                                         'Use: diagnose vpn-check [show] --yes'), 'E_VALIDATION_FIELD')
             if not getattr(args, 'yes', False):
-                raise WorkbenchError(tr('Проверка отправит до 13 небольших запросов (до 1 МБ) через текущее подключение. Повторите с --yes.',
-                                        'The check sends up to 13 small requests (under 1 MB) through the current connection. Run again with --yes.'),
+                raise WorkbenchError(tr('Проверка отправит до 13 запросов через систему. Если VPN не защищает этот путь, сайты увидят ваш адрес. Для согласия повторите с --yes.',
+                                        'The check sends up to 13 requests via the system. If the VPN does not cover this route, sites will see your address. Run again with --yes to agree.'),
                                      'E_CONFIRM_REQUIRED')
             before = None
             if getattr(args, 'input', None):
@@ -69,19 +67,19 @@ def management_command(args):
                     raise WorkbenchError(tr('Укажите один файл --input с базовыми адресами JSON.',
                                             'Pass one --input JSON file with baseline addresses.'), 'E_VALIDATION_FIELD')
                 try:
-                    raw = Path(args.input[0]).read_bytes()
-                    if len(raw) > 16384:
-                        raise ValueError('too large')
-                    import json as _json
-                    parsed = _json.loads(raw.decode('utf-8'))
+                    parsed = vpn_check.read_json(args.input[0], 16384)
                     vpn_check.baseline(parsed)
                     before = parsed
-                except (OSError, ValueError, UnblockError):
+                except (OSError, ValueError, RecursionError, UnblockError):
                     raise WorkbenchError(tr('Некорректный файл --input для базовых адресов.',
                                             'Invalid --input baseline file.'), 'E_VALIDATION_FIELD')
             try:
-                result = asyncio.run(vpn_check.check(agree=True, before=before, show=(len(args.items) == 2)))
+                result = vpn_check.check_system(args.data, before=before, show=len(args.items) == 2)
             except UnblockError as exc:
+                if exc.code in ('busy', 'address_visible'):
+                    raise WorkbenchError(tr('Проверка остановлена. Не удалось подтвердить, что защита разрешает запросы через систему.',
+                                            'Check stopped. Could not confirm that protection allows requests via the system.'),
+                                         'E_DIAGNOSE_' + exc.code.upper()) from None
                 raise WorkbenchError(exc.code, 'E_DIAGNOSE_' + exc.code.upper())
             lines = [
                 f"{tr('Маршрут', 'Route')}: {result['route']}",

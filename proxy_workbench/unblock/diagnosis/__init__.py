@@ -20,7 +20,7 @@ async def check_vpn(service, job, agree, before, show):
         phase = service.connection.view()['phase']
         if (phase != ('connected' if proxy else 'stopped') or through(service) != proxy
                 or service.restoring or service.coming or service.returning or service.dns_recovery
-                or not proxy and not service.promise.disconnected):
+                or not proxy and (not service.promise.disconnected or service.marks.get('system_proxy'))):
             raise UnblockError('busy')
 
     if proxy and before is None and agree and (own := service.auto.known_address()):

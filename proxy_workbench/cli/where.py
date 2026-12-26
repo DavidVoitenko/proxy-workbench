@@ -6,8 +6,10 @@ import ipaddress
 import json
 from pathlib import Path
 import re
+import sys
 
 from proxy_workbench.base.i18n import tr
+from proxy_workbench.network.corporate.pac import _read_local_bytes
 
 PACKAGE = Path(__file__).resolve().parents[1]
 
@@ -63,10 +65,10 @@ _EXPLAIN = {
     'github.com': ('updates', 'background',
                    'резервная проверка версий, скачивание выпусков и ядра VPN',
                    'fallback release check, installer downloads and VPN core'),
-    'release-assets.githubusercontent.com': ('updates', 'on_demand',
+    'release-assets.githubusercontent.com': ('updates', 'background',
                                              'файлы выпусков GitHub при обновлении или скачивании ядра',
                                              'GitHub release asset downloads during update or core install'),
-    'objects.githubusercontent.com': ('updates', 'on_demand',
+    'objects.githubusercontent.com': ('updates', 'background',
                                       'файлы выпусков GitHub при обновлении или скачивании ядра',
                                       'GitHub release object downloads during update or core install'),
     'downloads.sourceforge.net': ('updates', 'on_demand',
@@ -114,6 +116,9 @@ _EXPLAIN = {
                               'список рекламы и трекеров AdGuard после включения защиты',
                               'AdGuard ad and tracker list after enabling blocking'),
     # Line check and exit IP
+    'cachefly.cachefly.net': ('line_check', 'on_demand',
+                              'резервный источник данных для проверки воспроизведения видео',
+                              'fallback download for the video playback check'),
     'speed.cloudflare.com': ('line_check', 'on_demand',
                              'замер скорости, резервный запрос адреса выхода',
                              'speed test and fallback exit address check'),
@@ -715,6 +720,8 @@ def _explain_ip(host):
 
 
 def _add(target, host, source):
+    if not 1 <= len(host) <= 253 or not re.fullmatch(r'[A-Za-z0-9._:/-]+', host):
+        raise ValueError('invalid packaged address')
     target.setdefault(host, set()).add(source)
 
 
@@ -724,7 +731,7 @@ def _load_json_sources(package, contacted, links):
         path = package / rel
         if not path.is_file():
             return None, rel
-        return json.loads(path.read_text(encoding='utf-8')), rel
+        return json.loads(_read_local_bytes(path, 'inventory', limit=2 * 1024**2)), rel
 
     # 1. source-catalog.json
     data, rel = read('source-catalog.json')
@@ -832,20 +839,30 @@ def _load_json_sources(package, contacted, links):
 
 def inventory(package: Path = PACKAGE):
     """Build the full offline destination inventory from code and bundled data."""
-    package = Path(package)
+    package = Path(package).absolute()
     discovered = {}
     json_contacted = {}
     json_links = {}
 
     _load_json_sources(package, json_contacted, json_links)
 
-    for path in sorted(package.rglob('*')):
+    if getattr(sys, 'frozen', False):
+        # PyInstaller keeps the executable modules in its compiled archive.
+        for host in (*_EXPLAIN, *_NOT_CONTACTED):
+            _add(discovered, host, 'PyInstaller')
+
+    remaining = 64 * 1024**2
+    for number, path in enumerate(package.rglob('*')):
+        if number >= 16384:
+            raise ValueError('too many package files')
         if '__pycache__' in path.parts or path.suffix not in ('.py', '.json'):
             continue
         if path.name in _SKIP_FILES:
             continue
         rel = path.relative_to(package).as_posix()
-        text = path.read_text(encoding='utf-8')
+        raw = _read_local_bytes(path, 'inventory', limit=min(remaining, 2 * 1024**2))
+        remaining -= len(raw)
+        text = raw.decode('utf-8')
         if path.suffix == '.py':
             chunks = list(_python_literals(text))
             joined = '\n'.join(chunks)
@@ -891,8 +908,12 @@ def inventory(package: Path = PACKAGE):
         src_list = sorted(sources)
         if host in entries:
             entries[host]['sources'] = sorted(set(entries[host]['sources']) | sources)
-            continue
+            if host not in _EXPLAIN or _EXPLAIN[host][1] != 'background':
+                continue
+            src_list = entries[host]['sources']
         if host in _EXPLAIN:
+            if host in not_contacted:
+                src_list = sorted(set(not_contacted.pop(host)['sources']) | set(src_list))
             group, when, ru, en = _EXPLAIN[host]
             entries[host] = dict(host=host, group=group, group_title=tr(*_GROUPS[group]),
                                  when=when, when_text=tr(*_WHEN[when]), purpose=tr(ru, en), sources=src_list)
@@ -952,5 +973,9 @@ def run(args):
     if args.items:
         raise WorkbenchError(tr('Команда where не принимает аргументы.', 'The where command takes no arguments.'),
                              'E_VALIDATION_FIELD')
-    data = inventory()
+    try:
+        data = inventory()
+    except (OSError, ValueError, SyntaxError, TypeError, AttributeError, RecursionError, OverflowError):
+        raise WorkbenchError(tr('Не удалось проверить файлы программы.', 'Could not check the program files.'),
+                             'E_VALIDATION_FIELD') from None
     return emit(args, data, format_report(data))

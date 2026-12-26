@@ -14,7 +14,8 @@ from proxy_workbench.unblock.nodes.model import UnblockError
 WINDOWS = r'''
 $av = try {
   @(Get-CimInstance -Namespace root\SecurityCenter2 -ClassName AntiVirusProduct -Property displayName -OperationTimeoutSec 3 |
-    Select-Object -First 32 -ExpandProperty displayName)
+    Select-Object -First 32 -ExpandProperty displayName |
+    Where-Object { $_ -is [string] -and $_.Length -le 160 })
 } catch { $null }
 if (-not $av) {
   $avPattern = 'defender|kaspersky|avast|avg|bitdefender|malwarebytes|eset|nod32|dr\.?\s?web|norton|mcafee|sophos|avira|защитник'
@@ -26,7 +27,7 @@ if (-not $av) {
   $av = try {
     @(Get-ItemProperty -Path $avKeys -ErrorAction SilentlyContinue |
       ForEach-Object { $_.DisplayName } |
-      Where-Object { $_ -is [string] -and $_ -match $avPattern } |
+      Where-Object { $_ -is [string] -and $_.Length -le 160 -and $_ -match $avPattern } |
       Select-Object -Unique -First 32)
   } catch { $null }
 }
@@ -101,38 +102,40 @@ def detect(host, *, exists=None):
 def guidance(platform, brands):
     review = tr('Сверьте SHA-256 именно этого файла с суммой из официального выпуска Proxy Workbench. '
                 'Если суммы нет, она отличается или в журнале нет блокировки, ничего не разрешайте. '
-                'При совпадении разрешите только этот файл. Оставьте защиту включённой.',
+                'Совпадение ещё не означает, что файл безопасен. Уточните причину у разработчика антивируса. '
+                'Не добавляйте исключений. Оставьте защиту включённой.',
                 'Check this exact file’s SHA-256 against the official Proxy Workbench release. '
                 'If the checksum is missing, differs or the log shows no block, allow nothing. '
-                'If it matches, allow only this file. Keep protection on.')
+                'A match only identifies the file. Check the detection with your antivirus vendor. '
+                'Do not add exclusions. Keep protection on.')
     if not brands:
         review = tr('Не удалось распознать антивирус. Проверьте журнал защиты. ',
                     'No antivirus recognized. Check your protection history. ') + review
     steps = {
-        'Microsoft Defender': tr('Безопасность Windows → Защита от вирусов и угроз → Журнал защиты → запись о файле → Действия → Разрешить на устройстве.',
-                                 'Windows Security → Virus & threat protection → Protection history → file entry → Actions → Allow on device.'),
-        'Kaspersky': tr('Безопасность → Карантин → выберите файл → Восстановить.',
-                        'Security → Quarantine → select the file → Restore.'),
-        'Bitdefender': tr('Защита → Антивирус → Открыть → Настройки → Управление карантином → выберите файл → Восстановить.',
-                          'Protection → Antivirus → Open → Settings → Manage quarantine → select the file → Restore.'),
-        'Avast': tr('Защита → Карантин → меню файла → Восстановить и добавить исключение.',
-                    'Protection → Quarantine → file menu → Restore and add exception.'),
-        'AVG': tr('Меню → Карантин → меню файла → Восстановить и добавить исключение.',
-                  'Menu → Quarantine → file menu → Restore and add exception.'),
-        'ESET': tr('Сервис → Карантин → контекстное меню файла → Восстановить.',
-                   'Tools → Quarantine → right-click the file → Restore.'),
-        'Malwarebytes': tr('История обнаружений → Карантин → выберите файл → Восстановить.',
-                           'Detection History → Quarantined items → select the file → Restore.'),
-        'Dr.Web': tr('Центр безопасности → Инструменты → Менеджер карантина → выберите файл → Восстановить.',
-                     'Security Center → Tools → Quarantine Manager → select the file → Restore.'),
-        'Norton': tr('Безопасность устройства → История → Карантин → выберите файл → Восстановить.',
-                     'Device Security → History → Quarantine → select the file → Restore.'),
-        'McAfee': tr('Моя защита → Элементы в карантине → выберите файл → Восстановить.',
-                     'My Protection → Quarantined items → select the file → Restore.'),
-        'Avira': tr('Безопасность → Карантин → выберите файл → Восстановить.',
-                    'Security → Quarantine → select the file → Restore.'),
-        'ClamAV': tr('В отчёте clamscan найдите путь и название угрозы. Попросите администратора проверить этот файл и добавить только его SHA-256 в локальный список .fp.',
-                     'Find the path and detection in the clamscan report. Ask your administrator to check the file and add only its SHA-256 to the local .fp list.'),
+        'Microsoft Defender': tr('Безопасность Windows → Защита от вирусов и угроз → Журнал защиты → запись о файле.',
+                                 'Windows Security → Virus & threat protection → Protection history → file entry.'),
+        'Kaspersky': tr('Безопасность → Карантин → сведения о файле.',
+                        'Security → Quarantine → file details.'),
+        'Bitdefender': tr('Защита → Антивирус → Открыть → Настройки → Управление карантином → сведения о файле.',
+                          'Protection → Antivirus → Open → Settings → Manage quarantine → file details.'),
+        'Avast': tr('Защита → Карантин → сведения о файле.',
+                    'Protection → Quarantine → file details.'),
+        'AVG': tr('Меню → Карантин → сведения о файле.',
+                  'Menu → Quarantine → file details.'),
+        'ESET': tr('Сервис → Карантин → сведения о файле.',
+                   'Tools → Quarantine → file details.'),
+        'Malwarebytes': tr('История обнаружений → Карантин → сведения о файле.',
+                           'Detection History → Quarantined items → file details.'),
+        'Dr.Web': tr('Центр безопасности → Инструменты → Менеджер карантина → сведения о файле.',
+                     'Security Center → Tools → Quarantine Manager → file details.'),
+        'Norton': tr('Безопасность устройства → История → Карантин → сведения о файле.',
+                     'Device Security → History → Quarantine → file details.'),
+        'McAfee': tr('Моя защита → Элементы в карантине → сведения о файле.',
+                     'My Protection → Quarantined items → file details.'),
+        'Avira': tr('Безопасность → Карантин → сведения о файле.',
+                    'Security → Quarantine → file details.'),
+        'ClamAV': tr('В отчёте clamscan найдите путь и название угрозы. Попросите администратора проверить файл по SHA-256.',
+                     'Find the path and detection in the clamscan report. Ask your administrator to check the file by SHA-256.'),
         'Sophos': tr('Попросите администратора открыть Sophos Central → Журналы и отчёты → События и найти файл по SHA-256.',
                      'Ask your administrator to open Sophos Central → Logs & Reports → Events and check the file by SHA-256.'),
     }
@@ -140,17 +143,17 @@ def guidance(platform, brands):
         steps['Microsoft Defender'] = tr('В терминале выполните mdatp threat list. Передайте администратору номер обнаружения и SHA-256 файла.',
                                          'Run mdatp threat list in Terminal. Give your administrator the detection ID and file SHA-256.')
     if platform == 'darwin':
-        steps['Bitdefender'] = tr('Защита → Антивирус → Карантин → выберите файл → Восстановить.',
-                                  'Protection → Antivirus → Quarantine → select the file → Restore.')
-        steps['Avast'] = steps['AVG'] = tr('На главном экране откройте «Карантин» → выберите файл → Восстановить.',
-                                            'On the main screen open Quarantine → select the file → Restore.')
-        steps['Dr.Web'] = tr('Откройте Dr.Web → Карантин → выберите файл → Восстановить.',
-                             'Open Dr.Web → Quarantine → select the file → Restore.')
+        steps['Bitdefender'] = tr('Защита → Антивирус → Карантин → сведения о файле.',
+                                  'Protection → Antivirus → Quarantine → file details.')
+        steps['Avast'] = steps['AVG'] = tr('На главном экране откройте «Карантин» → сведения о файле.',
+                                            'On the main screen open Quarantine → file details.')
+        steps['Dr.Web'] = tr('Откройте Dr.Web → Карантин → сведения о файле.',
+                             'Open Dr.Web → Quarantine → file details.')
     if platform == 'linux':
         steps['Kaspersky'] = tr('Попросите администратора найти файл в резервном хранилище KESL через kesl-control --get-backup-list и сверить SHA-256.',
                                 'Ask your administrator to locate the file with kesl-control --get-backup-list in KESL and verify its SHA-256.')
         steps['ESET'] = tr('Попросите администратора открыть ESET PROTECT → Карантин и проверить путь и сумму файла.',
                            'Ask your administrator to open ESET PROTECT → Quarantine and check the file path and checksum.')
-        steps['Dr.Web'] = tr('Проверьте карантин командой drweb-ctl quarantine и сверьте SHA-256 файла перед восстановлением.',
-                             'Inspect quarantine with drweb-ctl quarantine and verify the file SHA-256 before restoring it.')
+        steps['Dr.Web'] = tr('Проверьте карантин командой drweb-ctl quarantine и сверьте SHA-256 файла по журналу.',
+                             'Inspect quarantine with drweb-ctl quarantine and verify the file SHA-256 against the log.')
     return dict(advice=review, products=[dict(name=name, steps=steps[name]) for name in brands if name in steps])

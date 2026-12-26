@@ -10,6 +10,7 @@ import runpy
 import sys
 import tempfile
 import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -146,6 +147,173 @@ class Rollout(unittest.TestCase):
         self.assertEqual(app.status()['code'], 'offline')
         self.assertEqual(self.requests, [])
 
+    def test_packaged_check_never_goes_direct_during_protection_or_recovery(self):
+        service = SimpleNamespace(connection=SimpleNamespace(view=lambda: dict(phase='stopped')),
+                                  promise=SimpleNamespace(closed_wish=lambda: True, disconnected=True),
+                                  guard=SimpleNamespace(holds=False), marks={}, restoring=False, coming=False,
+                                  returning=None, dns_recovery=False)
+        host = SimpleNamespace(_unblock=SimpleNamespace(service=service))
+        original = updates.connection_port
+
+        def run(args):
+            app = self.app(port=lambda: updates.connection_port(host))
+            app.look()
+            service.promise.closed_wish = lambda: False
+            service.coming = True
+            app.look()
+            self.assertEqual(self.requests, [])
+            service.coming = False
+            app.look()
+            self.assertEqual(self.requests, [version_notice.LATEST_URL])
+
+        rollout.launch(run, [])
+        self.assertIs(updates.connection_port, original)
+
+    def prepared(self, *, by_hand=False, **kwargs):
+        self.place = install.Installation('appimage', self.home / 'fixture.AppImage', 'linux-x86_64.AppImage')
+        app = self.app(**kwargs)
+        name = self.place.file(VERSION)
+        digest = hashlib.sha256(b'new').hexdigest()
+
+        def download(*args, **kw):
+            app.folder.mkdir(exist_ok=True)
+            (app.folder / name).write_bytes(b'new')
+            return app.folder / name
+
+        with (patch.object(rollout.secrets, 'randbelow', return_value=0),
+              patch.object(app.source, 'digests', return_value={name: digest}),
+              patch.object(app.source, 'fetch', side_effect=download),
+              patch.object(os, 'access', return_value=not by_hand)):
+            app.look()
+        self.assertEqual(app.available(), (VERSION, not by_hand))
+        return app
+
+    def test_stop_after_download_blocks_one_click_and_opening_by_hand(self):
+        for by_hand in (False, True):
+            with self.subTest(by_hand=by_hand):
+                self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+                self.release = metadata()
+                left = []
+                app = self.prepared(by_hand=by_hand, leave=lambda: left.append(True))
+                self.release = metadata('stop')
+                with patch.object(updates, 'open_file') as opened:
+                    app.action(dict(action='self-install'))
+                    opened.assert_not_called()
+                self.assertEqual(left, [])
+                self.assertFalse(app.hold())
+                self.assertEqual(app.available(), ('', False))
+
+    def test_manual_open_rechecks_the_bytes_after_download(self):
+        app = self.prepared(by_hand=True)
+        (app.folder / self.place.file(VERSION)).write_bytes(b'changed')
+        with patch.object(updates, 'open_file') as opened:
+            app.install()
+        opened.assert_not_called()
+        self.assertEqual(app.status()['code'], 'wrong_checksum')
+
+    def test_cache_cannot_point_the_installer_outside_its_directory(self):
+        app = self.prepared()
+        other = self.home / 'outside'
+        other.write_bytes(b'new')
+        app._save(ready=dict(app._state['ready'], file='../outside'))
+        restarted = self.app()
+        self.assertIsNone(restarted._state['ready'])
+        self.assertEqual(other.read_bytes(), b'new')
+
+    def test_staged_file_cannot_install_at_login_or_after_a_stop_on_exit(self):
+        app = self.prepared()
+        self.release = metadata('stop')
+        other = self.app()
+        with patch.object(updates.desktop, 'interface_holder', return_value=False):
+            self.assertIsNone(other.before_start(quiet=True))
+        self.assertEqual(self.requests, [version_notice.LATEST_URL])
+        app.close()
+        self.assertFalse(app.hold())
+        self.assertFalse(app.wanted())
+
+    def test_bad_rollout_cache_does_not_authorize_login_or_block_a_fresh_check(self):
+        app = self.prepared()
+        (self.home / 'update-rollout.json').write_bytes(b'{')
+        other = self.app()
+        self.assertFalse(other.wanted())
+        self.release = dict(metadata(), body='Notes')
+        other.look()
+        self.assertTrue(other.wanted())
+        app.close()
+
+    def test_failed_confirm_does_not_reuse_an_abandoned_install_approval(self):
+        app = self.prepared(leave=lambda: False)
+        app.install()
+        with patch.object(app.source, '_client', side_effect=updates.Problem('offline')):
+            app.close()
+        self.assertFalse(app.wanted())
+
+    def test_stop_at_start_of_notes_is_not_cancelled_by_quoted_marker(self):
+        self.release = metadata('stop')
+        self.release['body'] += '\n' + metadata()['body']
+        app = self.app()
+        app.look(fetch=False)
+        self.assertEqual(app.available(), ('', False))
+
+    def test_staged_exit_rechecks_the_same_route_and_never_falls_back_to_direct(self):
+        port = [7777]
+        app = self.prepared(port=lambda: port[0])
+        port[0] = None
+        app.close()
+        self.assertFalse(app.hold())
+        self.assertEqual(len(self.requests), 1)
+
+    def test_staged_auto_install_when_still_published_and_no_extra_lookup_without_rule(self):
+        app = self.prepared()
+        app.close()
+        self.assertEqual(self.requests, [version_notice.LATEST_URL] * 2)
+        self.assertTrue(app.wanted())
+        self.release = dict(metadata(), body='Notes')
+        normal = self.prepared()
+        normal.close()
+        self.assertTrue(normal.wanted())
+        self.assertEqual(len(self.requests), 3)
+
+    def test_redirect_without_metadata_cannot_undo_a_known_stop_even_after_restart(self):
+        self.release = metadata('stop')
+        self.app().look()
+
+        def limited(request):
+            if str(request.url) == version_notice.LATEST_URL:
+                return httpx.Response(403)
+            return httpx.Response(302, headers={'location': self.release['html_url']})
+
+        app = self.app()
+        with patch.object(app.source, '_client', return_value=httpx.Client(transport=httpx.MockTransport(limited))):
+            app.look(fetch=False)
+        self.assertEqual(app.available(), ('', False))
+        self.release = dict(metadata(), body='Notes')
+        app.look()
+        self.assertEqual(app.available(), (VERSION, False))
+
+    def test_redirect_alone_cannot_authorize_install_of_a_withdrawn_release(self):
+        self.release = metadata('stop')
+        left = []
+
+        def limited(request):
+            if str(request.url) == version_notice.LATEST_URL:
+                return httpx.Response(403)
+            return httpx.Response(302, headers={'location': self.release['html_url']})
+
+        with patch.object(updates.release.Release, '_client',
+                          lambda owner, proxy: httpx.Client(transport=httpx.MockTransport(limited))):
+            app = self.prepared(leave=lambda: left.append(True))
+        app.install()
+        self.assertEqual(left, [])
+        self.assertFalse(app.wanted())
+
+    def test_future_timestamp_does_not_postpone_updates_for_years(self):
+        self.release['published_at'] = '9999-12-31T23:59:59Z'
+        app = self.app()
+        with patch.object(rollout.secrets, 'randbelow', return_value=99):
+            app.look()
+        self.assertEqual(app.available(), (VERSION, False))
+
     def test_appimage_entry_uses_same_policy_and_restores_the_original_on_error(self):
         linux = runpy.run_path(str(ROOT / 'packaging/linux_portable.py'))
         original = updates.SelfUpdate
@@ -194,6 +362,8 @@ class Rollout(unittest.TestCase):
                   for name, digest in digests.items()]
         release = dict(metadata('stop'), assets=assets)
         self.assertIsNone(origin._release_digests(TAG, release)[1])
+        with patch.object(origin, 'PRODUCT_VERSION', VERSION + 'rc1'):
+            self.assertIsNone(origin._release_digests(TAG, release)[1])
         self.assertEqual(origin._release_digests(TAG, release, for_update=False)[1], 'a' * 64)
 
     def test_release_tool_opt_in(self):
