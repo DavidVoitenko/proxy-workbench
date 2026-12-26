@@ -211,7 +211,13 @@ public final class TunnelService extends VpnService {
     /** The person looks at the screen, so check the connection now instead of at the next interval. */
     public static void look() {
         Connection current = live;
-        if (current != null && current.checkNow() && current.session != null) current.session.look();
+        TunnelService service = instance;
+        boolean woke = service != null && service.darkSince > 0
+            && SystemClock.elapsedRealtime() - service.darkSince >= SLEPT_MS;
+        if (current != null) {
+            if (current.checkNow() && current.session != null) current.session.look();
+            if (woke) current.woke();
+        }
         syncRotate();
     }
 
@@ -893,6 +899,8 @@ public final class TunnelService extends VpnService {
         if (live != null && live.request.open && request.open && !starting()) live.restart(request);
     }
 
+    public static String reconnectRefusal() { return live == null ? null : live.refusal; }
+
     private void establish(VpnRequest request, boolean resumed) throws Exception {
         enterForeground(Lang.t("note_connecting"));
         if (revoked || prepare(this) != null) throw new IllegalStateException();
@@ -1052,6 +1060,7 @@ public final class TunnelService extends VpnService {
         private boolean switching;
         private boolean sparing; // the core of now leaves banks and accounts of sellers out
         private boolean blocked; // the last look at "Block connections without VPN", see recheck()
+        private String refusal;
         private final Set<Network> wifiLinks = new HashSet<>();
         private final BroadcastReceiver changedApp = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
@@ -1136,14 +1145,34 @@ public final class TunnelService extends VpnService {
         // until Android has moved every app to the new one, see Builder.establish(). It leads nowhere meanwhile. Closed first, it
         // would let the apps and their questions about names out directly for a moment.
         void restart(VpnRequest next) {
+            refusal = null;
             if (phase() == Phase.HALTED) {
                 try {
                     OpenNodes saved = OpenStore.load(TunnelService.this).state;
-                    if (saved.tor() && !Tor.on(TunnelService.this)
-                            || saved.warp() && !Warp.accepted(TunnelService.this)
-                            || Shield.sealed(TunnelService.this) && !Warp.accepted(TunnelService.this)
-                            || nodes.exposed(saved) || bare(TunnelService.this, saved)) return;
-                } catch (Exception unreadable) { return; }
+                    if (saved.tor() && !Tor.on(TunnelService.this)) {
+                        refusal = Lang.join(Lang.t("check_tor") + ":", Lang.t("note_not_started"), Lang.t("note_check_keys"));
+                        return;
+                    }
+                    if (saved.warp() && !Warp.accepted(TunnelService.this)) {
+                        refusal = Lang.join(Lang.t("help_warp") + ":", Lang.t("note_not_started"), Lang.t("warp_terms"));
+                        return;
+                    }
+                    if (Shield.sealed(TunnelService.this) && !Warp.accepted(TunnelService.this)) {
+                        refusal = Lang.t("seal_warp_consent");
+                        return;
+                    }
+                    if (nodes.exposed(saved)) {
+                        refusal = saved.nodes.isEmpty() ? Lang.join(Lang.t("keys_empty"), Lang.t("home_closed")) : Lang.t("home_closed");
+                        return;
+                    }
+                    if (bare(TunnelService.this, saved)) {
+                        refusal = Lang.join(Lang.t("keys_empty"), Lang.t("health_first_lists_none"));
+                        return;
+                    }
+                } catch (Exception unreadable) {
+                    refusal = Lang.join(Lang.t("trouble_damaged"), Lang.t("keys_unreadable_more"));
+                    return;
+                }
             }
             ParcelFileDescriptor before = tun;
             tun = null;
@@ -1162,6 +1191,12 @@ public final class TunnelService extends VpnService {
                     before = null;
                     live = connection = this;
                 }
+                boolean denied = revoked;
+                if (!denied) {
+                    try { denied = prepare(TunnelService.this) != null; }
+                    catch (RuntimeException missing) { denied = true; }
+                }
+                refusal = Lang.t(denied ? "trouble_not_allowed" : "vpn_not_started");
                 failedStart(next);
             }
             finally { TunnelService.close(before); }
@@ -1353,7 +1388,10 @@ public final class TunnelService extends VpnService {
                 TestScreen.keys = fresh;
             }
             Safety.heard(TunnelService.this, nodes, fresh);
-            if (live == this && phase() == Phase.WORKS) status(0, "note_dns_works");
+            if (live == this && phase() == Phase.WORKS) {
+                if (fresh.real > 0 && fresh.why.isEmpty() && !fresh.proving) wakeHealthy();
+                status(0, "note_dns_works");
+            }
         }
 
         @Override public void cancelWorker() {

@@ -16,9 +16,10 @@ public abstract class Recovery<N> {
     private boolean validated, validationLost, immediateStart;
     private long nextResume;
     private Pool.Selection choice;
+    private final WakeGrace wakeGrace = new WakeGrace();
     private Runnable pending;
     private long pendingAt;
-    private boolean pendingResumed;
+    private boolean pendingResumed, pendingWake;
     private enum Manual { NONE, CHECKING, HELD }
     private Manual manual = Manual.NONE;
 
@@ -70,6 +71,17 @@ public abstract class Recovery<N> {
      */
     public boolean revalidated() { return false; }
 
+    /** Mark that the device just woke from sleep, so a single slow-radio failure does not drop straight to FAILED. */
+    public final void woke() {
+        if (stopped || manual != Manual.NONE) return;
+        wakeGrace.onWake(now());
+    }
+
+    /** A running open session has confirmed working traffic after wake. */
+    public final void wakeHealthy() {
+        if (!stopped) wakeGrace.onSuccess();
+    }
+
     /** Check a running path in place. A failed one needs a worker, not its sleeping retry timer. */
     public final boolean checkNow() {
         if (stopped || !online() || manual != Manual.NONE) return false;
@@ -80,8 +92,10 @@ public abstract class Recovery<N> {
         if (phase == Phase.FAILED) renew();
         else if (phase == Phase.SETTLING && pending != null && now() >= pendingAt) {
             boolean resumed = pendingResumed;
+            boolean wake = pendingWake;
             cancel();
             if (resumed) nextResume = now() + resumeLimitMs();
+            if (wake) wakeGrace.onRetryStarted();
             choice = choice.restart();
             startProbe();
         }
@@ -108,6 +122,7 @@ public abstract class Recovery<N> {
         choice = change.target;
         verified = false;
         manual = Manual.CHECKING;
+        wakeGrace.reset();
         cancel();
         return startProbe();
     }
@@ -119,6 +134,7 @@ public abstract class Recovery<N> {
     public final void renew() {
         if (stopped) return;
         manual = Manual.NONE;
+        wakeGrace.reset();
         cancel();
         choice = choice.restart();
         verified = false;
@@ -162,6 +178,7 @@ public abstract class Recovery<N> {
     private void hold(String reason) {
         choice = choice.restart();
         manual = Manual.HELD;
+        wakeGrace.reset();
         cancel();
         tell(Phase.HELD, reason, "note_blocked", "note_manual");
     }
@@ -240,6 +257,16 @@ public abstract class Recovery<N> {
         if (stopped || !current.equals(network)) return;
         boolean wasOnline = online();
         if (cellularOnly) usable = usable && cellular && isValidated;
+        // A validated transition during wake retry can probe right away instead of waiting out the pause.
+        if (wasOnline && usable && isValidated && !validated && pendingWake && wakeGrace.onNetworkReady(now())) {
+            validationLost = false;
+            validated = true;
+            capable = true;
+            cancel();
+            choice = choice.restart();
+            startProbe();
+            return;
+        }
         // A private server may work even if Android's own validation cannot.
         // Revalidation signals a possible recovery on an unchanged network.
         if (wasOnline && usable && isValidated && !validated) {
@@ -287,6 +314,7 @@ public abstract class Recovery<N> {
             return;
         }
         cancel();
+        wakeGrace.onNetworkLost();
         // A partial pass on the old network proves nothing on the new one.
         choice = choice.restart();
         verified = false;
@@ -302,6 +330,7 @@ public abstract class Recovery<N> {
         pending = null;
         pendingAt = 0L;
         pendingResumed = false;
+        pendingWake = false;
         cancelWorker();
     }
 
@@ -309,19 +338,41 @@ public abstract class Recovery<N> {
         stopped = true;
         links.clear();
         manual = Manual.NONE;
+        wakeGrace.reset();
         cancel();
     }
 
     private void later(long delay, boolean resumed) {
         pendingAt = now() + Math.max(0L, delay);
         pendingResumed = resumed;
+        pendingWake = false;
         pending = new Runnable() {
             @Override public void run() {
                 if (stopped || pending != this || !online()) return;
                 pending = null;
                 pendingAt = 0L;
                 pendingResumed = false;
+                pendingWake = false;
                 if (resumed) nextResume = now() + resumeLimitMs();
+                choice = choice.restart();
+                startProbe();
+            }
+        };
+        schedule(pending, delay);
+    }
+
+    private void laterWake(long delay) {
+        pendingAt = now() + Math.max(0L, delay);
+        pendingResumed = false;
+        pendingWake = true;
+        pending = new Runnable() {
+            @Override public void run() {
+                if (stopped || pending != this || !online()) return;
+                pending = null;
+                pendingAt = 0L;
+                pendingResumed = false;
+                pendingWake = false;
+                wakeGrace.onRetryStarted();
                 choice = choice.restart();
                 startProbe();
             }
@@ -340,6 +391,7 @@ public abstract class Recovery<N> {
         }
         manual = Manual.NONE;
         verified = true;
+        wakeGrace.onSuccess();
         tell(Phase.WORKS, "note_dns_works");
     }
 
@@ -347,6 +399,20 @@ public abstract class Recovery<N> {
         if (stopped || choice != attempt || manual == Manual.HELD) return;
         if (checkingManually()) {
             hold(pathFailed ? "note_dns_failed" : "note_check_failed");
+            return;
+        }
+        boolean live = online() && current(network);
+        WakeGrace.Decision decision = wakeGrace.onFailure(now(), live, validated);
+        if (decision.kind == WakeGrace.Kind.WAIT_FOR_NETWORK) {
+            verified = false;
+            if (online()) lost(network);
+            else waiting();
+            return;
+        }
+        if (decision.kind == WakeGrace.Kind.RETRY_LATER) {
+            verified = false;
+            laterWake(decision.delayMs);
+            tell(Phase.SETTLING, "note_checking_dns", "note_blocked");
             return;
         }
         choice = choice.afterFailure(pathFailed, verified);

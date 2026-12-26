@@ -662,9 +662,17 @@ public final class MainActivity extends Activity {
     }
 
     public void reconnect() {
-        if (!TunnelService.openSession() || starting() || store == null) return;
+        if (starting()) {
+            say(Lang.t("error_busy"), Ui.WAIT);
+            return;
+        }
+        if (!readable() || !TunnelService.openSession()) return;
         VpnRequest request = openRequest();
-        if (request != null) TunnelService.reconnect(request);
+        if (request == null) return;
+        say("", Ui.IDLE);
+        TunnelService.reconnect(request);
+        String why = TunnelService.reconnectRefusal();
+        if (why != null && !why.isEmpty()) say(why, Ui.BAD);
     }
 
     private VpnRequest openRequest() {

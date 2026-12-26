@@ -163,6 +163,103 @@ class AndroidAddrTest(unittest.TestCase):
         self.assertLess(fallback.index('stopService('), fallback.index('PauseAlarm.cancel(this);'))
         self.assertLess(fallback.index('stopService('), fallback.index('AutoNetWatch.manualOff(this);'))
 
+    def test_wake_grace_pure_java_and_wired_into_recovery(self):
+        wake_grace_path = PHONE / 'src/session/WakeGrace.java'
+        wake_grace = wake_grace_path.read_text(encoding='utf-8')
+        self.assertIsNone(re.search(r'^import android|android\.os\.|Context context|extends Screen', wake_grace, re.M))
+        for symbol in (
+            'WAKE_WINDOW_MS = 30_000L;',
+            'MAX_SPAN_MS = 120_000L;',
+            'FIRST_RETRY_MS = 3_000L;',
+            'NEXT_RETRY_MS = 5_000L;',
+            'LIVE_FAILURE_LIMIT = 3;',
+            'MAX_RETRIES = 3;',
+            'public void onWake(long nowMs)',
+            'public void onSuccess()',
+            'public void onNetworkLost()',
+            'public void onRetryStarted()',
+            'public boolean onNetworkReady(long nowMs)',
+            'public Decision onFailure(long nowMs, boolean networkLive, boolean networkValidated)',
+        ):
+            self.assertIn(symbol, wake_grace)
+
+        self.assertTrue((PHONE / 'tests/unit/session/WakeGraceTest.java').is_file())
+        build = (PHONE / 'build.sh').read_text(encoding='utf-8')
+        self.assertIn('session.WakeGraceTest', build)
+
+        recovery = (PHONE / 'src/session/Recovery.java').read_text(encoding='utf-8')
+        for part in (
+            'private final WakeGrace wakeGrace = new WakeGrace();',
+            'public final void woke()',
+            'public final void wakeHealthy()',
+            'private void laterWake(long delay)',
+            'pendingWake && wakeGrace.onNetworkReady(now())',
+            'WakeGrace.Decision decision = wakeGrace.onFailure(now(), live, validated);',
+            'tell(Phase.SETTLING, "note_checking_dns", "note_blocked");',
+        ):
+            self.assertIn(part, recovery)
+
+        recovery_test = (PHONE / 'tests/unit/session/RecoveryTest.java').read_text(encoding='utf-8')
+        self.assertIn('private static void wakeGrace()', recovery_test)
+        self.assertIn('wakeGrace();', recovery_test[recovery_test.index('public static void main('):])
+
+        service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        self.assertNotIn('AlarmManager', service)
+        look = service[service.index('public static void look()'):service.index('public static boolean examine(')]
+        self.assertIn('current.woke();', look)
+        reported = service[service.index('private void reported(OpenNodes.Report fresh)'):service.index('@Override public void cancelWorker()')]
+        self.assertIn('wakeHealthy();', reported)
+
+    def test_halted_restart_refusal_reports_existing_localized_reasons(self):
+        service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        self.assertIn('public static String reconnectRefusal()', service)
+        restart = service[service.index('void restart(VpnRequest next)'):service.index('private void freeze()')]
+        self.assertIn('refusal = null;', restart)
+        for branch in (
+            'saved.tor() && !Tor.on(TunnelService.this)',
+            'saved.warp() && !Warp.accepted(TunnelService.this)',
+            'Shield.sealed(TunnelService.this) && !Warp.accepted(TunnelService.this)',
+            'if (nodes.exposed(saved))',
+            'if (bare(TunnelService.this, saved))',
+            'catch (Exception unreadable)',
+            'catch (Exception failure)',
+        ):
+            idx = restart.index(branch)
+            self.assertIn('refusal =', restart[idx:idx + 600], branch)
+
+        main = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
+        reconnect = main[main.index('public void reconnect()'):main.index('private VpnRequest openRequest()')]
+        for part in ('if (starting())', 'if (!readable()', 'TunnelService.reconnectRefusal()', 'say(why, Ui.BAD)'):
+            self.assertIn(part, reconnect)
+
+        res_dirs = sorted(p for p in (PHONE / 'res').iterdir() if p.is_dir() and p.name.startswith('values'))
+        locale_strings = {}
+        for d in res_dirs:
+            strings = {}
+            for xml_path in sorted(d.glob('*.xml')):
+                for elem in ET.parse(xml_path).getroot().findall('string'):
+                    strings[elem.attrib['name']] = elem.text or ''
+            locale_strings[d.name] = strings
+
+        referenced_keys = set(re.findall(r'Lang\.t\("([a-z0-9_]+)"\)', restart + '\n' + reconnect))
+        self.assertTrue(referenced_keys)
+        for key in sorted(referenced_keys):
+            for locale, strings in locale_strings.items():
+                self.assertIn(key, strings, f'Missing {key} in {locale}')
+                self.assertNotIn('%', strings[key], f'Unexpected placeholder in {locale}/{key}')
+
+        en_keys = set(locale_strings['values'])
+        drawables = {p.stem for p in (PHONE / 'res').glob('drawable*/*')}
+        problem_src = (PHONE / 'src/state/Problem.java').read_text(encoding='utf-8')
+        problem_groups = problem_src[problem_src.index('GROUPS = {'):problem_src.index('};')]
+        problem_codes = set(re.findall(r'"([a-z0-9_]+)"', problem_groups))
+        allowed_literals = en_keys | drawables | problem_codes
+        for name in ('src/TunnelService.java', 'src/session/Recovery.java', 'src/MainActivity.java'):
+            code = (PHONE / name).read_text(encoding='utf-8')
+            code = re.sub(r'(?m)^\s*(?://|\*|/\*).*$', '', code)
+            for literal in re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', code):
+                self.assertIn(literal, allowed_literals, f'Non-resource snake_case literal {literal} in {name}')
+
 
 if __name__ == '__main__':
     unittest.main()
