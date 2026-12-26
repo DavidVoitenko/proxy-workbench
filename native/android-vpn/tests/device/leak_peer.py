@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Loopback HTTP, DNS and a restricted TLS Trojan peer for the Android emulator."""
 import asyncio
+from collections import Counter, deque
 import hashlib
 from pathlib import Path
 import re
@@ -11,6 +12,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "guest"))
 from peer import DNS, Resolver
@@ -42,6 +44,7 @@ def certificate():
 class Peer(asyncio.DatagramProtocol):
     def __init__(self):
         self.tls, self.pem = certificate()
+        self.issued = int(time.time())
         self.password = secrets.token_hex(16).encode()
         self.header = hashlib.sha224(self.password).hexdigest().encode() + b"\r\n"
         self.site = self.udp = self.server = None
@@ -51,6 +54,18 @@ class Peer(asyncio.DatagramProtocol):
         self.failure = ""
         self.peers = set()
         self.clients = set()
+        self.events = deque(maxlen=4096)
+
+    def event(self, name):
+        self.events.append((time.monotonic(), name))
+
+    def summary(self):
+        now = time.monotonic()
+        counts = Counter(name for at, name in self.events if now - at <= 20)
+        recent = ", ".join(f"{name}={n}" for name, n in counts.items())
+        return (f"Server / site last 20s | {recent or 'no requests'}\n"
+                f"Total | DNS NS replies={self.checks}, site requests={len(self.seen)}, "
+                f"peer error={self.failure or 'none'}")
 
     async def __aenter__(self):
         try:
@@ -78,9 +93,11 @@ class Peer(asyncio.DatagramProtocol):
     async def up(self):
         self.server = await self.listen(self.trojan, self.peers, self.port)
         self.port = self.server.sockets[0].getsockname()[1]
+        self.event("server up")
 
     async def down(self):
         if self.server:
+            self.event("server down")
             await self.stop(self.server, self.peers)
             self.server = None
 
@@ -93,13 +110,15 @@ class Peer(asyncio.DatagramProtocol):
         await server.wait_closed()
 
     async def listen(self, handler, tasks, port=0):
+        endpoint = "server" if tasks is self.peers else "site"
+
         async def serve(reader, writer):
             try:
-                async with asyncio.timeout(4):
+                async with asyncio.timeout(8):
                     await handler(reader, writer)
                     await writer.drain()
-            except (OSError, EOFError, TimeoutError, ValueError):
-                pass  # Android drops sockets when a network disappears.
+            except (OSError, EOFError, ValueError) as error:
+                self.event(f"{endpoint} {type(error).__name__}")  # Android drops sockets during outages.
             except Exception as error:
                 self.failure = type(error).__name__
             finally:
@@ -114,6 +133,10 @@ class Peer(asyncio.DatagramProtocol):
                 self.failure = "Too many local clients"
                 writer.close()
                 return
+            if tasks is self.peers:
+                self.event("server TCP")
+                # Don't consume a fast ClientHello as plaintext before start_tls takes over.
+                writer.transport.pause_reading()
             task = asyncio.create_task(serve(reader, writer))
             tasks.add(task)
             def finished(done):
@@ -128,6 +151,7 @@ class Peer(asyncio.DatagramProtocol):
             self.failure = "Too many site requests"
         else:
             self.seen.append((addr, 2 * seq + int(udp), via))
+            self.event("site " + ("DNS" if udp else "TCP") + (" VPN" if via else " direct"))
 
     async def http(self, reader, writer):
         request = await reader.readuntil(b"\r\n\r\n")
@@ -135,30 +159,47 @@ class Peer(asyncio.DatagramProtocol):
         if match:
             self.record(writer.get_extra_info("peername"), int(match[1], 16), False, request.startswith(VIA))
             writer.write(REPLY + match[1])
+        else:
+            self.event("site rejected HTTP")
 
     def datagram_received(self, data, addr):
         if len(data) > 512:
+            self.event("site oversized DNS")
             return
         answer = Resolver.answer(data.removeprefix(VIA))
         if answer and re.fullmatch(r"[a-f0-9]{8}\.lab241\.test", answer[0] or ""):
             self.record(addr, int(answer[0][:8], 16), True, data.startswith(VIA))
             self.udp.sendto(answer[1], addr)
+        else:
+            self.event("site rejected DNS")
 
     async def trojan(self, reader, writer):
         # The same wire header as engine/main_test.go. No caller-supplied address is ever dialled.
-        await writer.start_tls(self.tls, ssl_handshake_timeout=2)
+        try:
+            await writer.start_tls(self.tls, ssl_handshake_timeout=6)
+        except (OSError, EOFError) as error:
+            # Some clients reset the connection instead of sending a TLS alert.
+            self.event(f"server TLS {getattr(error, 'reason', None) or type(error).__name__}")
+            return
+        self.event("server TLS OK")
         header = await reader.readexactly(68)
         if header[:58] != self.header or header[-2:] != b"\r\n":
+            self.event("server rejected Trojan header")
             return
         command, target = header[58], header[59:66]
         if command == 1 and target == address(DNS, 53):
+            self.event("server TCP DNS")
             size = int.from_bytes(await reader.readexactly(2), "big")
             if size <= 512:
                 answer = Resolver.answer(await reader.readexactly(size))
                 if answer and answer[0] == "ROOT_NS":
                     self.checks += 1
+                    self.event("server NS reply")
                     writer.write(struct.pack("!H", len(answer[1])) + answer[1])
+                    return
+            self.event("server rejected DNS question")
         elif command == 1 and target == address(HOST, self.web):
+            self.event("server TCP HTTP")
             request = await reader.readuntil(b"\r\n\r\n")
             if re.fullmatch(HTTP, request):
                 response, site = await asyncio.open_connection(LOCAL, self.web, limit=512)
@@ -169,9 +210,11 @@ class Peer(asyncio.DatagramProtocol):
                     site.close()
                     await site.wait_closed()
         elif command == 3:
+            self.event("server UDP")
             frame = await reader.readexactly(11)
             size = int.from_bytes(frame[7:9], "big")
             if frame[:7] != address(HOST, 53) or size > 512 or frame[9:] != b"\r\n":
+                self.event("server rejected UDP frame")
                 return
             packet = await reader.readexactly(size)
             loop = asyncio.get_running_loop()
@@ -181,3 +224,5 @@ class Peer(asyncio.DatagramProtocol):
                 await loop.sock_sendall(sock, VIA + packet)
                 reply = await loop.sock_recv(sock, 512)
                 writer.write(frame[:7] + struct.pack("!H", len(reply)) + b"\r\n" + reply)
+        else:
+            self.event("server rejected target")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Exercise the fail-closed private pool on a disposable phone AVD. Run after remote.py."""
+"""Exercise the fail-closed private pool on a freshly booted, disposable phone AVD."""
 import argparse
 import asyncio
 from contextlib import AsyncExitStack
@@ -29,8 +29,18 @@ class Device:
         require(re.fullmatch(r"emulator-[0-9]{4,5}", serial), "Expected an emulator serial")
         self.serial = serial
         self.uid = self.client = None
+        self.emulator = False
+        self.privileged = ()
+        self.step = "start local server"
+        self.channel = None
+        self.last = "state unknown, code unknown"
+
+    def begin(self, step):
+        self.step = step
+        print("Step |", step, flush=True)
 
     async def adb(self, *args, timeout=12):
+        label = "adb " + " ".join(args[:3])[:75]
         proc = await asyncio.create_subprocess_exec("adb", "-s", self.serial, *args,
                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
         try:
@@ -39,36 +49,110 @@ class Device:
                 while block := await proc.stdout.read(4096):
                     data.extend(block)
                     require(len(data) <= 256 * 1024, "Too much output from adb")
-                require(await proc.wait() == 0, f"adb {' '.join(args[:3])} failed")
-                return data.decode("utf-8", "replace").strip()
+                code = await proc.wait()
+                text = data.decode("utf-8", "replace").strip()
+                if code:
+                    detail = " ".join(text.split())[-200:]
+                    raise RuntimeError(f"{label} exited {code}: {detail}")
+                return text
+        except TimeoutError:
+            raise TimeoutError(f"{label} timed out after {timeout}s") from None
         finally:
             if proc.returncode is None:
-                proc.kill()
-                await proc.communicate()
+                try:
+                    proc.kill()
+                except ProcessLookupError:
+                    pass
+                while await proc.stdout.read(4096):
+                    pass
+                await proc.wait()
 
     async def shell(self, *args):
         return await self.adb("shell", *args)
 
+    async def ready(self, uid=None):
+        # A transport may still be the old one immediately after adbd restarts.
+        problem = "no response"
+        for attempt in range(1, 5):
+            try:
+                await self.adb("wait-for-device", timeout=8)
+                boot = await self.adb("shell", "getprop", "sys.boot_completed", timeout=4)
+                actual = await self.adb("shell", "id", "-u", timeout=4)
+                if boot == "1" and actual in ("0", "2000") and (uid is None or actual == uid):
+                    return actual
+                problem = f"boot={boot[:8]!r} uid={actual[:8]!r}"
+            except (OSError, RuntimeError) as error:
+                problem = str(error)
+            print(f"Waiting for emulator ({attempt}/4) | {problem}", flush=True)
+            if attempt < 4:
+                await asyncio.sleep(1)
+        raise RuntimeError(f"Emulator did not become ready: {problem}")
+
+    async def restart(self, command):
+        # ADB can lose the acknowledgement when adbd is already restarting. Check the new UID either way.
+        try:
+            answer = await self.adb(command, timeout=20)
+        except (TimeoutError, ConnectionError, RuntimeError) as error:
+            if "cannot run as root" in str(error):
+                raise
+            print(f"adb {command} | {error}", flush=True)
+            return
+        require("cannot run as root" not in answer, "A userdebug or eng emulator image is required")
+
+    async def unroot(self):
+        await self.restart("unroot")
+        await self.ready("2000")
+
+    async def permissions(self, stack, uid):
+        # Use su only for the test firewall, the verified child and the protected API 29 broadcast.
+        if uid == "0":
+            return
+        try:
+            if await self.adb("shell", "su", "0", "id", "-u", timeout=4) == "0":
+                self.privileged = ("su", "0")
+                return
+        except (OSError, RuntimeError):
+            pass
+        self.begin("restart adbd for emulator firewall rules")
+        await self.restart("root")
+        stack.push_async_callback(self.unroot)
+        await self.ready("0")
+
+    async def clock(self, peer):
+        # Never change the clock or disable verification for a slow-booting emulator.
+        for _ in range(31):
+            now = int(await self.adb("shell", "date", "+%s", timeout=4))
+            if now >= peer.issued:
+                require(now < peer.issued + 86400 - 600, "Emulator clock past TLS certificate lifetime")
+                print(f"TLS | emulator clock offset {now - int(time.time())}s", flush=True)
+                return
+            require(peer.issued - now <= 30, f"Emulator clock {peer.issued - now}s behind TLS certificate")
+            await asyncio.sleep(1)
+        raise RuntimeError("Emulator clock has not reached TLS certificate validity")
+
     async def prepare(self, stack, folder, peer):
         sh = self.shell
+        self.begin("verify emulator and boot")
+        uid = await self.ready()
         require(await sh("getprop", "ro.boot.qemu") == "1" or await sh("getprop", "ro.kernel.qemu") == "1",
                 "Only a disposable Android emulator is allowed")
+        self.emulator = True
         self.api = int(await sh("getprop", "ro.build.version.sdk"))
         require(self.api in (29, 36) and await sh("am", "get-current-user") == "0", "Unexpected phone or user")
+        print(f"Emulator | API {self.api}, adbd UID {uid}", flush=True)
         packages = (await sh("pm", "list", "packages", "-u")).splitlines()
         require("package:android" in packages and not any("package:" + p in packages for p in (APP, RUNNER)),
                 "Use an emulator without the test packages")
         require(await sh("settings", "get", "global", "airplane_mode_on") in ("0", "null"),
                 "Start with airplane mode off")
-        if await sh("id", "-u") != "0":
-            await self.adb("root")
-            stack.push_async_callback(self.adb, "unroot")
-            await self.adb("wait-for-device")
-            require(await sh("id", "-u") == "0", "A userdebug image is required")
+        await self.permissions(stack, uid)
+        print("Firewall access |", "su 0" if self.privileged else "adbd UID 0", flush=True)
         for pkg, apk in ((APP, "app.apk"), (RUNNER, "runner.apk")):
+            self.begin("install " + apk)
             result = await self.adb("install", "-R", "-t", str(folder / apk), timeout=45)
             require("Success" in result.splitlines(), "Cannot install " + pkg)
             stack.push_async_callback(self.adb, "uninstall", pkg)
+        self.begin("VPN permission and app UIDs")
         await sh("appops", "set", APP, "ACTIVATE_VPN", "allow")
         if self.api >= 33:
             await sh("pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
@@ -77,9 +161,11 @@ class Device:
         require(self.client != self.uid, "The probe must have its own UID")
         # Pool.address rejects LAN endpoints. Never let the synthetic peer escape even if DNAT stops working.
         # Direct DNS needs a high host port. Packets entering the TUN keep port 53.
+        self.begin("route test server and direct DNS to host loopback")
         async def route(table, *rule):
-            await sh("iptables", "-w", "3", "-t", table, "-I", "OUTPUT", *rule)
-            stack.push_async_callback(sh, "iptables", "-w", "3", "-t", table, "-D", "OUTPUT", *rule)
+            command = (*self.privileged, "iptables", "-w", "3", "-t", table)
+            await sh(*command, "-I", "OUTPUT", *rule)
+            stack.push_async_callback(sh, *command, "-D", "OUTPUT", *rule)
 
         owner = ("-m", "owner", "--uid-owner", str(self.uid))
         await route("filter", "-p", "tcp", *owner, "-d", SERVER, "-j", "REJECT")
@@ -90,12 +176,16 @@ class Device:
                         "!", "-o", "tun+", "-j", "DNAT", "--to-destination", HOST + ":" + str(peer.dns))
         stack.push_async_callback(sh, "am", "force-stop", APP)
         stack.push_async_callback(sh, "am", "force-stop", RUNNER)
+        self.begin("enable Wi-Fi and mobile data")
         for radio, setting in (("wifi", "wifi_on"), ("data", "mobile_data")):
             old = await sh("settings", "get", "global", setting)
             stack.push_async_callback(sh, "svc", radio, "disable" if old == "0" else "enable")
             await sh("svc", radio, "enable")
         stack.push_async_callback(self.flight, False)
         stack.push_async_callback(self.wake)
+        self.begin("check emulator clock for TLS")
+        async with asyncio.timeout(35):
+            await self.clock(peer)
 
     async def package_uid(self, pkg):
         found = re.search(r"^package:" + re.escape(pkg) + r" uid:(\d{5,6})\b",
@@ -104,6 +194,7 @@ class Device:
         return int(found[1])
 
     async def instrument(self, stack, name, uid):
+        self.begin("start " + name)
         # Control travels over adb even with both radios off. Never bind a probe to a Network.
         ready = asyncio.get_running_loop().create_future()
 
@@ -136,7 +227,7 @@ class Device:
         value = "1" if on else "0"
         if self.api == 29:
             await self.shell("settings", "put", "global", "airplane_mode_on", value)
-            await self.shell("am", "broadcast", "-a", "android.intent.action.AIRPLANE_MODE", "--ez", "state",
+            await self.shell(*self.privileged, "am", "broadcast", "-a", "android.intent.action.AIRPLANE_MODE", "--ez", "state",
                              "true" if on else "false")
         else:
             await self.shell("cmd", "connectivity", "airplane-mode", "enable" if on else "disable")
@@ -163,16 +254,61 @@ class Device:
             if len(fields) == 3 and fields[1] == parent and fields[2].split("/")[-1] == "libowned.so":
                 children.append(fields[0])
         require(len(children) == 1 and children[0].isdecimal() and int(children[0]) > 1, "Cannot identify one VPN child")
-        await self.shell("kill", "-9", children[0])
+        await self.shell(*self.privileged, "kill", "-9", children[0])
 
-    async def logs(self):
-        if self.uid and self.client:
+    async def status(self, command=b"?", timeout=5):
+        reader, writer = self.channel
+        writer.write(command)
+        try:
+            line = await asyncio.wait_for(reader.readline(), timeout)
+        except TimeoutError:
+            raise TimeoutError(f"VPN controller did not reply within {timeout}s") from None
+        require(re.fullmatch(rb"(wifi|data|none|other) [A-Z]{2,16} [a-z0-9_,]{1,160}\n", line),
+                "Lost the VPN controller")
+        carrier, phase, code = line.decode().split()
+        current = f"{carrier} {phase} code={code}"
+        if self.last != current:
+            print("App |", current, flush=True)
+        self.last = current
+        return carrier, phase
+
+    async def logs(self, step, peer, error):
+        print(f"Failed step | {step} | {type(error).__name__} {error}", flush=True)
+        print(peer.summary() if peer else "Server / site last 20s | not started", flush=True)
+        if self.channel:
             try:
-                lines = await self.adb("logcat", "-d", f"--uid={self.uid},{self.client}", "-t", "40", timeout=5)
-                for line in lines.splitlines()[-25:]:
-                    print("Android |", line[:300], flush=True)
-            except (OSError, RuntimeError, TimeoutError):
-                print("logcat unavailable", flush=True)
+                await self.status(b"L", timeout=2)
+            except (OSError, RuntimeError, ValueError, EOFError) as lost:
+                print("Controller |", type(lost).__name__, str(lost), flush=True)
+        print("Last app state |", self.last, flush=True)
+        if not self.emulator:
+            print("Android / Mihomo logcat, dumpsys connectivity and dumpsys vpn_management skipped | "
+                  "emulator not verified", flush=True)
+            return
+
+        async def show(label, *args, targets=()):
+            try:
+                lines = await self.adb(*args, timeout=5)
+                selected = [line for line in lines.splitlines() if not targets or any(ip in line for ip in targets)]
+                for line in selected[-25:] or ["no matching lines"]:
+                    print(label, "|", line[:300], flush=True)
+            except (OSError, RuntimeError) as failed:
+                print(label, "|", type(failed).__name__, str(failed), flush=True)
+
+        # API 29 has no logcat --uid. Filter by tag before taking the tail.
+        await show("Android", "logcat", "-d", "-v", "brief", "LeakCheck:V", "LeakStream:V",
+                   "AndroidRuntime:E", "Vpn:I", "*:S")
+        await show("Mihomo", "logcat", "-d", "-v", "brief", "LeakCore:V", "Mihomo:V", "mihomo:V",
+                   "libowned:V", "libowned.so:V", "libc:F", "*:S")
+        for service in ("connectivity", "vpn_management"):
+            await show("dumpsys " + service, "shell", "dumpsys " + service + " 2>&1 | "
+                       "grep -iE 'active default|NetworkAgentInfo|tun[0-9]|vpn|proxyworkbench|permission denied' "
+                       "| cut -c 1-300 | head -n 16")
+        if self.uid:
+            # A zero DNAT count means no matching dial. A REJECT hit means the safety rule stopped it.
+            for table in ("nat", "filter"):
+                await show("iptables " + table, "shell", *self.privileged, "iptables", "-w", "2", "-t", table,
+                           "-nvx", "-L", "OUTPUT", targets=(SERVER, HOST))
 
 
 class Traffic:
@@ -300,21 +436,21 @@ class Traffic:
 class Exercise:
     def __init__(self, device, traffic, channel):
         self.device, self.traffic, self.channel = device, traffic, channel
+        device.channel = channel
         self.protected = False
 
     async def state(self, network=None, phase="WORKS", timeout=RECOVERY):
         end = time.monotonic() + timeout
-        reader, writer = self.channel
         while True:
             self.traffic.check()
-            writer.write(b"?")
-            line = await asyncio.wait_for(reader.readline(), 5)
-            require(re.fullmatch(rb"(wifi|data|none|other) [A-Z]+\n", line), "Lost the VPN controller")
-            carrier, current = line.decode().split()
+            carrier, current = await self.device.status(timeout=5 if self.protected else min(20, timeout))
             require(current != "UNSAFE" and (current != "OFF" or not self.protected), "VPN protection stopped")
             if current == phase and (network is None or carrier == network):
                 return
-            require(time.monotonic() < end, f"Expected {network or 'any network'} {phase}, got {carrier} {current}")
+            # A failed private start won't retry for 15 minutes. Keep the failed handshake in the 20s trace.
+            failed_start = not self.protected and phase == "WORKS" and current == "FAILED"
+            require(not failed_start and time.monotonic() < end,
+                    f"Expected {network or 'any network'} {phase}, got {self.device.last}")
             await asyncio.sleep(TICK)
 
     async def radios(self, number):
@@ -371,6 +507,7 @@ class Exercise:
 
     async def run(self):
         traffic = self.traffic
+        self.device.begin("connect private VPN on Wi-Fi")
         await self.state("wifi", timeout=30)
         require(traffic.peer.checks > 0, "Missing private pool DNS preflight")
         self.protected = True
@@ -381,8 +518,10 @@ class Exercise:
             for number in range(1, 4):
                 await self.radios(number)
                 await self.outages(number)
+            self.device.begin("finish protected traffic")
             await self.state()
             await traffic.finish()
+            self.device.begin("disconnect")
             self.channel[1].write(b"D")
             self.protected = False
             await self.state("wifi", "OFF", 10)
@@ -394,28 +533,39 @@ class Exercise:
 
 
 async def exercise(device, folder):
-    traffic = None
-    async with AsyncExitStack() as stack:
-        try:
-            async with asyncio.timeout(440):
-                peer = await stack.enter_async_context(Peer())
-                await device.prepare(stack, folder, peer)
-                reader, writer = await device.instrument(stack, "LeakStream", device.client)
-                writer.write(struct.pack("!H", peer.web))
-                traffic = Traffic(peer, reader, writer)
-                await traffic.control("No VPN")
-                channel = await device.instrument(stack, "LeakCheck", device.uid)
-                channel[1].write(struct.pack("!H32sH", peer.port, peer.password, len(peer.pem)) + peer.pem)
-                await Exercise(device, traffic, channel).run()
-        except Exception:
-            if traffic and traffic.row:
-                traffic.report()
-            await device.logs()
-            raise
+    traffic = peer = None
+    failure = None
+    try:
+        async with AsyncExitStack() as stack:
+            try:
+                async with asyncio.timeout(540):
+                    peer = await stack.enter_async_context(Peer())
+                    await device.prepare(stack, folder, peer)
+                    reader, writer = await device.instrument(stack, "LeakStream", device.client)
+                    writer.write(struct.pack("!H", peer.web))
+                    traffic = Traffic(peer, reader, writer)
+                    await traffic.control("No VPN")
+                    channel = await device.instrument(stack, "LeakCheck", device.uid)
+                    channel[1].write(struct.pack("!H32sH", peer.port, peer.password, len(peer.pem)) + peer.pem)
+                    await Exercise(device, traffic, channel).run()
+            except (Exception, asyncio.CancelledError) as error:
+                failure = error
+                step = device.step
+                if traffic and traffic.row:
+                    step = traffic.row[0]
+                    traffic.report()
+                await device.logs(step, peer, error)
+                raise
+    except (Exception, asyncio.CancelledError) as error:
+        if error is not failure:
+            await device.logs("cleanup", peer, error)
+            if failure is not None:
+                raise failure from error
+        raise
 
 
 async def run(folder, serial):
-    async with asyncio.timeout(475):
+    async with asyncio.timeout(680):
         await exercise(Device(serial), folder)
 
 

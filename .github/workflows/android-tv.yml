@@ -111,6 +111,7 @@ jobs:
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
           echo "$SDK/emulator" >> "$GITHUB_PATH"
       - name: Start it and wait
+        id: boot
         run: |
           set -eu
           # The machine takes the key of adb at its first start. Without one there it would refuse every command for ever.
@@ -120,7 +121,9 @@ jobs:
           ready() { [ "$(timeout 20 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
           for attempt in 1 2 3; do
             nohup emulator -avd walk -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -wipe-data -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-            for _ in $(seq 80); do
+            # Count time spent waiting for adb too, so one offline AVD cannot consume the whole job.
+            deadline=$((SECONDS + 240))
+            while (( SECONDS < deadline )); do
               if ready; then break 2; fi
               sleep 3
             done
@@ -130,21 +133,24 @@ jobs:
             sleep 5
           done
           ready
-          adb -s "$SERIAL" shell settings put global window_animation_scale 0
-          adb -s "$SERIAL" shell settings put global transition_animation_scale 0
-          adb -s "$SERIAL" shell settings put global animator_duration_scale 0
+          timeout 20 adb -s "$SERIAL" shell settings put global window_animation_scale 0
+          timeout 20 adb -s "$SERIAL" shell settings put global transition_animation_scale 0
+          timeout 20 adb -s "$SERIAL" shell settings put global animator_duration_scale 0
           sleep 20
+      # A failure to read the UI must not prevent the independent traffic test from running.
+      - name: Check for direct TCP and DNS traffic during VPN outages
+        if: matrix.device == 'pixel'
+        timeout-minutes: 12
+        run: python3 -I -B native/android-vpn/tests/device/leaktest.py packages/leak "$SERIAL"
       - name: Walk through the app with the keys of a remote control
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         env:
           OPTIONS: ${{ matrix.options }}
         run: python3 -I -B native/android-vpn/tests/device/remote.py packages/workbench-vpn-x86_64-test.apk "$SERIAL" ${OPTIONS:+"$OPTIONS"}
-      - name: Check for direct TCP and DNS traffic during VPN outages
-        if: matrix.device == 'pixel'
-        timeout-minutes: 8
-        run: python3 -I -B native/android-vpn/tests/device/leaktest.py packages/leak "$SERIAL"
       - name: What Android said
         if: failure()
         timeout-minutes: 3
         run: |
           tail -40 emulator.log || true
-          timeout 60 adb -s "$SERIAL" logcat -d | grep -E 'proxyworkbench|libowned|AndroidRuntime|DEBUG' | tail -200 || true
+          timeout 10 adb -s "$SERIAL" get-state || true
+          timeout 30 adb -s "$SERIAL" logcat -d | grep -E 'proxyworkbench|libowned|AndroidRuntime|DEBUG|Leak(Check|Stream|Core)|[Mm]ihomo' | grep -v AccessibilityNodeInfoDumper | cut -c 1-300 | tail -100 || true

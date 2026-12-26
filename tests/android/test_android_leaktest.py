@@ -8,16 +8,19 @@ from pathlib import Path
 import socket
 import ssl
 import struct
+import subprocess
 import sys
+import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 DEVICE = ROOT / "native/android-vpn/tests/device"
 with patch.object(sys, "path", [str(DEVICE)] + sys.path):
     import leaktest as test
-    from leak_peer import address, DNS, HOST, LOCAL
+    import remote
+    from leak_peer import address, DNS, HOST, LOCAL, SERVER
 
 APP, RUNNER = test.APP, test.RUNNER
 
@@ -32,6 +35,8 @@ class Adb:
         self.installed, self.ports, self.rules = [], set(), set()
         self.flight = False
         self.awake = True
+        self.rooted = False
+        self.root_waits = 0
 
     async def spawn(self, binary, flag, serial, *args, **kwargs):
         if (binary, flag, serial) != ("adb", "-s", "emulator-5554"):
@@ -65,13 +70,38 @@ class Adb:
             return "Success"
         if args[0] == "uninstall":
             self.installed.remove(args[1])
+            if self.mode == "cleanup" and args[1] == RUNNER:
+                raise RuntimeError("uninstall failed")
             return "Success"
         if args[0] == "logcat":
+            if any(arg.startswith("--uid") for arg in args):
+                raise RuntimeError("unknown option --uid")
+            if "LeakCore:V" in args:
+                return "core, exit 2"
+            if self.mode == "logcat":
+                raise RuntimeError("log buffer busy")
             return "fixture log"
-        if args[0] in ("root", "unroot", "wait-for-device"):
+        if args[0] in ("root", "unroot"):
+            if self.mode == "production":
+                return "adbd cannot run as root in production builds"
+            self.rooted = args[0] == "root"
+            if self.mode == "restart-timeout":
+                raise TimeoutError("transport reset during restart")
+            return ""
+        if args[0] == "wait-for-device":
+            if self.rooted:
+                self.root_waits += 1
+                if self.mode == "offline" or self.mode == "reconnect" and self.root_waits == 1:
+                    raise TimeoutError("device offline")
             return ""
         if args[0] != "shell":
             raise AssertionError(args)
+        if args[1:3] == ("su", "0"):
+            if self.mode != "su":
+                raise RuntimeError("su unavailable")
+            if args[3:] == ("id", "-u"):
+                return "0"
+            args = ("shell", *args[3:])
         cmd = " ".join(args[1:])
         if cmd.startswith("getprop ro.") and cmd.endswith("qemu"):
             return "0" if self.mode == "phone" else "1"
@@ -79,6 +109,9 @@ class Adb:
             pkg = args[-1]
             return f"package:{pkg} uid:{10001 if pkg == APP else 10002}"
         if args[1] == "iptables":
+            if "-L" in args:
+                return (f"1 60 DNAT tcp -- * * 0.0.0.0/0 {SERVER} owner UID match 10001 to:{HOST}:12345\n"
+                        "10 600 OTHER tcp -- * * 0.0.0.0/0 0.0.0.0/0")
             if args[6] == "-I":
                 self.rules.add(args[7:])
             else:
@@ -99,6 +132,10 @@ class Adb:
             return ""
         if cmd.startswith("dumpsys power"):
             return "mWakefulness=" + ("Awake" if self.awake else "Asleep")
+        if cmd.startswith("dumpsys connectivity"):
+            return "Active default network: 100"
+        if cmd.startswith("dumpsys vpn_management"):
+            return "VPN on tun0" if self.api >= 30 else "Can't find service: vpn_management"
         if cmd.startswith(("appops ", "pm grant ", "am broadcast ", "am force-stop ", "wm ", "dumpsys deviceidle unforce")):
             return ""
         if cmd.startswith("svc "):
@@ -120,7 +157,9 @@ class Adb:
             "getprop ro.build.version.sdk": str(self.api),
             "am get-current-user": "0",
             "pm list packages -u": "package:android" + ("\npackage:" + APP if self.mode == "dirty" else ""),
-            "id -u": "0" if ("root",) in self.commands else "2000",
+            "id -u": "0" if self.rooted else "2000",
+            "getprop sys.boot_completed": "1",
+            "date +%s": str(int(time.time()) + (86400 if self.mode == "clock" else 0)),
             "settings get global airplane_mode_on": str(int(self.flight)),
             "settings get global wifi_on": "1",
             "settings get global mobile_data": "1",
@@ -131,8 +170,8 @@ class Adb:
         }[cmd]
 
     async def through(self, kind, dst, payload, length):
-        reader, writer = await asyncio.open_connection(LOCAL, self.peer.port, ssl=self.tls,
-                                                       server_hostname="gateway.invalid")
+        name = "wrong.invalid" if self.mode == "tls" else "gateway.invalid"
+        reader, writer = await asyncio.open_connection(LOCAL, self.peer.port, ssl=self.tls, server_hostname=name)
         try:
             writer.write(self.header + bytes([kind]) + dst + b"\r\n" + payload)
             return await reader.readexactly(length)
@@ -149,18 +188,26 @@ class Adb:
             self.header = hashlib.sha224(password).hexdigest().encode() + b"\r\n"
             # The private core must receive an NS record before it will enable the TUN.
             query = struct.pack("!6H", 99, 256, 1, 0, 0, 0) + b"\x00\x00\x02\x00\x01"
-            answer = await self.through(1, address(DNS, 53), b"\x00\x11" + query, 43)
-            if answer[2:4] != query[:2] or answer[8:10] != b"\0\1":
-                raise AssertionError("Wrong DNS preflight")
+            try:
+                answer = await self.through(1, address(DNS, 53), b"\x00\x11" + query, 43)
+                if answer[2:4] != query[:2] or answer[8:10] != b"\0\1":
+                    raise AssertionError("Wrong DNS preflight")
+            except ssl.SSLCertVerificationError:
+                if self.mode != "tls":
+                    raise
+                self.phase = "FAILED"
             self.tunnel = True
             if self.mode == "unsafe":
                 self.phase = "UNSAFE"
+            if self.mode in ("start-failure", "logcat"):
+                self.phase = "FAILED"
             while command := await reader.read(1):
                 if command == b"D":
                     self.phase = "OFF"
                     self.tunnel = False
                     continue
-                writer.write(f"{self.network} {self.phase}\n".encode())
+                code = "note_unconfirmed,note_blocked_retry" if self.phase == "FAILED" else "note_test"
+                writer.write(f"{self.network} {self.phase} {code}\n".encode())
         finally:
             writer.close()
 
@@ -244,10 +291,18 @@ class Emulator(unittest.TestCase):
                     test.main()
             else:
                 test.main()
-        self.assertFalse(adb.installed or adb.ports or adb.rules or adb.flight)
+        self.assertFalse(adb.installed or adb.ports or adb.rules or adb.flight or adb.rooted)
         self.assertFalse(adb.peer.clients or adb.peer.peers or adb.peer.server)
-        if message and any(cmd[0] == "reverse" for cmd in adb.commands):
-            self.assertIn("Android | fixture log", output.getvalue())
+        if message:
+            self.assertIn("Failed step |", output.getvalue())
+            self.assertIn("Last app state |", output.getvalue())
+            self.assertIn("Server / site last 20s |", output.getvalue())
+            if mode != "phone":
+                self.assertIn("Android | " + ("RuntimeError log buffer busy" if mode == "logcat" else "fixture log"),
+                              output.getvalue())
+                self.assertIn("Mihomo | core, exit 2", output.getvalue())
+                self.assertIn("dumpsys connectivity | Active default network", output.getvalue())
+                self.assertIn("dumpsys vpn_management |", output.getvalue())
         return adb, output.getvalue()
 
     def test_both_phones_real_tcp_udp_tls_and_three_cycles(self):
@@ -262,7 +317,88 @@ class Emulator(unittest.TestCase):
                 self.assertIn(("shell", "appops", "set", APP, "ACTIVATE_VPN", "allow"), adb.commands)
                 self.assertEqual(len([v for v in adb.peer.seen if not v[-1]]), 4)
                 self.assertTrue(all(addr[0] == LOCAL and addr[1] > 0 for addr, _, _ in adb.peer.seen))
-                self.assertEqual(adb.commands[-1], ("unroot",))
+                self.assertEqual(adb.commands[-4:], [("unroot",), ("wait-for-device",),
+                                 ("shell", "getprop", "sys.boot_completed"), ("shell", "id", "-u")])
+
+    def test_su_on_disposable_image_keeps_adbd_and_probe_unprivileged(self):
+        adb, _ = self.simulate("su", api=29)
+        self.assertFalse(any(c[0] in ("root", "unroot") for c in adb.commands))
+        self.assertEqual(adb.commands.count(("shell", "su", "0", "kill", "-9", "567")), 3)
+        self.assertEqual(sum(c[:4] == ("shell", "su", "0", "iptables") for c in adb.commands), 8)
+        self.assertEqual(sum(c[:3] == ("shell", "am", "instrument") for c in adb.commands), 2)
+
+    def test_root_transport_reconnects_or_fails_before_install(self):
+        adb, text = self.simulate("reconnect")
+        self.assertEqual(adb.root_waits, 2)
+        self.assertIn("Waiting for emulator (1/4)", text)
+        with patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            adb, text = self.simulate("offline", "Emulator did not become ready")
+        self.assertEqual(adb.root_waits, 4)
+        self.assertIn("Failed step | restart adbd", text)
+        self.assertFalse(any(c[0] == "install" for c in adb.commands))
+
+    def test_restart_timeout_still_checks_the_new_uid_and_restores_shell(self):
+        adb, text = self.simulate("restart-timeout")
+        self.assertIn("transport reset during restart", text)
+        self.assertEqual(adb.commands.count(("root",)), 1)
+        self.assertEqual(adb.commands.count(("unroot",)), 1)
+        self.assertIn("After disconnect", text)
+
+    def test_denied_root_does_not_run_without_the_firewall(self):
+        adb, text = self.simulate("production", "userdebug or eng emulator image")
+        self.assertIn("Failed step | restart adbd", text)
+        self.assertFalse(any(c[0] in ("install", "unroot") for c in adb.commands))
+
+    def test_clock_outside_certificate_lifetime_stops_before_a_probe(self):
+        adb, text = self.simulate("clock", "Emulator clock past TLS certificate lifetime", api=29)
+        self.assertIn("Failed step | check emulator clock for TLS", text)
+        self.assertFalse(adb.tasks)
+
+    def test_slow_clock_waits_for_the_certificate_without_changing_device_time(self):
+        device = test.Device("emulator-5554")
+        peer = test.Peer()
+        date = ("shell", "date", "+%s")
+        with patch.object(device, "adb", side_effect=[str(peer.issued - 1), str(peer.issued)]) as adb, \
+                patch.object(asyncio, "sleep", new_callable=AsyncMock) as wait, redirect_stdout(io.StringIO()):
+            asyncio.run(device.clock(peer))
+        self.assertEqual([c.args for c in adb.await_args_list], [date, date])
+        wait.assert_awaited_once()
+
+    def test_rejected_certificate_is_visible_even_without_a_dns_request(self):
+        adb, text = self.simulate("tls", "Expected wifi WORKS, got wifi FAILED", api=29)
+        self.assertIn("server TCP=1", text)
+        self.assertIn("server TLS ", text)
+        self.assertIn("DNS NS replies=0", text)
+        self.assertIn("iptables nat | 1 60 DNAT", text)
+        self.assertNotIn("OTHER tcp", text)
+        self.assertNotIn(adb.peer.password.decode(), text)
+
+    def test_failed_start_reports_app_code_preflight_and_both_direct_controls(self):
+        for mode in ("start-failure", "logcat"):
+            with self.subTest(mode=mode):
+                adb, text = self.simulate(mode, "Expected wifi WORKS, got wifi FAILED", api=29)
+                self.assertIn("Failed step | connect private VPN", text)
+                self.assertIn("wifi FAILED code=note_unconfirmed,note_blocked_retry", text)
+                self.assertIn("server NS reply=1", text)
+                self.assertIn("site TCP direct=1", text)
+                self.assertIn("site DNS direct=1", text)
+                self.assertIn("Can't find service: vpn_management", text)
+                self.assertNotIn(adb.peer.password.decode(), text)
+
+    def test_cleanup_failure_also_has_diagnostics(self):
+        _, text = self.simulate("cleanup", "uninstall failed")
+        self.assertIn("Failed step | cleanup", text)
+
+    def test_peer_history_is_bounded_and_expires(self):
+        peer = test.Peer()
+        with patch.object(time, "monotonic", return_value=100):
+            for _ in range(5000):
+                peer.event("old")
+            self.assertLessEqual(len(peer.events), 4096)
+        with patch.object(time, "monotonic", return_value=121):
+            peer.event("new")
+            self.assertIn("new=1", peer.summary())
+            self.assertNotIn("old", peer.summary())
 
     def test_even_one_direct_request_fails(self):
         for mode in ("tcp", "dns"):
@@ -303,8 +439,12 @@ class Emulator(unittest.TestCase):
         for image in ("android-29;default", "android-36;google_apis"):
             self.assertIn(f"system-images;{image};x86_64', device: pixel", workflow)
         self.assertIn("tests/device/leak_build.py", workflow)
-        self.assertIn("if: matrix.device == 'pixel'\n        timeout-minutes: 8", workflow)
+        self.assertIn("if: matrix.device == 'pixel'\n        timeout-minutes: 12", workflow)
         self.assertIn('tests/device/leaktest.py packages/leak "$SERIAL"', workflow)
+        self.assertLess(workflow.index("device/leaktest.py"), workflow.index("device/remote.py"))
+        self.assertIn("!cancelled() && steps.boot.outcome == 'success'", workflow)
+        self.assertIn("while (( SECONDS < deadline )); do", workflow)
+        self.assertIn('timeout 30 adb -s "$SERIAL" logcat -d', workflow)
         manifest = ET.parse(DEVICE / "leak.xml").getroot()
         ns = "{http://schemas.android.com/apk/res/android}"
         self.assertEqual(manifest.get("package"), RUNNER)
@@ -316,6 +456,36 @@ class Emulator(unittest.TestCase):
     def test_serial_guard(self):
         with self.assertRaisesRegex(RuntimeError, "emulator serial"):
             test.Device("physical-device")
+
+
+class Window(unittest.TestCase):
+    def test_uiautomator_stderr_is_reported_even_when_it_exits_zero(self):
+        device = remote.Device("emulator-5554")
+        idle = subprocess.CompletedProcess("adb", 0, stdout="", stderr="ERROR: could not get idle state.")
+        output = io.StringIO()
+        with patch.object(subprocess, "run", return_value=idle), patch.object(time, "sleep"), \
+                redirect_stdout(output), self.assertRaisesRegex(SystemExit, "after 5 attempts"):
+            device.nodes()
+        self.assertIn("could not get idle state", output.getvalue())
+
+    def test_reconnect_after_an_unreadable_window_never_uses_an_old_dump(self):
+        device = remote.Device("emulator-5554")
+        xml = '<?xml version="1.0"?><hierarchy><node focused="true" text="new"/></hierarchy>'
+        replies = ["", "", "UI hierchary dumped to: /data/local/tmp/window.xml", xml]
+        with patch.object(device, "adb", side_effect=replies) as adb, patch.object(time, "sleep"), \
+                redirect_stdout(io.StringIO()):
+            self.assertEqual(device.focus(), "new")
+        self.assertEqual([c.args[:2] for c in adb.call_args_list],
+                         [("shell", "uiautomator"), ("wait-for-device",), ("shell", "uiautomator"), ("shell", "head")])
+        self.assertTrue(all(0 < c.kwargs["timeout"] <= 20 for c in adb.call_args_list))
+
+    def test_lost_device_cannot_hang_the_ui_check(self):
+        device = remote.Device("emulator-5554")
+        with patch.object(device, "adb", side_effect=subprocess.TimeoutExpired("adb", 20)) as adb, \
+                patch.object(time, "sleep"), redirect_stdout(io.StringIO()), \
+                self.assertRaisesRegex(SystemExit, "after 5 attempts"):
+            device.nodes()
+        self.assertEqual(adb.call_count, 9)
 
 
 if __name__ == "__main__":
