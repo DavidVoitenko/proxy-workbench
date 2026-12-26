@@ -1,5 +1,7 @@
 """Real loopback proxies and desktop routes. No external DNS, sites or messages."""
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+import contextlib
 from contextlib import closing, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
@@ -7,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import socket
 import threading
 import unittest
 from unittest.mock import AsyncMock, patch
@@ -189,6 +192,108 @@ class PageChecks(unittest.TestCase):
             self.assertEqual(list(pages.available(self.home, ['fr'])), ['FR'])
             self.assertEqual(asked, [], 'what is needed is known')
             self.assertEqual(len(pages.available(self.home, ['JP'])['JP']), 2)
+
+    def public_proxies(self, count):
+        proxies = [f'http://8.8.8.{n}:8080' for n in range(1, count + 1)]
+        rows = {proxy: row(proxy) for proxy in proxies}
+        pool = self.enterContext(patch.object(pages, 'Pool')).return_value
+        pool.refresh.return_value = proxies
+        pool.row_for.side_effect = rows.get
+        self.enterContext(patch.dict(pages._places, clear=True))
+        self.enterContext(patch.dict(pages._last, clear=True))
+        return proxies, rows
+
+    def test_two_lists_share_one_poll_even_when_more_proxies_are_waiting(self):
+        proxies, _ = self.public_proxies(61)
+        started, second = threading.Event(), threading.Event()
+        lock, asked = pages._placing, []
+
+        class ObservedLock:
+            def __enter__(self):
+                lock.acquire()
+
+            def __exit__(self, *args):
+                lock.release()
+                if started.is_set():
+                    second.set()
+
+        async def where(proxy):
+            asked.append(proxy)
+            started.set()
+            self.assertTrue(second.wait(5))
+            return 'FR'
+
+        with (patch.object(pages, '_placing', ObservedLock()), patch.object(pages, '_where', where),
+              ThreadPoolExecutor(1) as worker):
+            first = worker.submit(page_watch.action, self.home, dict(action='list'))
+            self.assertTrue(started.wait(5))
+            result = page_watch.action(self.home, dict(action='list'))
+            self.assertEqual(result['countries'], ['FR'])
+            self.assertEqual(first.result(), result)
+        self.assertCountEqual(asked, proxies[:60])
+
+    def test_hourly_search_moves_on_and_stops_at_the_requested_country_or_an_outage(self):
+        proxies, _ = self.public_proxies(180)
+        clock = self.enterContext(patch.object(pages, 'time'))
+        clock.monotonic.return_value = 100
+        where = self.enterContext(patch.object(pages, '_where', return_value=''))
+        self.assertEqual(pages.available(self.home), {})
+        self.assertEqual(where.await_count, 10)
+        self.assertFalse(pages._places)
+        where.reset_mock()                      # Ten dead proxies at the start look the same. The next ones get their turn.
+        self.assertEqual(pages.available(self.home), {})
+        self.assertCountEqual([c.args[0] for c in where.await_args_list], proxies[10:20])
+        pages._last.clear()
+
+        known = 'AU BE CA DE EE FR GB IT JP NL'.split()
+        answers = dict(zip(proxies, known))
+        answers[proxies[10]] = ''
+        answers[proxies[120]] = 'PT'
+        where.reset_mock()
+        where.side_effect = lambda proxy: answers.get(proxy, 'US')
+        self.assertNotIn('PT', pages.available(self.home, ['pt']))
+        self.assertCountEqual([c.args[0] for c in where.await_args_list], proxies[:60])
+        self.assertEqual(pages._places[proxies[10]], (700, ''))
+        clock.monotonic.return_value += 3601
+        where.reset_mock()
+        pool = pages.available(self.home, ['fr', 'pt'])
+        self.assertIn('FR', pool)
+        self.assertNotIn('PT', pool)
+        self.assertCountEqual([c.args[0] for c in where.await_args_list], proxies[60:120])
+        clock.monotonic.return_value += 3601
+        where.reset_mock()
+        pool = pages.available(self.home, ['us', 'pt'])
+        self.assertEqual(pool['PT'], [proxies[120]])
+        self.assertLessEqual(where.await_count, 10)
+        self.assertTrue(all(c.args[0] in proxies[120:] for c in where.await_args_list))
+
+    def test_a_socks_proxy_that_talks_nonsense_does_not_end_the_comparison(self):
+        def serve(reply):
+            with server, contextlib.suppress(OSError):
+                while True:
+                    with server.accept()[0] as line:
+                        line.recv(64)
+                        line.sendall(reply)
+        self.enterContext(patch.object(pages.probe_transport, 'check_cert_forgery_status', return_value='checked'))
+        for reply in (b'', b'\xff\xff', b'HTTP/1.1 400 Bad Request\r\n\r\n'):
+            server = socket.create_server(('127.0.0.1', 0))
+            proxy = 'socks5://127.0.0.1:%s' % server.getsockname()[1]
+            thread = threading.Thread(target=serve, args=(reply,), daemon=True)
+            thread.start()
+            with self.subTest(reply=reply):
+                self.assertEqual(asyncio.run(pages._where(proxy)), '')
+                self.assertEqual(asyncio.run(pages._country('FR', [proxy], URL, PIN))['reason'], 'failed')
+
+    def test_first_valid_country_wins(self):
+        proxies, rows = self.public_proxies(4)
+        for proxy, code in zip(proxies, ['ZZ', 'invalid', 'de', 'ZZ']):
+            rows[proxy].update(exit_country=code, country='fr' if proxy != proxies[0] else None)
+        for proxy in proxies[1:3]:
+            pages._places[proxy] = (float('inf'), 'JP')
+        with patch.object(pages, '_where', return_value='IT') as where:
+            self.assertEqual(pages.available(self.home), dict(IT=[proxies[0]], JP=[proxies[1]],
+                                                             DE=[proxies[2]], FR=[proxies[3]]))
+            where.assert_awaited_once_with(proxies[0])
 
     def test_the_answer_about_the_country(self):
         def ask(text, status=200, error=None):

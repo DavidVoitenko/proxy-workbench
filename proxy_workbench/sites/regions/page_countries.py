@@ -3,6 +3,7 @@ import asyncio
 from contextlib import suppress
 import csv
 from io import StringIO
+from itertools import islice
 import re
 import threading
 import time
@@ -10,6 +11,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpcore
 import httpx
+from socksio.exceptions import SOCKSError
 
 from proxy_workbench.base.browser_origin import public_ipv4
 from proxy_workbench.gateway.pool import Pool
@@ -26,11 +28,14 @@ MAX_BYTES = 512 * 1024
 TIMEOUT = 12
 FIELDS = ('country', 'opened', 'reason', 'status', 'ms', 'title', 'language', 'price', 'price_note', 'checked_at',
           'attempts')
-#: With so many countries nobody is asked, and no more proxies than this are asked at a time.
+#: Default list size and the most proxies to ask per poll.
 ENOUGH, ASKED = 10, 60
+SAMPLE = 10
 #: Tells the country where sites see whoever asks. The connection part of the application asks it as well.
 WHERE = 'https://1.1.1.1/cdn-cgi/trace'
 _places, _placing = {}, threading.Lock()    # proxy -> (until, country, or '' when it has not answered)
+_polls = {}                                # data directory -> event set when its poll finishes
+_last = {}                                 # data directory -> the proxy after which the next poll goes on
 
 
 def _public(host):
@@ -59,6 +64,14 @@ def address(url):
     return str(target)
 
 
+def _code(*values):
+    """First usable two-letter country code."""
+    for value in values:
+        if isinstance(value, str) and re.fullmatch('[A-Za-z]{2}', value) and value.upper() != 'ZZ':
+            return value.upper()
+    return ''
+
+
 def _usable(data):
     """(proxy, country or '') of the current public results."""
     pool, now = Pool(data), time.monotonic()
@@ -69,9 +82,7 @@ def _usable(data):
         if (not row or row.get('cert_check') == 'forged' or row.get('access_id') not in (None, 'default')
                 or row.get('collection_id') not in (None, 'public-base')):
             continue
-        country = str(row.get('exit_country') or places.get(proxy) or row.get('country') or '').upper()
-        if not re.fullmatch('[A-Z]{2}', country) or country == 'ZZ':
-            country = ''
+        country = _code(row.get('exit_country'), places.get(proxy), row.get('country'))
         try:
             parts = urlsplit(proxy)
             if (parts.username is not None or not parts.port or not parts.hostname or parts.path
@@ -94,43 +105,95 @@ def collection(data):
 async def _where(proxy):
     """The country where sites see this proxy, or ''. A forged certificate ends the question."""
     with suppress(TimeoutError, httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, AssertionError,
-                  sources.SourceFetchError):
+                  sources.SourceFetchError, SOCKSError):
         async with asyncio.timeout(6), probe_transport.proxy_client(proxy, dict(timeout=5)) as client:
             async with client.stream('GET', WHERE) as reply:
                 text = await sources._read_bounded_body(reply, {'used': 0}, 4096) if reply.status_code == 200 else b''
                 found = re.search(rb'(?m)^loc=([A-Z]{2})\r?$', text)
-                return found[1].decode() if found and found[1] != b'XX' else ''
+                return _code(found[1].decode()) if found and found[1] != b'XX' else ''
     return ''
 
 
-async def _learn(proxies):
-    gate = asyncio.Semaphore(30)
+async def _learn(proxies, missing=None):
+    """Whether somebody answered, and the last one asked. Ten come first: when all are silent, the line may be down."""
+    answers = {}
+    rest = iter(proxies[SAMPLE:])
+    limit = SAMPLE if missing else 30
 
     async def one(proxy):
-        async with gate:
-            country = await _where(proxy)
-        with _placing:                      # A proxy that was silent may answer a minute later.
-            _places[proxy] = time.monotonic() + (1800 if country else 60), country
-        return country
-    return any(await asyncio.gather(*map(one, proxies)))
+        answers[proxy] = await _where(proxy)
+
+    with suppress(TimeoutError):
+        async with asyncio.timeout(TIMEOUT), asyncio.TaskGroup() as tasks:
+            pending = {tasks.create_task(one(proxy)) for proxy in proxies[:SAMPLE]}
+            while pending:
+                _, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+                if not any(answers.values()):
+                    continue
+                if missing:
+                    missing.difference_update(answers.values())
+                    if not missing:
+                        for task in pending:
+                            task.cancel()
+                        break
+                for proxy in islice(rest, limit - len(pending)):
+                    pending.add(tasks.create_task(one(proxy)))
+    answered, last = any(answers.values()), next((proxy for proxy in reversed(proxies) if proxy in answers), None)
+    if not answered and len(answers) >= SAMPLE:
+        return False, last
+    with _placing:
+        now = time.monotonic()
+        # Keep poll order, even when replies arrived out of order.
+        for proxy in proxies:
+            if proxy in answers:
+                country = answers[proxy]
+                _places[proxy] = now + (7200 if country else 600), country
+    return answered, last
 
 
 def available(data, countries=None):
-    """`collection`, after the proxies without a country were asked where they stand, if that is needed.
+    """Share one poll between simultaneous lists and scheduled checks."""
+    with _placing:
+        pending = _polls.get(data)
+        if pending is None:
+            _polls[data] = threading.Event()
+    if pending is not None:
+        pending.wait()
+        return collection(data)
+    try:
+        return _discover(data, countries)
+    finally:
+        with _placing:
+            _polls.pop(data).set()
 
-    Lists seldom name a country, and the database of countries comes only when the person asks for it. Then almost
-    nothing was left to compare with: 1 country for 20 working proxies.
-    """
+
+def _discover(data, countries):
     pool = collection(data)
-    if len(pool) >= ENOUGH or type(countries) is list and all(type(c) is str and c.upper() in pool for c in countries):
+    missing = None
+    if type(countries) is list:
+        missing = {c.upper() for c in countries if type(c) is str} - pool.keys()
+        if not missing:
+            return pool
+    elif len(pool) >= ENOUGH:
         return pool
     with _placing:
         now = time.monotonic()
+        last = _last.get(data)
         for proxy in [proxy for proxy, (until, _) in _places.items() if until <= now]:
             del _places[proxy]
         asked = set(_places)
-    unknown = [proxy for proxy, country in _usable(data) if not country and proxy not in asked][:ASKED]
-    return collection(data) if unknown and asyncio.run(_learn(unknown)) else pool
+    # Go on after the last batch: neither expired answers nor ten dead proxies at the start keep the others waiting.
+    unknown, resume = [], 0
+    for proxy, country in _usable(data):
+        if not country and proxy not in asked:
+            unknown.append(proxy)
+        if proxy == last:
+            resume = len(unknown)
+    unknown = (unknown[resume:] + unknown[:resume])[:ASKED]
+    if not unknown:
+        return pool
+    answered, _last[data] = asyncio.run(_learn(unknown, missing))
+    return collection(data) if answered else pool
 
 
 def selection(countries, pool):
@@ -232,7 +295,7 @@ async def _country(country, proxies, url, pin):
             result = dict(reason='large' if exc.code == 'SOURCE_TOO_LARGE' else 'failed')
         except httpx.ProxyError as exc:
             result = dict(reason='proxy' if str(exc).startswith('407') else 'failed')
-        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, AssertionError) as exc:
+        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, AssertionError, SOCKSError) as exc:
             result = dict(reason='certificate' if probe_transport._is_forged_cert_error(exc) else 'failed')
         if best['reason'] in ('missing', 'failed', 'timeout') or result['reason'] == 'open':
             best = result
