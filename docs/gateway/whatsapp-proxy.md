@@ -1,4 +1,62 @@
-# WhatsApp on a private Linux Docker host
+---
+layout: guide
+lang: en
+title: "Your own proxy for WhatsApp or Signal"
+description: "Check the plan on Linux, start the proxy in Docker, scan the QR and remove the container."
+entrance: proxies
+order: 31
+---
+
+# Your own proxy for WhatsApp or Signal
+
+[Русский](whatsapp-proxy.ru.md)
+
+Run `proxy-workbench chat-proxy` on your own Linux server, locally or over an existing SSH session. You need Docker Engine on amd64 or arm64, access to the local Docker socket at `/var/run/docker.sock` and the Docker CLI at `/usr/bin/docker` or `/usr/local/bin/docker`. Use a private terminal. Anyone who can reach the published ports can use that messenger's proxy. Limit access to trusted devices at the server or network boundary **before** starting it.
+
+| App | Server address | TCP ports | Forwarding |
+| --- | --- | --- | --- |
+| [WhatsApp](../start/whatsapp.md) | Private IPv4 on a trusted network | 443 for chat, 587 for media | `g.whatsapp.net` and `whatsapp.net`. Calls and statistics are excluded. |
+| [Signal](../start/signal.md) | Assigned private or public IPv4 and a domain pointing to it | 443 for TLS | Only the Signal domains in the plan. Unknown names are refused. |
+
+Use different addresses to run both at once. The server uses Docker's network to reach the messenger. Workbench does not start a VPN for the container or set up port forwarding on the router.
+
+## Review, start and share
+
+Replace the example addresses. Run the line for **one** app. Without `--confirm` the command only prints the plan, even if Docker is unavailable.
+
+```sh
+proxy-workbench chat-proxy whatsapp --host 192.168.40.2 --confirm
+proxy-workbench chat-proxy signal --host 192.168.40.3 --domain relay.example.org --confirm
+```
+
+1. Check the address, ports, destinations and image digest. Type `yes` to pull the image from Docker Hub and start the container. Any other answer cancels.
+2. Save the printed removal command. Scan the QR or open the link on your phone. Confirm the settings in the app. The link and QR reveal the server address. Opening a WhatsApp link can send that address to `wa.me`. Share privately.
+3. Check that messages arrive. The command waits for WhatsApp's Docker health check or verifies the Signal TLS certificate at the local address. Neither check proves the phone can reach the server.
+
+For scripts, get the plan with `--json`, review it and repeat with `--json --confirm PLAN_ID`. Substitute the full `plan_id`. The output includes `container`, `link` and `qr_svg`. Keep it out of shared logs.
+
+## Signal certificate and updates
+
+Use a lower-case domain and an existing, trusted certificate for that name. Docker mounts only `fullchain.pem` and `privkey.pem` from `/etc/letsencrypt/live/relay.example.org/` read-only. Substitute your domain. The command does not obtain or renew certificates. After renewal remove the container and start it again to load the new files.
+
+The [Signal configuration](https://github.com/signalapp/Signal-TLS-Proxy/tree/bd3ab46affee53a4628c2881ccb5fdbb3fb28e95) and Nginx image are pinned by SHA-256. Workbench checks the included relay configuration and runs both TLS and forwarding in one container. The inner port 4433 listens on loopback only. No Certbot or port 80 is needed by this command. Check [Signal's updates](https://github.com/signalapp/Signal-TLS-Proxy) at least monthly.
+
+## Stop and remove
+
+Turn off the proxy on your phone. Run the saved command or replace `CONTAINER_ID` with the full ID from `--status` for the same service, address and domain.
+
+```sh
+proxy-workbench chat-proxy whatsapp --host 192.168.40.2 --status
+proxy-workbench chat-proxy whatsapp --host 192.168.40.2 --stop CONTAINER_ID
+proxy-workbench chat-proxy signal --host 192.168.40.3 --domain relay.example.org --status
+proxy-workbench chat-proxy signal --host 192.168.40.3 --domain relay.example.org --stop CONTAINER_ID
+```
+
+This removes the matching container, its temporary configuration and port bindings. The shared Docker image cache, your certificates and copies of the link stay in place. There is no automatic restart.
+
+For `plan_changed`, check a fresh plan on the server. For `certificate_mismatch`, check the domain, certificate chain and expiry. For `docker_failed`, check permissions, the image download, available ports and certificate paths. On a failed start Workbench tries to remove the container it just created. After an interruption, `outcome_unknown` or `cleanup_unconfirmed`, check `--status` and the exact name from the plan in Docker before retrying.
+
+## WhatsApp with a local image and a private setup file
 
 Use `proxy-workbench whatsapp-proxy` to run the [official WhatsApp Chat
 Proxy](https://github.com/WhatsApp/proxy) on a Linux computer you administer.
@@ -13,7 +71,7 @@ The Docker network must be able to reach WhatsApp. Do not expose the ports
 through public forwarding. Workbench never changes router settings,
 configures the firewall or adds a user to the Docker group.
 
-## Review and start
+### Review and start
 
 1. Use a native Linux Docker Engine with a working default bridge, the local
    Unix socket at `/var/run/docker.sock` and the Docker CLI at `/usr/bin/docker`
@@ -72,7 +130,7 @@ configures the firewall or adds a user to the Docker group.
    start without waiting. The status `starting` does not confirm
    connectivity.
 
-## Share privately and stop
+### Share privately and stop
 
 If you started without a file or need another copy, wait for `status` to
 show `ready: true`. Use the current 64-character ID for `CONTAINER_ID`
@@ -102,7 +160,7 @@ Docker can force termination after ten seconds. Stopping does not remove
 the image, revoke saved copies of the address or change the phone's settings.
 Disable the proxy on the phone when finished.
 
-## Recover after an interruption
+### Recover after an interruption
 
 - For `plan_changed`, review the plan for the current host and architecture.
 - For `docker_failed`, check the local daemon, image ID, container name and
@@ -123,7 +181,7 @@ Disable the proxy on the phone when finished.
   Running `guide` separately leaves the service in place even on failure.
   If `guide` reports `not_ready`, check `status` before retrying.
 
-## Verification scope
+### Verification scope
 
 A disposable Linux ARM64 guest with no external network adapter loaded
 the official image pinned by Workbench. Docker Engine 28.5.2 created the

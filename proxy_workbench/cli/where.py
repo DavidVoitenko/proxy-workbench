@@ -606,7 +606,7 @@ _NOT_CONTACTED = {
     )},
     # Click-only browser links
     **{name: 'link_only' for name in (
-        'explorer.ooni.org', 't.me', 'wa.me', 'apps.apple.com', 'play.google.com', 'itunes.apple.com',
+        'explorer.ooni.org', 't.me', 'wa.me', 'signal.tube', 'apps.apple.com', 'play.google.com', 'itunes.apple.com',
         'sing-box.sagernet.org', 'hiddify.com', 'www.happ.su', 'docs.v2raytun.com', 'www.wireguard.com',
         'openwrt.org', 'git.zx2c4.com', 'developer.android.com', 'db-ip.com', 'proxyworkbench.com',
         'app.hiddify.com',

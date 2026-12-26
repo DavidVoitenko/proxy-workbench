@@ -315,6 +315,9 @@ def main(argv=None):
     if argv[:1] == ['omega-profile']:
         from .gateway import omega_profile
         return omega_profile.main(argv[1:])
+    if argv[:1] == ['chat-proxy']:
+        from .gateway import chat_proxy
+        return chat_proxy.main(argv[1:])
     if argv[:1] == ['whatsapp-proxy']:
         from .integrations import whatsapp_proxy
         return whatsapp_proxy.main(argv[1:])

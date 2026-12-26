@@ -26,8 +26,15 @@ WhatsApp messages do not send, or voice and video calls stay on reconnecting and
 
 ## Proxy for messages without a phone VPN
 
-1. On a Linux computer with Docker, use `proxy-workbench whatsapp-proxy`. Review the plan (`plan`), verify the image, then start the proxy (`start`) and get setup instructions (`guide`) ([WhatsApp proxy guide](../gateway/whatsapp-proxy.md)).
-2. Use a trusted network. Anyone who can reach the open ports can use the proxy. On your phone, open WhatsApp Settings → Storage and data → Proxy and enter the address ([WhatsApp proxy FAQ](https://faq.whatsapp.com/520504143274092)).
+1. On your Linux server with Docker, replace the example with its private IPv4 address. Use a trusted network. Anyone who can reach TCP ports 443 and 587 can use the proxy.
+
+   ```sh
+   proxy-workbench chat-proxy whatsapp --host 192.168.40.2 --confirm
+   ```
+
+2. Read the plan and type `yes` to download the official image and start it. Omit `--confirm` for a preview only. Save the printed command with `--stop`.
+3. Scan the QR on a phone that can reach the server. Opening the link can send the address to WhatsApp. For manual setup, go to **Settings → Storage and data → Proxy** ([WhatsApp help](https://faq.whatsapp.com/520504143274092)).
+4. To finish, turn off the proxy on the phone and run the saved command. For private setup files and the existing `whatsapp-proxy` command, see the [server guide](../gateway/whatsapp-proxy.md).
 
 WhatsApp's built-in chat proxy carries text and media, not voice or video calls. Messages remain end-to-end encrypted by WhatsApp.
 
