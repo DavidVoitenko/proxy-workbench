@@ -4,6 +4,13 @@ from ..nodes.model import UnblockError
 from ..service.jobs import job
 
 
+@job('stealth.find', key='check', wait=True, agree=(bool, False), id=(str, None))
+async def find_stealth(service, job, agree, id):
+    """One explicit comparison. Does not connect the computer or edit any saved key."""
+    from .stealth import check
+    return await check(service, job, agree, id)
+
+
 @job('check.vpn', key='check', wait=True, agree=(bool, False), before=(dict, None), show=(bool, False))
 async def check_vpn(service, job, agree, before, show):
     """Keep even the optional addresses out of the job history."""
