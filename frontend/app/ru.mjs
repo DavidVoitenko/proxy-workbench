@@ -11328,4 +11328,5 @@ export default {
     'tray.noticeStrangeAsk': "Незнакомая сеть. Откройте приложение и включите VPN.",
     'tray.noticeStrangeFailed': "Незнакомая сеть, а VPN сам не включился. Откройте приложение.",
     'tray.noticeHome': "Вы в своей сети. VPN выключился сам.",
+    'a11y.skipToMain': "Перейти к основному содержимому",
   };

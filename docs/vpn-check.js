@@ -228,14 +228,18 @@
 
   const renderIp = () => {
     ipEl.textContent = state.ipShown ? state.ip : maskIp(state.ip);
+    const label = state.ipShown ? text.btn_hide_ip : text.btn_show_ip;
     ipToggle.setAttribute('aria-pressed', String(state.ipShown));
-    ipToggle.textContent = state.ipShown ? text.btn_hide_ip : text.btn_show_ip;
+    ipToggle.textContent = label;
+    ipToggle.setAttribute('aria-label', `${label}: ${text.card_ip_title || text.label_ip || 'IP'}`);
   };
 
   const renderRtcIps = () => {
     rtcIpEl.textContent = state.rtcIps.map(ip => (state.rtcShown ? ip : maskIp(ip))).join(', ');
+    const label = state.rtcShown ? text.btn_hide_ip : text.btn_show_ip;
     rtcToggle.setAttribute('aria-pressed', String(state.rtcShown));
-    rtcToggle.textContent = state.rtcShown ? text.btn_hide_ip : text.btn_show_ip;
+    rtcToggle.textContent = label;
+    rtcToggle.setAttribute('aria-label', `${label}: ${text.card_rtc_title || 'WebRTC'}`);
   };
 
   const resetAnswer = () => {

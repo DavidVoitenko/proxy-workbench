@@ -86,6 +86,7 @@ const messages = {
 // @include api-keys.js
 // @include diagnostics.js
 // @include guard.js
+// @include a11y.js
 
 // ---------------------------------------------------------------------------
 // The background layer

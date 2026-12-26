@@ -87,7 +87,7 @@ layout: base
       <div class="live-map-stage">
         <div class="live-map-viewport">
           <div class="well live-map-frame">
-            <svg id="world-map" viewBox="0 0 1000 440" role="img" aria-label="{{ p.map_aria }}" preserveAspectRatio="xMidYMid meet"></svg>
+            <svg id="world-map" viewBox="0 0 1000 440" role="group" aria-label="{{ p.map_aria }}" preserveAspectRatio="xMidYMid meet"></svg>
           </div>
         </div>
         <div class="map-tip" id="map-tip" role="tooltip" hidden></div>
@@ -161,7 +161,7 @@ layout: base
         </thead>
         <tbody id="country-rows"></tbody>
       </table>
-      <p class="small live-empty-note" id="country-empty" hidden>{{ p.no_matches }}</p>
+      <p class="small live-empty-note" id="country-empty" role="status" aria-live="polite" hidden>{{ p.no_matches }}</p>
       <div class="live-more-wrap" id="country-more-wrap" hidden>
         <button type="button" class="station live-more-btn" id="show-all-countries"></button>
       </div>
@@ -178,9 +178,9 @@ layout: base
         <span>
           {% include text.html s=curl_desc %}
           <span class="live-code-box">
-            <pre tabindex="0"><code id="curl-code">curl -x http://HOST:PORT https://example.com/
+            <pre tabindex="0" aria-label="{{ p.use_curl_title | escape }}"><code id="curl-code">curl -x http://HOST:PORT https://example.com/
 curl -x socks5h://HOST:PORT https://example.com/</code></pre>
-            <button type="button" class="live-mini-copy live-code-copy" data-copy-target="curl-code" hidden>{{ p.copy_url }}</button>
+            <button type="button" class="live-mini-copy live-code-copy" data-copy-target="curl-code" aria-label="{{ p.copy_url | escape }}: {{ p.use_curl_title | escape }}" hidden>{{ p.copy_url }}</button>
           </span>
         </span>
       </li>
@@ -196,11 +196,11 @@ curl -x socks5h://HOST:PORT https://example.com/</code></pre>
         <span>
           {{ p.link_fresh_desc }}
           <span class="live-link-actions">
-            <button type="button" class="live-mini-copy" data-copy-rel="fresh.txt" data-copy-url="{{ raw_base }}/fresh.txt" hidden>{{ p.copy_url }}</button>
+            <button type="button" class="live-mini-copy" data-copy-rel="fresh.txt" data-copy-url="{{ raw_base }}/fresh.txt" aria-label="{{ p.copy_url | escape }}: {{ p.link_fresh_txt | escape }}" hidden>{{ p.copy_url }}</button>
             <span class="live-link-alt">
               <a class="live-app" href="hiddify://import/{{ raw_base }}/fresh.txt">{{ p.hiddify_open | default: "Add to Hiddify" }}</a>
               <a href="{{ raw_base }}/fresh.txt"><code>fresh.txt</code></a>
-              <a href="{{ cdn_base }}/fresh.txt">{{ p.link_mirror }}</a>
+              <a href="{{ cdn_base }}/fresh.txt" aria-label="{{ p.link_mirror | escape }}: {{ p.link_fresh_txt | escape }}">{{ p.link_mirror }}</a>
             </span>
           </span>
         </span>
@@ -210,10 +210,10 @@ curl -x socks5h://HOST:PORT https://example.com/</code></pre>
         <span>
           {{ p.link_proxies_desc }}
           <span class="live-link-actions">
-            <button type="button" class="live-mini-copy" data-copy-rel="proxies.txt" data-copy-url="{{ raw_base }}/proxies.txt" hidden>{{ p.copy_url }}</button>
+            <button type="button" class="live-mini-copy" data-copy-rel="proxies.txt" data-copy-url="{{ raw_base }}/proxies.txt" aria-label="{{ p.copy_url | escape }}: {{ p.link_proxies_txt | escape }}" hidden>{{ p.copy_url }}</button>
             <span class="live-link-alt">
               <a href="{{ raw_base }}/proxies.txt"><code>proxies.txt</code></a>
-              <a href="{{ cdn_base }}/proxies.txt">{{ p.link_mirror }}</a>
+              <a href="{{ cdn_base }}/proxies.txt" aria-label="{{ p.link_mirror | escape }}: {{ p.link_proxies_txt | escape }}">{{ p.link_mirror }}</a>
             </span>
           </span>
         </span>
@@ -223,10 +223,10 @@ curl -x socks5h://HOST:PORT https://example.com/</code></pre>
         <span>
           {% include text.html s=http_desc %}
           <span class="live-link-actions">
-            <button type="button" class="live-mini-copy" data-copy-rel="proxies/http.txt" data-copy-url="{{ raw_base }}/proxies/http.txt" hidden>{{ p.copy_url }}</button>
+            <button type="button" class="live-mini-copy" data-copy-rel="proxies/http.txt" data-copy-url="{{ raw_base }}/proxies/http.txt" aria-label="{{ p.copy_url | escape }}: {{ p.link_http_txt | escape }}" hidden>{{ p.copy_url }}</button>
             <span class="live-link-alt">
               <a href="{{ raw_base }}/proxies/http.txt"><code>proxies/http.txt</code></a>
-              <a href="{{ cdn_base }}/proxies/http.txt">{{ p.link_mirror }}</a>
+              <a href="{{ cdn_base }}/proxies/http.txt" aria-label="{{ p.link_mirror | escape }}: {{ p.link_http_txt | escape }}">{{ p.link_mirror }}</a>
             </span>
           </span>
         </span>
@@ -236,10 +236,10 @@ curl -x socks5h://HOST:PORT https://example.com/</code></pre>
         <span>
           {% include text.html s=socks5_desc %}
           <span class="live-link-actions">
-            <button type="button" class="live-mini-copy" data-copy-rel="proxies/socks5.txt" data-copy-url="{{ raw_base }}/proxies/socks5.txt" hidden>{{ p.copy_url }}</button>
+            <button type="button" class="live-mini-copy" data-copy-rel="proxies/socks5.txt" data-copy-url="{{ raw_base }}/proxies/socks5.txt" aria-label="{{ p.copy_url | escape }}: {{ p.link_socks5_txt | escape }}" hidden>{{ p.copy_url }}</button>
             <span class="live-link-alt">
               <a href="{{ raw_base }}/proxies/socks5.txt"><code>proxies/socks5.txt</code></a>
-              <a href="{{ cdn_base }}/proxies/socks5.txt">{{ p.link_mirror }}</a>
+              <a href="{{ cdn_base }}/proxies/socks5.txt" aria-label="{{ p.link_mirror | escape }}: {{ p.link_socks5_txt | escape }}">{{ p.link_mirror }}</a>
             </span>
           </span>
         </span>
@@ -249,10 +249,10 @@ curl -x socks5h://HOST:PORT https://example.com/</code></pre>
         <span>
           {{ p.link_fresh_json_desc }}
           <span class="live-link-actions">
-            <button type="button" class="live-mini-copy" data-copy-rel="fresh.json" data-copy-url="{{ raw_base }}/fresh.json" hidden>{{ p.copy_url }}</button>
+            <button type="button" class="live-mini-copy" data-copy-rel="fresh.json" data-copy-url="{{ raw_base }}/fresh.json" aria-label="{{ p.copy_url | escape }}: {{ p.link_fresh_json | escape }}" hidden>{{ p.copy_url }}</button>
             <span class="live-link-alt">
               <a href="{{ raw_base }}/fresh.json"><code>fresh.json</code></a>
-              <a href="{{ cdn_base }}/fresh.json">{{ p.link_mirror }}</a>
+              <a href="{{ cdn_base }}/fresh.json" aria-label="{{ p.link_mirror | escape }}: {{ p.link_fresh_json | escape }}">{{ p.link_mirror }}</a>
             </span>
           </span>
         </span>
@@ -262,10 +262,10 @@ curl -x socks5h://HOST:PORT https://example.com/</code></pre>
         <span>
           {{ p.link_proxies_json_desc }}
           <span class="live-link-actions">
-            <button type="button" class="live-mini-copy" data-copy-rel="proxies.json" data-copy-url="{{ raw_base }}/proxies.json" hidden>{{ p.copy_url }}</button>
+            <button type="button" class="live-mini-copy" data-copy-rel="proxies.json" data-copy-url="{{ raw_base }}/proxies.json" aria-label="{{ p.copy_url | escape }}: {{ p.link_proxies_json | escape }}" hidden>{{ p.copy_url }}</button>
             <span class="live-link-alt">
               <a href="{{ raw_base }}/proxies.json"><code>proxies.json</code></a>
-              <a href="{{ cdn_base }}/proxies.json">{{ p.link_mirror }}</a>
+              <a href="{{ cdn_base }}/proxies.json" aria-label="{{ p.link_mirror | escape }}: {{ p.link_proxies_json | escape }}">{{ p.link_mirror }}</a>
             </span>
           </span>
         </span>
@@ -275,10 +275,10 @@ curl -x socks5h://HOST:PORT https://example.com/</code></pre>
         <span>
           {{ p.link_history_json_desc }}
           <span class="live-link-actions">
-            <button type="button" class="live-mini-copy" data-copy-rel="history.json" data-copy-url="{{ raw_base }}/history.json" hidden>{{ p.copy_url }}</button>
+            <button type="button" class="live-mini-copy" data-copy-rel="history.json" data-copy-url="{{ raw_base }}/history.json" aria-label="{{ p.copy_url | escape }}: {{ p.link_history_json | escape }}" hidden>{{ p.copy_url }}</button>
             <span class="live-link-alt">
               <a href="{{ raw_base }}/history.json"><code>history.json</code></a>
-              <a href="{{ cdn_base }}/history.json">{{ p.link_mirror }}</a>
+              <a href="{{ cdn_base }}/history.json" aria-label="{{ p.link_mirror | escape }}: {{ p.link_history_json | escape }}">{{ p.link_mirror }}</a>
             </span>
           </span>
         </span>
