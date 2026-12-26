@@ -1275,9 +1275,10 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             _past_the_adapter(False)
             if self._barrier is not None:
                 self._barrier.close()
-            if self._stack is not None:
-                self._stack.close()
-        elif self._stack is not None:
+        elif self._core is not None:
+            # The next process has its own controller, but still needs this core.
+            self._core.controller.close()
+        if self._stack is not None:
             self._stack.close()
         with self._lock:
             self._core = self._barrier = self._stack = self._cores = self._thread = self._current = None

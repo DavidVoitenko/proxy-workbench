@@ -220,6 +220,8 @@ class SeamlessUpdateTests(unittest.TestCase):
                 [sys.executable, str(helper), str(self.data), ver, '', 'adopt', str(stop_flag), str(ready_flag)],
                 env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
+            self.enterContext(proc)
+            self.addCleanup(proc.kill)
             procs.append(proc)
             return proc
 
@@ -289,6 +291,8 @@ class SeamlessUpdateTests(unittest.TestCase):
                             [sys.executable, str(helper_old), str(self.data), ver, 'rollback', 'adopt', str(stop_flag), str(ready_flag)],
                             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                         )
+                    self.enterContext(proc)
+                    self.addCleanup(proc.kill)
                     procs.append(proc)
                     return proc
 
@@ -333,6 +337,8 @@ class SeamlessUpdateTests(unittest.TestCase):
                 [sys.executable, str(helper), str(self.data), OLD, 'rollback', 'adopt', str(stop_flag), str(ready_flag)],
                 env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
+            self.enterContext(proc)
+            self.addCleanup(proc.kill)
             procs.append(proc)
             return proc
 
@@ -373,6 +379,8 @@ class SeamlessUpdateTests(unittest.TestCase):
                 [sys.executable, str(helper), str(self.data), self._version(), '', 'crash_before_handover', str(stop_flag), str(ready_flag)],
                 env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
+            self.enterContext(proc)
+            self.addCleanup(proc.kill)
             procs.append(proc)
             return proc
 

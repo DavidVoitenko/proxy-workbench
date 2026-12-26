@@ -512,6 +512,10 @@ class UnblockSessionWakeTests(unittest.TestCase):
         fake_service.exits.moved.assert_not_called()
         self.assertIsNone(session._signal)
         self.assertFalse(session._kick.is_set())
+        ctrl.close = mock.Mock()
+        session.stop()
+        ctrl.close.assert_called_once_with()
+        self.assertTrue(core.alive())
 
         # Adopted session preserves _last_good from adoption.current for Step A recovery.
         adopted_core = FakeCore(ctrl)
