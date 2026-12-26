@@ -96,21 +96,25 @@ def _proposals_path(data: Path | str) -> Path:
     return Path(data) / PROPOSALS_FILE
 
 
+def _is_reparse(info: os.stat_result) -> bool:
+    return bool(getattr(info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0))
+
+
 def _load_proposals(data: Path | str) -> list[dict]:
     path = _proposals_path(data)
     try:
         info = path.lstat()
     except FileNotFoundError:
         return []
-    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+    if stat.S_ISLNK(info.st_mode) or _is_reparse(info) or not stat.S_ISREG(info.st_mode):
         raise ValueError('proposals_symlink')
     if info.st_size > MAX_PROPOSALS_BYTES:
         raise ValueError('proposals_too_large')
-    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
+    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
     try:
         with os.fdopen(os.open(path, flags), 'rb') as stream:
             opened = os.fstat(stream.fileno())
-            if not stat.S_ISREG(opened.st_mode):
+            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(info, opened):
                 raise ValueError('proposals_symlink')
             if opened.st_size > MAX_PROPOSALS_BYTES:
                 raise ValueError('proposals_too_large')
@@ -136,7 +140,8 @@ def _save_proposals(data: Path | str, items: list[dict]) -> None:
     raw = json.dumps({'schema_version': 1, 'proposals': bounded}, ensure_ascii=False, indent=2).encode('utf-8')
     stage = path.with_name(f'.{path.name}.{secrets.token_hex(6)}')
     try:
-        descriptor = os.open(stage, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+        descriptor = os.open(stage, flags, 0o600)
         with os.fdopen(descriptor, 'wb') as stream:
             stream.write(raw)
         os.replace(stage, path)

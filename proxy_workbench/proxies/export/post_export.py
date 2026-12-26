@@ -58,6 +58,10 @@ class PostExportError(ValueError):
         self.code = code
 
 
+def _is_reparse(info: os.stat_result) -> bool:
+    return bool(getattr(info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0))
+
+
 def _load_local_json(path: Path) -> dict[str, Any] | None:
     """Read a bounded, non-symlink, non-world-writable local JSON config file."""
     try:
@@ -66,17 +70,17 @@ def _load_local_json(path: Path) -> dict[str, Any] | None:
         return None
     except OSError:
         raise PostExportError('config_unreadable') from None
-    if not stat.S_ISREG(info.st_mode):
+    if stat.S_ISLNK(info.st_mode) or _is_reparse(info) or not stat.S_ISREG(info.st_mode):
         raise PostExportError('config_not_regular')
     if os.name == 'posix' and (info.st_mode & 0o002):
         raise PostExportError('config_world_writable')
     if info.st_size > MAX_CONFIG_BYTES:
         raise PostExportError('config_too_large')
     try:
-        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
+        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
         with os.fdopen(os.open(path, flags), 'rb') as stream:
             opened = os.fstat(stream.fileno())
-            if not stat.S_ISREG(opened.st_mode):
+            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(info, opened):
                 raise PostExportError('config_not_regular')
             if os.name == 'posix' and (opened.st_mode & 0o002):
                 raise PostExportError('config_world_writable')
@@ -107,7 +111,7 @@ def _validate_target_path(value: Any) -> Path:
         parent_info = parent.lstat()
     except OSError:
         raise PostExportError('table_parent_missing') from None
-    if not stat.S_ISDIR(parent_info.st_mode) or stat.S_ISLNK(parent_info.st_mode):
+    if not stat.S_ISDIR(parent_info.st_mode) or stat.S_ISLNK(parent_info.st_mode) or _is_reparse(parent_info):
         raise PostExportError('table_invalid_parent')
     try:
         existing = target.lstat()
@@ -115,7 +119,7 @@ def _validate_target_path(value: Any) -> Path:
         return target
     except OSError:
         raise PostExportError('table_invalid_path') from None
-    if not stat.S_ISREG(existing.st_mode):
+    if stat.S_ISLNK(existing.st_mode) or _is_reparse(existing) or not stat.S_ISREG(existing.st_mode):
         raise PostExportError('table_invalid_path')
     return target
 
@@ -137,13 +141,33 @@ def _render_table(rows, fmt: str, fields: tuple[str, ...]) -> str:
 def _read_export_rows(export_dir: Path, generation: str | None) -> list[dict[str, Any]]:
     if generation is not None and not export_service.valid_generation_name(generation):
         return []
-    folder = export_dir / 'generations' / generation if generation else export_dir
+    if generation:
+        generations_dir = export_dir / 'generations'
+        folder = generations_dir / generation
+        try:
+            for check_dir in (generations_dir, folder):
+                dinfo = check_dir.lstat()
+                if not stat.S_ISDIR(dinfo.st_mode) or stat.S_ISLNK(dinfo.st_mode) or _is_reparse(dinfo):
+                    return []
+        except OSError:
+            return []
+    else:
+        folder = export_dir
     json_path = folder / 'proxies.json'
-    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
+    # Windows lacks O_NOFOLLOW; check lstat and samestat so symlinks and reparse points are refused.
+    try:
+        linfo = json_path.lstat()
+    except OSError:
+        return []
+    if (not stat.S_ISREG(linfo.st_mode) or stat.S_ISLNK(linfo.st_mode)
+            or _is_reparse(linfo) or linfo.st_size > MAX_EXPORT_JSON_BYTES):
+        return []
+    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
     try:
         with os.fdopen(os.open(json_path, flags), 'rb') as stream:
             info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_EXPORT_JSON_BYTES:
+            if (not stat.S_ISREG(info.st_mode) or not os.path.samestat(linfo, info)
+                    or info.st_size > MAX_EXPORT_JSON_BYTES):
                 return []
             raw = stream.read(MAX_EXPORT_JSON_BYTES + 1)
     except OSError:
@@ -193,7 +217,7 @@ def write_table_for_schedule(data: Path, *, schedule_id: str | None, export_dir:
     content = _render_table(rows, fmt, fields)
     temp = target.with_name(f'.{target.name}.{secrets.token_hex(8)}.tmp')
     try:
-        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
         descriptor = os.open(temp, flags, 0o600)
         with os.fdopen(descriptor, 'wb') as stream:
             stream.write(content.encode('utf-8'))

@@ -337,14 +337,14 @@ class PreferenceTests(Case):
         with mock.patch.object(self.service.sites, 'choose', lambda nodes, *args, **kwargs: list(nodes)):
             Session.alive = {'Stranger', 'Stranger2'}
             self.ok('start', strategy='fallback', remember=False, allow_public=True, system_proxy=False)
-            self.phase('connected')
+            until(lambda: self.service.connection.steady() and self.view()['phase'] == 'connected')
             self.assertEqual(self.service.options()['strategy'], 'auto')
             self.assertTrue(self.service._prefers(stranger))
 
             # Internal fallback added for AI services is not the person's choice.
             self.ok('start', strategy='auto', must_open=['chatgpt'], remember=False, allow_public=True,
                     system_proxy=False)
-            self.phase('connected')
+            until(lambda: self.service.connection.steady() and self.view()['phase'] == 'connected')
             self.assertEqual(self.service.connection.settings['strategy'], 'fallback')
             self.assertFalse(self.service._prefers(stranger))
             self.assertTrue(self.service._prefers(own))
@@ -352,7 +352,7 @@ class PreferenceTests(Case):
             # Explicit fallback together with AI services IS the person's choice.
             self.ok('start', strategy='fallback', must_open=['chatgpt'], remember=False, allow_public=True,
                     system_proxy=False)
-            self.phase('connected')
+            until(lambda: self.service.connection.steady() and self.view()['phase'] == 'connected')
             self.assertTrue(self.service._prefers(stranger))
 
         # Even if saved strategy is fallback, internal ladder / only='public' / pairs do not make strangers preferred.

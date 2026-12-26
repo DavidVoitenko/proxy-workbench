@@ -1,6 +1,7 @@
 """All operating systems here are fixtures. No real commands, settings or network."""
 import base64
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -139,11 +140,11 @@ class Windows(Fixture):
             root = self.host().directory.parent / name
             root.mkdir(parents=True, exist_ok=True)
             journal = root / (name + '-recovery.json')
-            journal.write_text('kept')
+            journal.write_text('kept', encoding='utf-8')
             self.assertEqual('protected', self.review()[0]['blocked'])
             with self.assertRaises(UnblockError):
                 plan.change(self.host(), preview, selected, undo=False, confirmed=True)
-            self.assertEqual('kept', journal.read_text())
+            self.assertEqual('kept', journal.read_text(encoding='utf-8'))
             journal.unlink()
         self.data['proxy']['server'] = '127.0.0.1:8124'
         with self.assertRaises(UnblockError):
@@ -177,10 +178,10 @@ class Windows(Fixture):
                 if original is not None:
                     path.write_bytes(original)
                 self.apply('wsl')
-                raw = path.read_text().lower().replace(' ', '')
+                raw = path.read_text(encoding='utf-8').lower().replace(' ', '')
                 self.assertIn('dnstunneling=true', raw)
                 self.assertIn('autoproxy=true', raw)
-                self.assertNotIn('private', (self.host().directory / 'undo.json').read_text())
+                self.assertNotIn('private', (self.host().directory / 'undo.json').read_text(encoding='utf-8'))
                 self.apply('wsl', undo=True)
                 self.assertEqual(original, path.read_bytes() if path.exists() else None)
 
@@ -188,17 +189,17 @@ class Windows(Fixture):
         self.apply('wsl')
         path = self.home / '.wslconfig'
         preview, selected = self.choose('wsl', undo=True)
-        path.write_text('[wsl2]\nmemory=4GB')
+        path.write_text('[wsl2]\nmemory=4GB', encoding='utf-8', newline='\n')
         self.assertEqual(1, self.review()[0]['conflicts'])
         with self.assertRaises(UnblockError):
             plan.change(self.host(), preview, selected, undo=True, confirmed=True)
-        self.assertEqual('[wsl2]\nmemory=4GB', path.read_text())
+        self.assertEqual('[wsl2]\nmemory=4GB', path.read_text(encoding='utf-8'))
 
     def test_docker_setting_is_separate_and_reversible(self):
         (self.home / '.docker').mkdir()
         self.apply('docker')
         path = self.host().directory / 'docker-proxy.list'
-        self.assertIn('HTTPS_PROXY=http://host.docker.internal:8899\n', path.read_text())
+        self.assertIn('HTTPS_PROXY=http://host.docker.internal:8899\n', path.read_text(encoding='utf-8'))
         self.assertEqual([], list((self.home / '.docker').iterdir()))
         self.apply('docker', undo=True)
         self.assertFalse(path.exists())
@@ -207,15 +208,15 @@ class Windows(Fixture):
 
     def test_bad_records_and_links_fail_closed(self):
         target = self.home / 'other'
-        target.write_text('preserve')
+        target.write_text('preserve', encoding='utf-8')
         (self.home / '.wslconfig').symlink_to(target)
         self.assertFalse(any('change' in r for r in self.review()[0]['rows'] if r['kind'] == 'wsl'))
         self.host().directory.mkdir(parents=True)
-        (self.host().directory / 'undo.json').write_text('{"wrong": []}')
+        (self.host().directory / 'undo.json').write_text('{"wrong": []}', encoding='utf-8')
         result, (_, choices) = self.review()
         self.assertEqual('storage', result['blocked'])
         self.assertEqual({}, choices)
-        self.assertEqual('preserve', target.read_text())
+        self.assertEqual('preserve', target.read_text(encoding='utf-8'))
 
     def test_cancel_limits_and_stale_policy(self):
         with self.assertRaisesRegex(UnblockError, 'cancelled'):
@@ -266,7 +267,8 @@ class Windows(Fixture):
         record = {key: dict(kind='wsl', scope=key, before=digest(None), after=digest('[wsl2]\n'), patch=['bad'])}
         undo_path = self.host().directory / 'undo.json'
         undo_path.write_text(json.dumps(record, sort_keys=True), encoding='utf-8')
-        undo_path.chmod(0o600)
+        if os.name == 'posix':
+            undo_path.chmod(0o600)
         result, (_, choices) = self.review()
         self.assertEqual('storage', result['blocked'])
         self.assertEqual({}, choices)

@@ -74,7 +74,7 @@ class PostExportTests(unittest.TestCase):
         script.write_text(
             'import json, os, sys\n'
             'from pathlib import Path\n'
-            f'Path({str(marker)!r}).write_text(json.dumps({{"argv": sys.argv, "env": dict(os.environ)}}))\n',
+            f'Path({str(marker)!r}).write_text(json.dumps({{"argv": sys.argv, "env": dict(os.environ)}}), encoding="utf-8")\n',
             encoding='utf-8',
         )
         self._write_cfg(post_export.COMMANDS_CONFIG_FILE, {
@@ -171,6 +171,10 @@ class PostExportTests(unittest.TestCase):
         sym_dir.mkdir(parents=True)
         (sym_dir / 'proxies.json').symlink_to(outside)
         self.assertEqual(post_export._read_export_rows(self.export_dir, '.generation-symtest1'), [])
+        real_open = os.open
+        nofollow = getattr(os, 'O_NOFOLLOW', 0)
+        with mock.patch.object(post_export.os, 'open', lambda path, flags, *args: real_open(path, flags & ~nofollow, *args)):
+            self.assertEqual(post_export._read_export_rows(self.export_dir, '.generation-symtest1'), [])
 
         big_dir = self.export_dir / 'generations' / '.generation-bigtest1'
         big_dir.mkdir(parents=True)
@@ -197,7 +201,7 @@ class PostExportTests(unittest.TestCase):
         marker = self.home / 'ran'
         self._write_cfg(post_export.COMMANDS_CONFIG_FILE, {
             'commands': {
-                '123': {'argv': [sys.executable, '-c', f'from pathlib import Path; Path({str(marker)!r}).write_text("x")']},
+                '123': {'argv': [sys.executable, '-c', f'from pathlib import Path; Path({str(marker)!r}).write_text("x", encoding="utf-8")']},
             },
             'schedules': {'daily': 123},
         })
