@@ -4,6 +4,22 @@ from ..nodes.model import UnblockError
 from ..service.jobs import job
 
 
+@job('stealth.find', key='check', wait=True, agree=(bool, False), id=(str, None))
+async def find_stealth(service, job, agree, id):
+    """One explicit comparison. Does not connect the computer or edit any saved key."""
+    from .stealth import check
+    return await check(service, job, agree, id)
+
+
+@job('stealth.forget', key='check', wait=True)
+async def forget_stealth(service, job):
+    """Drop this network's hint, keeping ordinary check results."""
+    if service.passing.known('stealth') is not None:
+        service.passing.note(stealth=None)
+        if service.passing.known('stealth') is not None:
+            raise UnblockError('storage_failed')
+
+
 @job('check.vpn', key='check', wait=True, agree=(bool, False), before=(dict, None), show=(bool, False))
 async def check_vpn(service, job, agree, before, show):
     """Keep even the optional addresses out of the job history."""

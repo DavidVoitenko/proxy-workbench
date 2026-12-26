@@ -27,6 +27,7 @@ _RESERVE_EACH = 3
 EACH, FIRST, NEXT = 9, 64, 96
 _WEIGHT, _FULL = 4, 60                  # how many tests the first guess counts for, and when old tests fade
 _AGE, _NETWORKS = 14 * 86400, 20
+STEALTH_AGE = 6 * 3600
 
 
 def kind(node):
@@ -66,9 +67,18 @@ class Passing:
     def __init__(self, service):
         self._service = service
 
+    def _networks(self):
+        rows = self._service.private.get('passing', {})
+        return rows if type(rows) is dict else {}
+
+    @staticmethod
+    def _fresh(row, age):
+        return (type(row) is dict and type(row.get('at')) in (int, float)
+                and time.time() - age < row['at'] <= time.time())
+
     def _saved(self):
-        found = self._service.private.get('passing', {}).get(self._service.place())
-        return found if type(found) is dict and time.time() - found.get('at', 0) < _AGE else {}
+        found = self._networks().get(self._service.place())
+        return found if self._fresh(found, _AGE) else {}
 
     def _counts(self, name):
         with suppress(TypeError, ValueError):
@@ -77,16 +87,32 @@ class Passing:
 
     def note(self, **changes):
         """Remember something about this network. None forgets it."""
-        rows = dict(self._service.private.get('passing', {}))
-        row = {**self._saved(), **changes, 'at': int(time.time())}
-        rows[self._service.place()] = {name: value for name, value in row.items() if value is not None}
-        keep = sorted((name for name in rows if type(rows[name]) is dict), key=lambda name: rows[name].get('at', 0))
+        rows = {name: row for name, row in self._networks().items() if self._fresh(row, _AGE)}
+        place = self._service.place()
+        row = {**rows.get(place, {}), **changes, 'at': int(time.time())}
+        rows[place] = {name: value for name, value in row.items() if value is not None}
+        keep = sorted(rows, key=lambda name: rows[name]['at'])
         with suppress(UnblockError):            # A full disk must not end a search.
             self._service.private.set(passing={name: rows[name] for name in keep[-_NETWORKS:]})
 
     def known(self, name):
         """What `note` has kept, or None."""
         return self._saved().get(name)
+
+    def stealth(self):
+        """A hint, never a configuration. Learning other things must not extend its life."""
+        if not self._service.network():
+            return None
+        row = self.known('stealth')
+        if (self._fresh(row, STEALTH_AGE) and type(row.get('method')) is str and 0 < len(row['method']) <= 16
+                and type(row.get('id')) is str and len(row['id']) == 16
+                and all(char in '0123456789abcdef' for char in row['id'])):
+            return row['id'], row['method']
+        return None
+
+    def passed(self, node, method):
+        if self._service.network():
+            self.note(stealth=dict(at=int(time.time()), id=node.key[:16], method=method))
 
     # Counting
 
