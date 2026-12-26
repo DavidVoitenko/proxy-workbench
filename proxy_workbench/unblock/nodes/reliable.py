@@ -32,12 +32,15 @@ def verified(raw, *, now=None):
     if not isinstance(raw, (bytes, bytearray)) or len(raw) > MAX_BYTES or getattr(raw, 'cut', False):
         return None
     raw = bytes(raw)
-    if raw.count(b'\n') > MAX_NODES + 1:
+    # The publisher puts a signed renewal comment before the first link.
+    if raw.count(b'\n') > MAX_NODES + 2:
         return None
     body = signed_list.proved(NAME, raw, signed_list.KEYS)
     if not body or body != raw.partition(b'\n')[2] or not signed_list.whole(raw, body, now):
         return None
     stamp = raw.split(b' ', 5)[4].decode('ascii')
+    if body.startswith(b'#profile-update-interval: '):
+        body = body.partition(b'\n')[2]
     if not fresh(stamp, now) or len(body.splitlines()) > MAX_NODES:
         return None
     try:
@@ -53,12 +56,12 @@ async def download(fetch, *, after='', permitted=lambda: True):
     """Use the same branch and mirrors as the public lists. Never wait for them on the button's path."""
     with suppress(TimeoutError):
         async with asyncio.timeout(12):
-            for url in opens._urls_for('fresh.txt'):
+            for url in opens._urls_for(NAME):
                 if not permitted():
                     return None
                 try:
                     async with asyncio.timeout(public_nodes.NEXT_MIRROR):
-                        raw = await public_nodes.download(fetch, url.removesuffix('fresh.txt') + NAME)
+                        raw = await public_nodes.download(fetch, url)
                     found = await asyncio.to_thread(verified, raw)
                 except (UnblockError, OSError):
                     continue
@@ -83,6 +86,8 @@ def current(folder):
 
 async def refresh(folder, fetch, permitted):
     from proxy_workbench.base.vault import atomic_write_private
+    if not permitted():
+        return
     old = await asyncio.to_thread(current, folder)
     found = await download(fetch, after=old.stamp if old else '', permitted=permitted)
     if found and permitted() and (not old or found.stamp > old.stamp or not old.raw):
@@ -90,7 +95,7 @@ async def refresh(folder, fetch, permitted):
 
 
 def first(nodes, home, device):
-    """Keep the robot's stability bands. Prefer nearby exits and spread each band across devices."""
+    """Prefer nearby exits among similarly ranked servers, spreading requests across devices."""
     from proxy_workbench.proxies.checks.geography.exit_regions import describe
     from ..service.countries import from_title
     from ..service.shield import owners, signs
@@ -109,11 +114,16 @@ def first(nodes, home, device):
 
     # A failed owner or transport should not cost the entire first round.
     pool = [(node, owners(signs(node))) for _, node in sorted(enumerate(nodes), key=rank)]
-    chosen, used, kinds = [], set(), set()
+    chosen, used, kinds, routes = [], set(), set(), set()
     while pool and len(chosen) < WAVE:
-        at = min(range(len(pool)), key=lambda i: (not used.isdisjoint(pool[i][1]), pool[i][0].kind in kinds))
+        def repeats(i):
+            node, marks = pool[i]
+            return (not used.isdisjoint(marks), node.kind in kinds, (node.transport, node.security) in routes)
+
+        at = min(range(len(pool)), key=repeats)
         node, marks = pool.pop(at)
         chosen.append(node)
         used.update(marks)
         kinds.add(node.kind)
+        routes.add((node.transport, node.security))
     return chosen

@@ -169,6 +169,7 @@ class Auto(Double, Steps, FarWays):
         self._before = None                     # The connection that stays until another country is proven.
         self._anew = False                      # The fastest one is wanted, and the saved servers are those of one country.
         self._early = asyncio.Event()           # The servers of the first lists are saved, others are on their way.
+        self._public_write, self._first_picks = asyncio.Lock(), ()
         self._warp, self._tor_bytes = None, (0, 0)      # The search for WARP, and the download of Tor.
         self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
         self._until = None                      # The end of the half hour in which another network is worth a search.
@@ -952,7 +953,10 @@ class Auto(Double, Steps, FarWays):
         await self._component()
         chosen = await blocking(service.sites.choose, wave, settings, service.connection.options(settings),
                                 lambda: generation != self._generation, first=True, budget=3.0, want=3)
-        await blocking(service.store.save_public, chosen, replace=False)
+        async with self._public_write:
+            await blocking(service.store.save_public, chosen, replace=False)
+            if not self._ready['public'].done():
+                self._first_picks = chosen
         return dict(only='public', allow_public=True, strategy='fallback')
 
     async def _test(self, only, budget, *, allow_public=False, nameless=False, checked_only=False):

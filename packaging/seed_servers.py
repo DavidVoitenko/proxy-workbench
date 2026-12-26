@@ -8,8 +8,8 @@ Run it shortly before a release and commit the file, so that every package and t
 The workflow "Packed servers" does this on a runner of GitHub and offers the file as an artifact. The test connects
 to hundreds of servers of strangers: it belongs there and not on somebody's home line.
 
-Only lists whose authors allow a copy (`LISTS`) are taken. Their names of servers are left out, because they are
-advertisements as often as names.
+Only lists whose authors allow a copy (`LISTS`) are taken. The signed reliable.txt ranks matching servers before
+the release checks. Its other links and the advertisements in the original names stay out of the package.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench.unblock.nodes import public_nodes, seed            # noqa: E402
+from proxy_workbench.unblock.nodes import public_nodes, reliable, seed  # noqa: E402
 from proxy_workbench.unblock.nodes.model import MAX_NODES, Node         # noqa: E402
 from proxy_workbench.unblock.service.countries import from_title  # noqa: E402
 
@@ -71,16 +71,22 @@ def _near(node):
     return str(ipaddress.ip_network((address, 24 if address.version == 4 else 48), strict=False))
 
 
-def choose(nodes, count):
+def choose(nodes, count, priority=None):
     """`count` servers: port 443 first, not more than two of one neighbourhood, the kinds in turn."""
     groups, seen = {}, {}
-    for node in sorted(nodes, key=lambda node: node.port != 443):
+    priority = priority or {}
+    for node in sorted(nodes, key=lambda node: (priority.get(node.key, len(priority)), node.port != 443)):
         near = _near(node)
         if seen.get(near, 0) < 2:
             seen[near] = seen.get(near, 0) + 1
             groups.setdefault(kind(node), []).append(node)
     turns = zip_longest(*(groups[name] for name in ('reality', 'web', 'tls', 'udp', 'encrypted') if name in groups))
-    return [node for turn in turns for node in turn if node is not None][:count]
+    mixed = [node for turn in turns for node in turn if node is not None]
+    if priority:
+        # Reserve places before truncation, then keep the protocol rotation for older readers.
+        keep = set(sorted(mixed, key=lambda node: node.key not in priority)[:count])
+        return [node for node in mixed if node in keep]
+    return mixed[:count]
 
 
 def _alive(nodes, seconds):
@@ -104,21 +110,29 @@ async def _collect(fetch=None):
     return found
 
 
-def build(found, *, alive=None, today=None):
+def build(found, *, alive=None, today=None, shortlist=None):
     """The document out of {list: servers}. `alive` keeps those that answer."""
     # What comes with the application is chosen by us, so each of these servers has to prove its certificate.
-    found = {name: [node for node in nodes if not node.options.get('skip-cert-verify')] for name, nodes in found.items()}
+    found = {name: [node for node in nodes if not node.options.get('skip-cert-verify')
+                    and not public_nodes._download(node).get('skip-cert-verify')]
+             for name, nodes in found.items() if name in LISTS}
+    ranked = shortlist.nodes if shortlist and reliable.fresh(shortlist.stamp) else ()
+    priority = {node.key: at for at, node in enumerate(ranked)}
     limited = {item.id for item in public_nodes.catalog() if item.purpose == 'whitelist'}
     special = [node for name in found if name in limited for node in found[name]]
-    usual = list(public_nodes._merge([found[name] for name in found if name not in limited], MAX_NODES,
+    general = [found[name] for name in found if name not in limited]
+    matches = [node for group in general for node in group if node.key in priority]
+    usual = list(public_nodes._merge([matches, *general], MAX_NODES,
                                      {node.key for node in special}))
     if alive is not None:
         # Enough to choose from. The rest of the long lists would only cost their owners traffic.
-        special, usual = choose(special, 200), choose(usual, 1200)
+        special, usual = choose(special, 200), choose(usual, 1200, priority)
         works = {node.key for node in alive([*special, *usual])}
         special, usual = ([node for node in group if node.key in works] for group in (special, usual))
     rows = [(node, True) for node in choose(special, LIMITED)]
-    rows += [(node, False) for node in choose(usual, SERVERS)]
+    rows += [(node, False) for node in choose(usual, SERVERS, priority)]
+    packed = {node.key for node, limited_only in rows if not limited_only}
+    order = {node.key[:16]: from_title(node.name) or '' for node in ranked if node.key in packed}
 
     def row(node, for_limits):
         country = from_title(node.name)
@@ -126,8 +140,11 @@ def build(found, *, alive=None, today=None):
                     **(dict(limited=True) if for_limits else {}))
     lists = [dict(id=item.id, homepage=item.homepage, license='MIT', copyright=LISTS[item.id])
              for item in public_nodes.catalog() if found.get(item.id)]
-    return dict(schema=1, date=today or datetime.date.today().isoformat(), tested=alive is not None, lists=lists,
+    body = dict(schema=1, date=today or datetime.date.today().isoformat(), tested=alive is not None, lists=lists,
                 nodes=[row(node, for_limits) for node, for_limits in rows])
+    if order:
+        body['reliable'] = dict(checked_at=shortlist.stamp, servers=order)
+    return body
 
 
 def write(body, path=seed.PATH):
@@ -135,8 +152,11 @@ def write(body, path=seed.PATH):
     head = {name: value for name, value in body.items() if name != 'nodes'}
     lines = ',\n'.join('  ' + json.dumps(row, ensure_ascii=False, sort_keys=True) for row in body['nodes'])
     text = json.dumps(head, ensure_ascii=False, indent=1)[:-2] + f',\n "nodes": [\n{lines}\n ]\n}}\n'
-    json.loads(text)
-    path.write_text(text, encoding='utf-8')
+    raw = text.encode('utf-8')
+    if len(raw) > seed.MAX_BYTES or len(body['nodes']) > seed.MAX_SERVERS:
+        raise ValueError('Packed server list too large')
+    json.loads(raw)
+    path.write_bytes(raw)
 
 
 def main(argv=None):
@@ -153,11 +173,13 @@ def main(argv=None):
         print(f'{len(body["nodes"])} packed servers, {days} days old, {"tested" if body["tested"] else "not tested"}')
         return int(days > args.days or len(body['nodes']) < args.least)
     found = {name: _left_out().keep_nodes(nodes) for name, nodes in asyncio.run(_collect()).items()}
-    body = build(found, alive=(lambda nodes: _alive(nodes, 5.0)) if args.check_alive else None)
+    shortlist = asyncio.run(reliable.download(public_nodes.fetcher(max_bytes=reliable.MAX_BYTES))) if found else None
+    body = build(found, alive=(lambda nodes: _alive(nodes, 5.0)) if args.check_alive else None, shortlist=shortlist)
     if len(body['nodes']) < args.least:
         print(f'Only {len(body["nodes"])} servers: the old file stays.', file=sys.stderr)
         return 1
     write(body, args.out)
+    print(f'{len(body.get("reliable", {}).get("servers", {}))} matched the signed shortlist.')
     kinds = {}
     for item in body['nodes']:
         name = kind(Node.build(item['options'], item['name'], 'public'))

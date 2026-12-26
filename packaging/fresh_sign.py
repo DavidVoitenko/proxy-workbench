@@ -198,8 +198,12 @@ def sign_lists(directory: Path, private_key: Ed25519PrivateKey, timestamp: str |
         if rel_path not in ('fresh.txt', 'reliable.txt') and not (rel_path.startswith('servers/') and rel_path.endswith('.txt')):
             continue            # JSON/YAML profiles and proxy lists must stay free of comment headers
         path = directory / rel_path
-        body = RENEW + re.sub(rb'\A(?:#[^\n]*\n)+', b'', path.read_bytes())       # a list kept from the last time has both lines
-        _atomic_write_bytes(path, signed_list.head(rel_path, body, stamp, private_key.sign) + body)
+        raw = path.read_bytes()
+        body = RENEW + re.sub(rb'\A(?:#[^\n]*\n)+', b'', raw)
+        # A proxy-only publication carries the previous shortlist. It has not been tested again.
+        previous = re.match(rb'# signed 1 reliable\.txt ([0-9T:Z-]{20}) ', raw) if rel_path == 'reliable.txt' else None
+        checked = min(stamp, previous[1].decode('ascii')) if previous else stamp
+        _atomic_write_bytes(path, signed_list.head(rel_path, body, checked, private_key.sign) + body)
 
 
 def _atomic_write_bytes(path: Path, data: bytes) -> None:

@@ -74,10 +74,11 @@ def subnet(server):
     return str(ipaddress.ip_network(f'{address}/{24 if address.version == 4 else 48}', strict=False))
 
 
-def choose(nodes, limit):
+def choose(nodes, limit, priority=None):
     """A mix of all kinds from many places. `nodes` begins with the best ones."""
     groups, places = defaultdict(list), defaultdict(int)
-    for node in sorted(nodes, key=lambda node: node.options['port'] != 443):    # stable: strict networks close other ports
+    priority = priority or {}
+    for node in sorted(nodes, key=lambda node: (priority.get(node.key, len(priority)), node.port != 443)):
         if places[subnet(node.server)] < OF_SUBNET:
             places[subnet(node.server)] += 1
             groups[kind(node)].append(node)
@@ -127,11 +128,15 @@ def document(found, engine=None, today=None):
         else:
             general.append(alive(nodes))
     mixed = [node for row in zip_longest(*general) for node in row if node is not None]
+    # The desktop release already verified reliable.txt. Only rank matches that passed this build's own filters.
+    from proxy_workbench.unblock.nodes import seed
+    shortlist = seed.shortlist() if mixed else None
+    priority = {node.key: at for at, node in enumerate(shortlist.nodes)} if shortlist else {}
     result = dict(schema=1, made=(today or datetime.datetime.now(datetime.timezone.utc).date()).isoformat(), tested=bool(engine),
                   sources=[dict(id=source.id, homepage=source.homepage, licence=LICENCES[source.id],
                                 **({'copyright': OWNERS[source.id]} if source.id in OWNERS else {})) for source in found],
                   notice=MIT if OWNERS.keys() & {source.id for source in found} else '',
-                  open=rows(choose({node.key: node for node in mixed}.values(), OPEN)), limited={})
+                  open=rows(choose({node.key: node for node in mixed}.values(), OPEN, priority)), limited={})
     for region, groups in limited.items():
         # A server for such a network may refuse everybody from abroad, so a silent one is no reason to leave it out.
         nodes = [node for row in zip_longest(*groups) for node in row if node is not None]

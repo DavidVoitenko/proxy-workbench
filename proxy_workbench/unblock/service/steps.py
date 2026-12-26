@@ -210,16 +210,21 @@ class Steps:
         if self._anew and lists is not None:
             ready = False                       # Those of one country alone cannot show which is the fastest of all.
         if not ready and lists is not None:
-            if (not self.limits and not self._settings['country'] and not self._anew
-                    and self._settings['strategy'] == 'auto' and not self._settings.get('two_paths')
-                    and self._service.connection.session is None and not self._service.private.get('selected')):
-                from ..nodes import reliable
-                snapshot = await blocking(reliable.current, self._service.folder)
-                if snapshot and not self._early.is_set() and (not lists.done() or lists.exception()):
+            from ..nodes import reliable, seed
+            cold = (not self.limits and not self.shielded and not self._settings['country'] and not self._anew
+                    and not self._settings.get('weak_link') and not self._settings.get('two_paths')
+                    and self._settings['strategy'] == 'auto' and self._service.connection.session is None
+                    and not self._service.private.get('selected'))
+            snapshot = await blocking(reliable.current, self._service.folder) if cold else None
+            if not snapshot:
+                await self._first(lists)
+            if cold and not self._arrived(lists):
+                starters = snapshot.nodes if snapshot else seed.general()
+                if starters:
                     with suppress(UnblockError):
-                        return await self._starters(snapshot.nodes)
+                        return await self._starters(starters)
             # Under limits the reserve has just tried them.
-            ready = not lists.done() if await self._first(lists) else not self.limits and await self._packed()
+            ready = not lists.done() if self._arrived(lists) else not self.limits and await self._packed()
         if ready:
             with suppress(UnblockError):
                 return await self._test('public', budget / 2, allow_public=True)
@@ -234,12 +239,15 @@ class Steps:
         return COUNTRY if way == 'public' and self._settings['country'] else BUDGET[way]
 
     async def _first(self, lists):
-        """Whether the servers of some lists have come. Waits a moment for them."""
+        """Give a fresh list a moment to arrive before trying the unranked package."""
         early = asyncio.ensure_future(self._early.wait())
         try:
             await asyncio.wait({lists, early}, timeout=LISTS, return_when=asyncio.FIRST_COMPLETED)
         finally:
             early.cancel()
+            await asyncio.gather(early, return_exceptions=True)
+
+    def _arrived(self, lists):
         return self._early.is_set() or lists.done() and not lists.cancelled() and not lists.exception()
 
     async def _packed(self):
@@ -254,6 +262,7 @@ class Steps:
         """Read the lists. For a chosen country its next servers are taken from all of them."""
         from ..nodes import public_nodes
         from . import countries as service_countries
+        self._first_picks = ()
         service, store, country = self._service, self._service.store, self._settings['country']
         pairs = self._settings['shield'] in ('two', 'sealed')
         near = self._settings['entry_country'] if pairs else ''
@@ -303,9 +312,12 @@ class Steps:
                                                        limit=LISTED_FOR_PAIRS if pairs else LISTED,
                                                        exclude=away, early=early)
                 nodes, complete = found.nodes, found.complete
-            await blocking(store.save_public, [*stay, *nodes], replace=complete)
+            # A complete download between the first successful probe and core start must keep its winner.
+            async with self._public_write:
+                await blocking(store.save_public, [*stay, *self._first_picks, *nodes], replace=complete)
             listed()
         finally:
+            self._first_picks = ()
             if not recorded:
                 self._phases.record('list_read', time.monotonic() - begun)
             self._early.clear()
