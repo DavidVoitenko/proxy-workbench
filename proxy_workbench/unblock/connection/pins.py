@@ -96,11 +96,35 @@ def names(node):
     return tuple(h for h in dial_hosts(node) if _is_name(h))
 
 
-async def _ask(wanted, enough=None):
+def scope(options):
+    """Keep earlier answers from the system or another operator out of a guarded session."""
+    if not getattr(options, 'dns_guard', False):
+        return {}
+    from ..nodes.profile import resolver
+    return {'encrypted': tuple(map(resolver, options.dns))}
+
+
+def _key(name, encrypted):
+    return (encrypted, name) if encrypted else name
+
+
+def _resolver(encrypted):
+    from ..ways.desync import DnsServer, Resolver
+    if not encrypted:
+        return Resolver(system='closed', mixed=False)
+    servers = []
+    for item in encrypted:
+        # The preflight client speaks HTTP/1.1 or TLS. Quad9 requires HTTP/2 for DoH.
+        use_tls = item.scheme in ('tls', 'quic') or item.host in (
+            '9.9.9.9', '149.112.112.112', '2620:fe::fe', '2620:fe::9')
+        port = 853 if use_tls and item.scheme in ('https', 'h3') else item.port
+        servers.append(DnsServer(item.host, kind='dot' if use_tls else 'doh', port=port))
+    return Resolver(servers, system=False, mixed=False)
+
+
+async def _ask(wanted, enough=None, encrypted=()):
     """(name, addresses) of each. `enough` gets the names that lead somewhere and tells whether the others may wait."""
-    from ..ways.desync import Resolver
-    # The resolver of the network answers only while every encrypted one is closed.
-    resolver, gate = Resolver(system='closed', mixed=False), asyncio.Semaphore(TOGETHER)
+    resolver, gate = _resolver(encrypted), asyncio.Semaphore(TOGETHER)
 
     async def one(name):
         try:
@@ -121,7 +145,7 @@ async def _ask(wanted, enough=None):
         await resolver.close()
 
 
-def look(nodes, enough=0):
+def look(nodes, enough=0, *, encrypted=()):
     """Those that may go to a core. Blocks while a name is new, so it is never called on an event loop.
 
     `enough`: with so many servers ready nobody waits for the names of the rest, see `unasked`.
@@ -129,33 +153,36 @@ def look(nodes, enough=0):
     nodes, now = list(nodes), time.monotonic()
     wanted = {name for node in nodes for name in names(node)}
     with _lock:
-        fresh = {name for name in wanted if _known.get(name, (0.0,))[0] > now}
+        fresh = {name for name in wanted if _known.get(_key(name, encrypted), (0.0,))[0] > now}
     if missing := sorted(wanted - fresh):
         def ready(found):
             return sum(found.union(fresh).issuperset(names(node)) for node in nodes) >= enough
-        found = asyncio.run(_ask(missing, ready if enough else None))
+        found = asyncio.run(_ask(missing, ready if enough else None, encrypted))
         with _lock:
             for name, addresses in found:
-                before = _known.pop(name, (0.0, ()))[1]     # Without an answer now the last good one goes on.
-                _known[name] = time.monotonic() + (FRESH if addresses else LOST), addresses or before
+                key = _key(name, encrypted)
+                before = _known.pop(key, (0.0, ()))[1]     # Without an answer now the last good one goes on.
+                _known[key] = time.monotonic() + (FRESH if addresses else LOST), addresses or before
             while len(_known) > KEPT:
                 del _known[next(iter(_known))]
-    known = table(nodes)
+    known = table(nodes, encrypted=encrypted)
     return [node for node in nodes if _literals_ok(node) and all(name in known for name in names(node))]
 
 
-def unasked(node):
+def unasked(node, *, encrypted=()):
     """Whether a name of this server never had an answer, not even that it leads nowhere."""
     with _lock:
-        return any(name not in _known for name in names(node))
+        return any(_key(name, encrypted) not in _known for name in names(node))
 
 
-def table(nodes):
+def table(nodes, *, encrypted=()):
     """name -> addresses, as the last look has found them. Nobody is asked."""
     with _lock:
-        found = {name: list(_known[name][1]) for node in nodes for name in names(node) if _known.get(name, (0.0, ()))[1]}
+        found = {name: list(row[1]) for node in nodes for name in names(node)
+                 if (row := _known.get(_key(name, encrypted))) and row[1]}
         for name in found:                      # What is in use is forgotten last.
-            _known[name] = _known.pop(name)
+            key = _key(name, encrypted)
+            _known[key] = _known.pop(key)
     return found
 
 

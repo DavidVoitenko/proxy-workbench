@@ -40,6 +40,7 @@ import sys
 import threading
 import time
 
+from proxy_workbench.network.dns import guard, guard_check
 from ..nodes import options as limits, profile
 from ..nodes.model import Node, UnblockError
 
@@ -63,7 +64,7 @@ _SECTIONS = frozenset((
     'tcp-concurrent ipv6 find-process-mode geo-auto-update profile hosts sniffer dns tun proxies proxy-groups '
     'rule-providers rules').split())
 _NAME = '(?:%[0-9A-F]{2}){1,1024}'
-_ANY = {'GET': rf'/version|/configs|/group|/connections|/proxies/{_NAME}(?:/delay\?[\w%.~+=&*-]{{1,8192}})?',
+_ANY = {'GET': rf'/version|/configs|/group|/connections|{guard_check.QUERY}|/proxies/{_NAME}(?:/delay\?[\w%.~+=&*-]{{1,8192}})?',
         'PUT': f'/proxies/{_NAME}', 'PATCH': '/configs', 'POST': '/cache/dns/flush',
         'DELETE': rf'/connections(?:/[0-9a-f-]{{36}})?|/proxies/{_NAME}'}
 _CALLS = {method: re.compile(form, re.A) for method, form in _ANY.items()}
@@ -237,8 +238,8 @@ def configuration(message):
             nodes.append(_node(row))
         except (UnblockError, *limits.BROKEN):
             raise UnblockError('invalid_node', place) from None
-    config = profile.captured(profile.sealed(profile.build(nodes, options, mixed_port=port, password=password)),
-                              ipv6=has_ipv6())
+    document = profile.build(nodes, options, mixed_port=port, password=password)
+    config = profile.captured(profile.sealed(document, hold=options.dns_guard), ipv6=has_ipv6())
     if config.keys() - _SECTIONS or any(item['type'] != 'inline' for item in config['rule-providers'].values()):
         raise UnblockError('invalid_core_config')
     if message.get('listen') not in (0, port):
@@ -391,18 +392,27 @@ class MacWall:
     def __init__(self, tell=lambda **_: None):
         self._now = self._token = self._link = None
         self._tell = tell
+        self.dns_guard = False
 
-    def rules(self, outside, lan, link=None):
+    def rules(self, outside, lan, link=None, *, everything=True):
         four = [item for item in outside if ':' not in item]
         six = [item for item in outside if ':' in item]
         rows = [f'pass out quick proto {{ tcp, udp }} all user root group {GROUP} keep state']
         if link:
             rows.append(f'pass out quick on {link} all no state')
+        if self.dns_guard:
+            rows.extend(f'block return out quick on ! lo0 proto {{ tcp, udp }} to any port {port}'
+                        for port in guard.PORTS)
+            rows.extend(f'block return out quick on ! lo0 proto {{ tcp, udp }} to {ip} port 443'
+                        for ip in guard.BROWSER_IPS)
+            if not everything:
+                return '\n'.join([*rows, ''])
         rows += ['pass out quick inet proto udp from any port 68 to any port 67 no state',
                  'pass out quick inet6 proto icmp6 all icmp6-type { routersol, neighbrsol, neighbradv } no state']
         rows += [f'pass out quick {family} to {{ {", ".join(items)} }} no state' for family, items in (
             ('inet', four), ('inet6', six)) if items]
-        rows.append('block return out quick on ! lo0 proto { tcp, udp } to any port 53')
+        if not self.dns_guard:
+            rows.append('block return out quick on ! lo0 proto { tcp, udp } to any port 53')
         if lan:
             rows += [f'pass out quick {family} to {{ {", ".join(items)} }} no state' for family, items in (
                 ('inet', [item for item in profile.PRIVATE_NETWORKS if ':' not in item]),
@@ -412,18 +422,22 @@ class MacWall:
     def _load(self):
         # Filter rules only, in this very order.
         return _run([self._TOOL, '-a', self._ANCHOR, '-R', '-o', 'none', '-f', '-'],
-                    self.rules(*self._now, self._link))[0] == 0
+                    self.rules(*self._now[:2], self._link, everything=self._now[2]))[0] == 0
 
-    def build(self, outside, lan, core):
-        wanted = tuple(outside), lan
+    def build(self, outside, lan, core, everything=True):
+        wanted = tuple(outside), lan, everything, self.dns_guard
         if wanted == self._now:
             return
         # Without Apple's hook in the main rules nobody would read this anchor.
         if not re.search(r'^anchor "com\.apple/\*" all', _run([self._TOOL, '-s', 'rules'])[1], re.M):
             raise UnblockError('kill_switch_unavailable', 'pf without the hook')
-        self._now = wanted
+        previous, self._now = self._now, wanted
         if not self._load():
-            self.clear(self._token)
+            # A refused PF transaction leaves the previous anchor intact.
+            if previous and previous[-1]:
+                self._now = previous
+            else:
+                self.clear(self._token)
             raise UnblockError('kill_switch_unavailable', 'pf refused the rules')
         if self._token is None:
             token = re.search(r'Token : (\d{1,30})', _run([self._TOOL, '-E'])[1])
@@ -442,14 +456,17 @@ class MacWall:
             for _, name in socket.if_nameindex():
                 if name.startswith('utun') and TUN_ADDRESS.search(_run(['/sbin/ifconfig', name])[1]):
                     if name != self._link:
-                        self._link = name
+                        previous, self._link = self._link, name
                         if not self._load():
+                            self._link = previous
                             raise UnblockError('kill_switch_unavailable')
                     return
             time.sleep(.1)
         raise UnblockError('tun_failed')
 
     def open(self, _outside):
+        if self.dns_guard:
+            return self.build((), False, None, everything=False)
         self.clear()
 
     def drop(self):
@@ -806,7 +823,9 @@ class Server:
             wall = self._host.wall
             # Where the local bypass is in use, sites open past the VPN by design, so there is nothing to close.
             past = options.desync_port is not None and (options.mode == 'blocked' or options.fragment)
-            closed = self._closed = message.get('kill_switch') is True and not past
+            closed = message.get('kill_switch') is True and not past
+            self._closed = closed or options.dns_guard
+            wall.dns_guard = options.dns_guard
             outside = (*profile.ROUTE_PROBES, *profile.targets(options.bypass_addresses)[1])
             if PLATFORM == 'linux':
                 wall.answers = tuple(map(int, options.answer_ports))
@@ -821,7 +840,7 @@ class Server:
                                     dict(path='', payload=profile.encode(config).decode()), timeout=60)
             if status == 204:
                 self._port = message['port']
-                if closed:
+                if self._closed:
                     wall.opened()
             return dict(status=status, body=raw.decode('utf-8', 'replace'))
 

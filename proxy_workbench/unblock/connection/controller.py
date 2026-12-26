@@ -41,6 +41,7 @@ from proxy_workbench.vpn.exits import VpnError
 from .local_ports import LOOPBACK, Barrier, free_port as _free_port     # noqa: F401  (`Barrier` is used by `runtime`)
 from . import pins, warm
 from ..nodes.model import SECRETS, UnblockError, unique
+from ..nodes import dns_guard
 from ..nodes.profile import _under, with_own_dns
 
 
@@ -1122,6 +1123,9 @@ class _Scan:
     def __init__(self, cores, *, url, timeout, want, parallel, dns, cancelled, on_result, spoken=None, warm_core=None):
         self.cores, self.url, self.timeout, self.want = cores, url, timeout, want
         self.parallel, self.dns, self.cancelled, self.on_result = parallel, dns, cancelled, on_result
+        data = getattr(cores, 'data', None)
+        if isinstance(data, (str, Path)):
+            self.dns = dns_guard.scan_dns(data, dns)
         self.results, self.working = {}, 0
         self.spoken = {} if spoken is None else spoken      # Key -> a server that got a connection from here.
         self._hosts = {}                    # The names of strangers' servers, see `pins`.
@@ -1162,13 +1166,14 @@ class _Scan:
         """Without the servers of strangers whose name leads into a private network or nowhere."""
         links = {node.key: tuple(self._links(node)) for node in nodes}
         rows = [link for part in links.values() for link in part]
-        good = {node.key for node in pins.look(rows, self.enough)}
-        self._hosts.update(pins.table(rows))
+        scope = {'encrypted': self.dns.resolvers} if isinstance(self.dns, dns_guard.Bootstrap) else {}
+        good = {node.key for node in pins.look(rows, self.enough, **scope)}
+        self._hosts.update(pins.table(rows, **scope))
         left = [node for node in nodes if all(link.key in good for link in links[node.key])]
         if len(left) < len(nodes):
             keys = {node.key for node in left}
             for node in nodes:
-                if node.key not in keys and not (self.enough and any(map(pins.unasked, links[node.key]))):
+                if node.key not in keys and not (self.enough and any(pins.unasked(link, **scope) for link in links[node.key])):
                     self.found(Result(node, code='dns'))
         return left
 
@@ -1213,6 +1218,8 @@ class _Scan:
             'proxies': self._proxies(users, nodes),
             'rules': [*(f'IN-USER,{user},{user}' for user in users), 'MATCH,REJECT'],
         }
+        if isinstance(self.dns, dns_guard.Bootstrap):
+            dns_guard.wireguard(config['proxies'], self.dns['nameserver'])
         return dict(zip(users, nodes)), vpn_core._encode(config).to_bytes()
 
     def _proxies(self, users, nodes):
