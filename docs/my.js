@@ -44,11 +44,18 @@
       iphone_profiles: { sing_box: singBox, countries: Object.keys(countries) } };
   }
 
-  function profile(base, code, list) {
+  function profileLanguage(locale) {
+    const code = String(locale).split('-')[0].toLowerCase();
+    if (code === 'zh') return 'zh-CN';
+    return 'ar az bn de en es fa fr hi id it ja kk ko my pl pt ru tr uk ur uz vi'.split(' ').includes(code) ? code : 'en';
+  }
+
+  function profile(base, code, list, groups = '') {
     const all = code === 'ALL';
     if (!all && !(isRegion(code) && list?.countries[code])) return null;
-    const url = base + (all ? 'iphone.json' : 'servers/' + code + '.json');
-    const name = 'Proxy Workbench' + (all ? '' : ' ' + code);
+    const file = groups && all ? 'servers/iphone.' + profileLanguage(groups) + '.json' : 'iphone.json';
+    const url = base + (all ? file : 'servers/' + code + '.json');
+    const name = 'Proxy Workbench' + (groups && all ? ' · Groups' : all ? '' : ' ' + code);
     const href = 'sing-box://import-remote-profile?url=' + encodeURIComponent(url) + '#' + encodeURIComponent(name);
     return { url, href };
   }
@@ -87,7 +94,9 @@
 
   const get = id => document.getElementById(id);
   const t = JSON.parse(get('my-text').textContent);
-  const base = get('main').dataset.base;
+  const panel = get('ip-check');
+  const main = get('main');
+  const base = main?.dataset.base;
   const lang = document.documentElement.lang;
   const dates = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' });
   const names = Intl.DisplayNames && new Intl.DisplayNames([lang], { type: 'region' });
@@ -96,6 +105,11 @@
   const save = get('save');
   const prefix = 'pw.my.';
   const snapshot = 'offline.' + lang;
+  const smartLang = profileLanguage(lang === 'en' ? navigator.language : lang);
+  let smart = false;
+  let verifying = false;
+  let unavailable = false;
+  let loading = null;
   let list = null;
   let last = null;
   let previousIP = '';
@@ -121,9 +135,10 @@
 
   function showResult() {
     if (!last) return;
+    get('observed').textContent = label(last.country);
+    if (panel) return;
     get('visible').hidden = false;
     get('status').textContent = label(last.country);
-    get('observed').textContent = label(last.country);
     get('time').textContent = t.last.replace('{when}', dates.format(last.time));
   }
 
@@ -136,17 +151,60 @@
   for (const id of ['same', 'different']) {
     get(id).addEventListener('click', () => {
       for (const answer of ['same', 'different']) get(answer).setAttribute('aria-pressed', String(answer === id));
+      // Only a person whose country has changed has something to thank for. Without storage a dismissal could not last.
+      if (id === 'different' && !panel && read('thanks') !== '1' && write('thanks', '1')) get('thanks').hidden = false;
       get('answer').textContent = t[id];
     });
   }
 
+  // A return from another app never proves that the VPN started.
+  let leaving = false;
+  let away = false;
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    leaving = Boolean(link && (link.matches('.import, #ip-add, #ip-handoff-open') ||
+                       link.protocol === 'shortcuts:') && !/^https?:$/.test(link.protocol));
+  }, true);
+  function returned() {
+    if (!leaving || !away || document.hidden) return;
+    leaving = away = false;
+    clearComparison();
+    get('check-error').hidden = true;
+    get('pending').hidden = false;
+    showAge();
+    const button = get('check');
+    button.focus({ preventScroll: true });
+    (panel || button.closest('section')).scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
+  window.addEventListener('pagehide', () => { away = leaving; });
+  window.addEventListener('pageshow', returned);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) away = leaving;
+    else returned();
+  });
+  function showAge() {
+    const stale = panel ? get('ip-status').classList.contains('is-warn')
+      : list && Date.now() - Date.parse(list.checked_at) >= 86400000;
+    get('check-stale').hidden = !stale || navigator.onLine === false;
+  }
+  get('check-refresh').addEventListener('click', () => {
+    if (panel) get('ip-load').click();
+    else {
+      get('profiles').open = true;
+      get('refresh').click();
+    }
+    (panel ? get('ip-status') : get('profiles')).scrollIntoView({ block: 'center' });
+  });
+
   get('check').addEventListener('click', async () => {
     const button = get('check');
     button.disabled = true;
+    showAge();
     button.textContent = t.checking;
     get('check-error').hidden = get('pending').hidden = true;
     clearComparison();
     try {
+      if (navigator.onLine === false) throw new Error('Offline');
       const trace = parseTrace(await readText('https://www.cloudflare.com/cdn-cgi/trace', 16384));
       if (!trace) throw new Error('Bad trace');
       last = { country: trace.country, time: Date.now() };
@@ -154,10 +212,10 @@
       get('difference').textContent = previousIP ? (previousIP === trace.ip ? t.unchanged : t.changed) : '';
       previousIP = trace.ip;
       get('compare').hidden = false;
+      if (panel) return;
       remember();
-      // If storage is unavailable we cannot honour a permanent dismissal.
-      if (read('thanks') !== '1' && write('thanks', '1')) get('thanks').hidden = false;
     } catch {
+      get('check-error').textContent = navigator.onLine === false ? t.no_network : t.failed;
       get('check-error').hidden = false;
     } finally {
       button.disabled = false;
@@ -165,15 +223,32 @@
     }
   });
 
+  if (panel) {
+    if (new URLSearchParams(location.search).get('step') !== 'open') get('ip-check-position').append(panel);
+    panel.hidden = false;
+    return;
+  }
+
   function selectProfile() {
     const code = choice.value;
-    const selected = profile(base, code, list);
-    get('country-name').textContent = label(code);
-    get('address').textContent = selected?.url || t.missing;
+    if (code !== 'ALL') smart = unavailable = false;
+    const pending = smart && verifying;
+    const selected = pending ? null : profile(base, code, list, smart ? smartLang : '');
+    const title = smart ? main.dataset.smart : label(code);
+    for (const box of document.querySelectorAll('.my-controls')) {
+      box.hidden = code !== 'ALL';
+      box.querySelector('.smart').checked = smart;
+      box.querySelector('.smart-load').hidden = !smart;
+      const result = box.querySelector('.smart-result');
+      result.hidden = !pending && !unavailable;
+      result.textContent = pending ? main.dataset.loading : unavailable ? main.dataset.missing : '';
+    }
+    get('country-name').textContent = title;
+    get('address').textContent = pending ? main.dataset.loading : selected?.url || t.missing;
     for (const link of document.querySelectorAll('.import')) {
       if (selected) link.href = selected.href;
       else link.removeAttribute('href');
-      link.textContent = selected ? t.add + ' · ' + label(code) : t.missing;
+      link.textContent = pending ? t.updating : selected ? t.add + (code === 'ALL' ? '' : ' · ' + title) : t.missing;
     }
   }
 
@@ -195,28 +270,58 @@
     get('checked').textContent = t.checked.replace('{when}', dates.format(checked));
     get('stale').hidden = Date.now() - checked < 86400000;
     get('stats').hidden = false;
+    showAge();
   }
 
   choice.addEventListener('change', () => {
     selectProfile();
     remember();
   });
-  async function load() {
+  for (const checkbox of document.querySelectorAll('.smart')) {
+    checkbox.addEventListener('change', () => {
+      smart = checkbox.checked && choice.value === 'ALL';
+      unavailable = false;
+      if (smart) load();
+      selectProfile();
+    });
+  }
+  get('setup-country').addEventListener('click', () => { get('profiles').open = true; });
+
+  function load() {
+    if (!loading) loading = loadList().finally(() => { loading = null; });
+    return loading;
+  }
+  async function loadList() {
+    verifying = true;
+    selectProfile();
     const button = get('refresh');
     button.disabled = true;
     button.textContent = t.updating;
     get('list-error').hidden = true;
     try {
-      const fresh = summary(JSON.parse(await readText(base + 'fresh.json', 262144)));
+      const raw = JSON.parse(await readText(base + 'fresh.json', 262144));
+      const fresh = summary(raw);
       if (!fresh) throw new Error('Bad summary');
+      const codes = raw.iphone_profiles?.smart?.json?.countries;
+      if (smart && (!fresh.iphone_profiles.sing_box || !Array.isArray(codes) ||
+                    codes.length > 676 || !codes.every(isRegion))) {
+        smart = false;
+        unavailable = true;
+      }
       list = fresh;
       showList();
       remember();
     } catch {
+      if (smart) {
+        smart = false;
+        unavailable = true;
+      }
       get('list-note').hidden = !list || get('list-note').hidden;
       get('list-error').textContent = t.list_error;
       get('list-error').hidden = false;
     } finally {
+      verifying = false;
+      selectProfile();
       button.disabled = button.hidden = false;
       button.textContent = list ? t.refresh_again : t.refresh;
     }
@@ -288,6 +393,7 @@
   function networkStatus() {
     get('offline').hidden = navigator.onLine;
     if (!navigator.onLine) clearComparison();
+    showAge();
     if (list) get('stale').hidden = Date.now() - Date.parse(list.checked_at) < 86400000;
   }
   window.addEventListener('offline', networkStatus);

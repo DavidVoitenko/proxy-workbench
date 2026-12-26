@@ -23,30 +23,48 @@ class SmartPage(unittest.TestCase):
         web.node_ok('const script = ' + json.dumps(js) + ';\n' + r"""
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-function page(lang, browser, query = '', telegram = false) {
+const present = {json: {countries: ['DE']}, yaml: {countries: ['ES']}};
+function page(lang, browser, query = '', telegram = false, manifest = present) {
   function element(dataset = {}) {
-    return {dataset, classList: {add(){}, toggle(){}}, style:{setProperty(){}},
+    return {dataset, classList: {add(){}, toggle(){}, contains(){return false;}}, style:{setProperty(){}},
       addEventListener(event, fn) { this[event] = fn; },
+      removeEventListener(event) { delete this[event] }, removeAttribute(key) { delete this[key] },
       setAttribute(key, value) { this[key] = value; }, getAttribute(key) { return this[key]; }};
   }
   const main = element({lang});
   const apps = ['sing-box','clash-mi','karing','hiddify','happ'].map(app => element({app}));
   const ids = {};
-  const document = {documentElement:element(), querySelector: key => key === 'main.iphone-page' ? main : null,
+  const document = {...element(), documentElement:element(), querySelector: key => key === 'main.iphone-page' ? main : null,
     querySelectorAll: () => apps, getElementById: key => ids[key] ??= element()};
   const location = new URL('https://local.test/iphone.html' + query);
   const window = element();
   if (telegram) window.TelegramWebviewProxy = {postEvent(){}};
-  vm.runInNewContext(script, {document, location, window, history:{}, URL, URLSearchParams, navigator:{language:browser}});
-  const toggle = flag => { ids['ip-smart'].checked = flag; ids['ip-smart'].change(); };
-  return {ids, apps, toggle, address: () => ids['ip-address'].textContent};
+  const requests = [];
+  const fetch = async (url, opts) => {
+    requests.push(url);
+    assert.equal(opts.credentials, 'omit');
+    assert.equal(opts.cache, 'no-store');
+    if (manifest === 'failure') throw Error('offline');
+    return Response.json({published:48, checked_at:new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+      iphone_profiles:{sing_box:48, clash:48, countries:['DE','ES'],smart:manifest}});
+  };
+  vm.runInNewContext(script, {document, location, window, history:{}, URL, URLSearchParams, navigator:{language:browser},
+    fetch, Response, AbortController, setTimeout, clearTimeout, TextDecoder});
+  const toggle = flag => { ids['ip-smart'].checked = flag; return ids['ip-smart'].change(); };
+  return {ids, apps, toggle, requests, address: () => ids['ip-address'].textContent};
 }
+(async () => {
 const root = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/';
 for (const [lang, browser, target] of [['ru','fr-FR','ru'],['en','zh-Hans','zh-CN'],['en','pt-BR','pt'],['en','../../bad','en']]) {
-  const {ids, apps, toggle, address} = page(lang,browser);
+  const {ids, apps, toggle, address, requests} = page(lang,browser);
+  assert.deepEqual(requests, []);
   const original = ids['ip-add'].href;
   assert.equal(address(),root+'iphone.json');
-  toggle(true);
+  const checking = toggle(true);
+  assert.equal(ids['ip-add'].href, undefined);
+  assert.equal(ids['ip-copy'].disabled, true);
+  await checking;
+  assert.deepEqual(requests, [root+'fresh.json']);
   assert.equal(address(),root+'servers/iphone.'+target+'.json');
   assert.equal(new URL(ids['ip-add'].href).searchParams.get('url'),address());
   apps[1].click();
@@ -60,13 +78,29 @@ for (const [lang, browser, target] of [['ru','fr-FR','ru'],['en','zh-Hans','zh-C
   assert.equal(address(),root+'servers/DE.json');
   ids['ip-country'].value = 'ALL';
   ids['ip-country'].change();
-  toggle(false);
+  await toggle(false);
   assert.equal(ids['ip-add'].href, original);
 }
+for (const missing of [null, {}, {json: {}}, {yaml:{countries:[]}}, {json:{countries:[{}]}}, 'failure']) {
+  const view = page('ru','ru','',false,missing);
+  const old = view.ids['ip-add'].href;
+  await view.toggle(true);
+  assert.equal(view.ids['ip-smart-result'].hidden, false);
+  assert.equal(view.ids['ip-smart'].checked, false);
+  assert.equal(view.ids['ip-add'].href, old);
+  assert.equal(view.address(), root+'iphone.json');
+}
+const cancelled = page('en','en');
+const inFlight = cancelled.toggle(true);
+await cancelled.toggle(false);
+await inFlight;
+assert.equal(cancelled.address(),root+'iphone.json');
+assert.equal(cancelled.ids['ip-smart'].checked,false);
 const tg = page('en','ja-JP','',true);
-tg.toggle(true);
+await tg.toggle(true);
 const handoff = new URL(tg.ids['ip-add'].href);
 assert.equal(handoff.searchParams.get('groups'),'ja');
 assert.equal(page('en','en',handoff.search).address(),tg.address());
 assert.equal(page('en','en','?step=open&groups=../trick').address(),root+'iphone.json');
+})().catch(err => { console.error(err); process.exitCode = 1; });
 """)

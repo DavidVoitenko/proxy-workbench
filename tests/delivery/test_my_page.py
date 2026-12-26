@@ -258,8 +258,10 @@ class MyBrowserTests(unittest.TestCase):
         page.evaluate('trace = good')
         check.click()
         expect(page.locator('#status')).to_have_text('Португалия')
-        expect(page.locator('#thanks')).to_be_visible()
+        page.locator('#same').click()
+        expect(page.locator('#thanks')).to_be_hidden()
         page.locator('#different').click()
+        expect(page.locator('#thanks')).to_be_visible()
         expect(page.locator('#answer')).to_contain_text('Похоже')
         page.locator('#thanks .share').click()
         self.assertEqual(page.evaluate('shares'), [{'title': 'Proxy Workbench', 'url': 'https://proxyworkbench.com/my.ru.html'}])
@@ -305,3 +307,75 @@ class MyBrowserTests(unittest.TestCase):
         expect(page.locator('#compare')).to_be_visible()
         expect(page.locator('#thanks')).to_be_hidden()
         self.assertEqual(self.errors, [])
+
+    def test_both_entry_points_verify_before_import_and_offer_a_check_on_return(self):
+        from playwright.sync_api import expect
+
+        page = self.page
+        page.add_init_script(r"""
+            window.requests = [];
+            window.catalog = {published:32, checked_at:'2025-01-01T00:00:00Z',
+                              countries:{DE:29,PT:3},iphone_profiles:{sing_box:12,countries:['DE','PT']}};
+            window.fetch = async (url, options) => {
+              requests.push(String(url));
+              if (url.endsWith('/trace')) return new Response('ip=203.0.113.8\nloc=PT');
+              if (!url.endsWith('/fresh.json')) throw Error('unexpected request');
+              if (window.hold) await new Promise(resolve => window.resume = resolve);
+              return Response.json(catalog);
+            };
+            document.addEventListener('click', event => {
+              if (event.target.closest('a[href^="sing-box:"]')) event.preventDefault();
+            });
+        """)
+        for home in (True, False):
+            with self.subTest(home=home):
+                page.goto(self.root + ('my.ru.html' if home else 'iphone.ru.html'))
+                if home:
+                    page.locator('#power').click()
+                box = page.locator('#setup .smart' if home else '#ip-smart')
+                add = page.locator('#setup .import' if home else '#ip-add')
+                note = page.locator('#setup .smart-result' if home else '#ip-smart-result')
+                before = add.get_attribute('href')
+                self.assertIn('iphone.json', before)
+                expect(box).not_to_be_checked()
+                self.assertEqual(page.evaluate('requests'), [])
+                box.click()
+                expect(note).to_contain_text('выбран обычный профиль')
+                expect(box).not_to_be_checked()
+                expect(add).to_have_attribute('href', before)
+                page.evaluate('catalog.iphone_profiles.smart = {json:{countries:["DE"]}}; window.hold = true')
+                box.check()
+                page.wait_for_function('typeof window.resume === "function"')
+                self.assertIsNone(add.get_attribute('href'))
+                page.evaluate('window.hold = false; window.resume()')
+                expect(note).to_be_hidden()
+                self.assertIn('iphone.ru.json', add.get_attribute('href'))
+                if home:
+                    expect(page.locator('#profiles .smart')).to_be_checked()
+                    self.assertEqual(page.locator('#profiles .import').get_attribute('href'), add.get_attribute('href'))
+                box.uncheck()
+                expect(add).to_have_attribute('href', before)
+                add.click()
+                page.evaluate("""() => {
+                  for (const hidden of [true, false]) {
+                    Object.defineProperty(document, 'hidden', {configurable:true, value:hidden});
+                    document.dispatchEvent(new Event('visibilitychange'));
+                  }
+                }""")
+                expect(page.locator('#pending')).to_be_visible()
+                expect(page.locator('#check')).to_be_focused()
+                self.assertEqual(len(page.evaluate('requests')), 2)
+                self.assertTrue(all(u.endswith('/fresh.json') for u in page.evaluate('requests')))
+                page.locator('#check').click()
+                expect(page.locator('#observed')).to_have_text('Португалия')
+                expect(page.locator('#check-refresh')).to_be_visible()
+                page.locator('#same').click()
+                expect(page.locator('#answer')).to_contain_text('другую страну')
+                page.evaluate("catalog.checked_at = new Date().toISOString().replace(/\\.\\d+Z$/, 'Z')")
+                page.locator('#check-refresh').click()
+                expect(page.locator('#check-stale')).to_be_hidden()
+                self.context.set_offline(True)
+                page.locator('#check').click()
+                expect(page.locator('#check-error')).to_contain_text('Wi-Fi')
+                self.context.set_offline(False)
+                self.assertEqual(self.errors, [])

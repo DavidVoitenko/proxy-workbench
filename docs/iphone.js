@@ -325,7 +325,7 @@
       store: '6785326793',
       format: 'sing-box',
       noteKey: 'app_singbox_note',
-      link: url => `sing-box://import-remote-profile?url=${once(url)}#${once(PROFILE_NAME)}`,
+      link: (url, name = PROFILE_NAME) => `sing-box://import-remote-profile?url=${once(url)}#${once(name)}`,
     },
     karing: {
       name: 'Karing',
@@ -451,7 +451,7 @@
     return null;
   };
 
-  const validCountry = code => (code === 'ALL' || COUNTRY_RE.test(code || '')) ? code : 'ALL';
+  const validCountry = code => typeof code === 'string' && COUNTRY_RE.test(code) ? code : 'ALL';
   const validApp = id => (id && Object.hasOwn(APPS, id)) ? id : 'karing';
 
   const listUrl = (base, country) => {
@@ -499,7 +499,9 @@
     const published = raw.published;
     if (!Number.isSafeInteger(published) || published < 0) return null;
     const checkedMs = typeof raw.checked_at === 'string' ? Date.parse(raw.checked_at) : NaN;
-    if (!Number.isFinite(checkedMs)) return null;
+    if (!Number.isFinite(checkedMs) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(raw.checked_at) ||
+        new Date(checkedMs).toISOString().replace('.000Z', 'Z') !== raw.checked_at ||
+        checkedMs > Date.now() + 300000) return null;
     const countries = {};
     if (raw.countries && typeof raw.countries === 'object' && !Array.isArray(raw.countries)) {
       for (const [code, value] of Object.entries(raw.countries)) {
@@ -518,7 +520,11 @@
         : [];
       iphoneProfiles = { singBox, clash, countries: profCountries };
       if (rp.smart && typeof rp.smart === 'object') {
-        iphoneProfiles.smart = ['json', 'yaml'].filter(ext => Array.isArray(rp.smart[ext]?.countries));
+        iphoneProfiles.smart = ['json', 'yaml'].filter(ext => {
+          const codes = rp.smart[ext]?.countries;
+          return (ext === 'json' ? singBox : clash) > 0 && Array.isArray(codes) &&
+            codes.length <= 676 && codes.every(code => typeof code === 'string' && COUNTRY_RE.test(code));
+        });
       }
     }
     return { published, checkedAt: new Date(checkedMs), countries, iphoneProfiles };
@@ -546,7 +552,7 @@
   const readBoundedText = async (response, limit) => {
     if (!response.body || typeof response.body.getReader !== 'function') throw new Error('no_stream');
     const reader = response.body.getReader();
-    const decoder = new TextDecoder('utf-8');
+    const decoder = new TextDecoder('utf-8', { fatal: true });
     let total = 0;
     let out = '';
     try {
@@ -624,7 +630,9 @@
     step: query.get('step') === 'open' ? 'open' : 'full',
     profileCountries: null,
     hasProfiles: true,
-    smartFormats: ['json', 'yaml'],
+    smartFormats: [],
+    checking: false,
+    unavailable: false,
     smart: query.get('step') === 'open' && SMART_LANGS.includes(query.get('groups')),
   };
 
@@ -643,10 +651,11 @@
   const smartBox = $('ip-smart-box');
   const smartCheck = $('ip-smart');
   const smartLanguage = state.smart ? query.get('groups') : profileLanguage(lang === 'en' ? navigator.language : lang);
-  const canChooseGroups = () => state.hasProfiles && state.country === 'ALL' &&
-    ((state.app === 'sing-box' && state.smartFormats.includes('json')) ||
-     (state.app === 'clash-mi' && state.smartFormats.includes('yaml')));
-  const chosenLanguage = () => state.smart && canChooseGroups() ? smartLanguage : '';
+  const canChooseGroups = () => state.hasProfiles && state.country === 'ALL' && ['sing-box', 'clash-mi'].includes(state.app);
+  const hasGroups = () => state.smartFormats.includes(state.app === 'sing-box' ? 'json' : 'yaml');
+  // Telegram checked the selected format before handing the link to Safari.
+  const chosenLanguage = () => state.smart && !state.checking && canChooseGroups() &&
+    (hasGroups() || state.step === 'open') ? smartLanguage : '';
   const addNote = $('ip-add-note');
   const missingHint = $('ip-missing-hint');
   const handoffOpen = $('ip-handoff-open');
@@ -673,10 +682,24 @@
     const url = currentTargetUrl();
     const isProfile = app.format !== 'links' && state.hasProfiles;
     const store = storeUrl(state.app);
-    const deeplink = app.link(url);
+    const deeplink = app.link(url, chosenLanguage() ? 'Proxy Workbench · Groups' : PROFILE_NAME);
     const inHandoff = state.step === 'open';
+    if (!canChooseGroups()) state.smart = state.unavailable = false;
+    if (state.smart && !state.checking && !inHandoff && !hasGroups()) {
+      state.smart = false;
+      state.unavailable = true;
+    }
     if (smartBox) smartBox.hidden = !canChooseGroups();
-    if (smartCheck) smartCheck.checked = Boolean(chosenLanguage());
+    const pending = state.checking && state.smart && canChooseGroups();
+    const removed = isProfile && state.country !== 'ALL' && state.profileCountries &&
+      !state.profileCountries.includes(state.country);
+    if (smartCheck) smartCheck.checked = pending || Boolean(chosenLanguage());
+    $('ip-smart-load').hidden = !smartCheck?.checked;
+    $('ip-handoff-groups').hidden = !chosenLanguage();
+    const result = $('ip-smart-result');
+    result.hidden = !pending && !state.unavailable;
+    result.textContent = pending ? T.smart_pending : state.unavailable ? T.smart_missing : '';
+    if (copyBtn) copyBtn.disabled = Boolean(pending || removed);
 
     for (const btn of appButtons) {
       const selected = btn.dataset.app === state.app;
@@ -690,7 +713,9 @@
       installBtn.textContent = fmt(T.btn_install, { app: app.name });
     }
     if (addBtn) {
-      if (addBtn.getAttribute('aria-disabled') !== 'true') {
+      addBtn.setAttribute('aria-disabled', String(Boolean(pending || removed)));
+      if (pending || removed) addBtn.removeAttribute('href');
+      else {
         addBtn.href = inTelegram
           ? buildHandoffUrl(location.origin, location.pathname, state.app, state.country, state.fromMirror, chosenLanguage())
           : deeplink;
@@ -700,14 +725,14 @@
       addBtn.rel = inTelegram ? 'noopener' : '';
     }
     if (profileNote) {
-      profileNote.textContent = chosenLanguage() ? T.smart_note : isProfile ? (T.profile_auto_note || '') : (T.profile_links_note || '');
+      profileNote.textContent = removed ? T.country_missing : chosenLanguage() ? T.smart_note : isProfile ? (T.profile_auto_note || '') : (T.profile_links_note || '');
     }
     if (addNote) {
       addNote.textContent = inTelegram ? (T.add_note_telegram || '') : fmt(T.add_note_browser, { app: app.name });
     }
     if (missingHint) missingHint.hidden = true;
     if (manualText) manualText.textContent = fmt(T.manual_text, { app: app.name });
-    if (addressEl) addressEl.textContent = url;
+    if (addressEl) addressEl.textContent = removed ? T.country_missing : pending ? T.smart_pending : url;
     if (rawWrap) rawWrap.hidden = !isProfile;
     if (rawAddressEl) rawAddressEl.textContent = rawList;
 
@@ -725,7 +750,7 @@
     if (handoffSection) handoffSection.hidden = !inHandoff;
     if (inHandoff) {
       if (heading) heading.textContent = fmt(T.handoff_heading, { app: app.name });
-      if (lead) lead.textContent = T.handoff_lead || '';
+      if (lead) lead.textContent = fmt(T.handoff_lead, { app: app.name });
       if (statusEl) statusEl.hidden = true;
     } else {
       if (heading) heading.textContent = T.heading || '';
@@ -754,9 +779,41 @@
     });
   });
 
+  let verification;
   if (smartCheck) {
-    smartCheck.addEventListener('change', () => {
-      state.smart = smartCheck.checked;
+    smartCheck.addEventListener('change', async () => {
+      verification?.abort();
+      verification = null;
+      state.smart = smartCheck.checked && canChooseGroups();
+      state.checking = state.smart;
+      state.unavailable = false;
+      render();
+      if (!state.smart) return;
+      const base = state.base;
+      const attempt = new AbortController();
+      verification = attempt;
+      const data = await fetchFresh(base, attempt).catch(() => null);
+      if (verification !== attempt) return;
+      verification = null;
+      state.checking = false;
+      state.smartFormats = base === state.base ? data?.iphoneProfiles?.smart || [] : [];
+      if (state.smart && !hasGroups()) {
+        state.smart = false;
+        state.unavailable = true;
+      }
+      if (data && base === state.base) {
+        const stale = Date.now() - data.checkedAt.getTime() > STALE_HOURS * 36e5;
+        if (stale) {
+          statusEl.hidden = loadBtn.hidden = false;
+          statusEl.classList.add('is-warn');
+          statusEl.textContent = T.status_stale;
+          loadBtn.textContent = T.update_list;
+        } else if (statusEl.classList.contains('is-warn') && countrySelect.disabled) {
+          statusEl.classList.remove('is-warn');
+          statusEl.hidden = true;
+          loadBtn.textContent = T.country_load;
+        }
+      }
       render();
     });
   }
@@ -768,6 +825,13 @@
   }
 
   // Open links externally inside Telegram; in Safari, hint if the app is not installed yet.
+  let hintTimer;
+  const cancelHint = () => {
+    if (hintTimer) clearTimeout(hintTimer);
+    if (missingHint) missingHint.hidden = true;
+  };
+  document.addEventListener('visibilitychange', cancelHint);
+  window.addEventListener('pagehide', cancelHint);
   for (const link of [addBtn, installBtn]) {
     if (!link) continue;
     link.addEventListener('click', event => {
@@ -782,7 +846,8 @@
       }
       if (link === addBtn && missingHint) {
         const appName = APPS[state.app].name;
-        setTimeout(() => {
+        cancelHint();
+        hintTimer = setTimeout(() => {
           if (document.visibilityState !== 'visible') return;
           missingHint.textContent = fmt(T.app_missing_hint, { app: appName });
           missingHint.hidden = false;
@@ -819,12 +884,14 @@
     });
   }
 
-  const fetchFresh = async base => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const fetchFresh = async (base, controller = new AbortController()) => {
+    const stop = () => controller.abort();
+    const timer = setTimeout(stop, FETCH_TIMEOUT_MS);
+    window.addEventListener('pagehide', stop);
     try {
       const response = await fetch(`${base}fresh.json`, {
         signal: controller.signal,
+        cache: 'no-store',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         redirect: 'error',
@@ -836,6 +903,7 @@
       return parsed;
     } finally {
       clearTimeout(timer);
+      window.removeEventListener('pagehide', stop);
       controller.abort();
     }
   };
@@ -861,6 +929,7 @@
         } else {
           state.hasProfiles = false;
           state.profileCountries = [];
+          state.smartFormats = [];
         }
 
         if (countrySelect) {
@@ -869,7 +938,7 @@
             options.push(new Option(fmt(T.country_option, { name: row.name, n: fmtNum(row.count) }), row.code));
           }
           if (state.country !== 'ALL' && !rows.some(row => row.code === state.country)) {
-            state.country = 'ALL';
+            options.push(new Option(countrySelect.selectedOptions[0]?.textContent || state.country, state.country));
           }
           countrySelect.replaceChildren(...options);
           countrySelect.value = state.country;
@@ -891,19 +960,23 @@
         if (state.fromMirror) parts.push(T.status_mirror || '');
         const stale = ageHours > STALE_HOURS;
         if (stale) parts.push(T.status_stale || '');
+        $('check-stale').hidden = !stale;
 
         if (statusEl) {
           statusEl.textContent = parts.filter(Boolean).join(' ');
           statusEl.classList.toggle('is-warn', stale);
           statusEl.classList.toggle('is-live', !stale);
         }
-        loadBtn.hidden = true;
+        loadBtn.hidden = !stale && !(state.country !== 'ALL' && state.hasProfiles && !state.profileCountries.includes(state.country));
+        loadBtn.disabled = false;
+        loadBtn.textContent = T.update_list;
         render();
         return;
       } catch { /* try next base */ }
     }
 
     if (statusEl) {
+      loadBtn.textContent = T.country_load;
       statusEl.textContent = T.status_error || '';
       statusEl.classList.add('is-error');
     }
@@ -913,7 +986,10 @@
   render();
   if (state.step === 'full' && loadBtn) {
     if (countrySelect && state.country !== 'ALL') {
-      countrySelect.replaceChildren(new Option(state.country, state.country));
+      let name = state.country;
+      try { name = new Intl.DisplayNames([lang], { type: 'region' }).of(state.country); } catch { /* code fallback */ }
+      countrySelect.replaceChildren(new Option(name, state.country));
+      countrySelect.value = state.country;
     }
     loadBtn.hidden = false;
     loadBtn.addEventListener('click', loadList);

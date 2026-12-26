@@ -513,7 +513,7 @@ html:not(.js) .iphone-way > h2 {
 
 .iphone-caution {
   max-width: none;
-  margin: 0 0 1.4rem;
+  margin: 1rem 0 0;
 }
 .iphone-caution h2 {
   margin: 0 0 .35rem;
@@ -835,3 +835,10 @@ html.is-telegram-miniapp .iphone-select {
   border-color: var(--pw-line-strong);
 }
 
+#ip-smart-box { margin-top: 1rem; }
+#ip-smart-box label { display: flex; align-items: center; gap: .6rem; font-weight: 650; min-height: 44px; cursor: pointer; }
+#ip-smart { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ip-accent); }
+#ip-smart-box summary { cursor: pointer; padding: .6rem 0; }
+#ip-check { margin-block: 1rem; padding: 1rem; scroll-margin-block: 1rem; }
+#ip-check #pending[hidden] + .actions, #ip-check #pending { margin-top: 0; }
+#ip-check [aria-pressed=true] { outline: 2px solid currentColor; }

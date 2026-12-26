@@ -17,9 +17,11 @@ We find, check and update the servers. The [sing-box app by SagerNet and its con
 
 ## First connection
 
-1. Tap **Set up** and [install sing-box MT](https://apps.apple.com/app/id6785326793).
-2. Keep **All countries** or tap it: the page then asks GitHub for the list. Choose a country and tap **Add to sing-box**. Confirm the import.
-3. In sing-box, select **Proxy Workbench** or the profile with the country code, turn on VPN and allow iOS to add the VPN configuration. Return to the icon and tap **Check VPN**.
+1. Tap **Set up**, then [**Install sing-box from the App Store**](https://apps.apple.com/app/id6785326793). Skip installation if you already have the app.
+2. Keep **All countries** or tap **Choose a country**. Tap **Add to sing-box**, then **Open** and confirm the import.
+3. In sing-box, select the new profile, turn on VPN and tap **Allow**. On the setup page, tap **Check VPN**.
+
+Want to pick countries for individual sites or block ads? In step 2, keep **All countries** and select **Profile with controls**. This option starts off. The page checks the list on GitHub. If the profile is missing, the regular one stays selected. Clear the checkbox to choose the regular profile again. In sing-box, open [Groups](iphone-auto-switch.md). If you’ve already added both profiles, switch back to the regular one in sing-box.
 
 ## Use the big button to connect
 
@@ -38,6 +40,10 @@ To change countries, add the new profile and select it in sing-box. If the short
 Under **Add to Home Screen**, turn on **Keep an offline copy** from the installed icon. Wait for **Ready offline**. The device keeps the page, your choice of profile, the last country and check time, and public server counts. It does not save your IP address. Turn the option off to remove the copy. Safari and the icon may keep separate settings. Offline results describe the last check only.
 
 ## Not working?
+
+- **Same country?** The server may be in your country. Check the profile and VPN switch in sing-box. Choose another country and tap **Check VPN** again.
+- **Offline?** Connect to Wi-Fi or turn on mobile data and tap **Check VPN**.
+- **List over a day old?** Tap **Update list** and refresh the profile in sing-box.
 
 1. If import fails, open **Not working?** and copy the address into a new remote profile in sing-box. Name it **Proxy Workbench**.
 2. If the shortcut fails, check its name and profile. Try turning on VPN in sing-box.

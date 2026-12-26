@@ -3,6 +3,8 @@ layout: base
 ---
 {%- include setup.html -%}
 {%- assign p = site.data.iphone[lang] | default: site.data.iphone.en -%}
+{%- assign my = site.data.my[lang] -%}
+{%- assign check = t.vpn_check -%}
 {%- assign hole = '{app}' -%}
 {%- assign raw_base = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers" -%}
 {%- assign cdn_base = "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers" -%}
@@ -13,7 +15,6 @@ layout: base
   <header class="opening iphone-opening">
     <h1 id="ip-heading">{{ p.heading }}</h1>
     <p class="lead" id="ip-lead">{{ p.lead }}</p>
-    <p class="iphone-status" id="ip-status" role="status" aria-live="polite" hidden>{{ p.status_loading }}</p>
     <noscript>
       <div class="plate iphone-noscript" role="note">
         <p>{{ p.noscript }}</p>
@@ -24,12 +25,6 @@ layout: base
       </div>
     </noscript>
   </header>
-
-  <aside class="caution iphone-caution" id="ip-caution" role="note">
-    <h2>{{ p.caution_heading }}</h2>
-    <p>{{ p.caution_servers }}</p>
-    <p>{{ p.caution_apps }}</p>
-  </aside>
 
   <section class="iphone-flow" id="ip-full" aria-label="{{ p.heading }}">
     <ol class="iphone-steps">
@@ -47,23 +42,33 @@ layout: base
           <p class="actions">
             <a class="button quiet" id="ip-install" href="https://apps.apple.com/app/id6785326793" target="_blank" rel="noopener">{{ p.btn_install | replace: hole, "sing-box" }}</a>
           </p>
+          <aside class="caution iphone-caution" id="ip-caution" role="note">
+            <h2>{{ p.caution_heading }}</h2>
+            <p>{{ p.caution_servers }}</p>
+            <p>{{ p.caution_apps }}</p>
+          </aside>
         </div>
       </li>
 
       <li class="plate iphone-step">
         <div class="iphone-step-body">
           <h2>{{ p.step2_title }}</h2>
+          <p class="iphone-status" id="ip-status" role="status" aria-live="polite" hidden>{{ p.status_loading }}</p>
           <label class="iphone-field" for="ip-country">{{ p.country_label }}</label>
           <select class="slot iphone-select" id="ip-country" disabled>
             <option value="ALL">{{ p.country_default }}</option>
           </select>
           <p class="actions"><button type="button" class="button quiet" id="ip-load" hidden>{{ p.country_load }}</button></p>
-          <div class="plate" id="ip-smart-box" hidden>
-            <h3>{{ p.smart_heading }}</h3>
-            <p>{{ p.smart_groups }}</p>
-            <p>{{ p.smart_warning }}</p>
+          <div id="ip-smart-box" hidden>
             <label><input id="ip-smart" type="checkbox" autocomplete="off"> {{ p.smart_choose }}</label>
-            <p class="small iphone-note">{{ p.smart_load }}</p>
+            <p class="small iphone-note">{{ p.smart_hint }}</p>
+            <details>
+              <summary>{{ p.smart_heading }}</summary>
+              <p>{{ p.smart_groups }}</p>
+              <p>{{ p.smart_warning }}</p>
+            </details>
+            <p class="small iphone-note" id="ip-smart-load" hidden>{{ p.smart_load }}</p>
+            <p class="small iphone-note" id="ip-smart-result" role="status" hidden></p>
           </div>
           <p class="actions">
             <a class="button" id="ip-add" href="{{ default_singbox }}">{{ p.btn_add | replace: hole, "sing-box" }}</a>
@@ -78,6 +83,7 @@ layout: base
         <div class="iphone-step-body">
           <h2>{{ p.step3_title }}</h2>
           <p>{{ p.step3_text }}</p>
+          <div id="ip-check-position"></div>
           <p class="actions">{% include link.html path="my" %}<a class="button quiet" id="ip-home" href="{{ url }}">{{ p.home_screen }}</a></p>
           <p class="small iphone-note">{{ p.home_screen_text }}</p>
           <p class="small iphone-note" id="ip-ondemand"><b>{{ p.step3_ondemand_title }}</b> {{ p.step3_ondemand_text }}</p>
@@ -95,14 +101,33 @@ layout: base
   </section>
 
   <section class="plate iphone-handoff" id="ip-handoff" aria-live="polite" hidden>
+    <p class="iphone-note">{{ p.caution_servers }}</p>
     <p class="actions">
       <a class="button" id="ip-handoff-open" href="{{ default_singbox }}"></a>
     </p>
+    <p class="small iphone-note" id="ip-handoff-groups" hidden>{{ p.smart_choose }}. {{ p.smart_load }}</p>
     <p class="small iphone-note">{{ p.handoff_missing }}</p>
     <p class="actions">
       <a class="button quiet" id="ip-handoff-install" href="https://apps.apple.com/app/id6785326793" target="_blank" rel="noopener"></a>
       <a class="iphone-back-link" id="ip-handoff-back" href="{{ page.url | relative_url }}">{{ p.handoff_back }}</a>
     </p>
+  </section>
+
+  <section id="ip-check" class="plate" aria-label="{{ my.check }}" hidden>
+    <p id="pending" role="status" hidden>{{ my.pending }}</p>
+    <p class="actions"><button id="check" type="button" class="button" aria-describedby="privacy">{{ my.check }}</button></p>
+    <p id="privacy" class="small iphone-note">{{ my.privacy }}</p>
+    <p id="check-stale" class="iphone-status is-warn" hidden>{{ p.status_stale }} <button type="button" id="check-refresh" class="button quiet">{{ p.update_list }}</button></p>
+    <p id="check-error" role="status" hidden>{{ my.failed }}</p>
+    <div id="compare" hidden>
+      <p id="difference"></p>
+      <p id="question"><b id="observed"></b> · {{ check.card_ask_title }}</p>
+      <div class="actions" role="group" aria-labelledby="question">
+        <button type="button" class="button quiet" aria-pressed="false" id="same">{{ check.ask_yes }}</button>
+        <button type="button" class="button quiet" aria-pressed="false" id="different">{{ check.ask_no }}</button>
+      </div>
+      <p id="answer" role="status"></p>
+    </div>
   </section>
 
   <details class="plate iphone-manual" id="ip-manual">
@@ -129,3 +154,5 @@ layout: base
   <p class="small iphone-privacy">{{ p.privacy_before }}{% include link.html path="privacy" %}<a href="{{ url }}">{{ p.privacy_link }}</a>.</p>
 </main>
 <script id="iphone-i18n" type="application/json">{{ p | jsonify }}</script>
+<script type="application/json" id="my-text">{{ my | jsonify }}</script>
+<script defer src="{{ '/my.js' | relative_url }}"></script>
