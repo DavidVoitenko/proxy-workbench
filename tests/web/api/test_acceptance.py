@@ -224,6 +224,7 @@ class SurfaceParityTests(AcceptanceCase):
     def gui_rows(self):
         server = gui.make_server(self.home)
         self.addCleanup(server.app.close)
+        self.addCleanup(server.server_close)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         self.addCleanup(server.shutdown)

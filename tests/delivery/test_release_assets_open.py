@@ -218,6 +218,22 @@ class ReleaseWorkflow(unittest.TestCase):
         self.assertIn("${{ needs.source-archive.outputs.portable == 'true' && 'staged/reviewed-linux/*' || '' }}", gate)
         self.assertLess(gate.index('--verify-staged'), gate.index('staged/reviewed-linux/'))
 
+    @unittest.skipIf(os.name == 'nt', 'the job runs on Linux')
+    def test_held_or_preview_release_never_becomes_latest_for_older_clients(self):
+        step = shell('release-checksums', 'Make the complete release the latest one')
+        stub = """gh() {
+            if [ "$1" = api ]; then echo v4.4.0; else echo "promotion"; fi
+        }
+        """
+        for tag, share, expected in (('v4.5.0', 'stop', ''), ('v4.5.0rc1', '', ''),
+                                     ('v4.5.0', '5', 'promotion'), ('v4.5.0', '', 'promotion')):
+            with self.subTest(tag=tag, share=share):
+                env = dict(TAG=tag, GITHUB_REPOSITORY='owner/name', PWB_ROLLOUT=share)
+                result = subprocess.run(['bash', '-e', '-c', stub + step], env=env, check=True,
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.stdout.strip(), expected)
+        self.assertIn('PWB_ROLLOUT: ${{ vars.PWB_ROLLOUT }}', JOBS['release-checksums'])
+
     def test_program_runs_apart_from_the_job_with_write_access(self):
         build, attach = JOBS['linux-appimage'], JOBS['linux-desktop']
         self.assertIn('    permissions:\n      contents: read\n    strategy:', build)
@@ -228,6 +244,26 @@ class ReleaseWorkflow(unittest.TestCase):
         self.assertLess(attach.index('--release-group linux'), attach.index('actions/attest@'))
         self.assertLess(attach.index('actions/attest@'), attach.index('softprops/'))
         self.assertEqual(re.findall(r'^            arch: (\w+)$', build, re.M), list(origin.LINUX_ARCHES))
+
+    def test_stop_also_gates_the_registry_publishers(self):
+        for job in ('pypi-publish', 'container-image', 'container-index'):
+            with self.subTest(job=job):
+                header = JOBS[job].partition('    runs-on:')[0]
+                self.assertIn("&& vars.PWB_ROLLOUT != 'stop'", ' '.join(header.split()))
+
+    @unittest.skipIf(os.name == 'nt', 'the job runs on Linux')
+    def test_preview_container_keeps_its_version_tag_only(self):
+        stub = """docker() { if [ "$3" = create ]; then echo "$@"; fi; }
+        jq() { echo "$DIGEST"; }
+        sha256sum() { echo "${DIGEST#sha256:}  -"; }
+        """
+        step = shell('container-index', 'Publish and verify the attested digest')
+        for tag, latest in [('v4.5.0rc1', False), ('v4.5.0', True)]:
+            env = dict(TAG=tag, IMAGE='test/image', DIGEST='sha256:' + '0' * 64)
+            result = subprocess.run(['bash', '-e', '-c', stub + step], env=env, check=True,
+                                    capture_output=True, text=True, timeout=5)
+            self.assertIn('test/image:' + tag[1:], result.stdout)
+            self.assertEqual('test/image:latest' in result.stdout, latest)
 
     def test_ci_and_the_release_use_the_same_appimage_runtime(self):
         ci = (ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8')

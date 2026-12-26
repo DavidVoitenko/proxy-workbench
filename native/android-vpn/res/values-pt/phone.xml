@@ -16,7 +16,7 @@
     <string name="phone_data">Dados móveis</string>
     <string name="phone_save">Economizar dados móveis</string>
     <string name="phone_save_hint">Bloqueia anúncios e rastreadores na VPN. As atualizações automáticas do app e das listas de servidores esperam pelo Wi-Fi. Você pode iniciar qualquer uma abaixo.</string>
-    <string name="phone_ads">A economia de dados mantém o filtro ligado. Esta chave define o que acontece depois.</string>
+    <string name="phone_ads">A economia de dados mantém o filtro ligado. Esta opção define o que acontece depois.</string>
     <string name="phone_lists">Atualizar listas de servidores agora</string>
     <string name="phone_lists_done">Listas de servidores verificadas.</string>
     <string name="phone_tasker">Permitir que o Tasker controle a VPN</string>

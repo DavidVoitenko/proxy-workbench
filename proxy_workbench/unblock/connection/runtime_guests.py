@@ -93,9 +93,15 @@ class Guests:
             core.controller.load(self._builder().encode(dict(config, **{'mixed-port': self.port})))
         self._keep_spare(core, config)
         self._restore_paths(core, config, options)
+        present = {row['name'] for row in config['proxy-groups']}
+        for group in self._site_exits.keys() - present:
+            core.controller.close_connections(group)
+        self._site_exits = {}
         with self._lock:
             self._loaded, self._locked = strict, closes
         core.listen(self.port)
         current = self._current if self._current and self._still(self._current, options) else None
         if current or self.closes:
             core.controller.select(OPEN, current or REJECT)
+        if current and self._state == 'on':
+            self._route_exits()

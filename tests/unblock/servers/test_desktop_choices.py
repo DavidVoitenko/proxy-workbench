@@ -213,6 +213,45 @@ class Choices(unittest.TestCase):
         self.assertEqual(restored['domains'], personal_options['domains'])
         self.assertEqual(restored['direct_domains'], personal_options['direct_domains'])
 
+    def test_routes_show_saved_choices_and_can_revoke_them(self):
+        from playwright.sync_api import expect
+        self.stub.state['options'].update(use_tor=True, use_warp=True, kill_switch=True)
+        self.open('routes')
+        self.page.locator('#ob-routes-more > summary').click()
+        for box in ('use-tor', 'use-warp', 'kill'):
+            check = self.page.locator('#ob-' + box)
+            self.assertTrue(check.is_checked(), box)
+            check.uncheck()
+        self.page.locator('#ob-routes-save').click()
+        expect(self.page.locator('#ob-routes-message')).to_contain_text('Saved')
+        saved = next(call for call in self.stub.calls if call['action'] == 'save_options')
+        for name in ('use_tor', 'use_warp', 'kill_switch'):
+            self.assertIs(saved.get(name), False, name)
+
+    def test_state_refresh_does_not_close_the_site_set_being_read(self):
+        from playwright.sync_api import expect
+        self.open('routes')
+        sets = self.page.locator('#ob-sets')
+        sets.locator('> summary').click()
+        self.stub.state['options'].update(mode='except')
+        self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(self.page.locator('#ob-direct-box')).to_be_visible()
+        self.assertTrue(sets.evaluate('node => node.open'))
+
+    def test_editing_one_site_keeps_other_personal_rules_exact(self):
+        from playwright.sync_api import expect
+        original = ['192.0.2.0/24', 'www.example.org']
+        self.stub.state['options'].update(mode='blocked', domains=original)
+        self.open('routes')
+        self.page.locator('#ob-sets > summary').click()
+        self.page.locator('#ob-set-list input[value="work"]').check()
+        self.page.locator('#ob-domains').fill('\n'.join([*original, 'new.example']))
+        self.page.locator('#ob-set-agree').check()
+        self.page.locator('#ob-routes-save').click()
+        expect(self.page.locator('#ob-routes-message')).to_contain_text('Saved')
+        saved = next(call for call in self.stub.calls if call['action'] == 'save_options')
+        self.assertEqual(saved['domains'][:3], [*original, 'new.example'])
+
     def test_site_sets_yield_to_protection_and_can_be_turned_off(self):
         from playwright.sync_api import expect
         self.stub.state['options'] = dict(mode='all', domains=[], direct_domains=[], hide_address=False, device=False)
@@ -242,6 +281,28 @@ class Choices(unittest.TestCase):
         cleared = next(call for call in reversed(self.stub.calls) if call['action'] == 'save_options')
         self.assertEqual(cleared['mode'], 'all')
         self.assertEqual(cleared['direct_domains'], [])
+
+    def test_server_qr_stays_text_and_respects_the_paste_limit(self):
+        from playwright.sync_api import expect
+        self.page.add_init_script("""
+          window.BarcodeDetector = class {
+            async detect() { return [{rawValue:'https://example.org/a#<svg/onload=window.qrRan=1>'}]; }
+          };
+        """)
+        self.open('more-keys')
+        self.page.locator('#ob-qr-read > summary').click()
+        file = self.page.locator('#ob-qr-file')
+        image = dict(name='qr.png', mimeType='image/png', buffer=_png_bytes())
+        file.set_input_files(image)
+        field = self.page.locator('#ob-text')
+        expect(field).to_have_value('https://example.org/a#<svg/onload=window.qrRan=1>')
+        self.assertIsNone(self.page.evaluate('window.qrRan'))
+        self.assertEqual(self.page.locator('#ob-add svg[onload]').count(), 0)
+        field.evaluate('el => { el.value = "x".repeat(el.maxLength - 2); }')
+        file.set_input_files(image)
+        expect(file).to_be_enabled()
+        self.assertTrue(field.evaluate('el => el.value.length === el.maxLength - 2'))
+        self.assertEqual(self.stub.actions(), [])
 
     def test_server_qr_reads_file_paste_drop_camera_and_handles_errors(self):
         from playwright.sync_api import expect

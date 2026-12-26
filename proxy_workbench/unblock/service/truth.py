@@ -44,7 +44,7 @@ _KNOWN = 600.0                                  # Seconds for which an answer ab
 
 def ask_first(service, agree):
     """For a check that goes past the server. While the address is to stay hidden it needs a yes for this one time."""
-    if agree is not True and service.promise.hidden_wish():
+    if agree is not True and (service.promise.closed_wish() or service.guard.holds):
         raise UnblockError('shows_address')
 
 
@@ -451,7 +451,7 @@ def _foreign_proxy(manager):
             flags, server = windows._Native().lan()
             if type(flags) is not int or not 1 <= flags <= 15:
                 return None
-            if flags & windows._TYPE_SCRIPT:
+            if flags & (windows._TYPE_SCRIPT | windows._TYPE_DETECT):
                 return True
             if not flags & windows._TYPE_PROXY:
                 return False

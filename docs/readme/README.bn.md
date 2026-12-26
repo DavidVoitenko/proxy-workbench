@@ -483,6 +483,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone-এ একটি অ্যাপ বাদ দিন](https://proxyworkbench.com/start/iphone-exclude-app.bn.html)
 - [iPhone-এ DNS ও Wi-Fi প্রক্সি](https://proxyworkbench.com/start/iphone-dns-proxy.bn.html)
 - [Telegram দিয়ে iPhone](https://proxyworkbench.com/start/iphone-telegram.bn.html)
+- [iPhone: সার্ভার নিজেই বদলায়](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 - [iPhone বিল্ট-ইন VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.bn.html)
 - [Mac-এ Safari](https://proxyworkbench.com/start/safari-mac.bn.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.bn.html)

@@ -57,12 +57,12 @@ def _fetch(path, tag, size, deadline, active):
 
 
 def _published(tag, candidate, name, data, unchanged):
-    commit, digests, release = origin.release_metadata(tag)
+    commit, digests, release = origin.release_metadata(tag, data=data, active=unchanged)
     unchanged()
     if (release.get('tag_name') != tag or release.get('draft') is not False
             or release.get('prerelease') is not False or not release.get('published_at')):
         raise check.Refusal('unpublished_release')
-    rollout.require_available(data, candidate.version, release=release)
+    rollout.require_available(data, candidate.version)
     if digests[name] != candidate.sha256:
         raise check.Refusal('artifact_mismatch')
     return commit, digests
@@ -110,7 +110,7 @@ def download(destination, candidate, recheck, active, publish, verify_signature=
             ready()
             stamp = check._verify_package(staged, candidate)
             ready()
-            origin.verify_files(staging, [origin.INDEX, name], digests, commit)
+            origin.verify_files(staging, [origin.INDEX, name], digests, commit, ready)
             ready()
             check._require_unchanged(staged, stamp)
             signature = verify_signature(staged, stamp, ready) if verify_signature else None

@@ -155,15 +155,19 @@ def suitable(service, node):
 
 # -- Ping before and after (idea-149) ----------------------------------------
 
-def _resolve_stun(echoes):
+def _resolve_stun(echoes, stopped):
     """Resolve up to two STUN endpoints directly. Returns list of (sockaddr, family)."""
     resolved = []
     for host, number in list(echoes)[:2]:
+        if stopped():
+            return []
         with suppress(OSError, ValueError):
             infos = socket.getaddrinfo(host, int(number), socket.AF_INET, socket.SOCK_DGRAM)
             if infos:
                 resolved.append((infos[0][4], socket.AF_INET))
                 continue
+        if stopped():
+            return []
         with suppress(OSError, ValueError):
             infos = socket.getaddrinfo(host, int(number), socket.AF_INET6, socket.SOCK_DGRAM)
             if infos:
@@ -172,12 +176,13 @@ def _resolve_stun(echoes):
 
 
 def probe_direct_loss(echoes=NAT_SERVERS, *, probes=service_loss.PROBES, window=service_loss.WINDOW,
-                      interval=service_loss.INTERVAL, tail=service_loss.TAIL, max_bytes=service_loss.MAX_BYTES):
+                      interval=service_loss.INTERVAL, tail=service_loss.TAIL, max_bytes=service_loss.MAX_BYTES,
+                      stopped=lambda: False):
     """Measure direct UDP ping, jitter and packet loss without a proxy.
 
     Caller must ensure explicit user consent and that hiding the address is not requested.
     """
-    resolved = _resolve_stun(echoes)
+    resolved = _resolve_stun(echoes, stopped)
     if not resolved or probes <= 0:
         return None
     family = resolved[0][1]
@@ -215,6 +220,8 @@ def probe_direct_loss(echoes=NAT_SERVERS, *, probes=service_loss.PROBES, window=
         with socket.socket(family, socket.SOCK_DGRAM) as sock:
             closed = False
             for i in range(probes):
+                if stopped():
+                    return None
                 if time.monotonic() >= deadline or read_bytes >= max_bytes:
                     break
                 slot, target = ops[i % len(ops)]
@@ -603,15 +610,29 @@ async def game_nat(service, job):
 @job('game.ping', key='game_ping', agree=(bool, False))
 async def game_ping(service, job, agree):
     """Measure ping before (direct with consent, or saved baseline) and after (through the server)."""
-    if agree is True and service.promise.hidden_wish():
-        raise UnblockError('shows_address')
     connection = service.connection
+    generation = connection.generation
+
+    def protected():
+        return service.promise.closed_wish() or service.guard.holds
+
+    async def direct():
+        def stopped():
+            return job.stopped() or protected() or generation != connection.generation or connection.captured()
+
+        result = await blocking(probe_direct_loss, NAT_SERVERS, stopped=stopped)
+        if stopped():
+            raise UnblockError('cancelled')
+        return result
+
+    if agree is True and protected():
+        raise UnblockError('shows_address')
     view = connection.view()
     phase = view['phase']
     if phase == 'stopped':
         if agree is not True:
             raise UnblockError('consent_required')
-        before = await blocking(probe_direct_loss, NAT_SERVERS)
+        before = await direct()
         if before is None:
             raise UnblockError('unavailable')
         await blocking(_save_baseline, service, before)
@@ -638,7 +659,7 @@ async def game_ping(service, job, agree):
             before = await blocking(_load_baseline, service)
             before_source = 'previous' if before is not None else 'none'
         else:
-            live = await blocking(probe_direct_loss, NAT_SERVERS)
+            live = await direct()
             if live is not None:
                 await blocking(_save_baseline, service, live)
                 before = live

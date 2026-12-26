@@ -243,6 +243,31 @@ class VpnCheckTests(unittest.TestCase):
               patch.object(vpn_check, 'getproxies', return_value={})):
             asyncio.run(run())
 
+    def test_remaining_system_lookups_stop_when_the_first_one_triggers_protection(self):
+        closed = False
+
+        def guard():
+            if closed:
+                raise UnblockError('address_visible')
+
+        async def first(*args, **kwargs):
+            nonlocal closed
+            closed = True
+            return []
+
+        def handler(request):
+            return _stream_response(200, 'abcdef1234' if request.url.path == '/id' else 'ip=1.2.3.4\n')
+
+        async def run():
+            with patch.object(asyncio.get_running_loop(), 'getaddrinfo', side_effect=first) as dns:
+                with self.assertRaises(UnblockError):
+                    await vpn_check.check(agree=True, guard=guard)
+                self.assertEqual(dns.await_count, 1)
+
+        with patch.object(vpn_check, '_client', side_effect=self._make_client_factory(handler)), \
+                patch.object(vpn_check, 'getproxies', return_value={}):
+            asyncio.run(run())
+
     def test_dns_comparison_includes_resolvers_beyond_the_display_limit(self):
         rows = [dict(address=f'1.2.3.{i}') for i in range(1, 34)] + [dict(address='8.8.8.8')]
         with (patch.object(vpn_check, '_client', side_effect=self._make_client_factory(lambda req: _stream_response(404, ''))),
@@ -287,6 +312,22 @@ class ServiceAndCliVpnCheckTests(unittest.TestCase):
             reply = service.act({'action': 'check.vpn', 'agree': True})
         client.assert_not_called()
         self.assertEqual(reply['code'], 'busy')
+
+    def test_a_server_change_on_the_same_port_invalidates_the_vpn_check(self):
+        service = Service(self.home / 'data')
+        self.addCleanup(service.close)
+        view = dict(phase='connected', port=12345, current=dict(id='one'))
+
+        async def switch(*, guard, **kwargs):
+            guard()
+            view['current'] = dict(id='two')
+            guard()
+            return {}
+
+        with patch.object(service, 'open'), patch.object(service.connection, 'view', return_value=view), \
+                patch.object(vpn_check, 'check', side_effect=switch):
+            reply = service.act({'action': 'check.vpn', 'agree': True})
+        self.assertEqual(reply.get('code'), 'busy')
 
     def refused(self, *extra):
         with (patch.object(vpn_check, 'check', side_effect=UnblockError('check_failed')) as check,

@@ -519,33 +519,21 @@ def _rules(route, options, open_tag, countries, pins=None):
     direct_names += profile.country_names(options.direct_countries)
     listed = _match(names, networks, options.apps)
     excepted = _match(direct_names, direct_networks, options.direct_apps)
-    def by_pin():
-        pin_map = pins or {}
-        for name, ident in profile.pinned_sites(options).items():
-            match = {'domain_suffix': [name]}
-            if ident not in pin_map:
-                rules.append(dict(match, action='reject'))
-                continue
-            group, link = pin_map[ident]
-            if guard or not options.allow_plain_http and profile._readable((link.node,), options.strangers):
-                rules.append(dict(match, port=list(profile.PLAIN_PORTS), action='reject'))
-            rules.append(dict(match, outbound=group))
 
-    def by_country():
-        for name, code in profile.country_sites(options).items():
+    def by_site():
+        for name, target in profile.site_targets(options, countries, pins or {}):
             match = {'domain_suffix': [name]}
-            if code not in countries:
+            if not target:
                 rules.append(dict(match, action='reject'))
                 continue
-            group, link = countries[code]
+            group, link = target
             if guard or not options.allow_plain_http and profile._readable((link.node,), options.strangers):
                 rules.append(dict(match, port=list(profile.PLAIN_PORTS), action='reject'))
             rules.append(dict(match, outbound=group))
 
     if options.mode == 'blocked':
         direct(excepted)
-        by_pin()
-        by_country()
+        by_site()
         if route.links:
             tunnel(listed)
         if options.desync_port is not None:
@@ -553,8 +541,7 @@ def _rules(route, options, open_tag, countries, pins=None):
             rules += [{'network': 'udp', 'port': 443, 'action': 'reject'}, {'network': 'tcp', 'action': 'sniff'},
                       {'network': 'tcp', 'protocol': 'tls', 'outbound': DIRECT, split: True}]
         return rules, DIRECT
-    by_pin()
-    by_country()
+    by_site()
     if options.mode == 'except':
         tunnel(listed)
         direct(excepted)

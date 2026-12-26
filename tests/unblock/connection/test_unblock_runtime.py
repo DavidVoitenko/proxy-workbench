@@ -1166,15 +1166,21 @@ class SessionTests(SessionCase):
             self.assertFalse({'fast', 'slow'} & {*self.asked()[before:before + 2]})
 
     def test_a_server_that_fails_again_soon_waits_longer_for_its_return(self):
-        session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'), timing=dict(spare=.2))
+        spare = 10.0
+        session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'), timing=dict(spare=spare))
         pauses = []
-        for _ in range(3):
-            self.health(a='error', b=30, logs=self.REFUSED)
+        for step in range(3):
+            self.health(a='error', b=30, logs=self.REFUSED.replace('visited.example', f'visited{step}.example'))
             self.wait(lambda: self.current(session) == 'b')
             pauses.append(session._away)
+            self.assertGreater(session._home_at, time.monotonic())
+            self.wait(lambda: not session._hurry)
+            before_home = session._came_home
             self.health(a=1, b=30)
-            self.wait(lambda: self.current(session) == 'a')
-        self.assertEqual([round(pause / .2) for pause in pauses], [1, 2, 4])
+            session._home_at = 0.0
+            session._kick.set()
+            self.wait(lambda: self.current(session) == 'a' and session._came_home > before_home)
+        self.assertEqual([round(pause / spare) for pause in pauses], [1, 2, 4])
 
     def test_a_server_that_nobody_prefers_does_not_get_the_traffic_back(self):
         session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'), timing=dict(spare=.05))

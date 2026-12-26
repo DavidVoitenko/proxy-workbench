@@ -134,8 +134,6 @@ if (initToast) {
 }
 
 setupStartChoice();
-setupNetworkUi();
-setupGameUi();
 
 // @include tool-groups.js
 

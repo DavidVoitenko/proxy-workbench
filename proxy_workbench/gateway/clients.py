@@ -77,7 +77,7 @@ def _valid_target_host(host: str) -> bool:
     return True
 
 
-def _is_loopback_host_header(raw: bytes) -> bool:
+def _is_loopback_host_header(raw: bytes, listen_host: str) -> bool:
     """Strict RFC 9110 Host check for loopback-only direct gateway endpoints."""
     text = raw.decode('latin-1').strip(' \t')
     if not text or any(ord(ch) <= 0x20 or ord(ch) == 0x7f for ch in text):
@@ -88,17 +88,20 @@ def _is_loopback_host_header(raw: bytes) -> bool:
             return False
         if match.group(2) is not None and not (_PORT_TEXT.fullmatch(match.group(2)) and 1 <= int(match.group(2)) <= 65535):
             return False
-        return match.group(1).lower() == '::1'
+        try:
+            return '%' not in match[1] and ipaddress.IPv6Address(match[1]).is_loopback
+        except ValueError:
+            return False
     if ']' in text or '[' in text:
         return False
     if text.count(':') == 1:
         host_part, port_part = text.rsplit(':', 1)
         if not _PORT_TEXT.fullmatch(port_part) or not 1 <= int(port_part) <= 65535:
             return False
-        return host_part.lower() in ('127.0.0.1', 'localhost')
-    if ':' in text:
+        text = host_part
+    elif ':' in text:
         return text == '::1'
-    return text.lower() in ('127.0.0.1', 'localhost')
+    return text.lower() in ('127.0.0.1', 'localhost', listen_host)
 
 
 def split_target(value, default_port):
@@ -425,7 +428,7 @@ class GatewayClientMixin:
             return False
         if sites and (mutate or sites[0] != b'none'):
             return False
-        if hosts and self.bind.local and not _is_loopback_host_header(hosts[0]):
+        if hosts and self.bind.local and not _is_loopback_host_header(hosts[0], self.bind.listen_host):
             return False
         return True
 

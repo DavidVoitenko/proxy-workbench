@@ -61,6 +61,7 @@ class Wake:
     def _on_signal(self, core, reason):
         self._slow = None
         self._reset_pauses()
+        self._forget_site_exits(core)
         self._event({'wake': 'woke', 'network': 'network_changed'}.get(reason, 'online'))
         # Old connections belong to the old network and would only hang.
         core.controller.close_all()
@@ -70,6 +71,11 @@ class Wake:
         if self.rule is not None and self._obey(core):
             self._sweep_now = True
             return None
+        if (self._state == 'on' and getattr(self._loaded, 'country_exits', ())
+                and not getattr(self._loaded, 'game_mode', False) and not getattr(self._loaded, 'site_pins', None)):
+            self._seek = not self._answers(core)
+            self._sweep_now = False
+            return self._sweep()
         return self._recover_after_signal(core)
 
     def _recover_after_signal(self, core):
@@ -112,6 +118,7 @@ class Wake:
                 with self._op:
                     if not self._stop.is_set() and epoch == self._epoch and self._core is core:
                         self._passed(core, delay)
+                        self._route_exits()
                         self._scans = 0
                         self._seek = False
                         self._sweep_now = False
@@ -122,7 +129,9 @@ class Wake:
                             self._first.set()
                 return None
             has_permitted_spare = any(self.permitted(other, self._options) for other in others.values())
-            self._choose([first_row], epoch, complete=not others or not has_permitted_spare, keep=keep)
+            # Independent selectors stay closed until their own measurements arrive.
+            ready = bool(extra_keys) and self.permitted(node, self._options)
+            self._choose([first_row], epoch, complete=ready or not others or not has_permitted_spare, keep=keep)
             if ((self._state == 'on' and self._current == preferred and self.permitted(node, self._options))
                     or not others or not has_permitted_spare):
                 self._seek = False

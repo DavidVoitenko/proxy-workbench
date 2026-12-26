@@ -493,6 +493,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone پر ایک ایپ الگ کریں](https://proxyworkbench.com/start/iphone-exclude-app.ur.html)
 - [iPhone پر DNS اور Wi-Fi پراکسی](https://proxyworkbench.com/start/iphone-dns-proxy.ur.html)
 - [Telegram کے ذریعے iPhone](https://proxyworkbench.com/start/iphone-telegram.ur.html)
+- [iPhone: سرور خود بدل جاتا ہے](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 - [iPhone کا بلٹ ان VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ur.html)
 - [Mac پر Safari](https://proxyworkbench.com/start/safari-mac.ur.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.ur.html)

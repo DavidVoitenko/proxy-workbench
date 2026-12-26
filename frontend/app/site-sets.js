@@ -69,13 +69,14 @@ function createSiteSets({el, node, write, siteName, mode, protectedRoute}) {
   const selected = () => checks.filter(row => row.check.checked).map(row => row.item.id);
   let prior, language;
   function load(saved) {
+    const previousIds = prior?.ids;
     prior = personalSites(saved);
     const {base, ids} = prior;
     el('routes-form').elements['ob-mode'].value = base.mode;
     el('domains').value = base.domains.join('\n');
     el('direct').value = base.direct_domains.join('\n');
     for (const {check} of checks) check.checked = ids.includes(check.value);
-    el('sets').open = ids.length > 0;
+    if (ids.length && !previousIds?.length) el('sets').open = true;
     el('set-agree').checked = false;
   }
   function read() {
@@ -89,7 +90,9 @@ function createSiteSets({el, node, write, siteName, mode, protectedRoute}) {
       }
       if (value.length > 256 * 1024) return {box, wrong: value.slice(0, 80)};
       const lines = value.split(/[\s,;]+/).filter(Boolean);
-      const names = lines.map(line => siteName(line).replace(/^www\./, ''));
+      // Editing a neighbour must not strip an existing network prefix or broaden a www rule.
+      const saved = new Set(prior?.base[field]);
+      const names = lines.map(line => saved.has(line) ? line : siteName(line).replace(/^www\./, ''));
       const bad = names.indexOf('');
       if (bad >= 0) return {box, wrong: lines[bad].slice(0, 80)};
       base[field] = [...new Set(names)];

@@ -11,6 +11,7 @@ import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Known;
+import org.proxyworkbench.vpn.search.Pairs;
 import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.search.Where;
 import org.proxyworkbench.vpn.state.Phone;
@@ -126,7 +127,7 @@ public final class PhoneScreen extends Screen {
             app.say(t("error_busy"), Ui.WAIT);
             return;
         }
-        if ((Shield.unseen(app) || app.state().tor()) && !TunnelService.openSession())
+        if ((Shield.unseen(app) || app.state().tor() || Pairs.chosen(app.state())) && !TunnelService.openSession())
             app.confirm(t("shows_address"), t("check"), this::load);
         else load();
     }

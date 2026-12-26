@@ -470,7 +470,7 @@ def from_issues(rows, *, now=None, weeks=None):
                 if not oldest <= created <= moment + timedelta(days=1):
                     continue
             selected.append((number, body or '', ((author or {}).get('login') or 'ghost')))
-    except (AttributeError, KeyError, TypeError, ValueError):
+    except (AttributeError, KeyError, OverflowError, TypeError, ValueError):
         raise UnblockError('issues_invalid') from None
     selected.sort(key=lambda item: item[0])
     return [(body, f'github:{login}') for _, body, login in selected]
@@ -684,7 +684,7 @@ def main(argv=None):
                 if len(raw) > MAX_ISSUES_BYTES:
                     raise ValueError
                 rows = json.loads(raw.decode('utf-8'))
-            except (OSError, UnicodeDecodeError, ValueError):
+            except (OSError, RecursionError, UnicodeDecodeError, ValueError):
                 raise UnblockError('issues_invalid') from None
             items += from_issues(rows)
         if not items:

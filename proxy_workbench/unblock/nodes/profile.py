@@ -522,6 +522,27 @@ def pin_groups(route, options, missing=()):
     return result
 
 
+def site_rules(options):
+    """Match the longest suffix of each kind. A narrower rule cannot erase the other choice."""
+    countries = country_sites(options) if getattr(options, 'site_countries', None) else {}
+    pins = pinned_sites(options) if getattr(options, 'site_pins', None) else {}
+
+    def match(name, choices):
+        return next((value for suffix, value in choices.items() if _under(name, (suffix,))), None)
+
+    return {name: (match(name, countries), match(name, pins)) for name in sorted(pins | countries, key=len, reverse=True)}
+
+
+def site_targets(options, countries, pins):
+    """An overlapping pin and country must agree on one available server."""
+    for name, (code, ident) in site_rules(options).items():
+        country, pin = countries.get(code), pins.get(ident)
+        if code and ident and (not country or not pin or country[1].node.key != pin[1].node.key):
+            yield name, None
+        else:
+            yield name, country or pin
+
+
 def country_names(codes):
     """Top-level domains of the countries."""
     result = {}
@@ -986,25 +1007,13 @@ class _Rules:
         for rule, tail in self._conditions(name, **match) if name else (('MATCH', ''),):
             self.through(rule, tail)
 
-    def pins(self, route, options):
-        groups = pin_groups(route, options)
-        for name, ident in pinned_sites(options).items():
+    def sites(self, route, options):
+        for name, target in site_targets(options, country_groups(route, options), pin_groups(route, options)):
             rule = f'DOMAIN-SUFFIX,{name}'
-            if ident not in groups:
+            if not target:
                 self.lines.append(rule + ',REJECT')
                 continue
-            group, link = groups[ident]
-            guard = not options.allow_plain_http and _readable((link.node,), options.strangers)
-            self.through(rule, target=group, guard=guard)
-
-    def countries(self, route, options):
-        groups = country_groups(route, options)
-        for name, code in country_sites(options).items():
-            rule = f'DOMAIN-SUFFIX,{name}'
-            if code not in groups:
-                self.lines.append(rule + ',REJECT')
-                continue
-            group, link = groups[code]
+            group, link = target
             guard = not options.allow_plain_http and _readable((link.node,), options.strangers)
             self.through(rule, target=group, guard=guard)
 
@@ -1098,8 +1107,7 @@ def _rules(route, options):
     direct_names += country_names(options.direct_countries)
     if options.mode == 'blocked':
         rules.direct('direct', udp=not only_apps, whose=mine, names=direct_names, networks=direct_networks, apps=options.direct_apps)
-        rules.pins(route, options)
-        rules.countries(route, options)
+        rules.sites(route, options)
         rules.tunnel('tunnel', names=tunnel_names, networks=tunnel_networks, apps=options.apps)
         if only_apps:
             rules.through(PORT_TYPES)
@@ -1109,8 +1117,7 @@ def _rules(route, options):
         add('MATCH,DIRECT')
         return rules
     if options.mode == 'except':
-        rules.pins(route, options)
-        rules.countries(route, options)
+        rules.sites(route, options)
         rules.tunnel('tunnel', names=tunnel_names, networks=tunnel_networks, apps=options.apps)
         rules.direct('direct', names=direct_names, networks=direct_networks, apps=options.direct_apps)
         if options.geoip:
@@ -1118,8 +1125,7 @@ def _rules(route, options):
             rules.lines += [f'GEOIP,{code.upper()},DIRECT' for code in options.direct_countries]
     else:
         rules.direct('direct', apps=options.direct_apps)
-        rules.pins(route, options)
-        rules.countries(route, options)
+        rules.sites(route, options)
     if past_a_closed_gateway(options):
         # The container itself looks for the next server, and with the adapter in place its questions come from there.
         for item in (TUN_NETWORKS[0], *spared(options)):
@@ -1322,6 +1328,10 @@ def sealed(config, *, allow_direct=False):
         groups[OPEN]['proxies'].append('REJECT')
     if allow_direct and 'DIRECT' not in groups[OPEN]['proxies']:
         groups[OPEN]['proxies'].append('DIRECT')
+    # The supervisor opens an independent site selector only after a successful probe.
+    for name, group in groups.items():
+        if name.startswith(('From-', 'Pin-')) and 'REJECT' not in group['proxies']:
+            group['proxies'].insert(0, 'REJECT')
     return config
 
 

@@ -483,6 +483,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhoneで1アプリを除外](https://proxyworkbench.com/start/iphone-exclude-app.ja.html)
 - [iPhoneのDNSとWi-Fiプロキシ](https://proxyworkbench.com/start/iphone-dns-proxy.ja.html)
 - [TelegramでiPhone](https://proxyworkbench.com/start/iphone-telegram.ja.html)
+- [iPhone：サーバーが自動で切り替わる](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 - [iPhone標準VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html)
 - [MacのSafari](https://proxyworkbench.com/start/safari-mac.ja.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.ja.html)

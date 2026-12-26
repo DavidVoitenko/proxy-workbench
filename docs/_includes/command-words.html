@@ -1,0 +1,3 @@
+{%- comment -%}The card with the install commands is English on every page: `language~title~read~guide~more` from pages/download.html.{%- endcomment -%}
+{%- assign item = site.pages | where: "path", "pages/download.html" | first -%}
+{{- item.lang }}~{{ item.command_title }}~{{ item.command_read }}~{{ item.command_guide }}~{{ item.command_more }}

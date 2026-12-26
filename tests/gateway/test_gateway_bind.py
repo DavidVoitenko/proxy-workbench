@@ -18,7 +18,7 @@ import httpx
 
 from proxy_workbench.gateway import server as gateway
 from proxy_workbench.proxies.checks import engine as proxytool
-from tests.support.gateway_support import GatewayCase, write_export
+from tests.support.gateway_support import GatewayCase, ScriptedClient, write_export
 
 #: Values that stand in for the other two identities.  They are literal test
 #: fixtures, not credentials, and they exist only to prove separation.
@@ -143,6 +143,16 @@ class LanBackgroundTests(unittest.TestCase):
 
 
 class AuthenticationTests(GatewayCase):
+    async def test_metrics_accept_the_configured_loopback_address(self):
+        for host, authority in (('127.0.0.2', '127.0.0.2'), ('::1', '[0:0:0:0:0:0:0:1]')):
+            listener = gateway.Gateway(gateway.Pool(self.home), bind=gateway.Bind(host))
+            self.addAsyncCleanup(listener.shutdown)
+            for name, expected in ((authority, 200), ('192.168.1.5', 403), (authority + '.example', 403)):
+                with self.subTest(host=host, name=name):
+                    client = ScriptedClient(f'GET /metrics HTTP/1.1\r\nHost: {name}:8899\r\n\r\n'.encode())
+                    await listener.handle(client, client)
+                    self.assertEqual(client.buf.split()[1], str(expected).encode())
+
     async def test_a_password_is_required_from_every_client_of_a_bound_listener(self):
         up = await self.socks_upstream('socks5')
         self.publish([up.url])
@@ -154,11 +164,15 @@ class AuthenticationTests(GatewayCase):
                 auth=b'workbench:' + attempt)
             self.assertIn(b' 407 ', await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'), 5))
             writer.close()
+            await writer.wait_closed()
         reader, writer = await self.http_client(
             address, b'GET http://127.0.0.1:%d/ HTTP/1.1\r\n\r\n' % self.target,
             auth=b'workbench:lan-fixture-password')
         self.assertIn(b' 200 ', await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'), 5))
         writer.close()
+        await writer.wait_closed()
+        # Let the SOCKS relay close its target before fixture teardown cancels handlers.
+        await asyncio.wait_for(asyncio.gather(*self.handlers), 5)
 
     async def test_socks5_client_on_a_lan_listener_must_authenticate(self):
         up = await self.socks_upstream('socks5')
@@ -167,9 +181,12 @@ class AuthenticationTests(GatewayCase):
         granted, _reader, writer = await self.socks_client(address, password=b'wrong')
         self.assertFalse(granted, 'a wrong SOCKS5 password must not open a tunnel')
         writer.close()
+        await writer.wait_closed()
         granted, _reader, writer = await self.socks_client(address, password=b'lan-fixture-password')
         self.assertTrue(granted)
         writer.close()
+        await writer.wait_closed()
+        await asyncio.wait_for(asyncio.gather(*self.handlers), 5)
 
     async def test_gateway_state_exposes_no_password(self):
         up = await self.socks_upstream('socks5')

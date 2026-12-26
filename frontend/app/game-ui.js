@@ -1,6 +1,5 @@
 // Controls for game mode, NAT/UDP check, before/after ping comparison and Minecraft direct rule.
-// Chains onto beforeUnblockApi / afterUnblockApi without touching network-ui.js.
-function setupGameUi() {
+function setupGameUi(refresh) {
   const page = $('page-unblock');
   const section = $('ob-game');
   if (!page || !section) return;
@@ -59,7 +58,7 @@ function setupGameUi() {
       if (pollBusy || !isTabVisible()) return;
       pollBusy = true;
       try {
-        await api('/api/unblock', {action: 'state'}, {timeoutMs: 12000});
+        await refresh();
       } catch { /* Retry on next tick. */ }
       finally {
         pollBusy = false;
@@ -532,25 +531,6 @@ function setupGameUi() {
     schedulePoll();
   }
 
-  const prevBefore = beforeUnblockApi;
-  beforeUnblockApi = body => {
-    const sent = typeof prevBefore === 'function' ? prevBefore(body) : body;
-    if (!sent || typeof sent !== 'object' || !gameView || sent.without_server === true) return sent;
-    if ((sent.action === 'start' || sent.action === 'auto.start') && !('game_mode' in sent)) {
-      return {...sent, game_mode: Boolean(gameView.enabled)};
-    }
-    return sent;
-  };
-
-  const prevAfter = afterUnblockApi;
-  afterUnblockApi = (sent, reply) => {
-    if (typeof prevAfter === 'function') prevAfter(sent, reply);
-    if (!reply || typeof reply !== 'object') return;
-    if (sent?.action === 'state' && reply.ok === true) {
-      applyState(reply);
-    }
-  };
-
   el('mode')?.addEventListener('change', toggleGameMode);
   el('nat-run')?.addEventListener('click', runNat);
   el('nat-cancel')?.addEventListener('click', () => {
@@ -582,4 +562,5 @@ function setupGameUi() {
     else schedulePoll();
   });
   window.addEventListener('pagehide', clearPoll);
+  return {applyState};
 }

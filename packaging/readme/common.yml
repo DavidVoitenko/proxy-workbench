@@ -403,6 +403,8 @@ links:
     default: docs/start/iphone-built-in-vpn.md
   start_iphone_telegram:
     default: docs/start/iphone-telegram.md
+  start_iphone_switch:
+    default: docs/start/iphone-auto-switch.md
   start_janitor_ai_proxy:
     default: docs/start/janitor-ai-proxy.md
   start_linux_whole_system:

@@ -332,6 +332,23 @@ class GameServiceTests(base.Case):
         self.assertEqual(res['direct_note'], 'device')
         self.assertEqual(res['before_source'], 'previous')
 
+    def test_direct_game_check_stops_between_dns_and_the_first_packet(self):
+        def resolve(*args):
+            self.service.private.set(options={'kill_switch': True})
+            return [(socket.AF_INET, socket.SOCK_DGRAM, 0, '', ('192.0.2.1', 3478))]
+
+        network = mock.Mock(wraps=socket, AF_INET=socket.AF_INET, SOCK_DGRAM=socket.SOCK_DGRAM)
+        network.getaddrinfo.side_effect = resolve
+        network.socket = mock.MagicMock()
+        with mock.patch.object(service_game, 'socket', network):
+            reply = self.job('game.ping', agree=True)
+        self.assertEqual(network.getaddrinfo.call_count, 1)
+        network.socket.return_value.__enter__.return_value.sendto.assert_not_called()
+        self.assertEqual(reply['code'], 'cancelled')
+        with mock.patch.object(service_game, 'probe_direct_loss') as probe:
+            self.assertEqual(self.job('game.ping', agree=True)['code'], 'shows_address')
+            probe.assert_not_called()
+
     def test_game_mode_old_settings_defaults_and_identical_disabled_document(self):
         self.service.private.set(options={'tell_lost': False, 'unknown_before': True, 'game_mode': 'yes', 'minecraft_direct': 1})
         opts = self.ok('state')['options']
@@ -513,6 +530,26 @@ class GameUiAndDocsContractTests(unittest.TestCase):
         source = GAME_UI.read_text(encoding='utf-8')
         for sink in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write'):
             self.assertNotIn(sink, source)
+
+    def test_game_panel_uses_the_same_state_as_network_controls(self):
+        script = (UI / 'unblock.js').read_text(encoding='utf-8')
+        self.assertIn('gameUi?.applyState(view)', script)
+        self.assertEqual(script.count('setupGameUi(refresh)'), 1)
+        if shutil.which('node'):
+            setup = '''
+const currentTab = 'unblock', document = {addEventListener() {}}, window = document;
+const mode = {addEventListener() {}}, section = {};
+const $ = id => ({'page-unblock': {}, 'ob-game': section, 'ob-game-mode': mode})[id];
+'''
+            run = '''
+const panel = setupGameUi(() => {});
+panel.applyState({game: {enabled: true}});
+if (section.hidden || !mode.checked) throw Error('missing game setting');
+panel.applyState({game: {enabled: false}});
+if (mode.checked) throw Error('stale game setting');
+'''
+            subprocess.run(['node'], input=setup + GAME_UI.read_text(encoding='utf-8') + run,
+                           check=True, text=True, timeout=30)
 
     def test_unique_dom_ids(self):
         ids = Counter(re.findall(r'\sid="([^"]+)"', (UI / 'index.html').read_text(encoding='utf-8')))

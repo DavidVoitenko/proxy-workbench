@@ -10,15 +10,19 @@ async def check_vpn(service, job, agree, before, show):
     from ..service.tools import through
     from .vpn_check import check
 
-    proxy = through(service)
+    connection = service.connection
+    proxy, generation = through(service), connection.generation
+    current = (connection.view().get('current') or {}).get('id')
 
     def guard():
         if job.stopped():
             raise UnblockError('cancelled')
         if service.promise.closed_wish() or service.guard.holds:
             raise UnblockError('address_visible')
-        phase = service.connection.view()['phase']
-        if (phase != ('connected' if proxy else 'stopped') or through(service) != proxy
+        view = connection.view()
+        if (view['phase'] != ('connected' if proxy else 'stopped') or through(service) != proxy
+                or connection.generation != generation or (view.get('current') or {}).get('id') != current
+                or connection.starting or connection.stopping
                 or service.restoring or service.coming or service.returning or service.dns_recovery
                 or not proxy and (not service.promise.disconnected or service.marks.get('system_proxy'))):
             raise UnblockError('busy')

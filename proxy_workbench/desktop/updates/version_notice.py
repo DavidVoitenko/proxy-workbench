@@ -29,7 +29,7 @@ def _notes(body):
     return text if len(text) <= MAX_NOTES else text[:MAX_NOTES - 1] + '…'
 
 
-def _latest_release(transport, *, tag=None):
+def _latest_release(transport, *, tag=None, proxy=None):
     """Read only the fixed GitHub metadata resource, never URLs from its body."""
     if tag is not None and tag not in ('v3.1.0', 'v3.2.0'):
         raise ValueError('unknown release snapshot')
@@ -37,7 +37,7 @@ def _latest_release(transport, *, tag=None):
     url = LATEST_URL if tag is None else LATEST_URL.removesuffix('latest') + 'tags/' + tag
     headers = {'User-Agent': PRODUCT_ID, 'Accept': 'application/json', 'Accept-Encoding': 'identity'}
     deadline = time.monotonic() + 12
-    with httpx.Client(transport=transport, headers=headers, trust_env=False,
+    with httpx.Client(transport=transport, headers=headers, trust_env=False, proxy=proxy,
                       timeout=5.0, follow_redirects=False) as client:
         with client.stream('GET', url) as response:
             if response.status_code != 200 or response.headers.get('content-encoding', 'identity') != 'identity':
@@ -62,8 +62,8 @@ def _latest_release(transport, *, tag=None):
     return release
 
 
-def _latest(transport):
-    release = _latest_release(transport)
+def _latest(transport, *, proxy=None):
+    release = _latest_release(transport, proxy=proxy)
     return release, _notes(release.get('body'))
 
 
@@ -104,6 +104,7 @@ class VersionNotice:
         self._state = load_state(self._path)
         self._clock = clock
         self._transport = transport
+        self._port = None
         self._current = current_version
         self._condition = threading.Condition()
         self._started = self._closed = self._checking = False
@@ -173,10 +174,13 @@ class VersionNotice:
     def _fetch(self, generation):
         import httpx
         from proxy_workbench.delivery import rollout
-        prior = rollout.known_stops(self._path.parent)
+        from .self_release import Problem
+
+        prior = rollout.stop_snapshot(self._path.parent)
         try:
-            release, notes = _latest(self._transport)
-        except (httpx.HTTPError, OSError, ValueError, RecursionError):
+            port = self._port() if self._port else None
+            release, notes = _latest(self._transport, proxy=f'http://127.0.0.1:{port}' if port else None)
+        except (Problem, httpx.HTTPError, OSError, ValueError, RecursionError):
             release, notes = None, ''
         with self._condition:
             self._checking = False

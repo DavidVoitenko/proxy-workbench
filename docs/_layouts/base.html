@@ -130,6 +130,7 @@
 <body id="top" class="site{% if page.entrance %} for-{{ page.entrance }}{% endif %}">
 {% include header.html %}
 <div id="main" tabindex="-1">{{ content }}</div>
-{% include footer.html %}
+{%- assign star = true -%}{%- if page.layout == "guide" -%}{%- assign star = false -%}{%- endif %}
+{% include_cached footer.html lang=lang star=star %}
 </body>
 </html>

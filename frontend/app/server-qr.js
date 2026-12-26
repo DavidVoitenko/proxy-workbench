@@ -88,7 +88,14 @@ function setupServerQr(el, isSubscription) {
     const after = field.value.slice(field.selectionEnd);
     const prefix = before && !before.endsWith('\n') ? '\n' : '';
     const suffix = after && !after.startsWith('\n') ? '\n' : '';
-    field.setRangeText(prefix + link + suffix, field.selectionStart, field.selectionEnd, 'end');
+    const insert = prefix + link + suffix;
+    // setRangeText does not enforce the same limit as typing or pasting.
+    if (before.length + insert.length + after.length > field.maxLength) {
+      status.dataset.i18n = 'workspace.unblock.err.tooMany';
+      status.textContent = t(status.dataset.i18n);
+      return;
+    }
+    field.setRangeText(insert, field.selectionStart, field.selectionEnd, 'end');
     field.dispatchEvent(new Event('input', {bubbles: true}));
     field.focus();
     message('ready');

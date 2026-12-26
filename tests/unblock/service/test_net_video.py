@@ -142,6 +142,13 @@ class Video(base.Case):
         self.assertEqual(self.job('check.video')['code'], 'shield_on')
         self.assertEqual(len(self.requests), 1)
 
+    def test_video_respects_country_rules_including_parent_domains(self):
+        self.connect(site_countries={'cloudflare.com': 'DE'})
+        self.step = self.pause = .01
+        self.assertEqual(self.job('check.video')['state'], 'done')
+        self.assertEqual(len(self.requests), 1)
+        self.assertIn('cachefly.cachefly.net', self.requests[0][1])
+
     def test_a_stream_truncated_without_an_error_is_not_a_valid_sample(self):
         self.connect()
 

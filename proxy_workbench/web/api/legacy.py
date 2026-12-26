@@ -300,6 +300,14 @@ def legacy_handler(data, host, token, service, exports, control):
             if response.stream is None:
                 return self.send(response.status, response.body, response.content_type,
                                  tuple(response.headers))
+            try:
+                self._send_stream(response)
+            except OSError:
+                pass  # the subscriber went away
+            finally:
+                response.stream.close()
+
+        def _send_stream(self, response):
             # An event stream has no length known in advance.  It used to be
             # sent with ``Content-Length: 0`` and its frames written as ``str``,
             # so the client read an empty body and the thread died on the
@@ -320,16 +328,10 @@ def legacy_handler(data, host, token, service, exports, control):
             self.send_header('Connection', 'close')
             self.end_headers()
             if self.command == 'HEAD':
-                response.stream.close()
                 return
-            try:
-                for frame in response.stream:
-                    self.wfile.write(frame.encode('utf-8') if isinstance(frame, str) else frame)
-                    self.wfile.flush()
-            except OSError:
-                pass  # the subscriber went away
-            finally:
-                response.stream.close()
+            for frame in response.stream:
+                self.wfile.write(frame.encode('utf-8') if isinstance(frame, str) else frame)
+                self.wfile.flush()
 
         def do_GET(self):
             from .server import _copy_result, parse_query, select

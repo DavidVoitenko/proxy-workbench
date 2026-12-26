@@ -483,6 +483,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [без VPN для однієї програми на iPhone](https://proxyworkbench.com/start/iphone-exclude-app.uk.html)
 - [DNS і проксі у Wi-Fi на iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.uk.html)
 - [iPhone через Telegram](https://proxyworkbench.com/start/iphone-telegram.uk.html)
+- [iPhone: сервер змінюється сам](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 - [вбудований VPN на iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.uk.html)
 - [Safari на Mac](https://proxyworkbench.com/start/safari-mac.uk.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.uk.html)

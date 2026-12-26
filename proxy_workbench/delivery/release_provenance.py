@@ -190,9 +190,10 @@ def _api(path):
     return data
 
 
-def _tag_commit(tag):
+def _tag_commit(tag, active=lambda: None):
     # Resolve the exact tag namespace, never a same-named branch. A manual
     # dispatch can create the tag after a build has started on a branch.
+    active()
     ref = _api(f'git/ref/tags/{tag}')
     if ref.get('ref') != f'refs/tags/{tag}':
         raise VerificationError('wrong_commit')
@@ -204,6 +205,7 @@ def _tag_commit(tag):
             return target['sha']
         if target.get('type') != 'tag':
             break
+        active()
         target = _api(f"git/tags/{target['sha']}").get('object')
     raise VerificationError('wrong_commit')
 
@@ -217,19 +219,24 @@ def release_info(tag, commit=None, *, preparing=False):
     return resolved, digests
 
 
-def release_metadata(tag, commit=None, *, preparing=False):
+def release_metadata(tag, commit=None, *, preparing=False, data=None, active=lambda: None):
     """Keep the publication status and the checked inventory from the same GitHub response."""
     if not TAG.fullmatch(tag) or commit is not None and not COMMIT.fullmatch(commit):
         raise VerificationError('invalid_target')
-    resolved = _tag_commit(tag)
+    resolved = _tag_commit(tag, active)
     if commit is not None and commit != resolved:
         raise VerificationError('wrong_commit')
+    active()
     release = _api(f'releases/tags/{tag}')
+    if data is not None and release.get('tag_name') == tag:
+        # A withdrawal can coincide with removal of one or more assets.
+        from . import rollout
+        rollout.require_available(data, tag[1:], release=release)
     digests, _ = _release_digests(tag, release, preparing=preparing, for_update=False)
     return resolved, digests, release
 
 
-def _release_digests(tag, release, *, preparing=False, for_update=True):
+def _release_digests(tag, release, *, preparing=False, for_update=True, data=None):
     expected = asset_names(tag)
     # An installed copy must keep recognizing later releases that add packages.
     # Unknown names only take part in the comparison with the attested index.
@@ -273,12 +280,13 @@ def _release_digests(tag, release, *, preparing=False, for_update=True):
         from . import rollout
 
         # A stable release also supersedes a preview with the same three numbers.
-        if compare_versions(tag[1:], PRODUCT_VERSION) > 0 and not rollout.allowed(rollout.policy(release), tag[1:]):
+        if (compare_versions(tag[1:], PRODUCT_VERSION) > 0
+                and not rollout.allowed(rollout.policy(release), tag[1:], data=data)):
             catalog = None
     return digests, catalog
 
 
-def verify_files(directory, names, digests, commit):
+def verify_files(directory, names, digests, commit, active=lambda: None):
     """Check all local bytes before asking gh to look up any attestation."""
     stamps = {}
     for name in names:
@@ -292,16 +300,21 @@ def verify_files(directory, names, digests, commit):
         if digest != digests[name]:
             raise VerificationError('mismatch', name)
         stamps[path] = stamp
-    try:
-        for path, stamp in stamps.items():
-            files._require_unchanged(path, stamp)
-            gh('attestation', 'verify', str(path.absolute()), '--repo', REPOSITORY,
-               '--signer-workflow', WORKFLOW, '--source-digest', commit,
-               failure='attestation', name=path.name)
-        for path, stamp in stamps.items():
-            files._require_unchanged(path, stamp)
-    except files.Refusal:
-        raise VerificationError('changed', path.name) from None
+
+    def unchanged(path):
+        try:
+            files._require_unchanged(path, stamps[path])
+        except files.Refusal:
+            raise VerificationError('changed', path.name) from None
+
+    for path in stamps:
+        unchanged(path)
+        active()
+        gh('attestation', 'verify', str(path.absolute()), '--repo', REPOSITORY,
+           '--signer-workflow', WORKFLOW, '--source-digest', commit,
+           failure='attestation', name=path.name)
+    for path in stamps:
+        unchanged(path)
 
 
 def verify_release(tag, target, *, all_assets=False, commit=None):

@@ -339,15 +339,18 @@ async def calls_check(service, job, app, switch):
         saved = service.options()
         ident = previous['id']
         old = service.find(ident)
-        required_sites = tuple(service.sites.wanted(settings))
+        from ..nodes.profile import _under, site_rules
+        reserved = site_rules(getattr(session, 'loaded', None))
+        required_sites = tuple(site for site in service.sites.wanted(settings) if not _under(site, reserved))
 
         def changed(*, restoring=False):
             now = service.options()
             if (job.stopped() and not restoring or generation != connection.generation or session is not connection.session
                     or here != service.exits.here() or settings != connection.settings or service.auto.running
                     or (switch and service.private.get('selected'))
+                    or reserved != site_rules(getattr(session, 'loaded', None))
                     or service.promise.options()['shield'] != 'one'
-                    or any(now[key] != saved[key] for key in ('checked_only', 'avoid_countries', 'must_open', 'hide_address'))
+                    or any(now[key] != saved[key] for key in ('checked_only', 'avoid_countries', 'must_open', 'hide_address', 'site_countries'))
                     or (not settings.get('once') and settings['allow_public'] and not now['allow_public'])
                     or not restoring and (session.state()['current'] or {}).get('id') != ident):
                 raise UnblockError('cancelled')
@@ -735,7 +738,8 @@ async def media_check(service, job, targets, agree):
     if not through:
         from .truth import ask_first
         ask_first(service, agree)
-    paths = service.sites.active_paths()
+    names = [item[0] for item in items]
+    paths = service.sites.active_paths(names)
     network = service.sites.network(view['port']) if through else service.sites.direct()
     gate = asyncio.Semaphore(_MEDIA_TOGETHER)
     job.progress(0, len(items))
@@ -760,7 +764,7 @@ async def media_check(service, job, targets, agree):
     if through and view['current'] and view['mode'] == 'all' and not (
             service.connection.settings.get('pairs') or service.connection.settings.get('chain')):
         current = service.connection.view()['current']
-        if current and current['id'] == view['current']['id'] and paths == service.sites.active_paths():
+        if current and current['id'] == view['current']['id'] and paths == service.sites.active_paths(names):
             found = {site: code for site, _, _, code in results}
             with suppress(UnblockError):
                 for node, answers in service.sites._by_server(current, paths, found):

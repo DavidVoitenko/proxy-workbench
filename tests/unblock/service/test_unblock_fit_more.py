@@ -228,6 +228,25 @@ class ProfilePinTests(unittest.TestCase):
             locked = replace(opts, **stronger)
             self.assertEqual(self.build(locked), self.build(replace(locked, site_pins={})))
 
+    def test_country_and_pin_must_agree_even_across_parent_domains(self):
+        ident = self.other.key[:16]
+        for country, pin in [('a.test', 'a.test'), ('a.test', 'b.a.test'), ('b.a.test', 'a.test')]:
+            site = max((country, pin), key=len)
+            base = profile.Options(site_countries={country: 'DE'}, site_pins={pin: ident},
+                                   pin_exits=(f'{ident}>!{self.other.key}',))
+            for exit_key in ('', self.main.key, '!' + self.other.key):
+                with self.subTest(country=country, pin=pin, exit_key=exit_key):
+                    opts = replace(base, country_exits=('DE>' + exit_key,) if exit_key else ())
+                    allowed = exit_key == '!' + self.other.key
+                    rules = self.build(opts)['rules']
+                    target = 'From-DE' if allowed else 'REJECT'
+                    self.assertEqual(next(row for row in rules if row.startswith('DOMAIN-SUFFIX,')),
+                                     f'DOMAIN-SUFFIX,{site},{target}')
+                    rules = profile_singbox.build([self.main, self.other], opts).config['route']['rules']
+                    rule = next(row for row in rules if row.get('domain_suffix') in ([country], [pin]))
+                    self.assertEqual(rule['domain_suffix'], [site])
+                    self.assertEqual(rule.get('outbound') or rule.get('action'), 'From-DE' if allowed else 'reject')
+
     def test_validation_rejects_hostile_pin_inputs(self):
         oid = self.other.key[:16]
         mid = self.main.key[:16]
@@ -513,6 +532,15 @@ class ServicePinTests(ladder.Case):
         self.opens.update('AB')
         self.a = next(e.node for e, _ in self.service.entries() if e.node.name == 'A')
         self.b = next(e.node for e, _ in self.service.entries() if e.node.name == 'B')
+
+    def test_retry_cannot_send_a_pinned_service_through_a_guest(self):
+        self.assertEqual(self.start()['result'], dict(way='own'))
+        self.ok('site.pin', site='a.test', id=self.b.key[:16])
+        with mock.patch.object(fit, '_ask', return_value={'www.a.test': 'site_unreachable'}), \
+                mock.patch.object(fit, '_beside', return_value=[]) as attempt:
+            row = self.job('sites.retry', site='www.a.test')
+        attempt.assert_not_called()
+        self.assertEqual(row['code'], 'shield_on')
 
     def test_off_by_default_and_corrupt_data_ignored(self):
         self.assertEqual(self.ok('state')['pins'], dict(enabled=False, paused=None, items=[], waiting=[]))

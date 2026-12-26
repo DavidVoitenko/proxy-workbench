@@ -1184,7 +1184,7 @@ class _GuiHTTPServer(BoundedLocalHTTPServer):
     client_timeout = 15
 
 
-def make_server(data, port=0, *, execute_jobs=False):
+def make_server(data, port=0, *, execute_jobs=False, defer_updates=False):
     server = _GuiHTTPServer(('127.0.0.1', port), Handler, bind_and_activate=False)
     server.static_tags = StaticTags()
     server.page_cache = PageCache()
@@ -1204,7 +1204,8 @@ def make_server(data, port=0, *, execute_jobs=False):
         # shutdown and block the installer's single-process handoff.
         server.service_actions = server.app.expire_owner_receipts
         server.app._gui_port = server.server_port
-        server.app.version_notice.start()
+        if not defer_updates:
+            server.app.version_notice.start()
         if (server.app.data / paths.PRIVATE_DB).is_file():
             from proxy_workbench.proxies.own.desk import PersonalError
             with suppress(PersonalError, sqlite3.Error, OSError):
