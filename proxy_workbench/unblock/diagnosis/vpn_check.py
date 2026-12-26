@@ -200,7 +200,8 @@ async def check(*, agree=False, before=None, show=False, proxy=None, guard=lambd
             way = _Questions(client, guard)
             system = not proxy and not {'https', 'all'} & getproxies().keys()
             four, six, rows = await asyncio.gather(
-                line_check.seen(way), line_check.seen(way, line_check.TRACE6), line_check.lookups(way, system))
+                line_check.seen(way), line_check.seen(way, line_check.TRACE6),
+                line_check.lookups(way, system, guard=way._guard))
             if way.aborted is not None:
                 raise way.aborted
             guard()

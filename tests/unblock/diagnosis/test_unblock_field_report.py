@@ -697,6 +697,14 @@ class Merge(Case):
         self.fails('report_invalid', field_report.parse, huge.encode('ascii'), now=NOW)
 
     def test_invalid_issue_dates_and_excessive_nesting_are_reported(self):
+        with self.subTest('decoder recursion limit'):
+            folder = self.folder()
+            issues, output = folder / 'input.json', folder / 'report.json'
+            issues.write_text('[]')
+            with mock.patch.object(field_data.json, 'loads', side_effect=RecursionError), redirect_stdout(io.StringIO()) as shown:
+                self.assertEqual(field_data.main([str(folder), str(output), '--issues', str(issues)]), 1)
+            self.assertEqual(json.loads(shown.getvalue())['code'], 'issues_invalid')
+            self.assertFalse(output.exists())
         with self.subTest('date'):
             row = dict(number=1, body='', createdAt='0001-01-01T00:00:00+01:00')
             self.fails('issues_invalid', field_data.from_issues, [row], now=NOW, weeks=8)

@@ -507,7 +507,8 @@ class Auto(Double, Steps, FarWays):
         now = self._service.promise.options()
         self._base = {**self._base, 'hide_address': now['hide_address'], 'shield': now['shield']}
         if not self._base.get('once'):
-            self._base['use_warp'] = self._service.options()['use_warp']
+            saved = self._service.options()
+            self._base.update(use_warp=saved['use_warp'], site_countries=saved['site_countries'])
         if now['shield'] != 'one' and not self._base.get('once'):
             self._base.update({name: self._service.options()[name] for name in ('entry_country', 'own_place')})
         self._settings = _tuned(self._base)
@@ -776,7 +777,7 @@ class Auto(Double, Steps, FarWays):
         if self._settings.get('strict_network'):
             return ('own', 'public', 'reserve')
         order = WITH_SERVERS if self._consent else WAYS
-        if self._settings.get('two_paths'):
+        if self._settings.get('two_paths') or self._settings.get('site_countries'):
             return tuple(way for way in order if way != 'without_server')
         # After a way that hid the address every other one of that kind has its turn first.
         return (*(way for way in order if way != 'without_server'), 'without_server') if self._hid else order
@@ -1060,7 +1061,12 @@ class Auto(Double, Steps, FarWays):
     def _running_nodes(self):
         """The servers of the connection that runs now."""
         session, nodes = self._service.connection.session, []
+        # A rollback resolves the auxiliary servers again, separately from the main pool.
+        exits = getattr(getattr(session, 'options', None), 'country_exits', ())
+        extras = {key[1:17] for item in exits if (key := item.partition('>')[2]).startswith('!')}
         for row in session.state()['nodes'] if session is not None else ():
+            if row['id'] in extras:
+                continue
             with suppress(UnblockError):        # It may have been deleted meanwhile.
                 nodes.append(self._service.find(row['id']))
         return nodes
