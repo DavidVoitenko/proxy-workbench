@@ -17,6 +17,7 @@ layout: base
       <div class="get-stage">
         <div class="caution" id="unsigned" role="note"><p>{% include text.html s=p.notice %} <a href="#check">{{ p.notice_link }}</a></p></div>
         <p class="small bay-label" id="bay-label">{{ p.other_devices | default: "Other devices" }}</p>
+        <span class="site-hidden" id="download-status" role="status" aria-live="polite"></span>
         {%- comment -%}Six cartridges in one bay. Without a script they lead to the sections below, with it they show the section of one system.{%- endcomment %}
         <ul class="bay well">
           <li class="bay-bend" aria-hidden="true"><i data-cable="left 150"></i></li>
@@ -124,9 +125,9 @@ layout: base
       <h2 id="command-title">{{ commands.command_title }}</h2>
       <dl class="commands">
         <dt>macOS · Linux</dt>
-        <dd class="cmd-row"><pre tabindex="0"><code id="install-sh">curl -fsSL https://proxyworkbench.com/install.sh | sh</code></pre><button type="button" class="copy" data-copy="#install-sh" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (macOS, Linux)" hidden>{{ copy_icon }}</button></dd>
+        <dd class="cmd-row"><pre tabindex="0" aria-label="macOS · Linux"><code id="install-sh">curl -fsSL https://proxyworkbench.com/install.sh | sh</code></pre><button type="button" class="copy" data-copy="#install-sh" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (macOS, Linux)" hidden>{{ copy_icon }}</button></dd>
         <dt>Windows PowerShell</dt>
-        <dd class="cmd-row"><pre tabindex="0"><code id="install-ps">irm https://proxyworkbench.com/install.ps1 | iex</code></pre><button type="button" class="copy" data-copy="#install-ps" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (Windows)" hidden>{{ copy_icon }}</button></dd>
+        <dd class="cmd-row"><pre tabindex="0" aria-label="Windows PowerShell"><code id="install-ps">irm https://proxyworkbench.com/install.ps1 | iex</code></pre><button type="button" class="copy" data-copy="#install-ps" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (Windows)" hidden>{{ copy_icon }}</button></dd>
       </dl>
       <p class="small">{{ commands.command_read }} <code>|</code>. <a href="{{ commands.command_guide | relative_url }}#one-command">{{ commands.command_more }}</a></p>
     </div>
@@ -165,11 +166,11 @@ layout: base
                   {%- elsif forloop.index == 2 %}
                   <dl class="commands">
                     <dt>Windows PowerShell</dt>
-                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-win">(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash</code></pre><button type="button" class="copy" data-copy="#cmd-win" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden>{{ copy_icon }}</button></dd>
+                    <dd class="cmd-row"><pre tabindex="0" aria-label="Windows PowerShell"><code id="cmd-win">(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash</code></pre><button type="button" class="copy" data-copy="#cmd-win" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (Windows)" hidden>{{ copy_icon }}</button></dd>
                     <dt>macOS</dt>
-                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-mac">shasum -a 256 'FILE'</code></pre><button type="button" class="copy" data-copy="#cmd-mac" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden>{{ copy_icon }}</button></dd>
+                    <dd class="cmd-row"><pre tabindex="0" aria-label="macOS"><code id="cmd-mac">shasum -a 256 'FILE'</code></pre><button type="button" class="copy" data-copy="#cmd-mac" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (macOS)" hidden>{{ copy_icon }}</button></dd>
                     <dt>Linux</dt>
-                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-lin">sha256sum 'FILE'</code></pre><button type="button" class="copy" data-copy="#cmd-lin" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden>{{ copy_icon }}</button></dd>
+                    <dd class="cmd-row"><pre tabindex="0" aria-label="Linux"><code id="cmd-lin">sha256sum 'FILE'</code></pre><button type="button" class="copy" data-copy="#cmd-lin" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (Linux)" hidden>{{ copy_icon }}</button></dd>
                   </dl>
                   {%- endif -%}
                 </li>
@@ -258,9 +259,12 @@ layout: base
       checkSection.hidden = false;
       checkFold.open = true;
     }
+    const statusEl = document.getElementById('download-status');
     const switchTo = (name, allowScroll) => {
       show(name);
       history.replaceState(null, '', `#${name}`);
+      const h2 = document.getElementById(name)?.querySelector('h2');
+      if (statusEl && h2) statusEl.textContent = h2.textContent.trim();
       if (allowScroll) {
         const box = list.getBoundingClientRect();
         if (box.top < 0 || box.top > innerHeight * .85) {
