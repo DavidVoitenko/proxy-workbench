@@ -738,6 +738,7 @@ def game_answer(service, choice):
         return dict(choice='wait', holds=game.holds)
     game.silent = None
     game.holds = False
+    game._last_server = None
     connection = service.connection
     connection.look()
     session = connection.session
