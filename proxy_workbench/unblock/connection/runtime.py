@@ -169,7 +169,9 @@ class Session(Guests, Apart, Spare, Ruled):
         self._warm = warm
         self._transferable = (connection_handover.is_enabled_for_data(data)
                               if transferable is None else bool(transferable))
-        self._make_cores, self._profile = cores or (lambda: Cores(data, transferable=self._transferable)), profile
+        self._make_cores, self._profile = cores or (
+            (lambda: Cores(data, transferable=True)) if self._transferable else (lambda: Cores(data))
+        ), profile
         # Tests bring cores of their own. Those need no administrator's process unless the test brings that too.
         self._make_device = None if device is False else (device or (None if cores else _device))
         self.rule = None                    # See `Ruled`. Asked at every opening and once a second.
@@ -263,9 +265,10 @@ class Session(Guests, Apart, Spare, Ruled):
                             or any(is_local(node.server) for node in self._live))
             sys_active = (self._system is not None
                           and self._system.status()['state'] in ('active', 'starting'))
+            closes = self.closes
             status = delivery_handover.support_status(
                 platform, elevated=elevated, system_proxy=sys_active,
-                kill_switch=self.closes, local_helper=local_helper,
+                kill_switch=closes, local_helper=local_helper,
             )
             if not status['supported']:
                 return status
