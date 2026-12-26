@@ -1,7 +1,9 @@
 """Offline observations on macOS and Linux. Only edit the active service or the user's desktop."""
 from __future__ import annotations
 
+import plistlib
 import re
+import stat
 
 from proxy_workbench.network import system_proxy_gnome as gnome
 from proxy_workbench.network import system_proxy_networksetup as setup
@@ -10,18 +12,23 @@ from proxy_workbench.network.dns.system_apply import MacServices, NetworkManager
 from .findings import ERRORS, VPN, label, local_dns
 from .host import run
 
+_WRITES = re.compile(r'networksetup\b.*proxy|scutil\b.*proxy|gsettings\b.*proxy|dconf\b.*proxy|ProxyEnable|AutoConfigURL', re.I)
+
 
 def _listeners(host, report, mac):
     lines = (host.read('/usr/sbin/netstat', '-an', '-p', 'tcp') + '\n' +
              host.read('/usr/sbin/netstat', '-an', '-p', 'udp')) if mac else host.linux('ss', '-H', '-lntu')
     ports = set()
     dns = False
+    idx = 3 if mac else 4
     for line in lines.splitlines():
         fields = line.split()
-        if not fields or not fields[0].startswith(('tcp', 'udp')):
+        if len(fields) <= idx or not fields[0].startswith(('tcp', 'udp')):
             continue
-        address = fields[3 if mac else 4]
-        port = int(address.rsplit('.' if mac else ':', 1)[-1])
+        port_text = fields[idx].rsplit('.' if mac else ':', 1)[-1]
+        if not port_text.isdigit():
+            continue
+        port = int(port_text)
         if fields[0].startswith('tcp') and 'LISTEN' in fields:
             ports.add(port)
         elif fields[0].startswith('udp') and port == 53:
@@ -50,7 +57,9 @@ def _routes(host, report, mac):
     if mac:
         rows = host.read('/usr/sbin/netstat', '-rn', '-f', 'inet') + '\n' + host.read(
             '/usr/sbin/netstat', '-rn', '-f', 'inet6')
-        names = [line.split()[3] for line in rows.splitlines() if line.startswith(('default ', '0/1 ', '128.0/1 '))]
+        names = [parts[3] for line in rows.splitlines()
+                 if line.startswith(('default ', '0/1 ', '128.0/1 ', '::/1 ', '8000::/1 '))
+                 and len(parts := line.split()) >= 4]
     else:
         rows = host.linux('ip', '-o', '-4', 'route', 'show', 'table', 'all') + '\n' + host.linux(
             'ip', '-o', '-6', 'route', 'show', 'table', 'all')
@@ -148,7 +157,9 @@ def _mac_live(host, report):
         for scheme in ('HTTP', 'HTTPS', 'SOCKS'):
             server, port = flags.get(scheme + 'Proxy', ''), flags.get(scheme + 'Port', '')
             report.proxy('proxy', server + ':' + port, flags.get(scheme + 'Enable') == '1', detail=scheme)
-    if flags.get('ProxyAutoDiscoveryEnable') == '1' or flags.get('ProxyAutoConfigEnable') == '1':
+    if flags.get('ProxyAutoDiscoveryEnable') == '1' or (
+            flags.get('ProxyAutoConfigEnable') == '1'
+            and not any(r['kind'] == 'pac' and r['state'] != 'unknown' for r in report.rows)):
         report.add('pac', 'active', 'WPAD / PAC')
 
 
@@ -198,7 +209,12 @@ def _nm_profile(backend, user, ident, device, report):
                                 'connection', 'show', 'uuid', ident)
         if not result:
             raise ValueError
-        rights, method, ignore, dns = result.splitlines()
+        lines = result.splitlines()
+        if len(lines) == 3 and result.endswith('\n'):
+            lines.append('')
+        if len(lines) != 4:
+            raise ValueError
+        rights, method, ignore, dns = lines
         if method not in ('auto', 'dhcp') or ignore not in ('yes', 'no'):
             raise ValueError
         addresses = backend._clean('ipv4.dns', dns)
@@ -257,6 +273,56 @@ def _dns(host, report, mac):
         report.add('dns', 'missing')
 
 
+def _read_startup_file(path):
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_size > 32768:
+        return None
+    with path.open('rb') as stream:
+        raw = stream.read(32769)
+    return raw if len(raw) <= 32768 else None
+
+
+def _startup(host, report, mac):
+    folder = host.home / ('Library/LaunchAgents' if mac else '.config/autostart')
+    try:
+        info = folder.lstat()
+    except OSError:
+        return
+    if not stat.S_ISDIR(info.st_mode):
+        return
+    suffix = '.plist' if mac else '.desktop'
+    entries = sorted((p for p in folder.iterdir() if p.suffix == suffix), key=lambda p: p.name)[:64]
+    for path in entries:
+        try:
+            raw = _read_startup_file(path)
+            if raw is None:
+                continue
+            if mac:
+                data = plistlib.loads(raw)
+                if type(data) is not dict or data.get('Disabled') is True:
+                    continue
+                name = str(data.get('Label') or path.stem)
+                parts = []
+                if type(data.get('Program')) is str:
+                    parts.append(data['Program'])
+                if type(data.get('ProgramArguments')) is list:
+                    parts.extend(item for item in data['ProgramArguments'] if type(item) is str)
+                cmd = ' '.join(parts)
+            else:
+                text = raw.decode('utf-8', 'replace')
+                if re.search(r'^\s*(?:Hidden\s*=\s*true|X-GNOME-Autostart-enabled\s*=\s*false)\s*$', text, re.M | re.I):
+                    continue
+                name_match = re.search(r'^\s*Name\s*=\s*(.+?)\s*$', text, re.M)
+                exec_match = re.search(r'^\s*Exec\s*=\s*(.+?)\s*$', text, re.M)
+                name = name_match[1] if name_match else path.stem
+                cmd = exec_match[1] if exec_match else ''
+            combined = name + ' ' + cmd
+            if VPN.search(combined) or _WRITES.search(cmd):
+                report.add('startup', 'writer' if _WRITES.search(cmd) else 'suspect', label(name), owner=combined)
+        except ERRORS:
+            continue
+
+
 def inspect(host, report):
     mac = host.platform == 'darwin'
     try:
@@ -266,6 +332,10 @@ def inspect(host, report):
     report.check('route', lambda: _routes(host, report, mac))
     report.check('adapter', lambda: _adapters(host, report, mac))
     report.check('service', lambda: _services(host, report, mac))
+    try:
+        _startup(host, report, mac)
+    except ERRORS:
+        pass
     if mac:
         report.check('proxy', lambda: _mac(host, report))
         report.check('proxy', lambda: _mac_live(host, report))

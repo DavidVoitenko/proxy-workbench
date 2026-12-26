@@ -16,7 +16,7 @@ function TryRead([scriptblock]$read) {
 }
 $settings = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
 $vpn = 'vpn|wireguard|tailscale|warp|cloudflare|clash|mihomo|sing-box|v2ray|xray|hiddify|amnezia|mullvad|outline|psiphon|shadowsocks|proxifier|proxy|wintun|forticlient|anyconnect'
-$writes = 'ProxyEnable|ProxyServer|AutoConfigURL|winhttp\s+set\s+proxy|Set-ItemProperty.*Internet Settings'
+$writes = 'ProxyEnable|ProxyServer|AutoConfigURL|winhttp\s+set\s+proxy|Set-ItemProperty.*Internet Settings|reg(?:\.exe)?\s+add.*Internet Settings'
 function Candidate($name, $cmd) {
   if (($name -match $vpn) -or ($cmd -match $vpn) -or ($cmd -match $writes)) {
     $brand = [regex]::Match($cmd, $vpn, 'IgnoreCase').Value
@@ -53,8 +53,8 @@ $dns = TryRead { @{ items = @(Get-NetIPConfiguration | Where-Object { $_.NetAdap
     $id = ([guid]$_.NetAdapter.InterfaceGuid).ToString('B')
     $ips = @((Get-DnsClientServerAddress -InterfaceIndex $_.InterfaceIndex).ServerAddresses | Where-Object { $_ })
     $path = 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\'+$id
-    $v4 = [string](Get-ItemProperty -LiteralPath $path).NameServer
-    $v6 = [string](Get-ItemProperty -LiteralPath ($path.Replace('Tcpip','Tcpip6'))).NameServer
+    $v4 = [string](Get-ItemProperty -LiteralPath $path -ErrorAction SilentlyContinue).NameServer
+    $v6 = [string](Get-ItemProperty -LiteralPath ($path.Replace('Tcpip','Tcpip6')) -ErrorAction SilentlyContinue).NameServer
     @{name=[string]$_.InterfaceAlias; guid=$id; ips=$ips; static=$v4; hardware=($_.NetAdapter.HardwareInterface -and !$v6)}
   }) } }
 $rules = TryRead { @(Get-DnsClientNrptPolicy -Effective).Count }
@@ -83,7 +83,7 @@ $nic = @(Get-NetAdapter | Where-Object { $_.HardwareInterface -and $_.InterfaceG
 if ($nic.Count -ne 1) { throw 'changed' }
 $path = 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\'+$want.guid
 $current = [string](Get-ItemProperty -LiteralPath $path).NameServer
-$v6 = [string](Get-ItemProperty -LiteralPath ($path.Replace('Tcpip','Tcpip6'))).NameServer
+$v6 = [string](Get-ItemProperty -LiteralPath ($path.Replace('Tcpip','Tcpip6')) -ErrorAction SilentlyContinue).NameServer
 if ($v6 -or $current -ne $want.before) { throw 'changed' }
 if ($want.after) {
   Set-DnsClientServerAddress -InterfaceIndex $nic[0].ifIndex -ServerAddresses @($want.after)

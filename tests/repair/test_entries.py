@@ -88,3 +88,17 @@ class ErrorCodes(Fixture):
     def test_code_is_not_a_command(self):
         for bad in ([], ['809', 'extra'], ['809;echo'], ['999']):
             self.assertEqual(2, self.cli(*bad)[0])
+
+    def test_fix_internet_guides_cover_all_codes_and_rules(self):
+        root = Path(__file__).resolve().parents[2]
+        for name, help_link in (
+            ('fix-internet.md', 'Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).'),
+            ('fix-internet.ru.md', 'Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).'),
+        ):
+            text = (root / 'docs' / 'start' / name).read_text(encoding='utf-8')
+            self.assertIn('\nentrance: both\n', text)
+            self.assertIn('\norder: 6.5\n', text)
+            self.assertNotIn('\u2014', text)
+            for code in CODES:
+                self.assertIn(f'**{code}:**', text)
+            self.assertTrue(text.rstrip().endswith(help_link))

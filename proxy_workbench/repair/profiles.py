@@ -107,18 +107,19 @@ def docker(host, report):
         if not match or before[0] != _docker_file(int(match[1])):
             raise ValueError
         current = int(match[1])
-    if host.environ.get('DOCKER_HOST') or host.environ.get('DOCKER_CONTEXT') or host.environ.get('DOCKER_CONFIG'):
-        report.add('docker', 'custom')
-        if not current:
-            return
-    if not current and not (host.home / '.docker').is_dir():
-        report.add('docker', 'off')
-        return
-
     def write(value):
         if current is not None and value is not None or current is None and value != host.port:
             raise ValueError
         tool_files.write(path, before, _docker_file(value) if value is not None else None)
+
+    if host.environ.get('DOCKER_HOST') or host.environ.get('DOCKER_CONTEXT') or host.environ.get('DOCKER_CONFIG'):
+        if not current:
+            report.add('docker', 'custom', value=None, target=host.port, write=write, allowed=False)
+            return
+        report.add('docker', 'custom')
+    if not current and not (host.home / '.docker').is_dir():
+        report.add('docker', 'off', value=None, target=host.port, write=write, allowed=False)
+        return
 
     state = 'ready' if current else 'possible'
     report.add('docker', state, f'host.docker.internal:{current or host.port}', value=current, target=host.port,

@@ -6317,10 +6317,16 @@
   function runRepair(mode) {
     if (working.has('repair')) return;
     const port = el('repair-port'), undo = mode === 'undo';
-    if (!port.reportValidity() || !port.value) return port.focus();
+    if (!port.checkValidity() || !port.value) {
+      const box = port.closest('details');
+      if (box) box.open = true;
+      port.reportValidity();
+      return port.focus();
+    }
     const chosen = selectedRepairs(undo), confirm = repairPlan?.confirm;
     if (mode !== 'inspect' && (!chosen.length || !confirm)) return;
     return work('repair', async () => {
+      notice('repair');
       showRepair(null);
       port.disabled = el('repair-inspect').disabled = true;
       try {

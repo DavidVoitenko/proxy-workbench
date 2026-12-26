@@ -227,3 +227,23 @@ class Windows(Fixture):
         with self.assertRaises(UnblockError):
             plan.change(self.host(), preview, selected, undo=False, confirmed=True)
         self.assertFalse(self.changes)
+
+    def test_powershell_tolerates_missing_tcpip6_and_detects_reg_add(self):
+        self.assertIn("Tcpip6')) -ErrorAction SilentlyContinue).NameServer", windows._SCAN)
+        self.assertIn("Get-ItemProperty -LiteralPath $path -ErrorAction SilentlyContinue).NameServer", windows._SCAN)
+        self.assertIn("Tcpip6')) -ErrorAction SilentlyContinue).NameServer", windows._DNS)
+        writes_pattern = re.search(r"\$writes = '([^']+)'", windows._SCAN)[1]
+        self.assertRegex(r'reg.exe add HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings /v ProxyEnable', writes_pattern)
+
+    def test_docker_undo_succeeds_after_docker_dir_removed_or_custom_env(self):
+        docker_dir = self.home / '.docker'
+        docker_dir.mkdir()
+        self.apply('docker')
+        path = self.host().directory / 'docker-proxy.list'
+        undo_path = self.host().directory / 'undo.json'
+        self.assertTrue(path.exists())
+        docker_dir.rmdir()
+        self.env['DOCKER_CONTEXT'] = 'custom'
+        self.apply('docker', undo=True)
+        self.assertFalse(path.exists())
+        self.assertFalse(undo_path.exists())
