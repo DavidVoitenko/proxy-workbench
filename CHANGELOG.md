@@ -4,39 +4,51 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-### Русский
+## [4.5.0] — 2026-12-26
 
-- В [простом виде](docs/program/manual.ru.md#open) на компьютере и Android видны **одна большая кнопка и состояние связи**. Полный вид со всеми настройками возвращается одним нажатием.
-- Для отдельных сайтов (до 20 сайтов и 4 стран сразу) можно [выбрать страну выхода](docs/vpn/site-country.ru.md) или снять выбор. Если рабочего сервера нужной страны нет, сайт остаётся закрыт и не уходит напрямую или через другую страну.
-- Для работы, игр, видео и соцсетей есть [готовые правила для сайтов](docs/program/manual.ru.md#site-rules). Программа покажет, какие сайты увидят ваш адрес, и спросит согласие на прямой доступ.
-- В окне программы появились кнопки **проверки видео** (до 8 МБ, скорость и самая долгая пауза) и **проверки любого включённого VPN** (видимые адреса, DNS и сертификаты с вашего согласия). Перед подключением она спокойно подскажет, если заметит другой VPN или прокси.
-- На странице [«Включён ли VPN?»](https://proxyworkbench.com/vpn-check.ru.html) (RU и EN) появился блок **«Проверить глубже»**: по нажатию браузер проверяет утечку DNS и WebRTC без установки и без сохранения данных. Открылась страница [«Что работает у операторов»](https://proxyworkbench.com/networks.ru.html) с таблицей из добровольных отчётов GitHub (группы меньше 5 человек скрыты).
-- Добавлена страница [«Бесплатный VPN на iPhone»](https://proxyworkbench.com/iphone.ru.html) с выбором страны и бесплатного приложения (Karing, Hiddify, Happ). Она открывается и как Telegram Mini App без сервера, без сторонних скриптов и без чтения данных аккаунта ([инструкция](docs/start/iphone-telegram.ru.md)).
-- В окне программы появились переключатели режимов [«Слабая связь»](docs/vpn/network-modes.ru.md), «Строгая сеть» и «Два пути» с разовым предложением. Все три режима изначально выключены.
-- В [настройках Android](docs/program/manual.ru.md#phone-settings) можно **экономить трафик**, запоминать сервер для каждой сети, разрешить управление из Tasker и в режиме «В дороге» с согласия пускать карты и музыку мимо VPN. После сбоя Android пробует [возобновить раздачу](docs/start/share-from-phone.ru.md); при смене адреса точки доступа гостей нужно разрешить заново.
-- В списке серверов видно, **откуда известна страна** и когда её проверили. На компьютере можно [прочитать QR-код сервера](docs/program/manual.ru.md#open) с картинки или камеры, если это умеет браузер.
-- [Подсказки по сертификатам](docs/start/certificate-error.ru.md) помогут проверить часы и разобраться в предупреждении. В результатах проверки сайта есть ссылка на OONI (домен уходит только по нажатию), в починке интернета появились шаги по антивирусу без отключения защиты, а команда [`proxy-workbench where`](docs/vpn/trust-and-checks.ru.md) без сети показывает, куда обращается программа.
-- При **поэтапном обновлении** компьютера выпуск сначала доступен небольшой группе, а через 48 часов всем; [ручная проверка](docs/program/auto-update.ru.md) позволяет получить его раньше. Узнав об остановке выпуска, программа скрывает его даже в сохранённом каталоге и не запускает ранее подтверждённую установку.
-- Улучшена **доступность** программы и сайта для клавиатуры и экранных дикторов: пропуск к основному содержимому, понятные подписи, закрытие подсказки карты мира по Escape, режимы уменьшения движения и высокой контрастности ([подробнее](docs/program/look-and-reading.ru.md)). На всех 24 языках сайта улучшены языковые метки, хлебные крошки и ссылки «Рядом по теме».
-- **88 инструкций на 24 языках и 43 новых инструкции.** Среди новых: [Steam Deck](docs/start/steam-deck.ru.md), [Chromebook](docs/start/chromebook.ru.md), [WhatsApp](docs/start/whatsapp.ru.md), [Discord](docs/start/discord.ru.md), [Gemini](docs/start/gemini.ru.md), [подготовка к поездке](docs/start/before-a-trip.ru.md), [Wi-Fi в отеле](docs/start/hotel-wifi.ru.md), [круиз](docs/start/cruise-wifi.ru.md), [сеть университета](docs/start/university-vpn.ru.md), [Windows 7](docs/start/windows-7.ru.md), [Safari на Mac](docs/start/safari-mac.ru.md), [терминал](docs/start/terminal-control.ru.md), [весь Linux](docs/start/linux-whole-system.ru.md), [WireGuard на Linux](docs/start/wireguard-linux-window.ru.md), [цены по странам](docs/start/prices-across-countries.ru.md), [домашние прокси](docs/start/free-residential-proxies.ru.md), [Janitor AI](docs/start/janitor-ai-proxy.ru.md) и [встроенный VPN на iPhone](docs/start/iphone-built-in-vpn.ru.md).
-- **Безопасность.** Усилена защита локального окна, локального API, прокси-шлюза, помощника панели меню и разбора внешних данных и файлов.
+**Каждый сайт из своей страны, и понятно, что сейчас мешает.**
 
-### English
+**Главное**
 
-- [Simple view](docs/program/manual.en.md#open) on desktop and Android shows **one large button and your connection status**. Bring back all controls with one tap.
-- You can [choose an exit country](docs/vpn/site-country.md) for individual sites (up to 20 sites and 4 countries at once) or clear the choice. If no working server exists for that country, the site stays closed and never falls back directly or to another country.
-- Pick [ready-made site rules](docs/program/manual.en.md#site-rules) for work, games, video or social media. The app shows which sites will see your address and asks you to approve direct access.
-- The desktop window now includes buttons to **check video** (up to 8 MB, speed and longest pause) and **check any active VPN** (visible addresses, DNS and certificates with your consent). Before connecting, it can also calmly flag another VPN or proxy.
-- The [“Is VPN on?”](https://proxyworkbench.com/vpn-check.html) page (EN and RU) adds **Check deeper** for browser DNS leak and WebRTC checks on click, with no install and nothing stored. The new [“What works by operator”](https://proxyworkbench.com/networks.html) page shows a table from voluntary GitHub reports (groups under 5 hidden).
-- Added the [“Free VPN on iPhone”](https://proxyworkbench.com/iphone.html) page with country and free app selection (Karing, Hiddify, Happ). It also works as a serverless Telegram Mini App without loading third-party scripts or reading account data ([guide](docs/start/iphone-telegram.md)).
-- The desktop window adds toggles for [Weak connection](docs/vpn/network-modes.md), Strict network and Two paths with a one-time suggestion. All three start off.
-- In [Phone settings on Android](docs/program/manual.en.md#phone-settings), you can **save mobile data**, remember a server for each network, allow Tasker control and let listed map and music apps bypass the VPN “On the road” with your consent. Android tries to [resume sharing](docs/start/share-from-phone.md) after reconnecting; approve guests again if the hotspot address changes.
-- The server list shows **how the country was determined** and when it was checked. On a computer, you can [read a server QR code](docs/program/manual.en.md#open) from a picture or camera in supported browsers.
-- [Certificate tips](docs/start/certificate-error.md) help you check the clock and understand the warning. Site check results offer a click-only OONI link, internet repair adds antivirus steps without turning protection off, and [`proxy-workbench where`](docs/vpn/trust-and-checks.md) lists destinations offline.
-- For **staged desktop updates**, a small group gets access first, followed by everyone else after 48 hours; a [manual check](docs/program/auto-update.md) lets you get it sooner. Once the app learns a release has been withdrawn, it hides it even in the cached catalog and blocks a previously approved installation.
-- Improved **accessibility** in the app and website for keyboards and screen readers: skip link to main content, clearer labels, Escape-dismissible world map popups, reduced motion and forced colors ([more](docs/program/look-and-reading.md)). Across all 24 site languages, language tags, breadcrumbs and related-guide links were improved.
-- **88 guides in 24 languages and 43 new guides.** New topics include [Steam Deck](docs/start/steam-deck.md), [Chromebook](docs/start/chromebook.md), [WhatsApp](docs/start/whatsapp.md), [Discord](docs/start/discord.md), [Gemini](docs/start/gemini.md), [trip prep](docs/start/before-a-trip.md), [hotel Wi-Fi](docs/start/hotel-wifi.md), [cruise ships](docs/start/cruise-wifi.md), [university networks](docs/start/university-vpn.md), [Windows 7](docs/start/windows-7.md), [Safari on Mac](docs/start/safari-mac.md), [terminal control](docs/start/terminal-control.md), [all of Linux](docs/start/linux-whole-system.md), [WireGuard on Linux](docs/start/wireguard-linux-window.md), [regional prices](docs/start/prices-across-countries.md), [residential proxies](docs/start/free-residential-proxies.md), [Janitor AI](docs/start/janitor-ai-proxy.md) and [built-in iPhone VPN](docs/start/iphone-built-in-vpn.md).
-- **Security.** Hardened the local window, local API, proxy gateway, menu bar helper, and parsing of external data and files.
+- **Сайт из выбранной страны.** Один сайт открывается из Германии, другой из Польши, остальные идут как шли. Нет рабочего сервера этой страны, и сайт подождёт, а мимо VPN не пойдёт. [Подробнее](docs/vpn/site-country.ru.md)
+- **VPN на iPhone с одной страницы.** Выберите страну, поставьте бесплатное приложение и добавьте серверы одним нажатием. [Открыть страницу](https://proxyworkbench.com/iphone.ru.html)
+- **Проверки одной кнопкой.** Идёт ли видео через этот сервер, скрывает ли адрес любой VPN, который у вас включён, и какой другой VPN мешает подключиться. [Как это работает](docs/vpn/trust-and-checks.ru.md)
+- **Плохой интернет.** Режимы «Слабая связь» и «Строгая сеть» для дороги, самолёта, офиса и гостиницы. Программа один раз предложит нужный, включаете вы. [Подробнее](docs/vpn/network-modes.ru.md)
+- **Android.** Телефон помнит, какой сервер работал в этой сети, в дороге пускает карты и музыку напрямую, экономит мобильный трафик. Связь возвращается быстрее после смены сети. Всё новое включаете вы.
+- **Все инструкции на 24 языках, и 43 новых:** Steam Deck, Chromebook, WhatsApp, Discord, Spotify, поездки, учёба, небольшая команда и другие. [Все инструкции](https://proxyworkbench.com/guides.ru.html)
+
+**Остальное**
+
+- **Готовые правила для сайтов:** работа, игры, видео, соцсети. До включения видно весь список и то, какие сайты увидят ваш адрес.
+- **Большая кнопка для близких.** Простой вид включается и выключается в одно касание, все функции остаются на месте.
+- **Сервер с картинки QR** открывается и на компьютере. В списке видно, откуда известна страна сервера и когда её проверили.
+- **«Проверить глубже»** на странице [«Включён ли VPN?»](https://proxyworkbench.com/vpn-check.ru.html): кто отвечает за адреса сайтов и не выдаёт ли вас браузер.
+- **Что работает у разных операторов.** Люди сами делятся результатом без адресов и имён, а [таблица](https://proxyworkbench.com/networks.ru.html) видна всем.
+- **Обновления осторожнее.** Новую версию сначала получает небольшая часть людей, неудачную можно остановить для всех.
+- **С клавиатуры и с программой чтения экрана** удобнее и программа, и сайт.
+- **Безопасность.** Программа строже проверяет чужие данные и защищает своё окно от других сайтов. Обновитесь, даже если всё работает.
+
+**Every site from its own country, and a clear answer to what is in the way.**
+
+**The main things**
+
+- **A site from the country you choose.** One site opens from Germany, another from Poland, the others go as before. When no server of that country works, the site waits and never goes past the VPN. [More](docs/vpn/site-country.md)
+- **VPN on an iPhone from one page.** Choose a country, install a free app and add the servers with one tap. [Open the page](https://proxyworkbench.com/iphone.html)
+- **Checks with one button.** Does a video really play through this server, does any VPN that you have on hide your address, and which other VPN is in the way. [How it works](docs/vpn/trust-and-checks.md)
+- **Bad internet.** The modes “Weak connection” and “Strict network” for the road, a plane, an office or a hotel. The app offers the right one once, you turn it on. [More](docs/vpn/network-modes.md)
+- **Android.** The phone remembers which server worked in this network, lets maps and music go directly on the road, and saves mobile data. The connection comes back faster after a change of network. You turn on everything new.
+- **Every guide in 24 languages, and 43 new ones:** Steam Deck, Chromebook, WhatsApp, Discord, Spotify, trips, studies, a small team and others. [All guides](https://proxyworkbench.com/guides.html)
+
+**The rest**
+
+- **Ready rules for sites:** work, games, video, social networks. Before you turn one on, you see the whole list and which sites will see your address.
+- **One big button for your family.** The simple view goes on and off with one tap, and every function stays.
+- **A server from a QR picture** opens on a computer too. The list tells how the country of a server is known and when it was checked.
+- **“Check deeper”** on the page [“Is the VPN on?”](https://proxyworkbench.com/vpn-check.html): who answers for the addresses of sites and whether the browser gives you away.
+- **What works with each operator.** People share a result themselves, without addresses and names, and everybody can see the [table](https://proxyworkbench.com/networks.html).
+- **More careful updates.** A small part of people gets a new version first, and a bad one can be stopped for everybody.
+- **With a keyboard and a screen reader** both the app and the site are easier to use.
+- **Security.** The app checks foreign data more strictly and guards its window from other sites. Update even if everything works.
 
 ## [4.4.0] — 2026-12-26
 
