@@ -8,7 +8,7 @@ description: "Scegli un proxy SOCKS5 o MTProto che ha risposto due volte alla ri
 <main class="site-wrap opening" style="--page: 48rem">
   <h1>Proxy gratuiti per Telegram</h1>
   <p class="lead">Apri un proxy e conferma la connessione in Telegram. Se smette di rispondere, scegli <strong>Successivo</strong> e conferma il nuovo indirizzo.</p>
-  <p class="caution">Il proprietario del proxy vede il tuo indirizzo IP e quando ti connetti. Telegram cifra i messaggi, quindi il proprietario non può leggerli. Non condividere mai il codice di accesso.</p>
+  <p class="caution">Il proprietario del proxy può vedere il tuo indirizzo IP e l’ora in cui ti connetti. Telegram cifra i messaggi, quindi il proprietario non può leggerli. Non condividere mai il codice di accesso.</p>
   <section class="card wide" aria-label="Scegli un proxy">
     <div role="status" aria-atomic="true">
       <p id="tg-status" data-loading="Caricamento dell’elenco…" data-empty="Nessun proxy ha ancora superato entrambe le verifiche. Riprova più tardi."
@@ -28,13 +28,13 @@ description: "Scegli un proxy SOCKS5 o MTProto che ha risposto due volte alla ri
         <a rel="noreferrer" id="tg-web">Apri tramite t.me</a>
       </div>
       <div id="tg-best" hidden>
-        <p>Vuoi dei proxy di riserva? Puoi aggiungerne fino a tre tra i più veloci. Conferma ciascuno in Telegram e torna qui per il successivo.</p>
+        <p>Vuoi dei proxy di riserva? Puoi aggiungerne fino a tre tra i più veloci. Conferma ogni proxy in Telegram e torna qui per il successivo.</p>
         <button type="button" class="button quiet" id="tg-add">Aggiungi uno alla volta · <span id="tg-step"></span></button>
       </div>
     </div>
     <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">Riprova</button></div>
   </section>
-  <p>Per disconnetterti, disattiva <strong>Usa proxy</strong> nelle impostazioni proxy di Telegram. Per rimuovere un indirizzo salvato, apri il suo menu e scegli <strong>Elimina</strong>. Le impostazioni delle altre app non cambiano.</p>
+  <p>Per disconnetterti, disattiva l’opzione <strong>Usa proxy</strong> nelle impostazioni proxy di Telegram. Per rimuovere un indirizzo salvato, apri il suo menu e scegli <strong>Elimina</strong>. Le impostazioni delle altre app non cambiano.</p>
   <p><a href="/start/free-telegram-proxy.it.html">Altri modi per usare Telegram</a> ·
     <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
   <details>

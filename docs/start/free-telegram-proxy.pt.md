@@ -17,7 +17,7 @@ order: 7.5
 2. Toque em **Abrir no Telegram** e confirme com **Conectar proxy** no app. Se o app não abrir, tente **Abrir pelo t.me**.
 3. Para salvar opções de reserva, escolha **Adicionar um por vez**. Cada toque abre um dos três proxies mais rápidos disponíveis. Confirme no Telegram e volte à página para adicionar o próximo. Só um proxy fica ativo por vez.
 
-O dono do proxy vê seu endereço IP e quando você se conecta. O Telegram criptografa as mensagens, por isso o dono do proxy não consegue ler o conteúdo. Nunca compartilhe seu código de login.
+O dono do proxy pode ver seu endereço IP e o horário da conexão. O Telegram criptografa as mensagens, por isso o dono do proxy não consegue ler o conteúdo. Nunca compartilhe seu código de login.
 
 Se este proxy MTProto promover um canal, você verá esse canal na lista de conversas. Não podemos verificar isso antes do login. Você pode trocar de proxy ou desativá-lo.
 
@@ -29,11 +29,11 @@ Nas configurações de proxy do Telegram, escolha um endereço de reserva que vo
 
 No celular, abra **Configurações → Dados e Armazenamento → Configurações de Proxy**. No Telegram Desktop, abra **Configurações → Avançado → Tipo de conexão**.
 
-Desative **Usar proxy** ou escolha **Desativar proxy**. Para remover um endereço salvo, abra o menu dele e escolha **Excluir**. As configurações dos outros apps não mudam.
+Desative a opção **Usar proxy** ou escolha **Desativar proxy**. Para remover um endereço salvo, abra o menu dele e escolha **Excluir**. As configurações dos outros apps não mudam.
 
 ## Como verificamos a lista
 
-O programa no GitHub envia a solicitação inicial do Telegram duas vezes por cada proxy SOCKS5 ou MTProto, com um intervalo de pelo menos 10 segundos. A página mostra até 20 endereços e o maior dos dois tempos de resposta de cada um. Na sua rede, os resultados podem variar. A verificação termina antes do login, sem testar chamadas nem confirmar a identidade do servidor.
+Para cada proxy SOCKS5 ou MTProto, o programa no GitHub envia a solicitação inicial do Telegram duas vezes pelo proxy. O intervalo entre os envios é de pelo menos 10 segundos. A página mostra até 20 endereços e o maior dos dois tempos de resposta de cada um. Na sua rede, os resultados podem variar. A verificação termina antes do login, sem testar chamadas nem confirmar a identidade do servidor.
 
 As listas públicas vêm de [monosans/proxy-list](https://github.com/monosans/proxy-list) ([MIT](https://github.com/monosans/proxy-list/blob/main/LICENSE)) e [0xRadikal/Free-Telegram-Proxy](https://github.com/0xRadikal/Free-Telegram-Proxy) ([MIT](https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE)).
 
@@ -58,8 +58,8 @@ Essas listas se baseiam em testes de acesso a páginas da web. Você ainda preci
 
 ## O que você precisa saber sobre proxies grátis para o Telegram
 
-- **Chamadas de voz e vídeo:** marcar **Página web do Telegram** testa só a página pública na web, não chamadas. A maioria dos proxies SOCKS5 grátis e o gateway local não passam UDP. Para chamadas, conecte com um botão e ative [**Todo o computador**](whole-computer.pt.md) (ou use o **Workbench VPN** no Android com um servidor que passe UDP).
-- **Vida curta:** proxies grátis param de funcionar rápido. Teste de novo logo antes de usar.
+- **Chamadas de voz e vídeo:** a opção **Página web do Telegram** só testa o acesso à página pública. Ela não testa chamadas. A maioria dos proxies SOCKS5 grátis e o gateway local não aceitam tráfego UDP. Para fazer chamadas, conecte-se com um clique e ative [**Todo o computador**](whole-computer.pt.md) (ou use o **Workbench VPN** no Android com um servidor que aceite tráfego UDP).
+- **Vida curta:** proxies grátis param de funcionar rápido. Faça um novo teste logo antes de usar o proxy.
 - **Segurança:** desconhecidos controlam os proxies grátis. O Proxy Workbench nunca pede código de login nem senha do Telegram ([FAQ do Telegram](https://telegram.org/faq)). O próprio Telegram criptografa suas mensagens, como sempre.
 - **Seus próprios proxies:** se você tem uma lista própria de SOCKS5 ou MTProto, veja [Transferir ajustes pessoais de SOCKS5 e MTProto](../gateway/telegram-profile.md).
 

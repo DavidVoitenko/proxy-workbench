@@ -34,13 +34,13 @@ description: "Elija un proxy SOCKS5 o MTProto que haya respondido dos veces a la
     </div>
     <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">Reintentar</button></div>
   </section>
-  <p>Para desconectarse, desactive <strong>Usar proxy</strong> en los ajustes de proxy de Telegram. Para quitar una dirección guardada, abra su menú y elija <strong>Eliminar</strong>. Los ajustes de las demás aplicaciones no cambian.</p>
+  <p>Para desconectarse, desactive la opción <strong>Usar proxy</strong> en los ajustes de proxy de Telegram. Para quitar una dirección guardada, abra su menú y elija <strong>Eliminar</strong>. Los ajustes de las demás aplicaciones no cambian.</p>
   <p><a href="/start/free-telegram-proxy.es.html">Otras formas de usar Telegram</a> ·
     <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
   <details>
     <summary>Cómo comprobamos los proxies y de dónde salen las direcciones</summary>
-    <p>El programa de comprobación de GitHub envía la primera solicitud de Telegram a través de un proxy. Si recibe una respuesta, espera al menos 10 segundos y repite la prueba. Para SOCKS5 usa los centros de datos 2 y 4 de Telegram. Para MTProto usa dos veces el centro 2.</p>
-    <p>La lista muestra hasta 20 proxies, empezando por los más rápidos. De cada proxy tomamos el mayor de los dos tiempos de respuesta para compararlos.</p>
+    <p>El programa de comprobación que se ejecuta en GitHub envía la primera solicitud de Telegram a través de un proxy. Si recibe una respuesta, espera al menos 10 segundos y repite la prueba. Para SOCKS5 usa los centros de datos 2 y 4 de Telegram. Para MTProto usa dos veces el centro 2.</p>
+    <p>La lista muestra hasta 20 proxies, empezando por los más rápidos. Para comparar los proxies, tomamos el mayor de los dos tiempos de respuesta de cada uno.</p>
     <p>La prueba termina antes de iniciar sesión. No verifica la identidad del servidor de Telegram ni comprueba las llamadas. Los resultados pueden variar en su red.</p>
     <ul class="plain">
       <li>SOCKS5 · <a href="https://github.com/monosans/proxy-list">monosans/proxy-list</a> · <a href="https://github.com/monosans/proxy-list/blob/main/LICENSE">MIT</a></li>

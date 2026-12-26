@@ -11,7 +11,7 @@ order: 14.05
 
 [English](iphone-auto-switch.md)
 
-Um servidor grátis pode parar de responder a qualquer momento. Com o nosso perfil, o app pode escolher entre até 48 servidores verificados. Ele testa os servidores e troca para um que responda. O perfil é atualizado automaticamente.
+Um servidor grátis pode parar de responder a qualquer momento. Nosso perfil oferece até 48 servidores verificados. O app testa os servidores e muda para um que esteja funcionando. O perfil é atualizado automaticamente.
 
 ## Como configurar
 
@@ -21,19 +21,19 @@ Abra a [página da VPN para iPhone](https://proxyworkbench.com/iphone.html) no S
 2. Mantenha **Todos os países** ou toque em **Escolher país**. Toque em **Adicionar ao sing-box**, depois em **Abrir** e confirme a importação.
 3. No sing-box, selecione o novo perfil, ative a VPN e toque em **Permitir**. Na página de configuração, toque em **Verificar VPN**.
 
-Quer escolher um país para cada site ou bloquear anúncios? No passo 2, mantenha **Todos os países** e marque **Perfil com opções**. A opção vem desativada. A página verifica a lista no GitHub. Se o perfil não estiver lá, o perfil padrão continua selecionado. Desmarque a opção para voltar ao perfil padrão.
+Quer escolher um país para sites específicos ou bloquear anúncios? No passo 2, mantenha **Todos os países** e marque **Perfil com opções**. A opção vem desativada. A página verifica a lista no GitHub. Se o perfil não estiver lá, o perfil padrão continua selecionado. Desmarque a opção para voltar ao perfil padrão.
 
 Você também pode escolher Karing, Hiddify ou Clash Mi. O botão mostra o nome do app. O perfil com opções está disponível para sing-box e Clash Mi.
 
 ## Como mudar os ajustes no mesmo perfil
 
-No sing-box 1.14, abra **Groups**. No Clash Mi, abra os grupos de proxies. O perfil padrão no endereço antigo continua igual. Com o perfil com opções, o app verifica mais servidores e baixa do GitHub uma lista de endereços de anúncios pela VPN. Se a lista estiver indisponível, a primeira tentativa de conexão pode falhar.
+No sing-box 1.14, abra **Groups**. No Clash Mi, abra os grupos de proxies. O perfil padrão no endereço antigo continua igual. Se você escolher o perfil com opções, o app verifica mais servidores e usa a VPN para baixar do GitHub uma lista de endereços de anúncios. Se a lista estiver indisponível, a primeira tentativa de conexão pode falhar.
 
 - **País**. A opção inicial é **Mais rápido**. Cada bandeira representa pelo menos dois servidores naquele país. O app escolhe um deles. Os nomes dos países agora aparecem no idioma do perfil. Se uma atualização substituir o código antigo por **Mais rápido**, escolha o país pelo nome. Os grupos de sites podem voltar para **Como os outros**.
 - **Sites**. Há grupos separados para YouTube, Instagram e Facebook, TikTok, X, Telegram, ChatGPT e outras IA, filmes e vídeos, música e jogos. Escolha um país ou volte para **Como os outros**.
 - **Anúncios e rastreamento**. A opção inicial é **Mostrar**. Escolha **Bloquear** para impedir conexões com os endereços da lista. Anúncios incorporados aos vídeos ainda podem aparecer.
 - **Bancos e lojas**. A opção inicial é **Por VPN**. Se escolher **Direto** aqui ou em um grupo de sites, esses sites verão seu endereço IP. As listas só incluem nomes de domínio conhecidos. Os demais endereços e os apps que se conectam por IP continuam usando a VPN.
-- **Dupla proteção**. Vem desativada. Abra **Mode** na tela principal do sing-box ou o grupo **Dupla proteção** no Clash Mi. Quando você ativa a opção, as novas conexões passam por dois servidores em países diferentes. A escolha de país e as exceções de acesso direto ficam suspensas. No sing-box, o bloqueio de anúncios também fica suspenso. Se não houver um par disponível, os sites ficam aguardando. Procuramos indícios de que os servidores tenham o mesmo dono, mas não conseguimos confirmar a quem pertence cada um.
+- **Dupla proteção**. Vem desativada. Abra **Mode** na tela principal do sing-box ou o grupo **Dupla proteção** no Clash Mi. Quando você ativa a opção, as novas conexões passam por dois servidores em países diferentes. A escolha de país e as exceções de acesso direto ficam suspensas. No sing-box, o bloqueio de anúncios também fica suspenso. Os sites só voltam a carregar quando há um par de servidores disponível. Procuramos indícios de que os servidores tenham o mesmo dono, mas não conseguimos confirmar a quem pertence cada um.
 
 Depois de mudar de modo, encerre as conexões abertas e abra o site de novo. Para restaurar os ajustes iniciais, desative a dupla proteção e escolha a primeira opção de cada grupo. Para interromper as verificações extras e o download da lista, volte ao perfil padrão.
 
@@ -43,7 +43,7 @@ Abra **Ajustes** e depois **VPN**. Toque no **i** ao lado do app e ative **Conec
 
 ## É bom saber
 
-- Se o servidor cair com a VPN ativa, os sites ficam aguardando. A exceção são os sites para os quais você escolheu **Direto**.
+- Se o servidor cair com a VPN ativa, os sites só voltam a carregar quando a conexão é restabelecida. A exceção são os sites para os quais você escolheu **Direto**.
 - A impressora e a TV da sua rede Wi-Fi continuam acessíveis.
 - Desconhecidos administram os servidores e veem quais sites você acessa. Não digite senhas nem acesse seu banco por esses servidores. Os apps são de outros desenvolvedores.
 

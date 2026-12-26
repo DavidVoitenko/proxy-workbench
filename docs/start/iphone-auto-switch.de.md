@@ -21,19 +21,19 @@ Ein kostenloser Server kann jederzeit ausfallen. Mit unserem Profil stehen der A
 2. Lassen Sie **Alle Länder** ausgewählt oder tippen Sie auf **Land auswählen**. Tippen Sie auf **Zu sing-box hinzufügen**, dann auf **Öffnen** und bestätigen Sie den Import.
 3. Wählen Sie in sing-box das neue Profil, schalten Sie das VPN ein und tippen Sie auf **Erlauben**. Tippen Sie auf der Einrichtungsseite auf **VPN prüfen**.
 
-Möchten Sie für einzelne Websites ein Land wählen oder Werbung blockieren? Lassen Sie in Schritt 2 **Alle Länder** ausgewählt und setzen Sie das Häkchen bei **Profil mit zusätzlichen Optionen**. Anfangs ist die Option aus. Die Seite prüft die Liste auf GitHub. Fehlt das Profil, bleibt das Standardprofil ausgewählt. Entfernen Sie das Häkchen, um zum Standardprofil zurückzukehren.
+Möchten Sie für einzelne Websites ein Land wählen oder Werbung blockieren? Lassen Sie in Schritt 2 **Alle Länder** ausgewählt und setzen Sie das Häkchen bei **Profil mit zusätzlichen Optionen**. Standardmäßig ist das Kästchen nicht angekreuzt. Die Seite prüft die Liste auf GitHub. Fehlt das Profil, bleibt das Standardprofil ausgewählt. Entfernen Sie das Häkchen, um zum Standardprofil zurückzukehren.
 
 Sie können auch Karing, Hiddify oder Clash Mi wählen. Auf der Taste erscheint der App-Name. Das Profil mit zusätzlichen Optionen gibt es für sing-box und Clash Mi.
 
 ## Einstellungen im selben Profil ändern
 
-Öffnen Sie in sing-box 1.14 **Groups** oder in Clash Mi die Proxy-Gruppen. Das Standardprofil unter der bisherigen Adresse bleibt unverändert. Mit dem erweiterten Profil prüft die App weitere Server und lädt über das VPN eine Liste mit Werbeadressen von GitHub. Ist sie nicht verfügbar, kann der erste Start fehlschlagen.
+Öffnen Sie in sing-box 1.14 **Groups** oder in Clash Mi die Proxy-Gruppen. Das Standardprofil unter der bisherigen Adresse bleibt unverändert. Wenn Sie das Profil mit zusätzlichen Optionen wählen, prüft die App weitere Server und lädt über das VPN eine Liste mit Werbeadressen von GitHub. Ist sie nicht verfügbar, kann der erste Start fehlschlagen.
 
-- **Land**. Voreingestellt ist **Am schnellsten**. Jede Flagge steht für mindestens zwei Server im jeweiligen Land. Die App wählt einen davon aus. Die Ländernamen erscheinen jetzt in der Sprache des Profils. Steht nach einem Update statt des bisherigen Ländercodes **Am schnellsten** da, wählen Sie das Land nach Namen aus. Bei Website-Gruppen kann wieder **Wie alle** eingestellt sein.
+- **Land**. Voreingestellt ist **Am schnellsten**. Jede Flagge steht für mindestens zwei Server im jeweiligen Land. Die App wählt einen davon aus. Die Ländernamen erscheinen jetzt in der Sprache des Profils. Ist nach einem Update statt des bisherigen Ländercodes **Am schnellsten** ausgewählt, wählen Sie das Land anhand seines Namens aus. Bei Website-Gruppen kann wieder **Wie alle** eingestellt sein.
 - **Websites**. Eigene Gruppen gibt es für YouTube, Instagram und Facebook, TikTok, X, Telegram, ChatGPT und andere KI, Filme und Videos, Musik und Spiele. Wählen Sie ein Land oder wieder **Wie alle**.
 - **Werbung und Tracking**. Voreingestellt ist **Anzeigen**. Mit **Blockieren** unterbinden Sie Verbindungen zu den Adressen auf der Liste. Werbung im Video selbst kann weiterhin erscheinen.
 - **Banken und Shops**. Voreingestellt ist **Über VPN**. Wählen Sie hier oder in einer Website-Gruppe **Direkt**, sehen diese Websites Ihre IP-Adresse. Die Listen erfassen nur bekannte Domainnamen. Andere Adressen und Apps, die sich per IP-Adresse verbinden, nutzen weiterhin das VPN.
-- **Doppelter Schutz** ist anfangs ausgeschaltet. Öffnen Sie auf der Startseite von sing-box **Mode** oder in Clash Mi die Gruppe **Doppelter Schutz**. Nach dem Einschalten laufen neue Verbindungen über zwei Server in verschiedenen Ländern. Die Länderwahl und Ausnahmen für direkte Verbindungen sind dann ausgesetzt, in sing-box auch der Werbeblocker. Steht kein Serverpaar zur Verfügung, warten die Websites. Wir suchen nach Hinweisen auf gemeinsame Eigentümer, können aber nicht sicher feststellen, wem jeder Server gehört.
+- **Doppelter Schutz** ist anfangs ausgeschaltet. Öffnen Sie auf der Startseite von sing-box **Mode** oder in Clash Mi die Gruppe **Doppelter Schutz**. Nach dem Einschalten laufen neue Verbindungen über zwei Server in verschiedenen Ländern. Die Länderwahl und die Ausnahmen für direkte Verbindungen gelten dann vorübergehend nicht. In sing-box pausiert auch der Werbeblocker. Websites laden erst, wenn ein Serverpaar verfügbar ist. Wir suchen nach Hinweisen auf gemeinsame Eigentümer, können aber nicht sicher feststellen, wem jeder Server gehört.
 
 Schließen Sie nach einem Moduswechsel bestehende Verbindungen und öffnen Sie die Website erneut. Um die ursprünglichen Einstellungen wiederherzustellen, schalten Sie den doppelten Schutz aus und wählen Sie in jeder Gruppe den ersten Eintrag. Wechseln Sie zum Standardprofil, um die zusätzlichen Prüfungen und das Herunterladen der Liste zu beenden.
 
@@ -43,7 +43,7 @@ Schließen Sie nach einem Moduswechsel bestehende Verbindungen und öffnen Sie d
 
 ## Gut zu wissen
 
-- Fällt bei eingeschaltetem VPN der Server aus, warten die Websites. Ausgenommen sind Websites, für die Sie ausdrücklich **Direkt** gewählt haben.
+- Fällt bei eingeschaltetem VPN der Server aus, laden Websites erst wieder, wenn die Verbindung steht. Ausgenommen sind Websites, für die Sie ausdrücklich **Direkt** gewählt haben.
 - Drucker und Fernseher in Ihrem WLAN bleiben erreichbar.
 - Fremde betreiben die Server und sehen, welche Websites Sie aufrufen. Geben Sie darüber keine Passwörter ein und nutzen Sie kein Onlinebanking. Die Apps stammen von anderen Entwicklern.
 

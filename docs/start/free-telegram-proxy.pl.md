@@ -14,10 +14,10 @@ order: 7.5
 ## Jak otworzyć proxy w Telegramie
 
 1. Przejdź na stronę [Darmowe proxy do Telegrama](https://proxyworkbench.com/telegram-proxy.pl.html). Sprawdź, kiedy przetestowano listę.
-2. Naciśnij **Otwórz w Telegramie**, a w aplikacji potwierdź przyciskiem **Połącz z proxy**. Jeśli aplikacja się nie otwiera, spróbuj **Otwórz przez t.me**.
+2. Naciśnij **Otwórz w Telegramie**, a w aplikacji potwierdź przyciskiem **Połącz z proxy**. Jeśli aplikacja się nie otwiera, wybierz **Otwórz przez t.me**.
 3. Aby zapisać adresy zapasowe, wybierz **Dodawaj po jednym**. Każde naciśnięcie otwiera jeden z trzech najszybszych dostępnych serwerów proxy. Potwierdź go w Telegramie i wróć na stronę po następny. Jednocześnie aktywny jest tylko jeden serwer proxy.
 
-Właściciel proxy widzi Twój adres IP i wie, kiedy się łączysz. Telegram szyfruje wiadomości, więc właściciel nie może ich odczytać. Nie podawaj nikomu kodu logowania.
+Właściciel proxy może zobaczyć Twój adres IP i godzinę połączenia. Telegram szyfruje wiadomości, więc właściciel nie może ich odczytać. Nie podawaj nikomu kodu logowania.
 
 Jeśli ten serwer proxy MTProto promuje kanał, zobaczysz go na liście czatów. Nie możemy tego sprawdzić przed zalogowaniem. Możesz zmienić proxy albo je wyłączyć.
 
@@ -27,9 +27,9 @@ W ustawieniach proxy Telegrama wybierz zapisany adres zapasowy. Możesz też wr�
 
 ## Jak wyłączyć lub usunąć proxy
 
-Na telefonie otwórz **Ustawienia → Dane i pamięć → Ustawienia proxy**. W Telegram Desktop przejdź do **Ustawienia → Zaawansowane → Typ połączenia**.
+Na telefonie otwórz **Ustawienia → Dane i pamięć → Ustawienia proxy**. W Telegram Desktop wybierz **Ustawienia → Zaawansowane → Typ połączenia**.
 
-Wyłącz **Używaj proxy** lub wybierz **Wyłącz proxy**. Aby usunąć zapisany adres, otwórz jego menu i wybierz **Usuń**. Ustawienia innych aplikacji pozostaną bez zmian.
+Wyłącz opcję **Używaj proxy** lub wybierz **Wyłącz proxy**. Aby usunąć zapisany adres, otwórz jego menu i wybierz **Usuń**. Ustawienia innych aplikacji pozostaną bez zmian.
 
 ## Jak sprawdzamy listę
 
@@ -37,14 +37,14 @@ Program na GitHubie dwukrotnie wysyła pierwsze żądanie Telegrama przez każdy
 
 Publiczne listy pochodzą z [monosans/proxy-list](https://github.com/monosans/proxy-list) ([MIT](https://github.com/monosans/proxy-list/blob/main/LICENSE)) i [0xRadikal/Free-Telegram-Proxy](https://github.com/0xRadikal/Free-Telegram-Proxy) ([MIT](https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE)).
 
-## Lokalny mostek na komputerze (bez serwera obcych osób)
+## Lokalny mostek na komputerze (bez cudzego serwera)
 
 To najlepszy sposób na pisanie z komputera bez przesyłania ruchu przez cudze serwery.
 
 1. Otwórz Proxy Workbench i wybierz **Internet**.
 2. Otwórz **Wszystkie sposoby i ustawienia → Bezpłatne sposoby: bez serwera, przez Telegram → Telegram**.
 3. Naciśnij **Włącz dla Telegrama**, potem **Otwórz w Telegramie**.
-4. W Telegramie naciśnij **Połącz z proxy** (`127.0.0.1`). Gdy piszesz, zostaw Proxy Workbench uruchomiony.
+4. W Telegramie naciśnij **Połącz z proxy** (`127.0.0.1`). Nie zamykaj programu Proxy Workbench podczas rozmowy.
 
 Pełną instrukcję, w tym sposób wyłączenia mostka, znajdziesz w poradniku [Jak przywrócić działanie Telegrama](telegram.pl.md).
 
@@ -53,14 +53,14 @@ Pełną instrukcję, w tym sposób wyłączenia mostka, znajdziesz w poradniku [
 Te listy powstają na podstawie testów stron internetowych. Proxy trzeba jeszcze wypróbować w Telegramie.
 
 - **Na stronie serwerów** otwórz [servers.pl.html](https://proxyworkbench.com/servers.pl.html#links-proxies) i skopiuj `proxies/socks5.txt`. Testy na GitHubie aktualizują plik co 3 godziny. Jeśli GitHub się nie otwiera, użyj linku **lustro**. Wklej adres w ustawieniach proxy Telegrama.
-- **W programie na komputerze:** wybierz **Test → Więcej ustawień**, w polu **Do czego potrzebujesz proxy?** wybierz **Strona WWW Telegrama** i naciśnij **Znajdź**. Naciśnij **Kopiuj**, aby uzyskać listę działających adresów, albo włącz **Brama** (`127.0.0.1:8899`) i naciśnij **Otwórz w Telegram Desktop**. Zobacz [Znajdź darmowe proxy](find-free-proxies.pl.md) i [Jeden adres dla mojego programu](one-address.pl.md).
+- **W programie na komputerze:** wybierz **Test → Więcej ustawień**, w polu **Do czego potrzebujesz proxy?** wybierz **Strona WWW Telegrama** i naciśnij **Szukaj**. Naciśnij **Kopiuj**, aby uzyskać listę działających adresów, albo włącz opcję **Brama** (`127.0.0.1:8899`) i naciśnij **Otwórz w Telegram Desktop**. Zobacz [Znajdź darmowe proxy](find-free-proxies.pl.md) i [Jeden adres dla mojego programu](one-address.pl.md).
 - **Na telefonie z Androidem:** w **Workbench VPN** otwórz **Więcej → Darmowe proxy → Znajdź proxy**, przefiltruj według **SOCKS5**, skopiuj adres i wklej go w ustawieniach proxy Telegrama.
 
 ## Co warto wiedzieć o darmowych proxy do Telegrama
 
-- **Rozmowy głosowe i wideo:** sprawdzanie opcji **Strona WWW Telegrama** testuje tylko publiczną stronę internetową, nie rozmowy. Większość darmowych proxy SOCKS5 i lokalna brama nie obsługują UDP. Do rozmów połącz się jednym przyciskiem i włącz [**Cały komputer**](whole-computer.pl.md) (albo użyj **Workbench VPN** na Androidzie z serwerem, który przepuszcza UDP).
+- **Rozmowy głosowe i wideo:** opcja **Strona WWW Telegrama** sprawdza tylko dostęp do publicznej strony. Nie sprawdza, czy działają rozmowy. Większość darmowych proxy SOCKS5 i lokalna brama nie obsługują UDP. Do rozmów połącz się jednym przyciskiem i włącz [**Cały komputer**](whole-computer.pl.md) (albo użyj **Workbench VPN** na Androidzie z serwerem, który przepuszcza UDP).
 - **Krótki czas działania:** darmowe proxy szybko przestają działać. Sprawdzaj je tuż przed użyciem.
-- **Bezpieczeństwo:** darmowe proxy prowadzą nieznajomi. Proxy Workbench nigdy nie prosi o kod logowania ani hasło do Telegrama ([FAQ Telegrama](https://telegram.org/faq)). Telegram nadal sam szyfruje wiadomości.
+- **Bezpieczeństwo:** darmowymi serwerami proxy zarządzają nieznajomi. Proxy Workbench nigdy nie prosi o kod logowania ani hasło do Telegrama ([FAQ Telegrama](https://telegram.org/faq)). Telegram nadal sam szyfruje wiadomości.
 - **Własne proxy:** jeśli masz własną listę SOCKS5 albo MTProto, zobacz [Przenoszenie własnych ustawień SOCKS5 i MTProto](../gateway/telegram-profile.md).
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

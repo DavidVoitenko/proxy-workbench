@@ -17,7 +17,7 @@ order: 7.5
 2. Wählen Sie **In Telegram öffnen** und bestätigen Sie in der App mit **Proxy verbinden**. Falls die App nicht startet, versuchen Sie es mit **Über t.me öffnen**.
 3. Um Ersatzadressen zu speichern, wählen Sie stattdessen **Einzeln hinzufügen**. Jeder Klick öffnet einen der drei schnellsten verfügbaren Proxys. Bestätigen Sie ihn in Telegram und kehren Sie für den nächsten zur Seite zurück. Es ist immer nur ein Proxy aktiv.
 
-Der Betreiber des Proxys sieht Ihre IP-Adresse und wann Sie sich verbinden. Telegram verschlüsselt Ihre Nachrichten, sodass der Betreiber sie nicht lesen kann. Geben Sie Ihren Anmeldecode niemals weiter.
+Der Betreiber des Proxys kann Ihre IP-Adresse und den Zeitpunkt der Verbindung sehen. Telegram verschlüsselt Ihre Nachrichten, sodass der Betreiber sie nicht lesen kann. Geben Sie Ihren Anmeldecode niemals weiter.
 
 Wenn dieser MTProto-Proxy einen Kanal bewirbt, erscheint der Kanal in Ihrer Chatliste. Vor der Anmeldung können wir das nicht prüfen. Sie können den Proxy wechseln oder ausschalten.
 
@@ -58,9 +58,9 @@ Für diese Listen wird der Zugriff auf Webseiten geprüft. Probieren Sie den Pro
 
 ## Was Sie über kostenlose Proxys für Telegram wissen sollten
 
-- **Sprach- und Videoanrufe:** Die Prüfung **Telegram-Webseite** testet nur die öffentliche Webseite, keine Anrufe. Die meisten kostenlosen SOCKS5-Proxys und das lokale Gateway übertragen kein UDP. Für Anrufe verbinden Sie sich mit einem Knopf und schalten [**Ganzer Computer**](whole-computer.de.md) ein (oder nutzen **Workbench VPN** auf Android mit einem Server, der UDP durchlässt).
+- **Sprach- und Videoanrufe:** Die Prüfung **Telegram-Webseite** testet nur die öffentliche Webseite, keine Anrufe. Die meisten kostenlosen SOCKS5-Proxys und das lokale Gateway übertragen kein UDP. Für Anrufe stellen Sie die Verbindung per Knopfdruck her und schalten [**Ganzer Computer**](whole-computer.de.md) ein (oder nutzen **Workbench VPN** auf Android mit einem Server, der UDP durchlässt).
 - **Kurze Lebensdauer:** Kostenlose Proxys fallen schnell aus. Prüfen Sie sie kurz vor der Nutzung erneut.
 - **Sicherheit:** Fremde betreiben kostenlose Proxys. Proxy Workbench fragt Sie nie nach Ihrem Telegram-Anmeldecode oder Passwort ([Telegram FAQ](https://telegram.org/faq)). Telegram verschlüsselt Ihre Nachrichten wie gewohnt selbst.
-- **Ihre eigenen Proxys:** Wenn Sie eine eigene SOCKS5- oder MTProto-Liste haben, siehe [Persönliche SOCKS5- und MTProto-Einstellungen übertragen](../gateway/telegram-profile.md).
+- **Ihre eigenen Proxys:** Wenn Sie eine eigene SOCKS5- oder MTProto-Liste haben, lesen Sie [Persönliche SOCKS5- und MTProto-Einstellungen übertragen](../gateway/telegram-profile.md).
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

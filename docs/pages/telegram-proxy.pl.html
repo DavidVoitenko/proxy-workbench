@@ -8,7 +8,7 @@ description: "Wybierz serwer proxy SOCKS5 lub MTProto, który dwukrotnie odpowie
 <main class="site-wrap opening" style="--page: 48rem">
   <h1>Darmowe proxy do Telegrama</h1>
   <p class="lead">Otwórz proxy i potwierdź połączenie w Telegramie. Jeśli serwer przestanie odpowiadać, wybierz <strong>Następny</strong> i potwierdź nowy adres.</p>
-  <p class="caution">Właściciel proxy widzi Twój adres IP i wie, kiedy się łączysz. Telegram szyfruje wiadomości, więc właściciel nie może ich odczytać. Nie podawaj nikomu kodu logowania.</p>
+  <p class="caution">Właściciel proxy może zobaczyć Twój adres IP i godzinę połączenia. Telegram szyfruje wiadomości, więc właściciel nie może ich odczytać. Nie podawaj nikomu kodu logowania.</p>
   <section class="card wide" aria-label="Wybierz proxy">
     <div role="status" aria-atomic="true">
       <p id="tg-status" data-loading="Wczytywanie listy…" data-empty="Żaden serwer proxy nie przeszedł jeszcze obu testów. Spróbuj później."
@@ -34,13 +34,13 @@ description: "Wybierz serwer proxy SOCKS5 lub MTProto, który dwukrotnie odpowie
     </div>
     <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">Spróbuj ponownie</button></div>
   </section>
-  <p>Aby się rozłączyć, wyłącz <strong>Używaj proxy</strong> w ustawieniach proxy Telegrama. Aby usunąć zapisany adres, otwórz jego menu i wybierz <strong>Usuń</strong>. Ustawienia innych aplikacji pozostaną bez zmian.</p>
+  <p>Aby się rozłączyć, wyłącz opcję <strong>Używaj proxy</strong> w ustawieniach proxy Telegrama. Aby usunąć zapisany adres, otwórz jego menu i wybierz <strong>Usuń</strong>. Ustawienia innych aplikacji pozostaną bez zmian.</p>
   <p><a href="/start/free-telegram-proxy.pl.html">Inne sposoby korzystania z Telegrama</a> ·
     <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
   <details>
     <summary>Jak sprawdzamy proxy i skąd pochodzą adresy</summary>
     <p>Program na GitHubie wysyła pierwsze żądanie Telegrama przez proxy. Jeśli otrzyma odpowiedź, powtarza test po co najmniej 10 sekundach. W przypadku SOCKS5 korzysta z centrów danych Telegrama 2 i 4, a w przypadku MTProto dwukrotnie z centrum 2.</p>
-    <p>Lista zawiera do 20 serwerów proxy, od najszybszego. Dla każdego porównujemy dłuższy z dwóch czasów odpowiedzi.</p>
+    <p>Lista zawiera do 20 serwerów proxy. Najszybsze są na początku. Przy porównywaniu serwerów bierzemy pod uwagę czas wolniejszej z dwóch odpowiedzi.</p>
     <p>Test kończy się przed zalogowaniem. Nie potwierdza tożsamości serwera Telegrama ani nie sprawdza rozmów. W Twojej sieci wynik może być inny.</p>
     <ul class="plain">
       <li>SOCKS5 · <a href="https://github.com/monosans/proxy-list">monosans/proxy-list</a> · <a href="https://github.com/monosans/proxy-list/blob/main/LICENSE">MIT</a></li>

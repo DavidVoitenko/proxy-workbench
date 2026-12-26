@@ -13,21 +13,21 @@ order: 14.06
 
 Su iPhone o iPad apri [Proxy Workbench](https://proxyworkbench.com/my.html) in Safari. Tocca **Condividi → Aggiungi alla schermata Home**. Se vedi **Apri come app web**, lascia attiva l’opzione. Tocca **Aggiungi**. Apri la pagina dalla nuova icona mentre hai accesso a Internet.
 
-Cerchiamo, verifichiamo e aggiorniamo i server. L’[app sing-box di SagerNet e dei suoi collaboratori](https://github.com/SagerNet/sing-box-for-apple) attiva la VPN. È distribuita con [licenza GPL 3 o successiva](https://github.com/SagerNet/sing-box-for-apple/blob/main/LICENSE). I server gratuiti sono gestiti da sconosciuti che potrebbero vedere i siti che visiti. Evita di inserire password e di accedere alla banca.
+Cerchiamo, verifichiamo e aggiorniamo i server. L’[app sing-box di SagerNet e dei suoi collaboratori](https://github.com/SagerNet/sing-box-for-apple) attiva la VPN. È distribuita con [licenza GPL 3 o successiva](https://github.com/SagerNet/sing-box-for-apple/blob/main/LICENSE). I server gratuiti sono gestiti da sconosciuti che potrebbero vedere quali siti visiti. Evita di inserire password e di accedere al tuo conto bancario.
 
 ## Prima connessione
 
 1. Tocca **Configura**, poi [**Installa sing-box dall’App Store**](https://apps.apple.com/app/id6785326793). Se hai già l’app, salta l’installazione.
-2. Lascia **Tutti i paesi** o tocca **Scegli un paese**. Tocca **Aggiungi a sing-box**, poi **Apri** e conferma l’importazione.
+2. Lascia selezionata l’opzione **Tutti i paesi** o tocca **Scegli un paese**. Tocca **Aggiungi a sing-box**, poi **Apri** e conferma l’importazione.
 3. In sing-box seleziona il nuovo profilo, attiva la VPN e tocca **Consenti**. Sulla pagina di configurazione tocca **Verifica VPN**.
 
-Vuoi scegliere un paese per ogni sito o bloccare la pubblicità? Al punto 2 lascia **Tutti i paesi** e seleziona **Profilo con opzioni**. All’inizio la casella è deselezionata. La pagina controlla l’elenco su GitHub. Se il profilo non c’è, resta selezionato quello standard. Togli la spunta per tornare al profilo standard. In sing-box apri [Groups](iphone-auto-switch.it.md). Se hai già aggiunto entrambi i profili, torna a quello standard in sing-box.
+Vuoi scegliere un paese per singoli siti o bloccare la pubblicità? Al punto 2 mantieni l’opzione **Tutti i paesi** e spunta la casella **Profilo con opzioni**. La casella è deselezionata per impostazione predefinita. La pagina controlla l’elenco su GitHub. Se il profilo non c’è, resta selezionato quello standard. Togli la spunta per tornare al profilo standard. In sing-box apri [Groups](iphone-auto-switch.it.md). Se hai già aggiunto entrambi i profili, torna a quello standard in sing-box.
 
 ## Connettersi con il pulsante grande
 
 1. In **Comandi Rapidi** tocca **+** e cerca **sing-box**. Aggiungi **Start sing-box** e scegli il profilo Proxy Workbench che hai appena usato.
 2. Chiama il comando rapido **Proxy Workbench**. Eseguilo in Comandi Rapidi e verifica la connessione in sing-box.
-3. Nella nostra app web apri **Connessione con un tocco** e attiva **Usa il mio comando rapido Proxy Workbench**. Ora il pulsante **Connetti** [esegue quel comando rapido](https://support.apple.com/en-us/guide/shortcuts/apd624386f42/ios). iOS potrebbe chiederti conferma. Disattiva l’opzione per tornare a **Configura**. Per disconnetterti, usa sing-box.
+3. Nella nostra app web apri **Connessione con un tocco** e attiva **Usa il mio comando rapido Proxy Workbench**. Ora il pulsante **Connetti** [esegue quel comando rapido](https://support.apple.com/en-us/guide/shortcuts/apd624386f42/ios). iOS potrebbe chiederti conferma. Disattiva l’opzione per ripristinare il pulsante **Configura**. Per disconnetterti, usa sing-box.
 
 [Start sing-box](https://github.com/SagerNet/sing-box-for-apple/blob/main/IntentsExtension/ServiceIntents.swift) è pensato per iOS 16 e versioni successive. Le azioni disponibili dipendono dalla versione dell’app e di iOS. Se l’azione non c’è, da iOS 16.4 in poi prova l’azione di Apple [Imposta VPN](https://support.apple.com/en-us/101583). Scegli **Connetti** e la configurazione VPN **sing-box**. Se non compare nell’elenco, connettiti in sing-box. Il link di importazione aggiunge solo un profilo.
 
@@ -37,7 +37,7 @@ Per cambiare paese, aggiungi il nuovo profilo e selezionalo in sing-box. Se il c
 
 Quando tocchi **Verifica VPN**, la pagina chiede a Cloudflare quale paese rileva dal tuo indirizzo IP. Confrontalo con il tuo. Se ripeti la verifica senza chiudere la pagina, vengono confrontati anche i due indirizzi. Il risultato è solo un indizio. La VPN può usare un server nel tuo paese e anche un proxy può cambiare l’indirizzo. Solo iOS e sing-box possono confermare se la VPN è attiva. Per saperne di più, [verifica la connessione](https://proxyworkbench.com/vpn-check.it.html).
 
-Apri la pagina dall’icona e nella sezione **Aggiungi alla schermata Home** attiva **Conserva una copia offline**. Attendi il messaggio **Disponibile offline**. Il dispositivo conserva la pagina, la scelta del profilo, l’ultimo paese rilevato, l’ora della verifica e i dati pubblici sul numero di server. Non salva il tuo indirizzo IP. Disattiva l’opzione per eliminare la copia. Safari e l’app web possono avere impostazioni separate. Offline vedi solo i risultati dell’ultima verifica.
+Apri la pagina dall’icona e nella sezione **Aggiungi alla schermata Home** attiva **Conserva una copia offline**. Attendi il messaggio **Disponibile offline**. Il dispositivo conserva la pagina, il nome del profilo scelto, l’ultimo paese rilevato, l’ora della verifica e i dati pubblici sul numero di server. Non salva il tuo indirizzo IP. Disattiva l’opzione per eliminare la copia. Safari e l’app web possono avere impostazioni separate. Offline vedi solo i risultati dell’ultima verifica.
 
 ## Non funziona?
 

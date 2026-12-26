@@ -27,9 +27,9 @@ Chcesz wybierać kraj dla poszczególnych stron lub blokować reklamy? W kroku 2
 
 1. W aplikacji **Skróty** stuknij **+** i wyszukaj **sing-box**. Dodaj czynność **Start sing-box** i wybierz użyty przed chwilą profil Proxy Workbench.
 2. Nazwij skrót **Proxy Workbench**. Uruchom go w aplikacji Skróty i sprawdź połączenie w sing-box.
-3. W naszej aplikacji internetowej otwórz **Połączenie jednym stuknięciem** i włącz **Używaj mojego skrótu Proxy Workbench**. Od tej chwili przycisk **Połącz** [uruchamia ten skrót](https://support.apple.com/en-us/guide/shortcuts/apd624386f42/ios). iOS może poprosić o potwierdzenie. Wyłącz opcję, aby przywrócić **Skonfiguruj**. Rozłącz się w sing-box.
+3. W naszej aplikacji internetowej otwórz **Połączenie jednym stuknięciem** i włącz **Używaj mojego skrótu Proxy Workbench**. Od tej chwili przycisk **Połącz** [uruchamia ten skrót](https://support.apple.com/en-us/guide/shortcuts/apd624386f42/ios). iOS może poprosić o potwierdzenie. Wyłącz tę opcję, aby przywrócić przycisk **Skonfiguruj**. Rozłącz się w sing-box.
 
-Czynność [Start sing-box](https://github.com/SagerNet/sing-box-for-apple/blob/main/IntentsExtension/ServiceIntents.swift) jest przeznaczona dla iOS 16 i nowszych wersji. Dostępne czynności zależą od wersji aplikacji i systemu iOS. Jeśli tej czynności nie ma, w iOS 16.4 lub nowszym wypróbuj czynność Apple [Ustaw VPN](https://support.apple.com/en-us/101583). Wybierz **Połącz** i konfigurację VPN **sing-box**. Jeśli nie ma jej na liście, połącz się w sing-box. Link do importu tylko dodaje profil.
+Czynność [Start sing-box](https://github.com/SagerNet/sing-box-for-apple/blob/main/IntentsExtension/ServiceIntents.swift) jest przeznaczona dla iOS 16 i nowszych wersji. Dostępne czynności zależą od wersji aplikacji i systemu iOS. Jeśli nie widzisz tej opcji, w iOS 16.4 lub nowszym wypróbuj czynność Apple [Ustaw VPN](https://support.apple.com/en-us/101583). Wybierz **Połącz** i konfigurację VPN **sing-box**. Jeśli nie ma jej na liście, połącz się w sing-box. Link do importu tylko dodaje profil.
 
 Aby zmienić kraj, dodaj nowy profil i wybierz go w sing-box. Jeśli skrót wskazuje konkretny profil, wybierz nowy także w skrócie.
 

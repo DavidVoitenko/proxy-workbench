@@ -21,7 +21,7 @@ Proxy sahibi IP adresinizi ve ne zaman bağlandığınızı görebilir. Telegram
 
 Bu MTProto proxy’si bir kanalın tanıtımını yapıyorsa kanal sohbet listenizde görünür. Giriş yapmadan önce bunu kontrol edemeyiz. Proxy’yi değiştirebilir veya kapatabilirsiniz.
 
-## Mesajlar gelmemeye başlarsa
+## Mesajlar artık gelmiyorsa
 
 Telegram’ın proxy ayarlarından kayıtlı bir yedek adres seçin. İsterseniz sayfaya dönüp **Sonraki** düğmesine basın, yeni adresi açın ve tekrar onaylayın. Hiçbiri yanıt vermiyorsa daha yeni bir liste olup olmadığını görmek için sayfayı yenileyin veya aşağıdaki yerel köprüyü deneyin.
 
@@ -29,11 +29,11 @@ Telegram’ın proxy ayarlarından kayıtlı bir yedek adres seçin. İsterseniz
 
 Telefonda **Ayarlar → Veri ve Depolama → Proxy Ayarları** yolunu izleyin. Telegram Desktop’ta **Ayarlar → Gelişmiş → Bağlantı Türü** bölümünü açın.
 
-**Proxy Kullan** seçeneğini kapatın veya **Proxy'yi Devre Dışı Bırak** seçeneğini seçin. Kayıtlı bir adresi kaldırmak için adresin menüsünü açıp **Sil** seçeneğini seçin. Diğer uygulamaların ayarları değişmez.
+**Proxy Kullan** seçeneğini kapatın veya **Proxy'yi Devre Dışı Bırak** düğmesine basın. Kayıtlı bir adresi kaldırmak için adresin menüsünü açıp **Sil** düğmesine basın. Diğer uygulamaların ayarları değişmez.
 
 ## Listeyi nasıl kontrol ediyoruz?
 
-GitHub’da çalışan program Telegram’ın ilk isteğini her SOCKS5 veya MTProto proxy’si üzerinden en az 10 saniye arayla iki kez gönderir. Sayfada en fazla 20 adres ve her adres için iki yanıt süresinden uzun olanı gösterilir. Kendi ağınızda sonuçlar değişebilir. Kontrol, hesaba giriş yapmadan önce biter. Aramaları test etmez veya sunucunun kimliğini doğrulamaz.
+GitHub’da çalışan program Telegram’ın ilk isteğini her SOCKS5 veya MTProto proxy’si üzerinden en az 10 saniye arayla iki kez gönderir. Sayfada en fazla 20 adres ve her adres için iki yanıt süresinden uzun olanı gösterilir. Kendi ağınızda sonuçlar değişebilir. Kontrol, hesaba giriş yapılmadan önce sona erer. Program aramaları test etmez ve sunucunun kimliğini doğrulamaz.
 
 Herkese açık listeleri [monosans/proxy-list](https://github.com/monosans/proxy-list) ([MIT](https://github.com/monosans/proxy-list/blob/main/LICENSE)) ve [0xRadikal/Free-Telegram-Proxy](https://github.com/0xRadikal/Free-Telegram-Proxy) ([MIT](https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE)) projelerinden alıyoruz.
 
@@ -53,14 +53,14 @@ Tüm adımlar ve köprüyü kapatma talimatları için [Telegram’ı yeniden ku
 Bu listeler web sayfalarına erişim testlerine dayanır. Proxy’yi Telegram’da da denemeniz gerekir.
 
 - **Sunucular sayfasında** [servers.tr.html](https://proxyworkbench.com/servers.tr.html#links-proxies) bağlantısını açın ve `proxies/socks5.txt` dosyasını kopyalayın. GitHub’daki kontroller dosyayı 3 saatte bir günceller. GitHub açılmıyorsa **ayna** bağlantısını kullanın. Bir adresi Telegram’ın proxy ayarlarına yapıştırın.
-- **Bilgisayar uygulamasında:** **Test → Diğer ayarlar** yolunu açın, **Proxy ne için gerekli?** altında **Telegram web sayfası** seçeneğini seçin ve **Bulun** düğmesine basın. Çalışan adreslerin listesi için **Kopyala** düğmesine basın veya **Geçit** (`127.0.0.1:8899`) seçeneğini açıp **Telegram Desktop’ta açın** düğmesine basın. [Çalışan ücretsiz proxy’ler bulun](find-free-proxies.tr.md) ve [Programım için tek adres](one-address.tr.md) sayfalarına bakın.
+- **Bilgisayar uygulamasında:** **Test → Diğer ayarlar** bölümünü açın, **Proxy ne için gerekli?** altında **Telegram web sayfası** seçeneğini seçin ve **Bulun** düğmesine basın. Çalışan adreslerin listesi için **Kopyala** düğmesine basın veya **Geçit** (`127.0.0.1:8899`) seçeneğini açıp **Telegram Desktop’ta açın** düğmesine basın. [Çalışan ücretsiz proxy’ler bulun](find-free-proxies.tr.md) ve [Programım için tek adres](one-address.tr.md) sayfalarına bakın.
 - **Android telefonda:** **Workbench VPN** içinde **Daha fazla → Ücretsiz proxy’ler → Proxy bul** bölümünü açın, **SOCKS5** ile filtreleyin, bir adresi kopyalayın ve Telegram’ın proxy ayarlarına yapıştırın.
 
 ## Telegram için ücretsiz proxy’ler hakkında bilmeniz gerekenler
 
-- **Sesli ve görüntülü aramalar:** **Telegram web sayfası** denetimi yalnızca herkese açık web sayfasını test eder, aramaları değil. Çoğu ücretsiz SOCKS5 proxy ve yerel ağ geçidi UDP taşımaz. Aramalar için tek düğmeyle bağlanın ve [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın (veya Android’de UDP geçiren bir sunucuyla **Workbench VPN** kullanın).
-- **Kısa ömür:** ücretsiz proxy’ler hızla çalışmayı durdurur. Kullanmadan hemen önce yeniden denetleyin.
-- **Güvenlik:** ücretsiz proxy’leri yabancılar işletir. Proxy Workbench sizden hiçbir zaman Telegram giriş kodunuzu veya parolanızı istemez ([Telegram FAQ](https://telegram.org/faq)). Telegram mesajlarınızı her zamanki gibi kendisi şifreler.
+- **Sesli ve görüntülü aramalar:** **Telegram web sayfası** denetimi yalnızca herkese açık web sayfasını test eder, aramaları değil. Ücretsiz SOCKS5 proxy’lerinin çoğu ve yerel ağ geçidi UDP trafiğini desteklemez. Aramalar için tek düğmeyle bağlanın ve [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın (veya Android’de UDP trafiğini destekleyen bir sunucuyla **Workbench VPN** kullanın).
+- **Kısa ömür:** ücretsiz proxy’ler kısa sürede devre dışı kalabilir. Kullanmadan hemen önce yeniden denetleyin.
+- **Güvenlik:** ücretsiz proxy’leri yabancılar işletir. Proxy Workbench sizden hiçbir zaman Telegram giriş kodunuzu veya parolanızı istemez ([Telegram SSS](https://telegram.org/faq)). Telegram mesajlarınızı her zamanki gibi kendisi şifreler.
 - **Kendi proxy’leriniz:** kendi SOCKS5 veya MTProto listeniz varsa [Kişisel SOCKS5 ve MTProto ayarlarını aktarma](../gateway/telegram-profile.md) sayfasına bakın.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

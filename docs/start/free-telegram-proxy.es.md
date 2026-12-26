@@ -29,11 +29,11 @@ Elija una dirección de reserva guardada en los ajustes de proxy de Telegram. Ta
 
 En el móvil, vaya a **Ajustes → Datos y almacenamiento → Ajustes de proxy**. En Telegram Desktop, vaya a **Ajustes → Avanzados → Tipo de conexión**.
 
-Desactive **Usar proxy** o elija **Desactivar proxy**. Para quitar una dirección guardada, abra su menú y elija **Eliminar**. Los ajustes de las demás aplicaciones no cambian.
+Desactive la opción **Usar proxy** o elija **Desactivar proxy**. Para quitar una dirección guardada, abra su menú y elija **Eliminar**. Los ajustes de las demás aplicaciones no cambian.
 
 ## Cómo comprobamos la lista
 
-El programa de GitHub envía dos veces la solicitud inicial de Telegram a través de cada proxy SOCKS5 o MTProto, con un intervalo mínimo de 10 segundos. La página muestra hasta 20 direcciones y el mayor de los dos tiempos de respuesta de cada una. En su red los resultados pueden variar. La prueba termina antes de iniciar sesión y no comprueba las llamadas ni verifica la identidad del servidor.
+El programa de comprobación que se ejecuta en GitHub envía dos veces la solicitud inicial de Telegram a través de cada proxy SOCKS5 o MTProto, con un intervalo mínimo de 10 segundos. La página muestra hasta 20 direcciones y el mayor de los dos tiempos de respuesta de cada una. En su red los resultados pueden variar. La prueba termina antes de iniciar sesión y no comprueba las llamadas ni verifica la identidad del servidor.
 
 Las listas públicas proceden de [monosans/proxy-list](https://github.com/monosans/proxy-list) ([MIT](https://github.com/monosans/proxy-list/blob/main/LICENSE)) y [0xRadikal/Free-Telegram-Proxy](https://github.com/0xRadikal/Free-Telegram-Proxy) ([MIT](https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE)).
 
@@ -58,9 +58,9 @@ Estas listas se basan en pruebas de acceso a páginas web. Aún hay que probar e
 
 ## Qué conviene saber sobre los proxies gratis para Telegram
 
-- **Llamadas de voz y vídeo:** comprobar **Página web de Telegram** solo prueba la página web pública, no las llamadas. La mayoría de los proxies SOCKS5 gratis y la pasarela local no transmiten UDP. Para llamadas, conéctese con un botón y active [**Todo el ordenador**](whole-computer.es.md) (o use **Workbench VPN** en Android con un servidor que admita UDP).
+- **Llamadas de voz y vídeo:** la opción **Página web de Telegram** solo comprueba el acceso a la página pública. No comprueba las llamadas. La mayoría de los proxies SOCKS5 gratis y la pasarela local no admiten tráfico UDP. Para llamadas, conéctese con un botón y active [**Todo el ordenador**](whole-computer.es.md) (o use **Workbench VPN** en Android con un servidor que admita UDP).
 - **Vida corta:** los proxies gratis dejan de funcionar enseguida. Vuelva a comprobarlos justo antes de usarlos.
-- **Seguridad:** desconocidos gestionan los proxies gratis. Proxy Workbench nunca le pide su código de acceso ni su contraseña de Telegram ([preguntas frecuentes de Telegram](https://telegram.org/faq)). Telegram cifra sus mensajes por sí mismo, como siempre.
+- **Seguridad:** los proxies gratis están en manos de desconocidos. Proxy Workbench nunca le pide su código de acceso ni su contraseña de Telegram ([preguntas frecuentes de Telegram](https://telegram.org/faq)). Telegram cifra sus mensajes por sí mismo, como siempre.
 - **Sus propios proxies:** si tiene su propia lista SOCKS5 o MTProto, vea [Transferir ajustes personales de SOCKS5 y MTProto](../gateway/telegram-profile.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

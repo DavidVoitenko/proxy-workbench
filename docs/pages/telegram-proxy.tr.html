@@ -34,13 +34,13 @@ description: "Telegram’ın ilk isteğine iki kez yanıt veren bir SOCKS5 veya 
     </div>
     <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">Tekrar dene</button></div>
   </section>
-  <p>Bağlantıyı kesmek için Telegram’ın proxy ayarlarında <strong>Proxy Kullan</strong> seçeneğini kapatın. Kayıtlı bir adresi kaldırmak için adresin menüsünü açıp <strong>Sil</strong> seçeneğini seçin. Diğer uygulamaların ayarları değişmez.</p>
+  <p>Bağlantıyı kesmek için Telegram’ın proxy ayarlarında <strong>Proxy Kullan</strong> seçeneğini kapatın. Kayıtlı bir adresi kaldırmak için adresin menüsünü açıp <strong>Sil</strong> düğmesine basın. Diğer uygulamaların ayarları değişmez.</p>
   <p><a href="/start/free-telegram-proxy.tr.html">Telegram’ı kullanmanın diğer yolları</a> ·
     <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
   <details>
     <summary>Proxy’leri nasıl kontrol ediyoruz ve adresleri nereden alıyoruz?</summary>
     <p>GitHub’da çalışan program Telegram’ın ilk isteğini proxy üzerinden gönderir. Yanıt alırsa en az 10 saniye sonra kontrolü tekrarlar. SOCKS5 için Telegram’ın 2 ve 4 numaralı veri merkezlerini, MTProto içinse 2 numaralı merkezi iki kez kullanır.</p>
-    <p>Listede en hızlıdan başlayarak en fazla 20 proxy gösterilir. Her proxy için ölçülen iki yanıt süresinden daha uzun olanı karşılaştırırız.</p>
+    <p>Listede en hızlıdan başlayarak en fazla 20 proxy gösterilir. Proxy’leri karşılaştırırken her biri için ölçülen iki yanıt süresinden uzun olanı kullanırız.</p>
     <p>Kontrol, hesaba giriş yapmadan önce sona erer. Telegram sunucusunun kimliğini doğrulamaz ve aramaları test etmez. Kendi ağınızda farklı sonuçlar alabilirsiniz.</p>
     <ul class="plain">
       <li>SOCKS5 · <a href="https://github.com/monosans/proxy-list">monosans/proxy-list</a> · <a href="https://github.com/monosans/proxy-list/blob/main/LICENSE">MIT</a></li>

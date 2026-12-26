@@ -11,7 +11,7 @@ order: 14.05
 
 [English](iphone-auto-switch.md)
 
-Un serveur gratuit peut cesser de répondre à tout moment. Avec notre profil, l’app peut choisir parmi 48 serveurs vérifiés au maximum. Elle les teste et passe à un serveur qui répond. Le profil se met à jour tout seul.
+Un serveur gratuit peut cesser de répondre à tout moment. Notre profil propose à l’app jusqu’à 48 serveurs vérifiés. Elle les teste et passe à un serveur qui répond. Le profil se met à jour tout seul.
 
 ## Marche à suivre
 
@@ -27,13 +27,13 @@ Vous pouvez aussi choisir Karing, Hiddify ou Clash Mi. Le nom de l’app appara�
 
 ## Modifier les réglages sans changer de profil
 
-Dans sing-box 1.14, ouvrez **Groups**. Dans Clash Mi, ouvrez les groupes de proxys. Le profil standard à l’ancienne adresse reste inchangé. Avec le profil avec options, l’app vérifie davantage de serveurs et télécharge depuis GitHub une liste d’adresses publicitaires via le VPN. Si cette liste est indisponible, le premier démarrage peut échouer.
+Dans sing-box 1.14, ouvrez **Groups**. Dans Clash Mi, ouvrez les groupes de proxys. Le profil standard à l’ancienne adresse reste inchangé. Si vous choisissez le profil avec options, l’app vérifie davantage de serveurs et passe par le VPN pour télécharger une liste d’adresses publicitaires depuis GitHub. Si cette liste est indisponible, le premier démarrage peut échouer.
 
-- **Pays**. Le choix initial est **Le plus rapide**. Chaque drapeau représente au moins deux serveurs dans le pays. L’app choisit entre eux. Les noms des pays s’affichent désormais dans la langue du profil. Si une mise à jour remplace l’ancien code du pays par **Le plus rapide**, sélectionnez le pays par son nom. Les groupes de sites peuvent revenir à **Comme les autres**.
+- **Pays**. Le choix initial est **Le plus rapide**. Chaque drapeau correspond à un pays où l’app a le choix entre au moins deux serveurs. Les noms des pays s’affichent désormais dans la langue du profil. Si une mise à jour remplace l’ancien code du pays par **Le plus rapide**, sélectionnez le pays par son nom. Les groupes de sites peuvent revenir à **Comme les autres**.
 - **Sites**. Il existe des groupes distincts pour YouTube, Instagram et Facebook, TikTok, X, Telegram, ChatGPT et les autres IA, les films et vidéos, la musique et les jeux. Choisissez un pays ou revenez à **Comme les autres**.
 - **Publicité et suivi**. Le réglage initial est **Afficher**. Choisissez **Bloquer** pour empêcher les connexions aux adresses de la liste. Des publicités intégrées aux vidéos peuvent encore apparaître.
 - **Banques et boutiques**. Le réglage initial est **Via VPN**. Si vous choisissez **Direct** ici ou dans un groupe de sites, ces sites verront votre adresse IP. Les listes ne couvrent que les noms de domaine connus. Les autres adresses et les apps qui se connectent par adresse IP passent toujours par le VPN.
-- **Double protection**. Elle est désactivée par défaut. Ouvrez **Mode** sur le tableau de bord de sing-box ou le groupe **Double protection** dans Clash Mi. Une fois l’option activée, les nouvelles connexions passent par deux serveurs dans des pays différents. Le choix du pays et les exceptions pour l’accès direct sont suspendus, tout comme le blocage des publicités dans sing-box. Si aucune paire n’est disponible, les sites attendent. Nous recherchons des indices d’un propriétaire commun, sans pouvoir confirmer à qui appartient chaque serveur.
+- **Double protection**. Elle est désactivée par défaut. Ouvrez **Mode** sur le tableau de bord de sing-box ou le groupe **Double protection** dans Clash Mi. Une fois l’option activée, les nouvelles connexions passent par deux serveurs dans des pays différents. Le choix du pays et les exceptions pour l’accès direct sont suspendus, tout comme le blocage des publicités dans sing-box. Les sites ne se chargent que lorsqu’une paire est disponible. Nous cherchons à savoir si les deux serveurs ont le même propriétaire, sans pouvoir confirmer à qui appartient chacun d’eux.
 
 Après un changement de mode, fermez les connexions en cours et rouvrez le site. Pour rétablir les réglages initiaux, désactivez la double protection et choisissez la première option de chaque groupe. Pour arrêter les vérifications supplémentaires et le téléchargement de la liste, revenez au profil standard.
 
@@ -43,7 +43,7 @@ Ouvrez **Réglages**, puis **VPN**. Touchez le **i** à côté de l’app et act
 
 ## À savoir
 
-- Si le serveur ne répond plus alors que le VPN est activé, les sites attendent. Seuls les sites pour lesquels vous avez explicitement choisi **Direct** font exception.
+- Si le serveur ne répond plus alors que le VPN est activé, le chargement des sites est suspendu. Seuls les sites pour lesquels vous avez explicitement choisi **Direct** font exception.
 - L’imprimante et le téléviseur de votre réseau Wi-Fi restent accessibles.
 - Des inconnus gèrent les serveurs et voient les sites que vous ouvrez. Ne saisissez pas de mot de passe et n’accédez pas à votre banque via ces serveurs. D’autres développeurs ont créé les apps.
 

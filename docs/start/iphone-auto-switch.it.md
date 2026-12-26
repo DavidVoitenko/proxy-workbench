@@ -18,10 +18,10 @@ Un server gratuito può smettere di rispondere in qualsiasi momento. Con il nost
 Apri la [pagina della VPN per iPhone](https://proxyworkbench.com/iphone.html) in Safari.
 
 1. Tocca **Installa sing-box dall’App Store**. Se hai già l’app, passa al punto successivo.
-2. Lascia **Tutti i paesi** o tocca **Scegli un paese**. Tocca **Aggiungi a sing-box**, poi **Apri** e conferma l’importazione.
+2. Lascia selezionata l’opzione **Tutti i paesi** o tocca **Scegli un paese**. Tocca **Aggiungi a sing-box**, poi **Apri** e conferma l’importazione.
 3. In sing-box seleziona il nuovo profilo, attiva la VPN e tocca **Consenti**. Sulla pagina di configurazione tocca **Verifica VPN**.
 
-Vuoi scegliere un paese per ogni sito o bloccare la pubblicità? Al punto 2 lascia **Tutti i paesi** e seleziona **Profilo con opzioni**. All’inizio la casella è deselezionata. La pagina controlla l’elenco su GitHub. Se il profilo non c’è, resta selezionato quello standard. Togli la spunta per tornare al profilo standard.
+Vuoi scegliere un paese per singoli siti o bloccare la pubblicità? Al punto 2 mantieni l’opzione **Tutti i paesi** e spunta la casella **Profilo con opzioni**. La casella è deselezionata per impostazione predefinita. La pagina controlla l’elenco su GitHub. Se il profilo non c’è, resta selezionato quello standard. Togli la spunta per tornare al profilo standard.
 
 Puoi anche scegliere Karing, Hiddify o Clash Mi. Sul pulsante vedrai il nome dell’app. Il profilo con opzioni è disponibile per sing-box e Clash Mi.
 
@@ -33,7 +33,7 @@ In sing-box 1.14 apri **Groups**. In Clash Mi apri i gruppi di proxy. Il profilo
 - **Siti**. Ci sono gruppi separati per YouTube, Instagram e Facebook, TikTok, X, Telegram, ChatGPT e altre IA, film e video, musica e giochi. Scegli un paese o torna a **Come gli altri**.
 - **Pubblicità e tracciamento**. L’opzione iniziale è **Mostra**. Scegli **Blocca** per impedire le connessioni agli indirizzi dell’elenco. Gli annunci inseriti nei video possono ancora comparire.
 - **Banche e negozi**. L’opzione iniziale è **Tramite VPN**. Se scegli **Diretto** qui o in un gruppo di siti, quei siti vedranno il tuo indirizzo IP. Gli elenchi comprendono solo i nomi di dominio noti. Gli altri indirizzi e le app che si collegano tramite indirizzo IP continuano a usare la VPN.
-- **Doppia protezione**. All’inizio è disattivata. Apri **Mode** nella schermata principale di sing-box o il gruppo **Doppia protezione** in Clash Mi. Quando la attivi, le nuove connessioni passano per due server in paesi diversi. La scelta del paese e le eccezioni per l’accesso diretto vengono sospese. In sing-box si sospende anche il blocco della pubblicità. Se non è disponibile una coppia di server, i siti restano in attesa. Cerchiamo indizi di una proprietà comune, ma non possiamo accertare a chi appartenga ogni server.
+- **Doppia protezione**. All’inizio è disattivata. Apri **Mode** nella schermata principale di sing-box o il gruppo **Doppia protezione** in Clash Mi. Quando la attivi, le nuove connessioni passano per due server in paesi diversi. La scelta del paese e le eccezioni per l’accesso diretto vengono sospese. In sing-box si sospende anche il blocco della pubblicità. Se non è disponibile una coppia di server, i siti restano in attesa. Cerchiamo di capire se i due server abbiano lo stesso proprietario, ma non possiamo stabilire con certezza a chi appartenga ciascuno.
 
 Dopo aver cambiato modalità, chiudi le connessioni in corso e riapri il sito. Per ripristinare le impostazioni iniziali, disattiva la doppia protezione e scegli la prima voce di ogni gruppo. Per interrompere i controlli aggiuntivi e il download dell’elenco, torna al profilo standard.
 
@@ -45,7 +45,7 @@ Apri **Impostazioni**, poi **VPN**. Tocca la **i** accanto all’app e attiva **
 
 - Se il server smette di rispondere mentre la VPN è attiva, i siti restano in attesa. Fanno eccezione quelli per cui hai scelto esplicitamente **Diretto**.
 - La stampante e il televisore sulla tua rete Wi-Fi restano raggiungibili.
-- I server sono gestiti da sconosciuti che vedono i siti che apri. Non usarli per inserire password o accedere alla banca. Le app sono di altri sviluppatori.
+- I server sono gestiti da sconosciuti che vedono quali siti visiti. Quando usi questi server, non inserire password e non accedere al tuo conto bancario. Le app sono di altri sviluppatori.
 
 ## Se non funziona
 

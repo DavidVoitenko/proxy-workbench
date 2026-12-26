@@ -21,19 +21,19 @@ Safari’de [iPhone için VPN sayfasını](https://proxyworkbench.com/iphone.htm
 2. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın.
 3. sing-box’ta yeni profili seçin, VPN’i açın ve **İzin Ver** düğmesine dokunun. Kurulum sayfasında **VPN’i kontrol et** düğmesine dokunun.
 
-Sitelere ayrı ayrı ülke seçmek veya reklamları engellemek ister misiniz? 2. adımda **Tüm ülkeler** seçili kalsın. **Ek ayarlı profil** kutusunu işaretleyin. Bu seçenek başlangıçta kapalıdır. Sayfa GitHub’daki listeyi kontrol eder. Profil yoksa standart profil seçili kalır. Standart profile dönmek için işareti kaldırın.
+Belirli siteler için farklı ülkeler seçmek veya reklamları engellemek ister misiniz? 2. adımda **Tüm ülkeler** seçili kalsın. **Ek ayarlı profil** kutusunu işaretleyin. Bu seçenek başlangıçta kapalıdır. Sayfa GitHub’daki listeyi kontrol eder. Profil yoksa standart profil seçili kalır. Standart profile dönmek için işareti kaldırın.
 
 Karing, Hiddify veya Clash Mi’yi de seçebilirsiniz. Düğmede uygulamanın adı görünür. Ek ayarlı profil sing-box ve Clash Mi’de kullanılabilir.
 
 ## Profili değiştirmeden ayarları değiştirme
 
-sing-box 1.14’te **Groups** bölümünü, Clash Mi’de proxy gruplarını açın. Eski adresteki standart profil değişmez. Ek ayarlı profili kullandığınızda uygulama daha fazla sunucuyu kontrol eder ve GitHub’dan VPN üzerinden bir reklam adresleri listesi indirir. Listeye erişilemiyorsa profil ilk açılışta çalışmayabilir.
+sing-box 1.14’te **Groups** bölümünü, Clash Mi’de proxy gruplarını açın. Eski adresteki standart profil değişmedi. Ek ayarlı profili kullandığınızda uygulama daha fazla sunucuyu kontrol eder ve VPN üzerinden GitHub’dan reklam adreslerinin listesini indirir. Listeye erişilemiyorsa profil ilk açılışta çalışmayabilir.
 
-- **Ülke**. Başlangıçta **En hızlı** seçilidir. Her bayrak o ülkede en az iki sunucu olduğunu gösterir. Uygulama bunlardan birini seçer. Ülke adları artık profilin dilinde görünür. Güncellemeden sonra eski ülke kodunun yerine **En hızlı** seçilmişse ülkeyi adıyla seçin. Site gruplarında **Diğerleri gibi** seçeneğine dönülebilir.
+- **Ülke**. Başlangıçta **En hızlı** seçilidir. Her bayrak o ülkede en az iki sunucu olduğunu gösterir. Uygulama bunlardan birini seçer. Ülke adları artık profilin dilinde görünür. Güncellemeden sonra eski ülke kodunun yerine **En hızlı** seçilmişse ülkeyi adıyla seçin. Site grupları da **Diğerleri gibi** ayarına dönebilir.
 - **Siteler**. YouTube, Instagram ve Facebook, TikTok, X, Telegram, ChatGPT ve diğer yapay zekâlar, filmler ve videolar, müzik ve oyunlar için ayrı gruplar vardır. Bir ülke seçin veya **Diğerleri gibi** seçeneğine dönün.
 - **Reklam ve izleme**. Başlangıçta **Göster** seçilidir. Listedeki adreslere bağlanılmasını önlemek için **Engelle** seçeneğini seçin. Videoya eklenmiş reklamlar yine de oynatılabilir.
 - **Bankalar ve mağazalar**. Başlangıçta **VPN ile** seçilidir. Burada veya bir site grubunda **Doğrudan** seçeneğini seçerseniz ilgili siteler IP adresinizi görür. Listeler yalnızca bilinen alan adlarını kapsar. Diğer adresler ve IP adresiyle bağlanan uygulamalar VPN’i kullanmaya devam eder.
-- **Çift koruma** başlangıçta kapalıdır. sing-box ana ekranında **Mode** bölümünü veya Clash Mi’de **Çift koruma** grubunu açın. Bu özelliği açtığınızda yeni bağlantılar farklı ülkelerdeki iki sunucudan geçer. Ülke seçimi ve doğrudan bağlantı istisnaları geçici olarak devre dışı kalır. sing-box’ta reklam engelleme de duraklar. Uygun bir sunucu çifti yoksa siteler bekler. Sunucuların aynı kişiye ait olup olmadığına dair işaretler ararız ancak her sunucunun sahibini doğrulayamayız.
+- **Çift koruma** başlangıçta kapalıdır. sing-box ana ekranında **Mode** bölümünü veya Clash Mi’de **Çift koruma** grubunu açın. Bu özelliği açtığınızda yeni bağlantılar farklı ülkelerdeki iki sunucudan geçer. Ülke seçimi ve doğrudan bağlantı istisnaları geçici olarak devre dışı kalır. sing-box’ta reklam engelleme de duraklar. Uygun bir sunucu çifti bulunana kadar siteler yüklenmez. Sunucuların aynı kişiye ait olup olmadığına dair işaretler ararız ancak her sunucunun sahibini doğrulayamayız.
 
 Modu değiştirdikten sonra mevcut bağlantıları kapatıp siteyi yeniden açın. İlk ayarlara dönmek için çift korumayı kapatın ve her grupta ilk seçeneği seçin. Ek kontrolleri ve liste indirmelerini durdurmak için standart profile dönün.
 
@@ -43,14 +43,14 @@ Modu değiştirdikten sonra mevcut bağlantıları kapatıp siteyi yeniden açı
 
 ## Bilmeniz gerekenler
 
-- VPN açıkken sunucuyla bağlantı kesilirse siteler bekler. Yalnızca sizin **Doğrudan** seçeneğini seçtiğiniz siteler bu kuralın dışındadır.
+- VPN açıkken sunucuyla bağlantı kesilirse bağlantı yeniden kurulana kadar siteler yüklenmez. Yalnızca **Doğrudan** olarak ayarladığınız siteler buna istisnadır.
 - Wi-Fi ağınızdaki yazıcıya ve televizyona erişmeye devam edebilirsiniz.
-- Sunucuları tanımadığınız kişiler yönetir ve hangi siteleri açtığınızı görürler. Bu sunucular üzerinden parola girmeyin veya bankacılık işlemi yapmayın. Uygulamaları başka geliştiriciler hazırlamıştır.
+- Sunucuları tanımadığınız kişiler yönetir. Bu kişiler hangi siteleri açtığınızı görür. Bu sunucular üzerinden parola girmeyin veya bankacılık işlemi yapmayın. Uygulamaları başka geliştiriciler hazırlamıştır.
 
 ## Çalışmazsa
 
 - **Ülke aynı mı?** Sunucu kendi ülkenizde olabilir. sing-box’ta profili ve VPN anahtarını kontrol edin. Başka bir ülke seçip **VPN’i kontrol et** düğmesine tekrar dokunun.
-- **İnternet yok mu?** Wi-Fi’a bağlanın veya hücresel veriyi açın ve **VPN’i kontrol et** düğmesine dokunun.
+- **İnternet yok mu?** Bir Wi-Fi ağına bağlanın veya hücresel veriyi açın ve **VPN’i kontrol et** düğmesine dokunun.
 - **Liste bir günden eski mi?** **Listeyi güncelle** düğmesine dokunun ve sing-box’ta profili yenileyin.
 - **Düğmeye dokununca hiçbir şey açılmadı.** Önce uygulamayı yükleyin, sonra tekrar dokunun.
 - **Sayfa listeyi yüklemiyor.** Sayfanın altındaki **Düğme çalışmadı mı?** bölümünü açın ve profil adresini kendiniz kopyalayıp uygulamaya yapıştırın.

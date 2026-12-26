@@ -27,25 +27,25 @@ Możesz też wybrać Karing, Hiddify lub Clash Mi. Na przycisku pojawi się nazw
 
 ## Jak zmieniać ustawienia w jednym profilu
 
-W sing-box 1.14 otwórz **Groups**, a w Clash Mi grupy proxy. Zwykły profil pod starym adresem pozostaje bez zmian. Z profilem z dodatkowymi opcjami aplikacja sprawdza więcej serwerów i pobiera z GitHuba przez VPN listę adresów reklamowych. Jeśli lista jest niedostępna, pierwsze uruchomienie może się nie udać.
+W sing-box 1.14 otwórz **Groups**, a w Clash Mi grupy proxy. Zwykły profil pod starym adresem pozostaje bez zmian. Po wybraniu profilu z dodatkowymi opcjami aplikacja sprawdza więcej serwerów i przez VPN pobiera z GitHuba listę adresów reklamowych. Jeśli lista jest niedostępna, pierwsze uruchomienie może się nie udać.
 
 - **Kraj**. Domyślna opcja to **Najszybszy**. Każda flaga oznacza co najmniej dwa serwery w danym kraju. Aplikacja wybiera jeden z nich. Nazwy krajów są teraz w języku profilu. Jeśli po aktualizacji zamiast starego kodu kraju pojawi się **Najszybszy**, wybierz kraj po nazwie. W grupach stron może wrócić ustawienie **Jak pozostałe**.
 - **Strony**. Osobne grupy mają YouTube, Instagram i Facebook, TikTok, X, Telegram, ChatGPT i inne AI, filmy i wideo, muzyka oraz gry. Wybierz kraj lub przywróć **Jak pozostałe**.
 - **Reklamy i śledzenie**. Początkowo wybrana jest opcja **Pokazuj**. Wybierz **Blokuj**, aby zatrzymać połączenia z adresami z listy. Reklamy w samym filmie mogą się nadal wyświetlać.
 - **Banki i sklepy**. Domyślna opcja to **Przez VPN**. Jeśli tutaj lub w grupie stron wybierzesz **Bezpośrednio**, te strony zobaczą Twój adres IP. Listy obejmują tylko znane nazwy domen. Inne adresy oraz aplikacje łączące się po adresie IP nadal korzystają z VPN.
-- **Podwójna ochrona** jest domyślnie wyłączona. Na ekranie głównym sing-box otwórz **Mode**, a w Clash Mi grupę **Podwójna ochrona**. Po włączeniu tej opcji nowe połączenia przechodzą przez dwa serwery w różnych krajach. Wybór kraju i wyjątki dla połączeń bezpośrednich są wtedy zawieszone, a w sing-box również blokowanie reklam. Gdy nie ma pary serwerów, strony czekają. Sprawdzamy, czy coś wskazuje na wspólnego właściciela, ale nie możemy potwierdzić, do kogo należy każdy serwer.
+- **Podwójna ochrona** jest domyślnie wyłączona. Na ekranie głównym sing-box otwórz **Mode**, a w Clash Mi grupę **Podwójna ochrona**. Po włączeniu tej opcji nowe połączenia przechodzą przez dwa serwery w różnych krajach. Ustawienia kraju i wyjątki dla połączeń bezpośrednich wtedy nie obowiązują. W sing-box przestaje też działać blokowanie reklam. Strony nie wczytają się, dopóki nie będzie dostępna para serwerów. Sprawdzamy, czy coś wskazuje na wspólnego właściciela, ale nie możemy potwierdzić, do kogo należy każdy serwer.
 
 Po zmianie trybu zamknij dotychczasowe połączenia i ponownie otwórz stronę. Aby przywrócić ustawienia początkowe, wyłącz podwójną ochronę i wybierz pierwszą opcję w każdej grupie. Wróć do zwykłego profilu, aby zakończyć dodatkowe testy i pobieranie listy.
 
 ## Jak włączać VPN automatycznie
 
-Otwórz **Ustawienia**, potem **VPN**, stuknij **i** obok aplikacji i włącz **Łącz na żądanie**. iPhone sam włączy VPN po wybudzeniu i po zmianie sieci. Zobacz [automatyczne uruchamianie VPN](iphone-auto-vpn.pl.md).
+Otwórz **Ustawienia**, potem **VPN**, stuknij ikonę **i** obok nazwy aplikacji i włącz **Łącz na żądanie**. iPhone sam włączy VPN po wybudzeniu i po zmianie sieci. Zobacz [automatyczne uruchamianie VPN](iphone-auto-vpn.pl.md).
 
 ## Warto wiedzieć
 
 - Gdy VPN jest włączony, po awarii serwera strony czekają na połączenie. Wyjątkiem są strony, dla których samodzielnie wybierzesz **Bezpośrednio**.
 - Drukarka i telewizor w Twojej sieci Wi-Fi pozostają dostępne.
-- Serwery prowadzą obce osoby, które widzą, jakie strony otwierasz. Nie wpisuj haseł ani nie loguj się do banku przez te serwery. Aplikacje pochodzą od innych twórców.
+- Serwerami zarządzają osoby, których nie znasz. Widzą, jakie strony otwierasz. Nie wpisuj haseł ani nie loguj się do banku przez te serwery. Aplikacje pochodzą od innych twórców.
 
 ## Gdy coś nie działa
 

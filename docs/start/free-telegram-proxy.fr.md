@@ -17,19 +17,19 @@ order: 7.5
 2. Touchez **Ouvrir dans Telegram**, puis confirmez dans l’app avec **Connecter le proxy**. Si l’app ne s’ouvre pas, essayez **Ouvrir via t.me**.
 3. Pour garder des proxys de secours, choisissez plutôt **Ajouter un par un**. Chaque appui ouvre l’un des trois proxys disponibles les plus rapides. Confirmez-le dans Telegram et revenez sur la page pour le suivant. Un seul proxy est actif à la fois.
 
-Le propriétaire du proxy voit votre adresse IP et l’heure de votre connexion. Telegram chiffre vos messages, ce qui empêche le propriétaire de les lire. Ne communiquez jamais votre code de connexion.
+Le propriétaire du proxy peut voir votre adresse IP et l’heure de votre connexion. Telegram chiffre vos messages, ce qui empêche le propriétaire de les lire. Ne communiquez jamais votre code de connexion.
 
 Si ce proxy MTProto fait la promotion d’une chaîne, elle apparaîtra dans votre liste de discussions. Nous ne pouvons pas le vérifier avant la connexion à votre compte. Vous pouvez changer de proxy ou le désactiver.
 
 ## Si les messages n’arrivent plus
 
-Dans les paramètres de proxy de Telegram, choisissez une adresse de secours enregistrée. Vous pouvez aussi revenir sur la page, toucher **Suivant**, ouvrir la nouvelle adresse et confirmer à nouveau. Si aucun proxy ne répond, actualisez la page pour voir si une liste plus récente est disponible ou essayez le pont local présenté ci-dessous.
+Dans les paramètres du proxy dans Telegram, choisissez une adresse de secours enregistrée. Vous pouvez aussi revenir sur la page, toucher **Suivant**, ouvrir la nouvelle adresse et confirmer à nouveau. Si aucun proxy ne répond, actualisez la page pour voir si une liste plus récente est disponible ou essayez le pont local présenté ci-dessous.
 
 ## Désactiver ou supprimer un proxy
 
-Sur téléphone, ouvrez **Paramètres → Données et stockage → Paramètres du proxy**. Dans Telegram Desktop, ouvrez **Paramètres → Avancé → Type de connexion**.
+Sur votre téléphone, ouvrez **Paramètres → Données et stockage → Paramètres du proxy**. Dans Telegram Desktop, ouvrez **Paramètres → Avancé → Type de connexion**.
 
-Désactivez **Utiliser un proxy** ou choisissez **Désactiver le proxy**. Pour retirer une adresse enregistrée, ouvrez son menu et choisissez **Supprimer**. Les réglages des autres apps restent inchangés.
+Désactivez l’option **Utiliser un proxy** ou choisissez **Désactiver le proxy**. Pour retirer une adresse enregistrée, ouvrez son menu et choisissez **Supprimer**. Les réglages des autres apps restent inchangés.
 
 ## Comment nous vérifions la liste
 
@@ -52,15 +52,15 @@ Le guide [Retrouver l’accès à Telegram](telegram.fr.md) détaille les étape
 
 Les tests de ces listes portent sur des pages web. Il faut encore essayer le proxy dans Telegram.
 
-- **Sur la page des serveurs**, ouvrez [servers.fr.html](https://proxyworkbench.com/servers.fr.html#links-proxies) et copiez `proxies/socks5.txt`. Les tests sur GitHub mettent le fichier à jour toutes les 3 heures. Si GitHub est inaccessible, utilisez le lien **miroir**. Collez une adresse dans les paramètres de proxy de Telegram.
-- **Dans l’application ordinateur :** choisissez **Test → Plus de réglages**, sélectionnez **Page web de Telegram** sous **Quel usage du proxy ?**, puis cliquez sur **Chercher**. Cliquez sur **Copier** pour obtenir une liste d’adresses actives, ou activez **Passerelle** (`127.0.0.1:8899`) et cliquez sur **Ouvrir dans Telegram Desktop**. Voyez [Trouver des proxys gratuits](find-free-proxies.fr.md) et [Une adresse pour mon programme](one-address.fr.md).
-- **Sur un téléphone Android :** dans **Workbench VPN**, ouvrez **Plus → Proxys gratuits → Trouver des proxys**, filtrez par **SOCKS5**, copiez une adresse et collez-la dans les réglages proxy de Telegram.
+- **Sur la page des serveurs**, ouvrez [servers.fr.html](https://proxyworkbench.com/servers.fr.html#links-proxies) et copiez `proxies/socks5.txt`. Les tests sur GitHub mettent le fichier à jour toutes les 3 heures. Si GitHub est inaccessible, utilisez le lien **miroir**. Collez une adresse dans les paramètres du proxy dans Telegram.
+- **Dans l’application pour ordinateur :** choisissez **Test → Plus de réglages**, sélectionnez **Page web de Telegram** sous **Quel usage du proxy ?**, puis cliquez sur **Chercher**. Cliquez sur **Copier** pour obtenir une liste d’adresses actives, ou activez **Passerelle** (`127.0.0.1:8899`) et cliquez sur **Ouvrir dans Telegram Desktop**. Consultez les guides [Trouver des proxys gratuits](find-free-proxies.fr.md) et [Une adresse pour mon programme](one-address.fr.md).
+- **Sur un téléphone Android :** dans **Workbench VPN**, ouvrez **Plus → Proxys gratuits → Trouver des proxys**, filtrez par **SOCKS5**, copiez une adresse et collez-la dans les paramètres du proxy dans Telegram.
 
 ## Ce qu’il faut savoir sur les proxys gratuits pour Telegram
 
-- **Appels vocaux et vidéo :** la vérification **Page web de Telegram** teste seulement la page web publique, pas les appels. La plupart des proxys SOCKS5 gratuits et la passerelle locale ne transportent pas UDP. Pour les appels, connectez-vous en un clic et activez [**Tout l’ordinateur**](whole-computer.fr.md) (ou utilisez **Workbench VPN** sur Android avec un serveur qui accepte UDP).
+- **Appels vocaux et vidéo :** la vérification **Page web de Telegram** teste seulement la page web publique, pas les appels. La plupart des proxys SOCKS5 gratuits et la passerelle locale ne prennent pas en charge le protocole UDP. Pour les appels, connectez-vous en un clic et activez [**Tout l’ordinateur**](whole-computer.fr.md) (ou utilisez **Workbench VPN** sur Android avec un serveur qui accepte UDP).
 - **Courte durée de vie :** les proxys gratuits cessent vite de fonctionner. Revérifiez-les juste avant usage.
 - **Sécurité :** des inconnus gèrent les proxys gratuits. Proxy Workbench ne vous demande jamais votre code de connexion ni votre mot de passe Telegram ([FAQ Telegram](https://telegram.org/faq)). Telegram chiffre lui-même vos messages, comme d’habitude.
-- **Vos propres proxys :** si vous avez votre propre liste SOCKS5 ou MTProto, voyez [Transférer ses réglages personnels SOCKS5 et MTProto](../gateway/telegram-profile.md).
+- **Vos propres proxys :** si vous avez votre propre liste SOCKS5 ou MTProto, consultez le guide [Transférer ses réglages personnels SOCKS5 et MTProto](../gateway/telegram-profile.md).
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

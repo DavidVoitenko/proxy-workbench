@@ -17,7 +17,7 @@ order: 7.5
 2. Premi **Apri in Telegram** e conferma con **Connetti proxy** nell’app. Se l’app non si apre, prova **Apri tramite t.me**.
 3. Per salvare dei proxy di riserva, scegli invece **Aggiungi uno alla volta**. Ogni volta che premi il pulsante si apre uno dei tre proxy più veloci disponibili. Confermalo in Telegram e torna alla pagina per aggiungere il successivo. È attivo un solo proxy alla volta.
 
-Il proprietario del proxy vede il tuo indirizzo IP e quando ti connetti. Telegram cifra i messaggi, quindi il proprietario non può leggerli. Non condividere mai il codice di accesso.
+Il proprietario del proxy può vedere il tuo indirizzo IP e l’ora in cui ti connetti. Telegram cifra i messaggi, quindi il proprietario non può leggerli. Non condividere mai il codice di accesso.
 
 Se questo proxy MTProto promuove un canale, lo vedrai nell’elenco delle chat. Non possiamo verificarlo prima dell’accesso. Puoi cambiare proxy o disattivarlo.
 
@@ -29,7 +29,7 @@ Nelle impostazioni proxy di Telegram scegli un indirizzo di riserva salvato. Opp
 
 Sul telefono apri **Impostazioni → Dati e archivio → Impostazioni proxy**. In Telegram Desktop apri **Impostazioni → Avanzate → Tipo di connessione**.
 
-Disattiva **Usa proxy** o scegli **Disattiva proxy**. Per rimuovere un indirizzo salvato, apri il suo menu e scegli **Elimina**. Le impostazioni delle altre app non cambiano.
+Disattiva l’opzione **Usa proxy** o scegli **Disattiva proxy**. Per rimuovere un indirizzo salvato, apri il suo menu e scegli **Elimina**. Le impostazioni delle altre app non cambiano.
 
 ## Come verifichiamo l’elenco
 
@@ -58,7 +58,7 @@ Questi elenchi si basano su verifiche di accesso a pagine web. Devi ancora prova
 
 ## Cosa sapere sui proxy gratuiti per Telegram
 
-- **Chiamate vocali e video:** controllare **Pagina web di Telegram** verifica solo la pagina web pubblica, non le chiamate. Quasi tutti i proxy SOCKS5 gratuiti e il gateway locale non trasportano UDP. Per le chiamate, connettiti con un pulsante e attiva [**Tutto il computer**](whole-computer.it.md) (oppure usa **Workbench VPN** su Android con un server che lascia passare UDP).
+- **Chiamate vocali e video:** l’opzione **Pagina web di Telegram** verifica solo l’accesso alla pagina pubblica. Non verifica le chiamate. La maggior parte dei proxy SOCKS5 gratuiti e il gateway locale non supportano il traffico UDP. Per le chiamate, connettiti con un clic e attiva [**Tutto il computer**](whole-computer.it.md) (oppure usa **Workbench VPN** su Android con un server che lascia passare UDP).
 - **Durata breve:** i proxy gratuiti smettono di funzionare in fretta. Ricontrollali subito prima di usarli.
 - **Sicurezza:** i proxy gratuiti sono gestiti da sconosciuti. Proxy Workbench non chiede mai il codice di accesso o la password di Telegram ([FAQ di Telegram](https://telegram.org/faq)). Telegram cifra i messaggi da sé, come sempre.
 - **I tuoi proxy:** se hai un tuo elenco SOCKS5 o MTProto, vedi [Trasferire impostazioni personali SOCKS5 e MTProto](../gateway/telegram-profile.md).
