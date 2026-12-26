@@ -433,3 +433,404 @@ html:not(.js) .iphone-way > h2 {
     border-top: 1px solid #ccc;
   }
 }
+
+/* One-tap iPhone server page and Telegram Mini App adaptation.
+   Strictly scoped under .iphone-page and html.is-telegram-miniapp so the guided picker above stays unchanged. */
+.iphone-page {
+  --ip-accent: var(--pw-open);
+  --ip-accent-soft: var(--pw-open-soft);
+  --ip-accent-fill: var(--pw-fill);
+  --ip-on-accent: var(--pw-on-tone);
+  max-width: 48rem;
+  padding-bottom: 1.5rem;
+}
+.iphone-page [hidden] { display: none !important; }
+.iphone-page .iphone-opening {
+  padding-block: clamp(2rem, 5vw, 3.75rem) clamp(1.25rem, 2.5vw, 1.75rem);
+}
+.iphone-page .iphone-opening h1 {
+  max-width: 22ch;
+  font-size: clamp(2rem, 1.35rem + 2.8vw, 3.35rem);
+  line-height: 1.06;
+  margin-bottom: .85rem;
+}
+.iphone-page .iphone-opening .lead {
+  max-width: 56ch;
+  margin-bottom: 1rem;
+}
+
+.iphone-status {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: .6rem;
+  margin: .35rem 0 0;
+  color: var(--pw-muted);
+  font-size: .9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.iphone-status::before {
+  content: "";
+  flex: none;
+  width: .72rem;
+  height: .72rem;
+  margin-top: .42em;
+  border-radius: 50%;
+  background: var(--lamp-off);
+  box-shadow: 0 0 0 2px var(--pw-sunken), 0 1px 0 2.5px var(--edge);
+}
+.iphone-status.is-live::before {
+  background: var(--lamp-on);
+  box-shadow: 0 0 0 2px var(--pw-sunken), 0 1px 0 2.5px var(--edge), 0 0 12px 2px rgb(52 211 153 / .5);
+}
+.iphone-status.is-warn,
+.iphone-status.is-error {
+  color: var(--pw-warn);
+}
+.iphone-status.is-warn::before,
+.iphone-status.is-error::before {
+  background: radial-gradient(circle at 40% 34%, #fff8e6, #f1b44c 44%, #a8690c);
+  box-shadow: 0 0 0 2px var(--pw-sunken), 0 1px 0 2.5px var(--edge), 0 0 10px 1px rgb(241 180 76 / .45);
+}
+
+.iphone-noscript {
+  margin-top: 1.1rem;
+  padding: 1rem 1.2rem;
+  border-radius: 14px;
+}
+.iphone-noscript p { margin: 0; }
+.iphone-noscript-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.35rem;
+  margin-top: .65rem;
+  font-weight: 620;
+}
+.iphone-noscript-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+.iphone-caution {
+  max-width: none;
+  margin: 0 0 1.4rem;
+}
+.iphone-caution h2 {
+  margin: 0 0 .35rem;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 740;
+  letter-spacing: -.012em;
+}
+.iphone-caution p + p { margin-top: .45rem; }
+
+.iphone-steps {
+  display: grid;
+  gap: 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ip-step;
+}
+.iphone-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.35rem minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: start;
+  padding: clamp(1.15rem, 2.4vw, 1.65rem);
+  border-radius: 20px;
+  counter-increment: ip-step;
+}
+.iphone-step::before {
+  content: counter(ip-step);
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-top: .08rem;
+  border-radius: 50%;
+  background: radial-gradient(90% 60% at 30% 18%, rgb(255 255 255 / .24), transparent 62%), var(--ip-accent-fill);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .38), inset 0 -2px 3px rgb(0 0 0 / .22), 0 0 0 1px var(--green-side), 0 3px 6px -2px var(--shade);
+  color: var(--ip-on-accent);
+  font-size: 1rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.iphone-step-body { min-width: 0; }
+.iphone-step-body h2 {
+  margin: 0 0 .65rem;
+  font-size: clamp(1.2rem, 1.08rem + .45vw, 1.45rem);
+  font-weight: 760;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+}
+.iphone-step-body p { margin: .55rem 0 0; }
+.iphone-step-body .actions { margin: .9rem 0 0; }
+
+.iphone-app-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .45rem;
+  padding: .42rem .42rem .58rem;
+  border-radius: 15px;
+}
+.iphone-app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.1rem;
+  padding: .5rem .65rem;
+  border-radius: 11px;
+  font-size: 1rem;
+  font-weight: 660;
+  text-align: center;
+  cursor: pointer;
+}
+.iphone-app-btn[aria-checked="true"] {
+  background: var(--ip-accent-fill);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -1px 0 rgb(0 0 0 / .16), 0 2px 0 var(--green-side), 0 4px 10px -4px var(--shade);
+  color: var(--ip-on-accent);
+}
+.iphone-app-btn[aria-checked="false"] {
+  color: var(--pw-ink);
+}
+
+.iphone-field {
+  display: block;
+  margin: .35rem 0 .35rem;
+  color: var(--pw-muted);
+  font-size: .9375rem;
+  font-weight: 600;
+}
+.iphone-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: .5rem 2.75rem .5rem 1rem;
+  border: 1px solid var(--pw-line-strong);
+  border-radius: 14px;
+  background-color: var(--pw-surface);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 1.4rem) 54%, calc(100% - 1.05rem) 54%;
+  background-size: .38rem .38rem;
+  background-repeat: no-repeat;
+  color: var(--pw-ink);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+[dir="rtl"] .iphone-select {
+  padding: .5rem 1rem .5rem 2.75rem;
+  background-position: 1.05rem 54%, 1.4rem 54%;
+}
+.iphone-select:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.iphone-page .button {
+  justify-content: center;
+  text-align: center;
+  background: var(--ip-accent-fill);
+  color: var(--ip-on-accent);
+}
+.iphone-page .button.quiet {
+  background: var(--key);
+  color: var(--pw-ink);
+}
+.iphone-page .button[aria-disabled="true"] {
+  opacity: .5;
+  pointer-events: none;
+  box-shadow: none;
+}
+
+.iphone-note {
+  color: var(--pw-muted);
+  font-size: .9375rem;
+  line-height: 1.45;
+}
+.iphone-missing {
+  color: var(--pw-warn);
+  font-weight: 560;
+}
+.iphone-more {
+  margin-top: .75rem;
+  color: var(--pw-muted);
+}
+
+.iphone-handoff {
+  padding: clamp(1.25rem, 2.6vw, 1.85rem);
+  border-radius: 20px;
+  margin-bottom: 1.1rem;
+}
+.iphone-handoff .actions:first-child { margin-top: 0; }
+.iphone-handoff .button { width: 100%; }
+.iphone-handoff .iphone-note { margin: .9rem 0 .25rem; }
+.iphone-handoff .actions { margin-top: .75rem; }
+.iphone-back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: .35rem .25rem;
+  font-weight: 600;
+}
+
+.iphone-manual {
+  margin-top: 1.1rem;
+  padding: .45rem clamp(1.15rem, 2.4vw, 1.65rem);
+  border-radius: 20px;
+}
+.iphone-manual summary {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  color: var(--pw-ink);
+  font-weight: 680;
+  cursor: pointer;
+}
+.iphone-manual[open] summary { margin-bottom: .35rem; }
+.iphone-manual p { margin: .5rem 0 0; }
+.iphone-manual[open] > :last-child { margin-bottom: .9rem; }
+.iphone-address-wrap {
+  padding: .65rem .85rem;
+  border-radius: 12px;
+  background: var(--pw-sunken);
+  overflow-x: auto;
+}
+.iphone-address-wrap code {
+  background: none;
+  padding: 0;
+  font-size: .875rem;
+  word-break: break-all;
+}
+
+.iphone-tg-help {
+  margin-top: 1.1rem;
+  padding: 1rem clamp(1.15rem, 2.4vw, 1.65rem);
+  border-radius: 18px;
+}
+.iphone-tg-help p {
+  margin: 0;
+  max-width: none;
+}
+
+.iphone-privacy {
+  margin: 1rem 0 0;
+  max-width: none;
+  color: var(--pw-muted);
+}
+
+@media (max-width: 34rem) {
+  .iphone-page { width: min(100% - 2rem, var(--page)); }
+  .iphone-step {
+    grid-template-columns: 1fr;
+    gap: .65rem;
+    padding: 1.05rem;
+  }
+  .iphone-step::before {
+    width: 2rem;
+    height: 2rem;
+    font-size: .9375rem;
+  }
+  .iphone-step-body .actions .button,
+  .iphone-manual .actions .button {
+    width: 100%;
+  }
+  .iphone-handoff .iphone-back-link {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+@media (max-width: 21.5rem) {
+  .iphone-app-keys { grid-template-columns: 1fr; }
+}
+
+/* Telegram Mini App presentation: hide site chrome, respect safe areas and adopt Telegram theme variables. */
+html.is-telegram-miniapp .site-header,
+html.is-telegram-miniapp .site-offer,
+html.is-telegram-miniapp .site-footer {
+  display: none;
+}
+html.is-telegram-miniapp,
+html.is-telegram-miniapp body.site {
+  background: var(--tg-bg, var(--pw-bg));
+  background-image: none;
+}
+html.is-telegram-miniapp {
+  color-scheme: light;
+  --pw-bg: var(--tg-bg, #ece8e0);
+  --pw-surface: var(--tg-surface, #f5f2ec);
+  --pw-glass: var(--tg-surface, #f3efe8);
+  --pw-sunken: var(--tg-secondary-bg, #e0dbd1);
+  --pw-ink: var(--tg-text, #14201c);
+  --pw-text: var(--tg-text, #34403b);
+  --pw-muted: var(--tg-hint, #59625c);
+  --pw-open: var(--tg-link, #0a6a4a);
+  --pw-line: var(--tg-section-sep, #d3ccbf);
+  --pw-line-strong: var(--tg-hint, #8d8676);
+  --edge: rgb(0 0 0 / .05);
+  --joint: rgb(0 0 0 / .1);
+  --key: var(--tg-secondary-bg, #f1f3f5);
+  --key-side: transparent;
+}
+html.is-telegram-miniapp.is-tg-dark {
+  color-scheme: dark;
+  --pw-bg: var(--tg-bg, #17212b);
+  --pw-surface: var(--tg-surface, #232e3c);
+  --pw-glass: var(--tg-surface, #232e3c);
+  --pw-sunken: var(--tg-secondary-bg, #0f1620);
+  --pw-ink: var(--tg-text, #f5f7fa);
+  --pw-text: var(--tg-text, #e4e9f0);
+  --pw-muted: var(--tg-hint, #9cb0c4);
+  --pw-open: var(--tg-link, #6ab3f3);
+  --pw-line: var(--tg-section-sep, #2f3b4a);
+  --pw-line-strong: var(--tg-hint, #7d93a8);
+  --edge: rgb(255 255 255 / .08);
+  --joint: rgb(255 255 255 / .12);
+  --key: var(--tg-secondary-bg, #1b2531);
+  --key-side: rgb(0 0 0 / .45);
+  --pw-warn: #fcd34d;
+  --pw-warn-soft: #282214;
+  --pw-warn-line: #b88a12;
+}
+html.is-telegram-miniapp .iphone-app-btn[aria-checked="false"] {
+  background: var(--pw-surface);
+  box-shadow: 0 0 0 1px var(--joint);
+}
+html.is-telegram-miniapp .iphone-page .well {
+  box-shadow: inset 0 0 0 1px var(--joint);
+}
+html.is-telegram-miniapp .iphone-page {
+  --ip-accent: var(--tg-button, var(--pw-open));
+  --ip-accent-fill: var(--tg-button, var(--pw-fill));
+  --ip-on-accent: var(--tg-button-text, var(--pw-on-tone));
+  padding-top: max(.75rem, env(safe-area-inset-top));
+  padding-bottom: max(1.75rem, env(safe-area-inset-bottom));
+}
+html.is-telegram-miniapp .iphone-page .iphone-opening {
+  padding-block: .6rem 1.1rem;
+}
+html.is-telegram-miniapp .iphone-page .iphone-opening h1 {
+  font-size: clamp(1.65rem, 1.35rem + 1.4vw, 2.25rem);
+}
+html.is-telegram-miniapp .iphone-page .plate,
+html.is-telegram-miniapp .iphone-page .button.quiet {
+  box-shadow: 0 0 0 1px var(--joint);
+}
+html.is-telegram-miniapp .iphone-page .button:not(.quiet),
+html.is-telegram-miniapp .iphone-app-btn[aria-checked="true"],
+html.is-telegram-miniapp .iphone-step::before {
+  background: var(--ip-accent-fill);
+  color: var(--ip-on-accent);
+  box-shadow: none;
+}
+html.is-telegram-miniapp .iphone-select {
+  background-color: var(--pw-sunken);
+  color: var(--pw-ink);
+  border-color: var(--pw-line-strong);
+}
+

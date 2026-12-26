@@ -1,0 +1,275 @@
+"""Tests for the one-tap iPhone VPN page, Telegram Mini App bridge, guide and @BotFather kit."""
+from pathlib import Path
+import re
+import unittest
+
+from proxy_workbench.unblock.sharing import share
+from proxy_workbench.workspace.yaml import loads_own_texts, loads_yaml
+from tests.support import web_support as web
+
+
+ROOT = Path(__file__).resolve().parents[2]
+DOCS = ROOT / 'docs'
+OUTSIDE = re.compile(
+    r'''(?:src|srcset|action)=["']\s*(?:https?:)?//|@import|url\((?!#|%23)|'''
+    r'''<link[^>]+rel=["'](?:stylesheet|preload|preconnect)[^>]+href=["']\s*(?:https?:)?//''',
+    re.I,
+)
+INCLUDE_TAG = re.compile(
+    r'''\{%-?\s*include(?:_cached)?\s+[\w./-]+(?:\s+[\w-]+\s*=\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[\w.-]+))*\s*-?%\}'''
+)
+
+
+def shape(value):
+    if isinstance(value, dict):
+        return {key: shape(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [shape(item) for item in value]
+    return type(value).__name__
+
+
+def texts(value, trail=''):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield from texts(item, f'{trail}.{key}'.lstrip('.'))
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            yield from texts(item, f'{trail}[{index}]')
+    else:
+        yield trail, value
+
+
+def front_matter(path):
+    raw = path.read_text(encoding='utf-8').split('---\n', 2)[1]
+    rows = [line for line in raw.splitlines() if '[' not in line]
+    return loads_yaml('\n'.join(rows) + '\n')
+
+
+class IphoneTelegramPageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = loads_own_texts((DOCS / '_data' / 'iphone.yml').read_bytes())
+        cls.layout = (DOCS / '_layouts' / 'iphone.html').read_text(encoding='utf-8')
+        cls.css = (DOCS / 'iphone.css').read_text(encoding='utf-8')
+        cls.js = (DOCS / 'iphone.js').read_text(encoding='utf-8')
+        cls.miniapp_js = cls.js.split('/* One-tap iPhone server page and Telegram Mini App bridge.', 1)[1]
+
+    def test_data_texts_have_parity_and_honest_warnings(self):
+        self.assertEqual(set(self.data), {'en', 'ru'})
+        self.assertEqual(shape(self.data['en']), shape(self.data['ru']))
+        for code, own in self.data.items():
+            with self.subTest(lang=code):
+                self.assertIn('Proxy Workbench', own['title'])
+                self.assertLessEqual(len(own['title']), 85)
+                self.assertTrue(20 <= len(own['description']) <= 175, len(own['description']))
+                for trail, value in texts(own):
+                    self.assertTrue(isinstance(value, str) and value.strip(), trail)
+                    self.assertNotIn('—', value, trail)
+                    self.assertNotIn('!', value, trail)
+                joined = ' '.join(v.lower() for _, v in texts(own))
+                if code == 'en':
+                    for word in ('strangers', 'passwords', 'bank', 'not control', 'telegram does not open'):
+                        self.assertIn(word, joined)
+                else:
+                    for word in ('незнакомые люди', 'пароли', 'банк', 'не отвечает', 'telegram не открывается'):
+                        self.assertIn(word, joined)
+
+    def test_pages_layout_and_no_external_telegram_script(self):
+        for filename, expected_lang in (('iphone.html', 'en'), ('iphone.ru.html', 'ru')):
+            path = DOCS / 'pages' / filename
+            self.assertTrue(path.is_file(), path)
+            fm = front_matter(path)
+            self.assertEqual((fm['layout'], fm['lang'], fm['key'], fm['entrance']), ('iphone', expected_lang, 'iphone', 'open'))
+            self.assertEqual(fm['scripts'], ['iphone.js'])
+            self.assertNotIn('styles', fm)
+
+        self.assertEqual(len(re.findall(r'<h1\b', self.layout)), 1)
+        self.assertNotRegex(self.layout, OUTSIDE)
+        self.assertNotRegex(self.css, OUTSIDE)
+        self.assertNotIn('telegram.org', self.layout.lower())
+        self.assertNotIn('telegram.org', self.css.lower())
+        self.assertNotIn('telegram.org', self.js.lower())
+
+        for found in re.findall(r'\{%-?\s*include(?:_cached)?\s.*?%\}', self.layout):
+            self.assertIsNotNone(INCLUDE_TAG.fullmatch(found), found)
+
+        for target in (
+            'path="start/free-telegram-proxy"',
+            'path="start/iphone-without-computer"',
+            'path="start/iphone-apps"',
+            'path="start/iphone"',
+            'path="servers"',
+            'path="privacy"',
+        ):
+            self.assertIn(target, self.layout, target)
+
+        self.assertIn('.iphone-page', self.css)
+        self.assertIn('html.is-telegram-miniapp', self.css)
+        self.assertIn('is-tg-dark', self.css)
+
+    def test_js_safety_and_no_identity_reads(self):
+        for forbidden in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'initDataUnsafe', 'telegram-web-app.js'):
+            self.assertNotIn(forbidden, self.miniapp_js, forbidden)
+        self.assertNotIn("get('tgWebAppData')", self.miniapp_js)
+        self.assertNotIn('get("tgWebAppData")', self.miniapp_js)
+        self.assertIn("postTelegramEvent('web_app_ready'", self.miniapp_js)
+        self.assertIn("postTelegramEvent('web_app_open_link'", self.miniapp_js)
+        self.assertIn("credentials: 'omit'", self.miniapp_js)
+        self.assertIn("referrerPolicy: 'no-referrer'", self.miniapp_js)
+
+    def test_deeplinks_match_python_share_module(self):
+        expected = {}
+        for app_id in ('karing', 'hiddify', 'happ'):
+            for list_url in (
+                'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt',
+                'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/DE.txt',
+            ):
+                expected[f'{app_id}|{list_url}'] = share.deeplink(app_id, list_url, 'Workbench')
+        helpers = web.js_slice('// -- iphone-miniapp helpers start --', '// -- iphone-miniapp helpers end --', self.js)
+        web.node_ok(helpers + f"""
+const assert = require('node:assert/strict');
+const expected = {expected!r};
+for (const [key, want] of Object.entries(expected)) {{
+  const [app, url] = key.split('|');
+  assert.equal(APPS[app].link(url), want, key);
+}}
+assert.equal(listUrl(LIST_BASE, 'ALL'), 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt');
+assert.equal(listUrl(LIST_BASE, 'DE'), 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/DE.txt');
+assert.equal(listUrl(LIST_BASE, '../evil'), 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt');
+""")
+
+    def test_telegram_detection_theme_hash_scrub_and_bridge(self):
+        helpers = web.js_slice('// -- iphone-miniapp helpers start --', '// -- iphone-miniapp helpers end --', self.js)
+        web.node_ok(helpers + """
+const assert = require('node:assert/strict');
+
+// Detection
+assert.equal(detectTelegram('', {}), false);
+assert.equal(detectTelegram('#section', {}), false);
+assert.equal(detectTelegram('#tgWebAppData=user%3D%7B%22id%22%3A123%7D&tgWebAppVersion=8.0', {}), true);
+assert.equal(detectTelegram('', { TelegramWebviewProxy: { postEvent() {} } }), true);
+
+// Theme parsing reads ONLY theme params and rejects bad colors
+const themeHash = '#tgWebAppData=user%3D%7B%22id%22%3A42%2C%22first_name%22%3A%22Alice%22%7D&tgWebAppThemeParams=' +
+  encodeURIComponent(JSON.stringify({ bg_color: '#17212b', text_color: '#ffffff', button_color: '#2ea6ff', hint_color: 'javascript:alert(1)' }));
+const theme = parseTelegramTheme(themeHash);
+assert.equal(theme.scheme, 'dark');
+assert.equal(theme.vars['--tg-bg'], '#17212b');
+assert.equal(theme.vars['--tg-button'], '#2ea6ff');
+assert.equal(theme.vars['--tg-hint'], undefined);
+assert.deepEqual(parseTelegramTheme('#tgWebAppThemeParams=' + 'a'.repeat(5000)), { vars: {}, scheme: null });
+
+const lightTheme = parseTelegramTheme('#tgWebAppThemeParams=' + encodeURIComponent(JSON.stringify({ bg_color: '#f4f4f5' })));
+assert.equal(lightTheme.scheme, 'light');
+
+// Hash scrubbing removes all tgWebApp* fields immediately while keeping unrelated hash
+let replaced = null;
+const loc = { pathname: '/iphone.ru.html', search: '?app=karing', hash: themeHash + '&keep=1' };
+const hist = { replaceState(_s, _t, url) { replaced = url; } };
+assert.equal(scrubTelegramHash(loc, hist), true);
+assert.equal(replaced, '/iphone.ru.html?app=karing#keep=1');
+
+let replacedClean = null;
+const loc2 = { pathname: '/iphone.html', search: '', hash: '#tgWebAppData=secret&tgWebAppPlatform=ios' };
+assert.equal(scrubTelegramHash(loc2, { replaceState(_s, _t, url) { replacedClean = url; } }), true);
+assert.equal(replacedClean, '/iphone.html');
+assert.equal(scrubTelegramHash({ pathname: '/iphone.html', search: '', hash: '#normal' }, { replaceState() { throw new Error('unexpected'); } }), false);
+
+// Handoff URL never carries Telegram data or invalid params
+assert.equal(
+  buildHandoffUrl('https://proxyworkbench.com', '/iphone.ru.html', 'hiddify', 'DE', false),
+  'https://proxyworkbench.com/iphone.ru.html?step=open&app=hiddify&country=DE'
+);
+assert.equal(
+  buildHandoffUrl('https://proxyworkbench.com', '/iphone.html', 'evil', '../x', true),
+  'https://proxyworkbench.com/iphone.html?step=open&app=karing&country=ALL&from=mirror'
+);
+
+// Bridge allowlist and transports
+const events = [];
+assert.equal(postTelegramEvent('web_app_ready', {}, { TelegramWebviewProxy: { postEvent(t, d) { events.push([t, d]); } } }), 'proxy');
+assert.deepEqual(events[0], ['web_app_ready', '{}']);
+
+const openEvents = [];
+const proxyWin = { TelegramWebviewProxy: { postEvent(t, d) { openEvents.push([t, JSON.parse(d)]); } } };
+assert.equal(postTelegramEvent('web_app_open_link', { url: 'https://proxyworkbench.com/iphone.html?step=open' }, proxyWin), 'proxy');
+assert.deepEqual(openEvents[0], ['web_app_open_link', { url: 'https://proxyworkbench.com/iphone.html?step=open', try_instant_view: false }]);
+assert.equal(postTelegramEvent('web_app_open_link', { url: 'javascript:alert(1)' }, proxyWin), null);
+assert.equal(postTelegramEvent('web_app_open_link', { url: 'karing://install-config?url=x' }, proxyWin), null);
+assert.equal(postTelegramEvent('web_app_send_data', { data: 'nope' }, proxyWin), null);
+
+const extEvents = [];
+assert.equal(postTelegramEvent('web_app_ready', {}, { external: { notify(s) { extEvents.push(JSON.parse(s)); } } }), 'external');
+assert.deepEqual(extEvents[0], { eventType: 'web_app_ready', eventData: {} });
+
+const frameEvents = [];
+const frameWin = { parent: { postMessage(s, origin) { frameEvents.push([JSON.parse(s), origin]); } } };
+assert.equal(postTelegramEvent('web_app_ready', {}, frameWin), 'iframe');
+assert.deepEqual(frameEvents[0], [{ eventType: 'web_app_ready', eventData: {} }, '*']);
+""")
+
+    def test_fresh_json_validation_and_bounded_reader(self):
+        helpers = web.js_slice('// -- iphone-miniapp helpers start --', '// -- iphone-miniapp helpers end --', self.js)
+        web.node_ok(helpers + """
+const assert = require('node:assert/strict');
+const good = parseFreshJson(JSON.stringify({
+  published: 120,
+  checked_at: '2026-12-26T08:00:00Z',
+  countries: { DE: 25, US: 18, bad: 50, NL: -1, FR: '12' },
+}));
+assert.equal(good.published, 120);
+assert.deepEqual(good.countries, { DE: 25, US: 18 });
+assert.equal(parseFreshJson('x'.repeat(MAX_FRESH_BYTES + 1)), null);
+assert.equal(parseFreshJson('{'), null);
+assert.equal(parseFreshJson(JSON.stringify({ published: -1, checked_at: '2026-12-26T08:00:00Z' })), null);
+
+assert.deepEqual(pickCountries({ DE: 25, NL: 4, US: 12 }, 'en').map(x => x.code), ['DE', 'US']);
+assert.deepEqual(pickCountries({ NL: 4, AT: 2 }, 'en').map(x => x.code), ['AT', 'NL']);
+
+let cancelled = false;
+const oversized = new Response(new ReadableStream({
+  pull(controller) { controller.enqueue(new Uint8Array(100)); },
+  cancel() { cancelled = true; },
+}));
+readBoundedText(oversized, 150).then(
+  () => { throw new Error('expected too_large'); },
+  err => {
+    assert.equal(err.message, 'too_large');
+    assert.equal(cancelled, true);
+  }
+);
+""")
+
+    def test_guides_and_botfather_kit(self):
+        en_guide = DOCS / 'start' / 'iphone-telegram.md'
+        ru_guide = DOCS / 'start' / 'iphone-telegram.ru.md'
+        for path, lang in ((en_guide, 'en'), (ru_guide, 'ru')):
+            text = path.read_text(encoding='utf-8')
+            fm = front_matter(path)
+            self.assertEqual((fm['layout'], fm['lang'], fm['entrance'], fm['order']), ('guide', lang, 'open', 14.8))
+            self.assertNotIn('—', text)
+            self.assertIn('free-telegram-proxy', text)
+            self.assertIn('iphone-without-computer', text)
+            self.assertIn('https://proxyworkbench.com/iphone', text)
+        self.assertIn('Ask an AI or write to the project', en_guide.read_text(encoding='utf-8'))
+        self.assertIn('Спросите ИИ или напишите проекту', ru_guide.read_text(encoding='utf-8'))
+
+        kit = (ROOT / 'packaging' / 'community' / 'telegram-bot.md').read_text(encoding='utf-8')
+        self.assertIn('ключ бота (HTTP API Token) нигде не нужен', kit)
+        self.assertIn('/newbot', kit)
+        self.assertIn('/setabouttext', kit)
+        self.assertIn('/setdescription', kit)
+        self.assertIn('/setmenubutton', kit)
+        self.assertIn('/setprivacypolicy', kit)
+        self.assertIn('Configure Mini App', kit)
+        self.assertIn('https://proxyworkbench.com/iphone.ru.html', kit)
+        self.assertIn('https://proxyworkbench.com/iphone.html', kit)
+        self.assertIn('https://proxyworkbench.com/privacy.ru.html', kit)
+        self.assertIn('https://proxyworkbench.com/privacy.html', kit)
+        for name in ('Proxy Workbench для iPhone', 'Proxy Workbench for iPhone'):
+            self.assertIn(name, kit)
+            self.assertNotIn('telegram', name.lower())
+        # Verify character limits for About (<= 120) and Description (<= 512) inside table cells.
+        for label, limit in (('Короткое описание (`About`)', 120), ('`About`', 120), ('Описание (`Description`)', 512), ('`Description`', 512)):
+            for match in re.finditer(rf'\| \*\*{re.escape(label)}\*\* \| `([^`]+)` \|', kit):
+                self.assertLessEqual(len(match.group(1)), limit, match.group(1))
