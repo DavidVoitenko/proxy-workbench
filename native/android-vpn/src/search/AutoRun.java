@@ -21,7 +21,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.proxyworkbench.vpn.search.AutoWay.Way;
+import org.proxyworkbench.vpn.AutoNetWatch;
 import org.proxyworkbench.vpn.MainActivity;
+import org.proxyworkbench.vpn.PauseAlarm;
 import org.proxyworkbench.vpn.QuickTile;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.Widget;
@@ -1587,8 +1589,11 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         else {
             try { context.startService(new Intent(context, TunnelService.class).setAction(TunnelService.STOP)); }
             catch (RuntimeException refused) {
-                try { context.stopService(new Intent(context, TunnelService.class)); }
-                catch (RuntimeException ignored) { }
+                try {
+                    context.stopService(new Intent(context, TunnelService.class));
+                    PauseAlarm.cancel(context);
+                    AutoNetWatch.manualOff(context);
+                } catch (RuntimeException ignored) { }
             }
         }
     }

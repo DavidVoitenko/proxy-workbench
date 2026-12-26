@@ -882,7 +882,7 @@ public final class TunnelService extends VpnService {
         return kept();
     }
 
-    static boolean protectsSession(Context context) {
+    public static boolean protectsSession(Context context) {
         Connection current = live;
         return current == null || current.nodes == null || current.phase() == Recovery.Phase.HALTED
             || current.always() || current.locked() || current.nodes.hide || current.nodes.tor()
@@ -1139,7 +1139,10 @@ public final class TunnelService extends VpnService {
             if (phase() == Phase.HALTED) {
                 try {
                     OpenNodes saved = OpenStore.load(TunnelService.this).state;
-                    if (nodes.exposed(saved) || bare(TunnelService.this, saved)) return;
+                    if (saved.tor() && !Tor.on(TunnelService.this)
+                            || saved.warp() && !Warp.accepted(TunnelService.this)
+                            || Shield.sealed(TunnelService.this) && !Warp.accepted(TunnelService.this)
+                            || nodes.exposed(saved) || bare(TunnelService.this, saved)) return;
                 } catch (Exception unreadable) { return; }
             }
             ParcelFileDescriptor before = tun;

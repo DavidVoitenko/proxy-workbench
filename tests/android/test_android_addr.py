@@ -130,6 +130,39 @@ class AndroidAddrTest(unittest.TestCase):
         build = (PHONE / 'build.sh').read_text(encoding='utf-8')
         self.assertIn('< 16384', build)
 
+    def test_pause_sheet_checks_live_session_protection(self):
+        service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        self.assertIn('public static boolean protectsSession(Context context)', service)
+        pause = (PHONE / 'src/screens/PauseSheet.java').read_text(encoding='utf-8')
+        protect = pause[pause.index('private static boolean protectPause('):pause.index('public static void askNotificationPause(')]
+        self.assertIn('TunnelService.protectsSession(app)', protect)
+
+    def test_halted_restart_checks_tor_warp_and_sealed_consent(self):
+        service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        restart = service[service.index('void restart(VpnRequest next)'):service.index('private void freeze()')]
+        halted = restart[restart.index('if (phase() == Phase.HALTED)'):restart.index('ParcelFileDescriptor before = tun;')]
+        for check in (
+            'saved.tor() && !Tor.on(TunnelService.this)',
+            'saved.warp() && !Warp.accepted(TunnelService.this)',
+            'Shield.sealed(TunnelService.this) && !Warp.accepted(TunnelService.this)',
+        ):
+            self.assertIn(check, halted)
+
+    def test_stop_service_fallback_records_manual_off_and_cancels_pause(self):
+        autorun = (PHONE / 'src/search/AutoRun.java').read_text(encoding='utf-8')
+        self.assertIn('import org.proxyworkbench.vpn.AutoNetWatch;', autorun)
+        self.assertIn('import org.proxyworkbench.vpn.PauseAlarm;', autorun)
+        disc = autorun[autorun.index('private void disconnect()'):autorun.index('@Override public void use(Way way)')]
+        fallback = disc[disc.index('catch (RuntimeException refused)'):]
+        self.assertLess(fallback.index('context.stopService('), fallback.index('PauseAlarm.cancel(context);'))
+        self.assertLess(fallback.index('context.stopService('), fallback.index('AutoNetWatch.manualOff(context);'))
+
+        tile = (PHONE / 'src/QuickTile.java').read_text(encoding='utf-8')
+        stop = tile[tile.index('private void stop()'):tile.index('private void start()')]
+        fallback = stop[stop.index('catch (RuntimeException refused)'):]
+        self.assertLess(fallback.index('stopService('), fallback.index('PauseAlarm.cancel(this);'))
+        self.assertLess(fallback.index('stopService('), fallback.index('AutoNetWatch.manualOff(this);'))
+
 
 if __name__ == '__main__':
     unittest.main()

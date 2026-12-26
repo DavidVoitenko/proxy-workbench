@@ -58,7 +58,8 @@ public final class PauseSheet {
     }
 
     private static boolean protectPause(MainActivity app) {
-        return PauseTimer.needsWarning(app.state().hide) || app.state().tor() || Shield.level(app) != Shield.Level.ONE;
+        return PauseTimer.needsWarning(app.state().hide) || app.state().tor()
+            || Shield.level(app) != Shield.Level.ONE || TunnelService.protectsSession(app);
     }
 
     /** Handles notification pause tap when "always hide my address" requires confirmation. */
