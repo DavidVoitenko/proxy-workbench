@@ -7,11 +7,8 @@ import time
 import weakref
 from contextlib import closing, nullcontext
 
-from proxy_workbench.proxies.checks import anonymity
-from proxy_workbench.proxies.checks.geography import geoip
 from proxy_workbench.base import http_outcomes
 from proxy_workbench.network import facts as network_facts
-from proxy_workbench.proxies.checks import engine as core
 from .documents import digest_of
 from .publication import SNAPSHOT_BROKEN
 from .result_pages import PAGE_SIZE_MAX, RESULT_VIEWS, FRESHNESS_FRESH
@@ -74,6 +71,8 @@ class ResultScopeMixin:
         return out
 
     def parse_results_query(self, query):
+        from proxy_workbench.proxies.checks import anonymity, engine as core
+        from proxy_workbench.proxies.checks.geography import geoip
         """Validate one set of table controls.  Unknown values are never ignored."""
         from .app import COUNTRY_BASES, COUNTRY_UNKNOWNS
         sort = query.get('sort', ['quality'])[0]
@@ -255,6 +254,7 @@ class ResultScopeMixin:
         return plan['stable_revision'] != fresh['stable_revision']
 
     def geo(self):
+        from proxy_workbench.proxies.checks.geography import geoip
         """The offline country database, reloaded when the file changes."""
         path = geoip.default_path(self.data)
         try:
@@ -273,6 +273,7 @@ class ResultScopeMixin:
         return self.geo_cache[1]
 
     def asn(self):
+        from proxy_workbench.proxies.checks.geography import geoip
         """The offline provider (ASN) database, reloaded when the file changes."""
         path = geoip.asn_path(self.data)
         try:
@@ -288,12 +289,14 @@ class ResultScopeMixin:
         return self.asn_cache[1]
 
     def geo_status(self):
+        from proxy_workbench.proxies.checks.geography import geoip
         database, providers = self.geo(), self.asn()
         return dict(available=database is not None, ranges=database.size if database else 0,
                     providers=providers is not None, provider_ranges=providers.size if providers else 0,
                     attribution=geoip.ATTRIBUTION)
 
     def provider_resolver(self):
+        from proxy_workbench.proxies.checks import engine as core
         return core.provider_resolver(self.asn())
 
     def _network_snapshot(self):

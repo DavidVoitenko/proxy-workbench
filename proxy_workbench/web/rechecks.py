@@ -3,7 +3,6 @@ from contextlib import closing
 import hashlib
 import json
 
-from proxy_workbench.proxies.checks import engine as core
 from .result_pages import in_results
 
 
@@ -45,6 +44,7 @@ class PendingRechecks:
             self.scope = None
 
     def add(self, app, payload, maximum):
+        from proxy_workbench.proxies.checks import engine as core
         # The initial lookup must use the exact signed page. A duplicate click
         # can never substitute another row or append the checkbox selection.
         if (not isinstance(payload, dict) or set(payload) != {

@@ -67,7 +67,7 @@
 
   async function refresh(poll = false) {
     clearTimeout(timer);
-    if (busy || currentTab !== 'help') return;
+    if (busy || document.hidden || currentTab !== 'help') return;
     const id = ++ticket;
     try {
       const next = await api(endpoint, {action:'status'});
@@ -137,6 +137,11 @@
   login.addEventListener('change', render);
   document.getElementById('desk-refresh')?.addEventListener('click', () => refresh());
   document.addEventListener('pwb:tab', () => refresh());
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return refresh(true);
+    clearTimeout(timer);
+    ++ticket;
+  });
   document.addEventListener('pwb:language', render);
   refresh();
 })();

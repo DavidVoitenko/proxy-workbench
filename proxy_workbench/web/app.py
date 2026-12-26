@@ -29,38 +29,19 @@ from urllib.parse import parse_qs, quote as quote, urlsplit
 import webbrowser
 import weakref as weakref
 
-import httpx as httpx
-
 from proxy_workbench.base.branding import (PRODUCT_ID, PRODUCT_NAME, PRODUCT_VERSION, REQUEST_PROFILES as REQUEST_PROFILES,
                         SOURCE_CATALOG_URL as SOURCE_CATALOG_URL, SOURCES_URL as SOURCES_URL)
-from proxy_workbench.proxies.checks import engine as core
-from proxy_workbench.proxies.export.formats import CLASH_TYPES
 from proxy_workbench.base.maintenance import clear_runtime as clear_runtime, exclusive_lock as exclusive_lock
-from proxy_workbench.proxies.checks.reputation import normalize_zones as normalize_zones
-from proxy_workbench.proxies.checks import anonymity as anonymity
-from proxy_workbench.proxies.results import annotation_transfer as annotation_transfer
-from proxy_workbench.proxies.results import bulk_marks as bulk_marks
-from proxy_workbench.proxies.checks import check_plan as check_plan
 from proxy_workbench.base import http_outcomes as http_outcomes
 from proxy_workbench.network import facts as network_facts
-from proxy_workbench.proxies.results import mark_scope as mark_scope
 from proxy_workbench.base.local_network import BoundedLocalHTTPServer, LocalHTTPServer
-from .api import server as api
-from .api import keys as apikeys
 from proxy_workbench.base import admission
-from proxy_workbench.proxies.export import service as exportsvc
-from proxy_workbench.gateway import server as gateway
-from proxy_workbench.gateway import password as gateway_password, recovery as gateway_recovery
+from proxy_workbench.gateway import recovery as gateway_recovery
 from . import rechecks as gui_rechecks
 from proxy_workbench.base.i18n import tr, utf8_output, state_detail_text as state_detail_text
 from proxy_workbench.base import paths
-from proxy_workbench.proxies.own import desk as personal
 from proxy_workbench.base import project_sign
 from proxy_workbench.desktop.updates import desktop as desktop_updates
-from proxy_workbench.proxies.checks.geography import geoip as geoip
-from proxy_workbench.proxies.sources import importer as importer
-from proxy_workbench.proxies.sources import import_history as import_history
-from proxy_workbench.proxies.results import quality
 from proxy_workbench.base import startup_help
 from . import live as gui_live
 from .collections import CollectionsMixin, ImportPreviewChanged as ImportPreviewChanged
@@ -81,13 +62,6 @@ from .views import (
     INVALID_VIEWS_FILE as INVALID_VIEWS_FILE, VIEWS_KIND as VIEWS_KIND,
     _Missing as _Missing, _view_plan as _view_plan,
 )
-from proxy_workbench.proxies.own.search import selection_collection as selection_collection
-from proxy_workbench.proxies.health import summary as target_health
-from proxy_workbench.proxies.sources import catalog as source_catalog
-from proxy_workbench.proxies.sources import management as source_management
-from proxy_workbench.base.storage import db as schema
-from proxy_workbench.reports import diagnostic_read as diagnostic_read
-from proxy_workbench.proxies.checks import service_catalog as servicecatalog
 
 # App and Handler compose the Desktop features here. Keep the existing gui
 # imports available to the CLI, desktop host and callers of the Python API.
@@ -107,7 +81,8 @@ from .assets import (
 from .desktop import DesktopHostMixin
 from .diagnostics import DiagnosticsMixin
 from .documents import (
-    Sidecar, read_json, _decode_measurement, dataclass_as_dict as dataclass_as_dict,
+    Sidecar, atomic_write, loaded_errors, read_json, _decode_measurement,
+    dataclass_as_dict as dataclass_as_dict,
     digest_of as digest_of, _MEASUREMENT_JSON as _MEASUREMENT_JSON,
     _invalid_constant as _invalid_constant, _measurement_float as _measurement_float,
     _measurement_int as _measurement_int,
@@ -115,6 +90,7 @@ from .documents import (
 from .events import EVENTS_FILE, EventLogMixin, EVENT_RETENTION as EVENT_RETENTION
 from .local_gateway import GATEWAY_CONFIG_FILE, GatewayMixin
 from .http import BrowserSessionMixin, MAX_BODY as MAX_BODY, _GUI_CSP as _GUI_CSP
+from .static_cache import PageCache, StaticTags, read_asset
 from .jobs import JobsMixin, jobs_state_names as jobs_state_names
 from .keys import KeyManagementMixin
 from .measurements import (
@@ -203,9 +179,54 @@ DOWNLOAD_CHUNK = 65536
 CHILD_ENV = dict(os.environ, PROXY_WORKBENCH_LANG='ru', PYTHONUNBUFFERED='1', PYTHONUTF8='1', PYTHONIOENCODING='utf-8')
 
 
+_UNSET = object()
+
+_LAZY_EXPORTS = {
+    'api': ('.api.server', None),
+    'gateway': ('proxy_workbench.gateway.server', None),
+    'gateway_password': ('proxy_workbench.gateway.password', None),
+    'servicecatalog': ('proxy_workbench.proxies.checks.service_catalog', None),
+    'httpx': ('httpx', None),
+    'core': ('proxy_workbench.proxies.checks.engine', None),
+    'CLASH_TYPES': ('proxy_workbench.proxies.export.formats', 'CLASH_TYPES'),
+    'normalize_zones': ('proxy_workbench.proxies.checks.reputation', 'normalize_zones'),
+    'anonymity': ('proxy_workbench.proxies.checks.anonymity', None),
+    'annotation_transfer': ('proxy_workbench.proxies.results.annotation_transfer', None),
+    'bulk_marks': ('proxy_workbench.proxies.results.bulk_marks', None),
+    'check_plan': ('proxy_workbench.proxies.checks.check_plan', None),
+    'mark_scope': ('proxy_workbench.proxies.results.mark_scope', None),
+    'apikeys': ('.api.keys', None),
+    'exportsvc': ('proxy_workbench.proxies.export.service', None),
+    'personal': ('proxy_workbench.proxies.own.desk', None),
+    'geoip': ('proxy_workbench.proxies.checks.geography.geoip', None),
+    'importer': ('proxy_workbench.proxies.sources.importer', None),
+    'import_history': ('proxy_workbench.proxies.sources.import_history', None),
+    'quality': ('proxy_workbench.proxies.results.quality', None),
+    'selection_collection': ('proxy_workbench.proxies.own.search.selection_collection', None),
+    'target_health': ('proxy_workbench.proxies.health.summary', None),
+    'source_catalog': ('proxy_workbench.proxies.sources.catalog', None),
+    'source_management': ('proxy_workbench.proxies.sources.management', None),
+    'schema': ('proxy_workbench.base.storage.db', None),
+    'diagnostic_read': ('proxy_workbench.reports.diagnostic_read', None),
+}
+
+
+def __getattr__(name):
+    # Older callers import and patch these through gui.
+    spec = _LAZY_EXPORTS.get(name)
+    if spec is None:
+        raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+    import importlib
+    module_name, attr = spec
+    module = importlib.import_module(module_name, __package__)
+    value = getattr(module, attr) if attr is not None else module
+    globals()[name] = value
+    return value
+
+
 def _write_settings(data, settings):
-    core.atomic(Path(data) / 'gui-settings.json',
-                json.dumps(settings, ensure_ascii=False, indent=2) + '\n')
+    atomic_write(Path(data) / 'gui-settings.json',
+                 json.dumps(settings, ensure_ascii=False, indent=2) + '\n')
 
 
 def read_settings(data, *, persist_migration=True):
@@ -268,15 +289,17 @@ class App(
                      f'These files were damaged, so the application started new ones: {names}. '
                      'The old ones are kept next to them.'), flush=True)
         self.token = secrets.token_urlsafe(32)
-        self.personal = personal.PersonalDesk(self.data)
-        from proxy_workbench.proxies.providers.allowlist_desktop import HomeMaintenance
-        self.home_maintenance = HomeMaintenance(self.personal)
-        from proxy_workbench.proxies.providers.replacement_schedule import ReplacementSchedule
-        self.replacement_schedule = ReplacementSchedule(self.data)
-        from proxy_workbench.sites.owner_fetch import OwnerFetch
-        self.owner_fetch = OwnerFetch.configured(self.data)
-        from proxy_workbench.proxies.sources.proposal_sample import Proposals
-        self.proposal_samples = Proposals()
+        self._personal = None
+        self._home_maintenance = None
+        self._replacement_schedule = None
+        if (self.data / paths.PRIVATE_DB).is_file():
+            from proxy_workbench.proxies.providers.replacement_schedule import ReplacementSchedule
+            self._replacement_schedule = ReplacementSchedule(self.data)
+        self.owner_fetch = None
+        if os.environ.get('PROXY_WORKBENCH_FETCH_URL'):
+            from proxy_workbench.sites.owner_fetch import OwnerFetch
+            self.owner_fetch = OwnerFetch.configured(self.data)
+        self._proposal_samples = _UNSET
         self._vpn_session_lock = threading.Lock()
         self._vpn_session_start = None
         self._tun_session = None
@@ -294,8 +317,7 @@ class App(
         self._view_transfer = threading.Lock()
         self._redirect_review = threading.Lock()
         self._local_explanation = threading.Lock()
-        from proxy_workbench.proxies.health.local_failures import DirectControl
-        self.direct_control = DirectControl()
+        self._direct_control = None
         self._annotation_key = secrets.token_bytes(32)
         self._import_recovery_key = secrets.token_bytes(32)
         self._view_key = secrets.token_bytes(32)
@@ -303,7 +325,7 @@ class App(
         self._selection_collection_key = secrets.token_bytes(32)
         # The gateway password is a separate secret: the GUI session token must
         # never travel into a QR code or a phone profile.
-        self.gateway_token = gateway_password.load(self.data)
+        self._gateway_token = _UNSET
         self.gateway_password_given = False
         self.geo_cache = (None, None)
         self.asn_cache = (None, None)
@@ -318,7 +340,7 @@ class App(
         self.live_state = gui_live.LiveState()
         self.log_handle = None
         self.job = read_json(self.data/'gui-job.json', {})
-        self.export_reader = api.Exports(self.data/'exports')
+        self._export_reader = None
         self.stop_path = self.data/'gui-stop'
         self.progress_path = self.data/'gui-progress.json'
         self.annotations = Sidecar(self.data/ANNOTATIONS_FILE, {'entries': {}})
@@ -363,6 +385,110 @@ class App(
             self._job_runner = runner_for(self.data)
             self._job_runner.start()
 
+    @property
+    def personal(self):
+        with self.mutex:
+            if self._personal is None:
+                from proxy_workbench.proxies.own.desk import PersonalDesk
+                self._personal = PersonalDesk(self.data)
+            return self._personal
+
+    @personal.setter
+    def personal(self, value):
+        self._personal = value
+
+    @personal.deleter
+    def personal(self):
+        self._personal = None
+
+    @property
+    def home_maintenance(self):
+        with self.mutex:
+            if self._home_maintenance is None:
+                from proxy_workbench.proxies.providers.allowlist_desktop import HomeMaintenance
+                self._home_maintenance = HomeMaintenance(self.personal)
+            return self._home_maintenance
+
+    @home_maintenance.setter
+    def home_maintenance(self, value):
+        self._home_maintenance = value
+
+    @home_maintenance.deleter
+    def home_maintenance(self):
+        self._home_maintenance = None
+
+    @property
+    def replacement_schedule(self):
+        with self.mutex:
+            if self._replacement_schedule is None:
+                from proxy_workbench.proxies.providers.replacement_schedule import ReplacementSchedule
+                self._replacement_schedule = ReplacementSchedule(self.data)
+            return self._replacement_schedule
+
+    @replacement_schedule.setter
+    def replacement_schedule(self, value):
+        self._replacement_schedule = value
+
+    @replacement_schedule.deleter
+    def replacement_schedule(self):
+        self._replacement_schedule = None
+
+    @property
+    def proposal_samples(self):
+        with self.mutex:
+            if self._proposal_samples is _UNSET:
+                from proxy_workbench.proxies.sources.proposal_sample import Proposals
+                self._proposal_samples = Proposals()
+            return self._proposal_samples
+
+    @proposal_samples.setter
+    def proposal_samples(self, value):
+        self._proposal_samples = value
+
+    @proposal_samples.deleter
+    def proposal_samples(self):
+        self._proposal_samples = _UNSET
+
+    @property
+    def direct_control(self):
+        with self.mutex:
+            if self._direct_control is None:
+                from proxy_workbench.proxies.health.local_failures import DirectControl
+                self._direct_control = DirectControl()
+            return self._direct_control
+
+    @direct_control.setter
+    def direct_control(self, value):
+        self._direct_control = value
+
+    @direct_control.deleter
+    def direct_control(self):
+        self._direct_control = None
+
+    @property
+    def gateway_token(self):
+        with self.mutex:
+            if self._gateway_token is _UNSET:
+                from proxy_workbench.gateway import password as gateway_password
+                self._gateway_token = gateway_password.load(self.data)
+            return self._gateway_token
+
+    @gateway_token.setter
+    def gateway_token(self, value):
+        self._gateway_token = value
+
+    @gateway_token.deleter
+    def gateway_token(self):
+        self._gateway_token = _UNSET
+
+    @property
+    def export_reader(self):
+        with self.mutex:
+            if self._export_reader is None:
+                from .api.server import Exports
+                self._export_reader = Exports(self.data/'exports')
+            return self._export_reader
+
     # -- source comparison --------------------------------------------
 
     def source_comparison(self, payload):
@@ -387,6 +513,7 @@ class App(
         if len(wanted) > SOURCE_COMPARE_LIMIT:
             raise ValueError(f'Сравнивать можно не больше {SOURCE_COMPARE_LIMIT} источников.')
         windows = int(payload.get('survival_windows') or 0)
+        from proxy_workbench.proxies.checks import engine as core
         try:
             return self._source_comparison(wanted, payload, windows)
         except core.WorkbenchError as exc:
@@ -397,6 +524,7 @@ class App(
             raise ValueError(str(exc)) from None
 
     def _source_comparison(self, wanted, payload, windows):
+        from proxy_workbench.proxies.checks import engine as core
         with core.Workbench(self.data) as workbench:
             cohort = workbench.source_cohort(
                 wanted, label='sources-page',
@@ -433,16 +561,27 @@ class App(
         with self.mutex:
             active = self.running()
             export = self.export_status()
+            urls = read_json(self.data/'gui-sources.json', [])
+            url_strings = [url for url in urls if isinstance(url, str)]
+            if url_strings:
+                from proxy_workbench.proxies.checks import engine as core
+                source_keys = [core.source_key(url) for url in url_strings]
+            else:
+                source_keys = []
+            exports_dir = self.data/'exports'
+            if exports_dir.is_dir():
+                from proxy_workbench.proxies.export.files import export_file
+                diagnostic = read_json(export_file(exports_dir, 'status.json', pointer='diagnostic.json'), {})
+            else:
+                diagnostic = {}
             state = dict(running=active, job=dict(self.job),
                          pending_rechecks=self._pending_rechecks.summary(),
                          progress=read_json(self.progress_path, {}),
                          sources=read_json(self.data/'sources-report.json', {}),
-                         source_urls=public_sources(read_json(self.data/'gui-sources.json', []), keyed=True),
-                         source_keys=[core.source_key(url) for url in read_json(self.data/'gui-sources.json', [])
-                                      if isinstance(url, str)],
+                         source_urls=public_sources(urls, keyed=True),
+                         source_keys=source_keys,
                          export=export,
-                         diagnostic=read_json(core.export_file(self.data/'exports', 'status.json',
-                                                                pointer='diagnostic.json'), {}),
+                         diagnostic=diagnostic,
                          api=getattr(self, 'api_url', None),
                          gateway=self.gateway_state(published=export),
                          gateway_recovery=getattr(self, '_gateway_recovery', None),
@@ -502,6 +641,7 @@ class App(
         """
         if self.running():
             raise ValueError('Проверка идёт и держит базу. Дождитесь окончания или остановите её.')
+        from proxy_workbench.base.storage import db as schema
         try:
             conn, _report = schema.open_db(self.data/'proxies.sqlite3',
                                            app_version=PRODUCT_VERSION)
@@ -518,6 +658,7 @@ class App(
 
     def result_policy(self, plan, cfg, *, denylist, geo=_MISSING, country_of=_MISSING):
         """The admission policy of this read, assembled in one place."""
+        from proxy_workbench.proxies.checks import engine as core
         reputation = cfg.get('reputation', {}) if isinstance(cfg, dict) else {}
         strict = bool(reputation.get('strict', False))
         if not (cfg or {}).get('anonymity'):
@@ -607,8 +748,6 @@ class App(
             self.owner_fetch.expire_receipts()
 
     def close(self):
-        from proxy_workbench.network import trust_panel as network_trust_panel
-        from proxy_workbench.vpn import host_vpn_panel
         if hasattr(self, '_vpn_session_lock'):
             with self._vpn_session_lock:
                 self._vpn_session_start = None
@@ -616,18 +755,27 @@ class App(
         if getattr(self, '_unblock', None) is not None:
             # First of all: the system proxy must not outlive the port it points to.
             self._unblock.close()
-        if getattr(self, "home_maintenance", None) is not None:
-            self.home_maintenance.close()
-        if getattr(self, 'replacement_schedule', None) is not None:
-            self.replacement_schedule.close()
-        host_vpn_panel.close(self)
+        if getattr(self, '_home_maintenance', None) is not None:
+            self._home_maintenance.close()
+        if getattr(self, '_replacement_schedule', None) is not None:
+            self._replacement_schedule.close()
+        if getattr(self, '_host_vpn_holder', None) is not None:
+            from proxy_workbench.vpn import host_vpn_panel
+            host_vpn_panel.close(self)
+        else:
+            with self.mutex:
+                self._host_vpn_closed = True
+                self._wireguard_review = None
+                self._host_vpn_review = None
         if getattr(self, '_wireguard_port', None) is not None:
             self._wireguard_port.close()
         if getattr(self, '_node_port', None) is not None:
             self._node_port.close()
         if getattr(self, '_ssh_port', None) is not None:
             self._ssh_port.close()
-        network_trust_panel.close(self)
+        if getattr(self, '_network_trust', None) is not None:
+            from proxy_workbench.network import trust_panel as network_trust_panel
+            network_trust_panel.close(self)
         if getattr(self, 'vpn_lab', None) is not None:
             self.vpn_lab.close()
         if getattr(self, 'system_proxy', None) is not None:
@@ -655,8 +803,8 @@ class App(
             self.version_notice.close()
         if getattr(self, 'vpn_preview', None) is not None:
             self.vpn_preview.close()
-        if getattr(self, 'personal', None) is not None:
-            self.personal.close()
+        if getattr(self, '_personal', None) is not None:
+            self._personal.close()
         self.stop()
         if self._job_runner is not None:
             self._job_runner.stop()
@@ -712,75 +860,96 @@ class Handler(
                 from proxy_workbench.sites.connection_review import serve_frame
                 return serve_frame(self)
             if path.path == '/':
-                content = (ROOT/'ui/index.html').read_text(encoding='utf-8')
-                content = content.replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
-                content = inject_source_compare(content)
-                content = append_source_compare_script(content)
-                content = content.replace('<script src="/personal.js" defer></script>',
-                                          '<script src="/provider-replacement.js" defer></script>'
-                                          '<script src="/personal.js" defer></script>')
-                content = content.replace('</head>', '<script src="/asset-review.js" defer></script></head>')
-                if self.server.server_address[0] == '127.0.0.1':
-                    content = content.replace('</head>', '<script src="/device-bundle.js" defer></script></head>')
-                if self._node_port_enabled():
-                    content = content.replace('</head>', '<script src="/node-port.js" defer></script></head>')
-                if self._ssh_port_enabled():
-                    content = content.replace('</head>', '<script src="/ssh-port.js" defer></script></head>')
-                if self._wireguard_port_enabled():
-                    content = content.replace('</head>', '<script src="/wireguard-port.js" defer></script></head>')
-                if self._host_vpn_enabled():
-                    content = content.replace('</head>', f'<script src="/host-vpn.js" data-host-vpn-platform="{sys.platform}" defer></script></head>')
-                    if sys.platform == 'linux':
-                        content = content.replace('</head>', '<script src="/wireguard-panel.js" defer></script></head>')
-                        content = content.replace('</head>', '<script src="/tailnet-panel.js" defer></script></head>')
-                if getattr(self.app, 'vpn_lab', None) is not None:
-                    content = content.replace('</head>', '<script src="/vpn-lab.js" defer></script></head>')
-                if getattr(self.app, 'system_proxy', None) is not None:
-                    content = content.replace('</head>', '<script src="/system-proxy.js" defer></script></head>')
-                session = getattr(self.app, '_tun_session', None)
-                if (session and session.matches(self.app, self.server, sys.platform)
-                        and not session.enabled(self.app, self.server, sys.platform)):
-                    content = content.replace('<section class="card" id="personal-providers">',
-                                              '<section class="card" id="personal-providers" data-tun-session="1">')
-                if self._macos_tun_enabled():
-                    content = content.replace('<section class="card" id="personal-providers">',
-                                              '<section class="card" id="personal-providers" data-macos-tun="1">')
-                if self._windows_tun_enabled():
-                    content = content.replace('<section class="card" id="personal-providers">',
-                                              '<section class="card" id="personal-providers" data-windows-tun="1">')
-                if self._linux_tun_enabled():
-                    content = content.replace('<section class="card" id="personal-providers">',
-                                              '<section class="card" id="personal-providers" data-linux-tun="1">')
-                if not self._unblock_enabled():
-                    # Only the desktop host can run a connection, so without it the menu does not offer one.
-                    content = content.replace('<button class="nav" data-tab="unblock"',
-                                              '<button class="nav" data-tab="unblock" data-unavailable hidden', 1)
-                if self.app.vpn_preview is not None:
-                    content = content.replace('</head>', '<script src="/device-invite.js" defer></script>'
-                                              '<script src="/rtc-review.js" defer></script>'
-                                              '<script src="/reachability.js" defer></script>'
-                                              '<script src="/vpn-preview.js" defer></script>'
-                                              '<script src="/vpn-trust.js" defer></script>'
-                                              '<script src="/phone-control.js" defer></script>'
-                                              '<script src="/grants-panel.js" defer></script>'
-                                              '<script src="/observe-panel.js" defer></script>'
-                                              '<script src="/device-replacement.js" defer></script>'
-                                              '<script src="/network-trust.js" defer></script></head>')
-                elif (getattr(self.app, '_vpn_session_start', None) is not None
-                      and self.server.server_address[0] == '127.0.0.1'):
-                    anchor = '<section class="card" id="personal-providers"></section>'
-                    content = content.replace(anchor, anchor +
-                                              '<button type="button" class="button light" id="vpn-session-enable" '
-                                              'data-i18n="workspace.vpnSession.enable"></button>')
-                # Asset URLs carry their file mtime: a changed style.css/app.js
-                # produces a new URL, so browsers never serve a stale copy.
                 try:
                     style_v = str(int((ROOT/'ui/style.css').stat().st_mtime))
                     js_v = str(int((ROOT/'ui/app.js').stat().st_mtime))
                 except OSError:
                     style_v = js_v = PRODUCT_VERSION
-                content = content.replace('__STYLE_V__', style_v).replace('__JS_V__', js_v)
-                return self.respond(200, content.encode(), 'text/html; charset=utf-8')
+                loopback = self.server.server_address[0] == '127.0.0.1'
+                node_port = self._node_port_enabled()
+                ssh_port = self._ssh_port_enabled()
+                wg_port = self._wireguard_port_enabled()
+                host_vpn = self._host_vpn_enabled()
+                vpn_lab = getattr(self.app, 'vpn_lab', None) is not None
+                sys_proxy = getattr(self.app, 'system_proxy', None) is not None
+                session = getattr(self.app, '_tun_session', None)
+                tun_session = bool(session and session.matches(self.app, self.server, sys.platform)
+                                   and not session.enabled(self.app, self.server, sys.platform))
+                mac_tun = self._macos_tun_enabled()
+                win_tun = self._windows_tun_enabled()
+                lin_tun = self._linux_tun_enabled()
+                unblock = self._unblock_enabled()
+                vpn_preview = self.app.vpn_preview is not None
+                vpn_session_enable = (not vpn_preview
+                                      and getattr(self.app, '_vpn_session_start', None) is not None
+                                      and loopback)
+                key_parts = (style_v, js_v, PRODUCT_VERSION, loopback, node_port, ssh_port, wg_port,
+                             host_vpn, sys.platform, vpn_lab, sys_proxy, tun_session,
+                             mac_tun, win_tun, lin_tun, unblock, vpn_preview, vpn_session_enable)
+
+                def _build_page(content):
+                    content = content.replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
+                    content = inject_source_compare(content)
+                    content = append_source_compare_script(content)
+                    content = content.replace('<script src="/personal.js" defer></script>',
+                                              '<script src="/provider-replacement.js" defer></script>'
+                                              '<script src="/personal.js" defer></script>')
+                    content = content.replace('</head>', '<script src="/asset-review.js" defer></script></head>')
+                    if loopback:
+                        content = content.replace('</head>', '<script src="/device-bundle.js" defer></script></head>')
+                    if node_port:
+                        content = content.replace('</head>', '<script src="/node-port.js" defer></script></head>')
+                    if ssh_port:
+                        content = content.replace('</head>', '<script src="/ssh-port.js" defer></script></head>')
+                    if wg_port:
+                        content = content.replace('</head>', '<script src="/wireguard-port.js" defer></script></head>')
+                    if host_vpn:
+                        content = content.replace('</head>', f'<script src="/host-vpn.js" data-host-vpn-platform="{sys.platform}" defer></script></head>')
+                        if sys.platform == 'linux':
+                            content = content.replace('</head>', '<script src="/wireguard-panel.js" defer></script></head>')
+                            content = content.replace('</head>', '<script src="/tailnet-panel.js" defer></script></head>')
+                    if vpn_lab:
+                        content = content.replace('</head>', '<script src="/vpn-lab.js" defer></script></head>')
+                    if sys_proxy:
+                        content = content.replace('</head>', '<script src="/system-proxy.js" defer></script></head>')
+                    if tun_session:
+                        content = content.replace('<section class="card" id="personal-providers">',
+                                                  '<section class="card" id="personal-providers" data-tun-session="1">')
+                    if mac_tun:
+                        content = content.replace('<section class="card" id="personal-providers">',
+                                                  '<section class="card" id="personal-providers" data-macos-tun="1">')
+                    if win_tun:
+                        content = content.replace('<section class="card" id="personal-providers">',
+                                                  '<section class="card" id="personal-providers" data-windows-tun="1">')
+                    if lin_tun:
+                        content = content.replace('<section class="card" id="personal-providers">',
+                                                  '<section class="card" id="personal-providers" data-linux-tun="1">')
+                    if not unblock:
+                        # Only the desktop host can run a connection, so without it the menu does not offer one.
+                        content = content.replace('<button class="nav" data-tab="unblock"',
+                                                  '<button class="nav" data-tab="unblock" data-unavailable hidden', 1)
+                    if vpn_preview:
+                        content = content.replace('</head>', '<script src="/device-invite.js" defer></script>'
+                                                  '<script src="/rtc-review.js" defer></script>'
+                                                  '<script src="/reachability.js" defer></script>'
+                                                  '<script src="/vpn-preview.js" defer></script>'
+                                                  '<script src="/vpn-trust.js" defer></script>'
+                                                  '<script src="/phone-control.js" defer></script>'
+                                                  '<script src="/grants-panel.js" defer></script>'
+                                                  '<script src="/observe-panel.js" defer></script>'
+                                                  '<script src="/device-replacement.js" defer></script>'
+                                                  '<script src="/network-trust.js" defer></script></head>')
+                    elif vpn_session_enable:
+                        anchor = '<section class="card" id="personal-providers"></section>'
+                        content = content.replace(anchor, anchor +
+                                                  '<button type="button" class="button light" id="vpn-session-enable" '
+                                                  'data-i18n="workspace.vpnSession.enable"></button>')
+                    # Asset URLs carry their file mtime: a changed style.css/app.js
+                    # produces a new URL, so browsers never serve a stale copy.
+                    return content.replace('__STYLE_V__', style_v).replace('__JS_V__', js_v)
+
+                return self.respond(200, self.server.page_cache.render(ROOT/'ui/index.html', key_parts, _build_page),
+                                    'text/html; charset=utf-8')
             if path.path in UI_ASSETS:
                 source, mime = UI_ASSETS[path.path]
                 return self.serve_static(source, mime if mime.startswith('image/') else mime + '; charset=utf-8')
@@ -819,14 +988,17 @@ class Handler(
                     if key in ('network_type', 'stable_only'):
                         query[key] = values
             if path.path == '/api/quality':
+                from proxy_workbench.proxies.results import quality
                 return self.respond(200, quality.dashboard(self.app, query))
             if path.path == '/api/results':
                 return self.respond(200, self.app.results(query))
             if path.path == '/api/results/matrix':
                 return self.respond(200, self.app.matrix(query))
             if path.path == '/api/exports/reports':
+                from proxy_workbench.proxies.export import service as exportsvc
                 return self.respond(200, dict(reports=exportsvc.list_export_reports(self.app.data / 'exports')))
             if path.path == '/api/exports/compare':
+                from proxy_workbench.proxies.export import service as exportsvc
                 pair = self.query_body(parse_qs(path.query, keep_blank_values=True))
                 result = exportsvc.compare_export_reports(self.app.data / 'exports',
                                                           pair.get('before', ''), pair.get('after', ''))
@@ -956,13 +1128,16 @@ class Handler(
                 if status.get('stale') and not (empty_at_publish and name in EMPTY_SAFE_DOWNLOADS):
                     return self.respond(410, dict(error='Снимок экспорта устарел; выполните перепроверку.'))
                 kinds = (status.get('breakdown') or {}).get('protocols') or {}
-                if name == 'clash.yaml' and kinds and not kinds.keys() & CLASH_TYPES.keys():
-                    # Such a file would block everything in Clash.
-                    return self.respond(409, dict(code='clash_unsupported', error=(
-                        'Clash понимает только HTTP и SOCKS5, а среди найденных таких прокси нет. '
-                        'Выберите протокол SOCKS5 или HTTP и повторите поиск.')))
+                if name == 'clash.yaml' and kinds:
+                    from proxy_workbench.proxies.export.formats import CLASH_TYPES
+                    if not kinds.keys() & CLASH_TYPES.keys():
+                        # Such a file would block everything in Clash.
+                        return self.respond(409, dict(code='clash_unsupported', error=(
+                            'Clash понимает только HTTP и SOCKS5, а среди найденных таких прокси нет. '
+                            'Выберите протокол SOCKS5 или HTTP и повторите поиск.')))
                 try:
-                    target = core.export_file(self.app.data/'exports', name, generation=snapshot.generation)
+                    from proxy_workbench.proxies.export.files import export_file
+                    target = export_file(self.app.data/'exports', name, generation=snapshot.generation)
                     with target.open('rb') as handle:
                         self.send_response(200)
                         self.send_header('Content-Type', 'application/octet-stream')
@@ -986,7 +1161,9 @@ class Handler(
             self.respond(400, dict(error=message))
         except (OSError, sqlite3.Error):
             self.respond(400, dict(error='Не удалось прочитать данные. Повторите после завершения операции.'))
-        except (apikeys.ApiKeyError, schema.DbError) as exc:
+        except loaded_errors(
+                ('proxy_workbench.web.api.keys', 'ApiKeyError'),
+                ('proxy_workbench.base.storage.db', 'DbError')) as exc:
             self.respond(400, dict(error=str(exc) or 'Операция отклонена.'))
         except (KeyError, TypeError, AttributeError, IndexError, RecursionError,
                 OverflowError) as exc:
@@ -1006,6 +1183,8 @@ class _GuiHTTPServer(BoundedLocalHTTPServer):
 
 def make_server(data, port=0, *, execute_jobs=False):
     server = _GuiHTTPServer(('127.0.0.1', port), Handler, bind_and_activate=False)
+    server.static_tags = StaticTags()
+    server.page_cache = PageCache()
     server.daemon_threads = True
     try:
         if port and sys.platform == 'win32':
@@ -1023,8 +1202,10 @@ def make_server(data, port=0, *, execute_jobs=False):
         server.service_actions = server.app.expire_owner_receipts
         server.app._gui_port = server.server_port
         server.app.version_notice.start()
-        with suppress(personal.PersonalError, sqlite3.Error, OSError):
-            server.app.personal.sync.start()
+        if (server.app.data / paths.PRIVATE_DB).is_file():
+            from proxy_workbench.proxies.own.desk import PersonalError
+            with suppress(PersonalError, sqlite3.Error, OSError):
+                server.app.personal.sync.start()
     except Exception:
         server.server_close()
         raise
@@ -1123,7 +1304,12 @@ def _termination_request():
 
 
 def main(argv=None):
+    import sys as _sys
     utf8_output()
+    api_mod = _sys.modules.get('proxy_workbench.web.api.server')
+    gateway_mod = _sys.modules.get('proxy_workbench.gateway.server')
+    default_api_port = getattr(api_mod, 'DEFAULT_PORT', 8765)
+    default_gateway_port = getattr(gateway_mod, 'DEFAULT_PORT', 8899)
     parser = argparse.ArgumentParser(description=tr(f'Локальный интерфейс {PRODUCT_NAME}', f'{PRODUCT_NAME} local interface'))
     parser.add_argument('--version', action='version', version=f'{PRODUCT_NAME} {PRODUCT_VERSION}')
     parser.add_argument('--data', type=Path, default=paths.default_data())
@@ -1131,10 +1317,10 @@ def main(argv=None):
                         help=tr('порт интерфейса на 127.0.0.1. По умолчанию 0 — выбрать свободный порт',
                                 'interface port on 127.0.0.1. Default 0 selects an available port'))
     parser.add_argument('--no-browser', action='store_true')
-    parser.add_argument('--api-port', type=int, default=api.DEFAULT_PORT,
+    parser.add_argument('--api-port', type=int, default=default_api_port,
                         help=tr('порт локального API для своих программ (только этот компьютер)', 'port of the local API for your programs (this computer only)'))
     parser.add_argument('--no-api', action='store_true', help=tr('не запускать локальное API', 'do not start the local API'))
-    parser.add_argument('--gateway-port', type=int, default=gateway.DEFAULT_PORT,
+    parser.add_argument('--gateway-port', type=int, default=default_gateway_port,
                         help=tr('порт ротирующего прокси (только этот компьютер)', 'port of the rotating proxy (this computer only)'))
     parser.add_argument('--gateway-host', default=os.environ.get('PROXY_WORKBENCH_GATEWAY_HOST', '127.0.0.1'),
                         help=tr('адрес ротирующего прокси; по умолчанию только этот компьютер',
@@ -1183,7 +1369,7 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
     # every time the application obtains the folder lock and starts listening.
     server.gui_instance = secrets.token_hex(16)
     try:
-        core.atomic(args.data/'gui-address.json', json.dumps(dict(port=server.server_port, instance=server.gui_instance)))
+        atomic_write(args.data/'gui-address.json', json.dumps(dict(port=server.server_port, instance=server.gui_instance)))
     except OSError as exc:
         try:
             server.app.close()
@@ -1199,6 +1385,7 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
     print(tr(f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nНе закрывайте это окно, пока работает приложение. Ctrl+C — закрыть.', f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nKeep this window open while you use the application. Ctrl+C closes it.'), flush=True)
     api_server = None
     if not args.no_api and not stop_requested():
+        from .api import server as api
         try:
             api_server = api.make_api_server(args.data, '127.0.0.1', args.api_port, execute_jobs=True)
         except (OSError, ValueError):
@@ -1217,6 +1404,8 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
             for line in server.app.api_key_banner():
                 print(line, flush=True)
     if not args.no_gateway and not stop_requested():
+        from .api import server as api
+        from proxy_workbench.gateway import server as gateway
         # A saved address or environment variable is not consent to share.
         # Only the explicit --lan invocation applies for this process.
         local = api.is_loopback(args.gateway_host)
