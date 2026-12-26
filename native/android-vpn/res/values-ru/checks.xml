@@ -20,10 +20,10 @@
     <string name="auto_block_hint">Приложения, которые вы оставили без VPN, тогда будут без интернета. Чтобы всё это выключить, откройте то же место.</string>
     <string name="auto_is_on">«Постоянная VPN» включена</string>
     <string name="auto_is_locked">«Постоянная VPN» включена, мимо VPN ничего не идёт</string>
-    <string name="auto_silent">Уведомления выключены</string>
-    <string name="auto_silent_hint">Вы не узнаете, если VPN отключится</string>
+    <string name="auto_silent">Не все уведомления включены</string>
+    <string name="auto_silent_hint">Можно пропустить смену состояния VPN</string>
     <string name="auto_battery">VPN выключается сам?</string>
-    <string name="auto_battery_hint">Разрешите приложению работать без ограничений батареи</string>
+    <string name="auto_battery_hint">Названия пунктов могут отличаться. Работа в фоне может увеличить расход заряда. Отменить каждое изменение можно в том же меню.</string>
     <string name="routes_lock">И когда приложение не работает</string>
     <string name="routes_lock_hint">Это умеет только сам Android</string>
     <string name="review_over">В списке помещается до %1$s серверов. Не добавлено: %2$s.</string>

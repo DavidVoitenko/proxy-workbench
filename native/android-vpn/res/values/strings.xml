@@ -37,7 +37,7 @@
     <string name="apps_reconnect">Saved. Disconnect and connect again for this to work.</string>
     <string name="apps_refused">This app cannot stay outside the VPN: %1$s.</string>
     <string name="apps_search">Find an app</string>
-    <string name="auto_lead">The VPN will turn on by itself, even after a restart.</string>
+    <string name="auto_lead">For VPN on every network, you can turn on Always-on VPN in Android.</string>
     <string name="auto_open">Open the Android settings</string>
     <string name="auto_step_gear">Tap the gear next to Workbench VPN</string>
     <string name="auto_step_switch">Turn on “Always-on VPN”</string>

@@ -37,7 +37,7 @@
     <string name="apps_reconnect">Сохранено. Чтобы это заработало, отключитесь и подключитесь снова.</string>
     <string name="apps_refused">Это приложение нельзя оставить без VPN: %1$s.</string>
     <string name="apps_search">Найти приложение</string>
-    <string name="auto_lead">VPN будет включаться сам, даже после перезагрузки.</string>
+    <string name="auto_lead">Если VPN нужен во всех сетях, в Android можно включить постоянный VPN.</string>
     <string name="auto_open">Открыть настройки Android</string>
     <string name="auto_step_gear">Нажмите на шестерёнку рядом с Workbench VPN</string>
     <string name="auto_step_switch">Включите «Постоянная VPN»</string>
