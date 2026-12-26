@@ -13,16 +13,25 @@ order: 14.8
 
 You can start on the [iPhone page](https://proxyworkbench.com/iphone.html) in Safari without Telegram. The same page opens from a Mini App menu. Use a bot only if you know who runs it. You do not need to send your phone number, a Telegram sign-in code or a password.
 
-## Get the public list
+## Free VPN in three steps
 
-1. In a private chat with a bot that offers the public list, send `/start` or tap **VPN on iPhone**. A bot with only a Mini App has no chat replies. Use its menu button instead.
-2. Check the time in UTC and the number of servers that answered at the last check. Some may already be offline. Tap **Change the country** to get a new profile for one country.
-3. Tap **Safari**. If the page stays inside Telegram, open the browser menu and choose **Open in Safari**. Telegram can open the web page, but the VPN app needs Safari to open its own link.
-4. Install **sing-box**, **Karing** or **Hiddify** from the App Store. On the page, check the selected country, tap **Add** for your app and confirm. In the app, connect and allow iPhone to add the VPN configuration.
+In a private chat with a bot that offers the Proxy Workbench public list, send `/start` or tap **VPN on iPhone**. A bot with only a Mini App has no chat replies. Open the page with the menu button.
 
-You can also scan the QR code from another screen in your VPN app or paste the address as a remote profile. The [profile](iphone-auto-switch.md) uses `iphone.json` for all countries and `servers/CC.json` for one country. The profile holds a selection of the servers counted in the list. If the time is missing or the list is old, check the page again before connecting.
+1. Tap **1. Install the app**. Install the free **sing-box** app from the App Store.
+2. Come back to the chat and tap **2. Add our VPN**. If the page stays inside Telegram, open the browser menu and choose **Open in Safari**. Tap **Add to sing-box**, allow Safari to open the app and confirm that you want to add the profile.
+3. Turn on the switch in sing-box. When iPhone asks to add a VPN configuration, tap **Allow**. The app switches servers automatically. Use the same switch to turn off the VPN.
 
-Use `/iphone`, `/android`, `/desktop`, `/country`, `/proxy` or `/help` for the six buttons. See [iPhone without a computer](iphone-without-computer.md) for more steps.
+**Need a specific country?** Before step 2, tap **Choose a country**. Countries with the most servers that responded come first. Tap a name, then **Add our VPN**. Check the country in Safari before adding the profile. To clear your choice, tap **Choose a country → All countries**.
+
+The bot shows how many servers responded across the whole list and how long ago they were checked. It uses the UTC time of the check. The [profile](iphone-auto-switch.md) contains a selection of those servers. If the list is over a day old or no time appears, check the list again in Safari. If your country is missing, choose another or try again later.
+
+**Setting up another phone?** Tap **Show a QR code for another phone**. On the second phone, scan it in a VPN app or add the address in the caption as a remote profile. The file is `iphone.json` for all countries or `servers/CC.json` for one country. On the same iPhone, just tap **Add our VPN**.
+
+**Can’t connect?** Refresh the profile in sing-box, try another country or switch from Wi-Fi to mobile data. Tap **Can’t connect?** for tips and the [guide](it-does-not-work.md). If sing-box is missing from the App Store, see [other iPhone apps](iphone-without-computer.md).
+
+**Tell a friend** opens Telegram’s chat picker. You choose where to send the link. It includes only the public iPhone page, without an invitation code or your selected country.
+
+The bot menu includes `/iphone`, `/android`, `/desktop`, `/country`, `/proxy` and `/help`.
 
 ## Use a server from someone you know
 

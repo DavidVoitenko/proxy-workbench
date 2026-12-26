@@ -4,6 +4,7 @@ from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
+import re
 import runpy
 import struct
 import subprocess
@@ -64,6 +65,34 @@ def qr_grid(case, png):
 
 
 class WorkerTests(unittest.TestCase):
+    def test_public_setup_in_five_steps_and_button_names(self):
+        setup = (ROOT / 'packaging/community/telegram-bot.md').read_text(encoding='utf-8')
+        sections = setup.split('\n## ')
+        self.assertTrue(sections[2].startswith('English setup'))
+        for quick in sections[1:3]:
+            self.assertEqual(re.findall(r'^(\d)\. ', quick, re.M), list('12345'))
+            for term in ('/newbot', 'worker.js', '/enable', '200', '/start', 'WEBHOOK_SECRET', 'BOT_TOKEN'):
+                self.assertIn(term, quick)
+        for suffix, labels in (('', ('Install the app', 'Add our VPN', 'Choose a country', 'Tell a friend')),
+                               ('.ru', ('Установить приложение', 'Добавить наш VPN', 'Выбрать страну',
+                                        'Рассказать другу'))):
+            page = (ROOT / f'docs/start/iphone-telegram{suffix}.md').read_text(encoding='utf-8')
+            for label in labels:
+                self.assertIn(label, page)
+
+    def test_store_matches_iphone_page_and_worker_strings(self):
+        from proxy_workbench.unblock.sharing import ios_profile
+        store = 'https://apps.apple.com/app/id' + str(ios_profile.app_number('sing-box'))
+        self.assertIn('href="' + store + '"', (ROOT / 'docs/_layouts/iphone.html').read_text(encoding='utf-8'))
+        worker = (ROOT / 'packaging/telegram-bot/worker.js').read_text(encoding='utf-8')
+        self.assertTrue(store in worker, 'Worker must link to the same app as the iPhone page')
+        texts = json.loads((ROOT / 'packaging/telegram-bot/dialog.json').read_text(encoding='utf-8'))
+        self.assertEqual(texts['en'].keys(), texts['ru'].keys())
+        for key, original in texts['en'].items():
+            self.assertTrue(original and texts['ru'][key], key)
+            self.assertEqual(sorted(re.findall(r'{\w+}', original)),
+                             sorted(re.findall(r'{\w+}', texts['ru'][key])), key)
+
     def test_owner_and_phone_guides_cover_launch_and_stop(self):
         setup = (ROOT / 'packaging/community/telegram-bot.md').read_text(encoding='utf-8')
         for action in ('save', 'run', 'forget'):
