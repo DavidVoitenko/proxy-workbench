@@ -30,7 +30,7 @@ from .jobs import Reported, blocking, job
 
 MAX_SITES = 8
 #: How long a result describes a node, and the time between two looks at a running connection.
-FRESH, PERIOD = 600.0, 300.0
+FRESH, PERIOD, WEAK_PERIOD = 600.0, 300.0, 1200.0
 WANT, FEW = 5, 3                    # nodes that are enough to start with, and too few to go on with
 MANY = 30                           # longer lists are first reduced to the nodes that answer at all
 _ENOUGH = 24                        # of them that answered are enough for a try with the sites
@@ -334,6 +334,8 @@ class Sites:
 
     def __init__(self, service):
         self._service, self._lock = service, threading.Lock()
+        self._period = PERIOD
+        self._arrivals = None, {}              # Only the last parallel check, never a history of visited sites.
         self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
         self._country = ''                      # Where a node has to come out, or nowhere special.
         self._hidden = None                     # Asks where it comes out, when the address has to stay hidden.
@@ -392,6 +394,7 @@ class Sites:
     def clear(self):
         """Forget everything: another network, or a way that has just died."""
         self._known, self._refused = {}, {}
+        self._arrivals = None, {}
 
     def again(self, node):
         """This node leaves from another address now, so what its sites have said is old."""
@@ -511,6 +514,36 @@ class Sites:
         _, found = self._known.get((self._service.network(), node.key), (0.0, None))
         return found is not None and not any(found.values())
 
+    def active_paths(self):
+        session = self._service.connection.session
+        return session.site_paths() if session is not None and hasattr(session, 'site_paths') else {}
+
+    def _by_server(self, current, paths, found):
+        results = {}
+        for site, code in found.items():
+            results.setdefault(paths.get(site, current['id']), {})[site] = code
+        return [(self._service.find(ident), answers) for ident, answers in results.items()]
+
+    def checked_pair(self, nodes):
+        place = self._service.network()
+        return len(nodes) >= 2 and all((seen := self._recent(node, place)) and not any(seen.values()) for node in nodes[:2])
+
+    def paths(self, nodes, wanted):
+        """The first successful answer for each requested site, among two servers that passed every check."""
+        pair = nodes[:2]
+        place, arrivals = self._arrivals
+        if not wanted or place != self._service.network() or not self.checked_pair(pair):
+            return ()
+        previous = self.active_paths()
+        ids = [node.key[:16] for node in pair]
+        paths = []
+        for name in wanted[:MAX_SITES]:
+            if previous.get(name) in ids:
+                paths.append(name + '>' + previous[name])
+            elif all((name, ident) in arrivals for ident in ids):
+                paths.append(name + '>' + min(ids, key=lambda ident: arrivals[name, ident]))
+        return tuple(paths)
+
     def _nearest(self, nodes, wanted_country=None, *, sites=None):
         """Local refusals last. Where the robot has results, prefer countries where all services opened."""
         sites = self._sites if sites is None else sites
@@ -552,7 +585,7 @@ class Sites:
         self._country = settings.get('country', '') if settings.get('ladder') else ''
         self._hidden = self._service.exits.beside_the_sites(settings)
         # A first working server can carry traffic while the watch looks for backups.
-        self._few = 1 if first and budget is not None else 0
+        self._few = (2 if getattr(options, 'two_paths', False) else 1) if first and budget is not None else 0
         chosen, stars = self._service.private.get('selected'), self._service.private.get('stars', {})
         # Approved addresses go first under limits, and servers that check their certificate where somebody reads
         # along. Both say more than the kind of a server.
@@ -572,6 +605,12 @@ class Sites:
         place = self._service.network()
         good = [node for node in nodes if (found := self._recent(node, place)) and not any(found.values())]
         rest = [node for node in nodes if self._recent(node, place) is None]
+        captured = self._service.connection.captured() and not first
+        if (getattr(options, 'two_paths', False) and settings.get('must_open') and not captured
+                and (not settings.get('ladder') or budget is not None) and good and len(good) + len(rest) >= 2
+                and not self.paths(good, settings['must_open'])):
+            # A cached success from ordinary mode says nothing about which path answered first.
+            good, rest = [], [*good, *rest]
         if chosen and rest and rest[0].key[:16] == chosen:
             need = max(1, want - len(good))
         else:
@@ -583,7 +622,6 @@ class Sites:
         for node in good[:1]:
             self._show(self._recent(node))
         # Temporary cores inside a whole-computer VPN would measure that VPN and not the node.
-        captured = self._service.connection.captured() and not first
         if captured and not good and settings.get('ladder'):
             good = rest[:20]                    # Nothing can be tested beside this VPN. The look through it follows.
         if need > 0 and rest and not captured:
@@ -681,9 +719,14 @@ class Sites:
         from ..connection import runtime
         from . import countries as service_countries
         partial, counting = {}, True
+        arrivals = {} if getattr(options, 'two_paths', False) else None
+        if arrivals is not None:
+            self._arrivals = self._service.network(), arrivals
         places, country, stars = {}, self._country, self._service.private.get('stars', {})
 
         def site(node, name, code):
+            if arrivals is not None and code is None:
+                arrivals[name, node.key[:16]] = time.monotonic_ns()
             found = partial.setdefault(node.key, {})
             found[name] = code
             if len(found) == len(sites):
@@ -713,7 +756,9 @@ class Sites:
             dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
         spoken = {}
         with self._noted(spoken), controller.Cores(self._service.data) as cores:
-            scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
+            weak = getattr(options, 'weak_link', False)
+            scan = _Scan(cores, list(sites), timeout=12.0 if weak else 8.0, want=want,
+                         dns=dns, cancelled=stopped, on_result=done,
                          on_site=site, network=self.network, country=country, hidden=self._hidden)
             scan.spoken, scan.few = spoken, self._few
             if scan.few:
@@ -724,7 +769,7 @@ class Sites:
             try:
                 if len(nodes) > MANY:
                     counting = False            # The servers that are tested first are the longer list.
-                    self._narrow(sorted(nodes, key=nearer), scan, cores, dns, in_order, nearer)
+                    self._narrow(sorted(nodes, key=nearer), scan, cores, dns, in_order, nearer, weak)
                 else:
                     self._open(nodes, scan)
             finally:
@@ -738,7 +783,7 @@ class Sites:
                 break
             scan.run(nodes[start:start + 48])
 
-    def _narrow(self, nodes, scan, cores, dns, in_order, nearer):
+    def _narrow(self, nodes, scan, cores, dns, in_order, nearer, weak):
         """A long list in parts: who answers at all goes on to the sites at once, before the next part is tested.
 
         The first part is a look at a few servers of every kind. The kinds that pass here come more often after it.
@@ -747,6 +792,8 @@ class Sites:
         memory, url = self._service.passing, {}
         if 'test_url' in self._service.extra:
             url = {'url': self._service.extra['test_url']}
+        if weak:
+            url['timeout'] = 12.0
 
         def tested(row):
             self.done += 1
@@ -801,7 +848,8 @@ class Sites:
             with self._lock:
                 if site in self._rows:
                     self._rows[site] = code is None, code
-        return await visits(self.network(port, account) if account else self.network(port), list(sites), 8.0, found)
+        timeout = 12.0 if self._service.connection.settings.get('weak_link') else 8.0
+        return await visits(self.network(port, account) if account else self.network(port), list(sites), timeout, found)
 
     def tick(self):
         """Called once a second. Starts a look when its time has come."""
@@ -809,10 +857,13 @@ class Sites:
         if not connection.steady() or not self.wanted(connection.settings):
             self._due = 0.0
             return
+        period = WEAK_PERIOD if connection.settings.get('weak_link') else PERIOD
+        if self._period != period:
+            self._period, self._due = period, 0.0
         if not self._due:
-            self._due = time.monotonic() + PERIOD       # The start has just looked.
+            self._due = time.monotonic() + period       # The start has just looked.
         elif time.monotonic() >= self._due and (self._task is None or self._task.done()):
-            self._due = time.monotonic() + PERIOD
+            self._due = time.monotonic() + period
             self._task = asyncio.ensure_future(self._round())
 
     async def _round(self):
@@ -834,6 +885,7 @@ class Sites:
             await blocking(connection.session.test)
             return []
         self._sites = sites
+        paths = self.active_paths()
         found = await self.live(sites, view['port'])
         if any(found.values()):
             await asyncio.sleep(1)
@@ -843,25 +895,32 @@ class Sites:
             if any(found.values()):
                 self._service.auto.lost()
             return self.rows()
-        if current is None or not now['current'] or now['current']['id'] != current['id']:
+        if current is None or not now['current'] or now['current']['id'] != current['id'] or paths != self.active_paths():
             return self.rows()                  # Another node has taken over during the look.
         with suppress(UnblockError):
-            node = self._service.find(current['id'])
+            results = self._by_server(current, paths, found)
             if not (settings['chain'] or settings.get('pairs')):    # There it is the work of two servers.
-                await blocking(self._service.opened.learn, [(node, found)])
-            if not any(found.values()):
-                self.keep(node, found)
-                self._service.guard.opens()
-                if len(connection.health()) < FEW and not (settings['chain'] or settings.get('pairs') or connection.captured()):
-                    await self._more(connection, settings)
-                return self.rows()
+                await blocking(self._service.opened.learn, results)
             if set(found.values()) == {'site_unreachable'} and await self._silent(view['port']):
                 return self.rows()              # The node or the network is down: the session looks after that.
-            self.keep(node, found)
+            for node, answers in results:
+                if len(answers) == len(sites) or any(answers.values()):
+                    self.keep(node, answers)
+                else:
+                    self.note(node, answers)    # A partial success cannot renew proof for the other sites.
+            if not any(found.values()):
+                self._service.guard.opens()
+                enough = 2 if now.get('two_paths') else FEW
+                if len(connection.health()) < enough and not (settings.get('weak_link') or settings['chain']
+                                                              or settings.get('pairs') or connection.captured()):
+                    await self._more(connection, settings)
+                return self.rows()
             site, code = next((site, code) for site, code in found.items() if code)
+            node = self._service.find(paths.get(site, current['id']))
             self._service.event('site_stopped_opening', node.name, reason=code, site=site)
-            if doubted := [site for site, code in found.items() if code == 'tls_intercepted']:
-                await self._service.guard.certificates(node, doubted)   # Is it these sites, or does the server forge?
+            for node, answers in results:
+                if doubted := [site for site, code in answers.items() if code == 'tls_intercepted']:
+                    await self._service.guard.certificates(node, doubted)
             if settings.get('pairs'):
                 self._service.auto.lost()       # Only the search knows how to find another pair.
             elif not settings['chain']:
@@ -900,6 +959,7 @@ async def check(service, job, sites, agree):
     if not through:
         from .truth import ask_first
         ask_first(service, agree)
+    paths = service.sites.active_paths()
     network = service.sites.network(view['port']) if through else service.sites.direct()
     job.progress(0, len(sites))
     country, found = await asyncio.gather(
@@ -907,9 +967,10 @@ async def check(service, job, sites, agree):
     if through and view['current'] and view['mode'] == 'all' and not (
             service.connection.settings.get('pairs') or service.connection.settings.get('chain')):
         current = service.connection.view()['current']
-        if current and current['id'] == view['current']['id']:
+        if current and current['id'] == view['current']['id'] and paths == service.sites.active_paths():
             with suppress(UnblockError):
-                service.sites.note(service.find(current['id']), found)
+                for node, answers in service.sites._by_server(current, paths, found):
+                    service.sites.note(node, answers)
     return dict(through=through, country=country, checks=[row(site, found[site] is None, found[site]) for site in sites])
 
 

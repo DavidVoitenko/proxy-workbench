@@ -160,13 +160,36 @@ def _away(service, settings):
     return {*service.options()['avoid_countries']} - {(settings or {}).get('country')}
 
 
-def allowed(service, nodes, settings=None):
+def web_like(node):
+    """Only web transports on fixed web ports. A separate download may use another host or port."""
+    from ..nodes.profile import is_local
+    if node.kind not in ('vless', 'vmess', 'trojan', 'anytls', 'http', 'socks5'):
+        return False
+    if node.port not in (443, 80) or is_local(node.server) or node.transport not in (
+            'tcp', 'ws', 'http', 'h2', 'grpc', 'httpupgrade', 'xhttp'):
+        return False
+    options = node.options
+    alpn = options.get('alpn', [])
+    if (options.get('ports') or options.get('port-range') or type(options.get('tls', False)) is not bool
+            or type(options.get('reality-opts', {})) is not dict or type(alpn) is not list
+            or any(item not in ('h2', 'http/1.1') for item in alpn)):
+        return False
+    if node.transport == 'xhttp':
+        xhttp = options.get('xhttp-opts', {})
+        if type(xhttp) is not dict or xhttp.get('download-settings'):
+            return False
+    return node.security in ('tls', 'reality') or node.transport in ('ws', 'http', 'httpupgrade', 'xhttp')
+
+
+def allowed(service, nodes, settings=None, *, web_filter=True):
     """Without the servers of the countries to avoid, and unchecked ones when `checked_only` is on.
 
     One with an unknown place may be tried, and what the person has picked by hand stays: a country, a server, or two in a row.
     """
     from ..nodes.profile import proven
     opts = settings or service.options()
+    if web_filter and opts.get('strict_network') and opts.get('shield', 'one') == 'one' and not opts.get('chain'):
+        nodes = [node for node in nodes if web_like(node)]
     if opts.get('checked_only'):
         local_tools = {tool.node.key for tool in list(service.tools.values()) if tool.node is not None}
         nodes = [node for node in nodes if proven(node) or node.key in local_tools]
@@ -216,7 +239,7 @@ class Exit:
 def left_out(service, public):
     """Whether servers were not even tried because of these countries. Then the person can do something about it."""
     nodes = service.usable(public, country='')
-    return len(allowed(service, nodes)) < len(nodes)
+    return len(allowed(service, nodes, web_filter=False)) < len(nodes)
 
 
 # Ads and trackers ---------------------------------------------------------------

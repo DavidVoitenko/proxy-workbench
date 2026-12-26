@@ -340,7 +340,9 @@ async def retry(service, job, site):
         session, generation, here = connection.session, connection.generation, service.exits.here()
         settings = dict(connection.settings)
         saved = service.options()
-        old = service.find(previous['id'])
+        paths = service.sites.active_paths()
+        ident = paths.get(site, previous['id'])
+        old = service.find(ident)
         names = tuple(dict.fromkeys((site, *service.sites.wanted(settings))))
 
         def changed(*, restoring=False):
@@ -350,14 +352,15 @@ async def retry(service, job, site):
                     or service.private.get('selected') or service.promise.options()['shield'] != 'one'
                     or any(now[key] != saved[key] for key in ('checked_only', 'avoid_countries', 'must_open', 'hide_address'))
                     or (not settings.get('once') and settings['allow_public'] and not now['allow_public'])
-                    or not restoring and (session.state()['current'] or {}).get('id') != previous['id']):
+                    or not restoring and (paths != service.sites.active_paths()
+                                          or (session.state()['current'] or {}).get('id') != previous['id'])):
                 raise UnblockError('cancelled')
 
         changed()
         before = await _ask(_Through(session.port, session.credentials()), [site], 4)
         changed()
         service.sites.note(old, before)
-        result = dict(site=site, previous=previous['id'], before=before[site], current=previous['id'],
+        result = dict(site=site, previous=ident, before=before[site], current=ident,
                       changed=False, code='no_other_server')
         hours = service.hours.order()
         nodes = list(_candidates(service, old, settings))
@@ -525,6 +528,7 @@ async def slow(service, job, site):
     site, connection = _site(site), service.connection
     async with _held(service, changing=False) as current:
         ident, session, generation = current['id'], connection.session, connection.generation
+        paths = service.sites.active_paths()
         here = service.exits.here()
         if (job.stopped() or connection.generation != generation or connection.session is not session
                 or service.exits.here() != here or (session.state()['current'] or {}).get('id') != ident):
@@ -535,12 +539,13 @@ async def slow(service, job, site):
         async with asyncio.TaskGroup() as group:
             target = group.create_task(_sample(network, site, request))
             reference = group.create_task(_sample(network, control[0], sites.diagnose_net.Ask(control[1], 'HEAD')))
-        if (connection.generation != generation or service.exits.here() != here
+        if (connection.generation != generation or service.exits.here() != here or paths != service.sites.active_paths()
                 or (session.state()['current'] or {}).get('id') != ident):
             raise UnblockError('cancelled')
-        peers = [] if connection.settings.get('pairs') or connection.settings['chain'] else await blocking(
-            _peers, service, ident)
+        same = paths.get(site, ident) == paths.get(control[0], ident)
+        peers = [] if not same or connection.settings.get('pairs') or connection.settings['chain'] else await blocking(
+            _peers, service, paths.get(site, ident))
         measured, baseline = target.result(), reference.result()
-        return dict(code=_cause(measured, baseline, peers), site_ms=measured[0], status=measured[1],
+        return dict(code=_cause(measured, baseline, peers) if same else 'unknown', site_ms=measured[0], status=measured[1],
                     reference_ms=baseline[0], other_ms=min(peers, default=-1), peers=len(peers),
                     bytes=network.total)

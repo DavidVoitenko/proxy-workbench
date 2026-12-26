@@ -150,6 +150,10 @@ class Options:
     kid_devices: tuple = ()             # private IPs/CIDRs for which `kid_domains` are refused, or everything without a list
     kid_domains: tuple = ()             # patterns of the core: sites for adults
 
+    weak_link: bool = False
+    two_paths: bool = False
+    site_paths: tuple = ()             # 'site>server id', from the two successful site checks of this session
+
     def __post_init__(self):
         for item in fields(self):
             value = getattr(self, item.name)
@@ -163,6 +167,17 @@ class Options:
                               ('fragment', FRAGMENTS)):
             if getattr(self, name) not in tuple(allowed):
                 raise UnblockError('invalid_option', name)
+        if self.two_paths and (self.strategy != 'auto' or self.pairs or self.chain or self.proving):
+            raise UnblockError('invalid_option', 'two_paths')
+        if self.site_paths and (not self.two_paths or len(self.site_paths) > 8):
+            raise UnblockError('invalid_option', 'site_paths')
+        seen = set()
+        for item in self.site_paths:
+            name, _, ident = item.partition('>')
+            if (not re.fullmatch('[a-f0-9]{16}', ident) or name in seen or '.' not in name
+                    or ':' in name or name.endswith('.') or name.rpartition('.')[2].isdigit() or name != host(name)):
+                raise UnblockError('invalid_option', 'site_paths')
+            seen.add(name)
         if self.pairs and self.chain:
             raise UnblockError('invalid_option', 'pairs')
         for name, low, high in (('interval', 10, 86400), ('tolerance', 0, 65535)):
@@ -703,18 +718,28 @@ def _no_core_check(route, options):
     return len(non_empty) != len(set(non_empty))
 
 
+def _site_groups(route, options):
+    """Only named sites that have already opened on both paths. All other traffic follows Open."""
+    if not options.site_paths or options.mode != 'all' or options.gateway or len(route.exits) != 2:
+        return
+    for link in route.links:
+        group = 'Site-' + link.node.key[:16]
+        names = [item.partition('>')[0] for item in options.site_paths if item.endswith('>' + link.node.key[:16])]
+        if names and group not in route.exits:
+            yield group, link.name, names
+
+
 def _groups(route, options):
     """The main group and the automatic one below it.
 
-    No kind of group asks two servers for one connection: each of them picks one member and calls only that one, and
-    `tcp-concurrent` races the addresses of one server. So "the first answer wins" cannot be built here. A quick change
-    is the work of `runtime_apart`, which tells this group whom to take.
+    A group picks just one member. The session races checks and selects their winners without duplicating user data.
     """
     exits, groups = list(route.exits), []
     kind = None if _no_core_check(route, options) else STRATEGIES[options.strategy]
     if kind and exits:
-        auto = dict(name=AUTO, type=kind, proxies=list(exits), url=options.test_url, interval=options.interval,
-                    lazy=False, timeout=8000)
+        auto = dict(name=AUTO, type=kind, proxies=exits[:2] if options.two_paths else list(exits),
+                    url=options.test_url, interval=options.interval,
+                    lazy=False, timeout=12000 if options.weak_link else 8000)
         # Two failures inside the timeout start a check at once instead of waiting for the interval. The
         # core gives up on a silent node after 5 seconds, so a shorter timeout never sees two of them.
         auto.update({'max-failed-times': 2, 'empty-fallback': 'REJECT'})
@@ -726,6 +751,11 @@ def _groups(route, options):
             auto['strategy'] = 'consistent-hashing'     # one site keeps one exit, so logins survive
         groups.append(auto)
         exits.insert(0, AUTO)
+    if options.two_paths and exits:
+        # A reload resets the selector. No traffic before the supervisor sees a permitted answer.
+        exits.insert(0, 'REJECT')
+        for group, target, _ in _site_groups(route, options):
+            groups.append(dict(name=group, type='select', proxies=[OPEN, target]))
     if past_a_closed_gateway(options):
         groups.append({'name': SPARE, 'type': 'select', 'proxies': [OPEN, 'DIRECT']})
         if _guarded(route, options):
@@ -788,7 +818,7 @@ class _Rules:
         for rule, tail in self._conditions(name, **match) if name else (('MATCH', ''),):
             self.through(rule, tail)
 
-    def through(self, rule, tail=''):
+    def through(self, rule, tail='', paths=()):
         if self.guard_plain:
             this, ports = '' if rule == 'MATCH' else f',({rule}{tail})', '/'.join(map(str, PLAIN_PORTS))
             pages = '/'.join(map(str, PAGE_PORTS))
@@ -796,6 +826,10 @@ class _Rules:
             if self.told:                       # A port of ours that is gone refuses as well.
                 self.lines.append(f'AND,((NETWORK,TCP),(DST-PORT,{ports}){this}),{STOPPED}')
             self.lines.append(f'AND,((DST-PORT,{ports}){this}),REJECT' if this else f'DST-PORT,{ports},REJECT')
+        # After every refusal and exception, including the plain HTTP guard.
+        for group, _, names in paths:
+            for site in names:
+                self.lines += [f'DOMAIN,{site},{group}', f'DOMAIN,{site},REJECT']
         self.lines += [f'{rule},{OPEN}{tail}', f'{rule},REJECT{tail}']
 
     def spare(self, source):
@@ -894,7 +928,7 @@ def _rules(route, options):
         # The container itself looks for the next server, and with the adapter in place its questions come from there.
         for item in (TUN_NETWORKS[0], *spared(options)):
             rules.spare(item)
-    rules.tunnel()
+    rules.through('MATCH', paths=_site_groups(route, options))
     return rules
 
 
@@ -1055,7 +1089,7 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         # Finds the site name when a program connects to an address it resolved itself.
         # Two sites can share an address, and then the last question about it has named the wrong one. For a child's device
         # the name in the connection itself counts.
-        'sniffer': {'enable': options.mode != 'all' or bool(options.refused_domains or options.kid_devices),
+        'sniffer': {'enable': options.mode != 'all' or bool(options.refused_domains or options.kid_devices or options.site_paths),
                     'parse-pure-ip': True, 'force-dns-mapping': bool(options.kid_devices), 'override-destination': False,
                     'sniff': {'TLS': {'ports': [443, 8443]}, 'HTTP': {'ports': [80, 8080]},
                               'QUIC': {'ports': [443]}}},

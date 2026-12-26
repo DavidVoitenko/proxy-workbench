@@ -4,6 +4,8 @@
 
 You are connected and want to know whether the server is any good? One button answers three questions: is it fast, do sites accept its address, and can you be seen. No account and no key.
 
+[Check video and choose a mode for a slow or restricted network](network-modes.md)
+
 ## Check the connection
 
 1. Open **Internet** and press **Speed and cleanliness**.
