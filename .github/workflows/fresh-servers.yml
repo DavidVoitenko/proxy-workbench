@@ -4,23 +4,14 @@ name: Fresh public servers
 # (page opens and exit country is visible without WARP), and publish fresh.txt, proxies.txt
 # and fresh.json to the single-commit orphan branch `servers`.
 on:
-  # GitHub starts a schedule hours late or not at all when it is busy (24.12.2026: one start in nine hours). So every
-  # renewal starts the next one by itself, see fresh-next.yml, and the schedule only begins that chain again when it has
-  # broken. Both go on only when the list is almost three hours old, see the job `due`.
-  schedule:
-    - cron: '13,43 * * * *'
-  workflow_dispatch:
-    inputs:
-      chain:
-        description: Started by the renewal before, so a young list is left alone
-        type: boolean
-        default: false
+  push:
+    branches: [ci/robot]
 
 permissions:
   contents: read
 
 concurrency:
-  group: fresh-servers
+  group: fresh-servers-try
   cancel-in-progress: false
 
 env:
@@ -250,7 +241,7 @@ jobs:
 
   publish:
     needs: collect
-    if: needs.collect.outputs.publish == 'true'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -287,7 +278,7 @@ jobs:
   # Also after a run that has published nothing: the old list stays, and the next attempt comes in three hours.
   next:
     needs: [due, collect, publish]
-    if: ${{ !cancelled() && needs.due.outputs.run == 'true' }}
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
