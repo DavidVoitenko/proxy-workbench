@@ -442,20 +442,39 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [နိုင်ငံရွေးရန်](https://proxyworkbench.com/start/choose-country.my.html)
 - [ကိုယ်ပိုင်ပရောက်စီမှတစ်ဆင့်](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>
 - [AI ဝန်ဆောင်မှုများ](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [Instagram သီချင်းများ](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [ဗီဒီယိုဝန်ဆောင်မှုများ](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [ကွန်ပျူတာတစ်ခုလုံးအတွက်](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>
 - [ပရိုဂရမ်တစ်ခုအတွက်](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>
 - [TV၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>
 - [PlayStation](https://proxyworkbench.com/start/playstation.html)<sup>EN</sup>
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.html)<sup>EN</sup>
 - [Xbox](https://proxyworkbench.com/start/xbox.html)<sup>EN</sup>
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.html)<sup>EN</sup>
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
 - [တက်ဘလက်](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [Android မှ မျှဝေရန်](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [ဖုန်းမှ မျှဝေရန်](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [နိုင်ငံတစ်ခုမှ ဆာဗာ](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [Telegram အတွက် ပရောက်စီ](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 - [iPhone အက်ပ် ၅ ခု](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
@@ -481,6 +500,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>တစ်စုံတစ်ဦးကို အက်ပ်ပေးရန်</b></summary>
 
 - [အင်တာနက်မပါဘဲ](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
+- [အခြားသူများ Tor သို့ ချိတ်ဆက်နိုင်အောင် ကူညီရန်](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -493,11 +513,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [VPN စာရင်းသွင်းမှုကို ပယ်ဖျက်ရန်](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
 - [ပရောက်စီ၊ VPN၊ Tor သို့မဟုတ် DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [ဝဘ်ဆိုက်မဖွင့်ပါ](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
+- [လက်မှတ် အမှား](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [ဒီဆာဗာကောင်းသလား](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [ဝဘ်ဆိုက်အနည်းငယ်သာ ဖွင့်ရသည်](https://proxyworkbench.com/start/allowed-sites-only.my.html)
 - [ကွန်ပျူတာအသစ်သို့ ပြောင်းရွှေ့ရန်](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [အက်ပ်ဖယ်ရှားရန်](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
 - [အကောင့်မလို၊ ကြော်ငြာမရှိ](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [ကျွန်ုပ်တို့အကြောင်း](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [Android ခွင့်ပြုချက်များ](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [တရားဝင်သလား](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [အလုပ်တွင်](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 - [VPN ပြီးနောက် အင်တာနက်ပြင်ရန်](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
@@ -515,6 +538,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [သင့်အင်တာနက်မျှဝေရန်](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
 - [ကိုယ်ပိုင်ဆာဗာအတွက် ရောက်တာဖိုင်](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [Home Assistant ပရောက်စီ](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [သတင်းထောက်များအတွက်](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [ဆရာများနှင့် စာကြည့်တိုက်များအတွက်](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [အဖွဲ့ငယ်များ](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

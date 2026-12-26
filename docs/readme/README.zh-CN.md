@@ -442,20 +442,39 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [选择国家/地区](https://proxyworkbench.com/start/choose-country.zh-CN.html)
 - [使用自己的代理](https://proxyworkbench.com/start/own-proxy.zh-CN.html)
 - [AI 服务](https://proxyworkbench.com/start/ai-services.zh-CN.html)
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.zh-CN.html)
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [Instagram 音乐](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [视频服务](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [整台电脑](https://proxyworkbench.com/start/whole-computer.zh-CN.html)
 - [单个程序](https://proxyworkbench.com/start/one-program.zh-CN.html)
 - [电视、游戏机或路由器](https://proxyworkbench.com/start/tv-console-router.zh-CN.html)
 - [PlayStation](https://proxyworkbench.com/start/playstation.zh-CN.html)
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.zh-CN.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.zh-CN.html)
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.zh-CN.html)
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.zh-CN.html)
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.zh-CN.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.zh-CN.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.zh-CN.html)
 - [平板电脑](https://proxyworkbench.com/start/tablet.zh-CN.html)
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [从 Android 共享](https://proxyworkbench.com/start/android-hotspot-vpn.zh-CN.html)
+- [从手机共享](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [某个国家的服务器](https://proxyworkbench.com/start/free-vpn-by-country.zh-CN.html)
 - [Telegram 代理](https://proxyworkbench.com/start/free-telegram-proxy.zh-CN.html)
 - [五款iPhone应用](https://proxyworkbench.com/start/iphone-apps.zh-CN.html)
@@ -481,6 +500,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>把应用交给别人</b></summary>
 
 - [不通过互联网](https://proxyworkbench.com/start/without-internet.zh-CN.html)
+- [帮助他人连接 Tor](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -493,11 +513,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [取消 VPN 订阅](https://proxyworkbench.com/start/cancel-vpn-subscription.zh-CN.html)
 - [代理、VPN、Tor 还是 DNS？](https://proxyworkbench.com/start/vpn-proxy-tor-dns.zh-CN.html)
 - [网站打不开](https://proxyworkbench.com/start/site-does-not-open.zh-CN.html)
+- [证书错误](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [这台服务器好不好用？](https://proxyworkbench.com/start/check-connection.zh-CN.html)
 - [只能打开少数网站](https://proxyworkbench.com/start/allowed-sites-only.zh-CN.html)
 - [换到新电脑](https://proxyworkbench.com/start/new-computer.zh-CN.html)
 - [卸载应用](https://proxyworkbench.com/start/remove-the-app.zh-CN.html)
 - [无账号、无广告](https://proxyworkbench.com/start/no-account-no-ads.zh-CN.html)
+- [关于我们](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [Android 权限](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [是否合法](https://proxyworkbench.com/start/is-vpn-legal.zh-CN.html)
 - [在公司使用](https://proxyworkbench.com/start/use-at-work.zh-CN.html)
 - [VPN后修复网络](https://proxyworkbench.com/start/fix-internet.zh-CN.html)
@@ -515,6 +538,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [分享您的网络](https://proxyworkbench.com/start/help-relatives.zh-CN.html)
 - [自建服务器路由器文件](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [Home Assistant代理](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [记者指南](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [教师和图书馆指南](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [小型团队](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

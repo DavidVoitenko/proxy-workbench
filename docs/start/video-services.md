@@ -30,8 +30,8 @@ Major streaming platforms actively block known VPN and data-center addresses bec
 
 ## If it did not work
 
-- **The service says you use a VPN or proxy.** Free public servers are often recognized. Try **Another server**, use [your own proxy](own-proxy.md), or add the site to **Everything except** if it works directly.
-- **Video keeps buffering.** Press **Disconnect** and run **Speed and cleanliness** (on a computer) to check your base internet speed.
-- **Watching on a TV or console.** See [A TV, a console or a router](tv-console-router.md).
+- The service says you use a VPN or proxy. Free public servers are often recognized. Try **Another server**, use [your own proxy](own-proxy.md), or use **Everything except** only if you agree to share your IP address with the site and its subdomains.
+- Video keeps buffering. On a computer, [test the video connection](../vpn/network-modes.md) through the current server. This measures speed and pauses. It cannot check your access to a particular film.
+- Watching on a TV or console. See [A TV, a console or a router](tv-console-router.md).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

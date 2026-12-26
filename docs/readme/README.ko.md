@@ -442,20 +442,39 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [국가 선택](https://proxyworkbench.com/start/choose-country.ko.html)
 - [내 프록시 사용](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>
 - [AI 서비스](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [Instagram 음악](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [동영상 서비스](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [컴퓨터 전체에 적용](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>
 - [프로그램 하나에 적용](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>
 - [TV, 게임기 또는 공유기](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>
 - [PlayStation](https://proxyworkbench.com/start/playstation.html)<sup>EN</sup>
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.html)<sup>EN</sup>
 - [Xbox](https://proxyworkbench.com/start/xbox.html)<sup>EN</sup>
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.html)<sup>EN</sup>
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
 - [태블릿](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [Android에서 공유](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [휴대폰에서 공유](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [특정 국가의 서버](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [Telegram용 프록시](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 - [iPhone용 앱 5개](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
@@ -481,6 +500,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>다른 사람에게 앱 보내기</b></summary>
 
 - [인터넷 없이](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
+- [다른 사람의 Tor 연결 돕기](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -493,11 +513,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [VPN 구독 해지](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
 - [프록시, VPN, Tor, DNS 중 무엇?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [사이트가 열리지 않아요](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
+- [인증서 오류](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [이 서버를 써도 될까요?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [일부 사이트만 열려요](https://proxyworkbench.com/start/allowed-sites-only.ko.html)
 - [새 컴퓨터로 옮기기](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [앱 삭제하기](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
 - [계정 및 광고 없음](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [프로젝트 소개](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [Android 권한](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [합법인가요?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [직장에서](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 - [VPN 후 인터넷 복구](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
@@ -515,6 +538,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [인터넷 공유하기](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
 - [개인 서버용 라우터 파일](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [Home Assistant 프록시](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [기자용 안내](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [교사 및 도서관용 안내](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [소규모 팀](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

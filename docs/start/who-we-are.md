@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Who makes Proxy Workbench?"
-description: "An open-source volunteer project, not a VPN company: how it is funded, and what we see or do not see."
+description: "Who maintains the project, how it stays free and who can see the sites you visit."
 entrance: open
 order: 4.1
 ---
@@ -11,15 +11,16 @@ order: 4.1
 
 [Русский](who-we-are.ru.md)
 
-You want to know who stands behind this free VPN, how it is funded, and whether the project can see your browsing.
+People maintain Proxy Workbench in their spare time. Volunteers contribute fixes and translations. The code is public. See [Licences](../program/licences.md) for the desktop app, browser extension and Android app.
 
-1. **Know that this is an open-source project, not a VPN company.** It is maintained in spare time together with volunteers who send fixes and translations. The source code is public under [AGPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) (desktop, container and browser extension) and [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE) (Android). Details: [Licences](../program/licences.md) and [Terms of use](../terms.md).
-2. **See how it stays free.** The project owns no VPN servers, sells no subscriptions, shows no ads and asks for no registration. Free servers come from open third-party lists checked in GitHub Actions and again on your device. Voluntary donations only say thank you and do not buy a service or priority.
-3. **Check what we see and do not see.** The app runs on your device with no accounts, no usage analytics and no automatic crash reports. Your traffic goes from your device to the server you pick, never through the project. Every host the app contacts is listed in [Privacy](../privacy.md) and the [Technical privacy reference](../privacy-technical.md).
-4. **Verify what you install.** Check release SHA-256 sums ([Download warnings](../program/download-warnings.md)), review [Android permissions](android-permissions.md) and read [How safe is it?](is-it-safe.md) before entering sensitive data anywhere.
+## How it stays free
 
-## If you do not want to trust third-party servers
+The project runs no VPN servers and sells no plans or advertising. You can use the app without registering. Donations are optional and give no priority or special access.
 
-Use [your own server](own-server.md) so strangers never handle your traffic. Confirm you are on official pages listed in [Terms of use](../terms.md). To report a security issue privately, open a [GitHub Security Advisory](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
+## Who sees the sites you visit
 
-Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+The app runs on your device. It sends no usage analytics or automatic crash reports to the project. The free servers come from public lists. Their owners can see which sites you visit. Keep passwords off those connections. For personal use, consider [your own server](own-server.md).
+
+The [technical privacy guide](../privacy-technical.md) lists the services used for checks and updates. Before installing, [verify the download](../program/download-warnings.md) and review [Android permissions](android-permissions.md).
+
+Need help? Ask an AI or contact the project.

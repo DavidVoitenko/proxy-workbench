@@ -15,7 +15,7 @@ Your phone says the app can monitor traffic, and you need to decide whether to a
 
 1. Check that the prompt followed a tap on **Connect** in [Workbench VPN](phone-android.md). Cancel if you did not start a connection.
 2. Decide who you trust with the connection. VPN access lets the app route traffic. Someone running a server can see which sites you visit. [Who sees what](is-it-safe.md)
-3. Match other requests to the list below. Open [Android app permissions](https://support.google.com/android/answer/9431959) in your phone’s settings to review permissions you have granted.
+3. Match other requests to the list below. Review permissions in the phone settings using [Android’s instructions](https://support.google.com/android/answer/9431959).
 
 ## What the permissions do
 

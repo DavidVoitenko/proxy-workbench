@@ -442,20 +442,39 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [国を選ぶ](https://proxyworkbench.com/start/choose-country.ja.html)
 - [自分のプロキシ](https://proxyworkbench.com/start/own-proxy.ja.html)
 - [AI サービス](https://proxyworkbench.com/start/ai-services.ja.html)
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.ja.html)
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [Instagramの音楽](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [動画配信サービス](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [パソコン全体](https://proxyworkbench.com/start/whole-computer.ja.html)
 - [ひとつのプログラム](https://proxyworkbench.com/start/one-program.ja.html)
 - [テレビ、ゲーム機、ルーター](https://proxyworkbench.com/start/tv-console-router.ja.html)
 - [PlayStation](https://proxyworkbench.com/start/playstation.ja.html)
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.ja.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.ja.html)
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.ja.html)
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.ja.html)
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.ja.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.ja.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.ja.html)
 - [タブレット](https://proxyworkbench.com/start/tablet.ja.html)
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [Android から共有](https://proxyworkbench.com/start/android-hotspot-vpn.ja.html)
+- [スマホから共有](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [指定した国のサーバー](https://proxyworkbench.com/start/free-vpn-by-country.ja.html)
 - [Telegram 用プロキシ](https://proxyworkbench.com/start/free-telegram-proxy.ja.html)
 - [iPhone向け無料アプリ5つ](https://proxyworkbench.com/start/iphone-apps.ja.html)
@@ -481,6 +500,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>アプリを人に渡す</b></summary>
 
 - [インターネットなしで](https://proxyworkbench.com/start/without-internet.ja.html)
+- [ほかの人のTor接続を支援](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -493,11 +513,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [VPNの定期購入を解約する](https://proxyworkbench.com/start/cancel-vpn-subscription.ja.html)
 - [プロキシ、VPN、Tor、DNSのどれ？](https://proxyworkbench.com/start/vpn-proxy-tor-dns.ja.html)
 - [サイトが開かない](https://proxyworkbench.com/start/site-does-not-open.ja.html)
+- [証明書エラー](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [このサーバーは使える？](https://proxyworkbench.com/start/check-connection.ja.html)
 - [一部のサイトしか開かない](https://proxyworkbench.com/start/allowed-sites-only.ja.html)
 - [新しいパソコンへ移す](https://proxyworkbench.com/start/new-computer.ja.html)
 - [アプリを削除](https://proxyworkbench.com/start/remove-the-app.ja.html)
 - [アカウントも広告もなし](https://proxyworkbench.com/start/no-account-no-ads.ja.html)
+- [私たちについて](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [Androidの権限](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [合法かどうか](https://proxyworkbench.com/start/is-vpn-legal.ja.html)
 - [職場で](https://proxyworkbench.com/start/use-at-work.ja.html)
 - [VPN後のネットを復旧](https://proxyworkbench.com/start/fix-internet.ja.html)
@@ -515,6 +538,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [インターネットを共有](https://proxyworkbench.com/start/help-relatives.ja.html)
 - [自前サーバー用ルーター設定](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [Home Assistantプロキシ](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [記者向け](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [教員・図書館向け](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [少人数のチーム](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

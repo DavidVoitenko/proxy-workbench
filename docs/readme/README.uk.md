@@ -442,20 +442,39 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [вибрати країну](https://proxyworkbench.com/start/choose-country.uk.html)
 - [через власний проксі](https://proxyworkbench.com/start/own-proxy.uk.html)
 - [сервіси ШІ](https://proxyworkbench.com/start/ai-services.uk.html)
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.uk.html)
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [музика в Instagram](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [відеосервіси](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [на всьому комп’ютері](https://proxyworkbench.com/start/whole-computer.uk.html)
 - [в одній програмі](https://proxyworkbench.com/start/one-program.uk.html)
 - [на телевізорі, приставці або роутері](https://proxyworkbench.com/start/tv-console-router.uk.html)
 - [PlayStation](https://proxyworkbench.com/start/playstation.uk.html)
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.uk.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.uk.html)
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.uk.html)
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.uk.html)
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.uk.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.uk.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.uk.html)
 - [планшет](https://proxyworkbench.com/start/tablet.uk.html)
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [роздати з Android](https://proxyworkbench.com/start/android-hotspot-vpn.uk.html)
+- [роздати з телефона](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [сервер у потрібній країні](https://proxyworkbench.com/start/free-vpn-by-country.uk.html)
 - [проксі для Telegram](https://proxyworkbench.com/start/free-telegram-proxy.uk.html)
 - [п’ять додатків для iPhone](https://proxyworkbench.com/start/iphone-apps.uk.html)
@@ -481,6 +500,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Передати застосунок</b></summary>
 
 - [без інтернету](https://proxyworkbench.com/start/without-internet.uk.html)
+- [допомогти іншим підключитися до Tor](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -493,11 +513,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [скасувати підписку на VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.uk.html)
 - [проксі, VPN, Tor чи DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.uk.html)
 - [сайт не відкривається](https://proxyworkbench.com/start/site-does-not-open.uk.html)
+- [помилка сертифіката](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [чи годиться цей сервер?](https://proxyworkbench.com/start/check-connection.uk.html)
 - [відкриваються лише деякі сайти](https://proxyworkbench.com/start/allowed-sites-only.uk.html)
 - [перехід на новий комп’ютер](https://proxyworkbench.com/start/new-computer.uk.html)
 - [видалення застосунку](https://proxyworkbench.com/start/remove-the-app.uk.html)
 - [без реєстрації та реклами](https://proxyworkbench.com/start/no-account-no-ads.uk.html)
+- [хто ми](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [дозволи Android](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [чи це законно](https://proxyworkbench.com/start/is-vpn-legal.uk.html)
 - [у компанії](https://proxyworkbench.com/start/use-at-work.uk.html)
 - [відновити інтернет після VPN](https://proxyworkbench.com/start/fix-internet.uk.html)
@@ -515,6 +538,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [поділіться інтернетом](https://proxyworkbench.com/start/help-relatives.uk.html)
 - [файл для роутера](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [проксі в Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [журналістам](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [учителям і бібліотекам](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [невелика команда](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

@@ -442,20 +442,39 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [ел таңдау](https://proxyworkbench.com/start/choose-country.kk.html)
 - [өз проксиім арқылы](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>
 - [ЖИ қызметтері](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [Instagram музыкасы](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [бейне сервистері](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [бүкіл компьютерге](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>
 - [бір бағдарламаға](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>
 - [теледидарға, консольге не маршрутизаторға](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>
 - [PlayStation](https://proxyworkbench.com/start/playstation.html)<sup>EN</sup>
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.html)<sup>EN</sup>
 - [Xbox](https://proxyworkbench.com/start/xbox.html)<sup>EN</sup>
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.html)<sup>EN</sup>
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
 - [планшет](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [Android-тан тарату](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [телефоннан тарату](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [керекті елдегі сервер](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [Telegram үшін прокси](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 - [iPhone-ға арналған бес қолданба](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
@@ -481,6 +500,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Қолданбаны біреуге беру</b></summary>
 
 - [интернетсіз](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
+- [басқаларға Tor желісіне қосылуға көмектесу](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -493,11 +513,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [VPN жазылымынан бас тарту](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
 - [прокси, VPN, Tor әлде DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [сайт ашылмайды](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
+- [сертификат қатесі](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [бұл сервер жарай ма?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [тек бірнеше сайт ашылады](https://proxyworkbench.com/start/allowed-sites-only.kk.html)
 - [жаңа компьютерге көшіру](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [қолданбаны өшіру](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
 - [тіркелгісіз және жарнамасыз](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [біз туралы](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [Android рұқсаттары](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [бұл заңды ма?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [жұмыста](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 - [VPN-нен кейін интернетті жөндеу](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
@@ -515,6 +538,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [интернетіңізді бөлісу](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
 - [өз серверіңізге роутер файлы](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [Home Assistant прокси](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [журналистерге](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [мұғалімдер мен кітапханаларға](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [шағын топ](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

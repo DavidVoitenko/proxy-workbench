@@ -442,20 +442,39 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [ülke seçin](https://proxyworkbench.com/start/choose-country.tr.html)
 - [kendi proxy’nizle](https://proxyworkbench.com/start/own-proxy.tr.html)
 - [yapay zekâ hizmetleri](https://proxyworkbench.com/start/ai-services.tr.html)
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.tr.html)
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [Instagram müziği](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [video hizmetleri](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [tüm bilgisayarda](https://proxyworkbench.com/start/whole-computer.tr.html)
 - [tek programda](https://proxyworkbench.com/start/one-program.tr.html)
 - [televizyon, konsol veya yönlendiricide](https://proxyworkbench.com/start/tv-console-router.tr.html)
 - [PlayStation](https://proxyworkbench.com/start/playstation.tr.html)
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.tr.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.tr.html)
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.tr.html)
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.tr.html)
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.tr.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.tr.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.tr.html)
 - [tablet](https://proxyworkbench.com/start/tablet.tr.html)
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [Android’den paylaşın](https://proxyworkbench.com/start/android-hotspot-vpn.tr.html)
+- [telefondan paylaşım](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [tek bir ülkede sunucu](https://proxyworkbench.com/start/free-vpn-by-country.tr.html)
 - [Telegram için proxy](https://proxyworkbench.com/start/free-telegram-proxy.tr.html)
 - [iPhone için beş uygulama](https://proxyworkbench.com/start/iphone-apps.tr.html)
@@ -481,6 +500,7 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Uygulamayı birine verin</b></summary>
 
 - [internet olmadan](https://proxyworkbench.com/start/without-internet.tr.html)
+- [başkalarının Tor’a bağlanmasına yardım edin](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -493,11 +513,14 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [VPN aboneliğini iptal etmek](https://proxyworkbench.com/start/cancel-vpn-subscription.tr.html)
 - [proxy, VPN, Tor mu, DNS mi?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.tr.html)
 - [site açılmıyor](https://proxyworkbench.com/start/site-does-not-open.tr.html)
+- [sertifika hatası](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [bu sunucu iyi mi?](https://proxyworkbench.com/start/check-connection.tr.html)
 - [yalnızca birkaç site açılıyor](https://proxyworkbench.com/start/allowed-sites-only.tr.html)
 - [yeni bilgisayara taşıyın](https://proxyworkbench.com/start/new-computer.tr.html)
 - [uygulamayı kaldırın](https://proxyworkbench.com/start/remove-the-app.tr.html)
 - [hesapsız ve reklamsız](https://proxyworkbench.com/start/no-account-no-ads.tr.html)
+- [biz kimiz](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [Android izinleri](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [yasal mı?](https://proxyworkbench.com/start/is-vpn-legal.tr.html)
 - [işte](https://proxyworkbench.com/start/use-at-work.tr.html)
 - [VPN sonrası interneti düzelt](https://proxyworkbench.com/start/fix-internet.tr.html)
@@ -515,6 +538,9 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [internetinizi paylaşın](https://proxyworkbench.com/start/help-relatives.tr.html)
 - [kendi sunucunuz için yönlendirici dosyası](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [Home Assistant proxy](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [gazeteciler](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [öğretmenler ve kütüphaneler](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [küçük ekipler](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

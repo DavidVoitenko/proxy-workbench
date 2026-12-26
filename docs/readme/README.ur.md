@@ -452,20 +452,39 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [ملک منتخب کریں](https://proxyworkbench.com/start/choose-country.ur.html)
 - [اپنی پراکسی کے ذریعے](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>
 - [AI سروسز](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [انسٹاگرام پر موسیقی](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [ویڈیو سروسز](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [پورے کمپیوٹر کے لیے](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>
 - [ایک پروگرام](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>
 - [TV، کنسول یا روٹر](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>
 - [PlayStation](https://proxyworkbench.com/start/playstation.html)<sup>EN</sup>
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.html)<sup>EN</sup>
 - [Xbox](https://proxyworkbench.com/start/xbox.html)<sup>EN</sup>
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.html)<sup>EN</sup>
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
 - [ٹیبلٹ](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [Android سے شیئر کریں](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [فون سے شیئر کریں](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [ایک ملک کا سرور](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [Telegram کے لیے پراکسی](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 - [iPhone کے لیے پانچ ایپس](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
@@ -491,6 +510,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ایپ کسی کو دیں</b></summary>
 
 - [انٹرنیٹ کے بغیر](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
+- [دوسروں کو ٹور سے جڑنے میں مدد دیں](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -503,11 +523,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [VPN سبسکرپشن منسوخ کرنا](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
 - [پراکسی، VPN، Tor یا DNS؟](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [ویب سائٹ نہیں کھلتی](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
+- [سرٹیفکیٹ کی خرابی](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [کیا یہ سرور ٹھیک ہے؟](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [صرف چند ویب سائٹس کھلتی ہیں](https://proxyworkbench.com/start/allowed-sites-only.ur.html)
 - [نئے کمپیوٹر پر منتقل کریں](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [ایپ ہٹائیں](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
 - [بغیر اکاؤنٹ اور اشتہار کے](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [ہمارے بارے میں](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [اینڈرائیڈ کی اجازتیں](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [کیا یہ قانونی ہے؟](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [کام پر](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 - [VPN کے بعد انٹرنیٹ درست کریں](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
@@ -525,6 +548,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [اپنا انٹرنیٹ شیئر کریں](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
 - [اپنے سرور کے لیے راؤٹر فائل](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [Home Assistant پراکسی](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [صحافیوں کے لیے](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [اساتذہ اور کتب خانوں کے لیے](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [چھوٹی ٹیمیں](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

@@ -442,20 +442,39 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 - [elegir un país](https://proxyworkbench.com/start/choose-country.es.html)
 - [mediante su propio proxy](https://proxyworkbench.com/start/own-proxy.es.html)
 - [servicios de IA](https://proxyworkbench.com/start/ai-services.es.html)
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.es.html)
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [música en Instagram](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [servicios de vídeo](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [en todo el ordenador](https://proxyworkbench.com/start/whole-computer.es.html)
 - [un programa](https://proxyworkbench.com/start/one-program.es.html)
 - [un televisor, una consola o un router](https://proxyworkbench.com/start/tv-console-router.es.html)
 - [PlayStation](https://proxyworkbench.com/start/playstation.es.html)
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.es.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.es.html)
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.es.html)
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.es.html)
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.es.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.es.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.es.html)
 - [una tableta](https://proxyworkbench.com/start/tablet.es.html)
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [compartir desde Android](https://proxyworkbench.com/start/android-hotspot-vpn.es.html)
+- [compartir desde el móvil](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [un servidor en un país](https://proxyworkbench.com/start/free-vpn-by-country.es.html)
 - [un proxy para Telegram](https://proxyworkbench.com/start/free-telegram-proxy.es.html)
 - [cinco apps para iPhone](https://proxyworkbench.com/start/iphone-apps.es.html)
@@ -481,6 +500,7 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Dar la aplicación a alguien</b></summary>
 
 - [sin internet](https://proxyworkbench.com/start/without-internet.es.html)
+- [ayudar a otros a acceder a Tor](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -493,11 +513,14 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 - [cancelar una suscripción de VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.es.html)
 - [¿proxy, VPN, Tor o DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.es.html)
 - [no se abre un sitio](https://proxyworkbench.com/start/site-does-not-open.es.html)
+- [error de certificado](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [¿es bueno este servidor?](https://proxyworkbench.com/start/check-connection.es.html)
 - [solo se abren unos pocos sitios](https://proxyworkbench.com/start/allowed-sites-only.es.html)
 - [pasar a un ordenador nuevo](https://proxyworkbench.com/start/new-computer.es.html)
 - [quitar la aplicación](https://proxyworkbench.com/start/remove-the-app.es.html)
 - [sin cuenta ni anuncios](https://proxyworkbench.com/start/no-account-no-ads.es.html)
+- [quiénes somos](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [permisos de Android](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [¿es legal?](https://proxyworkbench.com/start/is-vpn-legal.es.html)
 - [en el trabajo](https://proxyworkbench.com/start/use-at-work.es.html)
 - [arreglar internet tras un VPN](https://proxyworkbench.com/start/fix-internet.es.html)
@@ -515,6 +538,9 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 - [compartir su internet](https://proxyworkbench.com/start/help-relatives.es.html)
 - [archivo de router para tu servidor](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [proxy en Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [periodistas](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [docentes y bibliotecas](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [equipos pequeños](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

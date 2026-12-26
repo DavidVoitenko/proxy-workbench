@@ -442,20 +442,39 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [chọn quốc gia](https://proxyworkbench.com/start/choose-country.vi.html)
 - [qua proxy của tôi](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>
 - [dịch vụ AI](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [nhạc trên Instagram](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [dịch vụ video](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [cho toàn bộ máy tính](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>
 - [cho một chương trình](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>
 - [cho TV, máy chơi game hoặc bộ định tuyến](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>
 - [PlayStation](https://proxyworkbench.com/start/playstation.html)<sup>EN</sup>
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.html)<sup>EN</sup>
 - [Xbox](https://proxyworkbench.com/start/xbox.html)<sup>EN</sup>
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.html)<sup>EN</sup>
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
 - [máy tính bảng](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [chia sẻ từ Android](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [chia sẻ từ điện thoại](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [máy chủ ở một quốc gia](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [proxy cho Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 - [năm ứng dụng cho iPhone](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
@@ -481,6 +500,7 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Chia sẻ ứng dụng</b></summary>
 
 - [khi không có Internet](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
+- [giúp người khác kết nối với Tor](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -493,11 +513,14 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [hủy gói đăng ký VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
 - [proxy, VPN, Tor hay DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [trang web không mở](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
+- [lỗi chứng chỉ](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [máy chủ này có tốt không?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [chỉ mở được vài trang](https://proxyworkbench.com/start/allowed-sites-only.vi.html)
 - [chuyển sang máy tính mới](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [gỡ ứng dụng](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
 - [không tài khoản, không quảng cáo](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [về chúng tôi](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [quyền trên Android](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [có hợp pháp không?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [ở nơi làm việc](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 - [sửa internet sau VPN](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
@@ -515,6 +538,9 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [chia sẻ Internet của bạn](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
 - [tệp router cho máy chủ riêng](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [proxy Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [nhà báo](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [giáo viên và thư viện](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [nhóm nhỏ](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

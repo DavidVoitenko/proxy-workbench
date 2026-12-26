@@ -233,6 +233,8 @@ If the [first launch after an update](../development/update-preflight.md#first-l
 
 [The same with every step explained](../start/connect.md) · [Not sure where to begin?](../start/choose.md)
 
+In Internet, choose **Simple view** for one large button and safety messages. **Full view** brings the other controls back. [How to connect](../start/connect.md)
+
 The app tries the ways in this order: your own servers, public servers if you allowed them, a way without a server, Cloudflare WARP if you accepted its terms, checked free proxies, the saved reserve and Tor. It connects only through one that opens your sites. When a way stops working, it moves to the next one.
 
 > Free servers belong to strangers. The owner sees which sites you open. Do not type passwords or open your bank through them. With a free proxy or without a server, your internet provider still sees which sites you open.
@@ -242,6 +244,10 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | You want | Where |
 | --- | --- |
 | Another country | **Country**. At the start it is **The fastest one** |
+| How the server country was found | The server list shows the source and check time. The country in a name can differ from [what sites see](../start/check-connection.md). |
+| Add a server from a picture | **Add a server → Read a server QR code**. In a supported browser, select, paste or drop an image, or allow camera access. [Adding a link](../start/i-have-a-key.md) |
+| Test streaming | Choose Check video in the connection checks. The [test through your current server](../vpn/network-modes.md) shows speed and the longest pause. |
+| Test a VPN you already use | Choose Check any VPN in the checks and confirm the requests. [Understanding addresses, DNS and certificates](../vpn/trust-and-checks.md) |
 | Every program, not only the browser | **All ways and settings → Entire computer**, shown while you are connected through a server. [Guide](../start/whole-computer.md) |
 | Only the browser, nothing installed | The browser extension with one button: single site or tab, quick site groups, SwitchyOmega rule import and a check of what sites can see. [Guide](../start/extension.md) |
 | Fix internet after another VPN | The **Fix internet after a VPN** card (or `diagnose vpn-error CODE` for Windows errors): inspection, reversible fixes, WSL 2 and Docker. [Guide](../start/fix-internet.md) |
@@ -261,6 +267,10 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 ### On a phone
 
 - **Android** has its own app, Workbench VPN, with the same button. You can also [install it from a computer by USB cable](../start/phone-android.md#by-cable) under **All ways and settings → Phone and other devices → Android phone → Install on the phone by cable**. It shares the VPN with [a TV, a console, a computer or another phone](../start/tv-console-router.md): another phone scans a QR code, the others take an address and a port. With your yes it lets [Android Auto, messages, Wi-Fi calls and payments](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls) go past the VPN, because they often break in one. It turns the VPN on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. During network or server changes the previous tunnel stays up until the new one is ready, and after sleep an overdue check runs right away and retries gently on a slow network while traffic stays blocked. [Networks and messages](../phone/phone-networks.md) · [Guide](../start/phone-android.md)
+- On Android open **More → Phone → Phone settings**. Choose Simple view, remember a server per network or save mobile data so automatic app and server list updates wait for Wi-Fi. [Android permissions](../start/android-permissions.md)
+- Under On the road, review the listed map and music apps. If you let them bypass the VPN, they will see your address. Stronger protection takes priority.
+- For Tasker, first approve the VPN on Android and allow control in Phone settings. Copy the code into Tasker before leaving the screen. Tasker cannot turn off a protected connection.
+- When [sharing from a phone](../start/share-from-phone.md), the app tries to restore sharing after an interruption. Approve guests again if the hotspot address changes.
 - **iPhone:** start with [Your iPhone](../start/iphone.md): answer at most three questions to get one way with its steps (Hiddify, Karing, your own key, computer Wi-Fi QR, or home gateway). Details: [with a computer](../start/phone-iphone.md), [without a computer](../start/iphone-without-computer.md), [five free apps](../start/iphone-apps.md), [older iPhone](../start/iphone-old.md), [auto-start](../start/iphone-auto-vpn.md), [exclude one app](../start/iphone-exclude-app.md), [after an iOS update](../start/iphone-after-update.md) and [encrypted DNS and Wi-Fi proxy](../start/iphone-dns-proxy.md).
 - **Consoles and TVs via Docker (wired Linux):** [VPN for the whole home: console, TV, iPhone](../start/home-gateway.md) runs one container (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) on an always-on Linux computer connected to the router by cable. Devices set only IP, Gateway and DNS (turn off IPv6 on the router or device if your router hands it out). The page on the container address shows a “VPN is working” card with a TV checkmark and three steps and tells each device whether it goes through the VPN. [Rules for single devices](../start/home-gateway.md#different-rules-for-different-devices): the TV goes on when the VPN drops, kids mode, fewer ads. For your own server, you can prepare [offline router files](../start/home-router.md) or build a [local Home Assistant app](../start/home-assistant-vpn.md). [Docker reference](../automation/docker.md#home-gateway).
 
@@ -268,10 +278,15 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 
 [Pass the app on](../start/without-internet.md) without internet: **All ways and settings → Share the app → GitHub does not open? → Give it without internet**.
 
+Give each person in a [small team](../start/small-team.md) a separate invitation. See the guides for [teachers and librarians](../start/teachers-and-libraries.md) and [journalists](../start/for-journalists.md).
+
 ### More ways and settings
 
 Open **All ways and settings** for these.
 
+- In [site rules](../start/whole-computer.md), open **Ready-made site rules**. Review which sites will see your address and confirm any direct access. Rules include subdomains. Your own rules take priority and stay in place when you clear all sets.
+- Choose a country in an individual site rule. If no suitable server is available, the site will not open directly. Clear the country to restore normal routing.
+- The [network modes](../vpn/network-modes.md) start off. Weak connection reduces background checks, Strict network looks for servers on ports 443 and 80, and Two paths compares two servers for required sites. Reconnect after changing a mode.
 - **Encrypted DNS.** Under **Protect site addresses (encrypted DNS)**. Asks for the addresses of sites over a protected channel. It works for the whole computer and needs administrator rights. **Put the previous settings back** undoes it.
 - **Change IP address.** Under **Get another IP address**. Takes another server, calls the link of your mobile proxy, reconnects your own modem or phone, or asks the provider of your cloud server for a new address. The provider may charge you for that.
 
@@ -1393,6 +1408,8 @@ When something fails, on the connection check and in the help menu, **It did not
 
 Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases) and [release history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md). The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.
 
+During a [staged desktop update](auto-update.md), most people get the release after 48 hours. In Updates, choose Check now to get it earlier unless the release is on hold.
+
 <details markdown="1">
 <summary>Additional settings</summary>
 
@@ -1421,6 +1438,12 @@ In VPN setup you can [check up to three ports from a phone](../vpn/vpn-share-tls
 <a id="help"></a>
 
 ## Troubleshooting
+
+Before connecting, the app can flag another VPN or proxy. [Review your settings](../vpn/network-modes.md) before turning anything off.
+
+Keep passwords off pages with a [certificate warning](../start/certificate-error.md). When a site fails, you can [compare public OONI results](../vpn/certificate-errors.md). OONI receives the domain only when you open the link.
+
+[`proxy-workbench where`](../vpn/trust-and-checks.md) lists built-in destinations and their purpose offline. If antivirus software interferes, choose Inspect in Fix internet after a VPN and check the file with protection still on.
 
 <details markdown="1">
 <summary>Diagnosis and recovery</summary>

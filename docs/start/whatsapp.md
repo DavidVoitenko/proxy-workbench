@@ -26,15 +26,15 @@ WhatsApp messages do not send, or voice and video calls stay on reconnecting and
 
 ## Proxy for messages without a phone VPN
 
-1. On a Linux computer with Docker in a trusted network, run `proxy-workbench whatsapp-proxy` to start the official WhatsApp Chat Proxy and create a private setup link or QR code ([WhatsApp proxy guide](../gateway/whatsapp-proxy.md)).
-2. On your phone, open WhatsApp Settings → Storage and data → Proxy and enter the address ([WhatsApp proxy FAQ](https://faq.whatsapp.com/520504143274092)).
+1. On a Linux computer with Docker, use `proxy-workbench whatsapp-proxy`. Review the plan (`plan`), verify the image, then start the proxy (`start`) and get setup instructions (`guide`) ([WhatsApp proxy guide](../gateway/whatsapp-proxy.md)).
+2. Use a trusted network. Anyone who can reach the open ports can use the proxy. On your phone, open WhatsApp Settings → Storage and data → Proxy and enter the address ([WhatsApp proxy FAQ](https://faq.whatsapp.com/520504143274092)).
 
 WhatsApp's built-in chat proxy carries text and media, not voice or video calls. Messages remain end-to-end encrypted by WhatsApp.
 
 ## If it did not work
 
-- **Calls keep reconnecting.** Some free servers block or drop UDP. Press **Another server** or pick a nearer country. For regular calls, [your own server](own-server.md) is steadier.
-- **WhatsApp Web works, Desktop app does not.** Make sure **Entire computer** is turned on.
-- **Messages stop after you stop the Docker proxy.** Turn off the proxy setting in WhatsApp.
+- Calls keep reconnecting. Some free servers block or drop UDP. Press **Another server** or pick a nearer country. For regular calls, [your own server](own-server.md) is steadier.
+- WhatsApp Web works, Desktop app does not. Make sure **Entire computer** is turned on.
+- Messages stop after you stop the Docker proxy. Turn off the proxy setting in WhatsApp.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -442,20 +442,39 @@ Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la b
 - [choisir un pays](https://proxyworkbench.com/start/choose-country.fr.html)
 - [avec mon proxy](https://proxyworkbench.com/start/own-proxy.fr.html)
 - [services d’IA](https://proxyworkbench.com/start/ai-services.fr.html)
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.fr.html)
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [musique sur Instagram](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [services vidéo](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [tout l’ordinateur](https://proxyworkbench.com/start/whole-computer.fr.html)
 - [un programme](https://proxyworkbench.com/start/one-program.fr.html)
 - [télévision, console ou routeur](https://proxyworkbench.com/start/tv-console-router.fr.html)
 - [PlayStation](https://proxyworkbench.com/start/playstation.fr.html)
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.fr.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.fr.html)
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.fr.html)
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.fr.html)
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.fr.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.fr.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.fr.html)
 - [une tablette](https://proxyworkbench.com/start/tablet.fr.html)
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [partager depuis Android](https://proxyworkbench.com/start/android-hotspot-vpn.fr.html)
+- [partager depuis un téléphone](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [un serveur dans un pays](https://proxyworkbench.com/start/free-vpn-by-country.fr.html)
 - [un proxy pour Telegram](https://proxyworkbench.com/start/free-telegram-proxy.fr.html)
 - [cinq apps pour iPhone](https://proxyworkbench.com/start/iphone-apps.fr.html)
@@ -481,6 +500,7 @@ Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la b
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Donner l’application à quelqu’un</b></summary>
 
 - [sans internet](https://proxyworkbench.com/start/without-internet.fr.html)
+- [aider les autres à accéder à Tor](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -493,11 +513,14 @@ Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la b
 - [résilier un abonnement VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.fr.html)
 - [proxy, VPN, Tor ou DNS ?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.fr.html)
 - [un site ne s’ouvre pas](https://proxyworkbench.com/start/site-does-not-open.fr.html)
+- [erreur de certificat](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [ce serveur est-il correct ?](https://proxyworkbench.com/start/check-connection.fr.html)
 - [seuls quelques sites s’ouvrent](https://proxyworkbench.com/start/allowed-sites-only.fr.html)
 - [passer à un nouvel ordinateur](https://proxyworkbench.com/start/new-computer.fr.html)
 - [supprimer l’application](https://proxyworkbench.com/start/remove-the-app.fr.html)
 - [sans compte ni pub](https://proxyworkbench.com/start/no-account-no-ads.fr.html)
+- [qui sommes-nous ?](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [autorisations Android](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [est-ce légal ?](https://proxyworkbench.com/start/is-vpn-legal.fr.html)
 - [au travail](https://proxyworkbench.com/start/use-at-work.fr.html)
 - [réparer internet après un VPN](https://proxyworkbench.com/start/fix-internet.fr.html)
@@ -515,6 +538,9 @@ Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la b
 - [partager votre internet](https://proxyworkbench.com/start/help-relatives.fr.html)
 - [fichier routeur pour votre serveur](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [proxy Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [journalistes](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [enseignants et bibliothèques](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [petites équipes](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

@@ -29,12 +29,12 @@ Roblox does not open, fails to load games, or disconnects on your network.
 
 ## What Roblox rules say
 
-Roblox detects your account location automatically from device signals, including your IP address ([Roblox Account Location](https://en.help.roblox.com/hc/en-us/articles/23030386766484-Account-Location)). Using a VPN or proxy to bypass regional limits, evade bans, or gain unauthorized access goes against [Roblox Terms of Use](https://en.help.roblox.com/hc/en-us/articles/115004647846-Roblox-Terms-of-Use) and [Community Standards](https://about.roblox.com/community-standards), and rapid location changes can trigger security checks or account restrictions. Free servers are run by strangers: do not enter passwords or payment details through them ([How safe is it?](is-it-safe.md)).
+Roblox detects your account location automatically from device signals, including your IP address ([Roblox Account Location](https://en.help.roblox.com/hc/en-us/articles/23030386766484-Account-Location)). Before connecting, read the [Roblox Terms of Use](https://en.help.roblox.com/hc/en-us/articles/115004647846-Roblox-Terms-of-Use) and [Community Standards](https://about.roblox.com/community-standards), as rapid location changes can trigger security checks or account restrictions. Free servers are run by strangers: do not enter passwords or payment details through them ([How safe is it?](is-it-safe.md)).
 
 ## If it did not work
 
-- **High delay or disconnects.** A VPN rarely lowers ping; it helps when the game is blocked. Press **Another server**. Free servers change often, so [your own server](own-server.md) or [your own proxy](own-proxy.md) is steadier.
-- **The app says On, without a server.** Pick a country under **Country**, or turn on **Always hide my address** so the app skips ways without a server.
-- **Only the browser uses the VPN.** Check that **Entire computer** is turned on and that you confirmed the system permission prompt.
+- High delay or disconnects. A VPN rarely lowers ping; it helps when the game is blocked. Press **Another server**. Free servers change often, so [your own server](own-server.md) or [your own proxy](own-proxy.md) is steadier.
+- The app says On, without a server. Pick a country under **Country**, or turn on **Always hide my address** so the app skips ways without a server.
+- Only the browser uses the VPN. Check that **Entire computer** is turned on and that you confirmed the system permission prompt.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

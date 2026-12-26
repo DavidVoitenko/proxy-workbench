@@ -442,20 +442,39 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [ölkə seçin](https://proxyworkbench.com/start/choose-country.az.html)
 - [öz proxy-nizlə](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>
 - [süni intellekt xidmətləri](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>
+- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
 - [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
+- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
+- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
+- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
+- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
+- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
+- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
+- [Instagram musiqisi](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
+- [video xidmətləri](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
 - [bütün kompüterdə](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>
 - [bir proqramda](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>
 - [televizor, pristavka və ya routerdə](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>
 - [PlayStation](https://proxyworkbench.com/start/playstation.html)<sup>EN</sup>
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.html)<sup>EN</sup>
 - [Xbox](https://proxyworkbench.com/start/xbox.html)<sup>EN</sup>
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
+- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
+- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
 - [Android TV](https://proxyworkbench.com/start/android-tv.html)<sup>EN</sup>
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
 - [planşet](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
+- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
+- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
+- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
 - [Android-dən paylaşmaq](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [telefondan paylaşmaq](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
 - [lazım olan ölkədə server](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [Telegram üçün proxy](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 - [iPhone üçün beş tətbiq](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
@@ -481,6 +500,7 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Tətbiqi kiməsə verin</b></summary>
 
 - [internetsiz](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
+- [başqalarına Tor şəbəkəsinə qoşulmağa kömək etmək](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
 
 </details>
 
@@ -493,11 +513,14 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [VPN abunəliyini ləğv etmək](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
 - [proksi, VPN, Tor, yoxsa DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
 - [sayt açılmır](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
+- [sertifikat xətası](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
 - [bu server yaxşıdır?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
 - [yalnız bir neçə sayt açılır](https://proxyworkbench.com/start/allowed-sites-only.az.html)
 - [yeni kompüterə köçürün](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [tətbiqi silin](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
 - [hesabsız və reklamsız](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [haqqımızda](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
+- [Android icazələri](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
 - [bu qanunidir?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [işdə](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 - [VPN-dən sonra interneti düzəltmək](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
@@ -515,6 +538,9 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [internetinizi paylaşın](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
 - [öz serveriniz üçün router faylı](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
 - [Home Assistant proxy](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
+- [jurnalistlər üçün](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
+- [müəllimlər və kitabxanalar üçün](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
+- [kiçik komanda](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
 
 </details>
 

@@ -2057,10 +2057,46 @@
   "level": "expert",
   "ru": "Проверить переход на новый ключ обновлений Desktop",
   "en": "Verify a Desktop update key transition",
-  "what_ru": "Позволяет старому ключу подписать новый ключ издателя и проверить каталог релиза, подписанный новым ключом, без перезаписи установленного ключа.",
-  "what_en": "Lets the current publisher key sign a successor key and verifies a release catalog signed by the successor without overwriting any installed pin.",
+  "what_ru": "Прежний ключ подтверждает переход для одного выпуска. Проверка каталога не меняет закреплённый ключ.",
+  "what_en": "The previous signer authorizes a change for one release. Verifying the catalog leaves the pinned key in place.",
   "where": "python packaging/rotate_update.py",
-  "guide": "docs/program/auto-update.md",
+  "guide": "docs/development/spare-key.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-45-antivirus",
+  "group": "Диагностика",
+  "level": "simple",
+  "ru": "Проверить, не мешает ли антивирус",
+  "en": "Check for antivirus interference",
+  "what_ru": "Ищет признаки установки антивируса и подсказывает, как сверить файл без отключения защиты.",
+  "what_en": "Looks for installed antivirus software and explains how to verify the file with protection on.",
+  "where": "Интернет → Вернуть интернет после VPN → Осмотреть / proxy-workbench diagnose antivirus",
+  "guide": "docs/vpn/trust-and-checks.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-45-where",
+  "group": "Приватность",
+  "level": "expert",
+  "ru": "Узнать, куда обращается программа",
+  "en": "List the services the app can contact",
+  "what_ru": "Показывает встроенные адреса и назначение запросов без обращения к сети.",
+  "what_en": "Lists built-in addresses and the purpose of each request offline.",
+  "where": "proxy-workbench where [--json]",
+  "guide": "docs/vpn/trust-and-checks.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-45-rollout",
+  "group": "Обновления",
+  "level": "simple",
+  "ru": "Проверить обновления до своей очереди",
+  "en": "Check for a staged update early",
+  "what_ru": "«Проверить сейчас» позволяет получить доступный выпуск до конца двух суток ожидания. Остановленный выпуск скрыт.",
+  "what_en": "Choose Check now to get an available update before the two-day wait ends. Releases on hold stay hidden.",
+  "where": "Как это работает → Обновления → Проверить сейчас",
+  "guide": "docs/program/manual.ru.md",
   "guide_ok": true
  }
 ]

@@ -15,7 +15,7 @@ Zoom meetings freeze, drop audio, or fail to connect on your network.
 
 ## What to do
 
-1. Check if Zoom works without a VPN first. [Zoom's network guide](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548) recommends bypassing web proxies for real-time audio and video because proxies add delay. If Zoom works directly, exclude it with [One program through the VPN](one-program.md).
+1. [Zoom's network guide](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548) recommends bypassing web proxies for real-time audio and video because proxies add delay. If you agree to let Zoom see your IP address, you can exclude it using [One program through the VPN](one-program.md).
 2. If your network blocks Zoom, open Proxy Workbench, choose **Internet**, press **Connect**, and turn on **Entire computer** ([Choose what goes through the VPN](whole-computer.md)) so Zoom's UDP media streams (ports 3478, 3479, and 8801 to 8810 per [Zoom Support](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548)) go through the VPN.
 3. Choose a nearby country under **Country** ([Choose a country](choose-country.md)).
 4. Press **Speed and cleanliness** before the meeting to check speed and stability ([Check the speed and the address](check-connection.md)).
@@ -30,7 +30,7 @@ Free public servers can slow down or disconnect mid-call. For work calls or long
 
 ## If it did not work
 
-- **Choppy audio or video.** Pick a closer country or press **Another server**, and turn off HD video during the call.
-- **Zoom shows a network error.** Confirm **Entire computer** is turned on. On work or school networks, strict firewalls may block UDP entirely.
+- Choppy audio or video. Pick a closer country or press **Another server**, and turn off HD video during the call.
+- Zoom shows a network error. Confirm **Entire computer** is turned on. On work or school networks, strict firewalls may block UDP entirely.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
