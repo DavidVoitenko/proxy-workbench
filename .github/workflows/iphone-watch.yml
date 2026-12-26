@@ -1,0 +1,57 @@
+name: iPhone watch
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [ci/iphsoak]
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [global, country, groups]
+        pair: [1]
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"profile":"trial","pair":1},{"profile":"global","pair":2},{"profile":"trial","pair":2},{"profile":"global","pair":3},{"profile":"trial","pair":3}]' || '[]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare isolated runner and pinned release
+        run: |
+          set -eu
+          docker build --quiet --tag iphone-watch .
+          curl --disable --fail --silent --location --proto '=https' --proto-redir '=https' \
+            --max-time 120 --max-filesize 33000000 --retry 2 -o "$RUNNER_TEMP/archive.tar.gz" \
+            https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-linux-amd64.tar.gz
+      - name: Browse, interrupt the container network and check recovery
+        shell: bash
+        env:
+          PROFILE: ${{ matrix.profile }}
+          PAIR: ${{ matrix.pair }}
+        run: |
+          set -euo pipefail
+          box=iphone-watch
+          trap 'docker rm --force --volumes "$box" >/dev/null 2>&1 || true' EXIT
+          docker run --detach --name "$box" --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:exec,size=256m --memory 1g --pids-limit 256 \
+            --volume "$RUNNER_TEMP/archive.tar.gz:/archive.tar.gz:ro" \
+            --volume "$PWD/packaging:/app/packaging:ro" --entrypoint python iphone-watch \
+            packaging/iphone_watch.py --profile "$PROFILE" --pair "$PAIR" >/dev/null
+          docker logs --follow "$box" | while IFS= read -r line; do
+            if [[ "$line" == DISCONNECT ]]; then
+              docker network disconnect bridge "$box"
+              sleep 30
+              docker network connect bridge "$box"
+            else
+              printf '%s\n' "$line" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          test "$(docker wait "$box")" = 0
