@@ -275,7 +275,7 @@ class Ledger:
             info = self.path.lstat()
             if not paths.regular_file(info) or info.st_size > MAX_LEDGER_BYTES:
                 raise ValueError
-            flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+            flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
             with os.fdopen(os.open(self.path, flags), 'rb') as stream:
                 opened = os.fstat(stream.fileno())
                 raw = stream.read(MAX_LEDGER_BYTES + 1)
