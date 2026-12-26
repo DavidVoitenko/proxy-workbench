@@ -31,9 +31,11 @@ layout: base
         <h2>{{ p.services }}</h2>
         <p>{{ p.countries }}</p>
         <dl class="report-totals">
-          {% assign names = "ChatGPT Claude Gemini Copilot" | split: " " %}
-          {% for name in names %}
-          <div hidden><dt>{{ name }}</dt><dd data-count="{{ name | downcase }}"></dd></div>
+          {% assign google_label = "Google Search" %}{% if lang == "ru" %}{% assign google_label = "Поиск Google" %}{% endif %}
+          {% assign svc_entries = "chatgpt|ChatGPT,claude|Claude,gemini|Gemini,copilot|Copilot,instagram|Instagram,reddit|Reddit,google_search|" | append: google_label | split: "," %}
+          {% for entry in svc_entries %}
+            {% assign parts = entry | split: "|" %}
+          <div hidden><dt>{{ parts[1] }}</dt><dd data-count="{{ parts[0] }}"></dd></div>
           {% endfor %}
         </dl>
       </section>
@@ -41,6 +43,12 @@ layout: base
         <h2>{{ p.connect }}</h2>
         <p>{{ p.presses }}</p>
         <p><strong data-count="per_100"></strong> {{ p.out_of }} (<span data-count="opened_any"></span>/<span data-count="total"></span>)</p>
+        <time></time>
+      </section>
+      <section class="card" hidden id="downloads">
+        <h2>{% if lang == "ru" %}{{ p.downloads | default: "Скачивания за день" }}{% else %}{{ p.downloads | default: "Daily downloads" }}{% endif %}</h2>
+        <p>{% if lang == "ru" %}{{ p.downloads_note | default: "Загрузки файлов выпуска с GitHub за сутки по UTC" }}{% else %}{{ p.downloads_note | default: "Release file downloads from GitHub in one UTC day" }}{% endif %}</p>
+        <p><strong data-count="downloads"></strong></p>
         <time></time>
       </section>
     </div>

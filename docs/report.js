@@ -12,13 +12,44 @@
     const ms = Date.parse(t);
     return Number.isFinite(ms) && new Date(ms).toISOString() === t.replace('Z', '.000Z') ? ms : NaN;
   };
-  const time = t => {
+  const time = (t, dateOnly = false) => {
     const node = document.createElement('time');
     node.dateTime = t;
-    node.textContent = new Date(t).toLocaleString(lang, {
-      dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
-    }) + ' UTC';
+    const opts = dateOnly
+      ? { dateStyle: 'medium', timeZone: 'UTC' }
+      : { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' };
+    node.textContent = new Date(dateOnly ? t + 'T00:00:00Z' : t).toLocaleString(lang, opts) + ' UTC';
     return node;
+  };
+  const isoDate = d => {
+    if (typeof d !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(d)) return NaN;
+    const ms = Date.parse(d + 'T00:00:00Z');
+    return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === d ? ms : NaN;
+  };
+  const parseDownloads = (raw, now) => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const countKeys = ['count', 'per_day', 'daily', 'today', 'day', 'value', 'total'];
+    const dateKeys = ['date', 'day', 'checked_at', 'updated_at', 'at', 't'];
+    let value;
+    for (const k of countKeys) {
+      if (Object.hasOwn(raw, k) && count(raw[k], 10000000)) { value = raw[k]; break; }
+    }
+    if (value === undefined) return null;
+    const floor = Date.UTC(2020, 0, 1);
+    const ceil = now + day;
+    for (const k of dateKeys) {
+      if (!Object.hasOwn(raw, k) || typeof raw[k] !== 'string') continue;
+      const d = raw[k];
+      const msDay = isoDate(d);
+      if (Number.isFinite(msDay) && msDay >= floor && msDay <= ceil) {
+        return { value, stamp: d, dateOnly: true };
+      }
+      const msTs = timestamp(d);
+      if (Number.isFinite(msTs) && msTs >= floor && msTs <= ceil) {
+        return { value, stamp: d, dateOnly: false };
+      }
+    }
+    return null;
   };
   const put = (field, n) => {
     const node = document.querySelector(`[data-count="${field}"]`);
@@ -113,7 +144,7 @@
     document.querySelector('.report-totals').hidden = !document.querySelector('.report-totals div:not([hidden])');
     lifeChart(row.life, (ts - timestamp(report.rows[0].t)) / 3600000);
     dailyChart(report.rows, now);
-    for (const service of ['chatgpt', 'claude', 'gemini', 'copilot']) {
+    for (const service of ['chatgpt', 'claude', 'gemini', 'copilot', 'instagram', 'reddit', 'google_search']) {
       if (count(row.opens?.[service], 250)) {
         put(service, row.opens[service]);
         document.querySelector('#services').hidden = false;
@@ -126,6 +157,16 @@
       document.querySelector('#connect time').replaceWith(time(check.checked_at));
       document.querySelector('#connect').hidden = false;
     }
+    const dl = parseDownloads(row.downloads ?? report.downloads, now);
+    if (dl) {
+      put('downloads', dl.value);
+      document.querySelector('#downloads time').replaceWith(time(dl.stamp, dl.dateOnly));
+      document.querySelector('#downloads').hidden = false;
+    }
+    const cards = [...document.querySelectorAll('.report-grid > .card')];
+    for (const card of cards) card.classList.remove('is-wide');
+    const visibleCards = cards.filter(card => !card.hidden);
+    if (visibleCards.length % 2 === 1) visibleCards.at(-1).classList.add('is-wide');
     if (!document.querySelector('#report-data > dl:not([hidden]), .report-grid section:not([hidden])')) throw Error();
     const lamp = document.createElement('i');
     lamp.className = 'lamp is-on';

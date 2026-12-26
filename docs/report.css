@@ -9,7 +9,7 @@
 .report-totals:not([hidden]) { display: flex; flex-wrap: wrap; gap: 1.15rem; margin: 0; }
 .report-totals div:not([hidden]) { display: flex; flex-direction: column; flex: 1 1 9rem; }
 .report-totals dt { flex: 1; }
-.report-totals dd, .report [data-count="per_100"] {
+.report-totals dd, .report [data-count="per_100"], .report [data-count="downloads"] {
   margin: 0; color: var(--pw-open); font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 760; line-height: 1.25; letter-spacing: -.03em;
 }
@@ -20,7 +20,7 @@
 .report-grid .card p { margin: 0 0 1rem; }
 .report-grid svg { max-height: 17rem; }
 .report-grid dl { margin-top: auto; }
-.report-grid dl div:not([hidden]) { flex-basis: 5rem; }
+.report-grid dl:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr)); gap: .95rem 1.15rem; }
 .report-grid dd { font-size: 1.75rem; }
 .report svg { width: 100%; margin-top: auto; fill: var(--pw-open); }
 .report #forgeries svg { fill: var(--pw-warn); }
@@ -35,5 +35,8 @@
   .report-grid .card, .report-totals.plate { padding: 1.1rem; }
   .report .opening h1 { overflow-wrap: anywhere; }
 }
-/* The nightly check may have no result yet. Then the card before it takes the whole row. */
-@media (min-width: 57.01rem) { .report-grid > .card:not([hidden]):nth-child(odd):has(+ .card[hidden]) { grid-column: 1 / -1; } }
+/* Balance odd counts of visible cards so the grid never leaves an empty slot. */
+@media (min-width: 57.01rem) {
+  .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-grid > .card.is-wide { grid-column: 1 / -1; }
+}
