@@ -38,6 +38,7 @@ import httpx
 
 from proxy_workbench.base import tls
 from ..nodes.model import Node, UnblockError, host as _valid_host, port as _valid_port
+from ..nodes.modern import signature
 
 
 TERMS_URL = 'https://www.cloudflare.com/application/terms/'
@@ -418,30 +419,11 @@ async def remove(account, fetch=None):
 
 # AmneziaWG options --------------------------------------------------------------------------------
 
-_TAG = re.compile(r'<(b|rc|rd|r|t|c)(?:\s+([^<>\s]+))?>')
 _ASCII = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 
 
 def _signature(value):
-    """Tags of one I1..I5 packet, in the grammar of amneziawg-go device_v1/awg/tag_parser.go."""
-    if type(value) is not str or len(value) > 8192:
-        raise UnblockError('invalid_field')
-    text = re.sub(r'>\s+<', '><', value.strip())
-    tags, size = _TAG.findall(text), 0
-    if not tags or _TAG.sub('', text) or any([t for t, _ in tags].count(once) > 1 for once in 'tc'):
-        raise UnblockError('invalid_field')
-    for tag, value in tags:
-        if tag == 'b' and re.fullmatch(r'0[xX](?:[0-9A-Fa-f]{2})+', value):
-            size += len(value) // 2 - 1
-        elif tag in ('r', 'rc', 'rd') and re.fullmatch(r'[1-9][0-9]{0,3}', value) and int(value) <= 1000:
-            size += int(value)
-        elif tag in 'tc' and not value:
-            size += 8
-        else:
-            raise UnblockError('invalid_field')
-    if size > _MAX_PACKET:
-        raise UnblockError('invalid_field')
-    return tags
+    return signature(value, _MAX_PACKET)
 
 
 def _render(tags):

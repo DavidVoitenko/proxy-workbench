@@ -62,7 +62,8 @@ FIELDS = {
                             'persistent-keepalive', 'allowed-ips', 'remote-dns-resolve', 'dns',
                             'amnezia-wg-option'},
     'anytls': _COMMON | _CHECKED | {'shadow-tls-opts', 'password', 'client-fingerprint', 'alpn', 'ech-opts',
-                                    'idle-session-check-interval', 'idle-session-timeout', 'min-idle-session'},
+                                    'idle-session-check-interval', 'idle-session-timeout', 'min-idle-session',
+                                    'disable-reuse'},
     'ssh': _COMMON | {'username', 'password', 'private-key', 'private-key-passphrase', 'host-key',
                       'host-key-algorithms'},
     'socks5': _COMMON | {'username', 'password', 'tls', 'skip-cert-verify', 'fingerprint', 'name-cert-verify'},
@@ -229,7 +230,8 @@ class Node:
     def public(self):
         """Safe for the interface and reports. No account data."""
         from .modern import method, warning
-        return dict(id=self.key[:16], name=self.name, method=method(self), warning=warning(self), kind=self.kind, server=self.server, port=self.port,
+        return dict(id=self.key[:16], name=self.name, method=method(self), warning=warning(self),
+                    kind=self.kind, server=self.server, port=self.port,
                     transport=self.transport, security=self.security, sni=self.sni, source=self.source)
 
 

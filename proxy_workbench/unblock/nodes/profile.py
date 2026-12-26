@@ -29,6 +29,7 @@ from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from ..connection import pins
+from . import modern
 from .model import CLOSED, MAX_NAME, Node, UnblockError, host, port, unique
 
 
@@ -601,9 +602,11 @@ def encrypted(node, shared=False):
     traffic of some kinds to whoever knows it, so then only a key or a checked certificate of the server counts.
     """
     options = node.options
-    if node.kind == 'wireguard' or node.security == 'reality' or (node.kind == 'ssh' and options.get('host-key')):
-        return True
     if node.kind == 'vless' and options.get('encryption') not in (None, '', 'none'):
+        return True
+    if modern.download_unverified(options) or modern.unencrypted(node):
+        return False
+    if node.kind == 'wireguard' or node.security == 'reality' or (node.kind == 'ssh' and options.get('host-key')):
         return True
     if node.kind == 'mieru' and not shared:
         return True
@@ -619,7 +622,7 @@ def _certified(node):
     options = node.options
     # For TUIC the core stops checking the certificate as soon as the name is hidden.
     unchecked = options.get('skip-cert-verify') or options.get('disable-sni')
-    return node.security == 'tls' and (not unchecked or bool(options.get('fingerprint')))
+    return node.security == 'tls' and not options.get('shadow-tls-opts') and (not unchecked or bool(options.get('fingerprint')))
 
 
 _MODERN_SS = re.compile(
@@ -645,6 +648,8 @@ def proven(node):
 def way_encrypted(node):
     """Whether traffic to this server is encrypted, even if the server identity is not checked."""
     options = node.options
+    if modern.unencrypted(node):
+        return False
     if node.security != 'none' or node.kind in ('wireguard', 'mieru', 'ssh', 'hysteria', 'hysteria2', 'tuic', 'trojan', 'anytls'):
         return True
     if node.kind == 'snell':

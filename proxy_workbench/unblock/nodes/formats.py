@@ -14,7 +14,7 @@ import re
 from urllib.parse import urlsplit
 import zlib
 
-from . import links
+from . import links, modern
 from .model import MAX_NODES, Node, UnblockError, host, port, unique
 from .options import certificate_pin, seconds
 from .proxy_lines import Plain, Skip, plain, split_plain        # noqa: F401  (part of what this module offers)
@@ -550,7 +550,7 @@ def _read_json(value, found, depth=0):
         return _read_links(value, found, 2)
     if type(value) is list:
         if all(type(item) is dict and 'type' in item and 'server' in item for item in value):
-            value = {'outbounds' if any('server_port' in item for item in value) else 'proxies': value}
+            value = {'outbounds' if any('server_port' in item or 'server_ports' in item for item in value) else 'proxies': value}
         else:
             for item in value:
                 found.entries += 1
@@ -576,7 +576,8 @@ def _read_json(value, found, depth=0):
             else:
                 found.add(None, _sing_box, item, tags)
     elif 'protocol' in value or 'type' in value:
-        _read_json({'outbounds': [value]} if 'server_port' in value or 'type' not in value else {'proxies': [value]}, found, depth + 1)
+        outbound = 'server_port' in value or 'server_ports' in value or 'type' not in value
+        _read_json({'outbounds' if outbound else 'proxies': [value]}, found, depth + 1)
     elif type(value.get('containers')) is list:
         _read_containers(value, found)
     elif type(value.get('servers')) is list or 'method' in value and 'server' in value:
@@ -601,7 +602,7 @@ def _sip008(item):
 # --- sing-box ---------------------------------------------------------------
 
 _SING_BOX = {'shadowsocks': 'ss', 'shadowsocksr': 'ssr', 'socks': 'socks5', **{kind: kind for kind in (
-    'vless', 'vmess', 'trojan', 'snell', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'ssh', 'http', 'wireguard')}}
+    'vless', 'vmess', 'trojan', 'snell', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'ssh', 'http', 'wireguard', 'naive')}}
 
 
 def _list(value):
@@ -614,7 +615,8 @@ def _sing_box(out, tags):
         return None
     if kind not in _SING_BOX or kind == 'socks' and str(out.get('version', '5')) not in ('5', '1', '2'):
         raise UnblockError('unsupported_type')
-    name, via = _name(out.get('tag')), tags.get(out.get('detour'), {})
+    name = _name(out.get('tag'))
+    via = tags.get(out['detour'], {}) if out.get('detour') else {}
     if out.get('detour') and via.get('type') not in ('direct', 'shadowtls'):
         raise UnblockError('unsupported_chain')
     if kind == 'wireguard':
@@ -638,6 +640,8 @@ def _sing_box(out, tags):
                   'auth': out.get('auth'), 'auth-str': out.get('auth_str')})
     if kind == 'hysteria2':
         obfs, realm = out.get('obfs') or {}, out.get('realm') or {}
+        if out.get('hop_interval_max') is not None:
+            o['hop-interval'] = f"{o['hop-interval']}-{seconds(out['hop_interval_max'])}"
         o['obfs'], o['obfs-password'] = obfs.get('type'), obfs.get('password')
         o['obfs-min-packet-size'], o['obfs-max-packet-size'] = obfs.get('min_packet_size'), obfs.get('max_packet_size')
         if realm.get('http_client'):    # A proxy or TLS settings of its own.
@@ -656,20 +660,34 @@ def _sing_box(out, tags):
     elif kind == 'anytls':
         o['idle-session-check-interval'] = seconds(out.get('idle_session_check_interval'))
         o['idle-session-timeout'] = seconds(out.get('idle_session_timeout'))
-    elif kind == 'shadowsocks':
+    elif kind in ('shadowsocks', 'naive'):
         over = out.get('udp_over_tcp') or {}
         o['udp-over-tcp'] = over is True or over.get('enabled')
         o['udp-over-tcp-version'] = None if over is True else over.get('version')
-        if out.get('plugin'):
+        if kind == 'naive':
+            modern.naive_fields(out, {'type', 'tag', 'server', 'server_port', 'username', 'password', 'tls',
+                                      'quic', 'insecure_concurrency', 'udp_over_tcp', 'tcp_fast_open',
+                                      'tcp_multi_path', 'detour'})
+            if type(out.get('quic', False)) is not bool:
+                raise UnblockError('invalid_field', 'quic')
+            o.update({'protocol': 'quic' if out.get('quic') else 'https', 'udp': o['udp-over-tcp'],
+                      'insecure-concurrency': out.get('insecure_concurrency')})
+        elif out.get('plugin'):
             links.plugin(o, out['plugin'] + ';' + (out.get('plugin_opts') or ''))
     if via.get('type') == 'shadowtls':
         if kind != 'shadowsocks':
             raise UnblockError('unsupported_chain')
         outer = via.get('tls') or {}
+        if via.get('detour') or o.get('plugin'):
+            raise UnblockError('unsupported_chain')
+        if not outer.get('enabled') or any(outer.get(key) for key in outer if key not in (
+                'enabled', 'server_name', 'insecure', 'utls', 'alpn')):
+            raise UnblockError('unsupported_security')
         o.update({'server': via.get('server'), 'port': via.get('server_port'), 'plugin': 'shadow-tls',
                   'client-fingerprint': (outer.get('utls') or {}).get('fingerprint') or 'chrome',
                   'plugin-opts': {'host': outer.get('server_name'), 'password': via.get('password'),
-                                  'version': via.get('version', 1), 'alpn': outer.get('alpn')}})
+                                  'version': via.get('version', 1), 'alpn': outer.get('alpn'),
+                                  'skip-cert-verify': outer.get('insecure')}})
     _sing_box_tls(o, out.get('tls') or {})
     _sing_box_transport(o, out.get('transport') or {})
     mux = out.get('multiplex') or {}
@@ -681,18 +699,25 @@ def _sing_box(out, tags):
 
 
 def _sing_box_tls(o, tls):
+    if o['type'] == 'naive':
+        modern.naive_fields(tls, {'enabled', 'server_name', 'ech'})
+        if tls.get('enabled') is not True:
+            raise UnblockError('unsupported_security')
     if not tls.get('enabled'):
         if o['type'] in ('trojan', 'anytls', 'hysteria'):       # The core always wraps these in TLS.
             raise UnblockError('unsupported_security')
         return
     utls, reality, ech = (tls.get(key) or {} for key in ('utls', 'reality', 'ech'))
-    o.update({'tls': True, 'sni': tls.get('server_name'), 'skip-cert-verify': tls.get('insecure'),
+    o.update({'tls': o['type'] != 'naive', 'sni': tls.get('server_name'), 'skip-cert-verify': tls.get('insecure'),
               'alpn': tls.get('alpn'), 'disable-sni': tls.get('disable_sni')})
     if utls.get('enabled'):
         o['client-fingerprint'] = utls.get('fingerprint') or 'chrome'
     if reality.get('enabled'):
-        o['reality-opts'] = {'public-key': reality['public_key'], 'short-id': reality.get('short_id')}
+        o['reality-opts'] = {'public-key': reality['public_key'], 'short-id': reality.get('short_id'),
+                             modern.HYBRID: modern.reality_flag(reality)}
     if ech.get('enabled'):
+        if ech.get('config_path'):
+            raise UnblockError('unsupported_ech')
         config = ''.join(line for row in _list(ech.get('config')) for line in row.split('\n') if '-----' not in line)
         o['ech-opts'] = {'enable': True, 'config': config, 'query-server-name': ech.get('query_server_name')}
     if tls.get('certificate'):
@@ -805,6 +830,7 @@ def _xray_query(o, stream):
     given = next((stream[key + 'Settings'] for key in names.get(net, (net,)) if stream.get(key + 'Settings')), {})
     tls = stream.get(mode + 'Settings') or {}
     q = {'type': net, 'security': mode, 'sni': tls.get('serverName'), 'fp': tls.get('fingerprint'),
+         modern.HYBRID: modern.reality_flag(tls),
          'alpn': tls.get('alpn'), 'allowInsecure': tls.get('allowInsecure'), 'pcs': tls.get('pinnedPeerCertSha256'),
          'ech': tls.get('echConfigList'), 'pbk': tls.get('publicKey') or tls.get('password'),
          'sid': tls.get('shortId'), 'spx': tls.get('spiderX'), 'vcn': tls.get('verifyPeerCertByName'),

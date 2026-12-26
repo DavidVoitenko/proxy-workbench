@@ -720,15 +720,29 @@ class Live(unittest.TestCase):
                         'subjectAltName=DNS:s.example'], check=True, capture_output=True, timeout=10)
         pin = hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert.read_text())).hexdigest()
         reality = self.generated('reality-keypair')
+        mlkem = self.generated('vless-mlkem768')
+        x25519 = self.generated('vless-x25519')
+        ech = subprocess.run([self.core, 'generate', 'ech-keypair', 'cover.example'], check=True, capture_output=True,
+                             text=True, timeout=10).stdout
+        ech_config, ech_key = ech.removeprefix('Config: ').split('\nKey: ', 1)
         secured = {'certificate': cert.read_text(), 'private-key': private.read_text()}
         user, ports = [{'username': 'u', 'uuid': UUID}], {name: self.port() for name in (
+            'hybrid', 'ech', 'shadow', 'shadowss',
             'ss', 'obfs', 'vmess', 'mkcp', 'ws', 'grpc', 'unnamed', 'xhttp', 'trojan', 'reality', 'hysteria2', 'gecko',
             'meeting', 'realm', 'tuic', 'anytls', 'mieru', 'mieru-udp', 'snell', 'snell-6', 'ssr', 'socks', 'http')}
         stun, plain = self.stun_server(), self.wrapping_relay(ports['xhttp'])
         meeting = {'enable': True, 'server-url': f'http://127.0.0.1:{ports["meeting"]}', 'token': 't', 'realm-id': 'cabin',
                    'stun-servers': [f'127.0.0.1:{stun}']}
         at = {name: f'127.0.0.1:{number}' for name, number in ports.items()}
+        shadow = {'enable': True, 'version': 3, 'users': [{'name': 'u', 'password': 'outer'}],
+                  'handshake': {'dest': at['trojan']}}
         servers = {
+            'hybrid': {'type': 'vless', 'users': user, 'decryption': (
+                f'mlkem768x25519plus.native.600s.{x25519["PrivateKey"]}.{mlkem["Seed"]}')},
+            'ech': {'type': 'vless', 'users': user, 'ech-key': ech_key.strip(), **secured},
+            'shadow': {'type': 'vless', 'users': user, 'shadow-tls': shadow},
+            'shadowss': {'type': 'shadowsocks', 'cipher': '2022-blake3-aes-256-gcm', 'password': key(7),
+                         'shadow-tls': shadow},
             'ss': {'type': 'shadowsocks', 'cipher': '2022-blake3-aes-256-gcm', 'password': key(7)},
             'obfs': {'type': 'shadowsocks', 'cipher': 'aes-128-gcm', 'password': 'p',
                      'simple-obfs': {'enable': True, 'mode': 'http'}},
@@ -759,6 +773,13 @@ class Live(unittest.TestCase):
             'http': {'type': 'http', 'users': [{'username': 'u', 'password': 'p'}]}}
         tls = f'security=tls&sni=s.example&pcs={pin}'
         links = {
+            'hybrid': f'vless://{UUID}@{at["hybrid"]}?encryption=mlkem768x25519plus.native.1rtt.'
+                      f'{x25519["Password"]}.{mlkem["Client"]}',
+            'ech': f'vless://{UUID}@{at["ech"]}?{tls}&ech={quote(ech_config)}&fp=chrome',
+            'shadow': f'vless://{UUID}@{at["shadow"]}?security=shadowtls&sni=s.example&pcs={pin}'
+                      '&shadow-tls-version=3&shadow-tls-password=outer&fp=chrome',
+            'shadowss': f'ss://2022-blake3-aes-256-gcm:{quote(key(7), safe="")}@{at["shadowss"]}'
+                        f'?plugin=shadow-tls%3Bhost=s.example%3Bpassword=outer%3Bversion=3%3Bfingerprint={pin}&fp=chrome',
             'ss': f'ss://2022-blake3-aes-256-gcm:{quote(key(7), safe="")}@{at["ss"]}',
             'obfs': ss('aes-128-gcm:p', f'{at["obfs"]}?plugin=obfs-local%3Bobfs%3Dhttp%3Bobfs-host%3Dh.example'),
             'vmess': vmess(add='127.0.0.1', port=ports['vmess'], net='ws', path='/ws?ed=2048', host='h.example', tls=''),
@@ -786,11 +807,17 @@ class Live(unittest.TestCase):
             'ssr': ssr('127.0.0.1', str(ports['ssr']), 'origin', 'chacha20-ietf', 'plain', 'p'),
             'socks': f'socks5://u:p@{at["socks"]}', 'http': f'http://u:p@{at["http"]}',
             'refuse a wrong pin': f'trojan://p%40ss@{at["trojan"]}?security=tls&sni=s.example&pcs={PIN}',
+            'refuse wrong ech': f'vless://{UUID}@{at["ech"]}?{tls}&ech=' + quote(
+                self.generated('ech-keypair', 'cover.example')['Config']),
             'refuse a wrong pin of tuic': f'tuic://{UUID}:p@{at["tuic"]}?sni=s.example&pcs={PIN}',
             'refuse a wrong pin of anytls': f'anytls://p@{at["anytls"]}?sni=s.example&hpkp={PIN}',
             'refuse another name': f'trojan://p%40ss@{at["trojan"]}?security=tls&sni=other.example',
             'refuse a wrong name': f'trojan://p%40ss@{at["trojan"]}?security=tls&sni=s.example&vcn=other.example',
             'refuse a wrong password': f'trojan://no@{at["trojan"]}?{tls}'}
+        links['reality hybrid'] = links['reality'] + '&supportX25519MLKEM768=1&fp=chrome'
+        links['anytls fresh'] = links['anytls'] + '&disable-reuse=1&fp=firefox'
+        for mode in ('auto', 'stream-up', 'stream-one'):
+            links['xhttp ' + mode] = links['xhttp'].replace('packet-up', mode)
         # Each link is read, written and read again, so both directions carry traffic.
         nodes = {name: parse_link(to_link(parse_link(link))) for name, link in links.items()}
         for name, options in (('snell', {'psk': 'p', 'version': 4, 'obfs-opts': {'mode': 'http', 'host': 'h.example'}}),

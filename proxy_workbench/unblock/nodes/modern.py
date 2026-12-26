@@ -25,10 +25,30 @@ def reality_flag(values):
 
 
 def check_download(down):
-    if 'server' in down:
-        down['server'] = host(down['server'])
-    if 'port' in down:
-        down['port'] = port(down['port'])
+    if down.get('server') is not None:
+        host(down['server'])
+    if down.get('port') is not None:
+        port(down['port'])
+    for name in ('certificate', 'private-key', 'shadow-tls-opts', 'restls-opts', 'jls-opts'):
+        if down.get(name) or down.get(name.replace('-', '_')):
+            raise UnblockError('unsupported_field', name)
+
+
+def check_shadow(o):
+    shadow = o.get('shadow-tls-opts') or {}
+    if shadow.setdefault('version', 2) not in (1, 2, 3) or not shadow.get('password'):
+        raise UnblockError('invalid_plugin')
+    if o.get('reality-opts') or o['type'] in ('vless', 'vmess') and not o.get('tls'):
+        raise UnblockError('unsupported_security')
+    if o.get('network') == 'mkcp' or o.get('network') == 'xhttp' and (
+            o.get('alpn') == ['h3'] or o.get('xhttp-opts', {}).get('download-settings')):
+        raise UnblockError('unsupported_transport')
+
+
+def naive_fields(given, allowed):
+    # Unrecognised CA, TLS and header settings cannot be dropped from a Naive profile.
+    if given.keys() - allowed:
+        raise UnblockError('unsupported_field', 'naive')
 
 
 def check_naive(o):
@@ -42,9 +62,44 @@ def check_naive(o):
         raise UnblockError('invalid_field', 'insecure-concurrency')
 
 
+_TAG = re.compile(r'<(b|rc|rd|r|t|c|wt)(?:\s+([^<>\s]+))?>')
+
+
+def signature(value, limit, *, native=False):
+    """Tags of an AmneziaWG packet. Only the core handles waits and odd-length hex."""
+    if type(value) is not str or len(value) > 8192:
+        raise UnblockError('invalid_field')
+    text = re.sub(r'>\s+<', '><', value.strip())
+    tags, size, wait = _TAG.findall(text), 0, 0
+    if not tags or _TAG.sub('', text) or any([t for t, _ in tags].count(once) > 1 for once in 'tc'):
+        raise UnblockError('invalid_field')
+    for tag, value in tags:
+        if tag == 'b' and re.fullmatch(r'0[xX][0-9A-Fa-f]+', value) and (native or len(value) % 2 == 0):
+            size += (len(value) - 1) // 2
+        elif tag in ('r', 'rc', 'rd') and re.fullmatch(r'[1-9][0-9]{0,3}', value) and int(value) <= 1000:
+            size += int(value)
+        elif tag in 'tc' and not value:
+            size += 8
+        elif native and tag == 'wt' and re.fullmatch(r'[0-9]{1,4}', value):
+            wait += int(value)
+        else:
+            raise UnblockError('invalid_field')
+    if size > limit or wait > 5000:
+        raise UnblockError('invalid_field')
+    return tags
+
+
 def check_awg(awg):
-    if 'jmax' in awg and awg.get('jmin', 0) > awg['jmax']:
+    if awg.get('jmin', 0) > awg.get('jmax', 0):
         raise UnblockError('invalid_field', 'amnezia-wg-option')
+    if awg.get('version') != 3:
+        for prefix, count in (('i', 5), ('j', 3)):
+            for index in range(1, count + 1):
+                field = f'{prefix}{index}'
+                if field in awg:
+                    if index > 1 and f'{prefix}{index - 1}' not in awg:
+                        raise UnblockError('invalid_field', field)
+                    signature(awg[field], 65507, native=True)
     ranges = []
     for field in ('h1', 'h2', 'h3', 'h4'):
         if field in awg:
@@ -78,22 +133,30 @@ def warning(node):
     """A closed code. User-chosen names and secrets never enter the method label."""
     o, kind = node.options, node.kind
     cipher = str(o.get('cipher', '')).lower()
+    if kind == 'naive':
+        return 'unsupported_version'
     if cipher.startswith('rc4'):
         return 'rc4'
     if kind == 'vmess' and o.get('alterId'):
         return 'legacy_vmess'
+    return 'not_encrypted' if unencrypted(node) else None
+
+
+def unencrypted(node):
+    o, kind = node.options, node.kind
+    cipher = str(o.get('cipher', '')).lower()
     if kind in ('ss', 'ssr') and cipher in ('none', 'dummy', 'plain'):
-        return 'not_encrypted'
+        return True
     if kind == 'snell' and o.get('mode') == 'unsafe-raw':
-        return 'not_encrypted'
+        return True
     if kind == 'vless' and o.get('encryption') not in (None, '', 'none'):
-        return None
+        return False
     if kind in ('vless', 'trojan', 'anytls', 'http', 'socks5') or kind == 'vmess' and cipher in ('none', 'zero'):
         down = (o.get('xhttp-opts') or {}).get('download-settings') or {}
         # ShadowTLS imitates a handshake. Only the inner protocol can protect the payload.
         if node.security == 'none' or down.get('tls') is False or o.get('shadow-tls-opts'):
-            return 'not_encrypted'
-    return None
+            return True
+    return False
 
 
 def method(node):
