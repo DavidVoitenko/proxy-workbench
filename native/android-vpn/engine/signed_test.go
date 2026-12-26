@@ -72,6 +72,8 @@ func TestSignedList(t *testing.T) {
 func TestForgedMirrorLosesToTheNextOne(t *testing.T) {
 	swap(t, &nextMirror, 150*time.Millisecond)
 	swap(t, &listKeys, []string{sampleKey})
+	// The sample has a date. Three days later it is an old list, and the phone looks for a newer one.
+	swap(t, &signedNow, func() time.Time { return time.Date(2026, 12, 23, 19, 0, 0, 0, time.UTC) })
 	const path = "/gh/DavidVoitenko/proxy-workbench@servers/fresh.txt"
 	_, forged := mirror(t, "trojan://x@forged.example:443\n")
 	_, ours := mirror(t, string(signedSample))
