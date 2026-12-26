@@ -6270,6 +6270,79 @@
       goTo('', false, true);
     }).then(() => startAnew(() => findsWay() ? openAuto(true) : connect({must_open: options().must_open}, true)));
   }
+  // The inspection and its one-use review belong to this card, never to saved settings.
+  let repairPlan = null;
+  function repairAdvice() {
+    const code = el('repair-code').value.trim();
+    const known = ['628', '691', '720', '789', '806', '809', '868'];
+    write(el('repair-advice'), code ? label('repair.' + (known.includes(code) ? code : 'codes')) : '');
+  }
+  function selectedRepairs(undo) {
+    return [...el('repair-choices').querySelectorAll('input:checked')]
+      .filter(input => (input.dataset.change !== 'apply') === undo).map(input => input.value);
+  }
+  function enableRepair() {
+    el('repair-apply').disabled = !selectedRepairs(false).length;
+    el('repair-undo').disabled = !selectedRepairs(true).length;
+  }
+  function showRepair(result) {
+    repairPlan = result;
+    const box = el('repair-list'), choices = el('repair-choices');
+    box.replaceChildren();
+    choices.replaceChildren();
+    el('repair-review').hidden = true;
+    if (!result) return;
+    if (result.blocked) box.append(node('p', 'ob-risk', label('repair.' + result.blocked)));
+    if (result.conflicts) box.append(node('p', 'ob-risk', label('repair.conflict')));
+    for (const row of list(result.rows)) {
+      const title = [label('repair.kind.' + row.kind), row.detail && quoted(row.detail),
+        row.owner && label('repair.owner', {name: quoted(row.owner)})].filter(Boolean).join(' · ');
+      const state = row.state === 'missing' && ['dns', 'route'].includes(row.kind) ? row.kind + 'Missing' : row.state;
+      const line = node('p');
+      line.append(node('strong', '', title), node('br'), node('span', state.toLowerCase().endsWith('missing') ? 'ob-risk' : 'hint', label('repair.state.' + state)));
+      box.append(line);
+      if (!row.change || !result.confirm) continue;
+      const item = node('label', 'check-label'), input = node('input');
+      input.type = 'checkbox';
+      input.autocomplete = 'off';
+      input.value = row.id;
+      input.dataset.change = row.change;
+      const change = row.change === 'apply' ? 'set.' + row.kind : row.change === 'undo' ? 'back.' + row.kind : 'clear';
+      item.append(input, node('span', '', [label('repair.' + change), row.detail && quoted(row.detail)].filter(Boolean).join(' · ')));
+      choices.append(item);
+    }
+    el('repair-review').hidden = !choices.childElementCount;
+    enableRepair();
+  }
+  function runRepair(mode) {
+    if (working.has('repair')) return;
+    const port = el('repair-port'), undo = mode === 'undo';
+    if (!port.checkValidity() || !port.value) {
+      const box = port.closest('details');
+      if (box) box.open = true;
+      port.reportValidity();
+      return port.focus();
+    }
+    const chosen = selectedRepairs(undo), confirm = repairPlan?.confirm;
+    if (mode !== 'inspect' && (!chosen.length || !confirm)) return;
+    return work('repair', async () => {
+      notice('repair');
+      showRepair(null);
+      port.disabled = el('repair-inspect').disabled = true;
+      try {
+        if (mode !== 'inspect') {
+          await task('repair.change', {confirm, selected: chosen, agree: true, undo});
+          notice('repair', {key: 'repair.done', tone: 'good'});
+        }
+        showRepair(await task('repair.inspect', {port: port.valueAsNumber}));
+      } catch (error) {
+        notice('repair', {key: 'repair.retry', tone: 'bad', code: error.code});
+      } finally {
+        port.disabled = el('repair-inspect').disabled = false;
+      }
+    });
+  }
+
   function diagnose() {
     const host = siteName(el('host').value);
     finding = null;
@@ -8255,6 +8328,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderKeys();
     if (el('show-more').hidden) el('nodes').children[first]?.querySelector('button, summary').focus({preventScroll: true});
   });
+  el('repair-code').addEventListener('input', repairAdvice);
+  el('repair-port').addEventListener('input', () => showRepair(null));
+  el('repair-choices').addEventListener('change', enableRepair);
+  for (const mode of ['inspect', 'apply', 'undo']) click('repair-' + mode, () => runRepair(mode));
   submit('why-form', diagnose);
   click('whitelist', () => work('why', async () => {
     finding = null;
@@ -8546,6 +8623,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     countries();
     for (const [area, content] of notices) notice(area, content);
     renderFinding();
+    repairAdvice();
+    showRepair(repairPlan);
     renderEntry();
     fillReport();
     forgetHandoff();

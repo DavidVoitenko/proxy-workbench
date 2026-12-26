@@ -21,6 +21,7 @@ EPILOG_EN = """examples:
 Additional commands (use COMMAND --help)
   doctor, explain-check, source-assessment       installation and saved evidence
   web-bot-auth                                  sign and verify requests for your HTTPS service
+  diagnose vpn-error 809                         explain a Windows VPN error offline
   tools list|on|off|status|run                   proxy settings for developer tools
   group-metrics, dev-clients                     group usage and developer tools
   node-port                                     check personal TLS nodes and open a port for one HTTPS service
@@ -98,6 +99,7 @@ EPILOG_RU = """примеры:
 Дополнительные команды (справка по КОМАНДА --help)
   doctor, explain-check, source-assessment       установка и сохранённые результаты
   web-bot-auth                                  подпись и проверка запросов своего HTTPS-клиента
+  diagnose vpn-error 809                         что значит ошибка VPN в Windows и что нажать
   tools list|on|off|status|run                   прокси для инструментов разработчика
   group-metrics, dev-clients                     трафик групп и инструменты разработчика
   node-port                                     проверка своих узлов TLS и порт для одного HTTPS-сервиса

@@ -382,7 +382,7 @@ def _grammar(names):
         'profile': ('list', 'show'), 'geo': ('status',), 'preset': ('list', 'search'),
         'schedule': ('list', 'add', 'preview', 'remove', 'delete', 'enable', 'disable', 'next'),
         'backup': ('create', 'now', 'list', 'verify', 'preview', 'restore', 'rollback', 'retention', 'cleanup', 'rebind'),
-        'diagnose': ('funnel', 'zero', 'health', 'control', 'bundle'),
+        'diagnose': ('funnel', 'zero', 'health', 'control', 'bundle', 'vpn-error'),
         'import': ('preview', 'commit', 'list'),
         'settings-transfer': ('encrypt', 'decrypt', 'merge-views'),
         'api-key': ('bootstrap', 'init', 'list', 'create', 'rotate', 'revoke', 'disable', 'enable', 'delete'),

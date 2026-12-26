@@ -492,6 +492,10 @@
               <span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.why">Find out why a site does not open</span>
             </button>
+            <button type="button" data-ob-open="repair">
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h5l3-8 3 16 3-8h4"/></svg></span>
+              <span data-i18n="workspace.unblock.repair.title">Fix internet after a VPN</span>
+            </button>
             <button type="button" data-ob-open="free">
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20M4 6.5h16M4 17.5h16"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.free">Free ways: without a server, Telegram</span>
@@ -782,6 +786,30 @@
           <button type="button" class="button danger" id="ob-undo-erase" disabled data-i18n="workspace.unblock.undo.erase">Delete everything and close the app</button>
         </section>
         <div id="ob-undo-app"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-repair">
+        <summary><span><b data-i18n="workspace.unblock.repair.title">Fix internet after a VPN</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.repair.lead">Inspect this computer without changing settings or visiting sites.</p>
+        <label><span data-i18n="workspace.unblock.repair.code">Windows VPN error code</span>
+          <input id="ob-repair-code" inputmode="numeric" maxlength="3" placeholder="809" autocomplete="off"></label>
+        <p class="ob-soft" id="ob-repair-advice" role="status"></p>
+        <details>
+          <summary data-i18n="workspace.unblock.repair.port">Local HTTP proxy port for Docker</summary>
+          <input type="number" min="1" max="65535" value="8899" id="ob-repair-port" aria-label="Docker" autocomplete="off">
+        </details>
+        <button type="button" class="ob-go" id="ob-repair-inspect" data-i18n="workspace.unblock.repair.inspect">Inspect</button>
+        <div class="ob-job" data-ob-job="repair.inspect repair.change" hidden></div>
+        <div id="ob-repair-message" role="status"></div>
+        <div id="ob-repair-list"></div>
+        <section id="ob-repair-review" class="ob-review" hidden>
+          <p class="ob-risk" data-i18n="workspace.unblock.repair.risk">Traffic and DNS may go directly. Select only changes you understand. Previous settings are saved before each step.</p>
+          <div id="ob-repair-choices"></div>
+          <div class="ob-actions">
+            <button type="button" class="button primary" id="ob-repair-apply" disabled data-i18n="workspace.unblock.repair.apply">Apply selected</button>
+            <button type="button" class="button light" id="ob-repair-undo" disabled data-i18n="workspace.unblock.repair.undo">Undo</button>
+          </div>
+        </section>
       </details>
 
       <details class="card ob-group" id="ob-why">
