@@ -463,6 +463,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
+- [جهاز لوحي](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [المشاركة من Android](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [خادم في بلد واحد](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
+- [بروكسي لـ Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -497,6 +502,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [لا تفتح إلا مواقع قليلة](https://proxyworkbench.com/start/allowed-sites-only.ar.html)
 - [الانتقال إلى كمبيوتر جديد](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [إزالة التطبيق](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
+- [بلا حساب وبلا إعلانات](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [هل هو قانوني؟](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
+- [في العمل](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 
 </details>
 

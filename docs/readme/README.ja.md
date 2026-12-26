@@ -450,9 +450,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.ja.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.ja.html)
 - [Android TV](https://proxyworkbench.com/start/android-tv.ja.html)
-- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
-- [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
-- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.ja.html)
+- [Fire TV](https://proxyworkbench.com/start/fire-tv.ja.html)
+- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.ja.html)
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.ja.html)
+- [タブレット](https://proxyworkbench.com/start/tablet.ja.html)
+- [Android から共有](https://proxyworkbench.com/start/android-hotspot-vpn.ja.html)
+- [指定した国のサーバー](https://proxyworkbench.com/start/free-vpn-by-country.ja.html)
+- [Telegram 用プロキシ](https://proxyworkbench.com/start/free-telegram-proxy.ja.html)
 
 </details>
 
@@ -478,15 +483,18 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>困ったとき</b></summary>
 
 - [動かない](https://proxyworkbench.com/start/it-does-not-work.ja.html)
-- [接続中なのに何も開かない](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
-- [VPNをオフにする](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
-- [VPNの定期購入を解約する](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
-- [プロキシ、VPN、Tor、DNSのどれ？](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
+- [接続中なのに何も開かない](https://proxyworkbench.com/start/connected-but-nothing-opens.ja.html)
+- [VPNをオフにする](https://proxyworkbench.com/start/turn-off-vpn.ja.html)
+- [VPNの定期購入を解約する](https://proxyworkbench.com/start/cancel-vpn-subscription.ja.html)
+- [プロキシ、VPN、Tor、DNSのどれ？](https://proxyworkbench.com/start/vpn-proxy-tor-dns.ja.html)
 - [サイトが開かない](https://proxyworkbench.com/start/site-does-not-open.ja.html)
 - [このサーバーは使える？](https://proxyworkbench.com/start/check-connection.ja.html)
 - [一部のサイトしか開かない](https://proxyworkbench.com/start/allowed-sites-only.ja.html)
 - [新しいパソコンへ移す](https://proxyworkbench.com/start/new-computer.ja.html)
 - [アプリを削除](https://proxyworkbench.com/start/remove-the-app.ja.html)
+- [アカウントも広告もなし](https://proxyworkbench.com/start/no-account-no-ads.ja.html)
+- [合法かどうか](https://proxyworkbench.com/start/is-vpn-legal.ja.html)
+- [職場で](https://proxyworkbench.com/start/use-at-work.ja.html)
 
 </details>
 

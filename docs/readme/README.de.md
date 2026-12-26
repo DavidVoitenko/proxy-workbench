@@ -450,9 +450,14 @@ Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.de.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.de.html)
 - [Android TV](https://proxyworkbench.com/start/android-tv.de.html)
-- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
-- [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
-- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.de.html)
+- [Fire TV](https://proxyworkbench.com/start/fire-tv.de.html)
+- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.de.html)
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.de.html)
+- [ein Tablet](https://proxyworkbench.com/start/tablet.de.html)
+- [von Android teilen](https://proxyworkbench.com/start/android-hotspot-vpn.de.html)
+- [ein Server in einem Land](https://proxyworkbench.com/start/free-vpn-by-country.de.html)
+- [ein Proxy für Telegram](https://proxyworkbench.com/start/free-telegram-proxy.de.html)
 
 </details>
 
@@ -478,15 +483,18 @@ Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Probleme</b></summary>
 
 - [es funktioniert nicht](https://proxyworkbench.com/start/it-does-not-work.de.html)
-- [verbunden, aber nichts öffnet sich](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
-- [ein VPN ausschalten](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
-- [ein VPN-Abo kündigen](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
-- [Proxy, VPN, Tor oder DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
+- [verbunden, aber nichts öffnet sich](https://proxyworkbench.com/start/connected-but-nothing-opens.de.html)
+- [ein VPN ausschalten](https://proxyworkbench.com/start/turn-off-vpn.de.html)
+- [ein VPN-Abo kündigen](https://proxyworkbench.com/start/cancel-vpn-subscription.de.html)
+- [Proxy, VPN, Tor oder DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.de.html)
 - [eine Website geht nicht auf](https://proxyworkbench.com/start/site-does-not-open.de.html)
 - [taugt dieser Server etwas?](https://proxyworkbench.com/start/check-connection.de.html)
 - [nur wenige Websites gehen auf](https://proxyworkbench.com/start/allowed-sites-only.de.html)
 - [auf einen neuen Computer umziehen](https://proxyworkbench.com/start/new-computer.de.html)
 - [die App entfernen](https://proxyworkbench.com/start/remove-the-app.de.html)
+- [ohne Konto und Werbung](https://proxyworkbench.com/start/no-account-no-ads.de.html)
+- [ist es legal?](https://proxyworkbench.com/start/is-vpn-legal.de.html)
+- [bei der Arbeit](https://proxyworkbench.com/start/use-at-work.de.html)
 
 </details>
 

@@ -453,6 +453,11 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
+- [tablet](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [berbagi dari Android](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [server di satu negara](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
+- [proxy untuk Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -487,6 +492,9 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [hanya beberapa situs yang terbuka](https://proxyworkbench.com/start/allowed-sites-only.id.html)
 - [pindah ke komputer baru](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [hapus aplikasi](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
+- [tanpa akun dan iklan](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [apakah legal?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
+- [di tempat kerja](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 
 </details>
 

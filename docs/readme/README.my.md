@@ -453,6 +453,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
+- [တက်ဘလက်](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Android မှ မျှဝေရန်](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [နိုင်ငံတစ်ခုမှ ဆာဗာ](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
+- [Telegram အတွက် ပရောက်စီ](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -487,6 +492,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [ဝဘ်ဆိုက်အနည်းငယ်သာ ဖွင့်ရသည်](https://proxyworkbench.com/start/allowed-sites-only.my.html)
 - [ကွန်ပျူတာအသစ်သို့ ပြောင်းရွှေ့ရန်](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [အက်ပ်ဖယ်ရှားရန်](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
+- [အကောင့်မလို၊ ကြော်ငြာမရှိ](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [တရားဝင်သလား](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
+- [အလုပ်တွင်](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 
 </details>
 

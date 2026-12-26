@@ -453,6 +453,11 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
+- [planshet](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Android’dan ulashish](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [kerakli mamlakatdagi server](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
+- [Telegram uchun proksi](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -487,6 +492,9 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [faqat ayrim saytlar ochilyapti](https://proxyworkbench.com/start/allowed-sites-only.uz.html)
 - [yangi kompyuterga ko‘chirish](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [ilovani olib tashlash](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
+- [hisobsiz va reklamasiz](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [bu qonuniymi?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
+- [ishda](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 
 </details>
 

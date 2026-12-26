@@ -450,9 +450,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.zh-CN.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.zh-CN.html)
 - [Android TV](https://proxyworkbench.com/start/android-tv.zh-CN.html)
-- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
-- [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
-- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.zh-CN.html)
+- [Fire TV](https://proxyworkbench.com/start/fire-tv.zh-CN.html)
+- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.zh-CN.html)
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.zh-CN.html)
+- [平板电脑](https://proxyworkbench.com/start/tablet.zh-CN.html)
+- [从 Android 共享](https://proxyworkbench.com/start/android-hotspot-vpn.zh-CN.html)
+- [某个国家的服务器](https://proxyworkbench.com/start/free-vpn-by-country.zh-CN.html)
+- [Telegram 代理](https://proxyworkbench.com/start/free-telegram-proxy.zh-CN.html)
 
 </details>
 
@@ -478,15 +483,18 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>遇到问题</b></summary>
 
 - [应用无法使用](https://proxyworkbench.com/start/it-does-not-work.zh-CN.html)
-- [已连接但什么都打不开](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
-- [关闭 VPN](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
-- [取消 VPN 订阅](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
-- [代理、VPN、Tor 还是 DNS？](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
+- [已连接但什么都打不开](https://proxyworkbench.com/start/connected-but-nothing-opens.zh-CN.html)
+- [关闭 VPN](https://proxyworkbench.com/start/turn-off-vpn.zh-CN.html)
+- [取消 VPN 订阅](https://proxyworkbench.com/start/cancel-vpn-subscription.zh-CN.html)
+- [代理、VPN、Tor 还是 DNS？](https://proxyworkbench.com/start/vpn-proxy-tor-dns.zh-CN.html)
 - [网站打不开](https://proxyworkbench.com/start/site-does-not-open.zh-CN.html)
 - [这台服务器好不好用？](https://proxyworkbench.com/start/check-connection.zh-CN.html)
 - [只能打开少数网站](https://proxyworkbench.com/start/allowed-sites-only.zh-CN.html)
 - [换到新电脑](https://proxyworkbench.com/start/new-computer.zh-CN.html)
 - [卸载应用](https://proxyworkbench.com/start/remove-the-app.zh-CN.html)
+- [无账号、无广告](https://proxyworkbench.com/start/no-account-no-ads.zh-CN.html)
+- [是否合法](https://proxyworkbench.com/start/is-vpn-legal.zh-CN.html)
+- [在公司使用](https://proxyworkbench.com/start/use-at-work.zh-CN.html)
 
 </details>
 

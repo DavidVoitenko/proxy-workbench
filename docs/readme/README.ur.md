@@ -463,6 +463,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
+- [ٹیبلٹ](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Android سے شیئر کریں](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [ایک ملک کا سرور](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
+- [Telegram کے لیے پراکسی](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -497,6 +502,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [صرف چند ویب سائٹس کھلتی ہیں](https://proxyworkbench.com/start/allowed-sites-only.ur.html)
 - [نئے کمپیوٹر پر منتقل کریں](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [ایپ ہٹائیں](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
+- [بغیر اکاؤنٹ اور اشتہار کے](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [کیا یہ قانونی ہے؟](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
+- [کام پر](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 
 </details>
 

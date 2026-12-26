@@ -450,9 +450,14 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.tr.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.tr.html)
 - [Android TV](https://proxyworkbench.com/start/android-tv.tr.html)
-- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
-- [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
-- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.tr.html)
+- [Fire TV](https://proxyworkbench.com/start/fire-tv.tr.html)
+- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.tr.html)
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.tr.html)
+- [tablet](https://proxyworkbench.com/start/tablet.tr.html)
+- [Android’den paylaşın](https://proxyworkbench.com/start/android-hotspot-vpn.tr.html)
+- [tek bir ülkede sunucu](https://proxyworkbench.com/start/free-vpn-by-country.tr.html)
+- [Telegram için proxy](https://proxyworkbench.com/start/free-telegram-proxy.tr.html)
 
 </details>
 
@@ -478,15 +483,18 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Sorun</b></summary>
 
 - [çalışmıyor](https://proxyworkbench.com/start/it-does-not-work.tr.html)
-- [bağlı ama hiçbir şey açılmıyor](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
-- [bir VPN’i kapatmak](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
-- [VPN aboneliğini iptal etmek](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
-- [proxy, VPN, Tor mu, DNS mi?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
+- [bağlı ama hiçbir şey açılmıyor](https://proxyworkbench.com/start/connected-but-nothing-opens.tr.html)
+- [bir VPN’i kapatmak](https://proxyworkbench.com/start/turn-off-vpn.tr.html)
+- [VPN aboneliğini iptal etmek](https://proxyworkbench.com/start/cancel-vpn-subscription.tr.html)
+- [proxy, VPN, Tor mu, DNS mi?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.tr.html)
 - [site açılmıyor](https://proxyworkbench.com/start/site-does-not-open.tr.html)
 - [bu sunucu iyi mi?](https://proxyworkbench.com/start/check-connection.tr.html)
 - [yalnızca birkaç site açılıyor](https://proxyworkbench.com/start/allowed-sites-only.tr.html)
 - [yeni bilgisayara taşıyın](https://proxyworkbench.com/start/new-computer.tr.html)
 - [uygulamayı kaldırın](https://proxyworkbench.com/start/remove-the-app.tr.html)
+- [hesapsız ve reklamsız](https://proxyworkbench.com/start/no-account-no-ads.tr.html)
+- [yasal mı?](https://proxyworkbench.com/start/is-vpn-legal.tr.html)
+- [işte](https://proxyworkbench.com/start/use-at-work.tr.html)
 
 </details>
 

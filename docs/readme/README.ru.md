@@ -453,6 +453,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.ru.html)
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.ru.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.ru.html)
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.ru.html)
+- [планшет](https://proxyworkbench.com/start/tablet.ru.html)
+- [раздать с Android](https://proxyworkbench.com/start/android-hotspot-vpn.ru.html)
+- [сервер в нужной стране](https://proxyworkbench.com/start/free-vpn-by-country.ru.html)
+- [прокси для Telegram](https://proxyworkbench.com/start/free-telegram-proxy.ru.html)
 
 </details>
 
@@ -487,6 +492,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [открываются только некоторые сайты](https://proxyworkbench.com/start/allowed-sites-only.ru.html)
 - [переехать на новый компьютер](https://proxyworkbench.com/start/new-computer.ru.html)
 - [удалить программу](https://proxyworkbench.com/start/remove-the-app.ru.html)
+- [без регистрации и рекламы](https://proxyworkbench.com/start/no-account-no-ads.ru.html)
+- [законно ли это](https://proxyworkbench.com/start/is-vpn-legal.ru.html)
+- [в компании](https://proxyworkbench.com/start/use-at-work.ru.html)
 
 </details>
 

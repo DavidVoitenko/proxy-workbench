@@ -453,6 +453,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
+- [ট্যাবলেট](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Android থেকে শেয়ার করুন](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [একটি দেশের সার্ভার](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
+- [Telegram-এর জন্য প্রক্সি](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -487,6 +492,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [শুধু কয়েকটি সাইট খুলছে](https://proxyworkbench.com/start/allowed-sites-only.bn.html)
 - [নতুন কম্পিউটারে নিয়ে যান](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [অ্যাপ সরান](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
+- [অ্যাকাউন্ট ও বিজ্ঞাপন ছাড়া](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [এটি কি বৈধ?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
+- [কাজের জায়গায়](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 
 </details>
 

@@ -453,6 +453,11 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
+- [máy tính bảng](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [chia sẻ từ Android](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [máy chủ ở một quốc gia](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
+- [proxy cho Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -487,6 +492,9 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [chỉ mở được vài trang](https://proxyworkbench.com/start/allowed-sites-only.vi.html)
 - [chuyển sang máy tính mới](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [gỡ ứng dụng](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
+- [không tài khoản, không quảng cáo](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [có hợp pháp không?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
+- [ở nơi làm việc](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 
 </details>
 

@@ -453,6 +453,11 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
+- [planşet](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Android-dən paylaşmaq](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [lazım olan ölkədə server](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
+- [Telegram üçün proxy](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -487,6 +492,9 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [yalnız bir neçə sayt açılır](https://proxyworkbench.com/start/allowed-sites-only.az.html)
 - [yeni kompüterə köçürün](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [tətbiqi silin](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
+- [hesabsız və reklamsız](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [bu qanunidir?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
+- [işdə](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 
 </details>
 

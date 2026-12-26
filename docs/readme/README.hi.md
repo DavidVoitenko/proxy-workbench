@@ -453,6 +453,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
+- [टैबलेट](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Android से साझा करें](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [एक देश का सर्वर](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
+- [Telegram के लिए प्रॉक्सी](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -487,6 +492,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [कुछ ही साइटें खुलती हैं](https://proxyworkbench.com/start/allowed-sites-only.hi.html)
 - [नए कंप्यूटर पर जाएँ](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [ऐप हटाएँ](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
+- [बिना खाते और विज्ञापन के](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [क्या यह कानूनी है?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
+- [काम पर](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 
 </details>
 

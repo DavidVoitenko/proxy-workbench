@@ -450,9 +450,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.uk.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.uk.html)
 - [Android TV](https://proxyworkbench.com/start/android-tv.uk.html)
-- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
-- [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
-- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.uk.html)
+- [Fire TV](https://proxyworkbench.com/start/fire-tv.uk.html)
+- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.uk.html)
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.uk.html)
+- [планшет](https://proxyworkbench.com/start/tablet.uk.html)
+- [роздати з Android](https://proxyworkbench.com/start/android-hotspot-vpn.uk.html)
+- [сервер у потрібній країні](https://proxyworkbench.com/start/free-vpn-by-country.uk.html)
+- [проксі для Telegram](https://proxyworkbench.com/start/free-telegram-proxy.uk.html)
 
 </details>
 
@@ -478,15 +483,18 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Проблеми</b></summary>
 
 - [не працює](https://proxyworkbench.com/start/it-does-not-work.uk.html)
-- [підключено, а нічого не відкривається](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
-- [вимкнути VPN](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
-- [скасувати підписку на VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
-- [проксі, VPN, Tor чи DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
+- [підключено, а нічого не відкривається](https://proxyworkbench.com/start/connected-but-nothing-opens.uk.html)
+- [вимкнути VPN](https://proxyworkbench.com/start/turn-off-vpn.uk.html)
+- [скасувати підписку на VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.uk.html)
+- [проксі, VPN, Tor чи DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.uk.html)
 - [сайт не відкривається](https://proxyworkbench.com/start/site-does-not-open.uk.html)
 - [чи годиться цей сервер?](https://proxyworkbench.com/start/check-connection.uk.html)
 - [відкриваються лише деякі сайти](https://proxyworkbench.com/start/allowed-sites-only.uk.html)
 - [перехід на новий комп’ютер](https://proxyworkbench.com/start/new-computer.uk.html)
 - [видалення застосунку](https://proxyworkbench.com/start/remove-the-app.uk.html)
+- [без реєстрації та реклами](https://proxyworkbench.com/start/no-account-no-ads.uk.html)
+- [чи це законно](https://proxyworkbench.com/start/is-vpn-legal.uk.html)
+- [у компанії](https://proxyworkbench.com/start/use-at-work.uk.html)
 
 </details>
 

@@ -450,9 +450,14 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.es.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.es.html)
 - [Android TV](https://proxyworkbench.com/start/android-tv.es.html)
-- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
-- [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
-- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.es.html)
+- [Fire TV](https://proxyworkbench.com/start/fire-tv.es.html)
+- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.es.html)
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.es.html)
+- [una tableta](https://proxyworkbench.com/start/tablet.es.html)
+- [compartir desde Android](https://proxyworkbench.com/start/android-hotspot-vpn.es.html)
+- [un servidor en un país](https://proxyworkbench.com/start/free-vpn-by-country.es.html)
+- [un proxy para Telegram](https://proxyworkbench.com/start/free-telegram-proxy.es.html)
 
 </details>
 
@@ -478,15 +483,18 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Problemas</b></summary>
 
 - [no funciona](https://proxyworkbench.com/start/it-does-not-work.es.html)
-- [conectado, pero no se abre nada](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
-- [desactivar una VPN](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
-- [cancelar una suscripción de VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
-- [¿proxy, VPN, Tor o DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
+- [conectado, pero no se abre nada](https://proxyworkbench.com/start/connected-but-nothing-opens.es.html)
+- [desactivar una VPN](https://proxyworkbench.com/start/turn-off-vpn.es.html)
+- [cancelar una suscripción de VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.es.html)
+- [¿proxy, VPN, Tor o DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.es.html)
 - [no se abre un sitio](https://proxyworkbench.com/start/site-does-not-open.es.html)
 - [¿es bueno este servidor?](https://proxyworkbench.com/start/check-connection.es.html)
 - [solo se abren unos pocos sitios](https://proxyworkbench.com/start/allowed-sites-only.es.html)
 - [pasar a un ordenador nuevo](https://proxyworkbench.com/start/new-computer.es.html)
 - [quitar la aplicación](https://proxyworkbench.com/start/remove-the-app.es.html)
+- [sin cuenta ni anuncios](https://proxyworkbench.com/start/no-account-no-ads.es.html)
+- [¿es legal?](https://proxyworkbench.com/start/is-vpn-legal.es.html)
+- [en el trabajo](https://proxyworkbench.com/start/use-at-work.es.html)
 
 </details>
 

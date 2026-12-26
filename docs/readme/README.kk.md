@@ -453,6 +453,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
+- [планшет](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
+- [Android-тан тарату](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
+- [керекті елдегі сервер](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
+- [Telegram үшін прокси](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -487,6 +492,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [тек бірнеше сайт ашылады](https://proxyworkbench.com/start/allowed-sites-only.kk.html)
 - [жаңа компьютерге көшіру](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
 - [қолданбаны өшіру](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
+- [тіркелгісіз және жарнамасыз](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
+- [бұл заңды ма?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
+- [жұмыста](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
 
 </details>
 

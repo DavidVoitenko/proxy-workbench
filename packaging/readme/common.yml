@@ -303,6 +303,22 @@ links:
     default: docs/start/xbox.md
   start_androidtv:
     default: docs/start/android-tv.md
+  start_appletv:
+    default: docs/start/apple-tv.md
+  start_tablet:
+    default: docs/start/tablet.md
+  start_hotspot:
+    default: docs/start/android-hotspot-vpn.md
+  start_bycountry:
+    default: docs/start/free-vpn-by-country.md
+  start_tgproxy:
+    default: docs/start/free-telegram-proxy.md
+  start_noaccount:
+    default: docs/start/no-account-no-ads.md
+  start_legal:
+    default: docs/start/is-vpn-legal.md
+  start_work:
+    default: docs/start/use-at-work.md
   start_samsung:
     default: docs/start/tv-samsung-lg.md
   start_firetv:

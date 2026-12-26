@@ -453,6 +453,11 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)
+- [a tablet](https://proxyworkbench.com/start/tablet.html)
+- [share from Android](https://proxyworkbench.com/start/android-hotspot-vpn.html)
+- [a server in one country](https://proxyworkbench.com/start/free-vpn-by-country.html)
+- [a proxy for Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)
 
 </details>
 
@@ -487,6 +492,9 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [only a few sites open](https://proxyworkbench.com/start/allowed-sites-only.html)
 - [move to a new computer](https://proxyworkbench.com/start/new-computer.html)
 - [remove the app](https://proxyworkbench.com/start/remove-the-app.html)
+- [no account, no ads](https://proxyworkbench.com/start/no-account-no-ads.html)
+- [is it legal](https://proxyworkbench.com/start/is-vpn-legal.html)
+- [at work](https://proxyworkbench.com/start/use-at-work.html)
 
 </details>
 
