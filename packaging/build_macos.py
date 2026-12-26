@@ -303,6 +303,7 @@ def make_dmg(bundle, out, *, volume_name=APP_NAME):
         staging = Path(temporary)
         run(['ditto', bundle, staging / bundle.name])
         (staging / 'Applications').symlink_to('/Applications')
+        shutil.copyfile(Path(__file__).with_name('macos-open.txt'), staging / 'Open - Как открыть.txt')
         for attempt in range(1, IMAGE_ATTEMPTS + 1):
             try:
                 run(['hdiutil', 'create', '-volname', volume_name, '-srcfolder', staging,
@@ -382,8 +383,15 @@ def verify_system(bundle):
     newer = [f'{name} needs {".".join(map(str, system))}' for name, system in needs.items()
              if system > tuple(map(int, f'{promise}.0.0'.split('.')[:3]))]
     if newer:
-        raise BuildError(f'Info.plist promises macOS {promise}, but the app would not start there:\n  ' + '\n  '.join(newer)
-                         + '\nFor OpenSSL on an Intel Mac run packaging/intel_cryptography.py before the build.')
+        hints = []
+        if any('Python.framework/' in name for name in newer):
+            hints.append('Use a python.org universal2 interpreter in an isolated virtual environment.')
+        if any('playwright/driver/' in name for name in newer):
+            hints.append('Use a clean release environment without the optional Playwright test driver.')
+        if any('libcrypto.3.dylib' in name or 'libssl.3.dylib' in name for name in newer):
+            hints.append('For OpenSSL on an Intel Mac run packaging/intel_cryptography.py before the build.')
+        raise BuildError(f'Info.plist promises macOS {promise}, but the app would not start there:\n  '
+                         + '\n  '.join(newer + hints))
     return needs
 
 
@@ -749,9 +757,10 @@ def main(argv=None):
     if not manifest['menu_bar']['checked']:
         # Say which of the two it is: a menu bar nobody looked at is not a
         # menu bar that was not there.
+        option = '--no-verify' if args.no_verify else '--no-tray'
         manifest['menu_bar']['reason'] = desktop.tr(
-            'сборка выполнена с --no-tray: меню-бар при запуске не проверялся',
-            'the build ran with --no-tray: the menu bar was not checked at launch')
+            f'При сборке с {option} значок в строке меню не проверялся.',
+            f'The menu bar item was not checked because the build used {option}.')
     manifest['bundle'] = dict(name=bundle.name, signature=bundle_signature.as_dict(),
                               notarized=notarized)
     path = write_manifest(dist / f'proxy-workbench-{PRODUCT_VERSION}-macos-{args.arch}.manifest.json', manifest)

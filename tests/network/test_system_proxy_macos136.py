@@ -125,6 +125,9 @@ class FakeSC:
     def CFArrayGetValueAtIndex(self, array, index):
         return array[index]
 
+    def SCNetworkServiceGetServiceID(self, service):
+        return self.scope if service is self else service
+
     def SCNetworkServiceGetName(self, service):
         return self.names[self.scope if service is self else service]
 

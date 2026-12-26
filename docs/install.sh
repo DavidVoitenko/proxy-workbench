@@ -35,7 +35,9 @@ install_proxy_workbench() (
         done
     }
     fetch() {
-        curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 20 "$@"
+        case "$1" in */SHA256SUMS) limit=1048576 ;; *) limit=536870912 ;; esac
+        curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 20 \
+            --max-time 600 --max-filesize "$limit" "$@" && [ "$(wc -c < "$3")" -le "$limit" ]
     }
     hash() {
         if command -v sha256sum >/dev/null; then
@@ -94,6 +96,15 @@ install_proxy_workbench() (
         sed -n 's/^Proxy Workbench //p' "$stage/said"
     }
     cannot_start() {
+        if [ "$system" = Darwin ]; then
+            message=$(say 'The new app could not start. Nothing was replaced. If Apple cannot verify it, check the DMG and follow the steps in Privacy & Security. Stop if macOS reports malware or damage. https://proxyworkbench.com/download-warnings.html' \
+                          'Новая программа не запустилась. Ничего не заменено. Если Apple не удалось её проверить, сверьте DMG и пройдите шаги в разделе «Конфиденциальность и безопасность». При сообщении об угрозе или повреждении остановитесь. https://proxyworkbench.com/download-warnings.ru.html')
+            printf '%s\n' "$message" >&2
+            /usr/bin/osascript -e 'on run argv' \
+                -e 'display alert "Proxy Workbench" message (item 1 of argv) as warning giving up after 90' \
+                -e 'end run' "$message" </dev/null >/dev/null 2>&1 || :
+            exit 1
+        fi
         if [ "$system" = Linux ] && command -v getconf >/dev/null; then
             [ "$(getconf LONG_BIT 2>/dev/null || :)" != 32 ] ||
                 fail 'Nothing was installed. This Linux is 32-bit, and the app needs a 64-bit one. Install the 64-bit edition of your system.' \
@@ -221,6 +232,7 @@ install_proxy_workbench() (
     if [ -n "$menu" ]; then say "Menu entry: $menu" "Ярлык в меню: $menu"; fi
     if [ "${PW_DRY_RUN:-}" = 1 ]; then exit 0; fi
     stopped
+    if [ "$system" = Darwin ] && [ -L "$folder" ]; then foreign; fi
     if [ "$remove" = 1 ] && [ ! -d "$folder" ]; then exit 0; fi
     mkdir -p "$folder"
     stage=$(mktemp -d "$folder/.pw-install.XXXXXXXX")
@@ -281,10 +293,12 @@ install_proxy_workbench() (
         new=$stage/file
         signature=$actual
     else
-        ditto -x -k "$stage/file" "$stage/unpacked" || unsupported
+        # Only the verified release goes into a fresh private folder. Leave existing files untouched.
+        ditto --noqtn -x -k "$stage/file" "$stage/unpacked" || unsupported
         new="$stage/unpacked/Proxy Workbench.app"
         exe=$(program "$new")
         [ -d "$new" ] && [ ! -L "$new" ] && [ -x "$exe" ] && [ ! -L "$exe" ] || unsupported
+        [ ! -L "$new/Contents" ] && [ ! -L "$new/Contents/MacOS" ] && [ ! -L "$new/Contents/Info.plist" ] || unsupported
         is_bundle "$new" || unsupported
         case "$(file -b "$exe")" in *Mach-O*"$arch"*) ;; *) unsupported ;; esac
         signature=$(fingerprint "$new")
@@ -308,8 +322,8 @@ install_proxy_workbench() (
     mv "$stage/receipt" "$receipt"
     say "Installed $target." "Программа установлена в $target."
     if [ "$system" = Darwin ]; then
-        say 'On first open, macOS may say Apple cannot verify the app. See https://proxyworkbench.com/download-warnings.html' \
-            'При первом запуске macOS может сообщить, что Apple не удалось проверить программу. См. https://proxyworkbench.com/download-warnings.ru.html'
+        say 'Open Proxy Workbench in your Applications folder. If macOS blocks it, see https://proxyworkbench.com/download-warnings.html' \
+            'Откройте Proxy Workbench в своей папке «Программы». Если macOS не пускает, см. https://proxyworkbench.com/download-warnings.ru.html'
     fi
 )
 install_proxy_workbench "$@"

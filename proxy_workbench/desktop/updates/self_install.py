@@ -93,6 +93,10 @@ def detect():
     if sys.platform == 'darwin':
         bundle = desktop.macos_bundle()
         arch = {'arm64': 'arm64', 'x86_64': 'x86_64'}.get(os.uname().machine)
+        if arch == 'x86_64':
+            from proxy_workbench.vpn.wireguard.port_guard import mac_translation
+            if mac_translation() is True:
+                arch = 'arm64'
         if bundle is None or bundle.name != APP or arch is None:
             return Installation('other')
         return Installation('macos-app', bundle, f'macos-{arch}.dmg')

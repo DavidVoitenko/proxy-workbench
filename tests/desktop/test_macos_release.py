@@ -1,6 +1,5 @@
 """Offline release checks. No real Apple tools, keychains or network calls."""
 import base64
-import json
 from pathlib import Path
 import subprocess
 import sys
@@ -124,6 +123,7 @@ class MacReleaseTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(app.call_args.kwargs['identity'], IDENTITY)
         manifest = release_manifest.read_manifest(next(self.home.glob('*.manifest.json')))
+        self.assertIn('--no-verify', manifest['menu_bar']['reason'])
         self.assertTrue(manifest['bundle']['notarized'])
         archive, disk = manifest['artifacts']
         self.assertFalse(archive['signature']['signed'])

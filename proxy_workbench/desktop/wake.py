@@ -35,6 +35,8 @@ class PlatformObserver:
         self.poll_s = float(poll_s)
         self.platform = sys.platform if platform is None else platform
         self._stop = threading.Event()
+        self._condition = threading.Condition()
+        self._menu_observing = False
         self._thread = None
         self._clock_lock = threading.Lock()
         self._native_lock = threading.Lock()
@@ -61,7 +63,9 @@ class PlatformObserver:
         return self
 
     def stop(self):
-        self._stop.set()
+        with self._condition:
+            self._stop.set()
+            self._condition.notify_all()
         if self._linux_events is not None:
             self._linux_events.stop()
         if self._windows_events is not None:
@@ -70,8 +74,18 @@ class PlatformObserver:
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=self.poll_s + 1.0)
 
+    def menu_observing(self, ready):
+        with self._condition:
+            self._menu_observing = self.platform == 'darwin' and ready
+            self._condition.notify_all()
+
     def _loop(self):
-        while not self._stop.wait(self.poll_s):
+        while True:
+            with self._condition:
+                if self._stop.is_set():
+                    return
+                if self._condition.wait(None if self._menu_observing else self.poll_s):
+                    continue
             try:
                 self._poll()
             except Exception:  # a background observer may never take the work down
@@ -116,6 +130,9 @@ class PlatformObserver:
     def _platform_event(self, name, body):
         with self._native_lock:
             if self._stop.is_set():
+                return
+            if name == 'address':
+                self._check_network()
                 return
             if name == 'path':
                 # IP Helper and CoreWLAN signal changes only, even when
