@@ -382,7 +382,7 @@ The optional WhatsApp command uses a locally installed, digest-pinned
 `facebook/whatsapp_proxy` image. Starting the container allows it to
 contact WhatsApp and exposes chat and media ports on one private host
 address. Its local HTML guide renders without downloading scripts.
-Opening the setup link can disclose that address to `wa.me`.
+Opening the setup link can disclose that address to `wa.me` (or `signal.tube` for a Signal proxy).
 
 For public OCI images, `--public-bearer` allows a scoped pull challenge
 at `registry-1.docker.io` with `auth.docker.io`, or at `ghcr.io` with
