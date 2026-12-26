@@ -60,6 +60,6 @@ Ilovaga mamlakatni qayta tanlatish uchun **The fastest one** (Eng tezi)ni, Andro
 
 - **Ishlaydigan server topilmadi.** **Search for more** (Yana qidirish)ni, Android telefonda **Qidirishni davom ettirish**ni bosing. Yoki yon-atrofdagi hozir ishlayotgan mamlakatlardan birini tanlang.
 - **Server sekin.** Shu mamlakatdagi keyingi serverga o‘tish uchun **Another server** (**Boshqa server**)ni bosing.
-- **Har kuni bitta mamlakat kerak.** Bepul serverlar kelib-ketadi. O‘sha mamlakatdagi [o‘z proksingiz](own-proxy.md) barqarorroq ishlaydi.
+- **Har kuni bitta mamlakat kerak.** Bepul serverlar kelib-ketadi. O‘sha mamlakatdagi [o‘z proksingiz](own-proxy.uz.md) barqarorroq ishlaydi.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki [loyihaga yozing](https://github.com/DavidVoitenko/proxy-workbench/discussions).

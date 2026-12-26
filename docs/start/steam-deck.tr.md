@@ -32,7 +32,7 @@ Desktop Mode'da bir WireGuard profili eklemek, salt okunur SteamOS sistem dosyal
 4. Yeni VPN bağlantısında Connect düğmesine tıklayın ve tarayıcıda bir sitenin açıldığını kontrol edin.
 5. Masaüstündeki Return to Gaming Mode simgesine çift tıklayın. Mod değiştirdikten sonra VPN'in hâlâ etkin olduğunu kontrol edin. Uyku modundan veya yeniden başlatmadan sonra açık kalacağını varsaymayın. Kapatmak için Desktop Mode'a dönün ve bağlantıyı kesin.
 
-Kendi sunucunuz yoksa Desktop Mode ağ ayarlarında [Android VPN’i paylaş](share-from-phone.md) veya bir bilgisayardan aldığınız **Adres** ve **Bağlantı noktası** bilgileriyle elle bir HTTP/HTTPS proxy ayarlayabilirsiniz. Yalnızca proxy'yi kullanan uygulamalar TCP trafiğini oradan gönderir. UDP üzerinden çalışan çevrim içi oyunlar adresinizi gösterebilir.
+Kendi sunucunuz yoksa Desktop Mode ağ ayarlarında [Android VPN’i paylaş](share-from-phone.tr.md) veya bir bilgisayardan aldığınız **Adres** ve **Bağlantı noktası** bilgileriyle elle bir HTTP/HTTPS proxy ayarlayabilirsiniz. Yalnızca proxy'yi kullanan uygulamalar TCP trafiğini oradan gönderir. UDP üzerinden çalışan çevrim içi oyunlar adresinizi gösterebilir.
 
 ## İşe yaramadıysa
 

@@ -21,6 +21,6 @@ Le projet n’exploite aucun serveur VPN et ne vend ni abonnement ni publicité.
 
 L’application fonctionne sur votre appareil. Elle n’envoie ni statistiques d’utilisation ni rapports de plantage automatiques au projet. Les serveurs gratuits proviennent de listes publiques. Leurs propriétaires peuvent voir quels sites vous visitez. N’y saisissez pas de mots de passe. Pour un usage personnel, envisagez [votre propre serveur](own-server.fr.md).
 
-Le [guide technique de confidentialité](../privacy-technical.md) énumère les services utilisés pour les vérifications et les mises à jour. Avant d’installer, [vérifiez le téléchargement](../program/download-warnings.md) et consultez [les autorisations Android](android-permissions.md).
+Le [guide technique de confidentialité](../privacy-technical.md) énumère les services utilisés pour les vérifications et les mises à jour. Avant d’installer, [vérifiez le téléchargement](../program/download-warnings.md) et consultez [les autorisations Android](android-permissions.fr.md).
 
 Besoin d’aide ? Demandez à une IA ou contactez le projet.

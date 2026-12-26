@@ -21,7 +21,7 @@ Sehen Sie unter Einstellungen → Über das Telefon nach (siehe [Huawei-Support]
 | --- | --- | --- |
 | EMUI 10 bis 14 | Wenn das Gerät Android 10 oder neuer unterstützt | Workbench VPN direkt wie unten installieren |
 | HarmonyOS 2 bis 4 mit Android-App-Unterstützung | Wenn das Gerät Android 10 oder neuer unterstützt | Workbench VPN direkt wie unten installieren |
-| EMUI 9 oder älter (Android 9 oder älter) | Nein | WLAN-Proxy von einem [Computer](tv-console-router.md#old-phone) oder [einem anderen Handy](share-from-phone.de.md) nutzen |
+| EMUI 9 oder älter (Android 9 oder älter) | Nein | WLAN-Proxy von einem [Computer](tv-console-router.de.md#old-phone) oder [einem anderen Handy](share-from-phone.de.md) nutzen |
 | HarmonyOS NEXT / HarmonyOS 5+ | Nein | Führt keine Android-`.apk`-Dateien aus; nutzen Sie einen Proxy von einem [Computer](tv-console-router.de.md), [einem anderen Handy](share-from-phone.de.md) oder einen [Router](home-router.de.md) |
 
 ## Auf EMUI 10+ oder HarmonyOS 2 bis 4 (Android) installieren

@@ -26,7 +26,7 @@ Kompüter proqramında hələ Azərbaycan dili yoxdur və o, ingilis dilini gös
 | --- | --- |
 | **Qoşulmayıb** | Böyük dairəvi düyməyə basın. |
 | Üç dəqiqədən çoxdur **Server axtarılır** yazılıb | Dayandırmaq üçün düyməyə, sonra yenidən başlatmaq üçün bir də basın. |
-| **Qoşulmusunuz** və ya **Aktivdir, serversiz**, amma sayt açılmır | Səhifəni yeniləyin. Yenə açılmır? **Bütün üsullar və ayarlar**, sonra **Saytın niyə açılmadığını öyrənin** düyməsinə basın və [ünvanını daxil edin](site-does-not-open.md). |
+| **Qoşulmusunuz** və ya **Aktivdir, serversiz**, amma sayt açılmır | Səhifəni yeniləyin. Yenə açılmır? **Bütün üsullar və ayarlar**, sonra **Saytın niyə açılmadığını öyrənin** düyməsinə basın və [ünvanını daxil edin](site-does-not-open.az.md). |
 | **Zəif bağlantı** | Bir dəqiqə gözləyin. Tətbiq başqa server seçir. |
 | **Hələ yox** | **Yenidən yoxla** düyməsinə basın, sonra başqa Wi-Fi şəbəkəsini və ya telefonun giriş nöqtəsini sınayın. |
 | **İnternet yoxdur** | Wi-Fi-ni və ya kabeli yoxlayın. İnternet olmadıqda tətbiq kömək edə bilməz. |
@@ -68,7 +68,7 @@ Android tətbiqində **Daha çox**, sonra **Kömək** bölməsini açın və ilk
 ## İşə yaramadısa
 
 - **Sistem tətbiqi açmağa icazə vermir.** [Tətbiqi təhlükəsiz açmaq qaydasına](../program/download-warnings.md#if-your-system-warns-about-a-download) baxın.
-- **Proksi azdır.** [İşlək pulsuz proksilər tapın](find-free-proxies.md) bölməsinə baxın.
-- **Telefondakı tətbiq işləmir.** [Android](phone-android.az.md) və ya [iPhone](phone-iphone.md#if-it-did-not-work) bölməsinə baxın.
+- **Proksi azdır.** [İşlək pulsuz proksilər tapın](find-free-proxies.az.md) bölməsinə baxın.
+- **Telefondakı tətbiq işləmir.** [Android](phone-android.az.md) və ya [iPhone](phone-iphone.az.md#if-it-did-not-work) bölməsinə baxın.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya [layihəyə yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).

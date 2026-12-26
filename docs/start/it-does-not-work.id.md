@@ -26,7 +26,7 @@ Program komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa In
 | --- | --- |
 | **Tidak terhubung** | Tekan tombol bulat besar. |
 | **Mencari server** selama lebih dari tiga menit | Tekan tombol untuk berhenti, lalu tekan lagi. |
-| **Terhubung** atau **Aktif, tanpa server**, tetapi situs tetap tidak terbuka | Muat ulang halaman. Masih tidak terbuka? Tekan **Semua cara dan setelan**, lalu **Cari tahu alasan situs tidak terbuka**, kemudian [masukkan alamatnya](site-does-not-open.md). |
+| **Terhubung** atau **Aktif, tanpa server**, tetapi situs tetap tidak terbuka | Muat ulang halaman. Masih tidak terbuka? Tekan **Semua cara dan setelan**, lalu **Cari tahu alasan situs tidak terbuka**, kemudian [masukkan alamatnya](site-does-not-open.id.md). |
 | **Koneksi lemah** | Tunggu sebentar. Aplikasi sedang mencari server lain. |
 | **Belum berhasil** | Tekan **Coba lagi**, lalu coba jaringan Wi-Fi lain atau hotspot ponsel. |
 | **Tidak ada koneksi** | Periksa Wi-Fi atau kabel. Aplikasi tidak dapat membantu tanpa koneksi internet. |
@@ -68,7 +68,7 @@ Jika Anda menyembunyikan alamat atau menggunakan Perlindungan Ganda, pemeriksaan
 ## Jika masih belum berfungsi
 
 - **Sistem tidak mengizinkan Anda membuka aplikasi.** Lihat [cara membukanya dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
-- **Proxy terlalu sedikit.** Lihat [Cari proxy gratis yang berfungsi](find-free-proxies.md).
-- **Aplikasi di ponsel tidak berfungsi.** Lihat [Android](phone-android.id.md#jika-tidak-berhasil) atau [iPhone](phone-iphone.md#if-it-did-not-work).
+- **Proxy terlalu sedikit.** Lihat [Cari proxy gratis yang berfungsi](find-free-proxies.id.md).
+- **Aplikasi di ponsel tidak berfungsi.** Lihat [Android](phone-android.id.md#jika-tidak-berhasil) atau [iPhone](phone-iphone.id.md#if-it-did-not-work).
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau [hubungi pengelola proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions).

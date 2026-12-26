@@ -17,7 +17,7 @@ Chromebook’ta VPN kullanmak istiyorsunuz ancak ChromeOS `.apk` dosyalarını b
 
 Linux veya geliştirici ayarları gerekmez ([ChromeOS Wi-Fi ayarları](https://support.google.com/chromebook/answer/1047420)):
 
-1. Aynı Wi-Fi ağında (misafir ağı değil) bir [Android telefondan](share-from-phone.md) veya [bilgisayardan](tv-console-router.tr.md) paylaşımı başlatın.
+1. Aynı Wi-Fi ağında (misafir ağı değil) bir [Android telefondan](share-from-phone.tr.md) veya [bilgisayardan](tv-console-router.tr.md) paylaşımı başlatın.
 2. Chromebook’ta sağ alttaki saate tıklayın → Settings → Network → Wi-Fi → ağınızın adı.
 3. Proxy bölümünü genişletin, Manual proxy configuration seçeneğini seçin ve Use the same proxy for all protocols ayarını açın (ya da sunuluyorsa `/proxy.pac` bağlantısını yapıştırın).
 4. Android telefonda veya bilgisayarda gösterilen **Adres** ve **Bağlantı noktası** değerlerini girin; kullanıcı adı ve parolayı boş bırakın.

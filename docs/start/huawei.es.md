@@ -21,7 +21,7 @@ Revise Ajustes → Acerca del teléfono (consulte [soporte de Huawei](https://co
 | --- | --- | --- |
 | EMUI 10 a 14 | Si el dispositivo admite Android 10 o posterior | Instale Workbench VPN directamente abajo |
 | HarmonyOS 2 a 4 con soporte de aplicaciones Android | Si el dispositivo admite Android 10 o posterior | Instale Workbench VPN directamente abajo |
-| EMUI 9 o anterior (Android 9 o anterior) | No | Use un proxy Wi-Fi desde un [ordenador](tv-console-router.md#old-phone) u [otro teléfono](share-from-phone.es.md) |
+| EMUI 9 o anterior (Android 9 o anterior) | No | Use un proxy Wi-Fi desde un [ordenador](tv-console-router.es.md#old-phone) u [otro teléfono](share-from-phone.es.md) |
 | HarmonyOS NEXT / HarmonyOS 5+ | No | No ejecuta archivos Android `.apk`; use un proxy desde un [ordenador](tv-console-router.es.md), [otro teléfono](share-from-phone.es.md) o un [router](home-router.es.md) |
 
 ## Instalar en EMUI 10+ o HarmonyOS 2 a 4 (Android)

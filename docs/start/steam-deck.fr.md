@@ -17,7 +17,7 @@ Un Steam Deck neuf ne parvient pas à télécharger sa première mise à jour su
 
 L’écran de configuration initiale n’a pas de champ pour un proxy, et un simple partage de connexion Android ignore le VPN. Connectez le Steam Deck à un réseau qui fait déjà passer le trafic par un VPN :
 
-- Un [routeur avec votre propre serveur](home-router.md), ou une [passerelle domestique sous Linux](home-gateway.md).
+- Un [routeur avec votre propre serveur](home-router.fr.md), ou une [passerelle domestique sous Linux](home-gateway.fr.md).
 - Un ordinateur Windows avec Proxy Workbench, **Tout l’ordinateur** activé et le partage de connexion configuré pour le point d’accès (voir [Xbox](xbox.fr.md)).
 
 Selon le [guide de Valve](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28), les modèles LCD sont expédiés en mode stockage batterie : branchez brièvement le chargeur avant d’allumer la console.
@@ -32,7 +32,7 @@ Ajouter un profil WireGuard en mode bureau le garde dans NetworkManager, sans mo
 4. Cliquez sur Se connecter pour la nouvelle connexion VPN et vérifiez qu’un site s’ouvre dans le navigateur.
 5. Double-cliquez sur Revenir en mode jeu sur le bureau. Vérifiez que le VPN reste actif après le changement de mode. Ne supposez pas qu’il survivra à une mise en veille ou à un redémarrage. Pour le désactiver, revenez en mode bureau et déconnectez-le.
 
-Sans serveur personnel, vous pouvez configurer un proxy HTTP/HTTPS manuel dans les paramètres réseau du mode bureau avec l’**Adresse** et le **Port** de [Partager le VPN sur Android](share-from-phone.md) ou d’un ordinateur. Seules les applications qui utilisent le proxy y envoient leur trafic TCP. Les jeux en ligne en UDP peuvent exposer votre adresse.
+Sans serveur personnel, vous pouvez configurer un proxy HTTP/HTTPS manuel dans les paramètres réseau du mode bureau avec l’**Adresse** et le **Port** de [Partager le VPN sur Android](share-from-phone.fr.md) ou d’un ordinateur. Seules les applications qui utilisent le proxy y envoient leur trafic TCP. Les jeux en ligne en UDP peuvent exposer votre adresse.
 
 ## Si ça n’a pas marché
 

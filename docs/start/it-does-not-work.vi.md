@@ -26,7 +26,7 @@ Chương trình trên máy tính chưa có tiếng Việt và hiển thị bằn
 | --- | --- |
 | **Đã ngắt kết nối** | Nhấn nút tròn lớn. |
 | **Đang tìm máy chủ** hơn ba phút | Nhấn nút để dừng, rồi nhấn lại. |
-| **Đã kết nối** hoặc **Đang bật, không dùng máy chủ**, nhưng trang web vẫn không mở | Tải lại trang. Vẫn không mở? Nhấn **Tất cả cách và cài đặt**, rồi **Tìm hiểu vì sao trang web không mở được** và [nhập địa chỉ trang](site-does-not-open.md). |
+| **Đã kết nối** hoặc **Đang bật, không dùng máy chủ**, nhưng trang web vẫn không mở | Tải lại trang. Vẫn không mở? Nhấn **Tất cả cách và cài đặt**, rồi **Tìm hiểu vì sao trang web không mở được** và [nhập địa chỉ trang](site-does-not-open.vi.md). |
 | **Kết nối yếu** | Chờ một phút. Ứng dụng đang chọn máy chủ khác. |
 | **Chưa được** | Nhấn **Thử lại**, rồi thử Wi-Fi khác hoặc điểm phát sóng của điện thoại. |
 | **Không có Internet** | Kiểm tra Wi-Fi hoặc cáp. Ứng dụng không thể giúp khi hoàn toàn không có Internet. |
@@ -69,7 +69,7 @@ Khi bạn ẩn địa chỉ hoặc dùng bảo vệ hai lớp, ứng dụng sẽ
 ## Nếu vẫn chưa được
 
 - **Hệ thống không cho mở ứng dụng.** Xem [cách mở ứng dụng an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
-- **Có quá ít proxy.** Xem [Tìm proxy miễn phí đang hoạt động](find-free-proxies.md).
-- **Ứng dụng trên điện thoại không hoạt động.** Xem [Android](phone-android.vi.md#nếu-không-hoạt-động) hoặc [iPhone](phone-iphone.md#if-it-did-not-work).
+- **Có quá ít proxy.** Xem [Tìm proxy miễn phí đang hoạt động](find-free-proxies.vi.md).
+- **Ứng dụng trên điện thoại không hoạt động.** Xem [Android](phone-android.vi.md#nếu-không-hoạt-động) hoặc [iPhone](phone-iphone.vi.md#if-it-did-not-work).
 
 Có gì đó không hoạt động? Hỏi AI hoặc [viết cho dự án](https://github.com/DavidVoitenko/proxy-workbench/discussions).

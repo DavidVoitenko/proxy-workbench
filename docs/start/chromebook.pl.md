@@ -17,7 +17,7 @@ Chcesz używać VPN na Chromebooku, ale ChromeOS nie instaluje plików `.apk` zw
 
 Nie potrzebujesz Linuxa ani ustawień deweloperskich ([ustawienia Wi-Fi w ChromeOS](https://support.google.com/chromebook/answer/1047420)):
 
-1. Włącz udostępnianie z [telefonu z Androidem](share-from-phone.md) albo [komputera](tv-console-router.pl.md) w tej samej sieci Wi-Fi (nie dla gości).
+1. Włącz udostępnianie z [telefonu z Androidem](share-from-phone.pl.md) albo [komputera](tv-console-router.pl.md) w tej samej sieci Wi-Fi (nie dla gości).
 2. Na Chromebooku kliknij godzinę w prawym dolnym rogu → Ustawienia → Sieć → Wi-Fi → nazwa Twojej sieci.
 3. Rozwiń sekcję Proxy, wybierz ręczną konfigurację serwera proxy i włącz opcję **Użyj tego samego serwera proxy dla wszystkich protokołów** (albo wklej link `/proxy.pac`, jeśli jest podany).
 4. Wpisz **Adres** i **Port** widoczne na telefonie z Androidem lub komputerze. Pola loginu i hasła zostaw puste.
@@ -41,7 +41,7 @@ Szkolne lub firmowe Chromebooki często blokują zarówno zmianę proxy, jak i A
 
 ## Jeśli się nie udało
 
-- Opcja ADB jest niewidoczna lub nieaktywna. Zarządzane Chromebooki szkolne lub firmowe wyłączają lokalne ADB; użyj proxy (jeśli jest dozwolone) albo [routera z własnym serwerem](home-router.md).
+- Opcja ADB jest niewidoczna lub nieaktywna. Zarządzane Chromebooki szkolne lub firmowe wyłączają lokalne ADB; użyj proxy (jeśli jest dozwolone) albo [routera z własnym serwerem](home-router.pl.md).
 - Aplikacja nie chce się zainstalować. Sprawdź, czy plik pasuje do procesora (`x86-64` lub `ARM64`).
 - Uwaga o prywatności. Nie wpisuj haseł i nie otwieraj bankowości przez darmowe serwery obcych osób ([Czy to bezpieczne?](is-it-safe.pl.md)).
 

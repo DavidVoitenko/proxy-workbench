@@ -18,7 +18,7 @@ Les tablettes Amazon Fire n’ont pas Google Play, et les anciennes versions de 
 Ouvrez **Settings → Device Options → System Updates** pour voir votre version de Fire OS (consultez la [liste des modèles de tablettes Amazon](https://developer.amazon.com/docs/device-specs/ft-identify-tablet-devices)) :
 
 - [Fire OS 8](https://developer.amazon.com/docs/fire-tablets/fire-os-8) (basé sur Android 11, API 30) remplit la condition de version Android. Exemples : Fire 7 (12e gén., 2022), Fire HD 8 (12e gén., 2022 et 2024), Fire HD 10 (13e gén., 2023) et Fire Max 11 (13e gén., 2023).
-- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (basé sur Android 9) ou plus ancien : Workbench VPN nécessite Android 10 ou plus récent et ne s’installera pas. Utilisez un proxy Wi-Fi depuis un [téléphone](share-from-phone.md) ou un [ordinateur](tv-console-router.fr.md), ou un [routeur](home-router.md).
+- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (basé sur Android 9) ou plus ancien : Workbench VPN nécessite Android 10 ou plus récent et ne s’installera pas. Utilisez un proxy Wi-Fi depuis un [téléphone](share-from-phone.fr.md) ou un [ordinateur](tv-console-router.fr.md), ou un [routeur](home-router.fr.md).
 
 ## Installer l’application Android sur Fire OS 8
 
@@ -36,6 +36,6 @@ Les serveurs gratuits appartiennent à des inconnus, qui peuvent voir les sites 
 - **« There was a problem parsing the package. »** Le plus souvent, la tablette tourne sous Fire OS 7 ou plus ancien (Android 9 ou plus ancien), ou le téléchargement est incomplet. Supprimez le fichier et vérifiez d’abord votre version de Fire OS.
 - Erreur d’architecture incompatible. Essayez le `.apk` `ARMv7` sur la même page de téléchargement.
 - Avertissement sur un développeur inconnu. C’est normal en dehors de l’Amazon Appstore. Si un avertissement mentionne un logiciel malveillant ou un virus, arrêtez et ne désactivez pas les contrôles de sécurité.
-- Besoin d’une autre option. Partagez un VPN via un proxy Wi-Fi depuis un [ordinateur](tv-console-router.fr.md) ou un [téléphone Android](share-from-phone.md).
+- Besoin d’une autre option. Partagez un VPN via un proxy Wi-Fi depuis un [ordinateur](tv-console-router.fr.md) ou un [téléphone Android](share-from-phone.fr.md).
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -60,6 +60,6 @@ Agar aplikasi memilih negara lagi, pilih **The fastest one** (Tercepat), di pons
 
 - **Tidak ada server yang berfungsi di sana.** Tekan **Search for more** (Cari lagi), di ponsel Android **Cari lagi**. Atau pilih salah satu negara di dekatnya yang sedang berfungsi.
 - **Server lambat.** Tekan **Another server** (**Server lain**) untuk menggunakan server berikutnya di negara yang sama.
-- **Anda perlu menggunakan satu negara setiap hari.** Server gratis bisa tersedia lalu hilang. [Proxy sendiri](own-proxy.md) di negara itu lebih stabil.
+- **Anda perlu menggunakan satu negara setiap hari.** Server gratis bisa tersedia lalu hilang. [Proxy sendiri](own-proxy.id.md) di negara itu lebih stabil.
 
 Ada yang tidak berfungsi? Tanyakan kepada kecerdasan buatan atau [hubungi proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions).

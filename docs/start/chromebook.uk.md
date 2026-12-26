@@ -17,7 +17,7 @@ order: 3.6
 
 Linux і перемикачі для розробників не потрібні ([налаштування Wi-Fi ChromeOS](https://support.google.com/chromebook/answer/1047420)):
 
-1. Запустіть роздавання з [телефона Android](share-from-phone.md) або [комп’ютера](tv-console-router.uk.md) у тій самій мережі Wi-Fi (не гостьовій).
+1. Запустіть роздавання з [телефона Android](share-from-phone.uk.md) або [комп’ютера](tv-console-router.uk.md) у тій самій мережі Wi-Fi (не гостьовій).
 2. На Chromebook натисніть час праворуч унизу → **Налаштування** → **Мережа** → **Wi-Fi** → назва вашої мережі.
 3. Розгорніть розділ **Proxy**, виберіть **Manual proxy configuration** і ввімкніть **Use the same proxy for all protocols** (або вставте посилання `/proxy.pac`, якщо воно пропонується).
 4. Введіть **Адреса** і **Порт**, показані на телефоні Android або комп’ютері, а логін і пароль залиште порожніми.

@@ -17,7 +17,7 @@ order: 3.6
 
 不需要 Linux 或开发者选项（[ChromeOS Wi-Fi 设置](https://support.google.com/chromebook/answer/1047420)）：
 
-1. 在同一个 Wi-Fi（不要用访客网络）的 [Android 手机](share-from-phone.md)或[电脑](tv-console-router.zh-CN.md)上开启共享。
+1. 在同一个 Wi-Fi（不要用访客网络）的 [Android 手机](share-from-phone.zh-CN.md)或[电脑](tv-console-router.zh-CN.md)上开启共享。
 2. 在 Chromebook 上，点击右下角时间 → 设置 → 网络 → Wi-Fi → 您的网络名称。
 3. 展开“代理”，选择“手动代理配置”，开启“针对所有协议使用相同的代理”（如果提供 `/proxy.pac` 链接，也可以粘贴该链接）。
 4. 输入 Android 手机或电脑上显示的 **地址** 和 **端口**，用户名和密码留空。
@@ -41,7 +41,7 @@ order: 3.6
 
 ## 如果还是不行
 
-- ADB 选项缺失或为灰色。学校或公司托管的 Chromebook 禁用了本地 ADB；如果允许请使用代理方式，或使用[搭配自有服务器的路由器](home-router.md)。
+- ADB 选项缺失或为灰色。学校或公司托管的 Chromebook 禁用了本地 ADB；如果允许请使用代理方式，或使用[搭配自有服务器的路由器](home-router.zh-CN.md)。
 - 应用安装失败。请确认文件与处理器匹配（`x86-64` 或 `ARM64`）。
 - 隐私提示。不要通过陌生人的免费服务器输入密码或使用银行（[这安全吗？](is-it-safe.zh-CN.md)）。
 

@@ -26,7 +26,7 @@ Kompyuter dasturida hali o‘zbek tili yo‘q, u ingliz tilini ko‘rsatadi. Ush
 | --- | --- |
 | **Ulanmagan** | Katta dumaloq tugmani bosing. |
 | **Server qidirilmoqda** degan yozuv uch daqiqadan ko‘p turibdi | To‘xtatish tugmasini, keyin yana ishga tushirish uchun o‘sha tugmani bosing. |
-| **Ulandingiz** yoki **Yoqilgan, serversiz**, ammo sayt ochilmayapti | Sahifani yangilang. Hali ham ochilmayaptimi? **Barcha usullar va sozlamalar**, keyin **Sayt nima uchun ochilmayotganini aniqlash** tugmasini bosing va [manzilini kiriting](site-does-not-open.md). |
+| **Ulandingiz** yoki **Yoqilgan, serversiz**, ammo sayt ochilmayapti | Sahifani yangilang. Hali ham ochilmayaptimi? **Barcha usullar va sozlamalar**, keyin **Sayt nima uchun ochilmayotganini aniqlash** tugmasini bosing va [manzilini kiriting](site-does-not-open.uz.md). |
 | **Ulanish sust, qayta ulanmoqda** | Bir daqiqa kuting. Ilova boshqa serverni tanlayapti. |
 | **Hali emas** | **Qayta urinib ko‘ring** tugmasini bosing, keyin boshqa Wi-Fi yoki telefonning ulanish nuqtasini sinab ko‘ring. |
 | **Internet yo‘q** | Wi-Fi yoki kabelni tekshiring. Internet bo‘lmasa, ilova yordam bera olmaydi. |
@@ -68,7 +68,7 @@ Manzilingizni yashirganingizda yoki ikki karra himoyadan foydalanganingizda, roz
 ## Ish bermasa
 
 - **Tizim ilovani ochishga ruxsat bermayapti.** [Ilovani xavfsiz ochish yo‘li](../program/download-warnings.md#if-your-system-warns-about-a-download) bilan tanishing.
-- **Proksilar juda kam.** [Ishlaydigan bepul proksilarni topish](find-free-proxies.md) qo‘llanmasini ko‘ring.
-- **Telefondagi ilova ishlamayapti.** [Android](phone-android.uz.md) yoki [iPhone](phone-iphone.md#if-it-did-not-work) qo‘llanmasini ko‘ring.
+- **Proksilar juda kam.** [Ishlaydigan bepul proksilarni topish](find-free-proxies.uz.md) qo‘llanmasini ko‘ring.
+- **Telefondagi ilova ishlamayapti.** [Android](phone-android.uz.md) yoki [iPhone](phone-iphone.uz.md#if-it-did-not-work) qo‘llanmasini ko‘ring.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki [loyiha jamoasiga yozing](https://github.com/DavidVoitenko/proxy-workbench/discussions).

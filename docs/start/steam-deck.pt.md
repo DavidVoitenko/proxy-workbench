@@ -17,7 +17,7 @@ Um Steam Deck novo não baixa a primeira atualização em uma rede restrita, ou 
 
 A tela de configuração inicial não tem campo de proxy, e um ponto de acesso comum do Android pula a VPN. Conecte o Steam Deck a uma rede que já usa VPN:
 
-- Um [roteador com seu próprio servidor](home-router.md), ou um [gateway doméstico em Linux](home-gateway.md).
+- Um [roteador com seu próprio servidor](home-router.pt.md), ou um [gateway doméstico em Linux](home-gateway.pt.md).
 - Um computador Windows rodando o Proxy Workbench com **Todo o computador** e compartilhamento de internet configurado para o ponto de acesso (veja [Xbox](xbox.pt.md)).
 
 Segundo o [guia da Valve](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28), os modelos LCD vêm no modo de armazenamento da bateria: conecte o carregador por um instante antes de ligar o Deck.
@@ -32,7 +32,7 @@ Adicionar um perfil WireGuard no Desktop Mode mantém a configuração dentro do
 4. Clique em Connect na nova conexão VPN e confira se um site abre no navegador.
 5. Dê um clique duplo em Return to Gaming Mode na área de trabalho. Confira se a VPN ainda está ativa depois de trocar de modo. Não espere que ela continue ativa após suspensão ou reinício. Para desligá-la, volte ao Desktop Mode e desconecte.
 
-Sem um servidor próprio, você pode definir um proxy manual HTTP/HTTPS nas configurações de rede do Desktop Mode usando o **Endereço** e a **Porta** de [Compartilhar VPN no Android](share-from-phone.md) ou de um computador. Só aplicativos que usam proxy enviam tráfego TCP por ele. Jogos online via UDP podem mostrar seu endereço.
+Sem um servidor próprio, você pode definir um proxy manual HTTP/HTTPS nas configurações de rede do Desktop Mode usando o **Endereço** e a **Porta** de [Compartilhar VPN no Android](share-from-phone.pt.md) ou de um computador. Só aplicativos que usam proxy enviam tráfego TCP por ele. Jogos online via UDP podem mostrar seu endereço.
 
 ## Se não funcionou
 

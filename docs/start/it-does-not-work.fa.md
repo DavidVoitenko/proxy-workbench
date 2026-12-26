@@ -26,7 +26,7 @@ order: 1
 | --- | --- |
 | **Not connected** (وصل نیست) | دکمهٔ گرد بزرگ را بزنید. |
 | **Looking for a server** (در حال پیدا کردن سرور) بیش از سه دقیقه | دکمه را بزنید تا جست‌وجو متوقف شود، سپس دوباره آن را بزنید. |
-| **You are connected** (وصل هستید) یا **On, without a server** (روشن، بدون سرور)، اما سایت باز نمی‌شود | صفحه را تازه‌سازی کنید. هنوز باز نمی‌شود؟ **All ways and settings** (همهٔ روش‌ها و تنظیمات) را بزنید، سپس **Find out why a site does not open** (پیدا کنید چرا سایت باز نمی‌شود) را بزنید و [نشانی آن را وارد کنید](site-does-not-open.md). |
+| **You are connected** (وصل هستید) یا **On, without a server** (روشن، بدون سرور)، اما سایت باز نمی‌شود | صفحه را تازه‌سازی کنید. هنوز باز نمی‌شود؟ **All ways and settings** (همهٔ روش‌ها و تنظیمات) را بزنید، سپس **Find out why a site does not open** (پیدا کنید چرا سایت باز نمی‌شود) را بزنید و [نشانی آن را وارد کنید](site-does-not-open.fa.md). |
 | **Weak connection** (اتصال ضعیف است) | یک دقیقه صبر کنید. برنامه سرور دیگری انتخاب می‌کند. |
 | **Not yet** (هنوز نه) | **Try again** (تلاش دوباره) را بزنید، سپس Wi-Fi دیگری یا نقطهٔ اتصال تلفن را امتحان کنید. |
 | **No internet** (اینترنت نیست) | Wi-Fi یا کابل را بررسی کنید. بدون اینترنت، برنامه نمی‌تواند کمکی کند. |
@@ -68,7 +68,7 @@ order: 1
 ## اگر مشکل حل نشد
 
 - **سیستم اجازه نمی‌دهد برنامه را باز کنید.** [روش امن باز کردن آن](../program/download-warnings.md#if-your-system-warns-about-a-download) را ببینید.
-- **پروکسی‌ها خیلی کم‌اند.** [پروکسی‌های رایگان و سالم پیدا کنید](find-free-proxies.md) را ببینید.
-- **برنامهٔ تلفن کار نمی‌کند.** بخش [Android](phone-android.fa.md#اگر-کار-نکرد) یا [iPhone](phone-iphone.md#if-it-did-not-work) را ببینید.
+- **پروکسی‌ها خیلی کم‌اند.** [پروکسی‌های رایگان و سالم پیدا کنید](find-free-proxies.fa.md) را ببینید.
+- **برنامهٔ تلفن کار نمی‌کند.** بخش [Android](phone-android.fa.md#اگر-کار-نکرد) یا [iPhone](phone-iphone.fa.md#if-it-did-not-work) را ببینید.
 
 چیزی کار نمی‌کند؟ از هوش مصنوعی بپرسید یا [برای پروژه بنویسید](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -43,7 +43,7 @@ Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsat
 2. Proxy Workbench’ni ochib, chap tomondan **Internet** bo‘limini tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Find out why a site does not open** (Sayt nega ochilmayotganini aniqlash) tugmasini bosing.
 4. **Check whether only allowed sites open here** (Bu yerda faqat ruxsat berilgan saytlar ochilayotganini tekshiring) tugmasini bosib, javobni o‘qing.
-   - **“This network has no allowed list.”** (“Bu tarmoqda ruxsat berilgan saytlar ro‘yxati yo‘q.”) [Bitta tugma](connect.md) yetarli.
+   - **“This network has no allowed list.”** (“Bu tarmoqda ruxsat berilgan saytlar ro‘yxati yo‘q.”) [Bitta tugma](connect.uz.md) yetarli.
    - **“Only sites from an allowed list open on this network now.”** (“Bu tarmoqda hozir faqat ruxsat berilgan ro‘yxatdagi saytlar ochiladi.”) 5-bosqichga o‘ting.
    - **Aniq javob yo‘q.** Hozircha ilova uchta mamlakatdagi ruxsat berilgan saytlarni biladi. Boshqa joylarda qo‘lda tekshiring: bankingiz ochilib, `wikipedia.org` va `github.com` ochilmasa, 5-bosqichga o‘ting.
 5. Masalan, uydagi Wi-Fi kabi boshqa tarmoqqa ulanib, **Connect** (Ulanish) tugmasini bosing. Uy internetida odatda bunday ro‘yxat bo‘lmaydi.
@@ -59,13 +59,13 @@ Bunday tarmoqda endi hech narsa yuklab bo‘lmaydi, shuning uchun kompyuterdagi 
 
 1. **Connect** (Ulanish) tugmasini bir marta bosing va **Got it, connect** (Tushundim, ulanish) orqali bepul serverlarga ruxsat bering.
 2. Ilovani vaqti-vaqti bilan ishga tushiring. U kuniga bir marta ishlayotgan 200 tagacha serverdan iborat zaxirani yangilab, kompyuteringizda saqlaydi.
-3. Zaxirani yaqinlaringizga ham bering: [ilovani internetsiz ulashing](without-internet.md).
+3. Zaxirani yaqinlaringizga ham bering: [ilovani internetsiz ulashing](without-internet.uz.md).
 
 Tarmoq ochiq paytda u yopilgach qaysi serverlar ishlashini hech kim ayta olmaydi. Ba’zilari ishlaydi, ba’zan esa birortasi ham ishlamaydi.
 
 ## Oxirgi yo‘l: o‘z kirish serveringiz
 
-Bitta serverni chet elda, ikkinchisini mamlakat ichida ijaraga olasiz. Bu pul turadi, ruxsat berilmaydigan har bir manzil uchun ham pul to‘laysiz. Mamlakat ichidagi serverni joylashtirgan kompaniya uni kim ijaraga olganini biladi va bu ma’lumotni rasmiylarga berishga majbur bo‘lishi mumkin. Qoidalar mamlakatga qarab farq qiladi. Avval o‘zingiznikini bilib oling. [Bu qanday ishlashini ko‘ring](own-entry-server.md)
+Bitta serverni chet elda, ikkinchisini mamlakat ichida ijaraga olasiz. Bu pul turadi, ruxsat berilmaydigan har bir manzil uchun ham pul to‘laysiz. Mamlakat ichidagi serverni joylashtirgan kompaniya uni kim ijaraga olganini biladi va bu ma’lumotni rasmiylarga berishga majbur bo‘lishi mumkin. Qoidalar mamlakatga qarab farq qiladi. Avval o‘zingiznikini bilib oling. [Bu qanday ishlashini ko‘ring](own-entry-server.uz.md)
 
 ## Ishlamasa
 

@@ -60,6 +60,6 @@ Không muốn dùng một quốc gia nào đó, chẳng hạn quốc gia của b
 
 - **Không tìm thấy máy chủ hoạt động ở đó.** Nhấn **Search for more** (Tìm thêm). Trên điện thoại Android, nhấn **Tìm tiếp**. Bạn cũng có thể chọn quốc gia bên cạnh đang hoạt động.
 - **Máy chủ chậm.** Nhấn **Another server** (**Máy chủ khác**) để chuyển sang máy chủ tiếp theo trong cùng quốc gia.
-- **Bạn cần dùng một quốc gia mỗi ngày.** Máy chủ miễn phí thường xuất hiện rồi biến mất. [Proxy riêng của bạn](own-proxy.md) ở quốc gia đó ổn định hơn.
+- **Bạn cần dùng một quốc gia mỗi ngày.** Máy chủ miễn phí thường xuất hiện rồi biến mất. [Proxy riêng của bạn](own-proxy.vi.md) ở quốc gia đó ổn định hơn.
 
 Có gì không hoạt động? Hãy hỏi AI hoặc [viết cho dự án](https://github.com/DavidVoitenko/proxy-workbench/discussions).

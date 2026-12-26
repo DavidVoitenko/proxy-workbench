@@ -60,6 +60,6 @@ Tətbiqin ölkəni yenidən seçməsi üçün kompüterdə **The fastest one** (
 
 - **İşləyən server tapılmadı.** Kompüterdə **Search for more** (Daha çox axtar), Android telefonda **Axtarışa davam et** düyməsinə basın. Yaxud indi işləyən yaxın ölkələrdən birini seçin.
 - **Server yavaşdır.** Eyni ölkədəki növbəti serverə keçmək üçün **Another server** (**Başqa server**) düyməsinə basın.
-- **Hər gün eyni ölkə lazımdır.** Pulsuz serverlər gəlib-gedir. Həmin ölkədəki [öz proxy serveriniz](own-proxy.md) daha sabit işləyər.
+- **Hər gün eyni ölkə lazımdır.** Pulsuz serverlər gəlib-gedir. Həmin ölkədəki [öz proxy serveriniz](own-proxy.az.md) daha sabit işləyər.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya [layihə komandasına yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).

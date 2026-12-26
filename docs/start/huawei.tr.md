@@ -21,7 +21,7 @@ Ayarlar → Telefon hakkında bölümünü denetleyin ([Huawei Destek](https://c
 | --- | --- | --- |
 | EMUI 10 ila 14 | Cihaz Android 10 veya üzerini destekliyorsa | Workbench VPN'i doğrudan aşağıdan yükleyin |
 | Android uygulama destekli HarmonyOS 2 ila 4 | Cihaz Android 10 veya üzerini destekliyorsa | Workbench VPN'i doğrudan aşağıdan yükleyin |
-| EMUI 9 veya daha eski (Android 9 veya daha eski) | Hayır | Bir [bilgisayardan](tv-console-router.md#old-phone) veya [başka bir telefondan](share-from-phone.tr.md) Wi-Fi proxy kullanın |
+| EMUI 9 veya daha eski (Android 9 veya daha eski) | Hayır | Bir [bilgisayardan](tv-console-router.tr.md#old-phone) veya [başka bir telefondan](share-from-phone.tr.md) Wi-Fi proxy kullanın |
 | HarmonyOS NEXT / HarmonyOS 5+ | Hayır | Android `.apk` dosyalarını çalıştırmaz; bir [bilgisayardan](tv-console-router.tr.md), [başka bir telefondan](share-from-phone.tr.md) veya [yönlendiriciden](home-router.tr.md) proxy kullanın |
 
 ## EMUI 10+ veya HarmonyOS 2 ila 4 (Android) üzerinde kurulum

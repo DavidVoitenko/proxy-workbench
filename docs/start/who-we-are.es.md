@@ -21,6 +21,6 @@ El proyecto no gestiona servidores VPN ni vende planes ni publicidad. Puede usar
 
 La aplicación se ejecuta en su dispositivo. No envía al proyecto estadísticas de uso ni informes automáticos de fallos. Los servidores gratuitos proceden de listas públicas. Sus propietarios pueden ver qué sitios visita. No introduzca contraseñas en esas conexiones. Para uso personal, considere [su propio servidor](own-server.es.md).
 
-La [guía técnica de privacidad](../privacy-technical.md) enumera los servicios usados para comprobaciones y actualizaciones. Antes de instalar, [verifique la descarga](../program/download-warnings.md) y revise los [permisos de Android](android-permissions.md).
+La [guía técnica de privacidad](../privacy-technical.md) enumera los servicios usados para comprobaciones y actualizaciones. Antes de instalar, [verifique la descarga](../program/download-warnings.md) y revise los [permisos de Android](android-permissions.es.md).
 
 ¿Necesita ayuda? Pregunte a una IA o póngase en contacto con el proyecto.

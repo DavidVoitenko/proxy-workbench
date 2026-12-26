@@ -26,7 +26,7 @@ order: 1
 | --- | --- |
 | **Not connected** (연결 안 됨) | 큰 원형 버튼을 누르세요. |
 | **Looking for a server** (서버 찾는 중) 상태가 3분 넘게 계속됨 | 버튼을 눌러 중지한 다음 다시 누르세요. |
-| **You are connected** (연결됨) 또는 **On, without a server** (켜짐, 서버 없음)으로 표시되지만 사이트가 열리지 않음 | 페이지를 새로고침하세요. 그래도 열리지 않나요? **All ways and settings** (모든 방법 및 설정)을 누른 다음 **Find out why a site does not open** (사이트가 열리지 않는 이유 확인)을 누르고 [사이트 주소를 입력하세요](site-does-not-open.md). |
+| **You are connected** (연결됨) 또는 **On, without a server** (켜짐, 서버 없음)으로 표시되지만 사이트가 열리지 않음 | 페이지를 새로고침하세요. 그래도 열리지 않나요? **All ways and settings** (모든 방법 및 설정)을 누른 다음 **Find out why a site does not open** (사이트가 열리지 않는 이유 확인)을 누르고 [사이트 주소를 입력하세요](site-does-not-open.ko.md). |
 | **Weak connection** (연결이 약함) | 1분 기다리세요. 앱이 다른 서버를 찾고 있어요. |
 | **Not yet** (아직 연결되지 않음) | **Try again** (다시 시도)를 누른 다음 다른 Wi-Fi나 휴대전화 핫스팟을 사용해 보세요. |
 | **No internet** (인터넷 없음) | Wi-Fi나 케이블을 확인하세요. 인터넷이 전혀 연결되지 않으면 앱으로 해결할 수 없어요. |
@@ -68,7 +68,7 @@ order: 1
 ## 그래도 해결되지 않음
 
 - **시스템에서 앱을 열 수 없음.** [안전하게 여는 방법](../program/download-warnings.md#if-your-system-warns-about-a-download)을 확인하세요.
-- **프록시가 너무 적음.** [작동하는 무료 프록시 찾기](find-free-proxies.md)를 확인하세요.
-- **휴대전화 앱이 작동하지 않음.** [Android](phone-android.ko.md#작동하지-않을-때) 또는 [iPhone](phone-iphone.md#if-it-did-not-work)을 확인하세요.
+- **프록시가 너무 적음.** [작동하는 무료 프록시 찾기](find-free-proxies.ko.md)를 확인하세요.
+- **휴대전화 앱이 작동하지 않음.** [Android](phone-android.ko.md#작동하지-않을-때) 또는 [iPhone](phone-iphone.ko.md#if-it-did-not-work)을 확인하세요.
 
 여전히 문제가 있나요? 인공지능에 물어보거나 [프로젝트에 문의하세요](https://github.com/DavidVoitenko/proxy-workbench/discussions).
