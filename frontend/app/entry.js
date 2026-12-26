@@ -40,6 +40,8 @@ const messages = {
 
 // @include server-qr.js
 
+// @include network-ui.js
+
 // @include safe.js
 
 // @include navigation-and-targets.js
@@ -125,6 +127,7 @@ if (initToast) {
 }
 
 setupStartChoice();
+setupNetworkUi();
 
 // @include tool-groups.js
 
