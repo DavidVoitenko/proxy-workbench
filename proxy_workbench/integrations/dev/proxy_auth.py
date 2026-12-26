@@ -3,6 +3,7 @@ import base64
 from dataclasses import dataclass
 import re
 import socket
+import time
 from urllib.parse import urlsplit
 
 from proxy_workbench.base.i18n import tr
@@ -12,7 +13,9 @@ MAX_LINES = 64
 DEFAULT_TIMEOUT = 5.0
 _HOST = re.compile(r'^[A-Za-z0-9.\-:\[\]]{1,253}$')
 _STATUS = re.compile(rb'^HTTP/1\.[01] ([0-9]{3})(?: [^\r\n]*)?$')
-_AUTH_TOKEN = re.compile(r'([A-Za-z][A-Za-z0-9!#$%&\'*+\-.^_`|~]*)(?:\s+([^,\s]+))?')
+_TOKEN_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'*+-.^_`|~")
+_TOKEN68 = re.compile(r'^[A-Za-z0-9\-._~+/]+=*$')
+_KNOWN_SCHEMES = ('ntlm', 'negotiate', 'basic', 'digest', 'kerberos', 'bearer', 'scram-sha-256')
 
 
 class ProxyAuthError(ValueError):
@@ -73,21 +76,94 @@ def _token_has_ntlm(encoded):
     return b'NTLMSSP\x00' in raw
 
 
+def _skip_ws(text, pos, *, commas=False):
+    skip = ' \t,' if commas else ' \t'
+    n = len(text)
+    while pos < n and text[pos] in skip:
+        pos += 1
+    return pos
+
+
+def _read_token(text, pos):
+    start = pos
+    n = len(text)
+    while pos < n and text[pos] in _TOKEN_CHARS:
+        pos += 1
+    return text[start:pos], pos
+
+
+def _skip_quoted(text, pos):
+    pos += 1
+    n = len(text)
+    while pos < n:
+        ch = text[pos]
+        if ch == '\\' and pos + 1 < n:
+            pos += 2
+            continue
+        if ch == '"':
+            return pos + 1
+        pos += 1
+    return n
+
+
 def parse_challenges(headers):
     """Extract unique lowercase Proxy-Authenticate schemes without keeping raw tokens."""
     found = []
     for header in headers:
         if not isinstance(header, str):
             continue
-        for match in _AUTH_TOKEN.finditer(header):
-            scheme = match.group(1).lower()
-            if scheme not in ('ntlm', 'negotiate', 'basic', 'digest', 'kerberos', 'bearer', 'scram-sha-256'):
+        n = len(header)
+        pos = 0
+        expect_scheme = True
+        current_scheme = None
+        while pos < n:
+            pos = _skip_ws(header, pos, commas=True)
+            if pos >= n:
+                break
+            if header[pos] == '"':
+                pos = _skip_quoted(header, pos)
                 continue
-            if scheme not in found:
+            if not expect_scheme and current_scheme == 'negotiate':
+                end = pos
+                while end < n and header[end] not in ' \t,':
+                    end += 1
+                word = header[pos:end]
+                if _TOKEN68.fullmatch(word):
+                    if _token_has_ntlm(word) and 'ntlm' not in found:
+                        found.append('ntlm')
+                    pos = end
+                    expect_scheme = True
+                    continue
+            token, next_pos = _read_token(header, pos)
+            if not token:
+                pos += 1
+                continue
+            after = _skip_ws(header, next_pos)
+            # Auth-params have `key = value` (value does not start with '=');
+            # token68 values only carry trailing '=' padding.
+            if after < n and header[after] == '=':
+                val_pos = _skip_ws(header, after + 1)
+                if val_pos < n and header[val_pos] != '=' and header[val_pos] not in ' \t,':
+                    if header[val_pos] == '"':
+                        pos = _skip_quoted(header, val_pos)
+                    else:
+                        _, pos = _read_token(header, val_pos)
+                        if pos == val_pos:
+                            pos = val_pos + 1
+                    expect_scheme = False
+                    continue
+                pad_pos = after
+                while pad_pos < n and header[pad_pos] == '=':
+                    pad_pos += 1
+                pos = pad_pos
+                expect_scheme = True
+                continue
+            pos = after
+            scheme = token.lower()
+            current_scheme = scheme
+            if scheme in _KNOWN_SCHEMES and scheme not in found:
                 found.append(scheme)
-            token = match.group(2)
-            if scheme == 'negotiate' and token and _token_has_ntlm(token) and 'ntlm' not in found:
-                found.append('ntlm')
+            expect_scheme = after < n and header[after] == ','
     return tuple(found)
 
 
@@ -166,10 +242,10 @@ def inspect_407(status_code, headers):
                 'Proxy Workbench never asks for or stores your Windows password.',
             ),
             steps=(
-                tr('Используйте режим Kerberos PAC, который берёт текущий билет системы без сохранения пароля: docs/gateway/corporate-pac.md.',
-                   'Use the Kerberos PAC mode that uses the signed-in session ticket without saving a password: docs/gateway/corporate-pac.md.'),
-                tr('Затем направьте инструменты разработчика на локальный порт без пароля.',
-                   'Then point your developer tools to that passwordless local port.'),
+                tr('Для входа через Kerberos (Negotiate) без пароля в файле используйте режим PAC из docs/gateway/corporate-pac.md.',
+                   'For Kerberos (Negotiate) sign-in without a saved password, use the PAC mode in docs/gateway/corporate-pac.md.'),
+                tr('Он работает с одобренным HTTPS-прокси для указанных сервисов на порту 443 и защищает локальный порт разовым ключом (local_user и local_key).',
+                   'It works with an approved HTTPS proxy for listed hosts on port 443 and protects the local port with a one-time key (local_user and local_key).'),
             ),
         )
     if 'basic' in schemes:
@@ -229,23 +305,37 @@ def inspect_response_head(raw):
 def probe_proxy(proxy_url, *, timeout=DEFAULT_TIMEOUT, target='example.com:443'):
     """Send a credential-free CONNECT request and classify the response head."""
     host, port = validate_proxy_url(proxy_url)
-    if not (isinstance(timeout, (int, float)) and 0.5 <= timeout <= 15.0):
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0.5 <= timeout <= 15.0:
         raise ProxyAuthError(tr('Таймаут должен быть от 0.5 до 15 секунд.',
                                 'Timeout must be between 0.5 and 15 seconds.'))
     if not re.fullmatch(r'[A-Za-z0-9.\-]+:[0-9]{1,5}', target):
         raise ProxyAuthError(tr('Некорректный проверочный адрес.', 'Invalid probe target.'))
     request = f'CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n\r\n'.encode('ascii')
+    deadline = time.monotonic() + float(timeout)
     chunks = bytearray()
     with socket.create_connection((host, port), timeout=timeout) as sock:
-        sock.settimeout(timeout)
         sock.sendall(request)
-        while b'\r\n\r\n' not in chunks:
-            data = sock.recv(4096)
+        while True:
+            head_end = chunks.find(b'\r\n\r\n')
+            if head_end != -1:
+                if head_end + 4 > MAX_HEAD_BYTES:
+                    raise ProxyAuthError(tr('Ответ прокси слишком длинный.', 'Proxy response head is too large.'))
+                break
+            if len(chunks) > MAX_HEAD_BYTES:
+                raise ProxyAuthError(tr('Ответ прокси слишком длинный.', 'Proxy response head is too large.'))
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ProxyAuthError(tr('Прокси не ответил вовремя.', 'Proxy timed out.'))
+            sock.settimeout(remaining)
+            try:
+                data = sock.recv(4096)
+            except TimeoutError:
+                raise ProxyAuthError(tr('Прокси не ответил вовремя.', 'Proxy timed out.')) from None
             if not data:
                 break
             chunks.extend(data)
-            if len(chunks) > MAX_HEAD_BYTES:
-                raise ProxyAuthError(tr('Ответ прокси слишком длинный.', 'Proxy response head is too large.'))
     if not chunks:
         raise ProxyAuthError(tr('Прокси закрыл соединение без ответа.', 'Proxy closed the connection without replying.'))
-    return inspect_response_head(bytes(chunks))
+    head_end = chunks.find(b'\r\n\r\n')
+    head = bytes(chunks[:head_end + 4]) if head_end != -1 else bytes(chunks)
+    return inspect_response_head(head)

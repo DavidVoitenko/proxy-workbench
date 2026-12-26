@@ -76,6 +76,14 @@ class DevExamplesAndDocsTests(unittest.TestCase):
         self.assertIn('uses: DavidVoitenko/proxy-workbench@', text)
         self.assertIn('steps.check.outputs.working', text)
 
+    def test_windows_407_docs_do_not_claim_passwordless_kerberos_port(self):
+        en_text = (ROOT / 'docs' / 'automation' / 'windows-proxy-407.md').read_text(encoding='utf-8').lower()
+        ru_text = (ROOT / 'docs' / 'automation' / 'windows-proxy-407.ru.md').read_text(encoding='utf-8').lower()
+        self.assertNotIn('local passwordless port', en_text)
+        self.assertNotIn('локальный порт без пароля', ru_text.split('- **basic.**', 1)[0])
+        self.assertIn('local_key', en_text)
+        self.assertIn('local_key', ru_text)
+
 
 if __name__ == '__main__':
     unittest.main()

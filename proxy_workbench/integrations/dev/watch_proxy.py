@@ -9,6 +9,7 @@ import re
 import select
 import socket
 import threading
+import time
 from urllib.parse import urlsplit
 
 from proxy_workbench.base.i18n import tr
@@ -126,6 +127,7 @@ class WatchProxy:
         self._lock = threading.Lock()
         self._stats = {}
         self._sockets = set()
+        self._workers = set()
         self._stop = threading.Event()
         self._server = None
         self._accept_thread = None
@@ -168,6 +170,14 @@ class WatchProxy:
         if self._accept_thread is not None:
             self._accept_thread.join(timeout=2.0)
             self._accept_thread = None
+        deadline = time.monotonic() + 2.0
+        with self._lock:
+            workers = list(self._workers)
+        for worker in workers:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            worker.join(timeout=remaining)
 
     def __enter__(self):
         self.start()
@@ -248,29 +258,46 @@ class WatchProxy:
                     pass
                 continue
             worker = threading.Thread(target=self._handle, args=(client,), daemon=True)
-            worker.start()
+            with self._lock:
+                self._workers.add(worker)
+            try:
+                worker.start()
+            except RuntimeError:
+                with self._lock:
+                    self._workers.discard(worker)
+                self._slots.release()
+                try:
+                    client.close()
+                except OSError:
+                    pass
 
     def _read_head(self, client):
         client.settimeout(HEADER_TIMEOUT)
         buf = bytearray()
-        while b'\r\n\r\n' not in buf:
+        while True:
+            head_end = buf.find(b'\r\n\r\n')
+            if head_end != -1:
+                if head_end + 4 > MAX_HEAD_BYTES:
+                    raise ValueError('header too large')
+                return bytes(buf)
+            if len(buf) > MAX_HEAD_BYTES:
+                raise ValueError('header too large')
             chunk = client.recv(4096)
             if not chunk:
                 return None
             buf.extend(chunk)
-            if len(buf) > MAX_HEAD_BYTES:
-                raise ValueError('header too large')
-        return bytes(buf)
 
     def _handle(self, client):
         upstream = None
         self._track(client)
         try:
+            if self._stop.is_set():
+                return
             try:
                 initial = self._read_head(client)
             except (OSError, ValueError):
                 return
-            if not initial:
+            if not initial or self._stop.is_set():
                 return
             host = _extract_host(initial)
             if host is None:
@@ -286,6 +313,8 @@ class WatchProxy:
                     client.sendall(b'HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
                 except OSError:
                     pass
+                return
+            if self._stop.is_set():
                 return
             self._track(upstream)
             key = self._record_open(host)
@@ -306,13 +335,15 @@ class WatchProxy:
                     upstream.close()
                 except OSError:
                     pass
+            with self._lock:
+                self._workers.discard(threading.current_thread())
             self._slots.release()
 
     def _relay(self, client, upstream, key):
-        sockets = (client, upstream)
-        while not self._stop.is_set():
+        active = [client, upstream]
+        while active and not self._stop.is_set():
             try:
-                readable, _, _ = select.select(sockets, (), (), IDLE_TIMEOUT)
+                readable, _, _ = select.select(active, (), (), IDLE_TIMEOUT)
             except (OSError, ValueError):
                 return
             if not readable:
@@ -322,9 +353,14 @@ class WatchProxy:
                     data = src.recv(16384)
                 except OSError:
                     return
-                if not data:
-                    return
                 dst = upstream if src is client else client
+                if not data:
+                    active.remove(src)
+                    try:
+                        dst.shutdown(socket.SHUT_WR)
+                    except OSError:
+                        pass
+                    continue
                 try:
                     dst.sendall(data)
                 except OSError:

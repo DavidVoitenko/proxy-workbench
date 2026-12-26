@@ -23,7 +23,7 @@ Add `--json` for machine-readable output. If you pass `user:password@` in the ad
 
 ## What the answer means
 
-- **Negotiate (Kerberos).** Use the [Kerberos PAC mode](../gateway/corporate-pac.md). It uses the ticket of your signed-in system session without saving a password in any file, and exposes a local passwordless port for your tools.
+- **Negotiate (Kerberos).** Use the [Kerberos PAC mode](../gateway/corporate-pac.md). It works with an approved HTTPS proxy and listed hosts on port 443, uses the ticket of your signed-in system session without saving a password in any file, and exposes a local port protected by a one-time key (`local_user` and `local_key`).
 - **NTLM (or Negotiate offering NTLMSSP).** Most developer tools cannot complete NTLM by themselves. Do not write your Windows password into environment variables or config files. Ask your IT team for Kerberos (Negotiate) or an approved local proxy without NTLM. See also [Use at work](../start/use-at-work.md).
 - **Basic.** The proxy wants a regular login and password, not a Windows account. You can add it under [own proxies](../proxies/personal.md) and open a local port without a password for your tools.
 

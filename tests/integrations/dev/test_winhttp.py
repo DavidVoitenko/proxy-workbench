@@ -159,6 +159,33 @@ class WinHTTPTests(unittest.TestCase):
             out = self.cli('winhttp', 'status', code=1)
             self.assertIn('only on Windows', out)
 
+    def test_timeout_reports_error_and_preserves_journal_on_set(self):
+        fake = FakeNetsh()
+
+        def timeout_on_set(cmd, shell=False, capture_output=True, text=True, timeout=15):
+            if cmd[:3] == ['netsh', 'winhttp', 'set']:
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            return fake(cmd, shell=shell, capture_output=capture_output, text=text, timeout=timeout)
+
+        with patch.object(winhttp, '_current_platform', return_value='win32'), \
+                patch.object(winhttp.subprocess, 'run', timeout_on_set):
+            out = self.cli('winhttp', 'on', '--yes', code=1)
+            self.assertIn('timed out', out.lower())
+            self.assertTrue((self.folder / 'winhttp.json').exists())
+
+    def test_corrupt_journal_raises_winhttp_error_instead_of_running_none(self):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        journal = self.folder / 'winhttp.json'
+        journal.write_text('{not-json', encoding='utf-8')
+        journal.chmod(0o600)
+        with patch.object(winhttp, '_current_platform', return_value='win32'):
+            with self.assertRaises(winhttp.WinHTTPError):
+                winhttp.plan_off(self.folder)
+            journal.write_text('{"before": {"direct": false, "server": null, "bypass": null}, "after": {"direct": false, "server": "http=127.0.0.1:8899;https=127.0.0.1:8899", "bypass": "<local>"}}', encoding='utf-8')
+            journal.chmod(0o600)
+            with self.assertRaises(winhttp.WinHTTPError):
+                winhttp.plan_off(self.folder)
+
 
 if __name__ == '__main__':
     unittest.main()

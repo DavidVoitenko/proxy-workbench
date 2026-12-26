@@ -137,6 +137,30 @@ class EmulatorTests(unittest.TestCase):
             out = self.cli('emulator', 'on', '--yes', code=1)
             self.assertIn('--serial', out)
 
+    def test_timeout_reports_error_and_preserves_journal_on_put(self):
+        fake = FakeAdb({'emulator-5554': ('device', None)})
+
+        def timeout_on_put(cmd, shell=False, capture_output=True, text=True, timeout=15):
+            if 'put' in cmd:
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            return fake(cmd, shell=shell, capture_output=capture_output, text=text, timeout=timeout)
+
+        with patch.object(emulator.shutil, 'which', return_value='/usr/bin/adb'), \
+                patch.object(emulator.subprocess, 'run', timeout_on_put):
+            out = self.cli('emulator', 'on', '--yes', code=1)
+            self.assertIn('timed out', out.lower())
+            self.assertTrue((self.folder / 'emulator-emulator-5554.json').exists())
+
+    def test_corrupt_journal_raises_emulator_error(self):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        journal = self.folder / 'emulator-emulator-5554.json'
+        journal.write_text('{bad-json', encoding='utf-8')
+        journal.chmod(0o600)
+        with self.assertRaises(emulator.EmulatorError):
+            emulator.plan_off(self.folder, 'emulator-5554')
+        with self.assertRaises(emulator.EmulatorError):
+            emulator.plan_on(self.folder, 'emulator-5554', self.port, 'gateway', runner=FakeAdb({'emulator-5554': ('device', None)}))
+
 
 if __name__ == '__main__':
     unittest.main()

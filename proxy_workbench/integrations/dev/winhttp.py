@@ -17,6 +17,10 @@ class WinHTTPError(ValueError):
     pass
 
 
+class WinHTTPTimeout(WinHTTPError):
+    pass
+
+
 class UnsupportedPlatform(WinHTTPError):
     pass
 
@@ -122,10 +126,25 @@ def _require_windows(platform):
         ))
 
 
+def _load_journal(raw):
+    try:
+        record = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise WinHTTPError(tr('Журнал WinHTTP повреждён.', 'WinHTTP journal is damaged.')) from exc
+    if not isinstance(record, dict):
+        raise WinHTTPError(tr('Журнал WinHTTP повреждён.', 'WinHTTP journal is damaged.'))
+    return record
+
+
 def _run(command, *, runner=None):
     runner = subprocess.run if runner is None else runner
     try:
         done = runner(command, shell=False, capture_output=True, text=True, timeout=TIMEOUT)
+    except subprocess.TimeoutExpired as exc:
+        raise WinHTTPTimeout(tr(
+            'Команда netsh не ответила вовремя. Проверьте состояние через tools winhttp status.',
+            'netsh timed out. Check the state with tools winhttp status.',
+        )) from exc
     except OSError as exc:
         raise WinHTTPError(tr('Не удалось запустить netsh.', 'Could not run netsh.')) from exc
     if done.returncode != 0:
@@ -180,8 +199,8 @@ def plan_on(folder, port, source, *, runner=None, platform=None):
     saved = tool_files.read(journal)
     current = show_proxy(runner=runner, platform=platform)
     if saved[0] is not None:
-        record = json.loads(saved[0])
-        if not isinstance(record, dict) or record.get('after') != target:
+        record = _load_journal(saved[0])
+        if record.get('after') != target:
             raise WinHTTPError(tr(
                 'WinHTTP уже сохранён с другой настройкой. Сначала выполните tools winhttp off.',
                 'WinHTTP already has another saved setting. Run tools winhttp off first.',
@@ -211,6 +230,9 @@ def apply_on(plan, *, runner=None, platform=None):
     written = tool_files.read(plan.journal)
     try:
         _run(plan.command, runner=runner)
+    except WinHTTPTimeout:
+        # Keep the journal: netsh may have changed WinHTTP before timing out.
+        raise
     except Exception:
         try:
             tool_files.write(plan.journal, written, None)
@@ -227,15 +249,22 @@ def plan_off(folder, *, runner=None, platform=None):
     saved = tool_files.read(journal)
     if saved[0] is None:
         return None
-    record = json.loads(saved[0])
-    if not isinstance(record, dict) or 'before' not in record or 'after' not in record:
+    record = _load_journal(saved[0])
+    if 'before' not in record or 'after' not in record:
         raise WinHTTPError(tr('Журнал WinHTTP повреждён.', 'WinHTTP journal is damaged.'))
     before = record['before']
     after = record['after']
-    if not before.get('direct'):
-        _clean_field(before.get('server') or '')
-        if before.get('bypass'):
-            _clean_field(before['bypass'])
+    if not isinstance(before, dict) or not isinstance(before.get('direct'), bool):
+        raise WinHTTPError(tr('Журнал WinHTTP повреждён.', 'WinHTTP journal is damaged.'))
+    if not before['direct']:
+        server = before.get('server')
+        if not isinstance(server, str) or _clean_field(server) is None:
+            raise WinHTTPError(tr('Журнал WinHTTP повреждён.', 'WinHTTP journal is damaged.'))
+        bypass = before.get('bypass')
+        if bypass is not None:
+            if not isinstance(bypass, str):
+                raise WinHTTPError(tr('Журнал WinHTTP повреждён.', 'WinHTTP journal is damaged.'))
+            _clean_field(bypass)
     current = show_proxy(runner=runner, platform=platform)
     if current == before:
         return WinHTTPPlan('off', journal, saved, current, target=before, record=record, command=None)

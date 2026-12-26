@@ -18,6 +18,10 @@ class EmulatorError(ValueError):
     pass
 
 
+class EmulatorTimeout(EmulatorError):
+    pass
+
+
 def launch_hint(port, avd='YOUR_AVD'):
     """One-shot emulator launch command; disappears when the emulator closes."""
     if type(port) is not int or not 1 <= port <= 65535:
@@ -34,10 +38,25 @@ def _validate_serial(serial):
     return serial
 
 
+def _load_journal(raw):
+    try:
+        record = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise EmulatorError(tr('Журнал эмулятора повреждён.', 'Emulator journal is damaged.')) from exc
+    if not isinstance(record, dict):
+        raise EmulatorError(tr('Журнал эмулятора повреждён.', 'Emulator journal is damaged.'))
+    return record
+
+
 def _run_adb(args, *, runner=None):
     runner = subprocess.run if runner is None else runner
     try:
         done = runner(['adb', *args], shell=False, capture_output=True, text=True, timeout=TIMEOUT)
+    except subprocess.TimeoutExpired as exc:
+        raise EmulatorTimeout(tr(
+            'Команда adb не ответила вовремя. Проверьте состояние через tools emulator status.',
+            'adb timed out. Check the state with tools emulator status.',
+        )) from exc
     except OSError as exc:
         raise EmulatorError(tr('Не удалось запустить adb.', 'Could not run adb.')) from exc
     if done.returncode != 0:
@@ -114,8 +133,8 @@ def plan_on(folder, serial, port, source, *, runner=None):
     saved = tool_files.read(journal)
     current = get_proxy(serial, runner=runner)
     if saved[0] is not None:
-        record = json.loads(saved[0])
-        if not isinstance(record, dict) or record.get('serial') != serial:
+        record = _load_journal(saved[0])
+        if record.get('serial') != serial:
             raise EmulatorError(tr('Журнал эмулятора повреждён.', 'Emulator journal is damaged.'))
         if record.get('after') != target:
             raise EmulatorError(tr(
@@ -141,6 +160,9 @@ def apply_on(plan, *, runner=None):
     written = tool_files.read(plan.journal)
     try:
         _run_adb(['-s', plan.serial, 'shell', 'settings', 'put', 'global', 'http_proxy', plan.target], runner=runner)
+    except EmulatorTimeout:
+        # Keep the journal: adb may have updated the emulator before timing out.
+        raise
     except Exception:
         try:
             tool_files.write(plan.journal, written, None)
@@ -156,8 +178,8 @@ def plan_off(folder, serial, *, runner=None):
     saved = tool_files.read(journal)
     if saved[0] is None:
         return None
-    record = json.loads(saved[0])
-    if not isinstance(record, dict) or record.get('serial') != serial or 'before' not in record or 'after' not in record:
+    record = _load_journal(saved[0])
+    if record.get('serial') != serial or 'before' not in record or 'after' not in record:
         raise EmulatorError(tr('Журнал эмулятора повреждён.', 'Emulator journal is damaged.'))
     before = record['before']
     if before is not None and (not isinstance(before, str) or '@' in before or not _PROXY_VALUE.fullmatch(before)):

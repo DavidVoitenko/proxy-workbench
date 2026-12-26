@@ -135,6 +135,76 @@ class WatchProxyTests(unittest.TestCase):
                 sock.recv(4096)
             self.assertEqual(watcher.snapshot(), [])
 
+    def test_client_half_close_still_receives_upstream_response(self):
+        ready = threading.Event()
+        release = threading.Event()
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind(('127.0.0.1', 0))
+        srv.listen(4)
+        port = srv.getsockname()[1]
+
+        def serve_delayed():
+            try:
+                conn, _ = srv.accept()
+                with conn:
+                    conn.recv(4096)
+                    ready.set()
+                    release.wait(2.0)
+                    conn.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: 12\r\nConnection: close\r\n\r\nhalfclose-ok')
+            except OSError:
+                pass
+            finally:
+                srv.close()
+
+        worker = threading.Thread(target=serve_delayed, daemon=True)
+        worker.start()
+        self.addCleanup(worker.join, 2)
+        self.addCleanup(release.set)
+
+        with watch_proxy.WatchProxy(port) as watcher:
+            with socket.create_connection(('127.0.0.1', watcher.port), timeout=3) as sock:
+                sock.sendall(b'GET http://half.test/ HTTP/1.1\r\nHost: half.test\r\n\r\n')
+                self.assertTrue(ready.wait(2.0))
+                sock.shutdown(socket.SHUT_WR)
+                release.set()
+                chunks = []
+                while True:
+                    data = sock.recv(4096)
+                    if not data:
+                        break
+                    chunks.append(data)
+        self.assertIn(b'halfclose-ok', b''.join(chunks))
+
+    def test_valid_head_under_limit_with_body_in_same_chunk_is_forwarded(self):
+        head = b'POST http://body.test/ HTTP/1.1\r\nHost: body.test\r\nX-Pad: ' + b'A' * (watch_proxy.MAX_HEAD_BYTES - 100) + b'\r\n\r\n'
+        self.assertLessEqual(len(head), watch_proxy.MAX_HEAD_BYTES)
+        body = b'B' * 2048
+        chunks = [head[:100], head[100:4196], head[4196:8292], head[8292:12388], head[12388:] + body[:150]]
+        self.assertGreater(sum(len(c) for c in chunks), watch_proxy.MAX_HEAD_BYTES)
+
+        class _FakeClient:
+            def __init__(self, items):
+                self._items = list(items)
+            def settimeout(self, timeout):
+                pass
+            def recv(self, size):
+                return self._items.pop(0) if self._items else b''
+
+        watcher = watch_proxy.WatchProxy(self.upstream.port)
+        initial = watcher._read_head(_FakeClient(chunks))
+        self.assertEqual(initial, b''.join(chunks))
+
+    def test_worker_start_failure_releases_connection_slot(self):
+        with watch_proxy.WatchProxy(self.upstream.port, max_connections=1) as watcher:
+            with patch.object(watch_proxy.threading.Thread, 'start', side_effect=RuntimeError('no threads')):
+                with socket.create_connection(('127.0.0.1', watcher.port), timeout=2) as sock:
+                    self.assertEqual(sock.recv(1024), b'')
+            # Slot must be free so a real request succeeds afterwards.
+            with socket.create_connection(('127.0.0.1', watcher.port), timeout=2) as sock:
+                sock.sendall(b'GET http://after.test/ HTTP/1.1\r\nHost: after.test\r\n\r\n')
+                self.assertIn(b'plain-ok', sock.recv(4096))
+
     def test_cli_run_watch_is_off_by_default_and_prints_summary_when_enabled(self):
         home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         status_server = LocalHTTPServer(('127.0.0.1', 0), Fixture)
