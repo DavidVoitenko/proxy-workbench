@@ -46,7 +46,8 @@ def dialogs():
             if path.stat().st_size > 2 * 1024 * 1024:
                 raise ValueError('oversized UI pack')
             app, _ = read_pack(path, lang)
-            lines.update(install=app['workspace.familySteps.install'], share=app['workspace.github.tell'],
+            lines.update(setup=app['workspace.unblock.buy.run'], install=app['workspace.familySteps.install'],
+                         share=app['workspace.github.tell'],
                          country=app['workspace.unblock.siteCountry.chooseCountry'],
                          all=app['workspace.unblock.countries.all'])
         labels['country'] = lines.pop('country')

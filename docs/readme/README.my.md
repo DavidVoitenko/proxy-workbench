@@ -484,6 +484,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone DNS နှင့် Wi-Fi ပရောက်စီ](https://proxyworkbench.com/start/iphone-dns-proxy.my.html)
 - [Telegram မှ iPhone](https://proxyworkbench.com/start/iphone-telegram.my.html)
 - [iPhone: ဆာဗာ အလိုအလျောက် ပြောင်းသည်](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [iPhone ပင်မစာမျက်နှာပေါ်ရှိ Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 - [iPhone ပါ VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.my.html)
 - [Mac ပေါ်ရှိ Safari](https://proxyworkbench.com/start/safari-mac.my.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.my.html)

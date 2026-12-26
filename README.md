@@ -484,6 +484,7 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [DNS and Wi-Fi proxy on iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)
 - [iPhone via Telegram](https://proxyworkbench.com/start/iphone-telegram.html)
 - [iPhone: servers change by themselves](https://proxyworkbench.com/start/iphone-auto-switch.html)
+- [Proxy Workbench on the iPhone Home Screen](https://proxyworkbench.com/start/iphone-home-screen.html)
 - [built-in iPhone VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.html)
 - [Safari on Mac](https://proxyworkbench.com/start/safari-mac.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.html)

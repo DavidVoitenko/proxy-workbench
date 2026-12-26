@@ -484,6 +484,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone पर DNS और Wi-Fi प्रॉक्सी](https://proxyworkbench.com/start/iphone-dns-proxy.hi.html)
 - [Telegram से iPhone](https://proxyworkbench.com/start/iphone-telegram.hi.html)
 - [iPhone: सर्वर अपने आप बदलता है](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [iPhone की होम स्क्रीन पर Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 - [iPhone का बिल्ट-इन VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.hi.html)
 - [Mac पर Safari](https://proxyworkbench.com/start/safari-mac.hi.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.hi.html)

@@ -1,0 +1,14 @@
+{
+  "name": "Proxy Workbench",
+  "short_name": "Proxy Workbench",
+  "lang": "ru",
+  "start_url": "../my.ru.html",
+  "scope": "../my.ru.html",
+  "display": "standalone",
+  "theme_color": "#07151b",
+  "background_color": "#07151b",
+  "icons": [
+    { "src": "icon.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

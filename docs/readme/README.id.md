@@ -484,6 +484,7 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [DNS dan proxy Wi-Fi di iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.id.html)
 - [iPhone lewat Telegram](https://proxyworkbench.com/start/iphone-telegram.id.html)
 - [iPhone: server berganti sendiri](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [Proxy Workbench di Layar Utama iPhone](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 - [VPN bawaan iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.id.html)
 - [Safari di Mac](https://proxyworkbench.com/start/safari-mac.id.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.id.html)

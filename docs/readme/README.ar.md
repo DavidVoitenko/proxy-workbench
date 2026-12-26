@@ -494,6 +494,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [DNS ووكيل Wi-Fi على iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.ar.html)
 - [iPhone عبر Telegram](https://proxyworkbench.com/start/iphone-telegram.ar.html)
 - [iPhone: يتبدّل الخادم تلقائيًا](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [Proxy Workbench على الشاشة الرئيسية في iPhone](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 - [VPN المدمج في iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.ar.html)
 - [Safari على Mac](https://proxyworkbench.com/start/safari-mac.ar.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.ar.html)

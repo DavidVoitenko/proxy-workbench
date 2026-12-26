@@ -405,6 +405,8 @@ links:
     default: docs/start/iphone-telegram.md
   start_iphone_switch:
     default: docs/start/iphone-auto-switch.md
+  start_iphone_home:
+    default: docs/start/iphone-home-screen.md
   start_janitor_ai_proxy:
     default: docs/start/janitor-ai-proxy.md
   start_linux_whole_system:

@@ -18,6 +18,20 @@ COMPANIONS = {
     'wikipedia.org': ('wikimedia.org',), 'telegram.org': ('t.me', 'telegram.me', 'cdn-telegram.org'),
     'bbc.com': ('bbci.co.uk', 'bbc.co.uk'), 'signal.org': ('whispersystems.org',),
 }
+#: Kinds of sites that a profile with switches can lead through a country of their own. Nothing here is asked by the program.
+KINDS = {kind: tuple(names.split()) for kind, names in {
+    'YouTube': 'youtube.com youtubei.googleapis.com youtube.googleapis.com',
+    'Instagram + Facebook': 'instagram.com facebook.com fb.com messenger.com',
+    'TikTok': 'tiktok.com tiktokv.com tiktokcdn.com tiktokcdn-us.com musical.ly',
+    'X': 'x.com',
+    'Telegram': 'telegram.org telegra.ph telesco.pe',
+    'ai': 'openai.com oaistatic.com oaiusercontent.com anthropic.com claude.com sora.com aistudio.google.com x.ai',
+    'video': 'netflix.com netflix.net nflxvideo.net nflximg.net nflxso.net nflxext.com vimeo.com vimeocdn.com '
+             'disneyplus.com dssott.com primevideo.com twitch.tv ttvnw.net max.com hulu.com',
+    'music': 'spotify.com scdn.co spotifycdn.com soundcloud.com sndcdn.com deezer.com music.apple.com tidal.com',
+    'games': 'steampowered.com steamcommunity.com steamstatic.com steamcontent.com epicgames.com '
+             'roblox.com rbxcdn.com xboxlive.com playstation.net battle.net riotgames.com',
+}.items()}
 #: Services that states block most often: the list of the phone (`listed` in native/android-vpn/engine/policy.go),
 #: kept equal by a test. Without a server a name that is missing here goes directly and stays closed.
 BLOCKED = tuple((

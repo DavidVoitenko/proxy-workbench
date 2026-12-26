@@ -484,6 +484,7 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [iPhone-da DNS və Wi-Fi proxy](https://proxyworkbench.com/start/iphone-dns-proxy.az.html)
 - [Telegram ilə iPhone](https://proxyworkbench.com/start/iphone-telegram.az.html)
 - [iPhone: server özü dəyişir](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [Proxy Workbench iPhone-un Əsas ekranında](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 - [iPhone daxili VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.az.html)
 - [Mac-da Safari](https://proxyworkbench.com/start/safari-mac.az.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.az.html)

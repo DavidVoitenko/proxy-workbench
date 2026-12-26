@@ -484,6 +484,7 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [DNS và proxy Wi-Fi trên iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.vi.html)
 - [iPhone qua Telegram](https://proxyworkbench.com/start/iphone-telegram.vi.html)
 - [iPhone: máy chủ tự đổi](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [Proxy Workbench trên Màn hình chính iPhone](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 - [VPN tích hợp trên iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.vi.html)
 - [Safari trên Mac](https://proxyworkbench.com/start/safari-mac.vi.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.vi.html)
