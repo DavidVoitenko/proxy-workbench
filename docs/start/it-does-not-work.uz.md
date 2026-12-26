@@ -47,7 +47,7 @@ Hozir shu qismni suratga oling: internet bo‘lmasa, bu sahifani qayta ocholmays
 1. Proxy Workbench’ni ishga tushiring va **Internet** bo‘limini tanlang. Kompyuterning tarmoq sozlamalari tiklanmagan deb turibdimi? **Batafsil**, keyin **Sozlamalarni tiklash** tugmasini bosing. Katta tugmada **Uzish** deb yozilgan bo‘lsa, uni bosing.
 2. Ilova ishga tushmayaptimi? Proksini qo‘lda o‘chiring.
    - **Windows:** **Sozlamalar → Tarmoq va internet → Proksi** bo‘limini ochib, **Proksini qo‘lda sozlash**ni toping. Windows 11’da **Proksi-serverdan foydalanish** yonidagi tugmani bosib, kalitni o‘chiring va **Saqlash**ni bosing. Windows 10’da **Proksi-serverdan foydalanish**ni o‘chiring.
-   - **Mac:** **Tizim sozlamalari → Tarmoq** bo‘limini oching, ulanishni tanlang va **Batafsil → Proksilar** bo‘limiga o‘ting. **Veb-proksi (HTTP)** va **Xavfsiz veb-proksi (HTTPS)**ni o‘chirib, **OK**ni bosing.
+   - **Mac:** **Tizim sozlamalari → Tarmoq** bo‘limini oching, ulanishni tanlang va **Batafsil → Proksilar** bo‘limiga o‘ting. **Veb-proksi (HTTP)** va <strong>Xavfsiz veb-proksi (HTTPS)</strong>ni o‘chirib, **OK**ni bosing.
 
 ## Hammasi joyidami
 

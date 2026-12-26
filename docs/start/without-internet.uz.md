@@ -35,7 +35,7 @@ Android telefondan qisqaroq: **Yana**, keyin **Ilovani ulashish**, **GitHub ochi
 ## Fleshkada olib yurasiz
 
 1. Boshqa kompyuter uchun ilovani [yuklab olish sahifasi](https://proxyworkbench.com/download.uz.html)dan yuklab oling. [Nazorat yig‘indisini solishtiring](../program/download-warnings.md#step-2-compare-the-checksum) va faylni fleshkaga nusxalang.
-2. Proxy Workbench’ni oching, **Internet**ni, keyin **All ways and settings** va **Share the app**ni tanlang. **GitHub does not open?**ni oching, **Give it without internet**ni bosing va **Which servers to give** (Qaysi serverlarni berish)da serverlarni tanlang.
+2. Proxy Workbench’ni oching, **Internet**ni, keyin **All ways and settings** va **Share the app**ni tanlang. <strong>GitHub does not open?</strong>ni oching, **Give it without internet**ni bosing va **Which servers to give** (Qaysi serverlarni berish)da serverlarni tanlang.
 3. **Make a file** (Fayl yaratish)ni bosing. Nomi `.pwopen` bilan tugaydigan fayl va parol ko‘rinadi.
 4. O‘sha faylni fleshkaga nusxalang. Parolni qog‘ozga yozib, alohida saqlang.
 5. Boshqa kompyuterda ikkala faylni fleshkadan nusxalang va [ilovani xavfsiz oching](../program/download-warnings.md#step-3-open-the-file).

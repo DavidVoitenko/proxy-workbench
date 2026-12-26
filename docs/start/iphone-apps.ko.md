@@ -17,9 +17,9 @@ order: 14.5
 | --- | --- | --- | --- |
 | [Hiddify Proxy & VPN](https://apps.apple.com/app/id6596777532) (Holistic Resilience) | 무료 | iOS 15.5+ | 국가 행에서 **Hiddify** 탭(한 번 누르기) 또는 **링크 복사** 후 **+ → Clipboard** |
 | [Karing](https://apps.apple.com/app/id6472431552) (SUPERNOVA NEBULA LLC) | 무료 | iOS 15.0+ | **링크 복사** 후 **My Profiles → Import From Clipboard**, **Remark** 입력 후 체크 표시 탭 |
-| [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215) (Flyfrog LLC) | 무료 | iOS 15.0+ | **링크 복사** 후 앱에서 **+**를 누르고 클립보드의 구독 링크 붙여넣기 |
-| [Streisand](https://apps.apple.com/app/id6450534064) (ARCADIA ODYSSEY INC.) | 무료 | iOS 15.0+ | **링크 복사** 후 앱에서 **+**를 누르고 클립보드의 구독 링크 가져오기 |
-| [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) (techlaim) | 무료 | iOS 15.0+ | **링크 복사** 후 설정 탭에서 **+**를 누르고 구독 추가에 링크 붙여넣기 |
+| [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215) (Flyfrog LLC) | 무료 | iOS 15.0+ | **링크 복사** 후 앱에서 <strong>+</strong>를 누르고 클립보드의 구독 링크 붙여넣기 |
+| [Streisand](https://apps.apple.com/app/id6450534064) (ARCADIA ODYSSEY INC.) | 무료 | iOS 15.0+ | **링크 복사** 후 앱에서 <strong>+</strong>를 누르고 클립보드의 구독 링크 가져오기 |
+| [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) (techlaim) | 무료 | iOS 15.0+ | **링크 복사** 후 설정 탭에서 <strong>+</strong>를 누르고 구독 추가에 링크 붙여넣기 |
 
 가격과 최소 iOS 버전은 App Store(`itunes.apple.com/lookup`)로 확인했어요.
 

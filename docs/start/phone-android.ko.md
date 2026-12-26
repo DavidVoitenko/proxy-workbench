@@ -115,7 +115,7 @@ Google은 [Android 개발자 인증](https://developer.android.com/developer-ver
 
 - **휴대전화에서 파일을 경고해요.** 스토어 외부 앱에는 “알 수 없는 개발자”라는 안내가 흔해요. 휴대전화에서 바이러스나 유해한 앱이라고 표시하면 중단하고 보호 기능을 끄지 마세요.
 - **“아직 연결하지 못했어요”.** **다시 시도**를 누르세요. **다른 네트워크 선택** 버튼이 있으면 눌러 보세요.
-- **사이트 하나가 열리지 않아요.** **더보기**를 누른 다음 **사이트가 열리지 않나요?**를 누르고 주소를 입력하세요.
+- **사이트 하나가 열리지 않아요.** **더보기**를 누른 다음 <strong>사이트가 열리지 않나요?</strong>를 누르고 주소를 입력하세요.
 - **다른 VPN이 켜져 있어요.** Android에서는 VPN 하나만 사용할 수 있어요. 다른 VPN을 끄세요.
 - **Android Auto가 시작되지 않거나 RCS 채팅과 Wi-Fi 통화가 오지 않아요.** **더보기**를 누른 다음 **VPN을 사용할 앱**을 누르고 목록 위에서 **Android Auto** 또는 **SMS, RCS 채팅, Wi-Fi 통화**를 끄세요. [자세히 알아보기](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
 - **PayPal, eBay 또는 은행에서 추가 확인을 요구하거나 계정을 잠가요.** 이런 곳에는 무료 서버로 로그인하지 마세요. [**은행, 결제, 판매자 계정**](../phone/phone-extras.md#banks-payments-and-seller-accounts)을 켜면 이 사이트들은 VPN을 거치지 않아요.

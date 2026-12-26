@@ -51,7 +51,7 @@ VPNni o‘chirish uni qurilmada qoldiradi. Olib tashlash esa uni o‘chirib yubo
 VPN o‘zidan keyin proksi yoki DNS sozlamasini qoldirishi mumkin. Avval kompyuterni qayta ishga tushiring, keyin bu yerga qarang. Ish kompyuterida bu sozlamalar ataylab qo‘yilgan bo‘lishi mumkin.
 
 - **Windows, proksi.** **Settings → Network & internet → Proxy**: **Use a proxy server** yonidagi **Set up**ni bosing, uni o‘chiring va **Save**ni bosing. **Use setup script** uchun ham xuddi shunday qiling ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
-- **Windows, DNS.** **Settings → Network & internet → Wi-Fi** yoki **Ethernet**, tarmog‘ingizni oching, **IP assignment** yonidagi **Edit**ni bosing, **Automatic (DHCP)**ni tanlang va **Save**ni bosing ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). Avval eski qiymatlarni yozib oling.
+- **Windows, DNS.** **Settings → Network & internet → Wi-Fi** yoki **Ethernet**, tarmog‘ingizni oching, **IP assignment** yonidagi **Edit**ni bosing, <strong>Automatic (DHCP)</strong>ni tanlang va **Save**ni bosing ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). Avval eski qiymatlarni yozib oling.
 - **Mac, proksi.** **System Settings → Network**, ulanishingiz, **Details → Proxies**: o‘zingiz sozlamagan proksilarni o‘chiring va **OK**ni bosing.
 - **Mac, DNS.** O‘sha **Details**, keyin **DNS**: o‘zingiz qo‘shmagan serverni tanlang va minus tugmasini bosing ([Apple](https://support.apple.com/guide/mac-help/mh14127/mac)).
 

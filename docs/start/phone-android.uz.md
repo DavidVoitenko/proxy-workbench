@@ -115,7 +115,7 @@ Telefonda Android 10 yoki undan yangi versiya bo‘lishi kerak. Xuddi shu yoki u
 
 - **Telefon fayldan ogohlantiradi.** “Noma’lum dasturchi” ilova do‘kondan tashqaridan olinganida odatiy ogohlantirish. Telefon virus bor desa yoki ilovani zararli deb ko‘rsatsa, to‘xtang va himoyani o‘chirmang.
 - **“Hozircha ulana olmadik”.** **Qayta urinib ko‘ring**ni bosing. **Boshqa tarmoqni tanlang** tugmasi bo‘lsa, uni ham sinab ko‘ring.
-- **Bitta sayt ochilmaydi.** **Yana**, keyin **Sayt ochilmayaptimi?**ni bosing. Manzilini yozing.
+- **Bitta sayt ochilmaydi.** **Yana**, keyin <strong>Sayt ochilmayaptimi?</strong>ni bosing. Manzilini yozing.
 - **Boshqa VPN yoqilgan.** Android bir vaqtda faqat bittasiga ruxsat beradi. Boshqasini o‘chiring.
 - **Android Auto ishga tushmayapti yoki RCS chatlar va Wi-Fi qo‘ng‘iroqlar kelmayapti.** **Yana**, keyin **VPN’dan foydalanadigan ilovalar**ni bosing va ro‘yxat ustidagi **Android Auto** yoki **SMS, RCS chatlar va Wi-Fi qo‘ng‘iroqlar**ni o‘chiring. [Bu haqda batafsil](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
 - **PayPal, eBay yoki bank qo‘shimcha tasdiq so‘raydi yoxud hisobni bloklaydi.** Bepul server orqali u yerga kirmang. [**Banklar, to‘lovlar va sotuvchi hisoblari**](../phone/phone-extras.md#banks-payments-and-seller-accounts)ni yoqing, shunda bu saytlar VPN’dan tashqarida o‘tadi.

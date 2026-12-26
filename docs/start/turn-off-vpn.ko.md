@@ -51,7 +51,7 @@ VPN을 끄면 기기에 남아 있고, 삭제하면 완전히 지워져요. 유�
 VPN이 프록시나 DNS 설정을 남겨 둘 수 있어요. 먼저 컴퓨터를 다시 시작하고 여기를 확인하세요. 회사 컴퓨터라면 이 설정이 의도적으로 적용된 것일 수 있어요.
 
 - **Windows, 프록시.** **설정 → 네트워크 및 인터넷 → 프록시**에서 **프록시 서버 사용** 옆의 **설정**을 눌러 끄고 **저장**을 누르세요. **설치 스크립트 사용**에도 똑같이 하세요([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
-- **Windows, DNS.** **설정 → 네트워크 및 인터넷 → Wi-Fi** 또는 **이더넷**에서 내 네트워크를 열고 **IP 할당** 옆의 **편집**을 눌러 **자동(DHCP)**을 선택한 뒤 **저장**을 누르세요([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). 먼저 기존 값을 적어 두세요.
+- **Windows, DNS.** **설정 → 네트워크 및 인터넷 → Wi-Fi** 또는 **이더넷**에서 내 네트워크를 열고 **IP 할당** 옆의 **편집**을 눌러 <strong>자동(DHCP)</strong>을 선택한 뒤 **저장**을 누르세요([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). 먼저 기존 값을 적어 두세요.
 - **Mac, 프록시.** **시스템 설정 → 네트워크**에서 연결을 선택하고 **세부사항 → 프록시**에서 직접 설정하지 않은 프록시를 끈 다음 **확인**을 누르세요.
 - **Mac, DNS.** 같은 **세부사항**에서 **DNS**를 선택하고 직접 추가하지 않은 서버를 고른 뒤 빼기(-) 버튼을 누르세요([Apple](https://support.apple.com/guide/mac-help/mh14127/mac)).
 
