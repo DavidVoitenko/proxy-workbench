@@ -261,4 +261,6 @@ You can let your iPhone start the VPN when you open a chosen app using Apple's *
 
 </section>
 
+More iPhone guides: [all five free apps](iphone-apps.md) · [older iPhone (iOS 12–14)](iphone-old.md) · [auto-start on Wi-Fi or per app](iphone-auto-vpn.md) · [bypass VPN for one app](iphone-exclude-app.md) · [broken after an iOS update](iphone-after-update.md) · [encrypted DNS and Wi-Fi proxy](iphone-dns-proxy.md).
+
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

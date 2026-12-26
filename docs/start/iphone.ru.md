@@ -262,4 +262,6 @@ iPhone может сам запускать VPN при открытии нужн
 
 </section>
 
+Другие вопросы об iPhone: [все пять бесплатных приложений](iphone-apps.ru.md) · [старый iPhone (iOS 12–14)](iphone-old.ru.md) · [автозапуск в Wi-Fi и по приложению](iphone-auto-vpn.ru.md) · [исключить одну программу](iphone-exclude-app.ru.md) · [сломался после обновления iOS](iphone-after-update.ru.md) · [защищённый DNS и прокси в Wi-Fi](iphone-dns-proxy.ru.md).
+
 Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -71,4 +71,6 @@ After that the phone works without the computer. The code gives access to your p
 
 Other people make these applications, and this project does not control them.
 
+See also: [encrypted DNS in one file and Wi-Fi proxy](iphone-dns-proxy.md) · [five free apps without a computer](iphone-apps.md).
+
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

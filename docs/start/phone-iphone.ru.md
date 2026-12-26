@@ -71,4 +71,6 @@ order: 3
 
 Эти приложения делают другие люди, и проект за них не отвечает.
 
+Смотрите также: [защищённый DNS одним файлом и прокси в Wi-Fi](iphone-dns-proxy.ru.md) · [пять бесплатных приложений без компьютера](iphone-apps.ru.md).
+
 Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
