@@ -86,12 +86,13 @@
     }
     function renderInstall() {
       const pair = pairing(), address = tv('list').value || tv('ip').value.trim();
+      const portText = tv('port').value.trim(), codeText = tv('code').value.trim();
       tv('find').disabled = Boolean(pending);
       tv('target').hidden = !choice;
       tv('address').hidden = Boolean(tv('list').value);
       tv('pair').hidden = !pair;
       tv('install').disabled = !choice || !address || Boolean(pending) || Boolean(pair && (
-        !/^[0-9]{4,5}$/.test(tv('port').value) || !/^[0-9]{6}$/.test(tv('code').value)));
+        !/^[0-9]{4,5}$/.test(portText) || !/^[0-9]{6}$/.test(codeText)));
       const job = host.jobs().findLast(item => item.action === 'tvinstall.install' && item.state === 'running');
       const state = pending === 'install' && job ? ({2: 'checking', 3: 'sending'}[job.done] || stage) : stage;
       write(tv('state'), state ? say(state) : '');
@@ -100,9 +101,10 @@
     async function runInstall(action) {
       if (pending || tv(action).disabled) return;
       const searching = action === 'find', pair = pairing();
+      const portText = tv('port').value.trim(), codeText = tv('code').value.trim();
       const fields = searching ? {consent: true, async: true} : {
         address: tv('list').value || tv('ip').value.trim(), confirm: choice.confirm,
-        ...(pair && {pair_port: Number(tv('port').value), code: tv('code').value}),
+        ...(pair && {pair_port: Number(portText), code: codeText}),
       };
       forgetTv();
       const here = visit;

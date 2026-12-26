@@ -48,6 +48,8 @@ def _query(name, kind):
 
 def _records(data):
     """Read PTR and SRV including additional records. Never dial an advertised hostname or A record."""
+    if len(data) < 12:
+        return []
     _, flags, questions, answers, authority, extra = struct.unpack_from('!6H', data)
     count = answers + authority + extra
     if flags & 0xfa0f != 0x8000 or questions > 4 or count > 64:
@@ -55,9 +57,13 @@ def _records(data):
     pos, rows = 12, []
     for _ in range(questions):
         _, pos = lab._read_name(data, pos)
+        if pos + 4 > len(data):
+            raise ValueError
         pos += 4
     for _ in range(count):
         owner, pos = lab._read_name(data, pos)
+        if pos + 10 > len(data):
+            raise ValueError
         kind, family, ttl, size = struct.unpack_from('!HHIH', data, pos)
         pos += 10
         end = pos + size
@@ -92,27 +98,30 @@ async def discover(place):
             async with asyncio.timeout(2.5):
                 for _ in range(128):
                     data, (host, port) = await loop.sock_recvfrom(sock, _PACKET + 1)
-                    if port != 5353 or len(data) > _PACKET or not _local(host, place):
+                    if port != _MDNS[1] or len(data) > _PACKET or not _local(host, place):
                         continue
                     try:
                         rows = _records(data)
                     except (ValueError, struct.error):
                         continue
-                    for service, instance, advertised in rows:
+                    for service, instance, advertised in sorted(rows, key=lambda item: item[2] is None):
+                        tag = instance[:-len(service) - 1]
+                        if service == _TLS and advertised is None:
+                            row = found.get(host)
+                            if ((not row or not row['pairing']) and instance not in asked and len(asked) < _LIMIT
+                                    and re.fullmatch(r'[a-z0-9_-]{1,63}', tag)):
+                                asked.add(instance)
+                                await loop.sock_sendto(sock, _query(instance, 33), _MDNS)
+                            continue
                         if host not in found and len(found) >= _LIMIT:
                             continue
                         row = found.setdefault(host, dict(address=host, name='', port=5555, pairing=False))
-                        tag = instance[:-len(service) - 1]
                         if service == _REMOTE:
                             # The remote-control port is not an ADB endpoint.
                             name = tag.encode('latin-1').decode('utf-8', 'replace')
                             row['name'] = ''.join(ch for ch in name if ch.isprintable())[:48]
-                        elif advertised is not None:
+                        else:
                             row.update(pairing=True, port=advertised)
-                        elif (not row['pairing'] and instance not in asked and len(asked) < _LIMIT
-                              and re.fullmatch(r'[a-z0-9_-]{1,63}', tag)):
-                            asked.add(instance)
-                            await loop.sock_sendto(sock, _query(instance, 33), _MDNS)
     return list(found.values())
 
 
@@ -145,7 +154,8 @@ class _Adb:
 
     async def send(self, command, first, second, data=b''):
         magic = int.from_bytes(command, 'little') ^ 0xffffffff
-        self.writer.write(struct.pack('<4s5I', command, first, second, len(data), sum(data), magic))
+        checksum = sum(data) & 0xffffffff
+        self.writer.write(struct.pack('<4s5I', command, first, second, len(data), checksum, magic))
         self.writer.write(data)
         await self.writer.drain()
 
@@ -155,7 +165,7 @@ class _Adb:
         if size > _CHUNK or magic != int.from_bytes(command, 'little') ^ 0xffffffff:
             raise UnblockError('invalid_reply')
         data = await self.reader.readexactly(size)
-        if sum(data) != checksum:
+        if (sum(data) & 0xffffffff) != checksum:
             raise UnblockError('invalid_reply')
         return command, first, second, data
 
@@ -166,7 +176,10 @@ class _Adb:
         if (command, kind, len(challenge)) != (b'AUTH', 1, 20):
             raise UnblockError('unauthorized')
         await self.send(b'AUTH', 3, 0, await blocking(_new_identity))
-        command, version, limit, banner = await self.receive()
+        try:
+            command, version, limit, banner = await self.receive()
+        except (asyncio.IncompleteReadError, ConnectionResetError):
+            raise UnblockError('unauthorized') from None
         if (command != b'CNXN' or version < 0x01000000 or limit < 4096
                 or not banner.startswith(b'device::')):
             raise UnblockError('unauthorized')
@@ -179,22 +192,41 @@ class _Adb:
         kind, remote, dest, payload = await self.receive()
         if kind != b'OKAY' or not remote or dest != local or payload:
             raise UnblockError('adb_command_failed')
+        output = bytearray()
+        closed = False
         for start in range(0, len(data), self.limit):
             await self.send(b'WRTE', local, remote, data[start:start + self.limit])
-            if await self.receive() != (b'OKAY', remote, local, b''):
-                raise UnblockError('installation_unconfirmed')
-        output = bytearray()
-        while True:
+            while True:
+                kind, source, dest, payload = await self.receive()
+                if source != remote or dest != local:
+                    raise UnblockError('invalid_reply')
+                if kind == b'OKAY' and not payload:
+                    break
+                if kind == b'WRTE' and payload and len(output) + len(payload) <= _OUTPUT:
+                    output.extend(payload)
+                    await self.send(b'OKAY', local, remote)
+                    continue
+                if kind == b'CLSE' and not payload:
+                    await self.send(b'CLSE', local, remote)
+                    if start + self.limit < len(data):
+                        raise UnblockError('android_install_refused' if output else 'installation_unconfirmed')
+                    closed = True
+                    break
+                raise UnblockError('invalid_reply')
+            if closed:
+                break
+        while not closed:
             kind, source, dest, payload = await self.receive()
             if source != remote or dest != local:
                 raise UnblockError('invalid_reply')
             if kind == b'CLSE' and not payload:
                 await self.send(b'CLSE', local, remote)
-                return output.strip().decode('ascii', 'replace')
+                break
             if kind != b'WRTE' or not payload or len(output) + len(payload) > _OUTPUT:
                 raise UnblockError('invalid_reply')
             output.extend(payload)
             await self.send(b'OKAY', local, remote)
+        return output.strip().decode('ascii', 'replace')
 
 
 @asynccontextmanager
@@ -210,24 +242,32 @@ async def _pairing_server():
         env = {key: os.environ[key] for key in ('SystemRoot', 'WINDIR') if key in os.environ}
         env.update(HOME=home, USERPROFILE=home, TMPDIR=home, TEMP=home, TMP=home, ANDROID_USER_HOME=home,
                    ANDROID_SDK_HOME=home, ADB_MDNS_AUTO_CONNECT='0', ADB_MDNS='0', LANG='C', LC_ALL='C')
-        proc = await asyncio.create_subprocess_exec(
-            str(adb), '-L', f'tcp:127.0.0.1:{port}', '--one-device', 'pwb-no-usb', 'server', 'nodaemon',
-            env=env, cwd=home, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         try:
-            async with asyncio.timeout(6):
-                while proc.returncode is None:
-                    try:
-                        await _host(port, 'host:version')
-                        break
-                    except ConnectionRefusedError:
-                        await asyncio.sleep(.05)
+            proc = await asyncio.create_subprocess_exec(
+                str(adb), '-L', f'tcp:127.0.0.1:{port}', '--one-device', 'pwb-no-usb', 'server', 'nodaemon',
+                env=env, cwd=home, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        except OSError:
+            raise UnblockError('adb_command_failed') from None
+        try:
+            try:
+                async with asyncio.timeout(6):
+                    while proc.returncode is None:
+                        try:
+                            ver = await _host(port, 'host:version')
+                            if not re.fullmatch(r'[0-9a-fA-F]{4}', ver) or int(ver, 16) < 41:
+                                raise UnblockError('unsupported_adb')
+                            break
+                        except (ConnectionRefusedError, ConnectionResetError, asyncio.IncompleteReadError):
+                            await asyncio.sleep(.05)
+            except TimeoutError:
+                raise UnblockError('tool_timeout') from None
             if proc.returncode is not None:
                 raise UnblockError('unsupported_adb')
             yield port
         finally:
             if proc.returncode is None:
-                with suppress(ProcessLookupError):
+                with suppress(ProcessLookupError, OSError):
                     proc.kill()
             await proc.wait()
 
@@ -297,16 +337,22 @@ async def _connection(place, device, pair_port, code):
             raise UnblockError('invalid_pin')
         async with _pairing_server() as port:
             tv = _Paired(port)
-            async with asyncio.timeout(35):
-                await tv.authorize(device, pair_port, code)
+            try:
+                async with asyncio.timeout(35):
+                    await tv.authorize(device, pair_port, code)
+            except TimeoutError:
+                raise UnblockError('unauthorized') from None
             yield tv
     else:
         if pair_port or code:
             raise UnblockError('invalid_request')
         async with _stream(device['address'], 5555, local_addr=(place['host'], 0)) as streams:
             tv = _Adb(*streams)
-            async with asyncio.timeout(75):
-                await tv.authorize()
+            try:
+                async with asyncio.timeout(75):
+                    await tv.authorize()
+            except TimeoutError:
+                raise UnblockError('unauthorized') from None
             yield tv
 
 
@@ -354,8 +400,13 @@ async def _inspect(tv):
         raise UnblockError('unsupported_abi')
     if await tv.run(b'am get-current-user') != '0':
         raise UnblockError('primary_user_required')
-    if await tv.run(b'pm list packages --user 0 -u org.proxyworkbench.vpn'):
-        raise UnblockError('already_installed')
+    existing = await tv.run(b'pm list packages --user 0 -u org.proxyworkbench.vpn')
+    if existing:
+        lines = [line.strip() for line in existing.splitlines() if line.strip()]
+        if any(line == f'package:{cable_install.PACKAGE_ID}' for line in lines):
+            raise UnblockError('already_installed')
+        if not all(line.startswith('package:') for line in lines):
+            raise UnblockError('package_state_unavailable')
     return abi
 
 
@@ -395,8 +446,11 @@ async def install(service, job, address, confirm, pair_port, code):
                 abi = await _inspect(tv)
             job.progress(2)
             await unchanged()
-            async with asyncio.timeout(120):
-                apk = await _release(abi, proxy)
+            try:
+                async with asyncio.timeout(120):
+                    apk = await _release(abi, proxy)
+            except TimeoutError:
+                raise UnblockError('mirrors_failed') from None
             await unchanged()
             job.progress(3)
             # Refuse replacement, downgrade, permission grants and automatic launch.
