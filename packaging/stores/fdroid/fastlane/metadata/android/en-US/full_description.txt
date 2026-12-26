@@ -1,0 +1,23 @@
+Free VPN and free proxies. One app finds working servers and proxies and checks them on your device.
+
+People post free servers and proxies in public lists, but most of them never answer. Proxy Workbench tests them right from your computer or phone and keeps the ones that work now.
+
+- The same button on the phone. An app of our own, without a computer or an account, in 24 languages.
+- Countries. Fastest or any country, with sorting and up to 20 working servers per country.
+- Check the connection. Speed, a clean address and leaks.
+- What opens. Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
+- AI services. The app looks for a server that ChatGPT, Claude, Gemini and others accept.
+- Free proxies. Up to 30 that work now, by country. Copy them or connect through one.
+- Which apps use the VPN. All except the chosen ones, such as the bank, or only the chosen ones.
+- Your own proxy. Paste the line from the seller or scan a code.
+- Double protection. Two servers in two countries: the first knows you and not the sites, the second the other way round.
+- Protection from strangers’ servers. While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.
+- Block ads and trackers. The list comes with the app. Ads inside videos may stay.
+- Games and calls. Checks server response time for calls and games, finds a faster server and routes only a chosen game.
+- Android TV and Google TV. The same app, with the remote.
+
+Why is it free? The servers belong to strangers, the project has none of its own. So do not type passwords or open your bank through them.
+
+Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.
+
+https://proxyworkbench.com

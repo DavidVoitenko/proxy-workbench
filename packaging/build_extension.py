@@ -39,6 +39,7 @@ MAX_LOCALE_BYTES = 65536
 MAX_EXT_NAME_CHARS = 75
 MAX_EXT_DESC_CHARS = 132
 MAX_MESSAGE_CHARS = 1000
+STORE_CSP_STRIP_TOKENS = ('http://127.0.0.1:*', 'http://localhost:*', 'https://*.test')
 _PLACEHOLDER_POS_RE = re.compile(r'\$\d+')
 _PLACEHOLDER_NAMED_RE = re.compile(r'\$[A-Za-z][A-Za-z0-9_@]*\$')
 _MSG_REF_RE = re.compile(r'^__MSG_([A-Za-z0-9_]+)__$')
@@ -106,7 +107,26 @@ def _ensure_regular_file(path: Path, source_root: Path) -> None:
         raise FileNotFoundError(f'Missing source file: {path}')
 
 
-def _prepare_manifest(raw: bytes, target: str, version: str) -> bytes:
+def _strip_test_csp(csp: str) -> str:
+    """Remove local/test-only origins from connect-src for store packages."""
+    directives: list[str] = []
+    for raw_part in csp.split(';'):
+        part = raw_part.strip()
+        if not part:
+            continue
+        tokens = part.split()
+        if tokens and tokens[0].lower() == 'connect-src':
+            kept = [tok for tok in tokens if tok not in STORE_CSP_STRIP_TOKENS]
+            directives.append(' '.join(kept))
+        else:
+            directives.append(' '.join(tokens))
+    result = '; '.join(directives)
+    if csp.rstrip().endswith(';'):
+        result += ';'
+    return result
+
+
+def _prepare_manifest(raw: bytes, target: str, version: str, *, store: bool = False) -> bytes:
     doc = json.loads(raw.decode('utf-8'))
     if not isinstance(doc, dict):
         raise ValueError(f'Invalid manifest object for {target}')
@@ -115,10 +135,20 @@ def _prepare_manifest(raw: bytes, target: str, version: str) -> bytes:
             raise ValueError('Chrome manifest must be manifest_version 3')
         doc['version'] = chrome_numeric_version(version)
         doc['version_name'] = version
+        if store:
+            csp_obj = doc.get('content_security_policy')
+            if isinstance(csp_obj, dict) and isinstance(csp_obj.get('extension_pages'), str):
+                csp_obj['extension_pages'] = _strip_test_csp(csp_obj['extension_pages'])
     else:
         if doc.get('manifest_version') != 2:
             raise ValueError('Firefox manifest must be manifest_version 2')
         doc['version'] = version
+        if store:
+            if isinstance(doc.get('content_security_policy'), str):
+                doc['content_security_policy'] = _strip_test_csp(doc['content_security_policy'])
+            bss = doc.setdefault('browser_specific_settings', {})
+            gecko = bss.setdefault('gecko', {})
+            gecko['data_collection_permissions'] = {'required': ['none']}
     return (json.dumps(doc, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
 
 
@@ -235,6 +265,7 @@ def collect_target_payloads(
     *,
     source_dir: Path = DEFAULT_SOURCE_DIR,
     version: str = branding.PRODUCT_VERSION,
+    store: bool = False,
 ) -> list[tuple[str, bytes]]:
     if target not in TARGET_SPECS:
         raise ValueError(f'Unknown target: {target}')
@@ -258,7 +289,7 @@ def collect_target_payloads(
         _ensure_regular_file(src_path, source_dir)
         data = src_path.read_bytes()
         if member_name == 'manifest.json':
-            data = _prepare_manifest(data, target, version)
+            data = _prepare_manifest(data, target, version, store=store)
             manifest_bytes = data
         elif member_name == en_member:
             data = en_data
@@ -289,13 +320,15 @@ def build_target(
     source_dir: Path = DEFAULT_SOURCE_DIR,
     version: str = branding.PRODUCT_VERSION,
     unpack: bool = False,
+    store: bool = False,
 ) -> dict:
-    payloads = collect_target_payloads(target, source_dir=source_dir, version=version)
+    payloads = collect_target_payloads(target, source_dir=source_dir, version=version, store=store)
     archive_bytes = build_zip_bytes(payloads)
     digest = hashlib.sha256(archive_bytes).hexdigest()
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    zip_name = f'proxy-workbench-extension-{target}-{version}.zip'
+    suffix = '-store' if store else ''
+    zip_name = f'proxy-workbench-extension-{target}{suffix}-{version}.zip'
     zip_path = out_dir / zip_name
     zip_path.write_bytes(archive_bytes)
 
@@ -315,6 +348,7 @@ def build_target(
 
     return {
         'target': target,
+        'store': store,
         'zip': str(zip_path),
         'name': zip_name,
         'size': len(archive_bytes),
@@ -332,11 +366,19 @@ def main(argv: list[str] | None = None, *, stdout=None) -> int:
     parser.add_argument('--out', type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument('--version', default=branding.PRODUCT_VERSION)
     parser.add_argument('--unpack', action='store_true')
+    parser.add_argument('--store', action='store_true', help='Strip test-only CSP origins and add store metadata.')
     args = parser.parse_args(argv)
 
     chosen = TARGETS if args.target == 'all' else (args.target,)
     artifacts = [
-        build_target(t, args.out, source_dir=args.source, version=args.version, unpack=args.unpack)
+        build_target(
+            t,
+            args.out,
+            source_dir=args.source,
+            version=args.version,
+            unpack=args.unpack,
+            store=args.store,
+        )
         for t in chosen
     ]
     if len(artifacts) > 1:

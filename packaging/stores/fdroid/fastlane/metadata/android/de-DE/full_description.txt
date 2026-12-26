@@ -1,0 +1,23 @@
+Kostenloses VPN und kostenlose Proxys. Eine App findet funktionierende Server und Proxys und prüft sie auf Ihrem Gerät.
+
+Menschen veröffentlichen kostenlose Server und Proxys in öffentlichen Listen, aber die meisten antworten nie. Proxy Workbench prüft sie direkt auf Ihrem Computer oder Telefon und behält nur die, die jetzt funktionieren.
+
+- Derselbe Knopf auf dem Handy. Unsere eigene App, ohne Computer und ohne Konto, in 24 Sprachen.
+- Länder. Das schnellste Land oder ein Land Ihrer Wahl, mit Sortierung und bis zu 20 funktionierenden Servern pro Land.
+- Verbindung prüfen. Geschwindigkeit, eine saubere Adresse und Datenlecks.
+- Was sich öffnen lässt. Prüft YouTube, Telegram, Instagram, KI-Dienste und mehr und sucht einen Server, über den sich gesperrte Dienste öffnen lassen.
+- KI-Dienste. Die App sucht einen Server, den ChatGPT, Claude, Gemini und andere akzeptieren.
+- Kostenlose Proxys. Bis zu 30, die gerade funktionieren, nach Land sortiert. Kopieren Sie sie oder verbinden Sie sich über einen davon.
+- Welche Apps das VPN nutzen. Alle außer den ausgewählten, zum Beispiel Ihrer Bank, oder nur die ausgewählten.
+- Ihr eigener Proxy. Fügen Sie die Zeile des Anbieters ein oder scannen Sie einen Code.
+- Doppelter Schutz. Zwei Server in zwei Ländern: Der erste kennt Sie, aber nicht die Websites; beim zweiten ist es umgekehrt.
+- Schutz vor fremden Servern. Während Sie verbunden sind, prüft die App weiter die Zertifikate bekannter Websites und sortiert Server aus, die sie fälschen.
+- Werbung und Tracker blockieren. Die Liste ist in der App enthalten. Werbung in Videos wird möglicherweise weiterhin angezeigt.
+- Spiele und Anrufe. Prüft die Antwortzeit des Servers für Anrufe und Spiele, findet einen schnelleren Server und leitet nur ein ausgewähltes Spiel darüber.
+- Android TV und Google TV. Dieselbe App, mit der Fernbedienung.
+
+Warum ist es kostenlos? Die Server gehören anderen Menschen, das Projekt hat keine eigenen. Geben Sie dort keine Passwörter ein und nutzen Sie darüber kein Online-Banking.
+
+Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.
+
+https://proxyworkbench.com

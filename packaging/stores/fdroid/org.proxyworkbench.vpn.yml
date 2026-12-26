@@ -1,0 +1,45 @@
+# Template recipe for fdroiddata (metadata/org.proxyworkbench.vpn.yml).
+# Do not submit as-is until the two source-build blockers in answers.md are resolved.
+Categories:
+  - Internet
+  - Connectivity
+License: GPL-3.0-only
+AuthorName: Proxy Workbench contributors
+WebSite: https://proxyworkbench.com
+SourceCode: https://github.com/DavidVoitenko/proxy-workbench
+IssueTracker: https://github.com/DavidVoitenko/proxy-workbench/issues
+Changelog: https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md
+
+AutoName: Workbench VPN
+Summary: Free VPN and free proxies. Open blocked sites with one button.
+
+RepoType: git
+Repo: https://github.com/DavidVoitenko/proxy-workbench.git
+
+# AntiFeatures: none required for developer telemetry/ads; reviewer may check NonFreeNet
+# only if public stranger-run proxy/VPN lists are considered external non-free networks.
+AntiFeatures: []
+
+Builds:
+  - versionName: 4.4.0
+    versionCode: 4004000
+    commit: v4.4.0
+    subdir: native/android-vpn
+    output: out/workbench-vpn-arm64-unsigned.apk
+    srclibs: []
+    prebuild:
+      # Blockers to address before enabling automated F-Droid builds:
+      # 1. Pass WITHOUT_TOR=1 so prebuilt libtor.so is not downloaded.
+      # 2. Replace Maven/GoogleSource downloads in build.sh with Debian/F-Droid SDK tools
+      #    (aapt2, r8/d8, android.jar API 35) and disable in-app APK self-updater.
+      - echo "Configure F-Droid build tools and WITHOUT_TOR=1"
+    build:
+      - export WITHOUT_TOR=1
+      - export OUT_DIR="$PWD/out"
+      - export ABIS=arm64-v8a
+      - ./build.sh
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+CurrentVersion: 4.4.0
+CurrentVersionCode: 4004000

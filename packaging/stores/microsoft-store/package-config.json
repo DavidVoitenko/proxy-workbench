@@ -1,0 +1,36 @@
+{
+  "store": "Microsoft Store",
+  "submission_type": "Win32 EXE (Inno Setup per-user installer)",
+  "app_name": "Proxy Workbench",
+  "product_version": "4.4.0",
+  "installer_file_pattern": "proxy-workbench-{version}-windows-x64-setup.exe",
+  "installer_type": "exe",
+  "architecture": "x64",
+  "supported_os": "Windows 10 (64-bit) or Windows 11 (x64, or Arm64 via x64 emulation)",
+  "per_user_install": true,
+  "requires_admin": false,
+  "default_install_dir": "%LOCALAPPDATA%\\Programs\\Proxy Workbench",
+  "user_data_dir": "%LOCALAPPDATA%\\proxy-workbench",
+  "settings_migration": "Automatic: the installer and Microsoft Store submission share %LOCALAPPDATA%\\proxy-workbench",
+  "silent_install_switches": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+  "silent_uninstall_switches": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+  "installer_sha256_source": "proxy-workbench-{version}-windows-x64.manifest.json",
+  "license": "AGPL-3.0-only",
+  "homepage_url": "https://proxyworkbench.com",
+  "source_url": "https://github.com/DavidVoitenko/proxy-workbench",
+  "support_url": "https://github.com/DavidVoitenko/proxy-workbench/issues",
+  "privacy_policy_url": "https://proxyworkbench.com/privacy.html",
+  "category": "Utilities & tools",
+  "age_rating": "IARC All Ages (3+ / Everyone)",
+  "build_command_windows": "python packaging/build_windows.py --dist dist --installer --sign",
+  "assets": {
+    "logo_300": "../assets/desktop/logo-300.png",
+    "screenshots": [
+      "../assets/desktop/shot-01-vpn-1366x768.png",
+      "../assets/desktop/shot-02-proxies-1366x768.png",
+      "../assets/desktop/shot-03-countries-1366x768.png",
+      "../assets/desktop/shot-04-gateway-1366x768.png"
+    ]
+  },
+  "notes": "Requires Windows host with PyInstaller, Inno Setup 6, and Authenticode code signing certificate (SignPath or local cert store)."
+}
