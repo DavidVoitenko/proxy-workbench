@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Working free proxy for Telegram"
-description: "Get Telegram working with a local bridge without strangers' servers, fresh free SOCKS5 proxies checked every 3 hours, or one-button VPN."
+description: "Open a checked SOCKS5 or MTProto proxy in Telegram, use a local bridge on a computer or connect to a VPN."
 entrance: open
 order: 7.5
 ---
@@ -11,11 +11,21 @@ order: 7.5
 
 [Русский](free-telegram-proxy.ru.md)
 
-You have three ways in Proxy Workbench: a local bridge on a computer with no third-party server, checked free SOCKS5 proxies from the [servers page](https://proxyworkbench.com/servers.html#links-proxies) or the app, or the full one-button VPN.
+## Open a proxy in Telegram
 
-**The button you need: Turn on for Telegram**
+1. Go to [Free proxies for Telegram](https://proxyworkbench.com/telegram-proxy.html). Check the time shown for the list.
+2. Press **Open in Telegram** and confirm **Connect Proxy** in the app. If the app does not open, try **Open via t.me**.
+3. If the proxy stops responding, return to the page and press **Next**. Open the new address and confirm again.
 
-## 1. Local bridge on a computer (no third-party server)
+To disconnect, turn off **Use Proxy** in Telegram’s proxy settings. Other apps keep their settings.
+
+The proxy owner can see your IP address. Telegram encrypts your messages, so the owner cannot read them. Never share your login code.
+
+The checker on GitHub sends Telegram’s initial request through each SOCKS5 or MTProto proxy twice, at least 10 seconds apart. The page shows up to 20 addresses and the slower of the two replies for each. Your network may give different results. This check stops before login and does not test calls or verify the server’s identity.
+
+The public lists come from [monosans/proxy-list](https://github.com/monosans/proxy-list) ([MIT](https://github.com/monosans/proxy-list/blob/main/LICENSE)) and [0xRadikal/Free-Telegram-Proxy](https://github.com/0xRadikal/Free-Telegram-Proxy) ([MIT](https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE)).
+
+## Local bridge on a computer (no third-party server)
 
 Best for messages on a computer without sending traffic through strangers:
 
@@ -26,7 +36,9 @@ Best for messages on a computer without sending traffic through strangers:
 
 Full steps and how to turn it off later: [Bring Telegram back](telegram.md).
 
-## 2. Checked free SOCKS5 proxies
+## Other ways to find SOCKS5 proxies
+
+These lists use web checks. You still need to try the proxy in Telegram.
 
 - **From the live page:** open [servers.html](https://proxyworkbench.com/servers.html#links-proxies) and copy `proxies/socks5.txt` (updated every 3 hours by GitHub checks; use the **mirror** link if GitHub does not open). Paste an address into Telegram proxy settings.
 - **In the computer app:** choose **Check → More settings**, select **Telegram web page** under **What do you need?**, and press **Find**. Press **Copy** for a list of working addresses, or turn on **Gateway** (`127.0.0.1:8899`) and press **Open in Telegram Desktop**. See [Find free proxies](find-free-proxies.md) and [One address for my program](one-address.md).

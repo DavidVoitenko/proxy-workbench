@@ -633,7 +633,11 @@ def main(
     parser.add_argument('--max-candidates', type=int, default=MAX_CANDIDATES, help='max upstream proxies to probe')
     parser.add_argument('--batch', type=int, default=BATCH_SIZE, help='proxies per engine invocation')
     parser.add_argument('--budget', type=int, default=BUDGET_SECONDS, help='total probe time budget in seconds')
+    parser.add_argument('--telegram', action='store_true', help='also check public Telegram proxies twice (separate budget)')
     args = parser.parse_args(argv)
+
+    if args.telegram:
+        fresh_servers._load_sibling('fresh_telegram', 'fresh_telegram.py').run(args.out_dir)
 
     try:
         collected = asyncio.run(collect_upstream_proxies(collector=collector))

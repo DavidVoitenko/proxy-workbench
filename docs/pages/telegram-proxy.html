@@ -1,0 +1,47 @@
+---
+layout: base
+lang: en
+title: "Free proxies for Telegram"
+description: "Choose a SOCKS5 or MTProto proxy that answered Telegram's initial request twice. See the check time and open the proxy in Telegram."
+---
+{% assign feed = site.repo_url | replace: 'https://github.com/', 'https://raw.githubusercontent.com/' | append: '/servers/proxies/telegram' %}
+<main class="site-wrap opening" style="--page: 48rem">
+  <h1>Free proxies for Telegram</h1>
+  <p class="lead">Open a proxy and confirm in Telegram. If it fails, come back and choose <strong>Next</strong>.</p>
+  <p class="caution">The proxy owner can see your IP address. Telegram encrypts your messages, so the owner cannot read them. Never share your login code.</p>
+  <section class="card wide" aria-label="Choose a proxy">
+    <div role="status" aria-atomic="true">
+      <p id="tg-status" data-loading="Loading the list…" data-empty="No proxies with two successful checks yet. Try again later."
+         data-error="Could not load the list. Try again or see the guide below.">Open the TXT file below if the buttons do not appear.</p>
+      <p id="tg-check" class="small" hidden>Checked <time id="tg-time"></time></p>
+      <p id="tg-old" class="caution" hidden>Checked more than six hours ago. These proxies may have stopped working.</p>
+      <div id="tg-result" hidden>
+        <span class="site-tag" id="tg-count"></span> <b id="tg-kind"></b>
+        <p><code id="tg-address"></code> · <span id="tg-delay"></span> ms</p>
+      </div>
+    </div>
+    <div id="tg-options" hidden>
+      <div class="actions">
+        <a class="button" rel="noreferrer" id="tg-open">Open in Telegram</a>
+        <span id="tg-more"><button type="button" class="button quiet" id="tg-next">Next</button></span>
+        <a rel="noreferrer" id="tg-web">Open via t.me</a>
+      </div>
+    </div>
+    <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">Try again</button></div>
+  </section>
+  <p>To disconnect, turn off <strong>Use Proxy</strong> in Telegram’s proxy settings. Other apps keep their settings.</p>
+  <p><a href="/start/free-telegram-proxy.html">More ways to use Telegram</a> ·
+    <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
+  <details>
+    <summary>How we check and where the addresses come from</summary>
+    <p>The checker on GitHub sends Telegram’s first request through a proxy. If it gets a reply, it repeats the check at least 10 seconds later. SOCKS5 uses Telegram data centres 2 and 4. MTProto uses centre 2 twice.</p>
+    <p>The list shows up to 20 proxies, fastest first. We compare the slower reply from each proxy.</p>
+    <p>The check stops before login. It cannot verify Telegram’s identity or test calls. Your connection may differ.</p>
+    <ul class="plain">
+      <li>SOCKS5 · <a href="https://github.com/monosans/proxy-list">monosans/proxy-list</a> · <a href="https://github.com/monosans/proxy-list/blob/main/LICENSE">MIT</a></li>
+      <li>MTProto · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy">0xRadikal/Free-Telegram-Proxy</a> · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE">MIT</a></li>
+    </ul>
+    <a href="/terms.html#your-server">Ask us to remove your server</a>
+  </details>
+</main>
+<script>{% include_relative telegram-proxy.js %}</script>

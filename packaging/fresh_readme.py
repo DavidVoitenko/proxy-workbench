@@ -721,6 +721,9 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     proxy_country_src = new_dir if merge_info['proxies_updated'] else prev_dir
     proxy_country_count = fresh_proxy_countries.sync_country_proxies(proxy_country_src, out_dir)
     has_proxy_lists = fresh_proxy_lists.sync_proxy_lists(new_dir, prev_dir, out_dir, now=ref_dt)
+    if (new_dir / 'telegram.json').is_file():
+        telegram = _load_sibling('fresh_telegram', 'fresh_telegram.py')
+        telegram.sync(new_dir, out_dir, fresh_history.parse_utc(now) or datetime.datetime.now(datetime.UTC))
 
     iphone_info = iphone_profiles.build_branch_profiles(out_dir)
     has_iphone_profiles = bool(iphone_info['sing_box'] or iphone_info['clash'])
