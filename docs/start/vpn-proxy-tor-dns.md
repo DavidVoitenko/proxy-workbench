@@ -15,6 +15,8 @@ order: 4.5
 
 A VPN is an encrypted path from your device to another computer, the server. Sites are opened from there. Your internet provider sees that you connect to the server, when and how much data goes, but not which sites you open. The owner of the server sees that instead. So a VPN does not make you invisible: it moves your trust from the provider to the owner of the server.
 
+<!-- who-sees -->
+
 ## What is hidden from whom
 
 | Way | From the provider: which sites you open | From the site: your address | From the owner of the server |

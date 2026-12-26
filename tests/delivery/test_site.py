@@ -403,11 +403,17 @@ class SiteSources(unittest.TestCase):
         self.assertIn('servers/report.json', layout)
         self.assertIn('{{ p.method }}', layout)
         self.assertEqual(layout.count('<svg class="well" role="img"'), 2)
-        self.assertNotRegex((DOCS / 'report.css').read_text(encoding='utf-8'), OUTSIDE)
+        for marker in ('id="downloads"', 'instagram', 'reddit', 'google_search'):
+            self.assertIn(marker, layout, marker)
+        css = (DOCS / 'report.css').read_text(encoding='utf-8')
+        self.assertNotRegex(css, OUTSIDE)
+        self.assertIn('is-wide', css)
         script = (DOCS / 'report.js').read_text(encoding='utf-8')
         self.assertIn('createElementNS', script)
         self.assertIn('aria-label', script)
         self.assertNotIn('innerHTML', script)
+        for marker in ('instagram', 'reddit', 'google_search', 'parseDownloads', 'is-wide'):
+            self.assertIn(marker, script, marker)
         servers = (DOCS / '_layouts/servers.html').read_text(encoding='utf-8')
         for marker in ('path="report"', 'report.json', 'report.js', 'data-dropped'):
             self.assertIn(marker, servers)
@@ -495,10 +501,72 @@ class SiteSources(unittest.TestCase):
         for marker in ('.ws-fallback', 'html:not(.js) .ws-interactive', 'html.js .ws-fallback',
                        '[dir="rtl"] .ws-svg', '@media (prefers-reduced-motion: reduce)'):
             self.assertIn(marker, site_css, marker)
-        for md in ('docs/start/is-it-safe.md', 'docs/start/is-it-safe.ru.md'):
+        for md in ('docs/start/is-it-safe.md', 'docs/start/is-it-safe.ru.md',
+                   'docs/start/vpn-proxy-tor-dns.md', 'docs/start/vpn-proxy-tor-dns.ru.md'):
             self.assertIn('<!-- who-sees -->', (ROOT / md).read_text(encoding='utf-8'), md)
         self.assertIn("include who-sees.html", (DOCS / '_layouts/doc.html').read_text(encoding='utf-8'))
         self.assertIn("include who-sees.html", (DOCS / '_layouts/features.html').read_text(encoding='utf-8'))
+
+    def test_vpn_check_pages_texts_and_script(self):
+        codes = [item['code'] for item in self.config['languages']]
+        self.assertEqual(len(codes), 24)
+        for code in codes:
+            name = 'vpn-check.html' if code == 'en' else f'vpn-check.{code}.html'
+            with self.subTest(page=name):
+                self.assertIn(name, SOURCES)
+                fields = front_matter(SOURCES[name])
+                self.assertEqual((fields['layout'], fields['lang'], fields['key']), ('vpn-check', code, 'vpn_check'))
+                self.assertEqual(fields['scripts'], ['vpn-check.js'])
+                vc = self.languages[code]['vpn_check']
+                self.assertIn('Proxy Workbench', vc['title'])
+                self.assertLessEqual(len(vc['title']), 85)
+                self.assertTrue(20 <= len(vc['description']) <= 175, len(vc['description']))
+                for trail, value in texts(vc):
+                    self.assertTrue(isinstance(value, str) and value.strip(), trail)
+                    self.assertNotIn('!', value, trail)
+                    self.assertNotIn('—', value, trail)
+                    self.assertNotIn('you are protected', value.lower(), trail)
+                    self.assertNotIn('вы защищены', value.lower(), trail)
+        layout = (DOCS / '_layouts/vpn-check.html').read_text(encoding='utf-8')
+        css = (DOCS / 'vpn-check.css').read_text(encoding='utf-8')
+        js = (DOCS / 'vpn-check.js').read_text(encoding='utf-8')
+        self.assertNotRegex(css, OUTSIDE)
+        self.assertIn('cloudflare.com/cdn-cgi/trace', layout)
+        self.assertIn('<noscript>', layout)
+        self.assertIn('https://www.cloudflare.com/cdn-cgi/trace', js)
+        self.assertIn('stun:stun.cloudflare.com:3478', js)
+        self.assertNotIn('innerHTML', js)
+        self.assertIn('path="vpn-check"', (DOCS / '_includes/footer.html').read_text(encoding='utf-8'))
+        for rel in ('privacy.md', 'privacy.ru.md', 'privacy-technical.md', 'privacy-technical.ru.md'):
+            raw = (DOCS / rel).read_text(encoding='utf-8')
+            self.assertIn('/cdn-cgi/trace', raw, rel)
+            self.assertIn('stun.cloudflare.com', raw, rel)
+        web.node_ok(web.js_slice('// -- helpers start --', '// -- helpers end --', js) + """
+const assert = require('node:assert/strict');
+assert.deepEqual(parseTrace('fl=1\\nip=203.0.113.42\\nloc=pl\\n'), { ip: '203.0.113.42', loc: 'PL' });
+assert.deepEqual(parseTrace('ip=2001:db8::1\\nloc=DE\\n'), { ip: '2001:db8::1', loc: 'DE' });
+assert.equal(parseTrace('ip=not-an-ip\\nloc=DE\\n'), null);
+assert.equal(parseTrace('ip=203.0.113.42\\nloc=DEU\\n'), null);
+assert.equal(parseTrace('x'.repeat(16385)), null);
+assert.equal(maskIp('203.0.113.42'), '203.0.•••.•••');
+assert.equal(maskIp('2001:db8:85a3::8a2e:370:7334'), '2001:db8:••••:••••');
+assert.equal(isPublicIp('203.0.113.42'), true);
+assert.equal(isPublicIp('10.0.0.1'), false);
+assert.equal(isPublicIp('192.168.1.5'), false);
+assert.equal(isPublicIp('172.16.0.1'), false);
+assert.equal(isPublicIp('127.0.0.1'), false);
+assert.equal(isPublicIp('100.64.0.1'), false);
+assert.equal(isPublicIp('::1'), false);
+assert.equal(isPublicIp('fe80::1'), false);
+assert.equal(isPublicIp('fd00::1'), false);
+assert.equal(isPublicIp('::ffff:192.168.1.1'), false);
+assert.equal(isPublicIp('abc.local'), false);
+assert.equal(compareTimezone('Europe/Warsaw', -60, 'PL'), 'match');
+assert.equal(compareTimezone('Europe/Warsaw', -60, 'US'), 'diff');
+assert.equal(compareTimezone('Europe/Kiev', -120, 'UA'), 'match');
+assert.equal(compareTimezone('Etc/GMT-1', -60, 'PL'), 'match');
+assert.equal(compareTimezone('UTC', 0, 'ZZ'), 'unknown');
+""")
     def test_iphone_picker_page_and_links(self):
         en_path = DOCS / 'start' / 'iphone.md'
         ru_path = DOCS / 'start' / 'iphone.ru.md'
@@ -857,11 +925,50 @@ class BuiltSite(unittest.TestCase):
         page.locator('#report-data').wait_for()
         self.assertEqual(page.locator('#report-data dd:visible').all_text_contents(), ['7'])
         self.assertFalse(page.locator('#connect').is_visible())
+        self.assertFalse(page.locator('#downloads').is_visible())
         rows[:] = [{'t': '2026-12-23T12:00:00Z', 'servers': 3}]
         page.reload()
         page.locator('#report-status').filter(has_text='недоступны').wait_for()
         self.assertFalse(page.locator('#report-data').is_visible())
         self.assertTrue(page.locator('#report-file').is_visible())
+
+        # Five cards with downloads + new services (instagram, reddit, google_search): no grid hole.
+        rows[:] = [
+            {'t': '2026-12-24T11:00:00Z', 'tested': 100, 'forged': 7},
+            {**row,
+             'downloads': {'count': 412, 'date': '2026-12-25'},
+             'opens': {'gemini': 46, 'claude': 0, 'instagram': 31, 'reddit': 22, 'google_search': 19, 'copilot': '<img>'}},
+        ]
+        page.set_viewport_size({'width': 1440, 'height': 900})
+        page.goto(self.root + 'report.ru.html')
+        page.locator('#downloads:not([hidden])').wait_for()
+        self.assertEqual(page.locator('#services dd:visible').all_text_contents(), ['0', '46', '31', '22', '19'])
+        self.assertIn('412', page.locator('#downloads strong').inner_text())
+        self.assertIn('is-wide', page.locator('#downloads').get_attribute('class') or '')
+        self.assertEqual(page.locator('.report-grid > .card.is-wide').count(), 1)
+        self.assertEqual(page.locator('.report-grid > .card:visible').count(), 5)
+
+        # Invalid downloads field stays hidden, leaving 4 balanced cards.
+        rows[:] = [
+            {'t': '2026-12-24T11:00:00Z', 'tested': 100, 'forged': 7},
+            {**row, 'downloads': {'count': -5, 'date': 'not-a-date'}},
+        ]
+        page.reload()
+        page.locator('#report-data').wait_for()
+        self.assertFalse(page.locator('#downloads').is_visible())
+        self.assertEqual(page.locator('.report-grid > .card:visible').count(), 4)
+        self.assertEqual(page.locator('.report-grid > .card.is-wide').count(), 0)
+
+        # Odd subset (3 cards): last visible card expands across full row.
+        rows[:] = [{
+            't': stamp, 'servers': 10, 'tested': 10, 'forged': 1,
+            'life': {'sample': 10, 'over_3h': 8, 'over_24h': 4, 'over_72h': 2, 'median_h': 12},
+            'downloads': {'count': 99, 'date': '2026-12-25'},
+        }]
+        page.reload()
+        page.locator('#downloads:not([hidden])').wait_for()
+        self.assertEqual(page.locator('.report-grid > .card:visible').count(), 3)
+        self.assertIn('is-wide', page.locator('#downloads').get_attribute('class') or '')
         self.assertEqual(errors, [])
 
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
@@ -1089,9 +1196,12 @@ class BuiltSite(unittest.TestCase):
                     expected[(cid, actor, item)] = 'yes' if bit == '1' else 'no'
 
         targets = [name for name in ('start/is-it-safe.html', 'start/is-it-safe.ru.html',
+                                      'start/vpn-proxy-tor-dns.html', 'start/vpn-proxy-tor-dns.ru.html',
                                       'features.html', 'features.ru.html', 'features.ar.html')
                    if (self.folder / name).is_file()]
-        self.assertTrue({'start/is-it-safe.html', 'start/is-it-safe.ru.html', 'features.html', 'features.ru.html'} <= set(targets), targets)
+        self.assertTrue({'start/is-it-safe.html', 'start/is-it-safe.ru.html',
+                         'start/vpn-proxy-tor-dns.html', 'start/vpn-proxy-tor-dns.ru.html',
+                         'features.html', 'features.ru.html'} <= set(targets), targets)
         for name in targets:
             with self.subTest(page=name):
                 raw = (self.folder / name).read_text(encoding='utf-8')
@@ -1216,6 +1326,129 @@ class BuiltSite(unittest.TestCase):
             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width, width)
         ctx.close()
         self.assertEqual(outside, [])
+
+    def test_vpn_check_built_pages(self):
+        sitemap = (self.folder / 'sitemap.xml').read_text(encoding='utf-8')
+        for code in self.directions:
+            name = 'vpn-check.html' if code == 'en' else f'vpn-check.{code}.html'
+            with self.subTest(page=name):
+                self.assertIn(name, self.pages)
+                page = self.pages[name]
+                self.assertEqual(page.headings, 1, name)
+                self.assertEqual(page.dir, self.directions[code], name)
+                self.assertIn('x-default', page.alternates, name)
+                self.assertIn(f'<loc>{self.root}{name}</loc>', sitemap)
+                raw = (self.folder / name).read_text(encoding='utf-8')
+                self.assertIn('https://www.cloudflare.com/cdn-cgi/trace', raw)
+
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+    def test_vpn_check_interactive_privacy_and_errors(self):
+        from playwright.sync_api import sync_playwright
+
+        trace_mode = {'kind': 'ok', 'body': 'fl=1\nip=198.51.100.77\nloc=DE\n', 'status': 200}
+        external_hits = []
+
+        def serve(route):
+            url = route.request.url
+            if url == 'https://www.cloudflare.com/cdn-cgi/trace':
+                external_hits.append(url)
+                if trace_mode['kind'] == 'fail':
+                    return route.abort('connectionfailed')
+                if trace_mode['kind'] == 'status':
+                    return route.fulfill(status=trace_mode['status'], body='refused', headers={'Access-Control-Allow-Origin': '*'})
+                return route.fulfill(body=trace_mode['body'], content_type='text/plain', headers={'Access-Control-Allow-Origin': '*'})
+            found = self.local('', url)
+            path = self.folder / found[0] if found else None
+            if path and path.is_file():
+                return route.fulfill(body=path.read_bytes(), content_type=TYPES.get(path.suffix, 'application/octet-stream'))
+            external_hits.append(url)
+            route.abort()
+
+        mock_rtc = """
+        window.RTCPeerConnection = function() {
+          this.onicecandidate = null;
+          this.createDataChannel = () => {};
+          this.close = () => {};
+          this.createOffer = () => Promise.resolve({});
+          this.setLocalDescription = () => {
+            setTimeout(() => {
+              if (this.onicecandidate) {
+                this.onicecandidate({ candidate: { address: '203.0.113.55', candidate: 'candidate:1 1 udp 1 203.0.113.55 50000 typ srflx' } });
+                this.onicecandidate({ candidate: null });
+              }
+            }, 10);
+            return Promise.resolve();
+          };
+        };
+        """
+
+        chrome = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True)
+        self.addCleanup(chrome.close)
+
+        # No-JS fallback shows trace link and hides interactive button.
+        nojs = chrome.new_context(viewport={'width': 390, 'height': 844}, java_script_enabled=False)
+        nojs.route('**/*', serve)
+        p_nojs = nojs.new_page()
+        p_nojs.goto(self.root + 'vpn-check.html')
+        self.assertTrue(p_nojs.locator('.vc-noscript').is_visible())
+        self.assertFalse(p_nojs.locator('.vc-interactive').is_visible())
+        self.assertEqual(external_hits, [])
+        nojs.close()
+
+        # Interactive flow: zero requests on load, check, mask/reveal, WebRTC leak, self-check, errors.
+        ctx = chrome.new_context(viewport={'width': 1440, 'height': 900}, timezone_id='Europe/Warsaw')
+        ctx.route('**/*', serve)
+        page = ctx.new_page()
+        page.add_init_script(mock_rtc)
+        errors = []
+        page.on('pageerror', lambda exc: errors.append(str(exc)))
+        page.goto(self.root + 'vpn-check.ru.html')
+        page.wait_for_load_state('networkidle')
+        self.assertEqual(external_hits, [])
+        self.assertFalse(page.locator('#vc-results').is_visible())
+
+        page.locator('#vc-start').click()
+        page.locator('#vc-results:not([hidden])').wait_for()
+        self.assertEqual(external_hits, ['https://www.cloudflare.com/cdn-cgi/trace'])
+        self.assertEqual(page.locator('#vc-country-code').inner_text(), 'DE')
+        self.assertEqual(page.locator('#vc-ip').inner_text(), '198.51.•••.•••')
+        page.locator('#vc-ip-toggle').click()
+        self.assertEqual(page.locator('#vc-ip').inner_text(), '198.51.100.77')
+        page.locator('#vc-ip-toggle').click()
+        self.assertEqual(page.locator('#vc-ip').inner_text(), '198.51.•••.•••')
+        self.assertIn('Не совпадает', page.locator('#vc-tz-verdict').inner_text())
+        self.assertTrue(page.locator('#vc-rtc-extra').is_visible())
+        self.assertEqual(page.locator('#vc-rtc-ip').inner_text(), '203.0.•••.•••')
+        page.locator('#vc-rtc-toggle').click()
+        self.assertEqual(page.locator('#vc-rtc-ip').inner_text(), '203.0.113.55')
+        page.locator('#vc-ans-no').click()
+        answer_no = page.locator('#vc-answer-text').inner_text()
+        self.assertTrue(answer_no.strip())
+        self.assertNotIn('вы защищены', answer_no.lower())
+        page.locator('#vc-ans-yes').click()
+        self.assertIn('вашу страну', page.locator('#vc-answer-text').inner_text())
+
+        for name in ('vpn-check.html', 'vpn-check.ru.html', 'vpn-check.ar.html', 'vpn-check.fa.html'):
+            page.goto(self.root + name)
+            page.locator('#vc-start').click()
+            page.locator('#vc-results:not([hidden])').wait_for()
+            for width in (1440, 820, 390):
+                page.set_viewport_size({'width': width, 'height': 900})
+                for theme in ('light', 'dark'):
+                    page.emulate_media(color_scheme=theme)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width, f'{name} {width} {theme}')
+
+        # HTTP 503 refusal and network error messages.
+        page.goto(self.root + 'vpn-check.ru.html')
+        trace_mode.update(kind='status', status=503)
+        page.locator('#vc-start').click()
+        page.locator('#vc-status.is-error').wait_for()
+        self.assertIn('503', page.locator('#vc-status-text').inner_text())
+        trace_mode.update(kind='fail')
+        page.locator('#vc-start').click()
+        page.locator('#vc-status-text').filter(has_text='Не удалось связаться').wait_for()
+        self.assertEqual(errors, [])
+        ctx.close()
 
 
 if __name__ == '__main__':
