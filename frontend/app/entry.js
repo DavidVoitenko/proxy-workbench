@@ -41,6 +41,7 @@ const messages = {
 // @include server-qr.js
 
 // @include network-ui.js
+// @include game-ui.js
 
 // @include safe.js
 
@@ -128,6 +129,7 @@ if (initToast) {
 
 setupStartChoice();
 setupNetworkUi();
+setupGameUi();
 
 // @include tool-groups.js
 

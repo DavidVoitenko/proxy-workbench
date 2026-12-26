@@ -27,7 +27,8 @@ OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain
                auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], apps_mode='direct',
                block_ads=False, avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='',
                own_place='', checked_only=False, strange_on=False, home_off=False,
-               weak_link=False, strict_network=False, two_paths=False)
+               weak_link=False, strict_network=False, two_paths=False,
+               game_mode=False, minecraft_direct=False, minecraft_servers=[])
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -142,6 +143,8 @@ class Connection:
             extras.update(weak_link=True, interval=max(1200, extras.get('interval', 0)))
         if settings.get('two_paths') and self._two_paths(settings, nodes):
             extras['two_paths'] = True
+        if settings.get('game_mode'):
+            extras['game_mode'] = True
         return Options(strategy=settings['strategy'], mode=mode, domains=domains,
                        direct_domains=direct_domains, chain=settings['chain'],
                        pairs=settings.get('pairs') or (), proving=settings.get('proving') or '',
@@ -151,6 +154,7 @@ class Connection:
     def _two_paths(self, settings, nodes):
         from ..nodes.profile import is_local
         return (settings['strategy'] == 'auto' and not hidden(settings) and not self._service.promise.hidden_wish()
+                and not settings.get('game_mode')
                 and not (settings['chain'] or settings.get('pairs') or settings.get('without_server')
                          or settings.get('country') or settings.get('avoid_countries') or self._service.extra.get('gateway')
                          or self._service.private.get('selected') or settings.get('only') in ('double', 'sealed', 'tor', 'warp'))
@@ -246,6 +250,8 @@ class Connection:
             raise UnblockError('countries_avoided')
         if not nodes and settings.get('strict_network') and self._service.usable(settings['allow_public']):
             raise UnblockError('no_working_node')
+        if not nodes and settings.get('game_mode') and self._service.usable(settings['allow_public']):
+            raise UnblockError('no_calls_server')
         if not nodes and self._service.usable(True):
             raise UnblockError('public_nodes_need_consent')
         if not nodes and not without:
@@ -353,6 +359,10 @@ class Connection:
         if ident and (running or self.starting) and settings.get('strict_network'):
             from .rules import web_like
             if not web_like(self._service.find(ident)):
+                raise UnblockError('invalid_selection')
+        if ident and (running or self.starting) and settings.get('game_mode'):
+            from . import game as service_game
+            if not service_game.suitable(self._service, self._service.find(ident)):
                 raise UnblockError('invalid_selection')
         if running and ident and not self.settings['allow_public'] and self._stranger(ident):
             if not self._service.options()['allow_public']:
@@ -1044,6 +1054,10 @@ class Connection:
                 from .rules import web_like
                 if not web_like(node):
                     return
+            if settings.get('game_mode'):
+                from . import game as service_game
+                if not service_game.suitable(self._service, node):
+                    return
             # A long list was shortened to its working nodes, or a stranger was chosen while own nodes work.
             # Continue with those and the chosen one.
             kept = {row['id'] for row in state['nodes'][:_LIVE - 1]}
@@ -1236,7 +1250,7 @@ class Connection:
                 self.renew()
             return                              # Nobody is there to ask. The search brings the first server.
         elif (state['state'] == 'no_node' and not self._spare and not self.starting and not self.settings.get('without_server')
-              and not self.settings.get('ladder')
+              and not self.settings.get('ladder') and not self.settings.get('game_mode')
               and len(self._order(self.candidates(self.settings), self.settings)) > 1):
             if not self._service.guard.helps('address' if self.code in ('address_visible', 'address_unknown') else None):
                 return                          # The person is asked first, and nothing goes out meanwhile.
@@ -1314,6 +1328,7 @@ class Connection:
         self.holding, self._asked = False, {}
         self._service.truth.partly = False
         self._service.truth.forget()            # The next connection is measured anew, also through the same server.
+        self._service.game.over()
         self._service.auto.unmeasured()
         if self._service._lists is not None:
             self._service._lists._found.clear()
@@ -1364,6 +1379,7 @@ class Connection:
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
             weak_link=bool(running and settings.get('weak_link')), two_paths=bool(on and row.get('two_paths')),
+            game_mode=bool(running and settings.get('game_mode')),
             strict_network=bool(running and settings.get('strict_network') and settings.get('shield') == 'one'
                                 and not settings.get('chain')),
             code=self.code or ('auth' if running and not on and self._why == 'auth' else None),

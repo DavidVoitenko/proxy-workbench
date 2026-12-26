@@ -19,7 +19,7 @@ import threading
 # noqa: F401  (they register more)
 from . import (
     auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
-    files as service_files, fit as service_fit, guard as service_guard, many as service_many, moving as service_moving,
+    files as service_files, fit as service_fit, game as service_game, guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
     undo as service_undo, repair as service_repair,
@@ -220,7 +220,7 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  direct_apps=(list, None), apps_mode=(str, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None),
                  shield=(str, None), entry_country=(str, None), own_place=(str, None), checked_only=(bool, None),
                  strange_on=(bool, None), home_off=(bool, None), weak_link=(bool, None),
-                 strict_network=(bool, None), two_paths=(bool, None))
+                 strict_network=(bool, None), two_paths=(bool, None), game_mode=(bool, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), loyal=(bool, False),
@@ -270,7 +270,7 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         without_server or only or asked['chain'] or service.usable(False, country=asked['country']))
     if not (search or asked['chain']) and changes.get('mode') == 'blocked' and changes.get('use_desync'):
         without_server = without_server or not service.usable(True)     # The same wish in the words of the settings.
-    if without_server and asked['strict_network']:
+    if without_server and (asked['strict_network'] or asked['game_mode']):
         raise UnblockError('invalid_mode')
     if without_server and (code := broken_promise(asked) or not remember and broken_promise(service.options())):
         raise UnblockError(code)                # Only the person can take a promise back. What runs now goes on.
@@ -312,7 +312,7 @@ def tell(service, before):
         service.jobs.cancel_all('countries_more')
         if service._lists is not None:
             service._lists._found.clear()
-    if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public', 'checked_only')):
+    if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public', 'checked_only', 'game_mode')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
 
 

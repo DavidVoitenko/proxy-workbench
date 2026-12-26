@@ -174,6 +174,7 @@ class Session(Guests, Apart, Spare, Ruled):
         self._pool, self._live, self._named, self._health, self._refused = (), (), {}, {}, {}
         self._options = self._current = self._started = None
         self._groups, self._chosen, self._epoch, self._dns = {}, None, 0, None
+        self._game_locked = None
         self._reloads = 0                   # Raised only by reload(), see `_sweep`.
         self._documents = 0                 # How many the cores of this session were given, see `runtime_guests`.
         self._traffic, self._base, self._closer = Traffic(), Traffic(), None
@@ -314,6 +315,14 @@ class Session(Guests, Apart, Spare, Ruled):
         """Take back the question of the system, if one is open. Whatever waits for it fails with 'interrupted'."""
         self._declined.set()
 
+    def release_game_lock(self):
+        """Release the server pinned by game mode so another suitable server can be chosen."""
+        with self._op:
+            self._game_locked = None
+            self._failed = 0
+            self._sweep_now = True
+            self._kick.set()
+
     def select(self, name=None):
         """Pin a node by its name or id. None or 'auto' returns to automatic choice."""
         with self._op:
@@ -324,6 +333,7 @@ class Session(Guests, Apart, Spare, Ruled):
             if node and not self.permitted(node, self._options):
                 raise UnblockError('address_unknown')
             self._chosen = node and node.key
+            self._game_locked = None
             if self._state == 'on' and self._core is not None and self._core.alive():
                 if node:
                     self._route_to(node.name)
@@ -791,6 +801,8 @@ class Session(Guests, Apart, Spare, Ruled):
         with self._lock:
             self._core, self._pool, self._live, self._options = core, pool, live, options
             self._set_timing(options)
+            if not getattr(options, 'game_mode', False):
+                self._game_locked = None
             self._groups, self._named, self._dns = groups, named, dns
             self._epoch += 1
             self._forget()
@@ -902,6 +914,8 @@ class Session(Guests, Apart, Spare, Ruled):
             if keep is None:
                 self._sweep_now = True
             self._forget()
+            if not getattr(options, 'game_mode', False):
+                self._game_locked = None
             if self._chosen not in {node.key for node in live}:
                 self._chosen = None
             self._epoch += 1
@@ -964,6 +978,7 @@ class Session(Guests, Apart, Spare, Ruled):
             self._device = None
             self._live, self._pool, self._named, self._refused = (), (), {}, {}
             self._split = {}
+            self._game_locked = None
             self._state, self._code = 'off', None
         self._first.set()
 
@@ -1303,6 +1318,13 @@ class Session(Guests, Apart, Spare, Ruled):
             answered = {row.node.name: row for row in rank(rows) if row.node.name in members}
             working = {name: row for name, row in answered.items() if self.permitted(row.node, self._options)}
             chosen = next((node for node in self._live if node.key == self._chosen), None)
+            game_mode = getattr(self._options, 'game_mode', False)
+            locked = (next((node for node in self._live if node.key == self._game_locked), None)
+                      if game_mode and self._game_locked and not chosen else None)
+            if locked and locked.name not in working:
+                if not complete and len(rows) < len(self._named):
+                    return
+                return self._lost('no_working_node')
             if chosen and chosen.name not in working:
                 if not complete and len(rows) < len(self._named):
                     return                  # Its own answer may still come.
@@ -1317,7 +1339,7 @@ class Session(Guests, Apart, Spare, Ruled):
                 return                          # A named site may already have won on the other path.
             if self._new_names():
                 return                          # The look that follows comes here again.
-            target = chosen.name if chosen else next(iter(working))
+            target = chosen.name if chosen else locked.name if locked else next(iter(working))
             # The core changes the server by itself inside the automatic group, so everybody there has to be allowed.
             if not chosen and getattr(self._options, 'two_paths', False):
                 # url-test may change its decision after a later answer. Keep the first one while it still works.
@@ -1392,6 +1414,10 @@ class Session(Guests, Apart, Spare, Ruled):
             self._target = target = after
         with self._lock:
             self._current = after
+            if getattr(self._options, 'game_mode', False) and after is not None:
+                current_node = self._named.get(after)
+                if current_node is not None:
+                    self._game_locked = current_node.key
         if after is not None and before != after:
             if before is None and self._leaving:        # A reload has given them their time already.
                 going = {ident for _, _, rows in self._leaving for ident in rows}
@@ -1409,7 +1435,7 @@ class Session(Guests, Apart, Spare, Ruled):
 
     def _lost(self, code='no_working_node'):
         """No node answers, or none of those may be used. With the kill switch the core refuses instead of trying."""
-        if self.closes or getattr(self._options, 'two_paths', False):
+        if self.closes or getattr(self._options, 'two_paths', False) or getattr(self._options, 'game_mode', False):
             self._core.controller.select(OPEN, REJECT)
             self._route_sites()
             self._core.controller.close_connections(OPEN)

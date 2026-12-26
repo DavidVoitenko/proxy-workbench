@@ -152,6 +152,8 @@ class Spare:
 
     def _may_auto(self, name):
         """Whether the core's ordered group may carry traffic from `name` without jumping back to an unpreferred server."""
+        if getattr(self._options, 'game_mode', False):
+            return False
         if not self._ordered():
             return True
         if AUTO not in self._groups:
@@ -169,6 +171,8 @@ class Spare:
         The first one has to give a new answer before. One that is left again soon after its return waits longer each time.
         """
         now = time.monotonic()
+        if getattr(self._options, 'game_mode', False):
+            return
         if self._homing or now < self._home_at or not self._ordered() or AUTO not in self._groups or (
                 any(node.key == self._chosen for node in self._live) or self._sealed_keys()):
             return
@@ -257,6 +261,8 @@ class Spare:
         from the one in use.
         """
         now = time.monotonic()
+        if getattr(self._options, 'game_mode', False):
+            return
         if self._warming or now < self._warm_at or now - self._heard > UNUSED:
             return
         self._warm_at = now + self._turn_of_the_spare()
@@ -303,7 +309,7 @@ class Spare:
         # Who has just been taken without a question is no loss, so he gets less.
         floor = self.timing.hesitate * (.5 if sure is None else 2 if time.monotonic() - self._changed < RECENT else 1)
         patience = min(max(3 * usual, floor), self.timing.timeout)
-        others = {} if self._manual() else self._others(name)
+        others = {} if self._manual() or getattr(self._options, 'game_mode', False) else self._others(name)
         alone = others and not sealed           # Nobody else is asked beside a server whose key he has as well.
         mine = mine or Question(core, self._url, self.timing.timeout if alone else patience, self._ear)
         lead = 0 if sure is None else min(max(1.5 * usual, self.timing.hesitate / 2), patience)
@@ -419,5 +425,8 @@ class Spare:
             self._event('node_failed', self._node(self._current))
             if dead := self._node(self._current):
                 self._remember([Result(dead, code='timeout')])
+            if getattr(self._options, 'game_mode', False):
+                self._failed = 0
+                return self._lost('no_working_node')
             self._failed, self._seek = 0, True          # The first other node that answers takes over.
         self._sweep()

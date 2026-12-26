@@ -139,7 +139,7 @@ class Service:
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = None
-        self._guard = self._shield = self._opens = self._opened = self._hours = None
+        self._guard = self._shield = self._opens = self._opened = self._hours = self._game = None
         self.strange = Strange(self)    # the VPN turns itself on in a network that is not the person's
         self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
         self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
@@ -544,6 +544,14 @@ class Service:
             return self._auto
 
     @property
+    def game(self):
+        with self._life:
+            if self._game is None:
+                from .game import Game
+                self._game = Game(self)
+            return self._game
+
+    @property
     def guard(self):
         with self._life:
             if self._guard is None:
@@ -784,6 +792,8 @@ class Service:
         """
         with suppress(UnblockError):
             settings = self.connection.settings if self.connection.session is not None else self.options()
+            if settings.get('game_mode'):
+                return False
             if self._chosen_order(settings):
                 return True
             stars, selected = self.private.get('stars', {}), self.private.get('selected')
@@ -939,6 +949,7 @@ class Service:
                 await self.notices.tick()
                 await service_rules.follow(self)
                 await self.truth.tick()
+                self.game.tick()
                 await self.proxies.tick()
                 await self.many.tick()
                 if self.home is not None:
@@ -1117,7 +1128,7 @@ class Service:
                     without_server=self.private.get('without_server'),
                     auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(),
                     networks=self.strange.view(),
-                    truth=self.truth.view(), shield=self.shield.view(),
+                    truth=self.truth.view(), shield=self.shield.view(), game=self.game.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self),
                                opened=len(self.opened.order())),
