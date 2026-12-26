@@ -216,6 +216,7 @@ class Adb:
             writer.close()
 
 
+@unittest.skipIf(sys.platform == 'win32', 'the peer of the check needs the loopback addresses 127.0.0.x of a Unix machine')
 class Emulator(unittest.TestCase):
     def simulate(self, mode, message=None, api=36):
         adb = Adb(mode, api)
