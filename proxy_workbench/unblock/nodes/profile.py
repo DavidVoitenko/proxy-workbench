@@ -653,9 +653,13 @@ def plan(nodes, options):
         raise UnblockError('public_nodes_need_consent')
     away = visitors(options)
     pool = named([node for node in nodes if node.key not in away] if away else nodes)
+    active_codes = set(country_sites(options).values())
     extra = {key[1:] for item in options.country_exits if (key := item.partition('>')[2]).startswith('!')}
-    if extra and not country_sites(options):
-        pool = tuple(node for node in pool if node.key not in extra)
+    inactive_extra = {key[1:] for item in options.country_exits
+                      if (code := item.partition('>')[0]) not in active_codes
+                      and (key := item.partition('>')[2]).startswith('!')}
+    if inactive_extra:
+        pool = tuple(node for node in pool if node.key not in inactive_extra)
     if options.pairs:
         return _paired(pool, options.pairs)
     if not options.chain:

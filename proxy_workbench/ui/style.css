@@ -26725,6 +26725,12 @@ html[data-theme="light"] #page-unblock #ob-simple:hover { background: #dcedea; }
 #ob-set-plan:not([hidden]) { display: block; margin-block: 10px; }
 #ob-set-plan .hint { margin: 6px 0; }
 #ob-domains-box small, #ob-direct-box small { display: block; margin-bottom: 6px; }
+.ob-site-countries-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.ob-site-countries-add input { flex: 1 1 180px; min-width: 140px; }
+.ob-site-countries-add select { flex: 1 1 150px; min-width: 130px; }
+.ob-site-countries-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ob-site-countries-list .ob-site-country-status { display: inline-flex; gap: 6px; align-items: center; flex: 1 1 auto; min-width: 140px; }
+.ob-site-countries-list .ob-site-country-actions { display: inline-flex; gap: 6px; align-items: center; margin-inline-start: auto; }
 
 /* ==========================================================================
    Protection: the level, the pair of servers and the way through them
