@@ -1,0 +1,11 @@
+{%- comment -%}
+Every page of the site once: `^address~path~language~entrance~order~hidden~title~promise~.` (the dot keeps empty places). Hidden is 1 for a page that search
+engines do not get. Reading the properties of a page is slow, and thousands of pages would each read all the others, so this
+list is made once (include_cached), and paths, indexable-paths, starts and folder-docs cut their lists out of it.
+{%- endcomment -%}
+{%- for item in site.pages -%}
+  {%- comment -%} Assigned, a page keeps its properties. Without this, each of them would build the whole page again. {%- endcomment -%}
+  {%- assign p = item -%}
+  {%- assign hidden = "" -%}{%- if p.noindex or p.sitemap == false or p.canonical_url -%}{%- assign hidden = "1" -%}{%- endif -%}
+  ^{{ p.url }}~{{ p.path }}~{{ p.lang }}~{{ p.entrance }}~{{ p.order }}~{{ hidden }}~{{ p.title | remove: "~" | remove: "^" }}~{{ p.description | remove: "~" | remove: "^" }}~.
+{%- endfor -%}^

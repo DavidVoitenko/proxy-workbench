@@ -9,6 +9,7 @@ Links between pages are already addresses of the site here. Pictures stand one f
 {%- capture root -%}href="{{ repo }}/blob/main/{%- endcapture -%}{%- capture docs -%}{{ root }}docs/{%- endcapture -%}
 {%- capture assets -%}src="{{ '/assets/' | relative_url }}{%- endcapture -%}
 {%- assign level = page.path | split: "/" | size -%}
+{%- capture text -%}{%- include doc-links.html text=content -%}{%- endcapture -%}
 {%- if level == 1 -%}
   {%- capture readme -%}{{ docs }}readme/{%- endcapture -%}
   {%- capture docs_dev -%}{{ docs }}development/{%- endcapture -%}
@@ -16,10 +17,10 @@ Links between pages are already addresses of the site here. Pictures stand one f
   {%- capture docs_vpn -%}{{ docs }}vpn/{%- endcapture -%}
   {%- capture docs_prog -%}{{ docs }}program/{%- endcapture -%}
   {%- capture docs_prox -%}{{ docs }}proxies/{%- endcapture -%}
-  {%- assign body = content | replace: 'href="../', root | replace: 'href="readme/', readme | replace: 'href="development/', docs_dev | replace: 'href="automation/', docs_auto | replace: 'href="vpn/', docs_vpn | replace: 'href="program/', docs_prog | replace: 'href="proxies/', docs_prox | replace: 'src="assets/', assets -%}
+  {%- assign body = text | replace: 'href="../', root | replace: 'href="readme/', readme | replace: 'href="development/', docs_dev | replace: 'href="automation/', docs_auto | replace: 'href="vpn/', docs_vpn | replace: 'href="program/', docs_prog | replace: 'href="proxies/', docs_prox | replace: 'src="assets/', assets -%}
 {%- else -%}
-  {%- assign body = content | replace: 'href="../../', root | replace: 'href="../', docs | replace: 'src="../assets/', assets -%}
   {%- assign folder = page.path | split: "/" | first -%}
+  {%- assign body = text | replace: 'href="../../', root | replace: 'href="../', docs | replace: 'src="../assets/', assets -%}
   {%- capture here -%}{{ docs }}{{ folder }}/{%- endcapture -%}
   {%- comment -%} An internal paper that _config.yml keeps off the site is read on GitHub. {%- endcomment -%}
   {%- for path in site.exclude -%}
@@ -84,10 +85,9 @@ so the line goes when nothing but names of languages is in it.
 {%- assign h3_parts = body | split: '<h3 id="' -%}
 {%- assign toc_mode = "none" -%}
 {%- if h2_parts.size > 3 -%}{%- assign toc_mode = "h2" -%}{%- elsif h3_parts.size > 3 -%}{%- assign toc_mode = "h3" -%}{%- endif -%}
-{%- include link.html path="index" -%}{%- assign home_url = url -%}
-{%- include link.html path="guides" -%}{%- assign guides_url = url -%}
-{%- include link.html path="download" -%}{%- assign download_url = url -%}
-{%- include link.html path="start/it-does-not-work" -%}{%- assign stuck_url = url -%}
+{%- capture ways -%}{%- include_cached doc-ways.html lang=lang -%}{%- endcapture -%}
+{%- assign ways = ways | strip | split: "|" -%}
+{%- assign home_url = ways[0] -%}{%- assign guides_url = ways[1] -%}{%- assign download_url = ways[2] -%}{%- assign stuck_url = ways[3] | default: "" -%}
 {%- assign txt_home = t.doc.home | default: "Home" -%}
 {%- assign txt_crumb = t.doc.crumb | default: "Location" -%}
 {%- assign txt_prev = t.doc.prev | default: "Previous" -%}
@@ -173,12 +173,12 @@ so the line goes when nothing but names of languages is in it.
     {%- if page.entrance and page.order and page.entrance != "choose" %}
       {%- capture chain -%}{%- include_cached chain.html entrance=page.entrance lang=lang -%}{%- endcapture -%}
       {%- assign rows = chain | split: "^" -%}
-      {%- assign here = page.order | append: "" -%}
+      {%- assign here = page.url | relative_url -%}
       {%- assign before = "" -%}{%- assign after = "" -%}{%- assign last = "" -%}{%- assign passed = false -%}
       {%- for row in rows -%}
         {%- assign cells = row | split: "~" -%}
         {%- if passed and after == "" -%}{%- assign after = row -%}{%- endif -%}
-        {%- if cells[0] == here -%}{%- assign before = last -%}{%- assign passed = true -%}{%- endif -%}
+        {%- if cells[1] == here -%}{%- assign before = last -%}{%- assign passed = true -%}{%- endif -%}
         {%- assign last = row -%}
       {%- endfor -%}
       {%- if before != "" or after != "" %}

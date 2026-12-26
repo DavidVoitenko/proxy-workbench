@@ -2,7 +2,7 @@
   <div class="site-wrap">
     <div class="plate"><b>Proxy Workbench</b>
       <p>{% include text.html s=t.footer.about %}</p>
-      {% unless page.layout == "guide" %}<p>{% include text.html s=t.footer.star %}</p>{% endunless %}
+      {% if include.star %}<p>{% include text.html s=t.footer.star %}</p>{% endif %}
     </div>
     <ul>
       {% include link.html path="try" %}<li><a href="{{ url }}">{{ t.footer.demo }}</a></li>
