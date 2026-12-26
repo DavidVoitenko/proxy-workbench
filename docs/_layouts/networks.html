@@ -1,0 +1,121 @@
+---
+layout: base
+---
+{%- include setup.html -%}
+{%- assign p = site.data.networks[lang] | default: site.data.networks.en -%}
+<main class="networks site-wrap" data-lang="{{ lang }}" data-url="{{ '/networks.json' | relative_url }}">
+  <header class="opening">
+    <h1>{{ p.heading }}</h1>
+    <p class="lead">{{ p.lead }}</p>
+    <p id="net-status" role="status" aria-live="polite">{{ p.loading }}</p>
+    <noscript>
+      <div class="plate net-noscript" role="note">
+        <p>{{ p.noscript }}</p>
+        <p class="actions">
+          <a class="button" href="{{ '/networks.json' | relative_url }}">{{ p.raw }}</a>
+          <a class="button quiet" href="{{ repo }}/issues/new?template=where-it-works.yml">{{ p.form_btn }}</a>
+        </p>
+      </div>
+    </noscript>
+  </header>
+
+  <dl class="net-totals plate" id="net-totals" hidden>
+    <div><dt>{{ p.total_countries }}</dt><dd id="net-stat-countries">0</dd></div>
+    <div><dt>{{ p.total_operators }}</dt><dd id="net-stat-operators">0</dd></div>
+    <div><dt>{{ p.total_rows }}</dt><dd id="net-stat-rows">0</dd></div>
+    <div><dt>{{ p.total_updated }}</dt><dd id="net-stat-updated"></dd></div>
+  </dl>
+
+  <section class="plate net-empty" id="net-empty" hidden aria-labelledby="net-empty-title">
+    <h2 id="net-empty-title">{{ p.empty_heading }}</h2>
+    <p>{{ p.empty_body }}</p>
+    <div class="caution" role="note"><p>{{ p.public_note }}</p></div>
+    <p class="actions">
+      <a class="button" href="{{ repo }}/issues/new?template=where-it-works.yml">{{ p.form_btn }}</a>
+      {% include link.html path="download" %}<a class="button quiet" href="{{ url }}">{{ p.download_btn }}</a>
+    </p>
+  </section>
+
+  <section class="plate net-table-wrap" id="net-table-wrap" hidden aria-label="{{ p.heading }}">
+    <div class="net-filters">
+      <label class="net-field">
+        <span>{{ p.filter_country }}</span>
+        <select id="net-country"><option value="">{{ p.filter_all }}</option></select>
+      </label>
+      <label class="net-field">
+        <span>{{ p.filter_operator }}</span>
+        <select id="net-operator"><option value="">{{ p.filter_all }}</option></select>
+      </label>
+      <label class="net-field">
+        <span>{{ p.filter_network }}</span>
+        <select id="net-network">
+          <option value="">{{ p.filter_all }}</option>
+          <option value="mobile">{{ p.network_mobile }}</option>
+          <option value="home">{{ p.network_home }}</option>
+        </select>
+      </label>
+      <label class="net-field">
+        <span>{{ p.filter_method }}</span>
+        <select id="net-method"><option value="">{{ p.filter_all }}</option></select>
+      </label>
+      <label class="net-field">
+        <span>{{ p.filter_whitelist }}</span>
+        <select id="net-whitelist">
+          <option value="">{{ p.filter_all }}</option>
+          <option value="on">{{ p.whitelist_on }}</option>
+          <option value="off">{{ p.whitelist_off }}</option>
+          <option value="unknown">{{ p.whitelist_unknown }}</option>
+        </select>
+      </label>
+      <label class="net-field net-field-search">
+        <span>{{ p.filter_search }}</span>
+        <input type="search" id="net-search" class="slot" placeholder="{{ p.filter_search_placeholder }}" autocomplete="off">
+      </label>
+      <button type="button" class="station net-clear" id="net-clear" hidden>{{ p.filter_clear }}</button>
+    </div>
+    <p class="small net-found" id="net-found" role="status" aria-live="polite"></p>
+    <table class="stacking net-table" id="net-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ p.col_place }}</th>
+          <th scope="col">{{ p.col_network }}</th>
+          <th scope="col">{{ p.col_method }}</th>
+          <th scope="col">{{ p.col_result }}</th>
+          <th scope="col" class="num">{{ p.col_reports }}</th>
+          <th scope="col">{{ p.col_date }}</th>
+        </tr>
+      </thead>
+      <tbody id="net-rows"></tbody>
+    </table>
+    <p class="small net-no-matches" id="net-no-matches" hidden>{{ p.no_matches }}</p>
+  </section>
+
+  <section class="block card net-guide" id="how-to-report" aria-labelledby="net-report-title">
+    <h2 id="net-report-title">{{ p.report_heading }}</h2>
+    <p class="lead">{{ p.report_lead }}</p>
+    <ol class="numbers net-steps">
+      <li><h3>{{ p.step_one_title }}</h3><p>{{ p.step_one_text }}</p></li>
+      <li><h3>{{ p.step_two_title }}</h3><p>{{ p.step_two_text }}</p></li>
+      <li><h3>{{ p.step_three_title }}</h3><p>{{ p.step_three_text }}</p></li>
+    </ol>
+    <div class="caution" role="note"><p>{{ p.public_note }}</p></div>
+    <p class="actions">
+      <a class="button" href="{{ repo }}/issues/new?template=where-it-works.yml">{{ p.form_btn }}</a>
+      {% include link.html path="download" %}<a class="button quiet" href="{{ url }}">{{ p.download_btn }}</a>
+    </p>
+  </section>
+
+  <section class="block net-method" id="how-it-works" aria-labelledby="net-method-title">
+    <h2 id="net-method-title">{{ p.method_heading }}</h2>
+    <p>{{ p.method_privacy }}</p>
+    <p>{{ p.method_threshold }}</p>
+    <p>{{ p.method_filters }}</p>
+    <p>{{ p.method_limits }}</p>
+    <p class="actions">
+      <a class="button quiet" id="net-file" href="{{ '/networks.json' | relative_url }}">{{ p.raw }}</a>
+      {% include link.html path="servers" %}<a href="{{ url }}">{{ p.lists }}</a>
+    </p>
+    <p class="small net-help">{{ p.help_before }} <a href="{{ site.telegram_url }}">Telegram</a> {{ p.help_or }} <a href="{{ repo }}/discussions">GitHub</a>.</p>
+  </section>
+</main>
+<script id="networks-i18n" type="application/json">{{ p | jsonify }}</script>
