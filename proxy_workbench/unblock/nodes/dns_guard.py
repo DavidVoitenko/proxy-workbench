@@ -73,6 +73,7 @@ def configure(config, options):
     rules = [f'DST-PORT,{port},REJECT' for port in guard.PORTS]
     # A SOCKS client can pass a search-expanded name without asking our DNS listener.
     rules += [f'DOMAIN-SUFFIX,{name},REJECT' for name in private if name != 'localhost']
+    rules.append('DOMAIN,use-application-dns.net,REJECT')
     rules.append('DOMAIN-REGEX,^[a-zA-Z0-9_-]+$,REJECT')
     rules += [f'DOMAIN-SUFFIX,{name},REJECT' for name in guard.BROWSER_NAMES]
     rules += [f'AND,((DST-PORT,443),(IP-CIDR{"6" if ":" in ip else ""},{ip}/{128 if ":" in ip else 32},no-resolve)),REJECT'
@@ -96,8 +97,13 @@ def sing_box(config, options):
         'domain_suffix': [*profile.LOCAL_NAMES, *options.dns_search, 'localhost', 'use-application-dns.net'],
         'action': 'predefined', 'rcode': 'NXDOMAIN'})
     config['inbounds'][0].pop('route_exclude_address', None)
+    sniff = route['rules'].pop(1) if route['rules'][1].get('action') == 'sniff' else {
+        'ip_cidr': ['0.0.0.0/0', '::/0'], 'port': 443, 'action': 'sniff'}
     route['rules'][1:1] = [
         {'port': list(guard.PORTS[1:]), 'action': 'reject'},
+        sniff,
+        {'domain_regex': ['^[^.]+$'], 'domain_suffix': [*profile.LOCAL_NAMES, *options.dns_search],
+         'domain': ['use-application-dns.net'], 'action': 'reject'},
         {'domain_suffix': list(guard.BROWSER_NAMES), 'action': 'reject'},
         {'port': 443, 'ip_cidr': [ip + ('/128' if ':' in ip else '/32') for ip in guard.BROWSER_IPS],
          'action': 'reject'},

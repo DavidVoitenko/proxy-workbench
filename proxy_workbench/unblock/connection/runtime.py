@@ -17,6 +17,7 @@ import threading
 import time
 
 from proxy_workbench.base import local_network
+from proxy_workbench.network.dns import guard_check
 from .controller import (LOOPBACK, TEST_URL, UNVERIFIED_PENALTY_MS, Barrier, Closer, Core, Cores, Result, Traffic,
                          _wg_key, check, expected_status, measure, rank, refused)
 from . import pins
@@ -310,6 +311,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         with self._op:
             self._handed_over = False
             self._adopted = True
+            guard_check.track(self)
             self._core = core
             self._stop.clear()
             self._kick.clear()
@@ -972,6 +974,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 self._game_locked = None
             self._groups, self._named, self._dns = groups, named, dns
             self._epoch += 1
+            guard_check.track(self)
             self._forget()
         self._closer = Closer()
         threading.Thread(target=self._meter, args=(core, self._closer), name='unblock-traffic', daemon=True).start()
@@ -1102,6 +1105,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             if self._chosen not in {node.key for node in live}:
                 self._chosen = None
             self._epoch += 1
+            guard_check.track(self)
 
     def _leave(self, core, keep, finish):
         """Close what does not go through `keep`. With `finish` it has some seconds to end by itself."""
@@ -1145,6 +1149,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         return groups
 
     def _shutdown(self):
+        guard_check.forget(self)
         if self._closer is not None:
             self._closer.set()
         if not self._handed_over:

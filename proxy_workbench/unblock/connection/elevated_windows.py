@@ -441,6 +441,7 @@ _APP, _FLAGS, _LINK, _REMOTE, _PORT, _PROTOCOL, _ICMP = map(_guid, (
     'c35a604d-d22b-4e1a-91b4-68f674ee674b', '3971ef2b-623e-4f9a-8cb1-6e79b806b9a7',
     '0c1ba1af-5765-453f-af22-a8f791ac775b'))
 _SUBLAYER = _guid('9fe5f78b-891c-4384-ad56-8ae654465d71')
+_REPLACEMENT = _guid('feaaffb3-c272-40e1-a138-cc4a1f2de6fc')
 _BLOCK, _PERMIT = 0x1001, 0x1002
 
 
@@ -449,6 +450,7 @@ class Wall:
 
     def __init__(self, core):
         self._core, self._engine, self._now, self._keep, self._link = str(core), None, None, [], None
+        self._layer = _SUBLAYER
         self.dns_guard = False
 
     def _call(self, name, *arguments):
@@ -472,7 +474,7 @@ class Wall:
 
     def _add(self, action, weight, family, *conditions):
         rows = (_Condition * max(1, len(conditions)))(*conditions)
-        row = _Filter(name='Proxy Workbench kill switch', layer=_LAYERS[family], sublayer=_SUBLAYER,
+        row = _Filter(name='Proxy Workbench kill switch', layer=_LAYERS[family], sublayer=self._layer,
                       weight=_Value(1, weight), count=len(conditions), conditions=c.addressof(rows), action=action)
         self._call('FwpmFilterAdd0', self._engine, c.byref(row), None, None)
 
@@ -480,14 +482,18 @@ class Wall:
         wanted = tuple(outside), lan, everything, self.dns_guard
         if wanted == self._now:
             return
-        self.clear()
+        # A dynamic session owns its filters. Commit the new ones before releasing a guarded session.
+        if not self._now or not self._now[-1]:
+            self.clear()
+        previous, layer_before = self._engine, self._layer
         engine, session = w.HANDLE(), _Session(name='Proxy Workbench', flags=1, wait=5000)      # Dynamic.
         self._call('FwpmEngineOpen0', None, 0xFFFFFFFF, None, c.byref(session), c.byref(engine))
+        self._layer = _REPLACEMENT if previous is not None and layer_before is _SUBLAYER else _SUBLAYER
         self._engine, app = engine, c.c_void_p()
         try:
             self._call('FwpmGetAppIdFromFileName0', self._core, c.byref(app))
             self._call('FwpmTransactionBegin0', engine, 0)
-            layer = _Sublayer(key=_SUBLAYER, name='Proxy Workbench kill switch', weight=0xFFF0)
+            layer = _Sublayer(key=self._layer, name='Proxy Workbench kill switch', weight=0xFFF0)
             self._call('FwpmSubLayerAdd0', engine, c.byref(layer), None)
             for family in _LAYERS:
                 if everything:
@@ -498,6 +504,11 @@ class Wall:
                     for port in guard.PORTS if self.dns_guard else (53,):
                         self._add(_BLOCK, 9, family, self._condition(_PROTOCOL, 0, 1, protocol),
                                   self._condition(_PORT, 0, 2, port))
+                    if self.dns_guard:
+                        for ip in guard.BROWSER_IPS:
+                            if (':' in ip) == (family == 6):
+                                self._add(_BLOCK, 9, family, self._condition(_PROTOCOL, 0, 1, protocol),
+                                          self._condition(_PORT, 0, 2, 443), self._network(ip))
                 if not everything:
                     continue
                 self._add(_PERMIT, 8, family, self._condition(_PROTOCOL, 0, 1, 17),
@@ -511,13 +522,16 @@ class Wall:
                           *(self._condition(_ICMP, 0, 2, kind) for kind in (133, 135, 136)))
             self._call('FwpmTransactionCommit0', engine)
         except BaseException:
-            self.clear()
+            self._engine, self._layer = previous, layer_before
+            _dll('fwpuclnt').FwpmEngineClose0(engine)
             raise
         finally:
             self._keep.clear()
             if app.value:
                 _dll('fwpuclnt').FwpmFreeMemory0(c.byref(app))
-        self._now = wanted
+        if previous is not None:
+            _dll('fwpuclnt').FwpmEngineClose0(previous)
+        self._now, self._link = wanted, None
 
     def opened(self):
         """Let traffic into the adapter of the core. A new core creates another one under the same name."""

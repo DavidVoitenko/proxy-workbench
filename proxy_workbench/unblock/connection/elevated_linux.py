@@ -46,6 +46,9 @@ def filters(outside, lan, everything=True, answers=(), dns_guard=False):
     rows = [([('card', 'lo')], ACCEPT), ([('card', profile.DEVICE)], ACCEPT), ([('mark', host.MARK)], ACCEPT)]
     rows += [([('protocol', kind), ('port', port)], DROP)
              for port in (guard.PORTS if dns_guard else (53,)) for kind in (_UDP, _TCP)]
+    if dns_guard:
+        rows += [([('protocol', kind), ('port', 443), ('to', ip)], DROP)
+                 for ip in guard.BROWSER_IPS for kind in (_UDP, _TCP)]
     if everything:
         rows += [([('protocol', _UDP), ('port', port)], ACCEPT) for port in (67, 547)]          # DHCP
         rows += [([('protocol', _ICMP6), ('kind', kind)], ACCEPT) for kind in (133, 135, 136)]  # Neighbours of IPv6.
@@ -163,6 +166,7 @@ class Filter:
 
     def __init__(self):
         self._socket = None
+        self._flags = None
 
     def _send(self, sock, *messages):
         """Raises OSError with the first refusal. Then nothing of the messages has happened."""
@@ -192,18 +196,24 @@ class Filter:
         sock.settimeout(5)
         return sock
 
-    def load(self, rows):
+    def load(self, rows, *, retain=False):
         """Replace the whole table. There is no moment without one."""
         self._socket = self._socket or self._open()
-        for flags in (2, 0):                    # NFT_TABLE_F_OWNER, which an old kernel does not know.
+        for flags in (self._flags,) if retain and self._flags is not None else (2, 0):
             table = (0, 0x400, [_pack(1, _TABLE), _pack(2, flags)])
             hook = [_pack(1, 3), _pack(2, struct.pack('!i', -300))]     # What leaves, before every other filter.
             chain = (3, 0x400, [_pack(1, _TABLE), _pack(3, 'out'), _pack(4, hook), _pack(5, ACCEPT),
                                 _pack(7, 'filter')])
             try:
-                return self._send(self._socket, table, (2, 0, [_pack(1, _TABLE)]), table, chain,
-                                  *((6, 0xC00, _rule(*row)) for row in rows))
+                self._send(self._socket, table, (2, 0, [_pack(1, _TABLE)]), table, chain,
+                           *((6, 0xC00, _rule(*row)) for row in rows))
+                self._flags = flags
+                return
             except OSError as exc:
+                # Closing an owner socket would also remove the table we still need.
+                if retain and self._flags is not None:
+                    self._drain()
+                    raise
                 # On Linux < 5.12 a rejected batch leaves extra error datagrams on the socket.
                 sock, self._socket = self._socket, None
                 if sock is not None:
@@ -213,8 +223,18 @@ class Filter:
                     raise
                 self._socket = self._open()
 
+    def _drain(self):
+        """What a refused batch has left behind would be taken for the answer to the next one."""
+        with suppress(OSError):
+            self._socket.settimeout(0)
+            while self._socket.recv(65536):
+                pass
+        with suppress(OSError):
+            self._socket.settimeout(5)
+
     def clear(self):
         """Also what a process on an old kernel has left behind."""
+        self._flags = None
         sock, self._socket = self._socket, None
         with suppress(OSError), closing(sock or self._open()) as sock:
             self._send(sock, (2, 0, [_pack(1, _TABLE)]))
@@ -271,15 +291,6 @@ class GatewayFilter(Filter):
                         sock.close()
                 if place == len(forms) - 1 or not form[1] and form[0] and exc.errno not in (errno.EINVAL, errno.EOPNOTSUPP):
                     raise
-
-    def _drain(self):
-        """What a refused batch has left behind would be taken for the answer to the next one."""
-        with suppress(OSError):
-            self._socket.settimeout(0)
-            while self._socket.recv(65536):
-                pass
-        with suppress(OSError):
-            self._socket.settimeout(5)
 
     def refused(self):
         """{address: seconds since its last packet} of the senders in this home that got nothing in the last ten minutes."""
@@ -389,18 +400,25 @@ class Wall:
         now = *wanted, *self.answers, self.multicast, self.dns_guard
         if now == self._now:
             return
-        self._withdraw()
+        keep = self.dns_guard and self._filter._flags is not None
         try:
-            self._filter.load(filters(*wanted, self.answers, self.dns_guard))
+            rows = filters(*wanted, self.answers, self.dns_guard)
+            if keep:
+                self._filter.load(rows, retain=True)
+            self._withdraw()
+            if not keep:
+                self._filter.load(rows)
             for family in (4, 6) if Path('/proc/net/if_inet6').exists() else (4,):
                 for rule in self.rules(family, *wanted):
                     if self._ip(family, *rule)[0]:
                         raise UnblockError('kill_switch_unavailable', f'ipv{family} rule {rule[2]}')
         except OSError as exc:
-            self.drop()
+            if not keep:
+                self.drop()
             raise UnblockError('kill_switch_unavailable', f'nf_tables {errno.errorcode.get(exc.errno)}') from None
         except UnblockError:
-            self.drop()
+            if not keep:
+                self.drop()
             raise
         self._now = now
 

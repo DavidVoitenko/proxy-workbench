@@ -40,7 +40,7 @@ import sys
 import threading
 import time
 
-from proxy_workbench.network.dns import guard
+from proxy_workbench.network.dns import guard, guard_check
 from ..nodes import options as limits, profile
 from ..nodes.model import Node, UnblockError
 
@@ -64,7 +64,7 @@ _SECTIONS = frozenset((
     'tcp-concurrent ipv6 find-process-mode geo-auto-update profile hosts sniffer dns tun proxies proxy-groups '
     'rule-providers rules').split())
 _NAME = '(?:%[0-9A-F]{2}){1,1024}'
-_ANY = {'GET': rf'/version|/configs|/group|/connections|/proxies/{_NAME}(?:/delay\?[\w%.~+=&*-]{{1,8192}})?',
+_ANY = {'GET': rf'/version|/configs|/group|/connections|{guard_check.QUERY}|/proxies/{_NAME}(?:/delay\?[\w%.~+=&*-]{{1,8192}})?',
         'PUT': f'/proxies/{_NAME}', 'PATCH': '/configs', 'POST': '/cache/dns/flush',
         'DELETE': rf'/connections(?:/[0-9a-f-]{{36}})?|/proxies/{_NAME}'}
 _CALLS = {method: re.compile(form, re.A) for method, form in _ANY.items()}
@@ -403,6 +403,8 @@ class MacWall:
         if self.dns_guard:
             rows.extend(f'block return out quick on ! lo0 proto {{ tcp, udp }} to any port {port}'
                         for port in guard.PORTS)
+            rows.extend(f'block return out quick on ! lo0 proto {{ tcp, udp }} to {ip} port 443'
+                        for ip in guard.BROWSER_IPS)
             if not everything:
                 return '\n'.join([*rows, ''])
         rows += ['pass out quick inet proto udp from any port 68 to any port 67 no state',
@@ -429,9 +431,13 @@ class MacWall:
         # Without Apple's hook in the main rules nobody would read this anchor.
         if not re.search(r'^anchor "com\.apple/\*" all', _run([self._TOOL, '-s', 'rules'])[1], re.M):
             raise UnblockError('kill_switch_unavailable', 'pf without the hook')
-        self._now = wanted
+        previous, self._now = self._now, wanted
         if not self._load():
-            self.clear(self._token)
+            # A refused PF transaction leaves the previous anchor intact.
+            if previous and previous[-1]:
+                self._now = previous
+            else:
+                self.clear(self._token)
             raise UnblockError('kill_switch_unavailable', 'pf refused the rules')
         if self._token is None:
             token = re.search(r'Token : (\d{1,30})', _run([self._TOOL, '-E'])[1])
@@ -450,8 +456,9 @@ class MacWall:
             for _, name in socket.if_nameindex():
                 if name.startswith('utun') and TUN_ADDRESS.search(_run(['/sbin/ifconfig', name])[1]):
                     if name != self._link:
-                        self._link = name
+                        previous, self._link = self._link, name
                         if not self._load():
+                            self._link = previous
                             raise UnblockError('kill_switch_unavailable')
                     return
             time.sleep(.1)

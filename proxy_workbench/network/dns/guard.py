@@ -47,6 +47,7 @@ def search_domains():
         if sys.platform == 'win32':
             script = '''
             (Get-DnsClientGlobalSetting).SuffixSearchList | Select-Object -First 32
+            [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().DomainName
             Get-DnsClient | Select-Object -First 32 -ExpandProperty ConnectionSpecificSuffix
             '''
             result = system.powershell(lambda args, **_: system.run(args, timeout=4), script, {})
@@ -108,6 +109,15 @@ def read(data):
         raise UnblockError('invalid_dns_options') from None
 
 
+def _notice(ru):
+    if ru:
+        print('Служба видит имена. Чтобы найти сервер VPN, программа может спросить её напрямую с шифрованием.')
+        print('Системный прокси защищает только запросы через него. Поиск устройств и отдельный DNS браузера могут перестать работать.')
+    else:
+        print('The service sees names. To find the VPN server, the app may ask it directly over an encrypted connection.')
+        print('The system proxy covers only requests sent through it. Device discovery and separate browser DNS may stop working.')
+
+
 def main(argv=None):
     from proxy_workbench.base.vault import atomic_write_private
     from . import system
@@ -133,8 +143,7 @@ def main(argv=None):
                 print(key, item.name, text[0 if args.ru else 1], *protocols)
             print('Начните с doh. Для doh3 и doq нужен сервер с поддержкой UDP.' if args.ru else
                   'Start with doh. Your VPN server must support UDP for doh3 and doq.')
-            print('Служба получит имена. Поиск устройств и отдельный DNS браузера могут перестать работать.' if args.ru else
-                  'The service sees names. Device discovery and separate browser DNS may stop working.')
+            _notice(args.ru)
             return 0
         data = args.data or paths.default_data()
         if args.command == 'status':
@@ -143,6 +152,7 @@ def main(argv=None):
         value = 'off'
         if args.command == 'on':
             addresses(args.service, args.protocol)
+            _notice(args.ru)
             value = f'{args.service} {args.protocol}'
         atomic_write_private(Path(data) / FILE, (value + '\n').encode('ascii'))
         print(value, 'Изменение вступит в силу при следующем подключении.' if args.ru else
@@ -152,7 +162,15 @@ def main(argv=None):
                   'To check, press Speed and cleanliness under Internet. Use off to undo.')
         return 0
     except (OSError, UnblockError) as error:
-        print(error.code if isinstance(error, UnblockError) else 'storage_error')
+        code = error.code if isinstance(error, UnblockError) else 'storage_error'
+        if code == 'protocol_not_offered':
+            print('У этой службы нет такого способа. Посмотрите список командой list.' if args.ru else
+                  'This service does not offer that method. Use list to see the choices.')
+        elif code == 'invalid_dns_options':
+            print('Не удалось прочитать выбор DNS. Выберите службу заново или выполните off.' if args.ru else
+                  'Cannot read the DNS choice. Choose a service again or use off.')
+        else:
+            print(code)
         return 1
 
 
