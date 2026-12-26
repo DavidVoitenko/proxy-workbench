@@ -469,6 +469,41 @@ class PageTests(unittest.TestCase):
         self.assertIn('does not go through the VPN', text)
         self.assertIn('Enter the gateway 192.168.1.250', text)
 
+    def test_success_card_needs_both_proofs_and_a_working_vpn(self):
+        def card():
+            return '<figure' in self.get()[1]
+
+        self.assertFalse(card())
+        router, names = self.pictures()
+        self.get(router, self.page.inside)
+        self.assertFalse(card())
+        self.get(names, profile.INSIDE_NAME)
+        text = self.get()[1]
+        self.assertIn('<figure', text)
+        self.assertIn('VPN is working', text)
+        self.assertEqual(text.count('<li>'), 3)
+        figure = re.search(r'<figure>.*?</figure>', text, re.S).group(0)
+        self.assertIn('<svg', figure)
+        self.assertIn('aria-hidden="true"', figure)
+        self.assertNotIn('http://', figure)
+        self.assertNotIn('https://', figure)
+        self.assertNotIn('127.0.0.1', figure)
+        with lang('ru'):
+            self.assertIn('VPN работает', self.get()[1])
+        self.settings['kid_devices'] = ('127.0.0.1/32',)
+        self.view['kids'] = 0
+        self.assertFalse(card())
+        self.settings['kid_devices'] = ('192.168.1.60/32',)
+        self.view['kids'] = 7
+        self.settings['direct_devices'] = ('127.0.0.1/32',)
+        self.assertFalse(card())
+        self.settings['direct_devices'] = ()
+        self.view['phase'] = 'blocked'
+        self.assertFalse(card())
+        self.view['phase'] = 'connected'
+        self.now += home_page.PROOF + 1
+        self.assertFalse(card())
+
     def test_the_pictures_are_the_proof(self):
         self.get()
         self.assertEqual(self.fetch_pictures(), [200, 200])

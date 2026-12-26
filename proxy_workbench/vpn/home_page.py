@@ -103,7 +103,21 @@ def answer(view, settings, address, gateway, *, router, names, waiting):
     return tone, headline, notes
 
 
-def render(tone, headline, notes, address, word=''):
+def _success():
+    title = html.escape(tr('VPN работает', 'VPN is working'))
+    steps = tr(('Устройство нашло шлюз', 'Шлюз ответил на запрос DNS', 'Шлюз подключён к VPN'),
+               ('Device reached the gateway', 'Gateway answered the DNS query', 'Gateway connected to the VPN'))
+    icon = ('<svg class="tv-ok" viewBox="0 0 64 48" width="64" height="48" aria-hidden="true">'
+            '<rect x="3" y="5" width="48" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/>'
+            '<path d="M19 42h16M27 37v5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
+            '<circle cx="46" cy="24" r="14" fill="#17803d"/>'
+            '<path d="M39 24l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'
+            '</svg>')
+    return (f'<figure>{icon}<figcaption>{title}</figcaption><ol>'
+            + ''.join(f'<li>{html.escape(step)}</li>' for step in steps) + '</ol></figure>')
+
+
+def render(tone, headline, notes, address, word='', *, confirmed=False):
     """The whole page. The refresh is that of the browser, so it also works on an old TV."""
     title = tr('VPN на весь дом', 'VPN for the whole home')
     device = tr(f'Адрес этого устройства: {address}', f'The address of this device: {address}')
@@ -116,8 +130,12 @@ def render(tone, headline, notes, address, word=''):
             f'<title>{html.escape(title)}</title><style>body{{font:1.25rem/1.5 system-ui,sans-serif;max-width:38rem;'
             'margin:8vh auto;padding:0 1.25rem}h1{font-size:1.1rem;font-weight:600;opacity:.75}'
             f'h2{{font-size:1.9rem;line-height:1.25;border-left:.4rem solid {_COLOURS[tone]};padding-left:1rem}}'
+            'figure{margin:1rem 0;padding:1rem;border:2px solid #17803d;border-radius:1rem}'
+            'svg.tv-ok{display:block;float:left;width:4rem;height:3rem;margin:0 1rem .5rem 0}'
+            'figcaption{font-size:1.35rem;font-weight:700}ol{clear:both;margin:.5rem 0 0;padding-left:1.5rem}'
             'small{opacity:.75}img{position:absolute}</style></head>'
-            f'<body><h1>{html.escape(title)}</h1><h2>{html.escape(headline)}</h2>{rows}'
+            f'<body><h1>{html.escape(title)}</h1>{_success() if confirmed and tone == "good" else ""}'
+            f'<h2>{html.escape(headline)}</h2>{rows}'
             f'<p><small>{html.escape(device)}</small></p>{pictures}</body></html>').encode()
 
 
@@ -163,9 +181,10 @@ class Page(ThreadingHTTPServer):
 
     def text(self, address):
         waiting = self._clock() - self.came(address, 'page') < PATIENCE
+        router, names = self.has(address, ROUTER), self.has(address, NAMES)
         tone, headline, notes = answer(self.view(), self.settings, address, self.gateway, waiting=waiting,
-                                       router=self.has(address, ROUTER), names=self.has(address, NAMES))
-        return render(tone, headline, notes, address, self.word(address))
+                                       router=router, names=names)
+        return render(tone, headline, notes, address, self.word(address), confirmed=router and names)
 
     def word(self, address):
         """What only the page of this device knows, for as long as the gateway runs."""

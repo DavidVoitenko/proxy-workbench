@@ -518,7 +518,8 @@ def is_local(address):
         found = getattr(found, 'ipv4_mapped', None) or found
         return found.is_loopback or found.is_unspecified
     except ValueError:
-        return address == 'localhost' or address.endswith('.localhost')
+        name = address.rstrip('.').lower()
+        return name == 'localhost' or name.endswith('.localhost')
 
 
 def _readable(route, strangers=()):

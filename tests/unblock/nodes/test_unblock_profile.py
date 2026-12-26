@@ -1642,6 +1642,15 @@ class GatewayProfileTests(unittest.TestCase):
         self.assertEqual(config['hosts'][profile.INSIDE_NAME], profile.INSIDE)
         self.assertNotIn(profile.INSIDE_NAME, make([node('trojan', 'a')])['hosts'])
 
+    def test_is_local_handles_trailing_dot_and_case(self):
+        for address in ('127.0.0.1', '127.10.20.30', '0.0.0.0', '::1', '::', '::ffff:127.0.0.1',
+                        'localhost', 'localhost.', 'sub.localhost', 'sub.localhost.', 'LOCALHOST.'):
+            with self.subTest(address=address):
+                self.assertTrue(profile.is_local(address))
+        for address in ('localhost.example.org', 'notlocalhost.', '192.168.1.1', 'vpn.example.org.'):
+            with self.subTest(address=address):
+                self.assertFalse(profile.is_local(address))
+
 
 if __name__ == '__main__':
     unittest.main()
