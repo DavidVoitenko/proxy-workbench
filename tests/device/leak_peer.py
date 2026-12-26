@@ -14,6 +14,7 @@ import base64
 from collections import Counter, deque
 from contextlib import suppress
 from datetime import datetime, timedelta, timezone
+import faulthandler
 import hashlib
 import ipaddress
 import json
@@ -316,6 +317,20 @@ def _encode_trojan_addr(host, port):
         return b'\x03' + bytes([len(raw)]) + raw + struct.pack('!H', port)
 
 
+async def _start_tls(writer, context):
+    # A reset while the connection waits for a worker can make start_tls return None.
+    if writer.is_closing():
+        raise ConnectionResetError
+    transport = writer.transport
+    try:
+        await writer.start_tls(context, ssl_handshake_timeout=6)
+    except AttributeError:
+        if writer.transport is not None:
+            raise
+        writer._transport = transport
+        raise ConnectionResetError from None
+
+
 async def _read_http_request(reader):
     """Read an HTTP/1.x request (head + optional small body). Returns (method, path, headers, body) or None."""
     head = await reader.readuntil(b'\r\n\r\n')
@@ -342,7 +357,7 @@ async def _read_http_request(reader):
             if size == 0:
                 await reader.readexactly(2)
                 break
-            if len(buf) + size > MAX_HTTP_BODY:
+            if size < 0 or len(buf) + size > MAX_HTTP_BODY:
                 raise ValueError('oversized body')
             buf.extend(await reader.readexactly(size))
             await reader.readexactly(2)
@@ -405,6 +420,7 @@ class Peer:
         }
         self.ports = dict(ports) if ports else {lbl: 0 for lbl in self.labels}
         self._servers = {}
+        self._silent = False
         self._server_tasks = {lbl: set() for lbl in self.labels}
         self._site_servers = []
         self._site_tasks = set()
@@ -416,7 +432,8 @@ class Peer:
         self.up_flags = {lbl: False for lbl in self.labels}
 
     def event(self, name):
-        self.events.append((time.monotonic(), name))
+        with self._lock:
+            self.events.append((time.monotonic(), name))
 
     def record(self, seq, kind, via, server_label):
         with self._lock:
@@ -431,7 +448,8 @@ class Peer:
 
     def summary(self):
         now = time.monotonic()
-        counts = Counter(name for at, name in self.events if now - at <= 20)
+        with self._lock:
+            counts = Counter(name for at, name in self.events if now - at <= 20)
         recent = ', '.join(f'{k}={v}' for k, v in counts.most_common(12))
         with self._lock:
             total = len(self.seen)
@@ -505,7 +523,17 @@ class Peer:
             self.event(f'{label} down')
             await self._stop_tcp(srv, self._server_tasks[label])
 
+    async def silence(self):
+        # Keep accepting connections, without even a TLS response.
+        await self.down_all()
+        self._silent = True
+        for label in self.labels:
+            await self.up(label)
+
     async def up_all(self):
+        if self._silent:
+            await self.down_all()
+            self._silent = False
         for lbl in self.labels:
             await self.up(lbl)
 
@@ -615,7 +643,7 @@ class Peer:
         writer.write(f'HTTP/1.0 200 OK\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n'.encode('ascii') + body)
 
     async def _serve_doh(self, reader, writer, label):
-        await writer.start_tls(self.authority.exit_tls, ssl_handshake_timeout=6)
+        await _start_tls(writer, self.authority.exit_tls)
         while True:
             try:
                 req = await asyncio.wait_for(_read_http_request(reader), 6)
@@ -655,7 +683,7 @@ class Peer:
                 return
 
     async def _serve_health(self, reader, writer, label):
-        await writer.start_tls(self.authority.exit_tls, ssl_handshake_timeout=6)
+        await _start_tls(writer, self.authority.exit_tls)
         self.event(f'{label} health_tls')
         while True:
             try:
@@ -679,8 +707,11 @@ class Peer:
                 return
 
     async def _trojan(self, reader, writer, label):
+        if self._silent:
+            self.event(f'{label} silent')
+            await asyncio.Event().wait()
         try:
-            await writer.start_tls(self.authority.server_tls, ssl_handshake_timeout=6)
+            await _start_tls(writer, self.authority.server_tls)
         except (OSError, EOFError) as exc:
             self.event(f'{label} tls_err {type(exc).__name__}')
             return
@@ -701,7 +732,7 @@ class Peer:
             if target_host in DOH_IPS and target_port == 443:
                 return await self._serve_doh(reader, writer, label)
             if target_port == self.web_port and (
-                    target_host == SITE_IP or target_host == SITE_HOST or target_host.endswith('.' + ZONE)):
+                    target_host in (SITE_IP, SITE_IP6_LINUX, SITE_IP6_PUBLIC, SITE_HOST) or target_host.endswith('.' + ZONE)):
                 req_head = await reader.readuntil(b'\r\n\r\n')
                 match = _HTTP_REQ.match(req_head)
                 if not match:
@@ -754,8 +785,8 @@ class Peer:
 # ---------------------------------------------------------------- standalone CLI for Linux netns
 
 async def _serve_cli(args):
-    from cryptography import x509  # noqa: F401
-    # In standalone mode, Authority was already created by the parent, or create a fresh one here.
+    faulthandler.enable(file=sys.stderr)
+    faulthandler.dump_traceback_later(15, repeat=True, file=sys.stderr)
     authority = Authority(args.ca_dir)
     direct_ips = tuple(args.direct_ip or ())
     peer = Peer(
@@ -778,10 +809,11 @@ async def _serve_cli(args):
             'cert_sha1': authority.cert_sha1,
         }
         print(json.dumps(ready), flush=True)
+        faulthandler.cancel_dump_traceback_later()
 
         loop = asyncio.get_running_loop()
         while True:
-            line = await loop.run_in_executor(None, sys.stdin.readline)
+            line = await loop.run_in_executor(None, sys.stdin.readline, 8192)
             if not line:
                 break
             req = json.loads(line)
@@ -789,7 +821,10 @@ async def _serve_cli(args):
             if cmd == 'stop':
                 print(json.dumps({'ok': True}), flush=True)
                 break
-            if cmd == 'down_all':
+            if cmd == 'silence':
+                await peer.silence()
+                print(json.dumps({'ok': True}), flush=True)
+            elif cmd == 'down_all':
                 await peer.down_all()
                 print(json.dumps({'ok': True, 'up': peer.up_flags}), flush=True)
             elif cmd == 'up_all':

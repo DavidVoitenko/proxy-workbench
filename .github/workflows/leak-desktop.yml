@@ -1,8 +1,8 @@
 name: Desktop VPN leak check
 
 # Exercises the real CLI whole-computer VPN with kill switch and the system proxy mode
-# on freshly booted GitHub-hosted Linux, macOS, and Windows runners. Only synthetic local
-# servers and sites are used; no external traffic is routed through any proxy or VPN.
+# on disposable GitHub-hosted runners. The local peers never forward to the internet.
+# macOS and Windows also use the same direct HTTP/DNS control as device_vpn.py.
 on:
   push:
     branches: [ci/leakpc]
@@ -13,8 +13,9 @@ on:
     paths:
       - .github/workflows/leak-desktop.yml
       - tests/device/**
-      - proxy_workbench/unblock/connection/elevated*.py
-      - proxy_workbench/unblock/connection/runtime.py
+      - proxy_workbench/unblock/connection/**
+      - native/vpn-helper/**
+      - proxy_workbench/network/system_proxy*.py
       - proxy_workbench/unblock/nodes/profile.py
 
 permissions:
@@ -34,12 +35,12 @@ jobs:
   leak-desktop:
     name: Desktop leak check / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-24.04, root: true, packages: "nftables tcpdump ca-certificates"}
+          - {os: ubuntu-24.04, root: true, packages: "nftables tcpdump ca-certificates dbus-daemon dconf-service dconf-gsettings-backend libglib2.0-bin gsettings-desktop-schemas"}
           - {os: macos-15, root: true}
           - {os: windows-2025}
     steps:
@@ -68,7 +69,7 @@ jobs:
 
       - name: Run real-OS desktop VPN leak check
         shell: bash
-        timeout-minutes: 25
+        timeout-minutes: 15
         run: ${{ matrix.root && 'sudo -E "$(command -v python)"' || 'python' }} -B tests/device/leaktest.py --report-dir "$RUNNER_TEMP/leak-report"
 
       - name: Upload leak report

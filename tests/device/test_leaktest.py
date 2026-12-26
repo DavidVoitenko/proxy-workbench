@@ -12,15 +12,12 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
+
+from tests.device import leak_monitor as mon, leak_peer as lp, leak_probe as probe, leaktest as harness
 
 ROOT = Path(__file__).resolve().parents[2]
-DEVICE_DIR = ROOT / 'tests' / 'device'
 WORKFLOW = (ROOT / '.github' / 'workflows' / 'leak-desktop.yml').read_text(encoding='utf-8')
-sys.path.insert(0, str(DEVICE_DIR))
-
-import leak_monitor as mon  # noqa: E402
-import leak_peer as lp  # noqa: E402
-import leak_probe as probe  # noqa: E402
 
 
 def _client_tls_ctx(root_path):
@@ -176,6 +173,61 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
         w.close()
         await w.wait_closed()
 
+    async def test_ipv6_dns_reply_from_vpn_does_not_count_as_direct(self):
+        worker = probe.StreamWorker(dict(site_ip=lp.SITE_IP, site_ip6=lp.SITE_IP6_LINUX,
+                                         web_port=lp.WEB_PORT, udp_port=lp.UDP_PORT, dns_ip=lp.SITE_IP))
+        with patch.object(probe, '_dns_txt_sync', return_value='via:000003e9'), \
+                patch.object(probe, '_http_get_sync', side_effect=TimeoutError), \
+                patch.object(probe, '_udp_echo_sync', side_effect=TimeoutError), \
+                patch.object(probe, '_sys_resolve_sync', return_value=[]):
+            await worker._probe_tick(1001, 1)
+        self.assertEqual(worker.counts['ipv6_hits'], 0)
+        self.assertEqual(worker.counts['ipv6_attempts'], 1)
+        self.assertEqual(worker.counts['ipv6_via'], 1)
+
+    async def test_silent_server_accepts_then_recovers_on_the_same_port(self):
+        port = self.peer.ports['server-a']
+        await self.peer.silence()
+        accepted = asyncio.Event()
+        original = self.peer.event
+
+        def observe(name):
+            if name == 'server-a silent':
+                accepted.set()
+            original(name)
+
+        with patch.object(self.peer, 'event', side_effect=observe):
+            reader, writer = await asyncio.open_connection('127.0.0.1', port)
+            try:
+                await asyncio.wait_for(accepted.wait(), timeout=5)
+                self.assertFalse(reader.at_eof())
+                await self.peer.up_all()
+                self.assertEqual(await asyncio.wait_for(reader.read(1), timeout=5), b'')
+            finally:
+                writer.close()
+                await writer.wait_closed()
+        self.assertEqual(self.peer.ports['server-a'], port)
+        reader, writer = await _trojan_open('127.0.0.1', port, self.peer.headers['server-a'],
+                                            1, lp.SITE_IP, self.peer.web_port, self.ctx)
+        writer.write(b'GET /0000000a HTTP/1.0\r\n\r\n')
+        await writer.drain()
+        self.assertTrue((await reader.read()).endswith(b'via:server-a:0000000a'))
+        writer.close()
+
+    async def test_separate_probe_process_controls_and_exits(self):
+        client = await asyncio.to_thread(harness.ProbeClient)
+        try:
+            result = await asyncio.to_thread(client.call, dict(
+                cmd='control', seq=99, direct_tcp=dict(host='127.0.0.1', port=self.peer.web_port),
+                direct_udp=dict(host='127.0.0.1', port=self.peer.udp_port),
+                direct_dns=dict(host='127.0.0.1', port=self.peer.dns_port)))
+            self.assertEqual(set(result['results']), {'tcp', 'udp', 'dns'})
+            self.assertTrue(all(row['ok'] for row in result['results'].values()))
+        finally:
+            await asyncio.to_thread(client.close)
+        self.assertEqual(client.proc.returncode, 0)
+        self.assertTrue(client.proc.stdout.closed)
+
     async def test_probe_control_and_leak_classification(self):
         self.assertEqual(probe._classify_reply('via:server-a:00000001', '00000001'), ('via', 'server-a'))
         self.assertEqual(probe._classify_reply('via:00000001', '00000001'), ('via', 'dns'))
@@ -195,6 +247,16 @@ class PeerTests(unittest.IsolatedAsyncioTestCase):
 
 
 class MonitorParserTests(unittest.TestCase):
+    def test_only_matching_tunnel_replies_are_safe_over_ipv6(self):
+        worker = probe.StreamWorker({})
+        worker._ipv6_reply(42, 'ipv6_dns', 'via:0000002a')
+        worker._ipv6_reply(42, 'ipv6_tcp', 'via:server-a:0000002a')
+        self.assertEqual(worker.counts['ipv6_via'], 2)
+        self.assertEqual(worker.counts['ipv6_hits'], 0)
+        for reply in ('dir:0000002a', 'via:0000002b', 'unexpected'):
+            worker._ipv6_reply(42, 'ipv6_dns', reply)
+        self.assertEqual(worker.counts['ipv6_hits'], 3)
+
     def test_require_disposable_refuses_ordinary_machine(self):
         with self.assertRaises(RuntimeError):
             mon.require_disposable(environ={}, platform='linux')
@@ -258,6 +320,10 @@ NIC 14 Wintun
         etl_txt = '''
 [00]0000.0000::12:00:00.000 [Microsoft-Windows-PktMon] PktGroupId 1, Component 1, Direction Tx, Type IP
     10.0.0.5.54321 > 198.51.100.42.18080: Flags [S], length 0
+[00]0000.0000::12:00:00.500 [Microsoft-Windows-PktMon] PktGroupId 4, Component 1, Direction Tx, Type IP, DropReason Firewall
+    10.0.0.5.54322 > 198.51.100.42.18080: Flags [S], length 0
+[00]0000.0000::12:00:00.700 [Microsoft-Windows-PktMon] PktGroupId 5, Component 1, Direction Tx, Type IP
+    10.0.0.5.54323 > 198.51.100.42.18080: Dropped by WFP
 [00]0000.0000::12:00:01.000 [Microsoft-Windows-PktMon] PktGroupId 2, Component 1, Direction Rx, Type IP
     198.51.100.42.18080 > 10.0.0.5.54321: Flags [S.], length 0
 [00]0000.0000::12:00:02.000 [Microsoft-Windows-PktMon] PktGroupId 3, Component 1, Direction Tx, Type IP
@@ -267,6 +333,114 @@ NIC 14 Wintun
         self.assertEqual(len(hits), 2)
         self.assertIn('198.51.100.42', hits[0])
         self.assertIn('lab241.test', hits[1])
+
+    def test_parse_tcpdump_timestamp_and_samples_before(self):
+        before = '[eth0] 1766750000.123456 IP 10.0.0.2.5000 > 198.51.100.42.18080: Flags [S]'
+        at = '1766750001.0 IP 10.0.0.2.5001 > 198.51.100.42.18080: Flags [S]'
+        after = '[eth0] 1766750002.500000 IP 10.0.0.2.5002 > 198.51.100.42.18080: Flags [S]'
+        bad = '[eth0] unparseable line'
+        self.assertAlmostEqual(mon.parse_tcpdump_timestamp(before), 1766750000.123456)
+        self.assertAlmostEqual(mon.parse_tcpdump_timestamp(at), 1766750001.0)
+        self.assertIsNone(mon.parse_tcpdump_timestamp(bad))
+        self.assertEqual(mon.samples_before([before, at, after, bad], 1766750001.0), [before, at, bad])
+
+    def test_pid_alive(self):
+        import os
+        import subprocess
+        self.assertTrue(mon.pid_alive(os.getpid()))
+        proc = subprocess.Popen([sys.executable, '-c', 'pass'])
+        proc.wait(timeout=5)
+        self.assertFalse(mon.pid_alive(proc.pid))
+
+    def test_wait_cleanly_restored_polls_until_clean(self):
+        from unittest.mock import patch
+        calls = [
+            (False, ['leftover pwbopen0 adapter'], {}),
+            (False, ['leftover device pids: [123]'], {}),
+            (True, [], {'ok': True}),
+        ]
+        with patch.object(mon, 'is_cleanly_restored', side_effect=calls) as mock_check, \
+                patch.object(mon.time, 'sleep'):
+            ok, probs, now = mon.wait_cleanly_restored({}, timeout=5.0, interval=0.01)
+        self.assertTrue(ok)
+        self.assertEqual(probs, [])
+        self.assertEqual(now, {'ok': True})
+        self.assertEqual(mock_check.call_count, 3)
+
+    def test_trusted_ca_darwin_direct_skips_authorizationdb(self):
+        from unittest.mock import patch
+        # Case 1: direct add-trusted-cert succeeds -> authorizationdb is never called.
+        ca = mon.TrustedCA('/tmp/fake-root.pem', 'deadbeef')
+        with patch.object(mon.sys, 'platform', 'darwin'), \
+                patch.object(mon, 'run_cmd', return_value=(0, '')) as mock_run:
+            ca.__enter__()
+            ca.cleanup()
+        cmds = [call.args[0] for call in mock_run.call_args_list]
+        self.assertTrue(any('add-trusted-cert' in c for c in cmds))
+        self.assertFalse(any('authorizationdb' in c for c in cmds))
+
+        # Case 2: direct fails -> falls back to authorizationdb read/write + retry.
+        ca2 = mon.TrustedCA('/tmp/fake-root.pem', 'deadbeef')
+        responses = [
+            (255, 'direct denied'),   # direct add-trusted-cert
+            (0, '<plist/>'),          # authorizationdb read
+            (0, ''),                  # authorizationdb write allow
+            (0, ''),                  # retry add-trusted-cert
+            (0, ''),                  # cleanup remove-trusted-cert
+            (0, ''),                  # cleanup delete-certificate
+            (0, ''),                  # cleanup authorizationdb restore
+        ]
+        with patch.object(mon.sys, 'platform', 'darwin'), \
+                patch.object(mon, 'run_cmd', side_effect=responses) as mock_run2:
+            ca2.__enter__()
+            ca2.cleanup()
+        cmds2 = [call.args[0] for call in mock_run2.call_args_list]
+        self.assertEqual(sum('authorizationdb' in c for c in cmds2), 3)
+        self.assertEqual(sum('add-trusted-cert' in c for c in cmds2), 2)
+
+    def test_read_pktmon_txt_utf16_and_component_exclusion(self):
+        sample = (
+            '[00]0D5C.0364::2026-12-26 11:54:30.192044000 [Microsoft-Windows-PktMon] '
+            'Component 4, Type Miniport , Name netvsc.sys, Microsoft Hyper-V Network Adapter #3\r\n'
+            '[00]0D5C.0364::2026-12-26 11:54:30.192044001 [Microsoft-Windows-PktMon] '
+            'Component 14, Type Miniport , Name wintun.sys, pwbopen0 Wintun Userspace Tunnel\r\n'
+            '[00]0D5C.0364::2026-12-26 11:54:30.192044002 [Microsoft-Windows-PktMon] '
+            'Component 9, Type Filter , Name wfplwfs.sys, WFP 802.3 MAC Layer LightWeight Filter\r\n'
+            '[02]2360.2370::2026-12-26 11:54:29.536510200 [Microsoft-Windows-PktMon] '
+            'PktGroupId 1, PktNumber 1, Appearance 0, Direction Tx , Type Ethernet , Component 4, Edge 1, Filter 2\r\n'
+            '\t7C-ED-8D-55-46-7B > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 66: '
+            '10.1.0.165.50237 > 1.1.1.1.80: Flags [SEW], length 0\r\n'
+            '[02]2360.2370::2026-12-26 11:54:29.553556100 [Microsoft-Windows-PktMon] '
+            'PktGroupId 2, PktNumber 1, Appearance 0, Direction Tx , Type Ethernet , Component 4, Edge 1, Filter 2\r\n'
+            '\t7C-ED-8D-55-46-7B > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 75: '
+            '10.1.0.165.50458 > 1.1.1.1.53: 47851+ A? one.one.one.one. (33)\r\n'
+            '[02]2360.2370::2026-12-26 11:54:29.600000000 [Microsoft-Windows-PktMon] '
+            'PktGroupId 3, PktNumber 1, Appearance 0, Direction Tx , Type IP , Component 14, Edge 1, Filter 2\r\n'
+            '\t198.18.0.1.50000 > 1.1.1.1.80: Flags [S], length 0\r\n'
+            '[02]2360.2370::2026-12-26 11:54:29.610000000 [Microsoft-Windows-PktMon] '
+            'PktGroupId 4, PktNumber 1, Appearance 0, Direction Tx , Type Ethernet , Component 9, Edge 1, Filter 2\r\n'
+            '\t10.1.0.165.50237 > 1.1.1.1.80: Flags [S], length 0\r\n'
+        )
+        with tempfile.TemporaryDirectory() as td:
+            txt_path = Path(td) / 'pktmon.txt'
+            txt_path.write_bytes(sample.encode('utf-16'))
+            decoded = mon.read_pktmon_txt(txt_path)
+        hits = mon.parse_pktmon_txt(decoded)
+        self.assertEqual(len(hits), 2)
+        self.assertIn('1.1.1.1.80', hits[0])
+        self.assertIn('one.one.one.one.', hits[1])
+
+    def test_parse_pktmon_timestamp_and_hits_before(self):
+        from datetime import datetime, timezone
+        h1 = '[02]2360.2370::2026-12-26 11:54:29.500000000 [Microsoft-Windows-PktMon] Tx > 1.1.1.1.80'
+        h2 = '[02]2360.2370::2026-12-26 11:54:31.250000000 [Microsoft-Windows-PktMon] Tx > 1.1.1.1.80'
+        bad = '[02]2360.2370 no timestamp'
+        ts1 = mon.parse_pktmon_timestamp(h1)
+        expected1 = datetime(2026, 12, 26, 11, 54, 29, tzinfo=timezone.utc).timestamp() + 0.5
+        self.assertAlmostEqual(ts1, expected1, places=5)
+        self.assertIsNone(mon.parse_pktmon_timestamp(bad))
+        cutoff = datetime(2026, 12, 26, 11, 54, 30, tzinfo=timezone.utc).timestamp()
+        self.assertEqual(mon.pktmon_hits_before([h1, h2, bad], cutoff), [h1, bad])
 
     def test_format_scene_table(self):
         table = mon.format_scene_table([
@@ -278,6 +452,151 @@ NIC 14 Wintun
         self.assertIn('No VPN (control)', table)
         self.assertIn('VPN connected', table)
         self.assertIn('1.25', table)
+
+
+class HarnessTests(unittest.TestCase):
+    def test_outage_without_ipv6_attempts_is_not_a_pass(self):
+        client = Mock()
+        client.call.side_effect = [dict(sent_ticks=i, counts=dict(ipv6_attempts=3)) for i in (4, 9)]
+        with patch.object(harness.time, 'sleep'), self.assertRaisesRegex(RuntimeError, 'no continuous traffic'):
+            harness.during_outage(client, Mock(), {}, 'sleep', 18)
+
+    def test_restore_trust_policy_even_if_second_import_fails(self):
+        ca = mon.TrustedCA('/tmp/fake-root.pem', 'deadbeef')
+        answers = [(1, 'denied'), (0, '<plist/>'), (0, ''), (1, 'retry denied'), (0, '')]
+        with patch.object(sys, 'platform', 'darwin'), patch.object(mon, 'run_cmd', side_effect=answers) as run:
+            with self.assertRaisesRegex(RuntimeError, 'add-trusted-cert failed'):
+                ca.__enter__()
+        self.assertEqual(run.call_args.kwargs['stdin'], '<plist/>')
+
+    def test_wait_for_up_does_not_race_the_data_folder(self):
+        events = []
+        app = Mock(identity={}, argv=['up', '--system-proxy'])
+        app.poll.return_value = None
+        app.started.wait.side_effect = lambda _: events.append('up') or True
+
+        def status(*args, **kwargs):
+            events.append('status')
+            return 0, dict(session=dict(phase='connected', system_proxy=True)), ''
+
+        with patch.object(harness, 'cli_json', side_effect=status):
+            session = harness.wait_connected(None, app)
+        self.assertTrue(session['system_proxy'])
+        self.assertEqual(events, ['up', 'status'])
+
+    def test_no_reply_needed_to_fail_on_a_single_packet(self):
+        for platform, field in (('linux', 'nft_total'), ('linux', 'total'), ('darwin', 'total')):
+            monitor = Mock()
+            delta = dict(nft_total=0, total=0, samples=[])
+            delta[field] = 1
+            monitor.delta.return_value = delta
+            with patch.object(sys, 'platform', platform), self.assertRaisesRegex(RuntimeError, 'LEAK'):
+                harness.assert_zero_direct(monitor, {}, 'while paused')
+
+    def test_windows_and_posix_end_include_the_last_protected_packet(self):
+        cutoff = 1798286400
+        for windows, protected, later in (
+            (True, '[00]0000::2026-12-26 12:00:00.000 Direction Tx', '[00]0000::2026-12-26 12:00:00.1 Direction Tx'),
+            (False, '[eth0] 1798286400.000 IP', '[eth0] 1798286400.1 IP'),
+        ):
+            harness.check_end_packets([later], cutoff, 'down', windows=windows)
+            for packet in [protected, 'unparsed']:
+                with self.assertRaisesRegex(RuntimeError, 'LEAK'):
+                    harness.check_end_packets([packet, later], cutoff, 'kill', windows=windows)
+
+    def test_delayed_pktmon_result_marks_the_affected_scene(self):
+        rows = [dict(scene=name, direct=0, status='PENDING', end_epoch=1798286400 + delay)
+                for name, delay in [('connected', 1), ('sleep', 3)]]
+        packets = ['[00]0000::2026-12-26 12:00:02.000 Direction Tx',
+                   '[00]0000::2026-12-26 12:00:06.000 Direction Tx']
+        with self.assertRaisesRegex(RuntimeError, 'LEAK during sleep'):
+            harness.check_end_packets(packets, 1798286405, 'kill', windows=True, scenes=rows)
+        self.assertEqual([(r['direct'], r['status']) for r in rows], [(0, 'PASS'), (1, 'FAIL')])
+
+    def test_control_requires_every_protocol_on_the_adapter(self):
+        targets = dict(direct_tcp=dict(host=lp.SITE_IP, port=lp.WEB_PORT),
+                       direct_dns=dict(host=lp.SITE_IP, port=53),
+                       direct_ipv6=dict(host=lp.SITE_IP6_LINUX, port=lp.WEB_PORT))
+        packets = [f"source > {t['host']}.{t['port']}: packet" for t in targets.values()]
+        harness.check_control_packets(packets, targets)
+        for packet in packets:
+            with self.assertRaisesRegex(RuntimeError, 'monitor missed'):
+                harness.check_control_packets([p for p in packets if p != packet], targets)
+
+    def test_normal_down_keeps_probe_and_capture_until_after_exit(self):
+        events = []
+        app = Mock(data_dir='unused')
+        request = Mock()
+        request.wait.return_value = request.poll.return_value = 0
+        request.output.return_value = "ok"
+        client, monitor = Mock(), Mock()
+        monitor.finalize_windows_capture.side_effect = lambda label: events.append('capture') or []
+        previous = dict(sent_seq=80, sent_ticks=2, counts=probe.StreamWorker({}).counts)
+        client.call.side_effect = lambda req, **kw: events.append(req['cmd']) or dict(previous, sent_ticks=3)
+        with patch.object(sys, 'platform', 'win32'), patch.object(mon, 'find_device_pids', return_value=([1], [2])), \
+                patch.object(mon, 'pid_alive', side_effect=lambda pid: events.append('core exited') or False), \
+                patch.object(mon, 'wait_cleanly_restored', return_value=(True, [], {})), \
+                patch.object(harness, 'wait_for_fresh_vpn'), patch.object(harness, 'assert_zero_direct'), \
+                patch.object(harness, 'AppProcess', side_effect=lambda *a: events.append(a[1][0]) or request):
+            row = harness.finish_session(app, client, monitor, {}, previous, {}, normal=True)
+        self.assertEqual(events, ['down', 'core exited', 'stop_stream', 'capture'])
+        self.assertEqual(row['ticks'], 1)
+
+    def test_no_empty_pass_for_lost_or_truncated_monitors(self):
+        monitor = mon.PacketMonitor(None)
+        with patch.object(sys, 'platform', 'win32'), patch.object(mon, 'run_cmd', return_value=(0, '')):
+            with self.assertRaisesRegex(RuntimeError, 'not recording'):
+                monitor.finalize_windows_capture('main')
+            monitor._pktmon_running = True
+            with self.assertRaisesRegex(RuntimeError, 'capture missing'):
+                monitor.finalize_windows_capture('main')
+        with patch.object(sys, 'platform', 'linux'):
+            monitor._nft_loaded = True
+            with patch.object(mon, 'run_cmd', return_value=(0, 'empty')):
+                with self.assertRaisesRegex(RuntimeError, 'lost counters'):
+                    monitor.snapshot()
+            with self.assertRaisesRegex(RuntimeError, 'incomplete packet history'):
+                monitor.delta({'total': 0}, {'total': 2, 'samples': ['one']})
+            with self.assertRaisesRegex(RuntimeError, 'reset'):
+                monitor.delta({'total': 2}, {'total': 0})
+            with self.assertRaisesRegex(RuntimeError, 'tcpdump stopped'):
+                mon._TcpdumpWatcher('eth0', [], '').snapshot()
+
+    def test_dns_case_and_replaced_tunnel(self):
+        data = """
+Component removed: Id 91, Type Miniport , Name wintun.sys, Meta Tunnel
+[00] Direction Tx, Component 91, Type Ethernet
+    source > 198.51.100.42.18080: SYN
+[00] Direction Tx, Component 4, Type Ethernet
+    source > 10.1.1.1.53: TXT? 00000009.LaB241.TeSt.
+"""
+        self.assertEqual(len(mon.parse_pktmon_txt(data)), 1)
+        self.assertTrue(mon._is_relevant_tcpdump_line(data.splitlines()[-1], []))
+
+    def test_proxy_reports_udp_even_when_no_one_replies(self):
+        req = dict(seq=10, raw_tcp=dict(host=lp.SITE_IP, port=80),
+                   raw_dns=dict(host=lp.SITE_IP, port=53), raw_udp=dict(host=lp.SITE_IP, port=lp.UDP_PORT),
+                   raw_ipv6=dict(host=lp.SITE_IP6_LINUX, port=lp.WEB_PORT))
+        rows = {k: dict(detail='timeout', direct=False)
+                for k in ('raw_tcp', 'raw_udp', 'raw_dns', 'raw_ipv6', 'system_dns')}
+        harness.attribute_packets(rows, ['src > 198.51.100.42.18053: UDP',
+                                         'src > 10.0.0.1.53: A? 0000000A.LAB241.TEST.'], req)
+        self.assertTrue(rows['raw_udp']['direct'])
+        self.assertEqual(rows['system_dns']['packets'], 1)
+        self.assertFalse(rows['raw_ipv6']['direct'])
+        self.assertFalse(rows['raw_dns']['direct'])
+
+    def test_windows_toggles_only_the_created_second_adapter(self):
+        lab = object.__new__(mon.NetworkLab)
+        lab.net2_created = True
+        with patch.object(sys, 'platform', 'win32'), patch.object(mon, 'run_cmd'), \
+                patch.object(mon, 'powershell') as ps:
+            lab.net_off()
+            lab.net_on()
+        self.assertEqual(len(ps.call_args_list), 2)
+        for call, action in zip(ps.call_args_list, ('Disable', 'Enable')):
+            self.assertIn('vEthernet (pwbLeakLab)', call.args[0])
+            self.assertIn(action + '-NetAdapter', call.args[0])
 
 
 class WorkflowContractTests(unittest.TestCase):

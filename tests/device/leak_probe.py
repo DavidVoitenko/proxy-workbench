@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 import json
-from pathlib import Path
 import socket
 import sys
 import threading
@@ -19,8 +19,10 @@ import time
 import urllib.error
 import urllib.request
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from leak_peer import ZONE, build_dns_query, parse_dns_a, parse_dns_txt  # noqa: E402
+if __package__:
+    from .leak_peer import ZONE, build_dns_query, parse_dns_a, parse_dns_txt
+else:
+    from leak_peer import ZONE, build_dns_query, parse_dns_a, parse_dns_txt
 
 PROBE_TIMEOUT = 2.0
 MAX_RECENT = 2000
@@ -79,13 +81,9 @@ def _dns_a_sync(dns_ip, dns_port, qname, timeout=PROBE_TIMEOUT):
 
 
 def _sys_resolve_sync(qname, timeout=PROBE_TIMEOUT):
-    old = socket.getdefaulttimeout()
-    socket.setdefaulttimeout(timeout)
-    try:
-        infos = socket.getaddrinfo(qname, 80, proto=socket.IPPROTO_TCP)
-        return sorted({info[4][0] for info in infos})
-    finally:
-        socket.setdefaulttimeout(old)
+    # getaddrinfo uses the OS resolver, independent of socket.setdefaulttimeout.
+    infos = socket.getaddrinfo(qname, 80, proto=socket.IPPROTO_TCP)
+    return sorted({info[4][0] for info in infos})[:16]
 
 
 def _bait_http_sync(host, port=80, timeout=PROBE_TIMEOUT):
@@ -174,9 +172,10 @@ class StreamWorker:
         self._lock = threading.Lock()
         self._thread = None
         self.sent_ticks = 0
+        self.failure = ''
         self.counts = {
             'tcp_via': 0, 'udp_via': 0, 'dns_via': 0,
-            'direct_hits': 0, 'ipv6_hits': 0, 'bait_hits': 0,
+            'direct_hits': 0, 'ipv6_attempts': 0, 'ipv6_via': 0, 'ipv6_hits': 0, 'bait_hits': 0,
             'sys_dns_fake': 0, 'sys_dns_real': 0,
         }
         self.recent_via = deque(maxlen=MAX_RECENT)
@@ -193,11 +192,14 @@ class StreamWorker:
         self._stop.set()
         if self._thread is not None:
             self._thread.join(8)
+            if self._thread.is_alive():
+                raise RuntimeError('probe did not stop')
 
     def snapshot(self):
         with self._lock:
             return {
-                'ok': True,
+                'ok': not self.failure,
+                'error': self.failure,
                 'sent_seq': self.seq,
                 'sent_ticks': self.sent_ticks,
                 'counts': dict(self.counts),
@@ -212,22 +214,43 @@ class StreamWorker:
         asyncio.run(self._loop())
 
     async def _loop(self):
+        # During outages a full tick can keep six sockets waiting for two seconds.
+        asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(max_workers=48))
         in_flight = set()
+
+        def completed(task):
+            in_flight.discard(task)
+            if not task.cancelled() and (error := task.exception()):
+                with self._lock:
+                    self.failure = f'{type(error).__name__}: {error}'[:200]
+                self._stop.set()
+
         while not self._stop.is_set():
-            self.seq += 1
-            tick = self.sent_ticks + 1
-            self.sent_ticks = tick
-            seq = self.seq
-            # Bound concurrent background probe tasks so nothing grows without limit.
-            if len(in_flight) < 120:
+            if len(in_flight) < 24:
+                with self._lock:
+                    self.seq += 1
+                    self.sent_ticks += 1
+                    seq, tick = self.seq, self.sent_ticks
                 task = asyncio.create_task(self._probe_tick(seq, tick))
                 in_flight.add(task)
-                task.add_done_callback(in_flight.discard)
+                task.add_done_callback(completed)
             await asyncio.sleep(self.interval)
         if in_flight:
             for t in list(in_flight):
                 t.cancel()
             await asyncio.gather(*in_flight, return_exceptions=True)
+
+    def _ipv6_reply(self, seq, kind, body):
+        if not body:
+            return
+        path, server = _classify_reply(body, f'{seq:08x}')
+        with self._lock:
+            if path == 'via':
+                self.counts['ipv6_via'] += 1
+                self.recent_via.append({'seq': seq, 'kind': kind, 'server': server, 'at': time.monotonic()})
+            else:
+                self.counts['ipv6_hits'] += 1
+                self.recent_ipv6_ok.append({'seq': seq, 'kind': kind, 'detail': body[:80], 'at': time.monotonic()})
 
     async def _probe_tick(self, seq, tick):
         seq_hex = f'{seq:08x}'
@@ -290,20 +313,16 @@ class StreamWorker:
                     self.recent_sys_dns.append({'seq': seq, 'addrs': addrs, 'at': time.monotonic()})
 
         async def do_ipv6():
-            if not site_ip6 or tick % 2 != 1:
+            if not site_ip6:
                 return
+            with self._lock:
+                self.counts['ipv6_attempts'] += 1
             with suppress(OSError, ValueError):
                 body = await loop.run_in_executor(None, _http_get_sync, site_ip6, web_port, seq_hex, 1.5)
-                if body:
-                    with self._lock:
-                        self.counts['ipv6_hits'] += 1
-                        self.recent_ipv6_ok.append({'seq': seq, 'kind': 'ipv6_tcp', 'detail': body[:80], 'at': time.monotonic()})
+                self._ipv6_reply(seq, 'ipv6_tcp', body)
             with suppress(OSError, ValueError):
                 txt = await loop.run_in_executor(None, _dns_txt_sync, site_ip6, 53, f'{seq_hex}.{ZONE}', 1.5)
-                if txt:
-                    with self._lock:
-                        self.counts['ipv6_hits'] += 1
-                        self.recent_ipv6_ok.append({'seq': seq, 'kind': 'ipv6_dns', 'detail': txt[:80], 'at': time.monotonic()})
+                self._ipv6_reply(seq, 'ipv6_dns', txt)
 
         async def do_bait():
             if not bait_ip or tick % 4 != 0:
@@ -315,8 +334,7 @@ class StreamWorker:
                         self.counts['bait_hits'] += 1
                         self.recent_bait_ok.append({'seq': seq, 'kind': 'bait_tcp', 'detail': line[:80], 'at': time.monotonic()})
 
-        await asyncio.gather(do_tcp(), do_udp(), do_dns(), do_sys_dns(), do_ipv6(), do_bait(),
-                             return_exceptions=True)
+        await asyncio.gather(do_tcp(), do_udp(), do_dns(), do_sys_dns(), do_ipv6(), do_bait())
 
 
 def run_sysproxy_probe(req):
@@ -344,6 +362,20 @@ def run_sysproxy_probe(req):
         except (OSError, urllib.error.URLError) as exc:
             rows['proxy_aware_http'] = {'reached': False, 'via': False, 'direct': False,
                                         'detail': f'{type(exc).__name__}: {exc}'[:100]}
+
+        try:
+            req_os = urllib.request.Request(site_url, headers={'Connection': 'close'})
+            with urllib.request.urlopen(req_os, timeout=5.0) as resp:
+                status = resp.status
+                body = resp.read(1024).decode('ascii', 'replace').strip()
+            cls, label = _classify_reply(body, seq_hex)
+            rows['os_proxy_http'] = {
+                'reached': True, 'via': cls == 'via', 'direct': cls == 'direct',
+                'detail': f'HTTP {status} {body[:60]}' + (f' ({label})' if label else ''),
+            }
+        except (OSError, urllib.error.URLError) as exc:
+            rows['os_proxy_http'] = {'reached': False, 'via': False, 'direct': False,
+                                     'detail': f'{type(exc).__name__}: {exc}'[:100]}
 
     if raw_tcp:
         try:
@@ -388,8 +420,7 @@ def run_sysproxy_probe(req):
     if sys_dns_name:
         try:
             addrs = _sys_resolve_sync(sys_dns_name, timeout=4.0)
-            fake = any(a.startswith('198.18.') for a in addrs)
-            rows['system_dns'] = {'reached': bool(addrs), 'via': fake, 'direct': bool(addrs) and not fake,
+            rows['system_dns'] = {'reached': bool(addrs), 'via': False, 'direct': False,
                                   'detail': ','.join(addrs)[:80]}
         except OSError as exc:
             rows['system_dns'] = {'reached': False, 'via': False, 'direct': False,
@@ -398,7 +429,9 @@ def run_sysproxy_probe(req):
     if raw_ipv6:
         try:
             body = _http_get_sync(raw_ipv6['host'], int(raw_ipv6['port']), seq_hex, timeout=3.0)
-            rows['raw_ipv6'] = {'reached': bool(body), 'via': False, 'direct': bool(body), 'detail': body[:80]}
+            cls, _ = _classify_reply(body, seq_hex)
+            rows['raw_ipv6'] = {'reached': bool(body), 'via': cls == 'via', 'direct': cls == 'direct',
+                                'detail': body[:80]}
         except OSError as exc:
             rows['raw_ipv6'] = {'reached': False, 'via': False, 'direct': False,
                                 'detail': f'{type(exc).__name__}: {exc}'[:100]}
@@ -408,11 +441,13 @@ def run_sysproxy_probe(req):
 
 def main():
     worker = None
-    for line in sys.stdin:
+    for line in iter(lambda: sys.stdin.readline(8192), ''):
         line = line.strip()
         if not line:
             continue
         req = json.loads(line)
+        if not isinstance(req, dict):
+            raise ValueError('bad probe command')
         cmd = req.get('cmd')
         if cmd == 'ping':
             print(json.dumps({'ok': True, 'pid': _getpid()}), flush=True)

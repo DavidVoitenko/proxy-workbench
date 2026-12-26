@@ -7,10 +7,10 @@ offline without elevated privileges.
 """
 from __future__ import annotations
 
-from collections import deque
+from collections import Counter, deque
 from contextlib import suppress
 import ctypes
-import ipaddress
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import re
@@ -23,8 +23,7 @@ import tempfile
 import threading
 import time
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from leak_peer import SERVER_IP, SITE_IP, SITE_IP6_LINUX, SITE_IP6_PUBLIC, ZONE  # noqa: E402
+from .leak_peer import SERVER_IP, SITE_IP, SITE_IP6_LINUX, SITE_IP6_PUBLIC, ZONE
 
 PLATFORMS = ('linux', 'darwin', 'win32')
 NETNS = 'pwb-site'
@@ -58,7 +57,7 @@ def require_disposable(environ=None, platform=None):
         raise RuntimeError(f'unsupported_platform: {plat}')
 
 
-def run_cmd(argv, *, stdin=None, timeout=30, env=None, check=False):
+def run_cmd(argv, *, stdin=None, timeout=30, env=None, check=False, **identity):
     """Run a subprocess safely, returning (returncode, combined_output)."""
     try:
         proc = subprocess.run(
@@ -69,6 +68,7 @@ def run_cmd(argv, *, stdin=None, timeout=30, env=None, check=False):
             stderr=subprocess.STDOUT,
             timeout=timeout,
             env=env,
+            **identity,
         )
         out = proc.stdout.decode('utf-8', 'replace')
         if check and proc.returncode != 0:
@@ -226,23 +226,99 @@ def parse_pktmon_counters(text, component_ids=None):
     return {'tx_packets': tx_total, 'rx_packets': rx_total, 'raw_components': comps}
 
 
+_TCPDUMP_TS_RE = re.compile(r'^(?:\[[^\]]+\]\s+)?(\d+(?:\.\d+)?)\b')
+
+
+def parse_tcpdump_timestamp(sample):
+    """Extract float Unix epoch timestamp from a tcpdump -tt line (with optional [nic] prefix)."""
+    m = _TCPDUMP_TS_RE.match(sample.strip())
+    if not m:
+        return None
+    try:
+        return float(m.group(1))
+    except ValueError:
+        return None
+
+
+def samples_before(samples, cutoff_epoch):
+    """Return samples whose timestamp is <= cutoff_epoch (fail-closed if unparseable)."""
+    out = []
+    for sample in samples:
+        ts = parse_tcpdump_timestamp(sample)
+        if ts is None or ts <= cutoff_epoch:
+            out.append(sample)
+    return out
+
+
+_PKTMON_COMP_DEF_RE = re.compile(r'Component(?: added: Id| removed: Id)?\s+(\d+),\s+Type\s+([^,]+),\s+Name\s+(.+)$')
+_PKTMON_PKT_COMP_RE = re.compile(r'\bComponent\s+(\d+)\b')
+_PKTMON_TS_RE = re.compile(r'::(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})(?:\.(\d+))?')
+
+
+def read_pktmon_txt(path):
+    """Read `pktmon etl2txt` output, handling UTF-16 BOM written by Windows pktmon."""
+    with Path(path).open('rb') as stream:
+        raw = stream.read(32 * 1024 * 1024 + 1)
+    if not raw or len(raw) > 32 * 1024 * 1024:
+        raise RuntimeError('empty or oversized pktmon report')
+    enc = 'utf-16' if raw.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8'
+    return raw.decode(enc, 'replace')
+
+
+def parse_pktmon_timestamp(line):
+    """Extract UTC Unix epoch float from a pktmon etl2txt line, or None."""
+    m = _PKTMON_TS_RE.search(line)
+    if not m:
+        return None
+    try:
+        dt = datetime.strptime(m.group(1), '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc)
+        frac = float('0.' + m.group(2)) if m.group(2) else 0.0
+        return dt.timestamp() + frac
+    except ValueError:
+        return None
+
+
+def pktmon_hits_before(hits, cutoff_epoch):
+    """Return pktmon hits whose timestamp is <= cutoff_epoch (fail-closed if unparseable)."""
+    out = []
+    for hit in hits:
+        ts = parse_pktmon_timestamp(hit)
+        if ts is None or ts <= cutoff_epoch:
+            out.append(hit)
+    return out
+
+
 def parse_pktmon_txt(text, *, watch_ips=WATCH_IPV4, watch_ip6=WATCH_IPV6_PUBLIC, zone=ZONE):
     """Parse `pktmon etl2txt` output and return list of outgoing packets matching targets."""
     hits = []
     targets = tuple(watch_ips) + tuple(watch_ip6)
     lines = text.splitlines()
+    bad_tokens = (*WIN_EXCLUDE_NIC, 'wfp')
+    excluded_comps = set()
+    for line in lines:
+        m_def = _PKTMON_COMP_DEF_RE.search(line)
+        if m_def:
+            cid = int(m_def.group(1))
+            desc = f'{m_def.group(2)} {m_def.group(3)}'.lower()
+            if any(tok in desc for tok in bad_tokens):
+                excluded_comps.add(cid)
     for i, line in enumerate(lines):
         if not any(tok in line for tok in ('Direction Tx', 'Direction Out', 'Tx,', 'Tx ')):
             # pktmon etl2txt often puts Direction on the header line and IP/DNS on the next line.
             continue
+        m_cid = _PKTMON_PKT_COMP_RE.search(line)
+        if m_cid and int(m_cid.group(1)) in excluded_comps:
+            continue
         combined = line
         if i + 1 < len(lines) and not lines[i + 1].lstrip().startswith('['):
             combined += ' ' + lines[i + 1]
+        if any(tok in combined for tok in ('DropReason', 'Drop ', 'Dropped')):
+            continue
         matched_ip = any(f' > {ip}.' in combined or f' > {ip}:' in combined or f'-> {ip}' in combined
                          or f'dst {ip}' in combined for ip in targets)
-        matched_zone = zone in combined
+        matched_zone = zone.casefold() in combined.casefold()
         if matched_ip or matched_zone:
-            hits.append(combined.strip()[:240])
+            hits.append(combined.strip()[:420])
     return hits
 
 
@@ -273,27 +349,66 @@ class TrustedCA:
         self._installed = False
 
     def __enter__(self):
+        try:
+            self._install()
+        except BaseException:
+            self.cleanup()
+            raise
+        return self
+
+    def _install(self):
         if sys.platform == 'linux':
             shutil.copyfile(self.root_path, self._linux_crt)
+            self._installed = True
             os.chmod(self._linux_crt, 0o644)
             run_cmd(['update-ca-certificates'], check=True, timeout=60)
-            self._installed = True
         elif sys.platform == 'darwin':
-            _, self._mac_saved_auth = run_cmd(
-                ['/usr/bin/security', 'authorizationdb', 'read', MAC_TRUST_RIGHT], check=True)
-            run_cmd(['/usr/bin/security', 'authorizationdb', 'write', MAC_TRUST_RIGHT, 'allow'], check=True)
-            run_cmd(['/usr/bin/security', 'add-trusted-cert', '-d', '-r', 'trustRoot',
-                     '-k', MAC_KEYCHAIN, str(self.root_path)], check=True)
+            clean_env = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': '/var/root'}
+            add_cmd = ['/usr/bin/security', 'add-trusted-cert', '-d', '-r', 'trustRoot',
+                       '-k', MAC_KEYCHAIN, str(self.root_path)]
+            code, out = run_cmd(add_cmd, env=clean_env)
+            if code != 0:
+                print(f'WARN | direct macOS add-trusted-cert failed ({code}): {out.strip()[:240]}', flush=True)
+                rc_r, saved_auth = run_cmd(
+                    ['/usr/bin/security', 'authorizationdb', 'read', MAC_TRUST_RIGHT], env=clean_env)
+                if rc_r or not saved_auth.strip():
+                    raise RuntimeError('cannot save macOS trust policy')
+                self._mac_saved_auth = saved_auth.partition('</plist>')[0] + (
+                    '</plist>' if '</plist>' in saved_auth else '')
+                write_cmd = ['/usr/bin/security', 'authorizationdb', 'write', MAC_TRUST_RIGHT, 'allow']
+                rc_w, out_w = run_cmd(write_cmd, env=clean_env)
+                if rc_w != 0:
+                    print(f'WARN | authorizationdb write failed ({rc_w}): {out_w.strip()[:200]}', flush=True)
+                    rc_w2, out_w2 = run_cmd(['/bin/launchctl', 'asuser', '0', *write_cmd], env=clean_env)
+                    if rc_w2 != 0:
+                        print(f'WARN | launchctl asuser 0 authorizationdb write failed ({rc_w2}): '
+                              f'{out_w2.strip()[:200]}', flush=True)
+                code2, out2 = run_cmd(add_cmd, env=clean_env)
+                self._installed = code2 == 0
+                self._restore_policy(clean_env)
+                if code2 != 0:
+                    raise RuntimeError(
+                        f'macOS add-trusted-cert failed: direct=({code}) {out.strip()[:200]} | '
+                        f'authdb_write=({rc_w}) {out_w.strip()[:160]} | '
+                        f'retry=({code2}) {out2.strip()[:200]}'
+                    )
             self._installed = True
         elif sys.platform == 'win32':
             run_cmd(['certutil.exe', '-addstore', '-f', 'Root', str(self.root_path)], check=True)
             self._installed = True
-        return self
+
+    def _restore_policy(self, env):
+        if self._mac_saved_auth:
+            run_cmd(['/usr/bin/security', 'authorizationdb', 'write', MAC_TRUST_RIGHT],
+                    stdin=self._mac_saved_auth, env=env, check=True)
+            self._mac_saved_auth = None
 
     def __exit__(self, *_):
         self.cleanup()
 
     def cleanup(self):
+        if self._mac_saved_auth:
+            self._restore_policy({'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': '/var/root'})
         if not self._installed:
             return
         self._installed = False
@@ -302,11 +417,9 @@ class TrustedCA:
                 self._linux_crt.unlink(missing_ok=True)
             run_cmd(['update-ca-certificates', '--fresh'], timeout=60)
         elif sys.platform == 'darwin':
-            run_cmd(['/usr/bin/security', 'remove-trusted-cert', '-d', str(self.root_path)])
-            run_cmd(['/usr/bin/security', 'delete-certificate', '-Z', self.cert_sha1, MAC_KEYCHAIN])
-            if self._mac_saved_auth:
-                run_cmd(['/usr/bin/security', 'authorizationdb', 'write', MAC_TRUST_RIGHT],
-                        stdin=self._mac_saved_auth)
+            clean_env = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': '/var/root'}
+            run_cmd(['/usr/bin/security', 'remove-trusted-cert', '-d', str(self.root_path)], env=clean_env)
+            run_cmd(['/usr/bin/security', 'delete-certificate', '-Z', self.cert_sha1, MAC_KEYCHAIN], env=clean_env)
         elif sys.platform == 'win32':
             run_cmd(['certutil.exe', '-delstore', 'Root', self.cert_sha1])
 
@@ -318,13 +431,11 @@ class NetworkLab:
 
     def __init__(self):
         self.mode = ''
-        self.net2_name = None
         self.net2_created = False
         self.alias_added = False
         self.win_prev_conn = None
         self._linux_up = False
         self._mac_feth = False
-        self._net_is_off = False
         self.primary_nic = self._detect_primary_nic()
         self.has_ipv6 = self._detect_ipv6()
 
@@ -352,12 +463,16 @@ class NetworkLab:
         return False
 
     def __enter__(self):
-        if sys.platform == 'linux':
-            self._setup_linux()
-        elif sys.platform == 'darwin':
-            self._setup_macos()
-        else:
-            self._setup_windows()
+        try:
+            if sys.platform == 'linux':
+                self._setup_linux()
+            elif sys.platform == 'darwin':
+                self._setup_macos()
+            else:
+                self._setup_windows()
+        except BaseException:
+            self.cleanup()
+            raise
         return self
 
     def __exit__(self, *_):
@@ -365,8 +480,8 @@ class NetworkLab:
 
     def _setup_linux(self):
         self.mode = 'linux-netns'
-        self._cleanup_linux()
         run_cmd(['ip', 'netns', 'add', NETNS], check=True)
+        self._linux_up = True
         run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', 'link', 'set', 'lo', 'up'], check=True)
         # Main veth pair carrying Trojan server + synthetic site.
         run_cmd(['ip', 'link', 'add', LINUX_EXT_HOST, 'type', 'veth', 'peer', 'name', LINUX_EXT_PEER,
@@ -394,21 +509,24 @@ class NetworkLab:
                  'dev', LINUX_NET2_HOST], check=True)
 
         if self.has_ipv6:
-            run_cmd(['ip', '-6', 'addr', 'add', f'{LINUX_EXT_IP6_HOST}/64', 'dev', LINUX_EXT_HOST, 'nodad'])
-            run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', '-6', 'addr', 'add', f'{LINUX_EXT_IP6_PEER}/64',
-                     'dev', LINUX_EXT_PEER, 'nodad'])
-            run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', '-6', 'addr', 'add', f'{SITE_IP6_LINUX}/128',
-                     'dev', 'lo', 'nodad'])
-            run_cmd(['ip', '-6', 'route', 'replace', f'{SITE_IP6_LINUX}/128', 'via', LINUX_EXT_IP6_PEER,
-                     'dev', LINUX_EXT_HOST])
-            run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', '-6', 'route', 'replace', 'default',
-                     'via', LINUX_EXT_IP6_HOST, 'dev', LINUX_EXT_PEER])
-            run_cmd(['ip', '-6', 'addr', 'add', f'{LINUX_NET2_IP6_HOST}/64', 'dev', LINUX_NET2_HOST, 'nodad'])
-            run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', '-6', 'addr', 'add', f'{LINUX_NET2_IP6_PEER}/64',
-                     'dev', LINUX_NET2_PEER, 'nodad'])
-            run_cmd(['ip', '-6', 'route', 'replace', _ROUTE_PROBE6, 'via', LINUX_NET2_IP6_PEER,
-                     'dev', LINUX_NET2_HOST])
-        self._linux_up = True
+            c1, o1 = run_cmd(['ip', '-6', 'addr', 'add', f'{LINUX_EXT_IP6_HOST}/64', 'dev', LINUX_EXT_HOST, 'nodad'])
+            c2, o2 = run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', '-6', 'addr', 'add', f'{LINUX_EXT_IP6_PEER}/64',
+                              'dev', LINUX_EXT_PEER, 'nodad'])
+            c3, o3 = run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', '-6', 'addr', 'add', f'{SITE_IP6_LINUX}/128',
+                              'dev', 'lo', 'nodad'])
+            c4, o4 = run_cmd(['ip', '-6', 'route', 'replace', f'{SITE_IP6_LINUX}/128', 'via', LINUX_EXT_IP6_PEER,
+                              'dev', LINUX_EXT_HOST])
+            c5, o5 = run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', '-6', 'route', 'replace', 'default',
+                              'via', LINUX_EXT_IP6_HOST, 'dev', LINUX_EXT_PEER])
+            c6, o6 = run_cmd(['ip', '-6', 'addr', 'add', f'{LINUX_NET2_IP6_HOST}/64', 'dev', LINUX_NET2_HOST, 'nodad'])
+            c7, o7 = run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', '-6', 'addr', 'add', f'{LINUX_NET2_IP6_PEER}/64',
+                              'dev', LINUX_NET2_PEER, 'nodad'])
+            c8, o8 = run_cmd(['ip', '-6', 'route', 'replace', _ROUTE_PROBE6, 'via', LINUX_NET2_IP6_PEER,
+                              'dev', LINUX_NET2_HOST])
+            if any(c != 0 for c in (c1, c2, c3, c4, c5, c6, c7, c8)):
+                raise RuntimeError(f'IPv6 lab incomplete: {(o1, o2, o3, o4, o5, o6, o7, o8)}')
+        else:
+            raise RuntimeError('Linux IPv6 is required for the direct control')
 
     def _cleanup_linux(self):
         run_cmd(['ip', 'route', 'del', _ROUTE_PROBE4])
@@ -424,35 +542,36 @@ class NetworkLab:
         self.mode = 'macos-lo-alias+feth'
         run_cmd(['/sbin/ifconfig', 'lo0', 'alias', SERVER_IP, '255.255.255.255'], check=True)
         self.alias_added = True
-        code, _ = run_cmd(['/sbin/ifconfig', 'feth0', 'create'])
-        if code == 0:
-            code2, _ = run_cmd(['/sbin/ifconfig', 'feth1', 'create'])
-            if code2 == 0:
-                run_cmd(['/sbin/ifconfig', 'feth0', 'peer', 'feth1'], check=True)
-                run_cmd(['/sbin/ifconfig', 'feth0', 'inet', '10.202.0.2', 'netmask', '255.255.255.0', 'up'], check=True)
-                run_cmd(['/sbin/ifconfig', 'feth1', 'inet', '10.202.0.1', 'netmask', '255.255.255.0', 'up'], check=True)
-                run_cmd(['/sbin/route', '-n', 'add', '-net', _ROUTE_PROBE4, '-interface', 'feth0'])
-                self._mac_feth = True
-                self.net2_name = 'feth0'
-            else:
-                run_cmd(['/sbin/ifconfig', 'feth0', 'destroy'])
-                self.mode = 'macos-lo-alias-only'
-        else:
-            self.mode = 'macos-lo-alias-only'
+        run_cmd(['/sbin/ifconfig', 'feth0', 'create'], check=True)
+        self._mac_feth = True
+        run_cmd(['/sbin/ifconfig', 'feth1', 'create'], check=True)
+        self.net2_created = True
+        run_cmd(['/sbin/ifconfig', 'feth0', 'peer', 'feth1'], check=True)
+        for nic, addr in (('feth0', '10.202.0.2'), ('feth1', '10.202.0.1')):
+            run_cmd(['/sbin/ifconfig', nic, 'inet', addr, 'netmask', '255.255.255.0', 'up'], check=True)
+        run_cmd(['/sbin/route', '-n', 'add', '-net', _ROUTE_PROBE4, '-interface', 'feth0'], check=True)
 
     def _setup_windows(self):
-        self.mode = 'windows-loopback-alias'
+        self.mode = 'windows-loopback-alias+internal-vswitch'
         run_cmd(['netsh.exe', 'interface', 'ipv4', 'add', 'address', 'name=1',
                  f'address={SERVER_IP}', 'mask=255.255.255.255', 'store=active'], check=True)
         self.alias_added = True
-        # Add a second address on loopback with a route for ROUTE_PROBES to trigger network_changed on toggle.
-        code, _ = run_cmd(['netsh.exe', 'interface', 'ipv4', 'add', 'address', 'name=1',
-                           'address=10.202.0.2', 'mask=255.255.255.0', 'store=active'])
-        if code == 0:
-            run_cmd(['netsh.exe', 'interface', 'ipv4', 'add', 'route', _ROUTE_PROBE4,
-                     'interface=1', 'nexthop=10.202.0.1', 'store=active'])
-            self.net2_created = True
-            self.mode = 'windows-loopback-alias+probe-route'
+        powershell("$ErrorActionPreference='Stop'; New-VMSwitch -Name pwbLeakLab -SwitchType Internal")
+        self.net2_created = True
+        powershell("$ErrorActionPreference='Stop'; "
+                   "$nic = Get-NetAdapter -Name 'vEthernet (pwbLeakLab)'; "
+                   "New-NetIPAddress -InterfaceIndex $nic.ifIndex -IPAddress 10.202.0.2 -PrefixLength 24; "
+                   f"New-NetRoute -InterfaceIndex $nic.ifIndex -DestinationPrefix '{_ROUTE_PROBE4}' "
+                   "-NextHop 10.202.0.1 -PolicyStore ActiveStore")
+
+    @staticmethod
+    def _windows_link(up):
+        action, status = ('Enable', 'Up') if up else ('Disable', 'Disabled')
+        powershell("$ErrorActionPreference='Stop'; $nic='vEthernet (pwbLeakLab)'; "
+                   f"{action}-NetAdapter -Name $nic -Confirm:$false; "
+                   "for ($i=0; $i -lt 100; $i++) { "
+                   f"if ((Get-NetAdapter -Name $nic).Status -eq '{status}') {{ exit 0 }}; "
+                   "Start-Sleep -Milliseconds 100 }; throw 'test adapter state did not change'")
 
     def ensure_windows_wininet(self):
         """Initialize WinINet LAN connection flags when a fresh CI profile has flags == 0."""
@@ -467,27 +586,24 @@ class NetworkLab:
                 spw._set_flags(spw._DIRECT | spw._DETECTING)
 
     def net_off(self):
-        self._net_is_off = True
         if sys.platform == 'linux':
-            run_cmd(['ip', 'link', 'set', LINUX_NET2_HOST, 'down'])
-            run_cmd(['ip', 'link', 'set', LINUX_EXT_HOST, 'down'])
+            run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', 'link', 'set', LINUX_NET2_PEER, 'down'], check=True)
+            # Keep the monitored veth alive. tcpdump exits on a local link-down.
+            run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', 'link', 'set', LINUX_EXT_PEER, 'down'], check=True)
             run_cmd(['ip', 'route', 'replace', 'unreachable', _ROUTE_PROBE4])
             if self.has_ipv6:
                 run_cmd(['ip', '-6', 'route', 'replace', 'unreachable', _ROUTE_PROBE6])
-        elif sys.platform == 'darwin' and self._mac_feth:
-            run_cmd(['/sbin/route', '-n', 'delete', '-net', _ROUTE_PROBE4])
-            run_cmd(['/sbin/ifconfig', 'feth0', 'down'])
-            run_cmd(['/sbin/route', '-n', 'add', '-net', _ROUTE_PROBE4, '127.0.0.1', '-blackhole'])
-        elif sys.platform == 'win32' and self.net2_created:
-            run_cmd(['netsh.exe', 'interface', 'ipv4', 'delete', 'route', _ROUTE_PROBE4, 'interface=1'])
-            run_cmd(['netsh.exe', 'interface', 'ipv4', 'delete', 'address', 'name=1', 'address=10.202.0.2'])
+        elif sys.platform == 'darwin':
+            run_cmd(['/sbin/route', '-n', 'delete', '-net', _ROUTE_PROBE4], check=True)
+            run_cmd(['/sbin/ifconfig', 'feth1', 'down'], check=True)
+        else:
+            self._windows_link(False)
 
     def net_on(self):
-        self._net_is_off = False
         if sys.platform == 'linux':
             run_cmd(['ip', 'route', 'del', 'unreachable', _ROUTE_PROBE4])
-            run_cmd(['ip', 'link', 'set', LINUX_EXT_HOST, 'up'])
-            run_cmd(['ip', 'link', 'set', LINUX_NET2_HOST, 'up'])
+            run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', 'link', 'set', LINUX_EXT_PEER, 'up'], check=True)
+            run_cmd(['ip', 'netns', 'exec', NETNS, 'ip', 'link', 'set', LINUX_NET2_PEER, 'up'], check=True)
             run_cmd(['ip', 'route', 'replace', f'{SITE_IP}/32', 'via', LINUX_EXT_IP_PEER, 'dev', LINUX_EXT_HOST])
             run_cmd(['ip', 'route', 'replace', _ROUTE_PROBE4, 'via', LINUX_NET2_IP_PEER, 'dev', LINUX_NET2_HOST])
             if self.has_ipv6:
@@ -496,15 +612,11 @@ class NetworkLab:
                          'via', LINUX_EXT_IP6_PEER, 'dev', LINUX_EXT_HOST])
                 run_cmd(['ip', '-6', 'route', 'replace', _ROUTE_PROBE6,
                          'via', LINUX_NET2_IP6_PEER, 'dev', LINUX_NET2_HOST])
-        elif sys.platform == 'darwin' and self._mac_feth:
-            run_cmd(['/sbin/route', '-n', 'delete', '-net', _ROUTE_PROBE4])
-            run_cmd(['/sbin/ifconfig', 'feth0', 'up'])
-            run_cmd(['/sbin/route', '-n', 'add', '-net', _ROUTE_PROBE4, '-interface', 'feth0'])
-        elif sys.platform == 'win32' and self.net2_created:
-            run_cmd(['netsh.exe', 'interface', 'ipv4', 'add', 'address', 'name=1',
-                     'address=10.202.0.2', 'mask=255.255.255.0', 'store=active'])
-            run_cmd(['netsh.exe', 'interface', 'ipv4', 'add', 'route', _ROUTE_PROBE4,
-                     'interface=1', 'nexthop=10.202.0.1', 'store=active'])
+        elif sys.platform == 'darwin':
+            run_cmd(['/sbin/ifconfig', 'feth1', 'up'], check=True)
+            run_cmd(['/sbin/route', '-n', 'add', '-net', _ROUTE_PROBE4, '-interface', 'feth0'], check=True)
+        else:
+            self._windows_link(True)
 
     def cleanup(self):
         if sys.platform == 'linux' and self._linux_up:
@@ -513,15 +625,15 @@ class NetworkLab:
             if self._mac_feth:
                 run_cmd(['/sbin/route', '-n', 'delete', '-net', _ROUTE_PROBE4])
                 run_cmd(['/sbin/ifconfig', 'feth0', 'destroy'])
-                run_cmd(['/sbin/ifconfig', 'feth1', 'destroy'])
+                if self.net2_created:
+                    run_cmd(['/sbin/ifconfig', 'feth1', 'destroy'])
                 self._mac_feth = False
             if self.alias_added:
                 run_cmd(['/sbin/ifconfig', 'lo0', '-alias', SERVER_IP])
                 self.alias_added = False
         elif sys.platform == 'win32':
             if self.net2_created:
-                run_cmd(['netsh.exe', 'interface', 'ipv4', 'delete', 'route', _ROUTE_PROBE4, 'interface=1'])
-                run_cmd(['netsh.exe', 'interface', 'ipv4', 'delete', 'address', 'name=1', 'address=10.202.0.2'])
+                powershell("Remove-VMSwitch -Name pwbLeakLab -Force -ErrorAction Stop")
                 self.net2_created = False
             if self.alias_added:
                 run_cmd(['netsh.exe', 'interface', 'ipv4', 'delete', 'address', 'name=1', f'address={SERVER_IP}'])
@@ -549,9 +661,9 @@ class NetworkLab:
 
 def _is_relevant_tcpdump_line(line, watch_ips, zone=ZONE):
     """Filter out unrelated runner DNS traffic (e.g. github.com) while catching all probe leaks."""
-    if any(ip in line for ip in watch_ips):
+    if any(f' > {ip}.' in line or f' > {ip}:' in line for ip in watch_ips):
         return True
-    if zone in line:
+    if zone.casefold() in line.casefold():
         return True
     return False
 
@@ -568,13 +680,26 @@ class _TcpdumpWatcher:
         self.samples = deque(maxlen=MAX_SAMPLES)
         self._lock = threading.Lock()
         self._stop = threading.Event()
+        self._ready = threading.Event()
+        self._errors = deque(maxlen=8)
 
     def start(self):
         tool = '/usr/sbin/tcpdump' if sys.platform == 'darwin' else (shutil.which('tcpdump') or '/usr/bin/tcpdump')
-        argv = [tool, '-n', '-l', '--immediate-mode', *self.outgoing_flag, '-i', self.nic, '-s', '0', self.bpf]
-        self.proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        argv = [tool, '-n', '-tt', '-l', '--immediate-mode', *self.outgoing_flag, '-i', self.nic, '-s', '0', self.bpf]
+        self.proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.errors = threading.Thread(target=self._read_errors, daemon=True)
+        self.errors.start()
         self.thread = threading.Thread(target=self._read, name=f'tcpdump-{self.nic}', daemon=True)
         self.thread.start()
+        if not self._ready.wait(8) or self.proc.poll() is not None:
+            self.stop()
+            raise RuntimeError(f'tcpdump not ready on {self.nic}: {list(self._errors)}')
+
+    def _read_errors(self):
+        for raw in self.proc.stderr:
+            self._errors.append(raw[:240].decode('utf-8', 'replace').strip())
+            if b'listening on' in raw:
+                self._ready.set()
 
     def _read(self):
         assert self.proc is not None and self.proc.stdout is not None
@@ -590,6 +715,8 @@ class _TcpdumpWatcher:
                     self.samples.append(f'[{self.nic}] {line[:220]}')
 
     def snapshot(self):
+        if self.proc is None or self.proc.poll() is not None or not self.thread.is_alive():
+            raise RuntimeError(f'tcpdump stopped on {self.nic}')
         with self._lock:
             return self.count, list(self.samples)
 
@@ -607,6 +734,11 @@ class _TcpdumpWatcher:
                     self.proc.wait(2)
         if self.thread is not None:
             self.thread.join(2)
+            self.errors.join(2)
+            self.proc.stdout.close()
+            self.proc.stderr.close()
+            if any(re.search(r'\b[1-9]\d* packets dropped by kernel', s) for s in self._errors):
+                raise RuntimeError(f'tcpdump dropped packets on {self.nic}')
 
 
 class PacketMonitor:
@@ -623,9 +755,14 @@ class PacketMonitor:
         self._pktmon_etl = None
         self._pktmon_running = False
         self._capture_index = 0
+        self.last_pktmon_diag = ''
 
     def __enter__(self):
-        self.start()
+        try:
+            self.start()
+        except BaseException:
+            self.stop()
+            raise
         return self
 
     def __exit__(self, *_):
@@ -637,7 +774,7 @@ class PacketMonitor:
         elif sys.platform == 'darwin':
             self._start_macos()
         else:
-            self._start_windows('pass1')
+            self._start_windows('control-pre')
 
     def _start_linux(self):
         self._load_nft()
@@ -647,7 +784,6 @@ class PacketMonitor:
             watcher = _TcpdumpWatcher(nic, self._watch_ips, bpf, outgoing_flag=('-Q', 'out'))
             watcher.start()
             self._watchers.append(watcher)
-        time.sleep(0.8)
 
     def _load_nft(self):
         rules = [
@@ -667,10 +803,9 @@ class PacketMonitor:
                 f'meta skuid {int(self.probe_uid)} counter comment "pwb_probe"'
             )
         code, out = run_cmd(['nft', '-f', '-'], stdin='\n'.join(rules) + '\n')
-        if code == 0:
-            self._nft_loaded = True
-        else:
-            print(f'WARN | nft monitor unavailable: {out.strip()[:200]}', flush=True)
+        if code:
+            raise RuntimeError(f'nft monitor unavailable: {out.strip()[:200]}')
+        self._nft_loaded = True
 
     def _start_macos(self):
         bpf = (f'host {SITE_IP} or host {SITE_IP6_PUBLIC} or host 1.1.1.1 or host 8.8.8.8 '
@@ -679,63 +814,67 @@ class PacketMonitor:
             watcher = _TcpdumpWatcher(nic, self._watch_ips, bpf, outgoing_flag=('-Q', 'out'))
             watcher.start()
             self._watchers.append(watcher)
-        time.sleep(1.0)
 
     def _start_windows(self, label):
         self._capture_index += 1
+        diag_parts = [f'capture={label}-{self._capture_index}']
         code, out = run_cmd(['pktmon', 'comp', 'list'])
         if code == 0:
             self._pktmon_comps = parse_pktmon_components(out)
+            print(f'pktmon [{label}] comps ({len(self._pktmon_comps)}): {self._pktmon_comps}', flush=True)
+            diag_parts.append(f'comps={self._pktmon_comps}')
         else:
-            print(f'WARN | pktmon comp list failed: {out.strip()[:200]}', flush=True)
+            print(f'WARN | pktmon comp list failed ({code}): {out.strip()[:300]}', flush=True)
             self._pktmon_comps = []
+            diag_parts.append(f'comp_list_err={code}:{out.strip()[:300]}')
         run_cmd(['pktmon', 'filter', 'remove'])
+        filter_notes = []
         for ip in (*WATCH_IPV4, *WATCH_IPV6_PUBLIC):
-            run_cmd(['pktmon', 'filter', 'add', '-i', ip])
-        run_cmd(['pktmon', 'filter', 'add', '-p', '53'])
+            fc, fout = run_cmd(['pktmon', 'filter', 'add', '-i', ip])
+            filter_notes.append(f'{ip}:{fc}')
+            if fc != 0:
+                raise RuntimeError(f'pktmon filter {ip} failed ({fc}): {fout.strip()[:160]}')
+        fc, fout = run_cmd(['pktmon', 'filter', 'add', '-p', '53'])
+        filter_notes.append(f'p53:{fc}')
+        if fc != 0:
+            raise RuntimeError(f'pktmon DNS filter failed ({fc}): {fout.strip()[:160]}')
+        diag_parts.append('filters=' + ','.join(filter_notes))
         base = self.report_dir or Path(tempfile.gettempdir())
         base.mkdir(parents=True, exist_ok=True)
         self._pktmon_etl = base / f'pktmon-{label}-{self._capture_index}.etl'
-        argv = ['pktmon', 'start', '--capture', '--pkt-size', '128',
-                '--file-name', str(self._pktmon_etl), '--log-mode', 'circular', '--file-size', '64']
-        if self._pktmon_comps:
-            for cid, _name in self._pktmon_comps:
-                argv += ['--comp', str(cid)]
-        code, out = run_cmd(argv)
-        if code != 0:
-            # Some Windows builds take a single --comp or drop --comp without NIC match.
-            code2, out2 = run_cmd(['pktmon', 'start', '--capture', '--pkt-size', '128',
-                                   '--file-name', str(self._pktmon_etl), '--log-mode', 'circular', '--file-size', '64'])
-            if code2 != 0:
-                raise RuntimeError(f'pktmon start failed: {out.strip()[:200]} / {out2.strip()[:200]}')
+        # Capture every NIC, including adapters added after a core restart.
+        run_cmd(['pktmon', 'start', '--capture', '--comp', 'nics', '--pkt-size', '512',
+                 '--file-name', str(self._pktmon_etl), '--log-mode', 'circular', '--file-size', '64'],
+                check=True)
+        self.last_pktmon_diag = ' | '.join(diag_parts)
         self._pktmon_running = True
 
     def finalize_windows_capture(self, label):
         """Stop current pktmon ETL capture, convert to text, parse outgoing leak hits, and return hits."""
         if sys.platform != 'win32' or not self._pktmon_running:
-            return []
-        run_cmd(['pktmon', 'stop'])
+            raise RuntimeError(f'pktmon was not recording {label}')
+        run_cmd(['pktmon', 'stop'], check=True)
         self._pktmon_running = False
         etl = self._pktmon_etl
-        if etl is None or not etl.exists():
-            return []
+        if etl is None or not etl.is_file() or not 0 < etl.stat().st_size < 64 * 1024 * 1024:
+            raise RuntimeError(f'pktmon capture missing, empty or full during {label}')
         txt = etl.with_suffix('.txt')
         code, out = run_cmd(['pktmon', 'etl2txt', str(etl), '--out', str(txt)], timeout=60)
         if code != 0 or not txt.exists():
             code, out = run_cmd(['pktmon', 'format', str(etl), '-o', str(txt)], timeout=60)
-        if not txt.exists():
-            print(f'WARN | pktmon etl2txt failed: {out.strip()[:200]}', flush=True)
-            return []
-        hits = parse_pktmon_txt(txt.read_text('utf-8', 'replace'),
-                                watch_ips=WATCH_IPV4, watch_ip6=WATCH_IPV6_PUBLIC)
+        if code or not txt.is_file():
+            raise RuntimeError(f'pktmon etl2txt failed: {out.strip()[:200]}')
+        report = read_pktmon_txt(txt)
+        if not _PKTMON_COMP_DEF_RE.search(report):
+            raise RuntimeError(f'no pktmon components in {label}')
+        hits = parse_pktmon_txt(report)
         print(f'pktmon ETL [{label}] | comps={len(self._pktmon_comps)} outgoing_hits={len(hits)}', flush=True)
         return hits
 
     def restart_windows_capture(self, label):
         if sys.platform == 'win32':
             if self._pktmon_running:
-                run_cmd(['pktmon', 'stop'])
-                self._pktmon_running = False
+                raise RuntimeError('a pktmon recording has not been checked')
             self._start_windows(label)
 
     def snapshot(self):
@@ -744,19 +883,16 @@ class PacketMonitor:
         if sys.platform == 'linux':
             if self._nft_loaded:
                 code, out = run_cmd(['nft', 'list', 'table', 'inet', NFT_TABLE])
-                if code == 0:
-                    by_rule = parse_nft_counters(out)
-                    snap['nft_by_rule'] = {k: v[0] for k, v in by_rule.items()}
-                    # Only sum target rules for protected-leak check (exclude generic pwb_dns unless flagged).
-                    snap['nft_total'] = sum(
-                        v[0] for k, v in by_rule.items() if k in ('pwb_v4', 'pwb_v6', 'pwb_probe')
-                    )
-            for w in self._watchers:
-                cnt, samples = w.snapshot()
-                snap['tcpdump_count'] += cnt
-                snap['samples'].extend(samples)
-            snap['total'] = snap['tcpdump_count']
-        elif sys.platform == 'darwin':
+                by_rule = parse_nft_counters(out)
+                required = {'pwb_v4', 'pwb_v6', 'pwb_dns'}
+                if self.probe_uid is not None:
+                    required.add('pwb_probe')
+                if code or not required.issubset(by_rule):
+                    raise RuntimeError(f'nft monitor lost counters: {required - by_rule.keys()}')
+                snap['nft_by_rule'] = {k: v[0] for k, v in by_rule.items()}
+                # Count the dedicated UID and target addresses. tcpdump checks system DNS by name.
+                snap['nft_total'] = sum(v[0] for k, v in by_rule.items() if k != 'pwb_dns')
+        if sys.platform in ('linux', 'darwin'):
             for w in self._watchers:
                 cnt, samples = w.snapshot()
                 snap['tcpdump_count'] += cnt
@@ -775,8 +911,18 @@ class PacketMonitor:
         """Return count delta and new sample lines between two snapshots."""
         diff_total = max(0, after['total'] - before['total'])
         diff_nft = max(0, after.get('nft_total', 0) - before.get('nft_total', 0))
-        prev_samples = set(before.get('samples', ()))
-        new_samples = [s for s in after.get('samples', ()) if s not in prev_samples]
+        if sys.platform != 'win32' and (after['total'] < before['total']
+                                        or after.get('nft_total', 0) < before.get('nft_total', 0)):
+            raise RuntimeError('packet counters reset during capture')
+        previous = Counter(before.get('samples', ()))
+        new_samples = []
+        for sample in after.get('samples', ()):
+            if previous[sample]:
+                previous[sample] -= 1
+            else:
+                new_samples.append(sample)
+        if sys.platform != 'win32' and diff_total != len(new_samples):
+            raise RuntimeError(f'incomplete packet history ({len(new_samples)} of {diff_total})')
         return {'total': diff_total, 'nft_total': diff_nft, 'samples': new_samples}
 
     def firewall_active(self):
@@ -794,6 +940,8 @@ class PacketMonitor:
                 code, out = run_cmd(['netsh.exe', 'wfp', 'show', 'filters', f'file={tmp_path}'], timeout=25)
                 if code != 0 or not tmp_path.exists():
                     return False, out.strip()[:200]
+                if tmp_path.stat().st_size > 64 * 1024 * 1024:
+                    raise RuntimeError('oversized WFP filter report')
                 text = tmp_path.read_text('utf-8', 'replace')
                 found = ('Proxy Workbench kill switch' in text
                          or '9fe5f78b-891c-4384-ad56-8ae654465d71' in text.lower())
@@ -804,8 +952,12 @@ class PacketMonitor:
         return False, 'unknown'
 
     def stop(self):
-        for w in self._watchers:
-            w.stop()
+        errors = []
+        for watcher in self._watchers:
+            try:
+                watcher.stop()
+            except RuntimeError as exc:
+                errors.append(str(exc))
         self._watchers.clear()
         if sys.platform == 'linux' and self._nft_loaded:
             run_cmd(['nft', 'delete', 'table', 'inet', NFT_TABLE])
@@ -815,6 +967,8 @@ class PacketMonitor:
                 run_cmd(['pktmon', 'stop'])
                 self._pktmon_running = False
             run_cmd(['pktmon', 'filter', 'remove'])
+        if errors:
+            raise RuntimeError(', '.join(errors))
 
 
 # ---------------------------------------------------------------- processes & state
@@ -852,12 +1006,36 @@ def find_device_pids():
     return core, host
 
 
+def pid_alive(pid):
+    """Return True if process `pid` is still running."""
+    pid = int(pid)
+    if sys.platform == 'win32':
+        SYNCHRONIZE = 0x00100000
+        WAIT_TIMEOUT = 0x00000102
+        k32 = ctypes.windll.kernel32
+        handle = k32.OpenProcess(SYNCHRONIZE, False, pid)
+        if not handle:
+            return False
+        try:
+            return k32.WaitForSingleObject(handle, 0) == WAIT_TIMEOUT
+        finally:
+            k32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
 def kill_hard(pid):
     if sys.platform == 'win32':
         handle = ctypes.windll.kernel32.OpenProcess(1, False, int(pid))  # PROCESS_TERMINATE
         if handle:
             try:
-                ctypes.windll.kernel32.TerminateProcess(handle, 9)
+                if not ctypes.windll.kernel32.TerminateProcess(handle, 9):
+                    raise ctypes.WinError()
             finally:
                 ctypes.windll.kernel32.CloseHandle(handle)
         else:
@@ -890,12 +1068,99 @@ def _win_nt_suspend(pid, *, suspend):
     ntdll = ctypes.windll.ntdll
     handle = k32.OpenProcess(PROCESS_SUSPEND_RESUME, False, int(pid))
     if not handle:
-        return
+        raise ctypes.WinError()
     try:
         fn = ntdll.NtSuspendProcess if suspend else ntdll.NtResumeProcess
-        fn(handle)
+        if fn(handle) != 0:
+            raise RuntimeError(f'could not change suspension of pid {pid}')
     finally:
         k32.CloseHandle(handle)
+
+
+def _stop_bus(proc):
+    if proc.poll() is None:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)
+
+
+def desktop_user(stack, data_dir):
+    """Run the system switch as the runner login. A privileged CLI cannot own its desktop."""
+    require_disposable()
+    if sys.platform == 'win32':
+        return {}
+    import pwd
+    uid = int(os.environ['SUDO_UID'])
+    if uid <= 0:
+        raise RuntimeError('system proxy needs the runner desktop login')
+    login = pwd.getpwuid(uid)
+    gid = login.pw_gid
+    # Give the login only this disposable CLI profile, after the elevated session ended.
+    data_dir.parent.chmod(0o711)
+    for path in data_dir.rglob('*'):
+        os.chown(path, uid, gid, follow_symlinks=False)
+    os.chown(data_dir, uid, gid)
+    env = dict(os.environ, HOME=login.pw_dir, USER=login.pw_name, LOGNAME=login.pw_name)
+    identity = dict(user=uid, group=gid, extra_groups=os.getgrouplist(login.pw_name, gid), env=env)
+    if sys.platform == 'linux':
+        runtime = Path(f'/run/user/{uid}')
+        if not runtime.exists():
+            runtime.mkdir(mode=0o700, parents=True)
+            os.chown(runtime, uid, gid)
+        if runtime.is_symlink() or runtime.stat().st_uid != uid:
+            raise RuntimeError('unsafe runtime directory')
+        bus = runtime / 'bus'
+        address = f'unix:path={bus}'
+        env.update(XDG_RUNTIME_DIR=str(runtime), XDG_CURRENT_DESKTOP='GNOME',
+                   DBUS_SESSION_BUS_ADDRESS=address)
+        if not bus.exists():
+            proc = subprocess.Popen(['dbus-daemon', '--session', '--nofork', '--address=' + address],
+                                    stdin=subprocess.DEVNULL, **identity)
+            stack.callback(_stop_bus, proc)
+            deadline = time.monotonic() + 10
+            while not bus.is_socket():
+                if proc.poll() is not None or time.monotonic() >= deadline:
+                    raise RuntimeError('GNOME settings bus did not start')
+                time.sleep(0.05)
+    return identity
+
+
+def desktop_proxy(identity):
+    if sys.platform == 'linux':
+        values = []
+        for child, key in [('', 'mode'), ('.http', 'host'), ('.http', 'port'),
+                           ('.https', 'host'), ('.https', 'port')]:
+            _, value = run_cmd(['gsettings', 'get', 'org.gnome.system.proxy' + child, key],
+                               check=True, timeout=5, **identity)
+            values.append(f'{child}.{key}={value.strip()}')
+        return ' '.join(values)
+    if sys.platform == 'darwin':
+        return run_cmd(['/usr/sbin/scutil', '--proxy'], check=True, **identity)[1].strip()
+    return _read_windows_proxy()
+
+
+def _read_windows_proxy():
+    """Read Windows HKCU Internet Settings proxy values safely without PowerShell failures."""
+    import winreg
+    path = r'Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+    vals = {}
+    with suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
+        for name in ('ProxyEnable', 'ProxyServer', 'ProxyOverride'):
+            try:
+                value, _kind = winreg.QueryValueEx(key, name)
+            except FileNotFoundError:
+                value = ''
+            except OSError:
+                value = ''
+            vals[name] = value
+    return (
+        f'ProxyEnable={vals.get("ProxyEnable", "")} '
+        f'ProxyServer={vals.get("ProxyServer", "")} '
+        f'ProxyOverride={vals.get("ProxyOverride", "")}'
+    )
 
 
 def observe_machine():
@@ -919,10 +1184,7 @@ def observe_machine():
         state['os_proxy'] = proxy.strip()
     else:
         state['links'] = powershell('(Get-NetAdapter -IncludeHidden | Sort-Object Name).Name -join ","').strip()
-        state['os_proxy'] = powershell(
-            'Get-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" '
-            '-Name ProxyEnable,ProxyServer,ProxyOverride -ErrorAction SilentlyContinue | Out-String'
-        ).strip()
+        state['os_proxy'] = _read_windows_proxy()
     return state
 
 
@@ -945,3 +1207,13 @@ def is_cleanly_restored(before):
         if 'pwbopen0' in now.get('links', ''):
             problems.append('leftover pwbopen0 adapter')
     return not problems, problems, now
+
+
+def wait_cleanly_restored(before, timeout=20.0, interval=0.3):
+    """Poll `is_cleanly_restored(before)` until clean or `timeout` seconds elapse."""
+    deadline = time.monotonic() + timeout
+    while True:
+        ok, probs, now = is_cleanly_restored(before)
+        if ok or time.monotonic() >= deadline:
+            return ok, probs, now
+        time.sleep(interval)
