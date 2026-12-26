@@ -13,7 +13,9 @@ import org.proxyworkbench.vpn.screens.keys.GiveScreen;
 import org.proxyworkbench.vpn.screens.settings.WarpScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.NetState;
+import org.proxyworkbench.vpn.search.Pairs;
 import org.proxyworkbench.vpn.search.ReserveKeeper;
+import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.search.Warp;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.state.Problem;
@@ -155,6 +157,14 @@ public final class ClosedNetScreen extends Screen {
     }
 
     private void startPrepare() {
+        if (!app.readable()) return;
+        // The reserve test contacts candidates directly, even if a VPN can fetch the lists.
+        if (!Shield.two(app) && (Shield.unseen(app) || app.state().tor() || Pairs.chosen(app.state())))
+            app.confirm(t("shows_address"), t("check"), this::collect);
+        else collect();
+    }
+
+    private void collect() {
         String err = ReserveKeeper.prepare(app);
         if (err != null) {
             int tone = "no_network".equals(err) || "vpn_is_on".equals(err) ? Ui.BAD : Ui.WAIT;

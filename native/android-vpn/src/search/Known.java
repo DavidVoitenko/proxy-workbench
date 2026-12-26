@@ -885,7 +885,7 @@ public final class Known {
         Object mine = turn = new Object();
         boolean others = AutoRun.strangers(context);
         new Thread(() -> {
-            OpenNodes some = sample(context, saved, others);
+            OpenNodes some = Look.Download.avoidDirect(context) ? OpenNodes.EMPTY : sample(context, saved, others);
             MAIN.post(() -> {
                 if (turn != mine) return;
                 if (some.nodes.isEmpty() || !awake(context) || AutoRun.view().running() || !AutoRun.strangers(context)

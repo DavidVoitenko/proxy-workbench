@@ -14,6 +14,50 @@ def source(name):
 
 
 class PhoneSettings(unittest.TestCase):
+    def test_automatic_lists_wait_for_protected_session_even_before_first_connection(self):
+        look = source('check/Look')
+        route = look.split('private boolean protectedRoute()', 1)[1].split('public Download through(', 1)[0]
+        for choice in ('keys.hide', 'keys.tor()', 'Shield.doubled(context)', 'Pairs.chosen(keys)'):
+            self.assertIn(choice, route)
+        guard = look.split('private void protect()', 1)[1].split('private Map<String, Object> fetch(', 1)[0]
+        self.assertIn('if ((automatic || TunnelService.openSession()) && protectedRoute()) requireSession = true;', guard)
+        self.assertLess(guard.index('requireSession = true'), guard.index('requireSession && !TunnelService.openSession()'))
+        self.assertIn('only = true', guard)
+        for kind in ('fetch', 'lists'):
+            self.assertRegex(look, rf'protect\(\);\s*Look look = new Look\(context, "{kind}"\)')
+
+    def test_background_lists_and_probes_recheck_saved_protection(self):
+        look = source('check/Look')
+        route = look.split('private boolean protectedRoute()', 1)[1].split('public Download through(', 1)[0]
+        self.assertIn('automatic && avoidDirect(context)', route)
+        self.assertIn('OpenStore.load(context).state', route)
+        self.assertIn('catch (Exception unreadable) { return true; }', route)
+        for name in ('search/Known', 'search/ReserveKeeper'):
+            self.assertIn('Look.Download.avoidDirect(context)', source(name))
+
+    def test_automatic_direct_retry_stops_if_protection_was_turned_on(self):
+        look = source('check/Look')
+        self.assertIn('automaticDownload && !onlyThroughServer && Download.avoidDirect(context)', look)
+        self.assertIn('look.onlyThroughServer = only', look.split('new Look(context, "lists")', 1)[1])
+        self.assertIn('look.onlyThroughServer = only', look.split('new Look(context, "fetch")', 1)[1].split('return look.ask', 1)[0])
+        bind = look.split('CoreProcess.bind(', 1)[1].split('continue;', 1)[0]
+        self.assertIn('directBlocked()', bind)
+        dns = look.split("tag == 'D'", 1)[1].split('resolve(channel,', 1)[0]
+        self.assertIn('directBlocked()', dns)
+
+    def test_download_threads_read_each_session_reference_once(self):
+        session = source('TunnelService').split('static boolean openSession()', 1)[1].split('}', 1)[0]
+        for field in ('live', 'queued'):
+            self.assertEqual(len(re.findall(rf'\b{field}\b', session)), 1, field)
+
+    def test_manual_updates_warn_for_saved_pairs_and_reserve_probes(self):
+        for name in ('screens/settings/UpdateScreen', 'screens/settings/PhoneScreen', 'screens/ClosedNetScreen'):
+            screen = source(name)
+            self.assertIn('Pairs.chosen(app.state())', screen, name)
+            self.assertIn('app.state().tor()', screen, name)
+            self.assertIn('Shield.unseen(app)', screen, name)
+            self.assertIn('app.confirm(t("shows_address")', screen, name)
+
     def test_a_selected_pair_is_protected_even_while_switching_levels(self):
         self.assertIn('Pairs.chosen(state)', source('PhoneOptions'))
         guard = source('TunnelService').split('boolean protectsSession(', 1)[1].split('static void reconnect(', 1)[0]

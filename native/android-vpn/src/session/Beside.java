@@ -235,6 +235,7 @@ public final class Beside {
         this.apkName = safeApkName;
         Map<String, Object> cmd = new java.util.LinkedHashMap<>();
         cmd.put("action", ACTION_START);
+        cmd.put("generation", generation);
         cmd.put("host", host);
         cmd.put("port", (long) targetPort);
         if (link != null) link.bind(cmd);
@@ -398,6 +399,7 @@ public final class Beside {
         asking.clear();
         Map<String, Object> cmd = new java.util.LinkedHashMap<>();
         cmd.put("action", ACTION_START);
+        cmd.put("generation", generation);
         cmd.put("host", savedHost);
         cmd.put("port", (long) savedPort);
         if (link != null) link.bind(cmd);
@@ -419,6 +421,8 @@ public final class Beside {
         } catch (RuntimeException invalid) {
             return false;
         }
+        // A queued reply to the previous start may name the very same host and port.
+        if (doc.containsKey("generation") && !Long.valueOf(generation).equals(doc.get("generation"))) return false;
         Object kindObj = doc.get("kind");
         if (!(kindObj instanceof String)) return false;
         String kind = (String) kindObj;
@@ -441,13 +445,13 @@ public final class Beside {
             return true;
         }
         if (EVENT_STOPPED.equals(kind)) {
-            if (phase != Phase.ON) return false;
             String code = doc.get("code") instanceof String ? (String) doc.get("code") : "";
-            if ("listener_lost".equals(code)) {
+            if ("listener_lost".equals(code) && (phase == Phase.ON || hasPendingResume())) {
                 suspendForSwitch();
                 hotspotChanged(null);
                 return true;
             }
+            if (phase != Phase.ON) return false;
             if (CODE_ENDED.equals(code)) {
                 suspendForSwitch();
                 return true;
@@ -471,8 +475,8 @@ public final class Beside {
             return true;
         }
         if (EVENT_ERROR.equals(kind)) {
-            if (phase != Phase.STARTING) return false;
             String code = doc.get("code") instanceof String ? (String) doc.get("code") : "";
+            if (phase != Phase.STARTING && !(hasPendingResume() && CODE_PORT_UNAVAILABLE.equals(code))) return false;
             if (CODE_PORT_UNAVAILABLE.equals(code) || CODE_NO_CARRIER.equals(code)) {
                 suspendForSwitch();
                 if (CODE_PORT_UNAVAILABLE.equals(code)) hotspotChanged(null);

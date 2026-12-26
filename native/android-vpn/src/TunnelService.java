@@ -182,7 +182,10 @@ public final class TunnelService extends VpnService {
     }
     /** An open session occupies the service, but none of the controls of the private pool. */
     public static boolean openSession() {
-        return live != null && live.request.open || queued != null && queued.open;
+        // A download can race a disconnect or the delivery of a start command.
+        Connection current = live;
+        VpnRequest next = queued;
+        return current != null && current.request.open || next != null && next.open;
     }
     // Cover the gap between the permission result and onStartCommand, including recreation.
     private static volatile VpnRequest queued;
@@ -348,10 +351,11 @@ public final class TunnelService extends VpnService {
 
     private static void onBesideEvent(String raw) {
         if (beside.onEvent(raw)) {
-            if (beside.hasPendingResume() && instance != null)
-                instance.retryBesideAt = SystemClock.elapsedRealtime() + BESIDE_CHECK_MS;
             syncRotate();
-            notifyBesideChanged();
+            if (beside.hasPendingResume() && instance != null) {
+                instance.retryBesideAt = SystemClock.elapsedRealtime() + BESIDE_CHECK_MS;
+                instance.stopListener();
+            } else notifyBesideChanged();
         }
     }
 
