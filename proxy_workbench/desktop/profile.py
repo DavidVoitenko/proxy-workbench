@@ -21,7 +21,7 @@ import time
 from .control import _load_json
 from proxy_workbench.base.held import BRIEF, patiently
 from proxy_workbench.base.i18n import tr
-from proxy_workbench.base.paths import PACKAGE
+from proxy_workbench.base.paths import PACKAGE, regular_file
 
 # A marker file next to the executable is the only portable-mode signal: an
 # environment variable is a per-launch override, not a durable decision.
@@ -277,6 +277,12 @@ def journal_path(layout):
     return layout.data / JOURNAL_NAME
 
 
+def _journal_opener(path, flags):
+    # Let open() own the descriptor even if constructing the stream fails.
+    flags |= getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    return os.open(path, flags, 0o600)
+
+
 def journal(layout, event, **fields):
     """One durable line about something the user cannot see happen.
 
@@ -291,20 +297,23 @@ def journal(layout, event, **fields):
         if len(line) > JOURNAL_MAX_BYTES:
             return record
         os_vault.ensure_private_dir(path.parent, 0o700)
-        flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
-        with os.fdopen(os.open(path, flags, 0o600), 'ab') as handle:
+        with open(path, 'ab', opener=_journal_opener) as handle:
+            if not regular_file(os.fstat(handle.fileno())):
+                return record
             handle.write(line)
         os_vault.restrict_path(path, 0o600)
         _trim_journal(path)
-    except OSError:
+    except (OSError, ValueError):
         pass
     return record
 
 
 def _journal_tail(path):
-    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
-    with os.fdopen(os.open(path, flags), 'rb') as handle:
-        size = handle.seek(0, os.SEEK_END)
+    with open(path, 'rb', opener=_journal_opener) as handle:
+        info = os.fstat(handle.fileno())
+        if not regular_file(info):
+            return []
+        size = info.st_size
         handle.seek(max(0, size - JOURNAL_MAX_BYTES - 1))
         data = handle.read(JOURNAL_MAX_BYTES + 1)
     if size > JOURNAL_MAX_BYTES:

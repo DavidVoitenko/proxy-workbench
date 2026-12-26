@@ -968,6 +968,9 @@ func (p *pilot) fly(names *ordered) {
 
 func (p *pilot) lost(names *ordered) {
 	p.chosen = -1
+	// Without a node the loop skips stalled, so these would keep it polling every second.
+	p.busy, p.stuck, p.quiet = false, false, 0
+	p.traffic, p.seen, p.short = nil, nil, nil
 	p.syncCarrier()
 	p.search()
 	if p.now.Why = p.doubt; p.doubt == "" {

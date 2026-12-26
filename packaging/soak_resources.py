@@ -1,16 +1,20 @@
-"""One hour of the existing local API and fake check server, sampled on Linux."""
+"""One hour of local API checks on Linux, or --week for an offline desktop week on Linux/macOS."""
 from __future__ import annotations
 
+import argparse
 from concurrent.futures import ThreadPoolExecutor
+import gc
 import json
 import os
 from pathlib import Path
 import re
+import stat
 import statistics
 import sys
 import tempfile
 import threading
 import time
+import tracemalloc
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -47,15 +51,75 @@ def counters():
         return parse_status(stream.read(65537))
 
 
-def snapshot():
+def snapshot(*, count_sockets=False):
     rss, threads = counters()
+    sockets = 0
     with os.scandir('/proc/self/fd') as entries:
         files = -1  # Exclude scandir's own descriptor.
-        for _ in entries:
+        for entry in entries:
+            if count_sockets:
+                try:
+                    sockets += stat.S_ISSOCK(entry.stat().st_mode)
+                except FileNotFoundError:
+                    continue
             files += 1
             if files > 1_000_000:
                 raise ValueError('file limit exceeded')
-    return dict(rss_kib=rss, threads=threads, files=files)
+    row = dict(rss_kib=rss, threads=threads, files=files)
+    if count_sockets:
+        row['sockets'] = sockets
+    return row
+
+
+def linux_children():
+    # Each thread has its own list, including children started outside Python.
+    count = 0
+    with os.scandir('/proc/self/task') as tasks:
+        for task in tasks:
+            try:
+                with open(os.path.join(task.path, 'children'), 'rb') as stream:
+                    raw = stream.read(65537)
+            except FileNotFoundError:
+                if task.name == str(os.getpid()):
+                    raise
+                continue
+            children = raw.split()
+            if len(raw) > 65536 or not all(pid.isdigit() for pid in children):
+                raise ValueError('invalid child list')
+            count += len(children)
+    return count
+
+
+def mac_snapshot():
+    # sys/proc_info.h: PROC_PIDTASKINFO and PROC_PIDLISTFDS. No helper process to count.
+    import ctypes
+
+    class TaskInfo(ctypes.Structure):
+        _fields_ = [('virtual', ctypes.c_uint64), ('rss', ctypes.c_uint64),
+                    ('times', ctypes.c_uint64 * 4), ('counters', ctypes.c_int32 * 9),
+                    ('threads', ctypes.c_int32), ('running', ctypes.c_int32), ('priority', ctypes.c_int32)]
+
+    lib, pid = ctypes.CDLL(None), os.getpid()
+    info = TaskInfo()
+    if lib.proc_pidinfo(pid, 4, 0, ctypes.byref(info), ctypes.sizeof(info)) != ctypes.sizeof(info):
+        raise OSError('cannot read task counters')
+    fds = ((ctypes.c_int32 * 2) * 4096)()
+    size = lib.proc_pidinfo(pid, 1, 0, fds, ctypes.sizeof(fds))
+    children = (ctypes.c_int32 * 1024)()
+    count = lib.proc_listchildpids(pid, children, ctypes.sizeof(children))
+    if not 0 < size < ctypes.sizeof(fds) or size % 8 or not 0 <= count < len(children):
+        raise OSError('incomplete process counters')
+    # Each entry is (fd, type). PROX_FDTYPE_SOCKET is 2.
+    return dict(rss_kib=info.rss // 1024, threads=info.threads, files=size // 8,
+                sockets=sum(fd[1] == 2 for fd in fds[:size // 8]), children=count)
+
+
+def process_snapshot():
+    if sys.platform == 'darwin':
+        return mac_snapshot()
+    if sys.platform.startswith('linux'):
+        return dict(snapshot(count_sockets=True), children=linux_children())
+    raise OSError('the desktop week needs Linux or macOS')
 
 
 def growth(samples):
@@ -107,5 +171,72 @@ def main():
     return int(bool(growing))
 
 
+HANDLES = ('threads', 'files', 'sockets', 'children')
+WEEK_LIMITS = dict.fromkeys(HANDLES, 0) | dict(
+    rss_kib=LIMITS['rss_kib'], traced_bytes=256 * 1024, database_bytes=64 * 1024, list_bytes=4096)
+
+
+def week_growth(rows, before, after):
+    from proxy_workbench.desktop.profile import JOURNAL_MAX_BYTES
+
+    if len(rows) != 8:
+        raise ValueError('incomplete week')
+    failures = {}
+    for field, allowance in WEEK_LIMITS.items():
+        delta = max(row[field] for row in rows) - rows[0][field]
+        if delta > allowance:
+            failures[field] = delta
+    # The journal grows between rotations. The byte ceiling applies even on day one.
+    journal = max(row['journal_bytes'] for row in rows)
+    if journal > JOURNAL_MAX_BYTES:
+        failures['journal_bytes'] = journal
+    cpu = statistics.median(row['idle_cpu_percent'] for row in rows)
+    if cpu > 5:
+        failures['idle_cpu_percent'] = cpu
+    for field in HANDLES:
+        if after[field] > before[field]:
+            failures['unclosed_' + field] = after[field] - before[field]
+    return failures
+
+
+def week():
+    from tests.support import soak_week
+
+    rows = []
+    with offline_network() as attempts, tempfile.TemporaryDirectory() as folder:
+        home = Path(folder)
+        before = process_snapshot()
+        tracing = tracemalloc.is_tracing()
+        if not tracing:
+            tracemalloc.start()
+        try:
+            with soak_week.desktop(home) as (cycle, idle_cpu):
+                for index in range(1, soak_week.WEEK + 1):
+                    elapsed = cycle()
+                    if elapsed != index * soak_week.CYCLE_SECONDS:
+                        raise RuntimeError('unexpected virtual clock')
+                    if index != 64 and index % soak_week.DAY:
+                        continue
+                    gc.collect()
+                    idle = idle_cpu()
+                    current, peak = tracemalloc.get_traced_memory()
+                    row = dict(cycles=index, virtual_seconds=elapsed, idle_cpu_percent=idle,
+                               traced_bytes=current, peak_bytes=peak, **process_snapshot(), **soak_week.sizes(home))
+                    print(json.dumps(row), flush=True)
+                    rows.append(row)
+            after = process_snapshot()
+        finally:
+            if not tracing:
+                tracemalloc.stop()
+        attempts.collect_children()
+        if attempts:
+            raise RuntimeError('external network attempt')
+    failures = week_growth(rows, before, after)
+    print(json.dumps(dict(before=before, after=after, failures=failures)))
+    return int(bool(failures))
+
+
 if __name__ == '__main__':
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--week', action='store_true', help='simulate seven days in one temporary profile')
+    raise SystemExit(week() if parser.parse_args().week else main())

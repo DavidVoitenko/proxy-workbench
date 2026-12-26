@@ -1,9 +1,11 @@
 """Long-running desktop journals stay bounded even with oversized records."""
 import json
+import os
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from proxy_workbench.desktop import profile
 
@@ -32,4 +34,32 @@ class JournalLifetime(unittest.TestCase):
     def test_oversized_new_line_cannot_displace_the_history(self):
         before = profile.journal(self.layout, 'platform.sleep')
         profile.journal(self.layout, 'platform.wake', detail='x' * (512 * 1024))
+        self.assertEqual(profile.read_journal(self.layout), [before])
+
+    def test_invalid_journal_does_not_leak_a_descriptor_on_each_read(self):
+        self.path.mkdir()
+        descriptors = set()
+        original = os.open
+
+        def remember(*args, **kwargs):
+            fd = original(*args, **kwargs)
+            descriptors.add(fd)
+            return fd
+
+        with patch.object(os, 'open', remember):
+            for _ in range(10):
+                self.assertEqual(profile.read_journal(self.layout), [])
+        leaked = []
+        for fd in descriptors:
+            try:
+                os.fstat(fd)
+            except OSError:
+                continue
+            os.close(fd)
+            leaked.append(fd)
+        self.assertEqual(leaked, [])
+
+    def test_unencodable_event_does_not_stop_background_work(self):
+        before = profile.journal(self.layout, 'platform.sleep')
+        profile.journal(self.layout, 'platform.wake', detail='\udcff')
         self.assertEqual(profile.read_journal(self.layout), [before])
