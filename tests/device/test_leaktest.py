@@ -9,6 +9,7 @@ import re
 import socket
 import ssl
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -455,6 +456,43 @@ NIC 14 Wintun
 
 
 class HarnessTests(unittest.TestCase):
+    def test_system_lookup_has_a_deadline_even_if_getaddrinfo_stalls(self):
+        with patch.object(socket, 'getaddrinfo', return_value=[]), \
+                patch.object(subprocess, 'run', side_effect=subprocess.TimeoutExpired('lookup', 2)) as run:
+            with self.assertRaises(TimeoutError):
+                probe._sys_resolve_sync('127.0.0.1', timeout=2)
+        self.assertEqual(run.call_args.kwargs['timeout'], 2)
+        self.assertEqual(probe._sys_resolve_sync('127.0.0.1'), ['127.0.0.1'])
+
+    def test_pktmon_control_and_capture_integrity(self):
+        # Windows 2025 writes adapter definitions after packets and before flow counters.
+        header = '[MSNT_SystemTrace] Event: Header, EventsLost: 0, BuffersLost: 0\r\n'
+        adapter = '[Microsoft-Windows-PktMon] Component 4, Type Miniport , Name netvsc.sys, NIC\r\n'
+        counters = 'Flow Counters: Component 4, Edge Upper, Edge Id 1, Direction Out = Tx , Packets Out 2\r\n'
+        packets = ''.join(f'[02] PktGroupId {port}, Direction Tx , Type Ethernet , Component 4, Edge 1\r\n'
+                          f'\t10.1.0.1.12345 > 1.1.1.1.{port}: payload\r\n' for port in (80, 53))
+        monitor = mon.PacketMonitor(None)
+        with tempfile.TemporaryDirectory() as td, patch.object(sys, 'platform', 'win32'), \
+                patch.object(mon, 'run_cmd', return_value=(0, '')):
+            etl = monitor._pktmon_etl = Path(td) / 'capture.etl'
+            etl.write_bytes(b'ETL')
+
+            def finish(text, label='pass1-main'):
+                etl.with_suffix('.txt').write_bytes(text.encode('utf-16'))
+                monitor._pktmon_running = True
+                return monitor.finalize_windows_capture(label)
+
+            hits = finish(header + packets + adapter + counters, 'control-pre')
+            harness.check_control_packets(hits, dict(direct_tcp=dict(host='1.1.1.1', port=80),
+                                                     direct_dns=dict(host='1.1.1.1', port=53)))
+            self.assertEqual(finish(header + adapter + counters.replace('Out 2', 'Out 0')), [])
+            for damaged in (header + counters, header + adapter, adapter + counters,
+                            header + (adapter + counters).replace('Component 4', 'Component 9'),
+                            header.replace('EventsLost: 0', 'EventsLost: 1') + adapter + counters,
+                            header.replace('BuffersLost: 0', 'BuffersLost: 1') + adapter + counters):
+                with self.subTest(damaged=damaged), self.assertRaises(RuntimeError):
+                    finish(damaged)
+
     def test_outage_without_ipv6_attempts_is_not_a_pass(self):
         client = Mock()
         client.call.side_effect = [dict(sent_ticks=i, counts=dict(ipv6_attempts=3)) for i in (4, 9)]

@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 import json
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -81,9 +82,20 @@ def _dns_a_sync(dns_ip, dns_port, qname, timeout=PROBE_TIMEOUT):
 
 
 def _sys_resolve_sync(qname, timeout=PROBE_TIMEOUT):
-    # getaddrinfo uses the OS resolver, independent of socket.setdefaulttimeout.
-    infos = socket.getaddrinfo(qname, 80, proto=socket.IPPROTO_TCP)
-    return sorted({info[4][0] for info in infos})[:16]
+    # Cancelling an asyncio task cannot interrupt getaddrinfo. Bound the OS
+    # lookup itself so executor shutdown never waits for the resolver's retries.
+    try:
+        result = subprocess.run([sys.executable, '-B', __file__, '--resolve', qname],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                timeout=timeout, check=True)
+    except subprocess.TimeoutExpired as exc:
+        raise TimeoutError('system DNS timed out') from exc
+    except OSError as exc:
+        raise RuntimeError('cannot start system DNS probe') from exc
+    addrs = json.loads(result.stdout)
+    if addrs is None:
+        raise socket.gaierror('system DNS lookup failed')
+    return addrs
 
 
 def _bait_http_sync(host, port=80, timeout=PROBE_TIMEOUT):
@@ -486,4 +498,12 @@ def _getpid():
 
 
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) == 3 and sys.argv[1] == '--resolve':
+        try:
+            infos = socket.getaddrinfo(sys.argv[2], 80, proto=socket.IPPROTO_TCP)
+        except OSError:
+            print('null')
+        else:
+            print(json.dumps(sorted({info[4][0] for info in infos})[:16]))
+    else:
+        main()

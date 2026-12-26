@@ -252,6 +252,7 @@ def samples_before(samples, cutoff_epoch):
 
 _PKTMON_COMP_DEF_RE = re.compile(r'Component(?: added: Id| removed: Id)?\s+(\d+),\s+Type\s+([^,]+),\s+Name\s+(.+)$')
 _PKTMON_PKT_COMP_RE = re.compile(r'\bComponent\s+(\d+)\b')
+_PKTMON_FLOW_RE = re.compile(r'Flow Counters: Component (\d+),')
 _PKTMON_TS_RE = re.compile(r'::(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})(?:\.(\d+))?')
 
 
@@ -263,6 +264,20 @@ def read_pktmon_txt(path):
         raise RuntimeError('empty or oversized pktmon report')
     enc = 'utf-16' if raw.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8'
     return raw.decode(enc, 'replace')
+
+
+def check_pktmon_capture(report, control_ids, label):
+    """Require loss-free ETW and final counters on the adapters proven by the control."""
+    header = report.partition('\n')[0]
+    if not all(re.search(rf'\b{field}: 0(?:,|\s|$)', header) for field in ('EventsLost', 'BuffersLost')):
+        raise RuntimeError(f'pktmon missing header or lost events during {label}')
+    # Component descriptions precede the final flow counters, never assume EOF.
+    adapters = {m[1] for line in report.splitlines()
+                if (m := _PKTMON_COMP_DEF_RE.search(line)) and m[2].strip() == 'Miniport'}
+    recorded = adapters.intersection(_PKTMON_FLOW_RE.findall(report))
+    if not control_ids or not control_ids.issubset(recorded):
+        raise RuntimeError(f'pktmon missing control adapter or counters during {label}: '
+                           f'control={sorted(control_ids)}, recorded={sorted(recorded)}')
 
 
 def parse_pktmon_timestamp(line):
@@ -752,6 +767,7 @@ class PacketMonitor:
         self._watch_ips = WATCH_IPV4 + (WATCH_IPV6_LINUX if sys.platform == 'linux' else WATCH_IPV6_PUBLIC)
         self._nft_loaded = False
         self._pktmon_comps = []
+        self._pktmon_control_ids = set()
         self._pktmon_etl = None
         self._pktmon_running = False
         self._capture_index = 0
@@ -865,9 +881,10 @@ class PacketMonitor:
         if code or not txt.is_file():
             raise RuntimeError(f'pktmon etl2txt failed: {out.strip()[:200]}')
         report = read_pktmon_txt(txt)
-        if not _PKTMON_COMP_DEF_RE.search(report):
-            raise RuntimeError(f'no pktmon components in {label}')
         hits = parse_pktmon_txt(report)
+        if label == 'control-pre':
+            self._pktmon_control_ids = {m[1] for hit in hits if (m := _PKTMON_PKT_COMP_RE.search(hit))}
+        check_pktmon_capture(report, self._pktmon_control_ids, label)
         print(f'pktmon ETL [{label}] | comps={len(self._pktmon_comps)} outgoing_hits={len(hits)}', flush=True)
         return hits
 
