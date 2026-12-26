@@ -15,7 +15,7 @@ order: 14.05
 
 ## 設定の手順
 
-Safariで[iPhone用VPNのページ](https://proxyworkbench.com/iphone.html)を開きます。
+Safariで[iPhone用VPNのページ](https://proxyworkbench.com/iphone.ja.html)を開きます。
 
 1. 「**App Storeからsing-boxをインストール**」をタップします。すでにインストール済みなら次に進みます。
 2. 「**すべての国**」のままにするか、「**国を選ぶ**」をタップします。「**sing-boxに追加**」→「**開く**」の順にタップし、プロファイルの追加を承認します。

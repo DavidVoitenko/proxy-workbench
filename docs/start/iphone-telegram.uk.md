@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram сам не може ввімкнути VPN на iPhone: Apple дозволяє це лише встановленим застосункам. Telegram Mini App навіть не може напряму запустити інший застосунок, тому що Telegram дозволяє відкривати лише звичайні посилання `http` і `https`.
 
-Наша [сторінка VPN для iPhone](https://proxyworkbench.com/iphone.html) працює і прямо в Safari, і як Telegram Mini App без сервера чи бекенда для бота.
+Наша [сторінка VPN для iPhone](https://proxyworkbench.com/iphone.uk.html) працює і прямо в Safari, і як Telegram Mini App без сервера чи бекенда для бота.
 
 ## Як підключитися
 
-1. Відкрийте [сторінку VPN для iPhone](https://proxyworkbench.com/iphone.html) (або запустіть її з бота проєкту в Telegram, коли його опублікують).
+1. Відкрийте [сторінку VPN для iPhone](https://proxyworkbench.com/iphone.uk.html) (або запустіть її з бота проєкту в Telegram, коли його опублікують).
 2. Виберіть **Karing**, **Hiddify** або **Happ** і встановіть застосунок з App Store, якщо ще не маєте його.
 3. Виберіть країну (уникайте власної країни) або залиште **Усі країни**.
 4. Натисніть **Додати в Karing** (або у вибраний застосунок).
@@ -35,6 +35,6 @@ Telegram сам не може ввімкнути VPN на iPhone: Apple дозв
 
 ## Telegram не відкривається?
 
-Mini App не зможе завантажитися, коли сам Telegram заблоковано. Відкрийте [сторінку VPN для iPhone](https://proxyworkbench.com/iphone.html) прямо в Safari або дивіться [Робочий безкоштовний проксі для Telegram](free-telegram-proxy.uk.md), де описано безкоштовні проксі SOCKS5 і локальний міст на комп’ютері.
+Mini App не зможе завантажитися, коли сам Telegram заблоковано. Відкрийте [сторінку VPN для iPhone](https://proxyworkbench.com/iphone.uk.html) прямо в Safari або дивіться [Робочий безкоштовний проксі для Telegram](free-telegram-proxy.uk.md), де описано безкоштовні проксі SOCKS5 і локальний міст на комп’ютері.
 
 Щось не працює? Запитайте ШІ або напишіть проєкту в [Telegram](https://t.me/david1799) чи на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

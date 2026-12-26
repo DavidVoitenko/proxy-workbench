@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram non può attivare una VPN su iPhone da solo: Apple lo permette soltanto alle app installate. Una Telegram Mini App non può nemmeno aprire direttamente un’altra app, perché Telegram consente solo normali link `http` e `https`.
 
-La nostra [pagina VPN per iPhone](https://proxyworkbench.com/iphone.html) funziona sia direttamente in Safari sia come Telegram Mini App, senza bisogno di un server o di un backend per il bot.
+La nostra [pagina VPN per iPhone](https://proxyworkbench.com/iphone.it.html) funziona sia direttamente in Safari sia come Telegram Mini App, senza bisogno di un server o di un backend per il bot.
 
 ## Come connettersi
 
-1. Apri la [pagina VPN per iPhone](https://proxyworkbench.com/iphone.html) (oppure aprila dal bot del progetto dentro Telegram quando sarà pubblicato).
+1. Apri la [pagina VPN per iPhone](https://proxyworkbench.com/iphone.it.html) (oppure aprila dal bot del progetto dentro Telegram quando sarà pubblicato).
 2. Scegli **Karing**, **Hiddify** o **Happ** e installala dall’App Store se non la hai ancora.
 3. Scegli un paese (evita il tuo) oppure lascia **All countries**.
 4. Tocca **Add to Karing** (o l’app che hai scelto).
@@ -35,6 +35,6 @@ Per gli screenshot passo dopo passo e le soluzioni ai problemi di ogni app, vedi
 
 ## Telegram non si apre?
 
-Una Mini App non può caricarsi quando Telegram stesso è bloccato. Apri la [pagina VPN per iPhone](https://proxyworkbench.com/iphone.html) direttamente in Safari, oppure vedi [Proxy gratuito funzionante per Telegram](free-telegram-proxy.it.md) per i proxy SOCKS5 gratuiti e il ponte locale su computer.
+Una Mini App non può caricarsi quando Telegram stesso è bloccato. Apri la [pagina VPN per iPhone](https://proxyworkbench.com/iphone.it.html) direttamente in Safari, oppure vedi [Proxy gratuito funzionante per Telegram](free-telegram-proxy.it.md) per i proxy SOCKS5 gratuiti e il ponte locale su computer.
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

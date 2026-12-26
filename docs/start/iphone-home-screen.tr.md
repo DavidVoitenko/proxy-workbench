@@ -11,7 +11,7 @@ order: 14.06
 
 [English](iphone-home-screen.md)
 
-iPhone veya iPad’de Safari ile [Proxy Workbench](https://proxyworkbench.com/my.html) sayfasını açın. **Paylaş → Ana Ekran’a Ekle** yolunu izleyin. **Web Uygulaması Olarak Aç** seçeneği görünüyorsa açık bırakın. **Ekle** düğmesine dokunun. İnternete bağlıyken yeni simgeden sayfayı açın.
+iPhone veya iPad’de Safari ile [Proxy Workbench](https://proxyworkbench.com/my.tr.html) sayfasını açın. **Paylaş → Ana Ekran’a Ekle** yolunu izleyin. **Web Uygulaması Olarak Aç** seçeneği görünüyorsa açık bırakın. **Ekle** düğmesine dokunun. İnternete bağlıyken yeni simgeden sayfayı açın.
 
 Sunucuları biz bulur, kontrol eder ve güncelleriz. VPN’i [SagerNet ve projeye katkıda bulunan diğer geliştiricilerin hazırladığı sing-box uygulaması](https://github.com/SagerNet/sing-box-for-apple) açar. Uygulama [GPL 3 veya sonraki bir sürümle lisanslanmıştır](https://github.com/SagerNet/sing-box-for-apple/blob/main/LICENSE). Ücretsiz sunucuları tanımadığınız kişiler yönetir ve ziyaret ettiğiniz siteleri görebilirler. Parola girmeyin ve bankacılık işlemi yapmayın.
 

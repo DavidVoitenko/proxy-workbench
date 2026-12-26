@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram iPhone-да VPN-ді өзі қоса алмайды: Apple бұған тек орнатылған қолданбаларға рұқсат береді. Telegram Mini App басқа қолданбаны тікелей іске де қоса алмайды, өйткені Telegram оған тек қалыпты `http` және `https` сілтемелерін ашуға мүмкіндік береді.
 
-Біздің [iPhone VPN беті](https://proxyworkbench.com/iphone.html) серверсіз де, бот серверінсіз де тікелей Safari ішінде және Telegram Mini App ретінде жұмыс істейді.
+Біздің [iPhone VPN беті](https://proxyworkbench.com/iphone.kk.html) серверсіз де, бот серверінсіз де тікелей Safari ішінде және Telegram Mini App ретінде жұмыс істейді.
 
 ## Қалай қосылуға болады
 
-1. [iPhone VPN бетін](https://proxyworkbench.com/iphone.html) ашыңыз (немесе жарияланған соң Telegram ішіндегі жоба ботынан ашыңыз).
+1. [iPhone VPN бетін](https://proxyworkbench.com/iphone.kk.html) ашыңыз (немесе жарияланған соң Telegram ішіндегі жоба ботынан ашыңыз).
 2. **Karing**, **Hiddify** не **Happ** таңдаңыз, әлі жоқ болса App Store-дан орнатыңыз.
 3. Елді таңдаңыз (өз еліңізден аулақ болыңыз) немесе **All countries** (Барлық елдер) күйінде қалдырыңыз.
 4. **Add to Karing** (немесе таңдаған қолданбаңыз) түймесін түртіңіз.
@@ -35,6 +35,6 @@ Telegram iPhone-да VPN-ді өзі қоса алмайды: Apple бұған �
 
 ## Telegram ашылмай ма?
 
-Telegram-ның өзі бұғатталғанда Mini App жүктелмейді. [iPhone VPN бетін](https://proxyworkbench.com/iphone.html) тікелей Safari ішінде ашыңыз немесе тегін SOCKS5 проксилері мен компьютердегі жергілікті көпір үшін [Telegram үшін жұмыс істейтін тегін прокси](free-telegram-proxy.kk.md) бетін қараңыз.
+Telegram-ның өзі бұғатталғанда Mini App жүктелмейді. [iPhone VPN бетін](https://proxyworkbench.com/iphone.kk.html) тікелей Safari ішінде ашыңыз немесе тегін SOCKS5 проксилері мен компьютердегі жергілікті көпір үшін [Telegram үшін жұмыс істейтін тегін прокси](free-telegram-proxy.kk.md) бетін қараңыз.
 
 Бірдеңе істемей тұр ма? Жасанды интеллекттен сұраңыз немесе жобаға [Telegram](https://t.me/david1799) не [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) арқылы жазыңыз.

@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram ne peut pas activer un VPN sur un iPhone tout seul : Apple ne l’autorise qu’aux applications installées. Une Telegram Mini App ne peut même pas lancer une autre application directement, car Telegram ne la laisse ouvrir que des liens `http` et `https` ordinaires.
 
-Notre [page VPN pour iPhone](https://proxyworkbench.com/iphone.html) fonctionne à la fois directement dans Safari et comme Telegram Mini App, sans serveur ni backend de bot.
+Notre [page VPN pour iPhone](https://proxyworkbench.com/iphone.fr.html) fonctionne à la fois directement dans Safari et comme Telegram Mini App, sans serveur ni backend de bot.
 
 ## Comment se connecter
 
-1. Ouvrez la [page VPN pour iPhone](https://proxyworkbench.com/iphone.html) (ou ouvrez-la depuis le bot du projet dans Telegram lorsqu’il sera publié).
+1. Ouvrez la [page VPN pour iPhone](https://proxyworkbench.com/iphone.fr.html) (ou ouvrez-la depuis le bot du projet dans Telegram lorsqu’il sera publié).
 2. Choisissez **Karing**, **Hiddify** ou **Happ**, et installez-la depuis l’App Store si vous ne l’avez pas encore.
 3. Choisissez un pays (évitez le vôtre) ou laissez **All countries**.
 4. Touchez **Add to Karing** (ou l’application choisie).
@@ -35,6 +35,6 @@ Pour les captures d’écran étape par étape et le dépannage de chaque applic
 
 ## Telegram ne s’ouvre pas ?
 
-Une Mini App ne peut pas se charger lorsque Telegram lui-même est bloqué. Ouvrez la [page VPN pour iPhone](https://proxyworkbench.com/iphone.html) directement dans Safari, ou consultez [Proxy gratuit qui fonctionne pour Telegram](free-telegram-proxy.fr.md) pour des proxys SOCKS5 gratuits et le pont local sur ordinateur.
+Une Mini App ne peut pas se charger lorsque Telegram lui-même est bloqué. Ouvrez la [page VPN pour iPhone](https://proxyworkbench.com/iphone.fr.html) directement dans Safari, ou consultez [Proxy gratuit qui fonctionne pour Telegram](free-telegram-proxy.fr.md) pour des proxys SOCKS5 gratuits et le pont local sur ordinateur.
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

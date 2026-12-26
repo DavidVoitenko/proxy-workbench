@@ -403,7 +403,7 @@
   selectProfile();
 
   // An installed web app can have storage separate from Safari.
-  const scope = new URL(lang === 'ru' ? 'my.ru.html' : 'my.html', location.href).href;
+  const scope = new URL(lang === 'en' ? 'my.html' : 'my.' + profileLanguage(lang) + '.html', location.href).href;
   const worker = new URL('my-sw.js', scope).href;
   const cachePrefix = 'pw-my-' + lang + '-';
   const saved = get('saved');

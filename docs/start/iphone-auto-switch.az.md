@@ -15,7 +15,7 @@ Pulsuz server istənilən an cavab verməyə bilər. Profilimizi əlavə etdikd�
 
 ## Necə quraşdırmalı?
 
-Safari-də [iPhone üçün VPN səhifəsini](https://proxyworkbench.com/iphone.html) açın.
+Safari-də [iPhone üçün VPN səhifəsini](https://proxyworkbench.com/iphone.az.html) açın.
 
 1. “**sing-box tətbiqini App Store-dan quraşdır**” düyməsinə toxunun. Tətbiq artıq quraşdırılıbsa, növbəti addıma keçin.
 2. “**Bütün ölkələr**” seçimini saxlayın və ya “**Ölkə seç**” düyməsinə toxunun. “**sing-box tətbiqinə əlavə et**”, sonra **Open** düyməsinə toxunub profilin əlavə edilməsini təsdiqləyin.

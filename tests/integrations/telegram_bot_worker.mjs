@@ -230,7 +230,8 @@ let id = 400;
 for (const [lang, dialog] of Object.entries(langs)) {
   const language = lang.toUpperCase() + '-XX';
   const result = await send('/iphone', language, ++id);
-  const page = lang === 'ru' ? russian : english;
+  const code = lang === 'zh' ? 'zh-CN' : lang;
+  const page = lang === 'en' ? english : 'https://proxyworkbench.com/iphone.' + code + '.html';
   assert.ok(result.text.includes(dialog.caution) && result.text.length < 1024);
   assert.deepEqual(links(result).slice(0, 2), [appStore, page + '?app=sing-box&country=ALL']);
   const share = new URL(links(result).at(-1));

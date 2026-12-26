@@ -11,7 +11,7 @@ order: 14.06
 
 [English](iphone-home-screen.md)
 
-iPhoneまたはiPadのSafariで[Proxy Workbench](https://proxyworkbench.com/my.html)を開き、「**共有 → ホーム画面に追加**」をタップします。「**Webアプリとして開く**」が表示されたら、オンのままにします。「**追加**」をタップし、ネットに接続した状態で新しいアイコンを開きます。
+iPhoneまたはiPadのSafariで[Proxy Workbench](https://proxyworkbench.com/my.ja.html)を開き、「**共有 → ホーム画面に追加**」をタップします。「**Webアプリとして開く**」が表示されたら、オンのままにします。「**追加**」をタップし、ネットに接続した状態で新しいアイコンを開きます。
 
 サーバーの検索、確認、更新は当プロジェクトが行います。VPNをオンにするのは[SagerNetと協力者が開発したsing-boxアプリ](https://github.com/SagerNet/sing-box-for-apple)です。[ライセンスはGPL 3以降](https://github.com/SagerNet/sing-box-for-apple/blob/main/LICENSE)です。無料サーバーの運営者は見知らぬ人で、アクセス先がわかることがあります。パスワードの入力や銀行の利用は控えてください。
 

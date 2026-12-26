@@ -15,7 +15,7 @@ Bepul server istalgan payt javob bermay qolishi mumkin. Profilimizni qo‘shsang
 
 ## Qanday sozlanadi?
 
-Safari’da [iPhone uchun VPN sahifasini](https://proxyworkbench.com/iphone.html) oching.
+Safari’da [iPhone uchun VPN sahifasini](https://proxyworkbench.com/iphone.uz.html) oching.
 
 1. “**App Store’dan sing-box ilovasini o‘rnatish**” tugmasini bosing. Ilova o‘rnatilgan bo‘lsa, keyingi qadamga o‘ting.
 2. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang.

@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram 자체는 iPhone에서 VPN을 켤 수 없어요. Apple이 설치된 앱에만 허용하기 때문이에요. 게다가 Telegram은 일반 `http`와 `https` 링크만 열도록 허용하므로 Telegram Mini App이 다른 앱을 직접 실행할 수도 없어요.
 
-우리 [iPhone VPN 페이지](https://proxyworkbench.com/iphone.html)는 별도 서버나 봇 백엔드 없이 Safari에서 바로 열 수도 있고, Telegram Mini App으로도 작동해요.
+우리 [iPhone VPN 페이지](https://proxyworkbench.com/iphone.ko.html)는 별도 서버나 봇 백엔드 없이 Safari에서 바로 열 수도 있고, Telegram Mini App으로도 작동해요.
 
 ## 연결 방법
 
-1. [iPhone VPN 페이지](https://proxyworkbench.com/iphone.html)를 여세요(또는 공개된 뒤 Telegram 안의 프로젝트 봇에서 여세요).
+1. [iPhone VPN 페이지](https://proxyworkbench.com/iphone.ko.html)를 여세요(또는 공개된 뒤 Telegram 안의 프로젝트 봇에서 여세요).
 2. **Karing**, **Hiddify** 또는 **Happ**를 고르고 아직 없다면 App Store에서 설치하세요.
 3. 국가를 선택하거나(본인 국가는 피하세요) **All countries** (모든 국가)로 두세요.
 4. **Add to Karing** (Karing에 추가, 또는 선택한 앱)을 누르세요.
@@ -35,6 +35,6 @@ Telegram 자체는 iPhone에서 VPN을 켤 수 없어요. Apple이 설치된 앱
 
 ## Telegram이 열리지 않나요?
 
-Telegram 자체가 차단돼 있으면 Mini App을 불러올 수 없어요. Safari에서 바로 [iPhone VPN 페이지](https://proxyworkbench.com/iphone.html)를 열거나, 무료 SOCKS5 프록시와 컴퓨터 로컬 브리지가 안내된 [작동하는 무료 Telegram 프록시](free-telegram-proxy.ko.md)를 보세요.
+Telegram 자체가 차단돼 있으면 Mini App을 불러올 수 없어요. Safari에서 바로 [iPhone VPN 페이지](https://proxyworkbench.com/iphone.ko.html)를 열거나, 무료 SOCKS5 프록시와 컴퓨터 로컬 브리지가 안내된 [작동하는 무료 Telegram 프록시](free-telegram-proxy.ko.md)를 보세요.
 
 문제가 있나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

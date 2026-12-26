@@ -15,7 +15,7 @@ Darmowy serwer może w każdej chwili przestać odpowiadać. Dodaj nasz profil, 
 
 ## Jak to zrobić
 
-Otwórz w Safari [stronę VPN na iPhone’a](https://proxyworkbench.com/iphone.html).
+Otwórz w Safari [stronę VPN na iPhone’a](https://proxyworkbench.com/iphone.pl.html).
 
 1. Stuknij **Zainstaluj sing-box z App Store**. Jeśli masz już aplikację, przejdź do następnego kroku.
 2. Zostaw **Wszystkie kraje** lub stuknij **Wybierz kraj**. Stuknij **Dodaj do sing-box**, potem **Otwórz** i potwierdź import.

@@ -11,7 +11,7 @@ order: 14.06
 
 [English](iphone-home-screen.md)
 
-iPhone이나 iPad의 Safari에서 [Proxy Workbench](https://proxyworkbench.com/my.html)를 열고 **공유 → 홈 화면에 추가**를 누르세요. **웹 앱으로 열기**가 보이면 켜 두세요. **추가**를 누른 다음 인터넷에 연결된 상태에서 새 아이콘을 누르세요.
+iPhone이나 iPad의 Safari에서 [Proxy Workbench](https://proxyworkbench.com/my.ko.html)를 열고 **공유 → 홈 화면에 추가**를 누르세요. **웹 앱으로 열기**가 보이면 켜 두세요. **추가**를 누른 다음 인터넷에 연결된 상태에서 새 아이콘을 누르세요.
 
 서버는 저희가 찾아서 확인하고 업데이트해요. VPN은 [SagerNet과 기여자들이 만든 sing-box 앱](https://github.com/SagerNet/sing-box-for-apple)에서 켜요. [GPL 3 이상 라이선스](https://github.com/SagerNet/sing-box-for-apple/blob/main/LICENSE)가 적용돼요. 모르는 사람이 운영하는 무료 서버예요. 운영자는 어떤 사이트에 접속하는지 볼 수 있어요. 비밀번호 입력이나 은행 업무는 피하세요.
 

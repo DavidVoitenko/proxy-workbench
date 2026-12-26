@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram iPhone’da VPN’ni o‘zi yoqa olmaydi: Apple bunga faqat o‘rnatilgan ilovalarga ruxsat beradi. Telegram Mini App esa boshqa ilovani to‘g‘ridan-to‘g‘ri ham ocha olmaydi, chunki Telegram faqat oddiy `http` va `https` havolalarni ochishga ruxsat beradi.
 
-Bizning [iPhone VPN sahifamiz](https://proxyworkbench.com/iphone.html) server yoki bot backend’isiz ham bevosita Safari’da, ham Telegram Mini App sifatida ishlaydi.
+Bizning [iPhone VPN sahifamiz](https://proxyworkbench.com/iphone.uz.html) server yoki bot backend’isiz ham bevosita Safari’da, ham Telegram Mini App sifatida ishlaydi.
 
 ## Qanday ulanish kerak
 
-1. [iPhone VPN sahifasini](https://proxyworkbench.com/iphone.html) oching (yoki nashr qilingach, uni Telegram ichidagi loyiha botidan oching).
+1. [iPhone VPN sahifasini](https://proxyworkbench.com/iphone.uz.html) oching (yoki nashr qilingach, uni Telegram ichidagi loyiha botidan oching).
 2. **Karing**, **Hiddify** yoki **Happ** ilovasini tanlang va hali bo‘lmasa, App Store’dan o‘rnating.
 3. Mamlakatni tanlang (o‘z mamlakatingizni tanlamang) yoki **All countries** (Barcha mamlakatlar) holatida qoldiring.
 4. **Add to Karing** (Karing’ga qo‘shish) yoki tanlagan ilovangiz tugmasini bosing.
@@ -35,6 +35,6 @@ Har bir ilova uchun batafsil qadamma-qadam skrinshotlar va muammolarni hal qilis
 
 ## Telegram ochilmayaptimi?
 
-Telegram’ning o‘zi bloklangan bo‘lsa, Mini App yuklana olmaydi. [iPhone VPN sahifasini](https://proxyworkbench.com/iphone.html) bevosita Safari’da oching yoki bepul SOCKS5 proksilar va kompyuterdagi mahalliy ko‘prik uchun [Telegram uchun ishlaydigan bepul proksi](free-telegram-proxy.uz.md) sahifasiga qarang.
+Telegram’ning o‘zi bloklangan bo‘lsa, Mini App yuklana olmaydi. [iPhone VPN sahifasini](https://proxyworkbench.com/iphone.uz.html) bevosita Safari’da oching yoki bepul SOCKS5 proksilar va kompyuterdagi mahalliy ko‘prik uchun [Telegram uchun ishlaydigan bepul proksi](free-telegram-proxy.uz.md) sahifasiga qarang.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

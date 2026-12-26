@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram သည် iPhone ပေါ်တွင် VPN ကို ကိုယ်တိုင်မဖွင့်နိုင်ပါ။ Apple က ထည့်သွင်းထားသော အက်ပ်များကိုသာ ခွင့်ပြုထားသည်။ Telegram Mini App တစ်ခုသည် အခြားအက်ပ်ကို တိုက်ရိုက်ပင် မဖွင့်နိုင်ပါ၊ အဘယ်ကြောင့်ဆိုသော် Telegram က ပုံမှန် `http` နှင့် `https` လင့်ခ်များကိုသာ ဖွင့်ခွင့်ပြုထားသောကြောင့် ဖြစ်သည်။
 
-ကျွန်ုပ်တို့၏ [iPhone VPN စာမျက်နှာ](https://proxyworkbench.com/iphone.html) သည် ဆာဗာ သို့မဟုတ် bot backend မပါဘဲ Safari တွင် တိုက်ရိုက်သော်လည်းကောင်း၊ Telegram Mini App အဖြစ်သော်လည်းကောင်း အလုပ်လုပ်သည်။
+ကျွန်ုပ်တို့၏ [iPhone VPN စာမျက်နှာ](https://proxyworkbench.com/iphone.my.html) သည် ဆာဗာ သို့မဟုတ် bot backend မပါဘဲ Safari တွင် တိုက်ရိုက်သော်လည်းကောင်း၊ Telegram Mini App အဖြစ်သော်လည်းကောင်း အလုပ်လုပ်သည်။
 
 ## ချိတ်ဆက်နည်း
 
-1. [iPhone VPN စာမျက်နှာ](https://proxyworkbench.com/iphone.html) ကို ဖွင့်ပါ (သို့မဟုတ် ထုတ်ဝေပြီးပါက Telegram အတွင်းရှိ ပရောဂျက် bot မှတစ်ဆင့် ဖွင့်ပါ)။
+1. [iPhone VPN စာမျက်နှာ](https://proxyworkbench.com/iphone.my.html) ကို ဖွင့်ပါ (သို့မဟုတ် ထုတ်ဝေပြီးပါက Telegram အတွင်းရှိ ပရောဂျက် bot မှတစ်ဆင့် ဖွင့်ပါ)။
 2. **Karing**၊ **Hiddify** သို့မဟုတ် **Happ** ကို ရွေးပြီး မရှိသေးပါက App Store မှ ထည့်သွင်းပါ။
 3. နိုင်ငံတစ်ခုကို ရွေးပါ (ကိုယ့်နိုင်ငံကို ရှောင်ပါ) သို့မဟုတ် **All countries** အတိုင်း ထားပါ။
 4. **Add to Karing** (သို့မဟုတ် သင်ရွေးချယ်ထားသော အက်ပ်) ကို နှိပ်ပါ။
@@ -35,6 +35,6 @@ Telegram သည် iPhone ပေါ်တွင် VPN ကို ကိုယ်
 
 ## Telegram မဖွင့်ဘူးလား။
 
-Telegram ကိုယ်တိုင် ပိတ်ခံထားရလျှင် Mini App ကို ဖွင့်၍ မရနိုင်ပါ။ [iPhone VPN စာမျက်နှာ](https://proxyworkbench.com/iphone.html) ကို Safari တွင် တိုက်ရိုက်ဖွင့်ပါ၊ သို့မဟုတ် အခမဲ့ SOCKS5 ပရောက်စီများနှင့် ကွန်ပျူတာပေါ်ရှိ local bridge အတွက် [Telegram အတွက် အလုပ်လုပ်သော အခမဲ့ပရောက်စီ](free-telegram-proxy.my.md) ကို ကြည့်ပါ။
+Telegram ကိုယ်တိုင် ပိတ်ခံထားရလျှင် Mini App ကို ဖွင့်၍ မရနိုင်ပါ။ [iPhone VPN စာမျက်နှာ](https://proxyworkbench.com/iphone.my.html) ကို Safari တွင် တိုက်ရိုက်ဖွင့်ပါ၊ သို့မဟုတ် အခမဲ့ SOCKS5 ပရောက်စီများနှင့် ကွန်ပျူတာပေါ်ရှိ local bridge အတွက် [Telegram အတွက် အလုပ်လုပ်သော အခမဲ့ပရောက်စီ](free-telegram-proxy.my.md) ကို ကြည့်ပါ။
 
 တစ်ခုခု အလုပ်မဖြစ်ဘူးလား။ ဉာဏ်ရည်တုကို မေးပါ၊ သို့မဟုတ် ပရောဂျက်ထံ [Telegram](https://t.me/david1799) သို့မဟုတ် [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) တွင် စာရေးပါ။

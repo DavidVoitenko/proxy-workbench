@@ -15,7 +15,7 @@ order: 14.05
 
 ## Kurulum
 
-Safari’de [iPhone için VPN sayfasını](https://proxyworkbench.com/iphone.html) açın.
+Safari’de [iPhone için VPN sayfasını](https://proxyworkbench.com/iphone.tr.html) açın.
 
 1. **sing-box uygulamasını App Store’dan yükle** düğmesine dokunun. Uygulama zaten yüklüyse sonraki adıma geçin.
 2. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın.

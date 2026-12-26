@@ -15,7 +15,7 @@ Un server gratuito può smettere di rispondere in qualsiasi momento. Con il nost
 
 ## Come procedere
 
-Apri la [pagina della VPN per iPhone](https://proxyworkbench.com/iphone.html) in Safari.
+Apri la [pagina della VPN per iPhone](https://proxyworkbench.com/iphone.it.html) in Safari.
 
 1. Tocca **Installa sing-box dall’App Store**. Se hai già l’app, passa al punto successivo.
 2. Lascia selezionata l’opzione **Tutti i paesi** o tocca **Scegli un paese**. Tocca **Aggiungi a sing-box**, poi **Apri** e conferma l’importazione.

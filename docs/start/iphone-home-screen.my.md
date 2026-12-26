@@ -11,7 +11,7 @@ order: 14.06
 
 [English](iphone-home-screen.md)
 
-iPhone သို့မဟုတ် iPad တွင် Safari ဖြင့် [Proxy Workbench](https://proxyworkbench.com/my.html) ကို ဖွင့်ပါ။ **Share → Add to Home Screen** ကို နှိပ်ပါ။ **Open as Web App** ပေါ်လာလျှင် ဖွင့်ထားပါ။ **Add** ကိုနှိပ်ပြီး အင်တာနက်ရှိနေစဉ် အိုင်ကွန်အသစ်ကို နှိပ်ပါ။
+iPhone သို့မဟုတ် iPad တွင် Safari ဖြင့် [Proxy Workbench](https://proxyworkbench.com/my.my.html) ကို ဖွင့်ပါ။ **Share → Add to Home Screen** ကို နှိပ်ပါ။ **Open as Web App** ပေါ်လာလျှင် ဖွင့်ထားပါ။ **Add** ကိုနှိပ်ပြီး အင်တာနက်ရှိနေစဉ် အိုင်ကွန်အသစ်ကို နှိပ်ပါ။
 
 ဆာဗာများကို ကျွန်ုပ်တို့ ရှာဖွေ၊ စစ်ဆေးပြီး အပ်ဒိတ်လုပ်ပေးသည်။ VPN ကို [SagerNet နှင့် ပါဝင်ကူညီသူများ ဖန်တီးထားသည့် sing-box အက်ပ်](https://github.com/SagerNet/sing-box-for-apple) က ဖွင့်ပေးသည်။ [GPL 3 သို့မဟုတ် နောက်ပိုင်းဗားရှင်း လိုင်စင်](https://github.com/SagerNet/sing-box-for-apple/blob/main/LICENSE) ဖြင့် ဖြန့်ချိထားသည်။ အခမဲ့ဆာဗာများကို သင်မသိသူများက စီမံထားပြီး သင်ဝင်သည့်ဆိုက်များကို မြင်နိုင်သည်။ စကားဝှက်ထည့်ခြင်းနှင့် ဘဏ်ဝန်ဆောင်မှု သုံးခြင်းကို ရှောင်ပါ။
 

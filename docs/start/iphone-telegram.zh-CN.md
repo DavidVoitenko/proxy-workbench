@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram 自己无法在 iPhone 上开启 VPN：Apple 只允许已安装的应用这样做。Telegram 小程序甚至不能直接启动其他应用，因为 Telegram 只允许它打开普通的 `http` 和 `https` 链接。
 
-我们的 [iPhone VPN 页面](https://proxyworkbench.com/iphone.html)既可以直接在 Safari 中打开，也可以作为 Telegram 小程序使用，不需要额外服务器或机器人后端。
+我们的 [iPhone VPN 页面](https://proxyworkbench.com/iphone.zh-CN.html)既可以直接在 Safari 中打开，也可以作为 Telegram 小程序使用，不需要额外服务器或机器人后端。
 
 ## 如何连接
 
-1. 打开 [iPhone VPN 页面](https://proxyworkbench.com/iphone.html)（发布后也可以在 Telegram 内从项目机器人打开）。
+1. 打开 [iPhone VPN 页面](https://proxyworkbench.com/iphone.zh-CN.html)（发布后也可以在 Telegram 内从项目机器人打开）。
 2. 选择 **Karing**、**Hiddify** 或 **Happ**；如果还没有安装，请先从 App Store 下载。
 3. 选择一个国家（避开您自己所在的国家），或保留 **All countries**。
 4. 点按 **Add to Karing**（或您选择的应用）。
@@ -35,6 +35,6 @@ Telegram 自己无法在 iPhone 上开启 VPN：Apple 只允许已安装的应�
 
 ## Telegram 打不开？
 
-如果 Telegram 本身已被屏蔽，小程序也无法加载。请直接在 Safari 中打开 [iPhone VPN 页面](https://proxyworkbench.com/iphone.html)，或查看[可用的免费 Telegram 代理](free-telegram-proxy.zh-CN.md)，了解免费 SOCKS5 代理和电脑端本地桥接方案。
+如果 Telegram 本身已被屏蔽，小程序也无法加载。请直接在 Safari 中打开 [iPhone VPN 页面](https://proxyworkbench.com/iphone.zh-CN.html)，或查看[可用的免费 Telegram 代理](free-telegram-proxy.zh-CN.md)，了解免费 SOCKS5 代理和电脑端本地桥接方案。
 
 没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

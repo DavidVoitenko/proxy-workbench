@@ -11,7 +11,7 @@ order: 14.06
 
 [English](iphone-home-screen.md)
 
-iPhone yoki iPad’da Safari orqali [Proxy Workbench](https://proxyworkbench.com/my.html) sahifasini oching. **Share → Add to Home Screen**ni bosing. **Open as Web App** ko‘rinsa, yoqilganicha qoldiring. **Add** tugmasini bosing, keyin internetga ulangan holda yangi belgini bosing.
+iPhone yoki iPad’da Safari orqali [Proxy Workbench](https://proxyworkbench.com/my.uz.html) sahifasini oching. **Share → Add to Home Screen**ni bosing. **Open as Web App** ko‘rinsa, yoqilganicha qoldiring. **Add** tugmasini bosing, keyin internetga ulangan holda yangi belgini bosing.
 
 Serverlarni biz topamiz, tekshiramiz va yangilaymiz. VPN’ni [SagerNet va loyihaga hissa qo‘shgan dasturchilar yaratgan sing-box ilovasi](https://github.com/SagerNet/sing-box-for-apple) yoqadi. Ilova [GPL 3 yoki undan keyingi versiya litsenziyasi](https://github.com/SagerNet/sing-box-for-apple/blob/main/LICENSE) asosida tarqatiladi. Bepul serverlarni siz tanimaydigan odamlar boshqaradi. Ular qaysi saytlarga kirganingizni ko‘rishi mumkin. Parol kiritmagan va bank xizmatlaridan foydalanmagan ma’qul.
 

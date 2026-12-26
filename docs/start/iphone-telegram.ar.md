@@ -13,11 +13,11 @@ order: 14.8
 
 لا يستطيع Telegram تشغيل VPN على iPhone بمفرده: تسمح Apple بذلك للتطبيقات المثبتة فقط. كما لا يستطيع Telegram Mini App تشغيل تطبيق آخر مباشرةً، لأن Telegram يسمح له فقط بفتح روابط `http` و`https` العادية.
 
-تعمل [صفحة VPN الخاصة بـ iPhone](https://proxyworkbench.com/iphone.html) مباشرةً في Safari وكتطبيق مصغّر داخل Telegram من دون خادم أو واجهة خلفية للبوت.
+تعمل [صفحة VPN الخاصة بـ iPhone](https://proxyworkbench.com/iphone.ar.html) مباشرةً في Safari وكتطبيق مصغّر داخل Telegram من دون خادم أو واجهة خلفية للبوت.
 
 ## كيف تتصل
 
-1. افتح [صفحة VPN الخاصة بـ iPhone](https://proxyworkbench.com/iphone.html) (أو افتحها من بوت المشروع داخل Telegram بعد نشره).
+1. افتح [صفحة VPN الخاصة بـ iPhone](https://proxyworkbench.com/iphone.ar.html) (أو افتحها من بوت المشروع داخل Telegram بعد نشره).
 2. اختر **Karing** أو **Hiddify** أو **Happ**، وثبّته من App Store إذا لم يكن لديك بعد.
 3. اختر بلدًا (تجنّب بلدك) أو أبقِ **All countries** (جميع البلدان).
 4. اضغط **Add to Karing** (إضافة إلى Karing) أو التطبيق الذي اخترته.
@@ -35,6 +35,6 @@ order: 14.8
 
 ## هل لا يفتح Telegram؟
 
-لا يمكن تحميل Mini App عندما يكون Telegram نفسه محجوبًا. افتح [صفحة VPN الخاصة بـ iPhone](https://proxyworkbench.com/iphone.html) مباشرةً في Safari، أو راجع [بروكسي مجاني عامل لـ Telegram](free-telegram-proxy.ar.md) للحصول على بروكسيات SOCKS5 مجانية والجسر المحلي على الكمبيوتر.
+لا يمكن تحميل Mini App عندما يكون Telegram نفسه محجوبًا. افتح [صفحة VPN الخاصة بـ iPhone](https://proxyworkbench.com/iphone.ar.html) مباشرةً في Safari، أو راجع [بروكسي مجاني عامل لـ Telegram](free-telegram-proxy.ar.md) للحصول على بروكسيات SOCKS5 مجانية والجسر المحلي على الكمبيوتر.
 
 هل هناك شيء لا يعمل؟ اسأل مساعدًا ذكيًا أو اكتب إلى المشروع على [Telegram](https://t.me/david1799) أو [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

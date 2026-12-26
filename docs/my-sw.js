@@ -2,11 +2,12 @@
 'use strict';
 
 const page = self.registration.scope;
-const lang = page.endsWith('/my.ru.html') ? 'ru' : 'en';
-const stem = lang === 'ru' ? 'my.ru' : 'my';
+const match = /\/my(?:\.([a-z]{2}|zh-CN))?\.html$/.exec(page);
+const lang = match?.[1] || 'en';
+const stem = lang === 'en' ? 'my' : 'my.' + lang;
 const prefix = 'pw-my-' + lang + '-';
 // Bump when changing the offline page or its assets.
-const version = prefix + '2';
+const version = prefix + '3';
 const files = [
   stem + '.html', 'my.js', 'my.css', 'assets/' + stem + '.webmanifest',
   'assets/apple-touch-icon.png', 'assets/icon.png', 'assets/icon-512.png',

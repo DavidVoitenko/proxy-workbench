@@ -11,7 +11,7 @@ order: 14.06
 
 [English](iphone-home-screen.md)
 
-在 iPhone 或 iPad 上用 Safari 打开 [Proxy Workbench](https://proxyworkbench.com/my.html)。轻点“**分享 → 添加到主屏幕**”。如果看到“**作为网页 App 打开**”，请保持开启。轻点“**添加**”，然后在联网时轻点新图标。
+在 iPhone 或 iPad 上用 Safari 打开 [Proxy Workbench](https://proxyworkbench.com/my.zh-CN.html)。轻点“**分享 → 添加到主屏幕**”。如果看到“**作为网页 App 打开**”，请保持开启。轻点“**添加**”，然后在联网时轻点新图标。
 
 我们负责查找、检测和更新服务器。负责开启 VPN 的是 [SagerNet 及其贡献者开发的 sing-box 应用](https://github.com/SagerNet/sing-box-for-apple)，采用 [GPL 3 或更高版本许可证](https://github.com/SagerNet/sing-box-for-apple/blob/main/LICENSE)。免费服务器由陌生人运营，他们可能看到您访问了哪些网站。请避免输入密码或使用网上银行。
 

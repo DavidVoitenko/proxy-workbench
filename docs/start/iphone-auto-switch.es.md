@@ -15,7 +15,7 @@ Un servidor gratuito puede dejar de responder en cualquier momento. Con nuestro 
 
 ## Cómo configurarla
 
-Abra la [página de la VPN para iPhone](https://proxyworkbench.com/iphone.html) en Safari.
+Abra la [página de la VPN para iPhone](https://proxyworkbench.com/iphone.es.html) en Safari.
 
 1. Pulse **Instalar sing-box desde el App Store**. Si ya tiene la app, pase al siguiente paso.
 2. Mantenga la opción **Todos los países** o pulse **Elegir país**. Pulse **Añadir a sing-box**, luego **Abrir** y confirme la importación.

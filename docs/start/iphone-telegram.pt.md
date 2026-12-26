@@ -13,11 +13,11 @@ order: 14.8
 
 O Telegram não consegue ligar uma VPN no iPhone sozinho: a Apple permite isso apenas para aplicativos instalados. Um Telegram Mini App não consegue nem abrir outro aplicativo diretamente, porque o Telegram só deixa abrir links normais `http` e `https`.
 
-Nossa [página de VPN no iPhone](https://proxyworkbench.com/iphone.html) funciona tanto direto no Safari quanto como um Telegram Mini App, sem servidor nem backend de bot.
+Nossa [página de VPN no iPhone](https://proxyworkbench.com/iphone.pt.html) funciona tanto direto no Safari quanto como um Telegram Mini App, sem servidor nem backend de bot.
 
 ## Como conectar
 
-1. Abra a [página de VPN no iPhone](https://proxyworkbench.com/iphone.html) (ou abra pelo bot do projeto dentro do Telegram assim que estiver publicado).
+1. Abra a [página de VPN no iPhone](https://proxyworkbench.com/iphone.pt.html) (ou abra pelo bot do projeto dentro do Telegram assim que estiver publicado).
 2. Escolha **Karing**, **Hiddify** ou **Happ** e instale pela App Store se ainda não tiver.
 3. Escolha um país (evite o seu próprio país) ou deixe **All countries**.
 4. Toque em **Add to Karing** (ou no aplicativo escolhido).
@@ -35,6 +35,6 @@ Para capturas de tela passo a passo e solução de problemas de cada aplicativo,
 
 ## O Telegram não abre?
 
-Um Mini App não carrega quando o próprio Telegram está bloqueado. Abra a [página de VPN no iPhone](https://proxyworkbench.com/iphone.html) diretamente no Safari ou veja [Proxy grátis funcionando para o Telegram](free-telegram-proxy.pt.md) para proxies SOCKS5 gratuitos e a ponte local no computador.
+Um Mini App não carrega quando o próprio Telegram está bloqueado. Abra a [página de VPN no iPhone](https://proxyworkbench.com/iphone.pt.html) diretamente no Safari ou veja [Proxy grátis funcionando para o Telegram](free-telegram-proxy.pt.md) para proxies SOCKS5 gratuitos e a ponte local no computador.
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

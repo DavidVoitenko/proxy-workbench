@@ -11,7 +11,7 @@ order: 14.06
 
 [English](iphone-home-screen.md)
 
-Su iPhone o iPad apri [Proxy Workbench](https://proxyworkbench.com/my.html) in Safari. Tocca **Condividi → Aggiungi alla schermata Home**. Se vedi **Apri come app web**, lascia attiva l’opzione. Tocca **Aggiungi**. Apri la pagina dalla nuova icona mentre hai accesso a Internet.
+Su iPhone o iPad apri [Proxy Workbench](https://proxyworkbench.com/my.it.html) in Safari. Tocca **Condividi → Aggiungi alla schermata Home**. Se vedi **Apri come app web**, lascia attiva l’opzione. Tocca **Aggiungi**. Apri la pagina dalla nuova icona mentre hai accesso a Internet.
 
 Cerchiamo, verifichiamo e aggiorniamo i server. L’[app sing-box di SagerNet e dei suoi collaboratori](https://github.com/SagerNet/sing-box-for-apple) attiva la VPN. È distribuita con [licenza GPL 3 o successiva](https://github.com/SagerNet/sing-box-for-apple/blob/main/LICENSE). I server gratuiti sono gestiti da sconosciuti che potrebbero vedere quali siti visiti. Evita di inserire password e di accedere al tuo conto bancario.
 

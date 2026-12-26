@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram به‌تنهایی نمی‌تواند روی iPhone یک VPN را روشن کند: Apple این کار را فقط برای برنامه‌های نصب‌شده مجاز می‌داند. یک Telegram Mini App حتی نمی‌تواند برنامهٔ دیگری را مستقیم باز کند، چون Telegram فقط به آن اجازه می‌دهد پیوندهای معمولی `http` و `https` را باز کند.
 
-[صفحهٔ VPN در iPhone](https://proxyworkbench.com/iphone.html) ما هم مستقیم در Safari و هم به‌عنوان Telegram Mini App بدون نیاز به سرور یا بک‌اند ربات کار می‌کند.
+[صفحهٔ VPN در iPhone](https://proxyworkbench.com/iphone.fa.html) ما هم مستقیم در Safari و هم به‌عنوان Telegram Mini App بدون نیاز به سرور یا بک‌اند ربات کار می‌کند.
 
 ## چطور وصل شوید
 
-1. [صفحهٔ VPN در iPhone](https://proxyworkbench.com/iphone.html) را باز کنید (یا پس از انتشار، آن را از ربات پروژه داخل Telegram باز کنید).
+1. [صفحهٔ VPN در iPhone](https://proxyworkbench.com/iphone.fa.html) را باز کنید (یا پس از انتشار، آن را از ربات پروژه داخل Telegram باز کنید).
 2. **Karing**، **Hiddify** یا **Happ** را انتخاب کنید و اگر هنوز ندارید، آن را از App Store نصب کنید.
 3. یک کشور انتخاب کنید (بهتر است کشور خودتان نباشد) یا **All countries** (همهٔ کشورها) را نگه دارید.
 4. روی **Add to Karing** (افزودن به Karing، یا برنامهٔ انتخابی‌تان) بزنید.
@@ -35,6 +35,6 @@ Telegram به‌تنهایی نمی‌تواند روی iPhone یک VPN را ر�
 
 ## Telegram باز نمی‌شود؟
 
-وقتی خود Telegram مسدود باشد، Mini App بارگیری نمی‌شود. [صفحهٔ VPN در iPhone](https://proxyworkbench.com/iphone.html) را مستقیم در Safari باز کنید، یا برای پروکسی‌های رایگان SOCKS5 و پل محلی رایانه، [پروکسی رایگان و فعال برای Telegram](free-telegram-proxy.fa.md) را ببینید.
+وقتی خود Telegram مسدود باشد، Mini App بارگیری نمی‌شود. [صفحهٔ VPN در iPhone](https://proxyworkbench.com/iphone.fa.html) را مستقیم در Safari باز کنید، یا برای پروکسی‌های رایگان SOCKS5 و پل محلی رایانه، [پروکسی رایگان و فعال برای Telegram](free-telegram-proxy.fa.md) را ببینید.
 
 چیزی کار نمی‌کند؟ از یک هوش مصنوعی بپرسید یا در [Telegram](https://t.me/david1799) یا [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) برای پروژه بنویسید.

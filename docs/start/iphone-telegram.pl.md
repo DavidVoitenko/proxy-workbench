@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram nie może sam włączyć VPN na iPhonie: Apple pozwala na to tylko zainstalowanym aplikacjom. Telegram Mini App nie może nawet bezpośrednio uruchomić innej aplikacji, ponieważ Telegram pozwala otwierać wyłącznie zwykłe linki `http` i `https`.
 
-Nasza [strona VPN na iPhone’a](https://proxyworkbench.com/iphone.html) działa zarówno bezpośrednio w Safari, jak i jako Telegram Mini App, bez serwera ani zaplecza dla bota.
+Nasza [strona VPN na iPhone’a](https://proxyworkbench.com/iphone.pl.html) działa zarówno bezpośrednio w Safari, jak i jako Telegram Mini App, bez serwera ani zaplecza dla bota.
 
 ## Jak się połączyć
 
-1. Otwórz [stronę VPN na iPhone’a](https://proxyworkbench.com/iphone.html) (albo otwórz ją z bota projektu w Telegramie, gdy zostanie opublikowany).
+1. Otwórz [stronę VPN na iPhone’a](https://proxyworkbench.com/iphone.pl.html) (albo otwórz ją z bota projektu w Telegramie, gdy zostanie opublikowany).
 2. Wybierz **Karing**, **Hiddify** lub **Happ** i zainstaluj aplikację z App Store, jeśli jeszcze jej nie masz.
 3. Wybierz kraj (unikaj własnego kraju) albo zostaw **All countries**.
 4. Naciśnij **Add to Karing** (lub wybraną aplikację).
@@ -35,6 +35,6 @@ Pełne zrzuty ekranu krok po kroku i rozwiązywanie problemów dla każdej aplik
 
 ## Telegram się nie otwiera?
 
-Mini App nie załaduje się, gdy sam Telegram jest zablokowany. Otwórz [stronę VPN na iPhone’a](https://proxyworkbench.com/iphone.html) bezpośrednio w Safari albo zobacz [Działające darmowe proxy do Telegrama](free-telegram-proxy.pl.md), gdzie opisano darmowe proxy SOCKS5 i lokalny mostek na komputerze.
+Mini App nie załaduje się, gdy sam Telegram jest zablokowany. Otwórz [stronę VPN na iPhone’a](https://proxyworkbench.com/iphone.pl.html) bezpośrednio w Safari albo zobacz [Działające darmowe proxy do Telegrama](free-telegram-proxy.pl.md), gdzie opisano darmowe proxy SOCKS5 i lokalny mostek na komputerze.
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

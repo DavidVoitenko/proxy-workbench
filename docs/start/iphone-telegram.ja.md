@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram 自体は iPhone で VPN をオンにできません。Apple が許可しているのはインストール済みのアプリだけです。また Telegram Mini App は別のアプリを直接起動することすらできません。Telegram が通常の `http` および `https` リンクしか開かせないためです。
 
-[iPhone VPN ページ](https://proxyworkbench.com/iphone.html)は、サーバーやボットのバックエンドなしで、Safari から直接開いても Telegram Mini App としても動きます。
+[iPhone VPN ページ](https://proxyworkbench.com/iphone.ja.html)は、サーバーやボットのバックエンドなしで、Safari から直接開いても Telegram Mini App としても動きます。
 
 ## 接続方法
 
-1. [iPhone VPN ページ](https://proxyworkbench.com/iphone.html)を開きます（公開後は Telegram 内のプロジェクトボットからも開けます）。
+1. [iPhone VPN ページ](https://proxyworkbench.com/iphone.ja.html)を開きます（公開後は Telegram 内のプロジェクトボットからも開けます）。
 2. <b>Karing</b>、<b>Hiddify</b>、または <b>Happ</b> を選び、まだ持っていない場合は App Store からインストールします。
 3. 国を選ぶか（自分の国は避けます）、<b>すべての国</b>のままにします。
 4. <b>Karing に追加</b>（または選んだアプリ）をタップします。
@@ -35,6 +35,6 @@ Telegram 自体は iPhone で VPN をオンにできません。Apple が許可�
 
 ## Telegram が開かないとき
 
-Telegram 自体がブロックされていると、Mini App は読み込めません。Safari で直接 [iPhone VPN ページ](https://proxyworkbench.com/iphone.html)を開くか、無料 SOCKS5 プロキシとデスクトップ用ローカルブリッジを案内する[Telegram で使える無料プロキシ](free-telegram-proxy.ja.md)をご覧ください。
+Telegram 自体がブロックされていると、Mini App は読み込めません。Safari で直接 [iPhone VPN ページ](https://proxyworkbench.com/iphone.ja.html)を開くか、無料 SOCKS5 プロキシとデスクトップ用ローカルブリッジを案内する[Telegram で使える無料プロキシ](free-telegram-proxy.ja.md)をご覧ください。
 
 うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

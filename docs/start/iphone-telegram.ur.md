@@ -13,11 +13,11 @@ order: 14.8
 
 Telegram خود iPhone پر VPN آن نہیں کر سکتا: Apple یہ اجازت صرف انسٹال شدہ ایپس کو دیتا ہے۔ Telegram Mini App دوسری ایپ کو براہ راست کھول بھی نہیں سکتی، کیونکہ Telegram اسے صرف عام `http` اور `https` لنکس کھولنے دیتا ہے۔
 
-ہمارا [iPhone VPN صفحہ](https://proxyworkbench.com/iphone.html) بغیر کسی سرور یا بوٹ بیک اینڈ کے Safari میں براہ راست اور Telegram Mini App کے طور پر دونوں طریقوں سے کام کرتا ہے۔
+ہمارا [iPhone VPN صفحہ](https://proxyworkbench.com/iphone.ur.html) بغیر کسی سرور یا بوٹ بیک اینڈ کے Safari میں براہ راست اور Telegram Mini App کے طور پر دونوں طریقوں سے کام کرتا ہے۔
 
 ## کنیکٹ کرنے کا طریقہ
 
-1. [iPhone VPN صفحہ](https://proxyworkbench.com/iphone.html) کھولیں (یا شائع ہونے کے بعد Telegram میں پروجیکٹ بوٹ سے کھولیں)۔
+1. [iPhone VPN صفحہ](https://proxyworkbench.com/iphone.ur.html) کھولیں (یا شائع ہونے کے بعد Telegram میں پروجیکٹ بوٹ سے کھولیں)۔
 2. **Karing**، **Hiddify** یا **Happ** چنیں، اور اگر پہلے سے نہیں ہے تو App Store سے انسٹال کریں۔
 3. کوئی ملک منتخب کریں (اپنا ملک چھوڑ دیں) یا **All countries** رہنے دیں۔
 4. **Add to Karing** (یا اپنی چنی ہوئی ایپ) پر ٹیپ کریں۔
@@ -35,6 +35,6 @@ Telegram خود iPhone پر VPN آن نہیں کر سکتا: Apple یہ اجاز
 
 ## Telegram نہیں کھل رہا؟
 
-جب خود Telegram بلاک ہو تو Mini App لوڈ نہیں ہو سکتی۔ [iPhone VPN صفحہ](https://proxyworkbench.com/iphone.html) براہ راست Safari میں کھولیں، یا مفت SOCKS5 پراکسیز اور کمپیوٹر کے مقامی برج کے لیے [Telegram کے لیے چلتی ہوئی مفت پراکسی](free-telegram-proxy.ur.md) دیکھیں۔
+جب خود Telegram بلاک ہو تو Mini App لوڈ نہیں ہو سکتی۔ [iPhone VPN صفحہ](https://proxyworkbench.com/iphone.ur.html) براہ راست Safari میں کھولیں، یا مفت SOCKS5 پراکسیز اور کمپیوٹر کے مقامی برج کے لیے [Telegram کے لیے چلتی ہوئی مفت پراکسی](free-telegram-proxy.ur.md) دیکھیں۔
 
 کچھ کام نہیں کر رہا؟ کسی مصنوعی ذہانت سے پوچھیں یا [Telegram](https://t.me/david1799) یا [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) پر پروجیکٹ کو لکھیں۔

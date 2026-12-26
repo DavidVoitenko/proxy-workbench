@@ -15,7 +15,7 @@ order: 14.05
 
 ## 设置步骤
 
-在 Safari 中打开 [iPhone VPN 页面](https://proxyworkbench.com/iphone.html)。
+在 Safari 中打开 [iPhone VPN 页面](https://proxyworkbench.com/iphone.zh-CN.html)。
 
 1. 轻点“**从 App Store 安装 sing-box**”。如果已经安装，请继续下一步。
 2. 保留“**所有国家和地区**”，或轻点“**选择国家或地区**”。轻点“**添加到 sing-box**”，再轻点“**打开**”，确认导入。
