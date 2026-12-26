@@ -18,7 +18,7 @@ class PostExportTests(unittest.TestCase):
     def setUp(self):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.export_dir = self.home / 'exports'
-        self.gen = 'gen-test-1'
+        self.gen = '.generation-test0001'
         self.gen_dir = self.export_dir / 'generations' / self.gen
         self.gen_dir.mkdir(parents=True)
         self.rows = [
@@ -161,6 +161,93 @@ class PostExportTests(unittest.TestCase):
         parsed = json.loads(out.getvalue().strip())
         self.assertEqual(parsed['result'], 'command')
         self.assertEqual(parsed['status'], 'ok')
+
+    def test_read_export_rows_rejects_traversal_symlink_and_oversized(self):
+        outside = self.home / 'proxies.json'
+        outside.write_text(json.dumps([{'proxy': 'http://198.51.100.99:8080'}]), encoding='utf-8')
+        self.assertEqual(post_export._read_export_rows(self.export_dir, '../..'), [])
+
+        sym_dir = self.export_dir / 'generations' / '.generation-symtest1'
+        sym_dir.mkdir(parents=True)
+        (sym_dir / 'proxies.json').symlink_to(outside)
+        self.assertEqual(post_export._read_export_rows(self.export_dir, '.generation-symtest1'), [])
+
+        big_dir = self.export_dir / 'generations' / '.generation-bigtest1'
+        big_dir.mkdir(parents=True)
+        (big_dir / 'proxies.json').write_text(
+            json.dumps([{'proxy': 'http://198.51.100.1:8080'}] * 5), encoding='utf-8',
+        )
+        with mock.patch.object(post_export, 'MAX_EXPORT_JSON_BYTES', 64, create=True):
+            self.assertEqual(post_export._read_export_rows(self.export_dir, '.generation-bigtest1'), [])
+
+    def test_table_config_rejects_empty_or_non_string_format(self):
+        csv_out = self.home / 'out.csv'
+        for bad_format in ('', 123, None):
+            with self.subTest(bad_format=bad_format):
+                self._write_cfg(post_export.TABLE_CONFIG_FILE, {
+                    'daily': {'path': str(csv_out), 'format': bad_format},
+                })
+                with self.assertRaises(post_export.PostExportError) as ctx:
+                    post_export.write_table_for_schedule(
+                        self.home, schedule_id='daily', export_dir=self.export_dir, generation=self.gen,
+                    )
+                self.assertEqual(ctx.exception.code, 'table_invalid_format')
+
+    def test_non_string_schedule_command_id_is_rejected(self):
+        marker = self.home / 'ran'
+        self._write_cfg(post_export.COMMANDS_CONFIG_FILE, {
+            'commands': {
+                '123': {'argv': [sys.executable, '-c', f'from pathlib import Path; Path({str(marker)!r}).write_text("x")']},
+            },
+            'schedules': {'daily': 123},
+        })
+        summary = post_export.after_scheduled_export(
+            self.home, schedule_id='daily', export_dir=self.export_dir,
+            result={'generation': self.gen, 'exported': 1},
+        )
+        self.assertFalse(marker.exists())
+        self.assertEqual(summary['command_status'], 'command_invalid_id')
+
+    def test_write_table_does_not_clobber_predictable_pid_temp(self):
+        csv_out = self.home / 'out.csv'
+        sentinel = self.home / f'.out.csv.{os.getpid()}.tmp'
+        sentinel.write_text('keep-me', encoding='utf-8')
+        self._write_cfg(post_export.TABLE_CONFIG_FILE, {
+            'daily': {'path': str(csv_out), 'format': 'csv'},
+        })
+        post_export.write_table_for_schedule(
+            self.home, schedule_id='daily', export_dir=self.export_dir, generation=self.gen,
+        )
+        self.assertTrue(sentinel.exists())
+        self.assertEqual(sentinel.read_text(encoding='utf-8'), 'keep-me')
+
+    def test_run_allowed_command_bounds_captured_output(self):
+        self._write_cfg(post_export.COMMANDS_CONFIG_FILE, {
+            'commands': {
+                'noisy': {
+                    'argv': [sys.executable, '-c', 'import sys; sys.stdout.buffer.write(b"x" * 200000); sys.stderr.buffer.write(b"e" * 200000)'],
+                    'timeout_s': 10,
+                },
+            },
+        })
+        with mock.patch.object(post_export.subprocess, 'run', side_effect=AssertionError('unbounded capture_output')):
+            outcome = post_export.run_allowed_command(self.home, 'noisy', export_dir=self.export_dir)
+        self.assertEqual(outcome['status'], 'ok')
+        self.assertEqual(outcome['stdout_bytes'], post_export.MAX_OUTPUT_BYTES)
+        self.assertEqual(outcome['stderr_bytes'], post_export.MAX_OUTPUT_BYTES)
+
+    def test_events_cli_run_command_handles_post_export_error(self):
+        pointer = {'generation': self.gen, 'kind': 'published'}
+        event = {'published_at': 1, 'checked': 1, 'passed': 1, 'exported': 1, 'scope_candidates': 1}
+        out = io.StringIO()
+        with (mock.patch.object(export_events, '_pointer', return_value=pointer),
+              mock.patch.object(export_events, '_event', return_value=event),
+              mock.patch('sys.stdout', out)):
+            code = export_events.main(['--data', str(self.home), '--once', '--run-command', 'missing'])
+        self.assertEqual(code, 2)
+        parsed = json.loads(out.getvalue().strip())
+        self.assertEqual(parsed['result'], 'command')
+        self.assertEqual(parsed['status'], 'command_not_allowed')
 
 
 if __name__ == '__main__':

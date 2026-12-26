@@ -127,6 +127,86 @@ class CheckerTests(unittest.TestCase):
             code = checker.main(['not-a-proxy', '--data', str(self.home)])
         self.assertEqual(code, 2)
 
+    def test_real_direct_checks_warn_only_forgery_is_marked_forged_and_excluded(self):
+        async def forged_check(proxy, config, rate, own_ips=None):
+            sample = {'target': 0, 'ok': True, 'status': 200, 'ms': 15.0, 'bytes': 100, 'error': None}
+            row = {
+                'proxy': proxy, 'reliability': 1.0, 'min_target_reliability': 1.0,
+                'latency_ms': 15.0, 'jitter_ms': 0.0, 'score': 90.0,
+                'successes': 1, 'requests': 1, 'checked_at': 1.0, 'samples': [sample],
+                'is_working': True, 'mode': 'services', 'evidence': 'transfer_ok',
+                'probe_targets': [{'ok': True, 'code': None, 'stage': None, 'status': 200,
+                                   'attempts': 1, 'successes': 1, 'reliability': 1.0, 'skipped': False}],
+            }
+            if getattr(rate, 'cert_forgery_warn_only', False):
+                row['cert_check'] = 'forged'
+                row['cert_warning'] = 'TLS_CERT_FORGED'
+                row['warnings'] = ['TLS_CERT_FORGED']
+            else:
+                row['cert_check'] = 'forged'
+                row['error'] = 'TLS_CERT_FORGED'
+                row['is_working'] = False
+            return row
+
+        with mock.patch.object(engine, 'check_proxy', side_effect=forged_check):
+            report = checker.check_list(
+                ['http://198.51.100.10:8080'], data=self.home, detect_protocols=False,
+                allow_private_endpoints=True, alive_only=True,
+            )
+        self.assertEqual(report['alive'], 0)
+        self.assertEqual(report['forged'], 1)
+        self.assertEqual(report['items'], [])
+
+    def test_speedtest_flag_configures_speedtest_in_engine_config(self):
+        captured = {}
+
+        async def runner(proxies, config, args, *, denylist=None):
+            captured['config'] = config
+            return {'items': [{'proxy': proxies[0], 'ok': True, 'latency_ms': 10.0, 'errors': []}]}
+
+        checker.check_list(
+            ['http://198.51.100.10:8080'], data=self.home, detect_protocols=False,
+            allow_private_endpoints=True, speedtest=True, runner=runner,
+        )
+        self.assertIn('speedtest', captured['config'])
+
+    def test_shared_input_limits_across_files_inline_and_expansion(self):
+        first = self.home / 'a.txt'
+        second = self.home / 'b.txt'
+        first.write_bytes(b'198.51.100.1:8080\n')
+        second.write_bytes(b'198.51.100.2:8080\n')
+        with self.subTest('cross_file_bytes'), self.assertRaises(ValueError):
+            list(checker._read_inputs(
+                [str(first), str(second)], [], max_bytes=25, max_line_bytes=64, max_candidates=10,
+            ))
+        with self.subTest('cross_file_candidates'), self.assertRaises(ValueError):
+            list(checker._read_inputs(
+                [str(first), str(second)], [], max_bytes=1024, max_line_bytes=64, max_candidates=1,
+            ))
+        with self.subTest('inline_candidates'), self.assertRaises(ValueError):
+            list(checker._read_inputs(
+                ['198.51.100.1:8080', '198.51.100.2:8080'], [],
+                max_bytes=1024, max_line_bytes=64, max_candidates=1,
+            ))
+        with self.subTest('expanded_schemes_limit'), self.assertRaises(ValueError):
+            checker.check_list(
+                ['198.51.100.1:8080', '198.51.100.2:8080'], data=self.home,
+                detect_protocols=True, allow_private_endpoints=True, max_candidates=3,
+                runner=_fake_runner({}),
+            )
+
+    def test_invalid_numeric_options_rejected(self):
+        for kwargs in (
+            {'timeout': -1}, {'timeout': float('nan')}, {'workers': 0},
+            {'rate': 0}, {'max_latency': -1}, {'deadline': -1}, {'max_per_host': -1},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError) as ctx:
+                checker.check_list(
+                    ['http://198.51.100.10:8080'], data=self.home, detect_protocols=False,
+                    allow_private_endpoints=True, runner=_fake_runner({}), **kwargs,
+                )
+            self.assertNotEqual(str(ctx.exception), 'NO_VALID_ADDRESSES')
+
 
 if __name__ == '__main__':
     unittest.main()

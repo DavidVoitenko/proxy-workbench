@@ -149,6 +149,13 @@ class ExtraFormatsTests(unittest.TestCase):
         self.assertEqual(len(json.loads(formats.playwright(SAMPLE_ROWS, limit=1))), 1)
         self.assertEqual(len(json.loads(formats.prometheus_sd(SAMPLE_ROWS, limit=2))), 2)
 
+    def test_zero_limit_stays_fail_closed(self):
+        self.assertEqual(json.loads(formats.playwright(SAMPLE_ROWS, limit=0)), [])
+        self.assertEqual(json.loads(formats.prometheus_sd(SAMPLE_ROWS, limit=0)), [])
+        self.assertIn('FINAL,REJECT', formats.surge(SAMPLE_ROWS, limit=0))
+        self.assertIn('deny *', formats.threeproxy(SAMPLE_ROWS, limit=0))
+        self.assertIn('deny all;', formats.nginx_stream(SAMPLE_ROWS, limit=0))
+
 
 if __name__ == '__main__':
     unittest.main()

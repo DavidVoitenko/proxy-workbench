@@ -191,6 +191,64 @@ class PoliteCollectIntegrationTests(unittest.TestCase):
             self.assertIn('/blocked-default.txt', server.hits)
             self.assertIsNone(res_default['sources'][0]['error'])
 
+    def test_robots_parser_keeps_query_and_double_star_disallow_rules(self):
+        text = (
+            'User-agent: *\n'
+            'Disallow: /api?token=\n'
+            'Disallow: /a+b:c\n'
+            'Disallow: /**.txt\n'
+        )
+        rules = polite.parse_robots_txt(text)
+        self.assertFalse(rules.allowed('/api?token=abc'))
+        self.assertFalse(rules.allowed('/a+b:c/list'))
+        self.assertFalse(rules.allowed('/dir/list.txt'))
+
+    def test_host_table_evicts_idle_hosts_when_oldest_is_inflight(self):
+        policy = polite.PolitePolicy(min_interval_s=0.0, respect_robots=False)
+        first = policy._host_state('busy.example')
+        first.inflight = 1
+        for i in range(polite.MAX_HOSTS + 10):
+            policy._host_state(f'idle-{i}.example')
+        self.assertLessEqual(len(policy._hosts), polite.MAX_HOSTS + 1)
+
+    def test_pacing_works_when_clock_starts_at_zero(self):
+        async def run():
+            clock = _Clock(start=0.0)
+            policy = polite.PolitePolicy(
+                min_interval_s=1.0, respect_robots=False,
+                clock=clock.monotonic, wall=clock.wall, sleep=clock.sleep,
+            )
+            async with policy.request('https://zero.example/a'):
+                pass
+            async with policy.request('https://zero.example/b'):
+                pass
+            self.assertEqual(clock.sleeps, [1.0])
+
+        asyncio.run(run())
+
+    def test_collect_does_not_charge_cached_robots_disallowed_request(self):
+        server = _PoliteServer()
+        thread = threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        base = f'http://127.0.0.1:{server.server_address[1]}'
+
+        with tempfile.TemporaryDirectory() as tmp:
+            conn, _ = schema.open_db(Path(tmp) / schema.DB_FILENAME)
+            self.addCleanup(conn.close)
+            policy = polite.PolitePolicy(min_interval_s=0.0, respect_robots=True)
+            res1 = asyncio.run(collection_run.collect(
+                conn, [f'{base}/blocked.txt'], [], allow_private_sources=True,
+                allow_private_endpoints=True, polite=policy,
+            ))
+            self.assertEqual(res1['budget']['requests'], 1)
+            res2 = asyncio.run(collection_run.collect(
+                conn, [f'{base}/blocked.txt?two=1'], [], allow_private_sources=True,
+                allow_private_endpoints=True, polite=policy,
+            ))
+            self.assertEqual(res2['budget']['requests'], 0)
+
 
 if __name__ == '__main__':
     unittest.main()

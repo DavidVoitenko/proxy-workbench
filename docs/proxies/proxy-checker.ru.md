@@ -24,9 +24,11 @@ python -m proxy_workbench.proxies.checks.checker --alive-only < my-list.txt
 Можно передать путь к файлу, адреса прямо в команде, включить замер скорости и выбрать формат вывода:
 
 ```sh
-python -m proxy_workbench.proxies.checks.checker my-list.txt --speedtest --format json
+python -m proxy_workbench.proxies.checks.checker my-list.txt --speedtest --speedtest-url https://files.example/sample.bin --format json
 python -m proxy_workbench.proxies.checks.checker 203.0.113.5:8080 socks5://203.0.113.6:1080 --format csv
 ```
+
+Без `--speedtest-url` флаг `--speedtest` использует адрес из `--url`.
 
 Строки без протокола по умолчанию проверяются как HTTP, SOCKS5 и SOCKS4. Если схема указана везде, добавьте `--no-detect-protocols`.
 

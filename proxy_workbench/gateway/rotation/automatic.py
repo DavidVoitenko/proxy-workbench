@@ -295,10 +295,13 @@ class Ledger:
         return (use.damaged or limit.megabytes is not None and use.bytes >= limit.megabytes * MEGABYTE
                 or limit.requests is not None and use.requests >= limit.requests)
 
-    def _save(self, final=False):
+    def _save(self, final=False, *, preserve_saved=False):
         if self.path is None:
             return
-        saved = self._use.bytes + (0 if final else min(LEDGER_STEP, (self.budget.megabytes or 0) * MEGABYTE // 10))
+        if preserve_saved:
+            saved = max(self._use.saved, self._use.bytes)
+        else:
+            saved = self._use.bytes + (0 if final else min(LEDGER_STEP, (self.budget.megabytes or 0) * MEGABYTE // 10))
         payload = dict(day=self._use.day, bytes=saved, requests=self._use.requests)
         if self._use.saved_bytes or self._use.saved_requests:
             payload['saved_bytes'] = self._use.saved_bytes
@@ -347,8 +350,10 @@ class Ledger:
             use.saved_bytes += max(0, int(bytes_count))
             use.saved_requests += max(0, int(requests_count))
             if use.saved_bytes - use.saved_flushed >= LEDGER_STEP:
-                with contextlib.suppress(TrafficLimit):
-                    self._save(final=True)
+                try:
+                    self._save(preserve_saved=True)
+                except TrafficLimit:
+                    use.saved_flushed = use.saved_bytes
 
     def charge(self, size):
         """Count traffic already paid for. The one that crosses the limit is the last."""

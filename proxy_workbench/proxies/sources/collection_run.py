@@ -1160,10 +1160,12 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             _collection_budget_error(collection_budget, code)
                     if 'SOURCE_BYTE_BUDGET' in collection_budget['exhausted']:
                         _collection_budget_error(collection_budget, 'SOURCE_BYTE_BUDGET')
-                    collection_budget['requests'] += 1
-                    attempts += 1
                     async def _fetch_robots(robots_url):
                         from .polite import MAX_ROBOTS_BYTES
+                        req_limit = collection_budget['max_requests']
+                        if req_limit is not None and collection_budget['requests'] >= req_limit:
+                            _collection_budget_error(collection_budget, 'SOURCE_REQUEST_BUDGET')
+                        collection_budget['requests'] += 1
                         async with _source_stream(client, robots_url, allow_private_sources) as robots_resp:
                             chunks = bytearray()
                             async for part in robots_resp.aiter_bytes():
@@ -1177,6 +1179,11 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             await fetch_stack.enter_async_context(
                                 polite.request(current_url, fetch_robots=_fetch_robots)
                             )
+                        req_limit = collection_budget['max_requests']
+                        if req_limit is not None and collection_budget['requests'] >= req_limit:
+                            _collection_budget_error(collection_budget, 'SOURCE_REQUEST_BUDGET')
+                        collection_budget['requests'] += 1
+                        attempts += 1
                         response = await fetch_stack.enter_async_context(
                             _source_stream(client, current_url, allow_private_sources, headers=headers)
                         )

@@ -24,9 +24,11 @@ python -m proxy_workbench.proxies.checks.checker --alive-only < my-list.txt
 You can also pass a file path, inline addresses, or ask for speed measurement and structured output:
 
 ```sh
-python -m proxy_workbench.proxies.checks.checker my-list.txt --speedtest --format json
+python -m proxy_workbench.proxies.checks.checker my-list.txt --speedtest --speedtest-url https://files.example/sample.bin --format json
 python -m proxy_workbench.proxies.checks.checker 203.0.113.5:8080 socks5://203.0.113.6:1080 --format csv
 ```
+
+Without `--speedtest-url`, `--speedtest` reuses `--url`.
 
 Lines without a scheme are tested as HTTP, SOCKS5 and SOCKS4 by default. Add `--no-detect-protocols` if every line already has its scheme.
 

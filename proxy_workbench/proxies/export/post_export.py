@@ -28,8 +28,10 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import stat
 import subprocess
+import threading
 from typing import Any
 
 from proxy_workbench.base import route_policy
@@ -38,6 +40,7 @@ from . import service as export_service
 TABLE_CONFIG_FILE = 'export-table-targets.json'
 COMMANDS_CONFIG_FILE = 'export-commands.json'
 MAX_CONFIG_BYTES = 64 * 1024
+MAX_EXPORT_JSON_BYTES = 16 * 1024 * 1024
 MAX_ARGV_ITEMS = 32
 MAX_OUTPUT_BYTES = 16 * 1024
 DEFAULT_TIMEOUT_S = 30
@@ -72,6 +75,13 @@ def _load_local_json(path: Path) -> dict[str, Any] | None:
     try:
         flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
         with os.fdopen(os.open(path, flags), 'rb') as stream:
+            opened = os.fstat(stream.fileno())
+            if not stat.S_ISREG(opened.st_mode):
+                raise PostExportError('config_not_regular')
+            if os.name == 'posix' and (opened.st_mode & 0o002):
+                raise PostExportError('config_world_writable')
+            if opened.st_size > MAX_CONFIG_BYTES:
+                raise PostExportError('config_too_large')
             raw = stream.read(MAX_CONFIG_BYTES + 1)
     except OSError:
         raise PostExportError('config_unreadable') from None
@@ -125,14 +135,24 @@ def _render_table(rows, fmt: str, fields: tuple[str, ...]) -> str:
 
 
 def _read_export_rows(export_dir: Path, generation: str | None) -> list[dict[str, Any]]:
+    if generation is not None and not export_service.valid_generation_name(generation):
+        return []
     folder = export_dir / 'generations' / generation if generation else export_dir
     json_path = folder / 'proxies.json'
-    if not json_path.is_file() or json_path.is_symlink():
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
+    try:
+        with os.fdopen(os.open(json_path, flags), 'rb') as stream:
+            info = os.fstat(stream.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_EXPORT_JSON_BYTES:
+                return []
+            raw = stream.read(MAX_EXPORT_JSON_BYTES + 1)
+    except OSError:
+        return []
+    if len(raw) > MAX_EXPORT_JSON_BYTES:
         return []
     try:
-        raw = json_path.read_text(encoding='utf-8')
-        data = json.loads(raw)
-    except (OSError, UnicodeError, ValueError):
+        data = json.loads(raw.decode('utf-8'))
+    except (UnicodeError, ValueError, RecursionError):
         return []
     return [row for row in data if isinstance(row, dict)] if isinstance(data, list) else []
 
@@ -153,7 +173,13 @@ def write_table_for_schedule(data: Path, *, schedule_id: str | None, export_dir:
     if type(entry) is not dict or entry.keys() - {'path', 'format', 'fields'}:
         raise PostExportError('table_invalid_schema')
     target = _validate_target_path(entry.get('path'))
-    fmt = str(entry.get('format') or 'csv').lower()
+    if 'format' in entry:
+        raw_fmt = entry['format']
+        if type(raw_fmt) is not str:
+            raise PostExportError('table_invalid_format')
+        fmt = raw_fmt.lower()
+    else:
+        fmt = 'csv'
     if fmt not in ('csv', 'tsv'):
         raise PostExportError('table_invalid_format')
     raw_fields = entry.get('fields')
@@ -165,9 +191,10 @@ def write_table_for_schedule(data: Path, *, schedule_id: str | None, export_dir:
         fields = tuple(raw_fields)
     rows = _read_export_rows(Path(export_dir), generation)
     content = _render_table(rows, fmt, fields)
-    temp = target.with_name(f'.{target.name}.{os.getpid()}.tmp')
+    temp = target.with_name(f'.{target.name}.{secrets.token_hex(8)}.tmp')
     try:
-        descriptor = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0)
+        descriptor = os.open(temp, flags, 0o600)
         with os.fdopen(descriptor, 'wb') as stream:
             stream.write(content.encode('utf-8'))
         os.replace(temp, target)
@@ -181,7 +208,7 @@ def write_table_for_schedule(data: Path, *, schedule_id: str | None, export_dir:
 
 
 def _validate_command_entry(command_id: str, config: dict[str, Any]) -> tuple[list[str], int]:
-    if not _COMMAND_ID.fullmatch(str(command_id or '')):
+    if type(command_id) is not str or not _COMMAND_ID.fullmatch(command_id):
         raise PostExportError('command_invalid_id')
     commands = config.get('commands')
     if type(commands) is not dict or command_id not in commands:
@@ -217,6 +244,25 @@ def _clean_env(export_dir: Path, generation: str | None, exported: int | None,
     return env
 
 
+def _drain_pipe(pipe, result: list[int]) -> None:
+    total = 0
+    try:
+        while True:
+            chunk = pipe.read(4096)
+            if not chunk:
+                break
+            if total < MAX_OUTPUT_BYTES:
+                total = min(MAX_OUTPUT_BYTES, total + len(chunk))
+    except OSError:
+        pass
+    finally:
+        result[0] = total
+        try:
+            pipe.close()
+        except OSError:
+            pass
+
+
 def run_allowed_command(data: Path, command_id: str, *, export_dir: Path,
                         generation: str | None = None, exported: int | None = None,
                         csv_path: Path | None = None, table_path: Path | None = None) -> dict[str, Any]:
@@ -227,26 +273,40 @@ def run_allowed_command(data: Path, command_id: str, *, export_dir: Path,
     argv, timeout_s = _validate_command_entry(command_id, config)
     env = _clean_env(Path(export_dir), generation, exported, csv_path, table_path)
     try:
-        completed = subprocess.run(
+        proc = subprocess.Popen(
             argv,
             shell=False,
             stdin=subprocess.DEVNULL,
-            capture_output=True,
-            timeout=timeout_s,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             env=env,
         )
-    except subprocess.TimeoutExpired:
-        return {'command': command_id, 'status': 'timeout', 'returncode': None}
     except OSError:
         return {'command': command_id, 'status': 'failed', 'returncode': None}
-    stdout_len = min(len(completed.stdout or b''), MAX_OUTPUT_BYTES)
-    stderr_len = min(len(completed.stderr or b''), MAX_OUTPUT_BYTES)
+    stdout_len, stderr_len = [0], [0]
+    t_out = threading.Thread(target=_drain_pipe, args=(proc.stdout, stdout_len), daemon=True)
+    t_err = threading.Thread(target=_drain_pipe, args=(proc.stderr, stderr_len), daemon=True)
+    t_out.start()
+    t_err.start()
+    try:
+        returncode = proc.wait(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        t_out.join(timeout=1)
+        t_err.join(timeout=1)
+        return {'command': command_id, 'status': 'timeout', 'returncode': None}
+    t_out.join(timeout=5)
+    t_err.join(timeout=5)
     return {
         'command': command_id,
-        'status': 'ok' if completed.returncode == 0 else 'nonzero',
-        'returncode': completed.returncode,
-        'stdout_bytes': stdout_len,
-        'stderr_bytes': stderr_len,
+        'status': 'ok' if returncode == 0 else 'nonzero',
+        'returncode': returncode,
+        'stdout_bytes': stdout_len[0],
+        'stderr_bytes': stderr_len[0],
     }
 
 

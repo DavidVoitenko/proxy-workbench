@@ -10,6 +10,9 @@ import tempfile
 import threading
 import unittest
 
+from unittest import mock
+
+from proxy_workbench.proxies.checks import engine
 from proxy_workbench.proxies.sources import discovery, polite
 
 
@@ -140,6 +143,50 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(discovery.detect_license('SPDX-License-Identifier: Apache-2.0'), 'Apache-2.0')
         self.assertEqual(discovery.detect_license({'license': 'BSD-3-Clause'}), 'BSD-3-Clause')
         self.assertEqual(discovery.detect_license('no license header here'), 'unknown')
+
+    def test_default_probe_passes_max_bytes_and_detects_forged_cert(self):
+        async def fake_check_proxy(proxy, config, rate, own_ips=None):
+            _ = config['max_bytes']
+            if getattr(rate, 'cert_forgery_warn_only', False):
+                return {'is_working': True, 'cert_check': 'forged',
+                        'cert_warning': 'TLS_CERT_FORGED', 'warnings': ['TLS_CERT_FORGED']}
+            return {'is_working': False, 'cert_check': 'forged', 'error': 'TLS_CERT_FORGED'}
+
+        with mock.patch.object(engine, 'check_proxy', side_effect=fake_check_proxy):
+            verdict = asyncio.run(discovery._default_probe('http://198.51.100.1:8080'))
+        self.assertEqual(verdict, {'alive': False, 'forged': True})
+
+    def test_load_proposals_rejects_broken_symlink_and_corrupt_json(self):
+        path = self.home / discovery.PROPOSALS_FILE
+        path.symlink_to(self.home / 'does-not-exist.json')
+        with self.assertRaises(ValueError) as ctx:
+            discovery._load_proposals(self.home)
+        self.assertEqual(str(ctx.exception), 'proposals_symlink')
+        path.unlink()
+
+        path.write_text('{corrupt', encoding='utf-8')
+        with self.assertRaises(ValueError):
+            discovery._load_proposals(self.home)
+
+    def test_detect_license_avoids_gpl2_false_positive(self):
+        self.assertNotEqual(
+            discovery.detect_license('GNU General Public License v2; updated 3 days ago'),
+            'GPL-3.0',
+        )
+
+    def test_probe_returning_none_does_not_abort_discovery(self):
+        async def broken_probe(proxy):
+            return None
+
+        policy = polite.PolitePolicy(min_interval_s=0.0, respect_robots=False)
+        found = asyncio.run(discovery.discover_candidates(
+            self.home, [f'{self.base}/open.txt'], sample_size=1, probe=broken_probe,
+            polite=policy, allow_private_sources=True, allow_private_endpoints=True,
+            known_urls=set(),
+        ))
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]['alive'], 0)
+        self.assertEqual(found[0]['forged'], 0)
 
 
 if __name__ == '__main__':

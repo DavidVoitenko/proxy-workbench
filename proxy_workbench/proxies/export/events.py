@@ -789,11 +789,15 @@ def main(argv=None):
                 return 0
             generation = pointer['generation']
             csv_candidate = root / 'generations' / generation / 'proxies.csv'
-            csv_path = csv_candidate if csv_candidate.is_file() else None
-            outcome = post_export.run_allowed_command(
-                args.data, args.run_command, export_dir=root,
-                generation=generation, exported=event['exported'], csv_path=csv_path,
-            )
+            csv_path = csv_candidate if not csv_candidate.is_symlink() and csv_candidate.is_file() else None
+            try:
+                outcome = post_export.run_allowed_command(
+                    args.data, args.run_command, export_dir=root,
+                    generation=generation, exported=event['exported'], csv_path=csv_path,
+                )
+            except post_export.PostExportError as exc:
+                _log('command', status=exc.code)
+                return 2
             _log('command', **outcome)
             return 0 if outcome['status'] == 'ok' else 2
         if not args.send:

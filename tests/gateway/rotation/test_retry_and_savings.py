@@ -154,8 +154,36 @@ class RetryAndSavingsTests(RotationCase):
         self.assertEqual(snap['saved_bytes'], 0)
         self.assertEqual(snap['saved_requests'], 0)
 
-    def test_settings_refusals_include_407(self):
-        self.assertIn(407, rotation_settings.REFUSALS)
+    def test_settings_of_an_older_version_mean_the_same_as_before(self):
+        """The answer 407 has a switch of its own, `on_proxy_auth`. Whoever turned on the retries earlier did not ask for it."""
         cleaned = rotation_settings.clean(dict(rotation_settings.DEFAULTS, enabled=True, on_refusal=True))
-        pol = rotation_settings.policy(cleaned)
-        self.assertIn(407, pol.on_status)
+        policy = rotation_settings.policy(cleaned)
+        self.assertEqual((sorted(policy.on_status), policy.on_proxy_auth), ([403, 429, 503], False))
+
+    def test_free_savings_flush_preserves_paid_reservation_and_does_not_inflate_bytes(self):
+        path = self.home / rotation.LEDGER_FILE
+        rotation._usages.clear()
+        ledger = Ledger(Budget(megabytes=5, requests=10), path)
+        # Paid traffic reserved 500_000 bytes on disk while only 100 bytes were spent so far.
+        self.assertTrue(ledger.take())
+        ledger.charge(100)
+        self.assertGreater(ledger._use.saved, 100)
+        reserved_before = ledger._use.saved
+        ledger.record_saved(bytes_count=rotation.LEDGER_STEP, requests_count=1)
+        saved_doc = json.loads(path.read_text(encoding='utf-8'))
+        self.assertEqual(saved_doc['bytes'], reserved_before)
+        self.assertEqual(ledger._use.saved, reserved_before)
+
+        # On disk error, subsequent small free chunks do not retry os.replace every time.
+        calls = 0
+
+        def fail_replace(src, dst):
+            nonlocal calls
+            calls += 1
+            raise OSError('disk full')
+
+        with mock.patch('proxy_workbench.gateway.rotation.automatic.os.replace', side_effect=fail_replace):
+            ledger.record_saved(bytes_count=rotation.LEDGER_STEP)
+            ledger.record_saved(bytes_count=10)
+            ledger.record_saved(bytes_count=10)
+        self.assertEqual(calls, 1)

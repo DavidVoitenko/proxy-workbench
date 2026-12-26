@@ -184,35 +184,37 @@ def _row_country(row):
 def playwright(rows, limit=CLASH_LIMIT):
     """Playwright proxy config list (JSON). Empty list stays empty (fail closed)."""
     result = []
-    for row in rows:
-        item = row if isinstance(row, dict) else {'proxy': row}
-        parsed = _valid_endpoint(item.get('proxy'), PLAYWRIGHT_TYPES)
-        if parsed is None:
-            continue
-        scheme, host, port = parsed
-        mapped = PLAYWRIGHT_TYPES[scheme]
-        result.append({'server': f'{mapped}://{_format_hostport(host, port)}'})
-        if len(result) >= limit:
-            break
+    if limit > 0:
+        for row in rows:
+            item = row if isinstance(row, dict) else {'proxy': row}
+            parsed = _valid_endpoint(item.get('proxy'), PLAYWRIGHT_TYPES)
+            if parsed is None:
+                continue
+            scheme, host, port = parsed
+            mapped = PLAYWRIGHT_TYPES[scheme]
+            result.append({'server': f'{mapped}://{_format_hostport(host, port)}'})
+            if len(result) >= limit:
+                break
     return json.dumps(result, ensure_ascii=False, indent=2) + '\n'
 
 
 def prometheus_sd(rows, limit=CLASH_LIMIT):
     """Prometheus file_sd_configs JSON targets. Labels use only [a-zA-Z_][a-zA-Z0-9_]* names."""
     result = []
-    for row in rows:
-        item = row if isinstance(row, dict) else {'proxy': row}
-        parsed = _valid_endpoint(item.get('proxy'), PROMETHEUS_TYPES)
-        if parsed is None:
-            continue
-        scheme, host, port = parsed
-        labels = {'proxy_protocol': 'socks5' if scheme == 'socks5h' else scheme}
-        country = _row_country(item)
-        if country:
-            labels['proxy_country'] = country
-        result.append({'targets': [_format_hostport(host, port)], 'labels': labels})
-        if len(result) >= limit:
-            break
+    if limit > 0:
+        for row in rows:
+            item = row if isinstance(row, dict) else {'proxy': row}
+            parsed = _valid_endpoint(item.get('proxy'), PROMETHEUS_TYPES)
+            if parsed is None:
+                continue
+            scheme, host, port = parsed
+            labels = {'proxy_protocol': 'socks5' if scheme == 'socks5h' else scheme}
+            country = _row_country(item)
+            if country:
+                labels['proxy_country'] = country
+            result.append({'targets': [_format_hostport(host, port)], 'labels': labels})
+            if len(result) >= limit:
+                break
     return json.dumps(result, ensure_ascii=False, indent=2) + '\n'
 
 
@@ -220,18 +222,19 @@ def surge(rows, limit=CLASH_LIMIT):
     """Surge INI config with fail-closed FINAL,REJECT when empty (never DIRECT)."""
     entries = []
     names = []
-    for index, row in enumerate(rows, 1):
-        item = row if isinstance(row, dict) else {'proxy': row}
-        parsed = _valid_endpoint(item.get('proxy'), SURGE_TYPES)
-        if parsed is None:
-            continue
-        scheme, host, port = parsed
-        country = _row_country(item) or 'XX'
-        name = f'PW-{country}-{index}'
-        entries.append(f'{name} = {SURGE_TYPES[scheme]}, {host}, {port}')
-        names.append(name)
-        if len(entries) >= limit:
-            break
+    if limit > 0:
+        for index, row in enumerate(rows, 1):
+            item = row if isinstance(row, dict) else {'proxy': row}
+            parsed = _valid_endpoint(item.get('proxy'), SURGE_TYPES)
+            if parsed is None:
+                continue
+            scheme, host, port = parsed
+            country = _row_country(item) or 'XX'
+            name = f'PW-{country}-{index}'
+            entries.append(f'{name} = {SURGE_TYPES[scheme]}, {host}, {port}')
+            names.append(name)
+            if len(entries) >= limit:
+                break
     lines = [
         '# Working proxies from the latest check.',
         *comment(end='').splitlines(),
@@ -252,15 +255,16 @@ def surge(rows, limit=CLASH_LIMIT):
 def threeproxy(rows, limit=CLASH_LIMIT):
     """3proxy configuration with fail-closed deny rule when empty."""
     parents = []
-    for row in rows:
-        item = row if isinstance(row, dict) else {'proxy': row}
-        parsed = _valid_endpoint(item.get('proxy'), THREEPROXY_TYPES)
-        if parsed is None:
-            continue
-        scheme, host, port = parsed
-        parents.append(f'parent 1000 {THREEPROXY_TYPES[scheme]} {host} {port}')
-        if len(parents) >= limit:
-            break
+    if limit > 0:
+        for row in rows:
+            item = row if isinstance(row, dict) else {'proxy': row}
+            parsed = _valid_endpoint(item.get('proxy'), THREEPROXY_TYPES)
+            if parsed is None:
+                continue
+            scheme, host, port = parsed
+            parents.append(f'parent 1000 {THREEPROXY_TYPES[scheme]} {host} {port}')
+            if len(parents) >= limit:
+                break
     lines = [
         '# Working proxies from the latest check.',
         *comment(end='').splitlines(),
@@ -276,15 +280,16 @@ def threeproxy(rows, limit=CLASH_LIMIT):
 def nginx_stream(rows, limit=CLASH_LIMIT):
     """nginx stream configuration with fail-closed deny all when empty."""
     servers = []
-    for row in rows:
-        item = row if isinstance(row, dict) else {'proxy': row}
-        parsed = _valid_endpoint(item.get('proxy'), PROMETHEUS_TYPES)
-        if parsed is None:
-            continue
-        _, host, port = parsed
-        servers.append(f'        server {_format_hostport(host, port)};')
-        if len(servers) >= limit:
-            break
+    if limit > 0:
+        for row in rows:
+            item = row if isinstance(row, dict) else {'proxy': row}
+            parsed = _valid_endpoint(item.get('proxy'), PROMETHEUS_TYPES)
+            if parsed is None:
+                continue
+            _, host, port = parsed
+            servers.append(f'        server {_format_hostport(host, port)};')
+            if len(servers) >= limit:
+                break
     lines = [
         '# Working proxies from the latest check.',
         *comment(end='').splitlines(),

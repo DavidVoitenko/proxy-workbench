@@ -25,7 +25,7 @@ MAX_CRAWL_DELAY_S = 60.0
 MAX_RETRY_AFTER_S = 86400.0
 DEFAULT_USER_AGENT = 'proxy-workbench'
 
-_PATTERN_RE = re.compile(r'/[A-Za-z0-9._~/*%=-]*\$?')
+_PATTERN_RE = re.compile(r'/[A-Za-z0-9._~:/?@!$&\'()*+,;=%-]*')
 
 
 @dataclass(frozen=True)
@@ -118,7 +118,8 @@ def parse_robots_txt(text: str, user_agent: str = DEFAULT_USER_AGENT, *, fetched
             saw_directive = True
             if field == 'disallow' and not val:
                 continue
-            if '**' in val or not _PATTERN_RE.fullmatch(val):
+            val = re.sub(r'\*{2,}', '*', val)
+            if not _PATTERN_RE.fullmatch(val):
                 continue
             allow = field == 'allow'
             for group_name in current_agents:
@@ -174,7 +175,7 @@ class _HostState:
     __slots__ = ('last_at', 'retry_until', 'semaphore', 'inflight')
 
     def __init__(self, max_concurrent: int):
-        self.last_at = 0.0
+        self.last_at: float | None = None
         self.retry_until = 0.0
         self.semaphore = asyncio.Semaphore(max_concurrent)
         self.inflight = 0
@@ -220,11 +221,13 @@ class PolitePolicy:
         if state is None:
             state = _HostState(self.max_concurrent_per_host)
             self._hosts[host] = state
-            while len(self._hosts) > MAX_HOSTS:
+            scanned = 0
+            while len(self._hosts) > MAX_HOSTS and scanned < len(self._hosts):
                 oldest_key, oldest_state = next(iter(self._hosts.items()))
+                scanned += 1
                 if oldest_state.inflight > 0:
                     self._hosts.move_to_end(oldest_key)
-                    break
+                    continue
                 self._hosts.popitem(last=False)
         else:
             self._hosts.move_to_end(host)
@@ -327,7 +330,7 @@ class PolitePolicy:
             async with state.semaphore:
                 self._check_cooldown(host)
                 interval = max(self.min_interval_s, crawl_delay)
-                if interval > 0 and state.last_at > 0:
+                if interval > 0 and state.last_at is not None:
                     wait_s = interval - (self._clock() - state.last_at)
                     if wait_s > 0:
                         await self._sleep(wait_s)

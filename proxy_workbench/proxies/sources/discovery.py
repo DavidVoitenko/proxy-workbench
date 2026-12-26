@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import sys
 import time
 from urllib.parse import urlsplit
@@ -29,6 +30,7 @@ from .polite import MAX_ROBOTS_BYTES, PolitePolicy
 
 PROPOSALS_FILE = 'source-proposals.json'
 MAX_PROPOSALS = 200
+MAX_PROPOSALS_BYTES = 2 * 1024 * 1024
 MAX_RAW_CANDIDATES = 50_000
 MAX_SAMPLE_SIZE = 50
 DEFAULT_SAMPLE_SIZE = 30
@@ -42,7 +44,7 @@ _LICENSE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ('CC0-1.0', re.compile(r'\bCC0[\s-]1\.0\b|\bCreative\s+Commons\s+Zero\b', re.IGNORECASE)),
     ('ISC', re.compile(r'\bISC\s+License\b|\bSPDX-License-Identifier:\s*ISC\b', re.IGNORECASE)),
     ('MPL-2.0', re.compile(r'\bMozilla\s+Public\s+License\b|\bMPL-2\.0\b', re.IGNORECASE)),
-    ('GPL-3.0', re.compile(r'\bGNU\s+General\s+Public\s+License\b.*\b3\b|\bGPL-3\.0\b', re.IGNORECASE)),
+    ('GPL-3.0', re.compile(r'\bGNU\s+General\s+Public\s+License\b(?:\s+Version)?\s+3(?:\.0)?\b|\bGPL-3\.0\b', re.IGNORECASE)),
     ('LGPL-3.0', re.compile(r'\bLGPL-3\.0\b|\bLesser\s+General\s+Public\s+License\b', re.IGNORECASE)),
     ('Unlicense', re.compile(r'\bThe\s+Unlicense\b|\bUnlicense\b', re.IGNORECASE)),
 )
@@ -96,17 +98,34 @@ def _proposals_path(data: Path | str) -> Path:
 
 def _load_proposals(data: Path | str) -> list[dict]:
     path = _proposals_path(data)
-    if not path.exists():
-        return []
-    if path.is_symlink():
-        raise ValueError('proposals_symlink')
     try:
-        doc = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=route_policy.unique_fields)
-    except (OSError, UnicodeError, ValueError):
+        info = path.lstat()
+    except FileNotFoundError:
         return []
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+        raise ValueError('proposals_symlink')
+    if info.st_size > MAX_PROPOSALS_BYTES:
+        raise ValueError('proposals_too_large')
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
+    try:
+        with os.fdopen(os.open(path, flags), 'rb') as stream:
+            opened = os.fstat(stream.fileno())
+            if not stat.S_ISREG(opened.st_mode):
+                raise ValueError('proposals_symlink')
+            if opened.st_size > MAX_PROPOSALS_BYTES:
+                raise ValueError('proposals_too_large')
+            raw = stream.read(MAX_PROPOSALS_BYTES + 1)
+    except OSError:
+        raise ValueError('proposals_symlink') from None
+    if len(raw) > MAX_PROPOSALS_BYTES:
+        raise ValueError('proposals_too_large')
+    try:
+        doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+    except (UnicodeError, ValueError, RecursionError):
+        raise ValueError('proposals_corrupt') from None
     items = doc.get('proposals') if isinstance(doc, dict) else None
     if not isinstance(items, list):
-        return []
+        raise ValueError('proposals_corrupt')
     return [dict(item) for item in items if isinstance(item, dict) and isinstance(item.get('url'), str)]
 
 
@@ -172,12 +191,22 @@ async def _fetch_text(client: httpx.AsyncClient, url: str, *, max_bytes: int,
 
 async def _default_probe(proxy: str) -> dict:
     from proxy_workbench.proxies.checks import engine
-    cfg = {'targets': [{'url': 'https://example.com/'}], 'timeout': 8.0, 'attempts': 1}
+    parsed = engine.parser().parse_args(['test', '--url', 'https://example.com/'])
+    parsed.data = None
+    parsed.timeout = 8.0
+    parsed.attempts = 1
+    parsed.check_certificates = True
+    cfg = engine.target_config(parsed)
     rate = engine._CheckRun(10.0, cfg, min_success=1.0)
     rate.check_certificates_allowed = True
-    rate.cert_forgery_warn_only = True
+    rate.cert_forgery_warn_only = False
     row = await engine.check_proxy(proxy, cfg, rate)
-    forged = row.get('error') == 'TLS_CERT_FORGED'
+    forged = (
+        row.get('error') == 'TLS_CERT_FORGED'
+        or row.get('cert_check') == 'forged'
+        or row.get('cert_warning') == 'TLS_CERT_FORGED'
+        or 'TLS_CERT_FORGED' in (row.get('warnings') or ())
+    )
     alive = bool(row.get('is_working')) and not forged
     return {'alive': alive, 'forged': forged}
 
@@ -243,6 +272,8 @@ async def discover_candidates(
                 try:
                     verdict = await probe_fn(proxy)
                 except Exception:
+                    verdict = {'alive': False, 'forged': False}
+                if not isinstance(verdict, dict):
                     verdict = {'alive': False, 'forged': False}
                 if verdict.get('forged'):
                     forged += 1

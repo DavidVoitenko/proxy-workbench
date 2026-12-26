@@ -24,7 +24,7 @@ from proxy_workbench.unblock.servers.portmap import load_private, save_private
 CONFIG_FILE = 'gui-rotation.json'
 LINKS_FILE = 'rotation-links.json'
 EXTERNAL_IP = 'https://api64.ipify.org'
-REFUSALS = (403, 407, 429, 503)
+REFUSALS = (403, 429, 503)
 DEFAULTS = dict(enabled=False, hosts=[], on_refusal=True, on_connect_error=True, interval_seconds=0, cooldown=300,
                 tiers=['public'], paid_providers=[], daily_megabytes=0, daily_requests=0,
                 skip_paid_media=False, media_domains=[])

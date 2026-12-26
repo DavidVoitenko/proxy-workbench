@@ -11,6 +11,7 @@ import asyncio
 import csv
 import io
 import json
+import math
 from pathlib import Path
 import sys
 from types import SimpleNamespace
@@ -26,12 +27,12 @@ CSV_FIELDS = ('proxy', 'alive', 'country', 'latency_ms', 'mbps', 'forged', 'erro
 _DETECT_SCHEMES = ('http', 'socks5', 'socks4')
 
 
-def _bounded_lines(stream, *, max_bytes: int, max_line_bytes: int, max_candidates: int):
+def _bounded_lines(stream, *, max_bytes: int, max_line_bytes: int, max_candidates: int, _state=None):
     """Read raw lines with strict byte, line and candidate limits."""
-    remaining = max_bytes
-    count = 0
+    state = _state if _state is not None else {'remaining': max_bytes, 'count': 0}
     first = True
     while True:
+        remaining = state['remaining']
         limit = line_cap = min(max_line_bytes, remaining)
         if limit <= 0:
             if stream.read(1):
@@ -44,22 +45,23 @@ def _bounded_lines(stream, *, max_bytes: int, max_line_bytes: int, max_candidate
             raise ValueError('input size')
         text = raw.decode('utf-8-sig' if first else 'utf-8', errors='strict')
         first = False
-        remaining -= len(raw)
+        state['remaining'] -= len(raw)
         value = engine._local_address(text)
         if not value:
             continue
-        count += 1
-        if count > max_candidates:
+        state['count'] += 1
+        if state['count'] > max_candidates:
             raise ValueError('input count')
         yield value
 
 
 def _read_inputs(items, input_files, *, max_bytes, max_line_bytes, max_candidates):
     """Collect candidate lines from positional args, --input files, or stdin."""
+    state = {'remaining': max_bytes, 'count': 0}
     if not items and not input_files:
         yield from _bounded_lines(
             sys.stdin.buffer, max_bytes=max_bytes, max_line_bytes=max_line_bytes,
-            max_candidates=max_candidates,
+            max_candidates=max_candidates, _state=state,
         )
         return
     for item in items:
@@ -68,27 +70,34 @@ def _read_inputs(items, input_files, *, max_bytes, max_line_bytes, max_candidate
             with candidate.open('rb') as stream:
                 yield from _bounded_lines(
                     stream, max_bytes=max_bytes, max_line_bytes=max_line_bytes,
-                    max_candidates=max_candidates,
+                    max_candidates=max_candidates, _state=state,
                 )
         else:
+            raw_size = len(item.encode('utf-8'))
+            if raw_size > max_line_bytes or raw_size > state['remaining']:
+                raise ValueError('input size')
+            state['remaining'] -= raw_size
             value = engine._local_address(item)
             if value:
+                state['count'] += 1
+                if state['count'] > max_candidates:
+                    raise ValueError('input count')
                 yield value
     for filename in input_files:
         if filename == '-':
             yield from _bounded_lines(
                 sys.stdin.buffer, max_bytes=max_bytes, max_line_bytes=max_line_bytes,
-                max_candidates=max_candidates,
+                max_candidates=max_candidates, _state=state,
             )
             continue
         with Path(filename).open('rb') as stream:
             yield from _bounded_lines(
                 stream, max_bytes=max_bytes, max_line_bytes=max_line_bytes,
-                max_candidates=max_candidates,
+                max_candidates=max_candidates, _state=state,
             )
 
 
-def _normalize_candidates(raw_values, *, allow_private: bool, detect_protocols: bool):
+def _normalize_candidates(raw_values, *, allow_private: bool, detect_protocols: bool, max_candidates=None):
     """Return (unique_canonical_list, invalid_count, duplicate_count)."""
     normalizer = engine._local_normalizer(allow_private, cache_canonical=False)
     seen = {}
@@ -104,6 +113,8 @@ def _normalize_candidates(raw_values, *, allow_private: bool, detect_protocols: 
                 if proxy in seen:
                     duplicates += 1
                 else:
+                    if max_candidates is not None and len(seen) >= max_candidates:
+                        raise ValueError('input count')
                     seen[proxy] = None
             continue
         proxy = normalizer(raw)
@@ -112,6 +123,8 @@ def _normalize_candidates(raw_values, *, allow_private: bool, detect_protocols: 
         elif proxy in seen:
             duplicates += 1
         else:
+            if max_candidates is not None and len(seen) >= max_candidates:
+                raise ValueError('input count')
             seen[proxy] = None
     return list(seen), bad, duplicates
 
@@ -123,6 +136,21 @@ def _load_country_db(data_dir: Path | None):
         return geoip.CountryDB.load_optional(geoip.default_path(data_dir))
     except (OSError, ValueError):
         return None
+
+
+def _validate_options(*, timeout, workers, rate, max_per_host, max_latency, deadline):
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError('timeout must be > 0')
+    if type(workers) is not int or workers < 1:
+        raise ValueError('workers must be >= 1')
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not math.isfinite(rate) or rate <= 0:
+        raise ValueError('rate must be > 0')
+    if type(max_per_host) is not int or max_per_host < 1:
+        raise ValueError('max_per_host must be >= 1')
+    if isinstance(max_latency, bool) or not isinstance(max_latency, (int, float)) or not math.isfinite(max_latency) or max_latency < 0:
+        raise ValueError('max_latency must be >= 0')
+    if isinstance(deadline, bool) or not isinstance(deadline, (int, float)) or not math.isfinite(deadline) or deadline < 0:
+        raise ValueError('deadline must be >= 0')
 
 
 def _build_args(ns):
@@ -144,7 +172,7 @@ def _build_args(ns):
     parsed.passed_only = False
     parsed.json = True
     parsed.format = 'json'
-    parsed.speedtest = ns.speedtest
+    parsed.speedtest_url = ns.speedtest_url or (str(ns.url) if ns.speedtest else None)
     parsed.check_certificates = not ns.no_cert_check
     parsed.allow_private_endpoints = ns.allow_private_endpoints
     parsed.fail_fast = False
@@ -155,7 +183,16 @@ def _enrich_item(row: dict, country_db) -> dict:
     """Attach country, speed and explicit forgery flag; never count forged as alive."""
     proxy = str(row.get('proxy') or '')
     errors = list(row.get('errors') or ())
-    forged = ('TLS_CERT_FORGED' in errors) or (row.get('reference_state') == 'changed')
+    warnings = list(row.get('warnings') or ())
+    cert_forged = (
+        'TLS_CERT_FORGED' in errors
+        or 'TLS_CERT_FORGED' in warnings
+        or row.get('cert_warning') == 'TLS_CERT_FORGED'
+        or row.get('cert_check') == 'forged'
+    )
+    if cert_forged and 'TLS_CERT_FORGED' not in errors:
+        errors.append('TLS_CERT_FORGED')
+    forged = cert_forged or (row.get('reference_state') == 'changed')
     alive = bool(row.get('ok')) and not forged
     country = ''
     if country_db is not None and proxy:
@@ -217,21 +254,28 @@ def _format_csv(items) -> str:
     return buf.getvalue()
 
 
-def check_list(raw_values, *, url=DEFAULT_URL, data=None, speedtest=False, timeout=10.0,
-               workers=32, rate=20.0, max_per_host=0, max_latency=0.0, deadline=0.0,
+def check_list(raw_values, *, url=DEFAULT_URL, data=None, speedtest=False, speedtest_url=None,
+               timeout=10.0, workers=32, rate=20.0, max_per_host=1, max_latency=0.0, deadline=0.0,
                detect_protocols=True, allow_private_endpoints=False, alive_only=False,
-               no_cert_check=False, runner=None) -> dict:
+               no_cert_check=False, max_candidates=None, runner=None) -> dict:
     """Run one bounded check over candidate strings and return a structured report."""
+    _validate_options(
+        timeout=timeout, workers=workers, rate=rate,
+        max_per_host=max_per_host, max_latency=max_latency, deadline=deadline,
+    )
+    cap = engine.DEFAULT_SOURCE_MAX_CANDIDATES if max_candidates is None else max_candidates
     proxies, invalid, duplicates = _normalize_candidates(
         raw_values, allow_private=allow_private_endpoints, detect_protocols=detect_protocols,
+        max_candidates=cap,
     )
     if not proxies:
         raise ValueError('NO_VALID_ADDRESSES')
     data_dir = Path(data) if data is not None else paths.default_data()
     ns = SimpleNamespace(
-        data=data_dir, url=url, speedtest=speedtest, timeout=timeout, workers=workers,
-        rate=rate, max_per_host=max_per_host, max_latency=max_latency, deadline=deadline,
-        no_cert_check=no_cert_check, allow_private_endpoints=allow_private_endpoints,
+        data=data_dir, url=url, speedtest=speedtest, speedtest_url=speedtest_url,
+        timeout=timeout, workers=workers, rate=rate, max_per_host=max_per_host,
+        max_latency=max_latency, deadline=deadline, no_cert_check=no_cert_check,
+        allow_private_endpoints=allow_private_endpoints,
     )
     check_args = _build_args(ns)
     denylist = engine.load_local_denylist(data_dir, None)
@@ -277,6 +321,8 @@ def _parser():
                    help=tr('не подбирать схему для строк без протокола', 'do not expand bare host:port lines'))
     p.add_argument('--speedtest', action='store_true',
                    help=tr('измерить скорость загрузки', 'measure download speed'))
+    p.add_argument('--speedtest-url', default=None,
+                   help=tr('адрес файла для замера скорости', 'URL used for download speed test'))
     p.add_argument('--timeout', type=float, default=10.0,
                    help=tr('таймаут запроса, секунд', 'request timeout, seconds'))
     p.add_argument('--workers', type=int, default=32,
@@ -312,6 +358,7 @@ def main(argv=None):
             url=args.url,
             data=args.data,
             speedtest=args.speedtest,
+            speedtest_url=args.speedtest_url,
             timeout=args.timeout,
             workers=args.workers,
             rate=args.rate,
