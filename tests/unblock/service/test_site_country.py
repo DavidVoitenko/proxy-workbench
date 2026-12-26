@@ -665,8 +665,9 @@ class RuntimeSiteCountryTests(fake.SessionCase):
         session.rule.back.return_value = True
         session.rule.server.return_value = True
         session.look()
-        self.wait(lambda: not session.country_exits() and 'From-DE' not in session._groups)
+        self.wait(lambda: not session._loaded.site_countries and 'From-DE' not in session._groups)
         self.assertEqual(session._loaded.site_countries, {})
+        self.assertEqual(session.country_exits(), {})
         self.assertEqual(session._loaded.country_exits, ())
         self.assertNotIn('two', session._groups['Open'].members)
         self.assertNotIn('two', session._groups['Auto'].members)
