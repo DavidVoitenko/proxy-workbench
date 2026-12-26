@@ -86,9 +86,15 @@ class TrustAndOoniTests(unittest.TestCase):
         )
         rep = diagnose.Report('expired-site.org', 443, 'unknown', 'low', ev)
         self.assertEqual(trust.site_issue(rep), 'dates')
-        self.assertEqual(diagnose.advise(rep, has_nodes=True, has_own_server=False, has_domain=False), ())
-        pub = rep.public()
+        # Shared Report.public() stays clean for Android parity.
+        raw_pub = rep.public()
+        self.assertNotIn('ooni_url', raw_pub)
+        self.assertNotIn('certificate', raw_pub)
+        self.assertFalse(any(row['probe'] in ('OONI', 'certificate_help') for row in raw_pub['evidence']))
+        # Desktop wrapper attaches certificate help, click-only OONI link, and suppresses advice on unknown+dates.
+        pub = trust.desktop_report(rep, diagnose.advise(rep, has_nodes=True, has_own_server=False, has_domain=False))
         self.assertEqual(pub['certificate']['issue'], 'dates')
+        self.assertEqual(pub['advice'], [])
         self.assertIn('ooni_url', pub)
         self.assertTrue(any(row['probe'] == 'OONI' for row in pub['evidence']))
         self.assertTrue(any(row['probe'] == 'certificate_help' for row in pub['evidence']))
@@ -99,13 +105,18 @@ class TrustAndOoniTests(unittest.TestCase):
             (diagnose.Evidence('site', 'tls', 'mismatch'),),
         )
         self.assertEqual(trust.site_issue(block_rep), 'mismatch')
-        self.assertTrue(diagnose.advise(block_rep, has_nodes=True, has_own_server=False, has_domain=False))
+        block_shown = trust.desktop_report(
+            block_rep,
+            diagnose.advise(block_rep, has_nodes=True, has_own_server=False, has_domain=False),
+        )
+        self.assertTrue(block_shown['advice'])
 
         # Ok site gets no OONI link and no certificate warning.
         ok_rep = diagnose.Report('open-site.org', 443, 'ok', 'high', ())
-        ok_pub = ok_rep.public()
+        ok_pub = trust.desktop_report(ok_rep)
         self.assertNotIn('ooni_url', ok_pub)
         self.assertNotIn('certificate', ok_pub)
+        self.assertFalse(any(row['probe'] in ('OONI', 'certificate_help') for row in ok_pub['evidence']))
 
 
 class VpnCheckTests(unittest.TestCase):
@@ -341,3 +352,65 @@ class ServiceAndCliVpnCheckTests(unittest.TestCase):
         self.assertEqual(json.loads(out.getvalue()), fake_result)
         self.assertEqual(mocked.call_args.kwargs['before'], {'ipv4': ['1.2.3.1']})
         self.assertTrue(mocked.call_args.kwargs['show'])
+
+    def test_service_and_cli_diagnose_show_certificate_help_and_ooni_url(self):
+        from types import SimpleNamespace
+        from proxy_workbench.unblock.terminal import cli as unblock_cli
+
+        ev = (
+            diagnose.Evidence('site', 'tls', 'expired'),
+            diagnose.Evidence('doh', 'dns', 'nxdomain', target='1.1.1.1'),
+        )
+        rep = diagnose.Report('expired-site.org', 443, 'unknown', 'low', ev)
+        service = Service(self.home / 'data')
+        self.addCleanup(service.close)
+        with (patch.object(service, 'open'),
+              patch.object(diagnose, 'diagnose', return_value=rep)):
+            reply = service.act({'action': 'diagnose', 'host': 'expired-site.org', 'agree': True})
+            self.assertTrue(reply['ok'], reply)
+            for _ in range(50):
+                state = service.state()
+                job = next((row for row in state['jobs'] if row['id'] == reply['job']), None)
+                if job and job['state'] != 'running':
+                    break
+                asyncio.run(asyncio.sleep(0.01))
+            self.assertEqual(job['state'], 'done')
+            result = job['result']
+        self.assertEqual(result['certificate']['issue'], 'dates')
+        self.assertEqual(result['advice'], [])
+        self.assertIn('ooni_url', result)
+        self.assertTrue(any(row['probe'] == 'OONI' for row in result['evidence']))
+        self.assertTrue(any(row['probe'] == 'certificate_help' for row in result['evidence']))
+
+        for as_json in (False, True):
+            out = io.StringIO()
+
+            class _FakeClient:
+                json = as_json
+
+                def __init__(self, _args):
+                    pass
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *_exc):
+                    return False
+
+                def job(self, *_args, **_kwargs):
+                    return result
+
+                def show(self, payload, *lines):
+                    out.write(json.dumps(payload) if self.json else '\n'.join(lines))
+
+            args = SimpleNamespace(host='expired-site.org', whitelist=False, country=None, agree=True)
+            with patch.object(unblock_cli, 'Client', _FakeClient), contextlib.redirect_stdout(out):
+                unblock_cli._diagnose(args)
+            text = out.getvalue()
+            if as_json:
+                parsed = json.loads(text)
+                self.assertEqual(parsed['certificate']['issue'], 'dates')
+                self.assertEqual(parsed['ooni_url'], result['ooni_url'])
+            else:
+                self.assertIn(result['certificate']['advice'], text)
+                self.assertIn('OONI: ' + result['ooni_url'], text)

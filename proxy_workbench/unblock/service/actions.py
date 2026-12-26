@@ -396,7 +396,7 @@ async def diagnose(service, job, host, country, agree):
 
     The site is asked past the server, so it sees the address of the person: see `service_truth.ask_first`.
     """
-    from ..diagnosis import diagnose as module
+    from ..diagnosis import diagnose as module, trust
     from .sites import typed
     host = typed(host)
     service_truth.ask_first(service, agree)
@@ -405,7 +405,7 @@ async def diagnose(service, job, host, country, agree):
     server = service.private.get('server')
     advice = module.advise(report, has_nodes=bool(service.usable(True)), has_own_server=bool(server),
                            has_domain=bool(server and server.get('domain')))
-    shown = dict(report.public(), advice=[item.public() for item in advice])
+    shown = trust.desktop_report(report, advice)
     if _no_such_name(report):
         shown.update(code='dns_not_found', confidence='high', advice=[])
     return shown

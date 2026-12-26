@@ -67,3 +67,18 @@ def site_issue(report):
               for item in report.evidence if item.probe in ('doh', 'redirect_doh')}
     return certificate_issue([failed, *others.values()], local=report.saw('system_trust', 'ok'),
                              replaced=report.code == 'tls_intercepted' and report.confidence == 'high')
+
+
+def desktop_report(report, advice=()):
+    """Desktop service view of a diagnosis report: adds certificate help and click-only OONI link."""
+    shown = dict(report.public(), advice=[item.public() for item in advice])
+    if issue := site_issue(report):
+        shown['certificate'] = dict(issue=issue, advice=certificate_advice(issue))
+        shown['evidence'].append(dict(probe='certificate_help', stage='tls', outcome=issue,
+                                      target='', detail=shown['certificate']['advice']))
+        if report.code == 'unknown' and issue in ('clock', 'dates', 'mismatch'):
+            shown['advice'] = []
+    if report.code != 'ok' and (url := measurements(report.redirect or report.host)):
+        shown['ooni_url'] = url
+        shown['evidence'].append(dict(probe='OONI', stage='link', outcome='', target='', detail=url))
+    return shown

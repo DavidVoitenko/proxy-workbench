@@ -241,6 +241,24 @@ defaults:
       noindex: true
       canonical_url: "/start/connect.html"
   - scope:
+      path: "start/no-key.ar.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.ar.html"
+  - scope:
+      path: "start/no-key.az.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.az.html"
+  - scope:
+      path: "start/no-key.bn.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.bn.html"
+  - scope:
       path: "start/no-key.de.md"
     values:
       sitemap: false
@@ -253,11 +271,29 @@ defaults:
       noindex: true
       canonical_url: "/start/connect.es.html"
   - scope:
+      path: "start/no-key.fa.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.fa.html"
+  - scope:
       path: "start/no-key.fr.md"
     values:
       sitemap: false
       noindex: true
       canonical_url: "/start/connect.fr.html"
+  - scope:
+      path: "start/no-key.hi.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.hi.html"
+  - scope:
+      path: "start/no-key.id.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.id.html"
   - scope:
       path: "start/no-key.it.md"
     values:
@@ -270,6 +306,24 @@ defaults:
       sitemap: false
       noindex: true
       canonical_url: "/start/connect.ja.html"
+  - scope:
+      path: "start/no-key.kk.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.kk.html"
+  - scope:
+      path: "start/no-key.ko.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.ko.html"
+  - scope:
+      path: "start/no-key.my.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.my.html"
   - scope:
       path: "start/no-key.pl.md"
     values:
@@ -300,6 +354,24 @@ defaults:
       sitemap: false
       noindex: true
       canonical_url: "/start/connect.uk.html"
+  - scope:
+      path: "start/no-key.ur.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.ur.html"
+  - scope:
+      path: "start/no-key.uz.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.uz.html"
+  - scope:
+      path: "start/no-key.vi.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.vi.html"
   - scope:
       path: "start/no-key.zh-CN.md"
     values:
