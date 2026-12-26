@@ -1,44 +1,66 @@
 ---
 layout: guide
 lang: ar
-title: "بروكسي مجاني يعمل لـ Telegram"
-description: "شغّل Telegram عبر جسر محلي بلا خوادم غرباء، أو بروكسيات SOCKS5 مجانية وحديثة تُفحص كل 3 ساعات، أو VPN بزر واحد."
+title: "بروكسي مجاني يعمل مع Telegram"
+description: "افتح في Telegram بروكسي SOCKS5 أو MTProto سبق فحصه، أو استخدم جسرًا محليًا على الكمبيوتر، أو اتصل عبر VPN."
 entrance: open
 order: 7.5
 ---
 
-# بروكسي مجاني يعمل لـ Telegram
+# بروكسي مجاني يعمل مع Telegram
 
 [English](free-telegram-proxy.md)
 
-لديك ثلاث طرق في Proxy Workbench: جسر محلي على كمبيوتر بلا خادم طرف ثالث، أو بروكسيات SOCKS5 مجانية ومفحوصة من [صفحة الخوادم](https://proxyworkbench.com/servers.ar.html#links-proxies) أو التطبيق، أو VPN كامل بزر واحد.
+## فتح بروكسي في Telegram
 
-**الزر الذي تحتاج إليه: Turn on for Telegram**
+1. افتح صفحة [بروكسيات مجانية لـ Telegram](https://proxyworkbench.com/telegram-proxy.ar.html) وتحقّق من وقت فحص القائمة.
+2. اضغط على **فتح في Telegram** ثم على **الاتصال بالبروكسي** في التطبيق. إذا لم يفتح التطبيق فجرّب **فتح عبر t.me**.
+3. لحفظ بدائل استخدم **إضافة واحد تلو الآخر** بدلًا من ذلك. كل ضغطة تفتح أحد أسرع ثلاثة بروكسيات متاحة. أكّد الاتصال في Telegram وعُد إلى الصفحة لإضافة التالي. يعمل بروكسي واحد فقط في كل مرة.
 
-## 1. جسر محلي على كمبيوتر (بلا خادم طرف ثالث)
+يمكن لمالك البروكسي رؤية عنوان IP الخاص بك ووقت اتصالك. يشفّر Telegram رسائلك فلا يستطيع المالك قراءتها. لا تشارك رمز تسجيل الدخول مع أحد.
 
-الأفضل للرسائل على كمبيوتر من دون تمرير بياناتك عبر غرباء:
+إذا كان لبروكسي MTProto هذا قناة إعلانية، فستظهر في قائمة المحادثات. لا يمكننا التحقّق من ذلك قبل تسجيل الدخول. يمكنك تغيير البروكسي أو إيقافه.
 
-البرنامج على الكمبيوتر غير متاح باللغة العربية بعد، ويعرض الإنجليزية. لذلك ترد أسماء أزراره هنا بالإنجليزية، ومعناها بين قوسين.
+## إذا توقّف وصول الرسائل
 
-1. افتح Proxy Workbench واختر **Internet** (الإنترنت).
-2. افتح **All ways and settings → Free ways: without a server, Telegram → Telegram** (كل الطرق والإعدادات ← طرق مجانية: بلا خادم، وTelegram ← Telegram).
-3. اضغط **Turn on for Telegram** (تشغيل لـ Telegram)، ثم **Open in Telegram** (فتح في Telegram).
-4. في Telegram، اضغط **Connect Proxy** (`127.0.0.1`). اترك Proxy Workbench قيد التشغيل أثناء الدردشة.
+اختر بديلًا محفوظًا من إعدادات البروكسي في Telegram. أو عُد إلى الصفحة واضغط على **التالي** وافتح العنوان الجديد وأكّد الاتصال مجددًا. إذا لم يستجب أي منها فحدّث الصفحة بحثًا عن قائمة أحدث أو جرّب الجسر المحلي أدناه.
 
-الخطوات الكاملة وطريقة الإيقاف لاحقًا: [إعادة تشغيل Telegram](telegram.ar.md).
+## إيقاف البروكسي أو حذفه
 
-## 2. بروكسيات SOCKS5 مجانية ومفحوصة
+على الهاتف افتح **الإعدادات ← البيانات والتخزين ← إعدادات البروكسي**. في Telegram Desktop افتح **الإعدادات ← إعدادات متقدمة ← نوع الاتصال**.
 
-- **من الصفحة المباشرة:** افتح [servers.ar.html](https://proxyworkbench.com/servers.ar.html#links-proxies) وانسخ `proxies/socks5.txt` (تُحدّث كل 3 ساعات بفحوصات GitHub، واستخدم رابط **مرآة** إذا لم يفتح GitHub). الصق عنوانًا في إعدادات البروكسي في Telegram.
-- **في تطبيق الكمبيوتر:** اختر **Check → More settings** (فحص ← مزيد من الإعدادات)، وحدّد **Telegram web page** (صفحة ويب Telegram) ضمن **What do you need?** (ماذا تحتاج؟)، واضغط **Find** (بحث). اضغط **Copy** (نسخ) لقائمة العناوين التي تعمل، أو شغّل **Gateway** (`127.0.0.1:8899`) واضغط **Open in Telegram Desktop** (فتح في Telegram Desktop). انظر [العثور على بروكسيات مجانية](find-free-proxies.ar.md) و[عنوان واحد لبرنامجي](one-address.ar.md).
-- **على هاتف Android:** في **Workbench VPN**، افتح **المزيد ← بروكسيات مجانية ← ابحث عن بروكسيات**، وصفِّ النتائج حسب **SOCKS5**، وانسخ عنوانًا والصقه في إعدادات البروكسي في Telegram.
+عطّل **استخدام البروكسي** أو اختر **تعطيل البروكسي**. لإزالة عنوان محفوظ افتح قائمته واختر **حذف**. تبقى إعدادات التطبيقات الأخرى كما هي.
 
-## بصدق عن البروكسيات المجانية لـ Telegram
+## كيف نفحص القائمة؟
 
-- **المكالمات الصوتية والمرئية:** فحص **Telegram web page** يختبر صفحة الويب العامة فقط، لا المكالمات. معظم بروكسيات SOCKS5 المجانية والبوابة المحلية لا تنقل UDP. للمكالمات، اتصل بزر واحد وشغّل [**Entire computer**](whole-computer.ar.md) (الكمبيوتر كله)، أو استخدم **Workbench VPN** على Android مع خادم يمرّر UDP.
-- **عمر قصير:** تتوقف البروكسيات المجانية بسرعة. أعد فحصها قبل الاستخدام مباشرة.
-- **الأمان:** يدير غرباء البروكسيات المجانية. لا يطلب Proxy Workbench أبدًا رمز دخول Telegram أو كلمة مرورك ([الأسئلة الشائعة في Telegram](https://telegram.org/faq)). يشفر Telegram رسائلك بنفسه كالمعتاد.
-- **البروكسيات الخاصة بك:** إذا كانت لديك قائمة SOCKS5 أو MTProto خاصة بك، فانظر [نقل إعدادات SOCKS5 وMTProto الشخصية](../gateway/telegram-profile.md).
+يرسل برنامج الفحص على GitHub طلب Telegram الأول عبر كل بروكسي SOCKS5 أو MTProto مرتين بفاصل 10 ثوانٍ على الأقل. تعرض الصفحة ما يصل إلى 20 عنوانًا وزمن الرد الأبطأ لكل منها. قد تختلف النتيجة على شبكتك. يتوقّف الفحص قبل تسجيل الدخول ولا يختبر المكالمات أو يتحقّق من هوية الخادم.
 
-هل هناك شيء لا يعمل؟ اسأل مساعدًا ذكيًا أو اكتب إلى المشروع على [Telegram](https://t.me/david1799) أو [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+مصدر القوائم العامة هو [monosans/proxy-list](https://github.com/monosans/proxy-list) ([MIT](https://github.com/monosans/proxy-list/blob/main/LICENSE)) و[0xRadikal/Free-Telegram-Proxy](https://github.com/0xRadikal/Free-Telegram-Proxy) ([MIT](https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE)).
+
+## جسر محلي على الكمبيوتر من دون خادم خارجي
+
+هذا الخيار أنسب للمراسلة على الكمبيوتر من دون تمرير اتصالك عبر خوادم غرباء.
+
+1. افتح Proxy Workbench واختر **Internet**.
+2. افتح **All ways and settings → Free ways: without a server, Telegram → Telegram**.
+3. اضغط على **Turn on for Telegram** ثم **Open in Telegram**.
+4. في Telegram اضغط على **الاتصال بالبروكسي** (`127.0.0.1`). اترك Proxy Workbench قيد التشغيل أثناء المحادثة.
+
+للتفاصيل وطريقة الإيقاف لاحقًا راجع [إعادة تشغيل Telegram](telegram.md).
+
+## طرق أخرى للعثور على بروكسيات SOCKS5
+
+تعتمد هذه القوائم على فحص صفحات الويب. ما زلت بحاجة إلى تجربة البروكسي في Telegram.
+
+- **من الصفحة المحدّثة:** افتح [servers.html](https://proxyworkbench.com/servers.ar.html#links-proxies) وانسخ `proxies/socks5.txt`. تحدّث فحوص GitHub القائمة كل 3 ساعات. استخدم رابط **مرآة** إذا لم يفتح GitHub. ألصق عنوانًا في إعدادات البروكسي في Telegram.
+- **من تطبيق الكمبيوتر:** اختر **Check → More settings** ثم **Telegram web page** ضمن **What do you need?** واضغط على **Find**. اضغط على **Copy** لنسخ العناوين العاملة، أو شغّل **Gateway** (`127.0.0.1:8899`) واضغط على **Open in Telegram Desktop**. راجع [العثور على بروكسيات مجانية](find-free-proxies.md) و[عنوان واحد لبرنامجي](one-address.md).
+- **على هاتف Android:** في **Workbench VPN** افتح **المزيد → بروكسيات مجانية → ابحث عن بروكسيات** واعرض **SOCKS5** فقط. انسخ عنوانًا وألصقه في إعدادات البروكسي في Telegram.
+
+## ما ينبغي معرفته عن بروكسيات Telegram المجانية
+
+- **المكالمات الصوتية والمرئية:** يفحص **Telegram web page** صفحة الويب العامة فقط ولا يختبر المكالمات. لا تدعم معظم بروكسيات SOCKS5 المجانية ولا البوابة المحلية نقل UDP. للمكالمات اتصل بضغطة واحدة وفعّل [**Entire computer**](whole-computer.md) أو استخدم **Workbench VPN** على Android مع خادم يدعم UDP.
+- **عمر قصير:** تتوقّف البروكسيات المجانية عن العمل بسرعة. أعد فحصها قبل الاستخدام مباشرة.
+- **الأمان:** يدير غرباء البروكسيات المجانية. لا يطلب Proxy Workbench رمز تسجيل الدخول إلى Telegram أو كلمة مرورك أبدًا ([الأسئلة الشائعة في Telegram](https://telegram.org/faq)). يشفّر Telegram رسائلك كالمعتاد.
+- **بروكسياتك الخاصة:** إذا كانت لديك قائمة SOCKS5 أو MTProto فراجع [نقل إعدادات SOCKS5 وMTProto الشخصية](../gateway/telegram-profile.md).
+
+هل واجهت مشكلة؟ اسأل مساعدًا بالذكاء الاصطناعي أو راسل فريق المشروع على [Telegram](https://t.me/david1799) أو [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
