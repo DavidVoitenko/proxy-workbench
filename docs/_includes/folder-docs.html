@@ -1,0 +1,26 @@
+{%- comment -%}Indexable pages inside one documentation folder, cached once per folder: ^url~title~lang.{%- endcomment -%}
+{%- assign needle = include.folder | append: "/" -%}
+{%- assign sorted_pages = site.pages | sort: "url" -%}
+{%- for p in sorted_pages -%}
+  {%- assign prefix = p.path | slice: 0, needle.size -%}
+  {%- if prefix == needle -%}
+    {%- unless p.noindex or p.sitemap == false or p.canonical_url -%}
+      {%- assign p_title = p.title | default: "" | strip_html | normalize_whitespace | remove: "~" | remove: "^" -%}
+      {%- if p_title != "" -%}
+        {%- assign p_lang = p.lang -%}
+        {%- unless p_lang -%}
+          {%- assign p_stem = p.url | remove_first: "/" | remove: ".html" -%}
+          {%- assign p_tail = p_stem | split: "." | last -%}
+          {%- for item in site.languages -%}
+            {%- if p_tail == item.code -%}{%- assign p_lang = item.code -%}{%- break -%}{%- endif -%}
+          {%- endfor -%}
+        {%- endunless -%}
+        {%- unless p_lang -%}
+          {%- assign p_lang = "en" -%}
+          {%- if site.russian_pages contains p.path -%}{%- assign p_lang = "ru" -%}{%- endif -%}
+        {%- endunless -%}
+        {{- "^" -}}{{ p.url | relative_url }}~{{ p_title }}~{{ p_lang }}
+      {%- endif -%}
+    {%- endunless -%}
+  {%- endif -%}
+{%- endfor -%}^

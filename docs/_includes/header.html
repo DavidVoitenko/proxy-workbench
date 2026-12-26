@@ -16,6 +16,13 @@
     {%- endif -%}
   {%- endfor -%}
 {%- endcapture -%}
+{%- assign lang_items_parts = lang_items | split: ' data-offer="' -%}
+{%- assign lang_items_menu = lang_items_parts[0] -%}
+{%- for part in lang_items_parts offset: 1 -%}
+  {%- assign offer_val = part | split: '"' | first | append: '"' -%}
+  {%- assign rest = part | remove_first: offer_val -%}
+  {%- assign lang_items_menu = lang_items_menu | append: rest -%}
+{%- endfor -%}
 {%- assign lang_name = "" -%}
 {%- for item in site.languages -%}{%- if item.code == lang -%}{%- assign lang_name = item.name -%}{%- endif -%}{%- endfor -%}
 {%- assign nav_servers = t.nav.servers | default: site.data.servers[lang].nav | default: site.data.servers.en.nav -%}
@@ -54,7 +61,7 @@
         </nav>
         <details class="site-menu-langs">
           <summary><span class="site-hidden">{{ t.nav.language }}: </span><span>{{ lang_name }}</span></summary>
-          <ul>{{ lang_items }}</ul>
+          <ul>{{ lang_items_menu }}</ul>
         </details>
       </div>
     </details>
