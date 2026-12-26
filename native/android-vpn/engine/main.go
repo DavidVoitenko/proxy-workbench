@@ -302,7 +302,16 @@ func run(conn *net.UnixConn) {
 		if _, err = conn.Write([]byte{'+'}); err != nil {
 			return
 		}
-		time.Sleep(15 * time.Minute)
+		waitForPrivateCheck(nudge)
+	}
+}
+
+func waitForPrivateCheck(check <-chan struct{}) {
+	timer := time.NewTimer(15 * time.Minute)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+	case <-check:
 	}
 }
 

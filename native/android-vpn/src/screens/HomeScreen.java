@@ -41,6 +41,7 @@ import org.proxyworkbench.vpn.servers.Kind;
 import org.proxyworkbench.vpn.servers.LocalPage;
 import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.session.Rate;
+import org.proxyworkbench.vpn.session.Recovery;
 import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Invite;
 import org.proxyworkbench.vpn.state.Lang;
@@ -208,7 +209,8 @@ public final class HomeScreen extends Screen {
         boolean weak = now.state == Model.State.WEAK;
         boolean on = now.state == Model.State.CONNECTED;
         boolean search = now.state == Model.State.SEARCHING;
-        boolean trouble = now.state == Model.State.FAILED || app.store == null;
+        boolean halted = TunnelService.phase() == Recovery.Phase.HALTED && TunnelService.openSession();
+        boolean trouble = now.state == Model.State.FAILED || app.store == null || halted;
         boolean pool = TunnelService.active >= 0 && !TunnelService.openSession();
         if (watching && (!on || pool)) { Model.unwatch(); watching = false; }
         if (night != null) night.setVisibility(trouble ? View.INVISIBLE : View.VISIBLE);
@@ -271,7 +273,7 @@ public final class HomeScreen extends Screen {
         offered = on && !pool && !Remote.tv(app) ? PassingStore.offered(app, app.state(), now.others) : java.util.Collections.emptyList();
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + offered + ":" + shared() + ":" + spared() + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed(app) + ":" + net;
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + offered + ":" + shared() + ":" + spared() + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed(app) + ":" + halted + ":" + net;
         if (!key.equals(content)) {
             content = key;
             if (stepTrack != null) stepTrack.stop();
@@ -288,7 +290,8 @@ public final class HomeScreen extends Screen {
                 Face.title(ui,foot,Face.word("home_stopped"));
                 ui.note(foot,t("keys_unreadable"));
                 ui.button(foot,Face.word("home_own"),Ui.SECONDARY,() -> app.open(new KeysScreen()));
-            } else if (trouble) trouble();
+            } else if (halted) halted();
+            else if (trouble) trouble();
             else if (search) searching();
             else if (on || weak) connected(code,weak);
             else {
@@ -845,6 +848,14 @@ public final class HomeScreen extends Screen {
         StringBuilder text = new StringBuilder();
         for (Services.Row row : rows) text.append(row.id).append(row.answer);
         return text.toString();
+    }
+
+    private void halted() {
+        Face.title(ui,foot,t("note_blocked"));
+        ui.note(foot,t("note_check_keys")).setGravity(Gravity.CENTER);
+        ui.button(foot,t("connect"),Ui.PRIMARY,app::reconnect);
+        ui.button(foot,Face.word("home_own"),Ui.SECONDARY,() -> app.open(new KeysScreen()));
+        ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);
     }
 
     private void trouble() {

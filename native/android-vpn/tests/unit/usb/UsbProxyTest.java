@@ -69,6 +69,25 @@ public class UsbProxyTest {
             + Base64.getEncoder().encodeToString(ascii("workbench:" + proxy.password)) + "\r\n";
     }
 
+    private static void stranger(UsbProxy proxy) throws Exception {
+        for (String auth : new String[]{"", "Proxy-Authorization: Basic eDp4\r\n",
+                "Proxy-Authorization: WorkbenchUSB " + "A".repeat(43) + "\r\n"}) {
+            String first = null;
+            for (String host : new String[]{HOST, "other.example"}) {
+                try (Socket client = open(proxy)) {
+                    client.getOutputStream().write(ascii(REQUEST.replace(HOST, host) + auth + "\r\n"));
+                    client.shutdownOutput();
+                    String reply = new String(client.getInputStream().readNBytes(1024), java.nio.charset.StandardCharsets.US_ASCII);
+                    check(reply.length() < 1024 && !reply.contains("200 ") && !reply.contains(HOST)
+                        && !reply.contains(TARGET.address) && !reply.contains(proxy.password) && !reply.contains("proxy-workbench"));
+                    String shape = reply.replaceAll("WorkbenchUSB [A-Za-z0-9_-]{43}\\.[A-Za-z0-9_-]{43}", "challenge");
+                    if (first != null) check(first.equals(shape));
+                    first = shape;
+                }
+            }
+        }
+    }
+
     private static void ended(Socket socket) throws IOException {
         try { check(socket.getInputStream().read() == -1); }
         catch (SocketException reset) { /* An aborted connection is also closed. */ }
@@ -346,6 +365,8 @@ public class UsbProxyTest {
                 proxy.start();
                 password = proxy.password;
                 check(password.matches("[A-Za-z0-9_-]{43}"));
+                stranger(proxy);
+                check(attempts.get() == 0);
                 for (String bad : new String[]{REQUEST, REQUEST + "Proxy-Authorization: Basic eDp4\r\n"}) {
                     try (Socket client = open(proxy)) { request(client, bad, 407); }
                 }

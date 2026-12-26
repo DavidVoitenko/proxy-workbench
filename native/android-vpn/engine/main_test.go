@@ -197,6 +197,23 @@ func TestNudge(t *testing.T) {
 	}
 }
 
+func TestPrivateWakeCheck(t *testing.T) {
+	parent, child := controlPair(t)
+	swap(t, &nudge, make(chan struct{}, 1))
+	if _, err := parent.Write([]byte("CC")); err != nil {
+		t.Fatal(err)
+	}
+	parent.CloseWrite()
+	watchParent(child, nil, nil)
+	if len(nudge) != 1 {
+		t.Fatal("wake checks did not coalesce")
+	}
+	waitForPrivateCheck(nudge)
+	if len(nudge) != 0 {
+		t.Fatal("the private session ignored the wake check")
+	}
+}
+
 // Only literal addresses of the app are used, whatever it sends.
 func TestDesk(t *testing.T) {
 	near, far := net.Pipe()

@@ -647,6 +647,33 @@ func (l *fakePeerListener) Addr() net.Addr {
 	return &net.TCPAddr{IP: net.IPv4(192, 168, 43, 1), Port: 8899}
 }
 
+// Run even on builders without a private address. A phone cannot become its own guest.
+func TestBesideSilentForPhoneApps(t *testing.T) {
+	swap(t, &besideAllowLoopback, false)
+	ln := &fakePeerListener{conns: make(chan net.Conn, 1), closed: make(chan struct{})}
+	hub, _ := makeTestHub(t, true, func() int { return 0 })
+	hub.listener, hub.host = ln, "192.168.43.1"
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		hub.acceptLoop(ln)
+	}()
+	defer func() {
+		ln.Close()
+		<-ended
+	}()
+	for _, ip := range []string{hub.host, "127.0.0.1"} {
+		client, server := net.Pipe()
+		ln.conns <- fakePeerConn{Conn: server, remote: &net.TCPAddr{IP: net.ParseIP(ip), Port: 12345}}
+		client.SetDeadline(time.Now().Add(3 * time.Second))
+		n, err := client.Read(make([]byte, 1))
+		client.Close()
+		if n != 0 || !errors.Is(err, io.EOF) {
+			t.Fatal("the phone's connection was not closed silently", n, err)
+		}
+	}
+}
+
 func TestBesideRejectsOtherOwnIPv4(t *testing.T) {
 	swap(t, &besideAllowLoopback, false)
 	if !isOwnIPv4(netip.MustParseAddr("127.0.0.1")) {

@@ -192,6 +192,12 @@ public final class AutoNet {
         return false;
     }
 
+    /** A background Wi-Fi is not consent to disconnect on the current mobile network. */
+    public static boolean canStopAtHome(Config config, String activeWifi, boolean automatic, boolean protectedSession) {
+        return automatic && !protectedSession && config.wifiStrange && config.homeAction == HomeAction.TURN_OFF_AUTO
+            && isHome(config.homes, activeWifi);
+    }
+
     public static Decision decide(Config config, Input in) {
         if (in == null) return new Decision(Action.NONE, null, null, false);
         boolean hasId = in.netId != null && !in.netId.isEmpty();
@@ -215,8 +221,7 @@ public final class AutoNet {
                 return new Decision(Action.NONE, manualOff, notified, false);
             }
             if (isHome(config.homes, in.netId)) {
-                if (config.wifiStrange && config.homeAction == HomeAction.TURN_OFF_AUTO
-                    && in.vpnRunning && in.autoStarted && !in.alwaysOn && !in.lockdown) {
+                if (in.vpnRunning && canStopAtHome(config, in.netId, in.autoStarted, in.alwaysOn || in.lockdown)) {
                     return new Decision(Action.DISCONNECT_AUTO, manualOff, null, true);
                 }
                 return new Decision(Action.NONE, manualOff, null, false);

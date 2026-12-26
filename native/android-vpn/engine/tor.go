@@ -382,16 +382,20 @@ func (w *torWay) listen() bool {
 func (w *torWay) serve(conn *pt.SocksConn) {
 	defer conn.Close()
 	word, _ := conn.Req.Args.Get("s")
+	if w.secret == "" || subtle.ConstantTimeCompare([]byte(word), []byte(w.secret)) != 1 {
+		return // no bridge lookup, reply or transfer for other apps on this phone
+	}
 	name, _ := conn.Req.Args.Get("b")
 	w.mu.Lock()
 	b, here := w.bridges[name]
-	far := w.ready[b.line]
-	delete(w.ready, b.line)
-	w.mu.Unlock()
-	if subtle.ConstantTimeCompare([]byte(word), []byte(w.secret)) != 1 || !here {
+	if !here {
+		w.mu.Unlock()
 		_ = conn.Reject()
 		return
 	}
+	far := w.ready[b.line]
+	delete(w.ready, b.line)
+	w.mu.Unlock()
 	if far == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), bridgeTime)
 		var err error

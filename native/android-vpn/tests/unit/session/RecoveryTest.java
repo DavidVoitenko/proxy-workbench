@@ -633,7 +633,298 @@ public final class RecoveryTest extends Recovery<String> {
         expect(vpn.worker == session && vpn.phase() == Phase.WORKS && vpn.looks == 1);
     }
 
+    private void link(String name) {
+        foundLink(name);
+        changedLink(name, true, true, name.equals("cell"));
+        blockLink(name, false);
+    }
+
+    private static void waking() {
+        for (boolean open : new boolean[]{true, false}) {
+            RecoveryTest vpn = new RecoveryTest(0, false);
+            vpn.hurried = open;
+            vpn.link("wifi");
+            vpn.selectLink("wifi");
+            Pool.Selection before = vpn.worker;
+            vpn.checked(before);
+            expect(vpn.checkNow() && vpn.worker == before); // a healthy stream survives the wake check
+            vpn.fail(true);
+            Runnable retry = vpn.timer;
+            expect(!vpn.checkNow() && vpn.worker != null && vpn.worker != before);
+            retry.run();
+            vpn.order(0, 0);
+            vpn.checked(vpn.worker);
+            // The default changed in sleep, before the old link's loss arrived.
+            vpn.link("cell");
+            vpn.selectLink("cell");
+            expect(!vpn.checkNow() && vpn.worker == null && vpn.phase() == Phase.SETTLING);
+            vpn.removedLink("wifi");
+            vpn.checked(before);
+            vpn.advance(vpn.settleMs());
+            expect(vpn.lastNetwork.equals("cell"));
+            vpn.checked(vpn.worker);
+            vpn.current = false;
+            expect(!vpn.checkNow() && vpn.worker == null && vpn.phase() == Phase.WAITING);
+            vpn.current = true;
+            vpn.blockLink("cell", true);
+            vpn.selectLink("cell");
+            expect(!vpn.checkNow() && vpn.worker == null);
+            vpn.blockLink("cell", false);
+            vpn.selectLink("cell");
+            vpn.advance(RESUME_LIMIT_MS);
+            vpn.checked(vpn.worker);
+            expect(vpn.checkNow());
+        }
+    }
+
+    private static void failedReplacement() {
+        RecoveryTest vpn = new RecoveryTest(0, false);
+        vpn.link("wifi");
+        vpn.selectLink("wifi");
+        vpn.checked(vpn.worker);
+        Pool.Selection old = vpn.worker;
+        vpn.renew();
+        Pool.Selection next = vpn.worker;
+        vpn.halt("note_blocked");
+        vpn.checked(old);
+        vpn.checked(next);
+        vpn.failed(next, true);
+        vpn.link("cell");
+        vpn.selectLink("cell");
+        vpn.renew();
+        vpn.advance(RETRY_MS);
+        expect(!vpn.checkNow() && vpn.phase() == Phase.HALTED && vpn.worker == null && vpn.timer == null);
+        vpn.order(0, 0);
+    }
+
+    private static void sleepSettleOverdue() {
+        for (boolean open : new boolean[]{true, false}) {
+            RecoveryTest vpn = new RecoveryTest(0, false);
+            vpn.hurried = open;
+            vpn.link("wifi");
+            vpn.selectLink("wifi");
+            vpn.checked(vpn.worker);
+            vpn.link("cell");
+            vpn.selectLink("cell");
+            expect(vpn.phase() == Phase.SETTLING && vpn.timer != null);
+            Runnable stale = vpn.timer;
+            vpn.time += vpn.settleMs() - 1;
+            expect(!vpn.checkNow() && vpn.phase() == Phase.SETTLING && vpn.worker == null && vpn.timer == stale);
+            // Deep sleep advances elapsedRealtime while Handler.postDelayed stays frozen.
+            vpn.time += 1;
+            expect(!vpn.checkNow() && vpn.phase() == Phase.CHECKING && vpn.worker != null
+                && vpn.timer == null && vpn.lastNetwork.equals("cell"));
+            Pool.Selection active = vpn.worker;
+            stale.run();
+            expect(vpn.phase() == Phase.CHECKING && vpn.worker == active);
+            vpn.checked(active);
+            expect(vpn.phase() == Phase.WORKS);
+        }
+    }
+
+    private static void wifiToMobileTransitions() {
+        // (a) Mobile comes up before Wi-Fi drops.
+        RecoveryTest vpn = new RecoveryTest(0, false);
+        vpn.hurried = true;
+        vpn.link("wifi");
+        vpn.selectLink("wifi");
+        Pool.Selection old = vpn.worker;
+        vpn.checked(old);
+        vpn.link("cell");
+        vpn.selectLink("cell");
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.removedLink("wifi");
+        vpn.checked(old);
+        vpn.advance(vpn.settleMs());
+        expect(vpn.phase() == Phase.CHECKING && vpn.lastNetwork.equals("cell") && vpn.worker != null);
+        vpn.checked(vpn.worker);
+        expect(vpn.phase() == Phase.WORKS);
+
+        // (b) Wi-Fi drops before mobile arrives.
+        vpn.removedLink("cell");
+        expect(vpn.phase() == Phase.WAITING && vpn.worker == null);
+        vpn.link("cell2");
+        vpn.selectLink("cell2");
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.advance(vpn.resumeLimitMs());
+        expect(vpn.phase() == Phase.CHECKING && vpn.lastNetwork.equals("cell2"));
+        vpn.checked(vpn.worker);
+        expect(vpn.phase() == Phase.WORKS);
+
+        // (c) Wi-Fi flaps back during cooldown.
+        vpn.link("wifi2");
+        vpn.selectLink("wifi2");
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.advance(vpn.settleMs());
+        expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+        vpn.advance(vpn.resumeLimitMs());
+        expect(vpn.phase() == Phase.CHECKING && vpn.lastNetwork.equals("wifi2"));
+        vpn.checked(vpn.worker);
+        expect(vpn.phase() == Phase.WORKS);
+
+        // (d) Wake with link up but dead internet enters FAILED retry state, then next checkNow() retries immediately.
+        expect(vpn.checkNow());
+        vpn.fail(true);
+        expect(vpn.phase() == Phase.FAILED && vpn.worker == null && vpn.timer != null);
+        Runnable failedRetry = vpn.timer;
+        expect(!vpn.checkNow() && vpn.phase() == Phase.CHECKING && vpn.worker != null && vpn.timer == null);
+        failedRetry.run();
+        vpn.checked(vpn.worker);
+        expect(vpn.phase() == Phase.WORKS);
+
+        // (d2) With automatic backup enabled, a failed server switches immediately to index 1.
+        RecoveryTest backup = new RecoveryTest(0, true);
+        backup.hurried = true;
+        backup.link("wifi");
+        backup.selectLink("wifi");
+        backup.checked(backup.worker);
+        expect(backup.checkNow());
+        backup.fail(true);
+        expect(backup.phase() == Phase.CHECKING && backup.worker != null && backup.worker.index == 1);
+        backup.checked(backup.worker);
+        expect(backup.phase() == Phase.WORKS);
+
+        // (e) Server replacement ignores stale checked(old) and halt keeps tunnel closed.
+        Pool.Selection beforeRenew = vpn.worker;
+        vpn.renew();
+        Pool.Selection replacement = vpn.worker;
+        expect(replacement != null && replacement != beforeRenew && vpn.phase() == Phase.CHECKING);
+        vpn.checked(beforeRenew);
+        expect(vpn.phase() == Phase.CHECKING);
+        vpn.halt("note_blocked");
+        vpn.checked(replacement);
+        vpn.link("cell3");
+        vpn.selectLink("cell3");
+        vpn.renew();
+        vpn.advance(RETRY_MS);
+        expect(!vpn.checkNow() && vpn.phase() == Phase.HALTED && vpn.worker == null && vpn.timer == null);
+    }
+
+    private static void wakeGrace() {
+        // 1. Wake + 1st failure on live validated network enters SETTLING, retries, then recovers.
+        for (boolean open : new boolean[]{false, true}) {
+            RecoveryTest vpn = new RecoveryTest(0, false);
+            vpn.hurried = open;
+            vpn.link("wifi");
+            vpn.selectLink("wifi");
+            vpn.checked(vpn.worker);
+            vpn.woke();
+            vpn.fail(true);
+            expect(vpn.phase() == Phase.SETTLING && vpn.timer != null && vpn.worker == null);
+            vpn.advance(WakeGrace.FIRST_RETRY_MS - 1L);
+            expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
+            vpn.advance(1L);
+            expect(vpn.phase() == Phase.CHECKING && vpn.worker != null);
+            vpn.checked(vpn.worker);
+            expect(vpn.phase() == Phase.WORKS);
+        }
+
+        // 2. Wake + failure while unvalidated retries immediately on validation; duplicate validated event does not.
+        RecoveryTest unvalidated = new RecoveryTest(0, false);
+        unvalidated.available("wifi");
+        unvalidated.capabilities("wifi", true, false, false);
+        unvalidated.blocked("wifi", false);
+        unvalidated.checked(unvalidated.worker);
+        unvalidated.woke();
+        unvalidated.fail(true);
+        expect(unvalidated.phase() == Phase.SETTLING && unvalidated.timer != null && unvalidated.worker == null);
+        unvalidated.capabilities("wifi", true, true, false);
+        expect(unvalidated.phase() == Phase.CHECKING && unvalidated.timer == null && unvalidated.worker != null);
+        unvalidated.fail(true);
+        expect(unvalidated.phase() == Phase.SETTLING && unvalidated.timer != null && unvalidated.worker == null);
+        Runnable waiting = unvalidated.timer;
+        unvalidated.capabilities("wifi", true, true, false);
+        expect(unvalidated.phase() == Phase.SETTLING && unvalidated.timer == waiting && unvalidated.worker == null);
+        unvalidated.advance(WakeGrace.NEXT_RETRY_MS);
+        expect(unvalidated.phase() == Phase.CHECKING && unvalidated.worker != null);
+
+        // 3. Three consecutive live validated failures fall back to FAILED (single) or backup index 1 (automatic).
+        RecoveryTest single = new RecoveryTest(0, false);
+        single.connect("wifi");
+        single.checked(single.worker);
+        single.woke();
+        single.fail(true);
+        single.advance(WakeGrace.FIRST_RETRY_MS);
+        single.fail(true);
+        single.advance(WakeGrace.NEXT_RETRY_MS);
+        single.fail(true);
+        expect(single.phase() == Phase.FAILED && single.timer != null && single.due == single.time + RETRY_MS);
+
+        RecoveryTest backup = new RecoveryTest(0, true);
+        backup.connect("wifi");
+        backup.checked(backup.worker);
+        backup.woke();
+        backup.fail(true);
+        expect(backup.phase() == Phase.SETTLING);
+        backup.advance(WakeGrace.FIRST_RETRY_MS);
+        expect(backup.worker.index == 0);
+        backup.fail(true);
+        expect(backup.phase() == Phase.SETTLING);
+        backup.advance(WakeGrace.NEXT_RETRY_MS);
+        expect(backup.worker.index == 0);
+        backup.fail(true);
+        expect(backup.phase() == Phase.CHECKING && backup.worker != null && backup.worker.index == 1 && backup.timer == null);
+
+        // 4. Wake + failure when network is no longer current stays closed in WAITING.
+        RecoveryTest lost = new RecoveryTest(0, false);
+        lost.connect("wifi");
+        lost.checked(lost.worker);
+        lost.woke();
+        lost.current = false;
+        lost.fail(true);
+        expect(lost.phase() == Phase.WAITING && lost.worker == null && lost.timer == null);
+
+        // 5. wakeHealthy() clears grace so the next failure enters FAILED immediately.
+        RecoveryTest healthy = new RecoveryTest(0, false);
+        healthy.hurried = true;
+        healthy.connect("wifi");
+        healthy.checked(healthy.worker);
+        healthy.woke();
+        healthy.wakeHealthy();
+        healthy.fail(true);
+        expect(healthy.phase() == Phase.FAILED && healthy.timer != null);
+
+        // 6. Failure past WAKE_WINDOW_MS enters FAILED immediately.
+        RecoveryTest expired = new RecoveryTest(0, false);
+        expired.connect("wifi");
+        expired.checked(expired.worker);
+        expired.woke();
+        expired.time += WakeGrace.WAKE_WINDOW_MS + 1L;
+        expired.fail(true);
+        expect(expired.phase() == Phase.FAILED && expired.timer != null);
+
+        // 7. renew(), halt() and stop() clear wake grace.
+        RecoveryTest renewed = new RecoveryTest(0, false);
+        renewed.connect("wifi");
+        renewed.checked(renewed.worker);
+        renewed.woke();
+        renewed.renew();
+        renewed.fail(true);
+        expect(renewed.phase() == Phase.FAILED && renewed.timer != null);
+
+        RecoveryTest halted = new RecoveryTest(0, false);
+        halted.connect("wifi");
+        halted.checked(halted.worker);
+        halted.woke();
+        halted.halt("note_blocked");
+        expect(halted.phase() == Phase.HALTED && halted.worker == null && halted.timer == null);
+
+        RecoveryTest stopped = new RecoveryTest(0, false);
+        stopped.connect("wifi");
+        stopped.checked(stopped.worker);
+        stopped.woke();
+        Pool.Selection old = stopped.worker;
+        stopped.stop();
+        stopped.failed(old, true);
+        expect(stopped.worker == null && stopped.timer == null);
+    }
+
     public static void main(String[] args) throws Exception {
+        waking();
+        wakeGrace();
+        sleepSettleOverdue();
+        wifiToMobileTransitions();
+        failedReplacement();
         captivePortalValidated();
         leavingHome();
         newKeys();
