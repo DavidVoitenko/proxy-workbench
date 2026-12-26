@@ -37,15 +37,27 @@
   });
 
   const SITE_PRESETS = Object.freeze([
-    { id: 'video', labelKey: 'group_video', domains: [
-      'youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com', 'vimeo.com', 'vimeocdn.com',
-    ] },
-    { id: 'ai', labelKey: 'group_ai', domains: [
-      'chatgpt.com', 'openai.com', 'oaistatic.com', 'oaiusercontent.com', 'claude.ai', 'gemini.google.com',
-    ] },
-    { id: 'social', labelKey: 'group_social', domains: [
-      'instagram.com', 'cdninstagram.com', 'fbcdn.net', 'x.com', 'twitter.com', 'twimg.com', 't.co', 'facebook.com',
-    ] },
+    Object.freeze({
+      id: 'video',
+      labelKey: 'group_video',
+      domains: Object.freeze([
+        'youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com', 'vimeo.com', 'vimeocdn.com',
+      ]),
+    }),
+    Object.freeze({
+      id: 'ai',
+      labelKey: 'group_ai',
+      domains: Object.freeze([
+        'chatgpt.com', 'openai.com', 'oaistatic.com', 'oaiusercontent.com', 'claude.ai', 'gemini.google.com',
+      ]),
+    }),
+    Object.freeze({
+      id: 'social',
+      labelKey: 'group_social',
+      domains: Object.freeze([
+        'instagram.com', 'cdninstagram.com', 'fbcdn.net', 'x.com', 'twitter.com', 'twimg.com', 't.co', 'facebook.com',
+      ]),
+    }),
     Object.freeze({
       id: 'youtube',
       label: 'YouTube',

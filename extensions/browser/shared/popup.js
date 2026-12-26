@@ -57,6 +57,24 @@
     honest_nothing_sent: 'Settings stay in this browser.',
     latency_ms: '$1 ms',
     details_toggle: 'Settings',
+    only_site: 'Only this site',
+    only_tab: 'Only this tab',
+    direct_warning: 'Other traffic goes directly and is NOT protected by this proxy.',
+    group_video: 'Video',
+    group_ai: 'AI',
+    group_social: 'Social media',
+    import_rules: 'Import rules',
+    domains_only: 'Domains and subdomains only. Check the changes before saving.',
+    skipped: 'Skipped (profile / rule or line)',
+    add_rules: 'Add to list',
+    invalid_rules: 'Check the file and limits (1 MiB, 4096 rules).',
+    err_invalid_scope: 'Choose a public site outside the bypass list.',
+    err_auth_required: 'Allow proxy login and use HTTP.',
+    rtc_limit: 'Limit WebRTC while connected',
+    visibility: 'What sites can see',
+    check_note: 'ipify sees this page’s IP. The request may go directly. WebRTC checks local addresses only.',
+    check_ip: 'Check IP and WebRTC',
+    unavailable: 'Not visible or unavailable',
   };
 
   let activeLang = 'en';
@@ -154,7 +172,7 @@
 
   function renderScope(state) {
     const live = state?.status === 'connected' || state?.status === 'searching';
-    const route = live ? (state.route || snapshot.settings) : (scope || draftSettings);
+    const route = live ? (state.route || snapshot?.settings || draftSettings) : (scope || draftSettings);
     el('scope-actions').hidden = live || !target;
     el('only-tab').hidden = !firefox;
     el('only-site').textContent = t('only_site') + (target ? ' · ' + target.host : '');
@@ -427,8 +445,11 @@
     el('add-rules').textContent = t('add_rules');
     el('cancel-rules').textContent = t('consent_cancel');
     el('visibility-title').textContent = t('visibility');
-    el('browser-info').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone +
-      ' · ' + navigator.languages.join(', ');
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || t('unavailable');
+    const langs = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages.join(', ')
+      : (navigator.language || t('unavailable'));
+    el('browser-info').textContent = tz + ' · ' + langs;
     el('check-note').textContent = t('check_note');
     el('check-ip').textContent = t('check_ip');
     if (!el('import-preview').hidden) showPreview();

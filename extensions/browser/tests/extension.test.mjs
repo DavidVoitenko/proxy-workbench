@@ -1011,3 +1011,151 @@ test('popup shows scope warning, imports into a draft and requests login rights 
   assert.deepEqual([...permission.permissions], ['webRequest', 'webRequestBlocking']);
   assert.equal(requests, 1);
 });
+
+test('AutoProxy base64 tolerates trailing newline and rejects invalid base64 or JSON', async () => {
+  const rules = extensionContext(['shared/rules.js']).PwbRules;
+  const raw = '[AutoProxy 0.2.9]\n||b64.example^\n';
+  const padded = Buffer.from(raw).toString('base64') + '\r\n';
+  const parsed = await rules.read(new Blob([padded]));
+  assert.deepEqual([...parsed.sites.keys()], ['b64.example']);
+  const nonB64 = rules.parse('===bad===');
+  assert.equal(nonB64.sites.size, 0);
+  assert.equal(nonB64.bypass.size, 0);
+  assert.deepEqual([...nonB64.skipped], [1]);
+  const midPad = rules.parse('YWJj=ZGVm');
+  assert.equal(midPad.sites.size, 0);
+  assert.equal(midPad.bypass.size, 0);
+  assert.deepEqual([...midPad.skipped], [1]);
+  assert.throws(() => rules.parse('YWJjZA='), /invalid_rules/);
+  assert.throws(() => rules.parse('YWJjZ==='), /invalid_rules/);
+  assert.throws(() => rules.parse('{not json'), /invalid_rules/);
+});
+
+test('Chrome auth listener survives throwing callback, caps session attempts at 256, and clears on disconnect', async () => {
+  const local = {};
+  const session = { pwb_proxy_attempts: Array.from({ length: 260 }, (_, i) => `old-${i}`) };
+  const onAuthRequired = event();
+  let removed = false;
+  const chrome = {
+    runtime: { onMessage: event() }, action: {}, webRequest: { onAuthRequired },
+    permissions: { contains: async () => true },
+    proxy: { settings: {
+      get: (_, reply) => reply({ levelOfControl: local.script ? 'controlled_by_this_extension' : 'controllable_by_this_extension' }),
+      set: ({ value }, reply) => { local.script = value.pacScript.data; reply(); },
+      clear: (_, reply) => { delete local.script; reply(); },
+    } },
+    storage: {
+      local: {
+        get: (key, reply) => reply({ [key]: local[key] }),
+        set: (patch, reply) => { Object.assign(local, patch); reply(); },
+      },
+      session: {
+        get: async (key) => ({ [key]: session[key] }),
+        set: async (patch) => { Object.assign(session, patch); },
+        remove: async (key) => { delete session[key]; removed = true; },
+      },
+    },
+  };
+  const ctx = extensionContext(['chrome/adapter.js', 'shared/runtime.js'], {
+    chrome, fetch: async () => ({ status: 204 }),
+  });
+  const adapter = ctx.PwbChromeAdapter.createAdapter();
+  const runtime = ctx.PwbRuntime.start(adapter);
+  const ownProxy = { ...ownSettings.ownProxy, username: 'user1', password: 'pw1' };
+  const res = await runtime.handleMessage({ action: 'connect', settings: { ...ownSettings, ownProxy } });
+  assert.equal(res.state.status, 'connected');
+
+  onAuthRequired.handler(
+    { isProxy: true, requestId: 'boom-1', challenger: { host: 'proxy.example', port: 8080 } },
+    () => { throw new Error('callback exploded'); },
+  );
+  const next = await new Promise((reply) => onAuthRequired.handler(
+    { isProxy: true, requestId: 'after-boom', challenger: { host: 'proxy.example', port: 8080 } },
+    reply,
+  ));
+  assert.equal(next.authCredentials.username, 'user1');
+  assert.ok(session.pwb_proxy_attempts.length <= 256);
+  await runtime.handleMessage({ action: 'disconnect' });
+  assert.equal(removed, true);
+  assert.equal(session.pwb_proxy_attempts, undefined);
+});
+
+test('Firefox refuses missing webRequest or passworded SOCKS5 before installing proxy and strips IPv6 brackets', async () => {
+  for (const [scheme, hasWebRequest] of [['http', false], ['socks5', true]]) {
+    const onRequest = event();
+    const browser = {
+      runtime: { onMessage: event() }, proxy: { onRequest }, browserAction: {},
+      tabs: { onRemoved: event() },
+      storage: { local: { get: async () => ({}), set: async () => {} } },
+      ...(hasWebRequest ? { webRequest: { onAuthRequired: event(), onCompleted: event(), onErrorOccurred: event() } } : {}),
+    };
+    const ctx = extensionContext(['firefox/adapter.js', 'shared/runtime.js'], {
+      browser, fetch: async () => ({ status: 204 }),
+    });
+    const runtime = ctx.PwbRuntime.start(ctx.PwbFirefoxAdapter.createAdapter());
+    const ownProxy = { ...ownSettings.ownProxy, scheme, username: 'user1', password: 'pw1' };
+    const res = await runtime.handleMessage({ action: 'connect', settings: { ...ownSettings, ownProxy } });
+    assert.equal(res.state.errorCode, 'auth_required');
+    assert.equal(onRequest.handler, undefined);
+  }
+
+  const onRequest = event();
+  const onAuthRequired = event();
+  const browser = {
+    runtime: { onMessage: event() }, proxy: { onRequest }, browserAction: {},
+    tabs: { onRemoved: event() },
+    webRequest: { onAuthRequired, onCompleted: event(), onErrorOccurred: event() },
+    storage: { local: { get: async () => ({}), set: async () => {} } },
+  };
+  const ctx = extensionContext(['firefox/adapter.js', 'shared/runtime.js'], {
+    browser, fetch: async () => ({ status: 204 }),
+  });
+  const runtime = ctx.PwbRuntime.start(ctx.PwbFirefoxAdapter.createAdapter());
+  const ownProxy = { scheme: 'http', host: '2001:db8::1', port: 8080, username: 'u', password: 'p' };
+  const res = await runtime.handleMessage({ action: 'connect', settings: { ...ownSettings, ownProxy } });
+  assert.equal(res.state.status, 'connected');
+  const ans = onAuthRequired.handler({
+    isProxy: true, requestId: 'v6-1', challenger: { host: '[2001:db8::1]', port: 8080 },
+  });
+  assert.equal(ans.authCredentials.username, 'u');
+});
+
+test('visibility handles SDP candidate fallback and non-OK or empty response body', async () => {
+  class SdpOnlyPeer {
+    createDataChannel() {}
+    async createOffer() { return {}; }
+    async setLocalDescription() {
+      this.onicecandidate({ candidate: { candidate: 'candidate:1 1 UDP 2122252543 10.0.0.5 54321 typ host' } });
+      this.onicecandidate({ candidate: { candidate: 'candidate:2 1 UDP 2122252543 abcd-1234.local 54322 typ host' } });
+      this.onicecandidate({ candidate: null });
+    }
+    close() {}
+  }
+  const okApi = extensionContext(['shared/visibility.js'], {
+    RTCPeerConnection: SdpOnlyPeer,
+    fetch: async () => ({ ok: false, status: 503, body: null }),
+  }).PwbVisibility;
+  const r1 = await okApi.check(new AbortController());
+  assert.equal(r1.ip, '');
+  assert.deepEqual([...r1.ice], ['10.0.0.5', 'abcd-1234.local']);
+
+  const nullBodyApi = extensionContext(['shared/visibility.js'], {
+    RTCPeerConnection: SdpOnlyPeer,
+    fetch: async () => ({ ok: true, status: 200, body: null }),
+  }).PwbVisibility;
+  const r2 = await nullBodyApi.check(new AbortController());
+  assert.equal(r2.ip, '');
+});
+
+test('machine leaves route null when consent is required', async () => {
+  const machine = M.createMachine({
+    onState: () => {}, setBadge: () => {},
+    loadList: async () => ({ entries: [], metadata: null }),
+    applyProxy: async () => {}, clearProxy: async () => {},
+    setWebRtcProtected: async () => false, probe: async () => false,
+  });
+  const st = await machine.connect(C.cloneDefaultSettings());
+  assert.equal(st.status, 'off');
+  assert.equal(st.errorCode, 'consent_required');
+  assert.equal(st.route, null);
+});

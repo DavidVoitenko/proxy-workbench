@@ -228,24 +228,33 @@
     async function connect(settings, options = {}) {
       const cfg = settings || PwbConstants.cloneDefaultSettings();
       lastSettings = cfg;
-      // Keep the live route separate from edits for the next connection.
-      state.route = {
-        source: cfg.source, country: cfg.country, mode: cfg.mode, tabId: cfg.tabId,
-        site: cfg.site, presets: cfg.presets, customSites: cfg.customSites, bypass: cfg.bypass,
-        protectWebRTC: cfg.protectWebRTC,
-      };
       if (!options.keepDead) deadSet = new Set();
 
+      if (cfg.source === 'free' && cfg.consentAccepted !== true) {
+        return emit({
+          status: 'off',
+          route: null,
+          source: 'free',
+          isStranger: false,
+          errorCode: 'consent_required',
+          errorDetail: '',
+        });
+      }
+
+      // Keep the live route separate from edits for the next connection.
+      state.route = {
+        source: cfg.source,
+        country: cfg.country,
+        mode: cfg.mode,
+        tabId: cfg.tabId,
+        site: cfg.site,
+        presets: Array.isArray(cfg.presets) ? [...cfg.presets] : [],
+        customSites: Array.isArray(cfg.customSites) ? [...cfg.customSites] : [],
+        bypass: Array.isArray(cfg.bypass) ? [...cfg.bypass] : [],
+        protectWebRTC: cfg.protectWebRTC,
+      };
+
       if (cfg.source === 'free') {
-        if (cfg.consentAccepted !== true) {
-          return emit({
-            status: 'off',
-            source: 'free',
-            isStranger: false,
-            errorCode: 'consent_required',
-            errorDetail: '',
-          });
-        }
         cancelPending();
         const myGen = generation;
         emit({

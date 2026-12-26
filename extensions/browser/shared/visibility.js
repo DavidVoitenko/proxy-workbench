@@ -17,9 +17,9 @@
     const response = await fetch('https://api64.ipify.org/', {
       signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', redirect: 'error',
     });
+    if (!response.ok || !response.body) return '';
     const reader = response.body.getReader();
     try {
-      if (!response.ok) return '';
       let text = '';
       while (true) {
         const { done, value } = await reader.read();
@@ -43,7 +43,10 @@
     try {
       peer.onicecandidate = ({ candidate }) => {
         if (!candidate) return finish();
-        const name = candidate.address;
+        let name = candidate.address;
+        if (!name && typeof candidate.candidate === 'string') {
+          name = candidate.candidate.trim().split(/\s+/)[4];
+        }
         const ip = address(name);
         if (ip) found.add(ip);
         else if (typeof name === 'string' && /^[a-z0-9-]{1,63}\.local$/i.test(name)) found.add(name);

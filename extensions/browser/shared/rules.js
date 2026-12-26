@@ -60,8 +60,14 @@
     function autoProxy(value, prefix = '') {
       requireValid(typeof value === 'string');
       let source = value;
-      if (/^[A-Za-z0-9+/\r\n]+=*$/.test(source)) {
-        const bytes = Uint8Array.from(atob(source), (ch) => ch.charCodeAt(0));
+      const trimmed = source.trim();
+      if (/^[A-Za-z0-9+/\r\n]+=*$/.test(trimmed)) {
+        let bytes;
+        try {
+          bytes = Uint8Array.from(atob(trimmed.replace(/[\r\n]+/g, '')), (ch) => ch.charCodeAt(0));
+        } catch (_) {
+          throw new Error('invalid_rules');
+        }
         source = decode(bytes);
       }
       const lines = source.split(/\r\n?|\n/, 16385);
@@ -117,8 +123,15 @@
 
     const input = text.trim();
     requireValid(input.length);
-    if (input.startsWith('{')) omega(JSON.parse(input));
-    else autoProxy(text);
+    if (input.startsWith('{')) {
+      let doc;
+      try {
+        doc = JSON.parse(input);
+      } catch (_) {
+        throw new Error('invalid_rules');
+      }
+      omega(doc);
+    } else autoProxy(text);
     return { sites, bypass, skipped };
   }
 

@@ -107,9 +107,9 @@
       if (!activeAuth || !details || !details.isProxy || !details.challenger) {
         return {};
       }
-      const chHost = String(details.challenger.host || '').toLowerCase();
+      const chHost = PwbPac.stripBrackets(details.challenger.host);
       const chPort = Number(details.challenger.port || 0);
-      if (chHost !== activeAuth.host.toLowerCase() || chPort !== Number(activeAuth.port)) {
+      if (chHost !== PwbPac.stripBrackets(activeAuth.host) || chPort !== Number(activeAuth.port)) {
         return {};
       }
       const reqId = String(details.requestId || '');
@@ -178,6 +178,11 @@
     }
 
     async function applyProxy(config) {
+      if (!config.isStranger && (config.proxy.username || config.proxy.password)) {
+        if (!config.proxy.username || config.proxy.kind !== 'http' || !browser.webRequest?.onAuthRequired) {
+          throw new Error('auth_required');
+        }
+      }
       activeConfig = {
         proxy: config.proxy,
         isStranger: Boolean(config.isStranger),

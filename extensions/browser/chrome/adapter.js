@@ -69,13 +69,23 @@
       // A repeated 407 can wake a different instance of the worker.
       const session = chrome.storage.session;
       if (session) {
-        const saved = (await session.get(attemptKey))[attemptKey];
-        if (Array.isArray(saved)) saved.slice(-256).forEach((value) => attempts.add(value));
+        try {
+          const saved = (await session.get(attemptKey))[attemptKey];
+          if (Array.isArray(saved)) saved.slice(-256).forEach((value) => attempts.add(value));
+        } catch (_) {
+          // Restricted environments may deny session storage.
+        }
       }
       if (attempts.has(id)) return { cancel: true };
       attempts.add(id);
-      if (attempts.size > 256) attempts.delete(attempts.values().next().value);
-      if (session) await session.set({ [attemptKey]: [...attempts] });
+      while (attempts.size > 256) attempts.delete(attempts.values().next().value);
+      if (session) {
+        try {
+          await session.set({ [attemptKey]: [...attempts] });
+        } catch (_) {
+          // Ignore session storage write failures.
+        }
+      }
       if (proxy !== activeAuth) return { cancel: true };
       return { authCredentials: { username: proxy.username, password: proxy.password || '' } };
     }
@@ -85,8 +95,12 @@
         callback({});
         return;
       }
-      pending = pending.then(() => answerChallenge(details))
-        .then(callback, () => callback({ cancel: true }));
+      const result = pending.then(() => answerChallenge(details));
+      pending = result.then(() => {}, () => {});
+      result.then(
+        (response) => { try { callback(response); } catch (_) {} },
+        () => { try { callback({ cancel: true }); } catch (_) {} }
+      );
     }
 
     function installListener() {
@@ -147,6 +161,12 @@
 
     async function clearProxy() {
       activeAuth = null;
+      attempts.clear();
+      try {
+        chrome.storage.session?.remove?.(attemptKey)?.catch?.(() => {});
+      } catch (_) {
+        // Ignore session storage errors.
+      }
       ensureHealthAlarm(false);
       await new Promise((resolve) => {
         chrome.proxy.settings.clear({ scope: 'regular' }, () => resolve());

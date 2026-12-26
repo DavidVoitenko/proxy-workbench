@@ -87,6 +87,7 @@ class BuildExtensionTests(unittest.TestCase):
                 self.assertNotIn('webRequestBlocking', manifest['permissions'])
                 self.assertIn('https://api64.ipify.org', str(manifest['content_security_policy']))
                 if target == 'chrome':
+                    self.assertEqual(manifest['minimum_chrome_version'], '108')
                     self.assertIn('activeTab', manifest['permissions'])
                     self.assertNotIn('<all_urls>', manifest['host_permissions'])
                     self.assertIn('<all_urls>', manifest['optional_host_permissions'])

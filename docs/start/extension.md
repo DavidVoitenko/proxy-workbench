@@ -37,7 +37,7 @@ A new version does not come by itself. Download the archive again, replace the f
 | Browser | What you need |
 | --- | --- |
 | Edge | Chrome archive, developer mode at `edge://extensions`. |
-| Opera | Chrome archive, `opera://extensions`. Check access to the sites you need. |
+| Opera | Chrome archive, `opera://extensions`. Check access to the sites you need. Built-in VPN or proxy tools can block proxy control. |
 | Brave | Chrome archive, `brave://extensions`. Check which extension controls the proxy. |
 | Yandex Browser | Try the Chrome archive at `browser://extensions` if loading a folder is available. |
 | Vivaldi | Chrome archive, `vivaldi://extensions`. |
@@ -77,16 +77,16 @@ Firefox keeps an add-on loaded this way only until you close the browser. After 
 
 ## Move rules from SwitchyOmega or ZeroOmega
 
-1. In the old extension choose **Import/Export → Make backup**. Keep this file private.
+1. In the old extension choose "Import/Export -> Make backup". Keep this file private.
 2. In Proxy Workbench choose **Settings → Import rules** and select a `.bak` file (schema 2 JSON) or a UTF-8 or Base64 AutoProxy list. Limits are 1 MiB, 256 profiles and 4096 rules including the existing list.
 3. Review the proposed mode, proxy domains and exceptions. Skipped entries show line numbers or profile and rule numbers such as `#2/3`. Simple domains, including `*.example.org`, `||example.org^` and exceptions like `@@||example.org^`, are supported. Domains from different profiles all use the one selected proxy. Paths, complex patterns, servers, passwords, subscriptions and scripts stay out of the import.
 4. Click **Add to list**, review the fields and click **Save**. Adding proxy domains selects **Listed sites only**. Existing entries stay in place. **Cancel** in the preview leaves everything unchanged. After saving, remove the added lines and restore the old mode to undo the change.
 
 ## Use a Workbench proxy in Omega
 
-Back up Omega first. In the desktop app check the address and port of your running HTTP gateway. In SwitchyOmega or ZeroOmega create a **Proxy** profile, enter HTTP, `127.0.0.1` and that port, apply the changes and select the profile. Only one extension should control the proxy.
+Back up Omega first. In the desktop app check the address and port of your running HTTP gateway. In SwitchyOmega or ZeroOmega create a "Proxy" profile, enter HTTP, `127.0.0.1` and that port, apply the changes and select the profile. Only one extension should control the proxy.
 
-For ZeroOmega you can [download a gateway profile](../gateway/omega-profile.md#download-from-desktop) under **Gateway → Developer tools → ZeroOmega**. Choose to keep existing settings, review the changes and load the new file with **Import/Export → Restore from file**. Restoring replaces settings. To go back, restore the original backup and select the previous profile.
+For ZeroOmega you can [download a gateway profile](../gateway/omega-profile.md#download-from-desktop) under "Gateway -> Developer tools -> ZeroOmega". Choose to keep existing settings, review the changes and load the new file with "Import/Export -> Restore from file". Restoring replaces settings. To go back, restore the original backup and select the previous profile.
 
 ## Proxy passwords in Chrome
 
