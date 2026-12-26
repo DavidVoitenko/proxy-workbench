@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-SCHEMES = {"http": "http", "https": "http", "socks4": "socks4", "socks5": "socks5", "socks5h": "socks5"}
+SCHEMES = {"http": "http", "socks4": "socks4", "socks5": "socks5", "socks5h": "socks5"}
 _SAFE_HOST = re.compile(r"[A-Za-z0-9._:-]+\Z")
 
 
@@ -35,7 +35,7 @@ def convert(lines):
             continue
         scheme, host, port = item
         parents.append(f"parent 1000 {scheme} {host} {port}")
-    out = ["nscache 65536"]
+    out = ["nscache 65536", "auth iponly"]
     if parents:
         out += ["allow *", *parents, "proxy -p3128 -i127.0.0.1"]
     else:

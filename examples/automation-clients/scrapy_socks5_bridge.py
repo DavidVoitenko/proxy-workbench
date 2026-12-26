@@ -46,6 +46,5 @@ def request_via_local_http(url, callback):
     return scrapy.Request(
         url,
         callback=callback,
-        meta={"proxy": LOCAL_PROXY},
-        dont_retry=True,
+        meta={"proxy": LOCAL_PROXY, "dont_retry": True},
     )

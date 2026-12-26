@@ -756,6 +756,119 @@ function event() {
 const ownSettings = { ...C.cloneDefaultSettings(), source: 'own',
   ownProxy: { scheme: 'http', host: 'proxy.example', port: 8080 } };
 
+test('a proxy error during disconnect cannot install the old route again', async () => {
+  const clearing = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let applied = 0;
+  const machine = M.createMachine({
+    applyProxy: async () => { applied++; },
+    clearProxy: async () => { clearing.resolve(); await release.promise; },
+    setWebRtcProtected: async (on) => on,
+    probe: async () => true,
+  });
+  await machine.connect(ownSettings);
+  const stop = machine.disconnect();
+  await clearing.promise;
+  const error = machine.handleProxyFailure();
+  release.resolve();
+  await Promise.all([stop, error]);
+  assert.equal(machine.getState().status, 'off');
+  assert.equal(applied, 1);
+});
+
+test('WebRTC protection covers the first proxy candidate, including the probe', async () => {
+  let protectedNow = false;
+  const policies = [];
+  const machine = M.createMachine({
+    applyProxy: async () => { policies.push(protectedNow); },
+    clearProxy: async () => {},
+    setWebRtcProtected: async (on) => { protectedNow = on; return on; },
+    probe: async () => { policies.push(protectedNow); return true; },
+  });
+  await machine.connect(ownSettings);
+  await machine.disconnect();
+  await machine.connect({ ...ownSettings, protectWebRTC: false });
+  await machine.disconnect();
+  assert.deepEqual(policies, [true, true, false, false]);
+  assert.equal(protectedNow, false);
+});
+
+test('closing a tab while its connection settings are saved cancels the pending route', async () => {
+  const saving = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let removed;
+  let applied = 0;
+  const ctx = extensionContext(['shared/runtime.js'], { fetch: async () => ({ status: 204 }) });
+  const runtime = ctx.PwbRuntime.start({
+    isActiveTab: async () => true,
+    onTabRemoved: (handler) => { removed = handler; },
+    applyProxy: async () => { applied++; },
+    clearProxy: async () => {},
+    isControllingProxy: async () => false,
+    setWebRtcProtected: async (on) => on,
+    setBadge: () => {},
+    storageGet: async () => null,
+    storageSet: async (key) => {
+      if (key === C.STORAGE_KEYS.SETTINGS) { saving.resolve(); await release.promise; }
+    },
+  });
+  const start = runtime.handleMessage({ action: 'connect', settings: ownSettings, scope: { tabId: 7 } });
+  await saving.promise;
+  await removed(7);
+  release.resolve();
+  await start;
+  assert.equal(runtime.machine.getState().status, 'off');
+  assert.equal(applied, 0);
+});
+
+test('a late health check cannot send a direct probe or retry a new connection', async () => {
+  const checks = [];
+  let hold;
+  let started;
+  const ctx = extensionContext(['shared/runtime.js'], {
+    fetch: async (_url, { signal }) => {
+      checks.push(signal);
+      if (hold) { started.resolve(); return hold.promise; }
+      return { status: 204 };
+    },
+  });
+  let reading;
+  const runtime = ctx.PwbRuntime.start({
+    applyProxy: async () => {}, clearProxy: async () => {},
+    isControllingProxy: async () => false,
+    setWebRtcProtected: async (on) => on,
+    setBadge: () => {}, storageSet: async () => {},
+    storageGet: async () => {
+      if (reading) { started.resolve(); return reading.promise; }
+      return null;
+    },
+  });
+  const connect = () => runtime.handleMessage({ action: 'connect', settings: ownSettings });
+  await connect();
+  started = Promise.withResolvers();
+  reading = Promise.withResolvers();
+  const first = runtime.handleMessage({ action: 'checkHealth' });
+  await started.promise;
+  await runtime.handleMessage({ action: 'disconnect' });
+  reading.resolve(null);
+  await first;
+  assert.equal(checks.length, 1);
+  reading = null;
+  await connect();
+  started = Promise.withResolvers();
+  hold = Promise.withResolvers();
+  const second = runtime.handleMessage({ action: 'checkHealth' });
+  await started.promise;
+  await runtime.handleMessage({ action: 'disconnect' });
+  const pending = hold;
+  hold = null;
+  await connect();
+  pending.resolve({ status: 503 });
+  await second;
+  assert.equal(checks[2].aborted, true);
+  assert.equal(checks.length, 4);
+});
+
 test('Firefox routes only the selected tab, follows navigation, stops on close and restores ordinary mode', async () => {
   const onRequest = event();
   const onRemoved = event();
@@ -1475,6 +1588,7 @@ test('popup discards stale rule preview when cancelled during an in-flight file 
   await pendingRead;
   assert.equal(node('import-preview').hidden, true);
   assert.equal(node('rule-changes').textContent, '');
+  assert.equal(node('import-btn').disabled, false);
 });
 
 test('PAC builder ignores malformed https testUrl instead of throwing', () => {

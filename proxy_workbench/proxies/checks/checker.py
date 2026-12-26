@@ -369,7 +369,7 @@ def main(argv=None):
             alive_only=args.alive_only,
             no_cert_check=args.no_cert_check,
         )
-    except (OSError, ValueError, UnicodeError) as exc:
+    except (OSError, ValueError, engine._PublicRefusal) as exc:
         print(tr(f'Ошибка ввода: {exc}', f'Input error: {exc}'), file=sys.stderr)
         return 2
     if args.format == 'json':

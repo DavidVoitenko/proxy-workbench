@@ -22,7 +22,7 @@ import threading
 import time
 import weakref
 
-from proxy_workbench.base import route_policy, secrets as secretstore
+from proxy_workbench.base import paths, route_policy, secrets as secretstore
 from proxy_workbench.base.held import BRIEF, patiently
 from proxy_workbench.web.api.server import is_loopback
 from ..media_filter import MediaFilter
@@ -37,12 +37,14 @@ from proxy_workbench.unblock.nodes.model import UnblockError
 DEFAULT_STATUS = frozenset({403, 429, 503})
 TIERS = ('public', 'personal', 'paid')
 REPEATABLE = frozenset({b'GET', b'HEAD', b'OPTIONS'})
+EVENT_METHODS = REPEATABLE | {b'POST', b'PUT', b'PATCH', b'DELETE', b'TRACE'}
 MAX_SWITCHES = 10
 MAX_WAIT = 86400
 MAX_SITES = 4096
 MAX_PINS = 10_000
 MEGABYTE = 1_000_000
 LEDGER_FILE = 'rotation-budget.json'
+MAX_LEDGER_BYTES = 16 * 1024
 #: Traffic is written to disk this far ahead, so a crash cannot return spent money.
 LEDGER_STEP = 1024 * 1024
 #: A tunnel closed this soon, before the client used it, never led to the site.
@@ -268,15 +270,28 @@ class Ledger:
         use = _Usage(int(self._clock()) // 86400)
         if self.path is None:
             return use
+
+        def read_usage():
+            info = self.path.lstat()
+            if not paths.regular_file(info) or info.st_size > MAX_LEDGER_BYTES:
+                raise ValueError
+            flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+            with os.fdopen(os.open(self.path, flags), 'rb') as stream:
+                opened = os.fstat(stream.fileno())
+                raw = stream.read(MAX_LEDGER_BYTES + 1)
+                if not paths.unchanged_read(info, opened, os.fstat(stream.fileno()), self.path.lstat()):
+                    raise ValueError
+            return raw.decode('utf-8')
+
         try:
-            saved = json.loads(patiently(lambda: self.path.read_text(encoding='utf-8'), BRIEF))
+            saved = json.loads(patiently(read_usage, BRIEF), object_pairs_hook=route_policy.unique_fields)
             values = [saved[name] for name in ('day', 'bytes', 'requests')]
             extra = [saved.get(name, 0) for name in ('saved_bytes', 'saved_requests')]
             if any(type(value) is not int or value < 0 for value in (*values, *extra)):
                 raise ValueError
         except FileNotFoundError:
             return use
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
             use.damaged = True  # Unknown usage closes the paid tier until the next UTC day.
             return use
         if values[0] >= use.day:
@@ -322,21 +337,26 @@ class Ledger:
 
     def take(self):
         """Reserve one connection. False closes the tier until the next UTC day."""
+        return self.reserve_day() is not None
+
+    def reserve_day(self):
+        """Return the charged day so a failed dial cannot refund tomorrow's usage."""
         with self._use.lock:
             if self._spent():
-                return False
+                return None
             self._use.requests += 1
             try:
                 self._save()
             except TrafficLimit:
                 self._use.requests -= 1
-                return False
-            return True
+                return None
+            return self._use.day
 
-    def give_back(self):
+    def give_back(self, day=None):
         """The exit never answered, so the reserved connection cost nothing."""
         with self._use.lock:
-            self._use.requests = max(0, self._use.requests - 1)
+            if day is None or day == self._use.day:
+                self._use.requests = max(0, self._use.requests - 1)
 
     def record_saved(self, bytes_count=0, requests_count=0):
         """Count traffic served by non-paid tiers so savings stay visible across restarts."""
@@ -928,7 +948,9 @@ class Rotation:
 
     def record_paid_event(self, attempt):
         """Remember one privacy-safe paid escalation event and return its byte counter."""
-        method = attempt.method.decode('ascii', 'replace') if isinstance(attempt.method, bytes) else 'TUNNEL'
+        method = 'TUNNEL' if attempt.method is None else 'OTHER'
+        if attempt.method in EVENT_METHODS:
+            method = attempt.method.decode('ascii')
         entry = {'at': int(self._wall()), 'cause': attempt.last_cause or 'direct',
                  'method': method, 'bytes': 0}
         with self.lock:
@@ -1024,15 +1046,17 @@ class RotationMixin:
             attempt.relaxed = relaxed
             for tier in attempt.order():
                 ledger = rotation.ledger if tier.name == 'paid' else None
-                if ledger is not None and not ledger.take():
-                    continue
+                if ledger is not None:
+                    day = ledger.reserve_day()
+                    if day is None:
+                        continue
                 attempt.tier = tier
                 try:
                     lease, stream = await self.connect(
                         host, port, attempt=attempt, **(options if tier.main else dict(options, binding=None)))
                 except BaseException as exc:
                     if ledger is not None:
-                        ledger.give_back()
+                        ledger.give_back(day)
                     if not isinstance(exc, UpstreamError):
                         raise
                     error = exc if str(error) != 'NO_WORKING_PROXY' else error

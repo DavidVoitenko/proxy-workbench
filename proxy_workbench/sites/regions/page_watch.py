@@ -163,9 +163,12 @@ def action(data, body):
     if type(channels) is not list or len(channels) > 3 or any(c not in CHANNELS for c in channels):
         raise ValueError
     url = pages.address(body.get('url'))
+    requested = body.get('countries')
+    if requested is not None:
+        requested = pages.selection(requested, {})
     with exclusive_lock(data / 'page-check.lock'):
-        pool = pages.available(data, body.get('countries'))
-        countries = pages.selection(body.get('countries'), pool)
+        pool = pages.available(data, requested)
+        countries = requested or pages.selection(None, pool)
         if op == 'watch':
             with closing(db.open_db(data / db.DB_FILENAME)[0]) as conn:
                 conn.execute(_TABLE)
@@ -193,9 +196,8 @@ def run_due(data):
         watch = saved['id']
         conn.execute('UPDATE page_watch SET due=? WHERE id=?', (now + HOUR, watch))
         history = json.loads(saved['history'])
-        countries = json.loads(saved['countries'])
+        countries = pages.selection(json.loads(saved['countries']), {})
         pool = pages.available(data, countries)
-        countries = pages.selection(countries, pool)
         try:
             rows = _measure(saved['url'], countries, pool)
         except ValueError as exc:

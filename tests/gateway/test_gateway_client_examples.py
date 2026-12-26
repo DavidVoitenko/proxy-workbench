@@ -43,6 +43,48 @@ class GatewayClientExamplesTests(unittest.TestCase):
                 for pattern in FORBIDDEN_PATTERNS:
                     self.assertIsNone(pattern.search(text), f'{name} matched {pattern.pattern}')
 
+    def test_java_authenticator_checks_proxy_type_and_endpoint_before_answering(self):
+        source = (EXAMPLES / 'GatewayClient.java').read_text(encoding='utf-8')
+        handler = source.split('getPasswordAuthentication()', 1)[1].split('new PasswordAuthentication', 1)[0]
+        self.assertIn('getRequestorType() != RequestorType.PROXY', handler)
+        self.assertIn('getRequestingHost()', handler)
+        self.assertIn('getRequestingPort()', handler)
+        self.assertIn('return null', handler)
+
+    def test_puppeteer_only_answers_one_challenge_from_the_configured_proxy(self):
+        example = (EXAMPLES / 'puppeteer.mjs').read_text(encoding='utf-8')
+        script = """
+          import assert from 'node:assert/strict';
+          const events = {};
+          const answers = [];
+          const session = {
+            on(name, fn) { events[name] = fn; },
+            async send(method, params) {
+              if (method === 'Fetch.continueWithAuth') answers.push(params.authChallengeResponse.response);
+            },
+          };
+          const page = {
+            async authenticate() { assert.fail('unscoped site authentication'); },
+            async createCDPSession() { return session; },
+            async goto() {
+              for (const [source, origin] of [
+                ['Server', 'https://example.com'], ['Proxy', 'http://127.0.0.1:8080'],
+                ['Proxy', 'http://127.0.0.1:8899'], ['Proxy', 'http://127.0.0.1:8899'],
+              ]) {
+                await events['Fetch.authRequired']({requestId: origin, authChallenge: {source, origin}});
+              }
+              return null;
+            },
+          };
+          const puppeteer = { launch: async () => ({newPage: async () => page, close: async () => {}}) };
+          const process = {env: {PROXY_WORKBENCH_GATEWAY_TOKEN: 'fixture'}};
+        """ + example.replace("import puppeteer from 'puppeteer';", '') + """
+          assert.deepEqual(answers, ['CancelAuth', 'CancelAuth', 'ProvideCredentials', 'CancelAuth']);
+        """
+        result = subprocess.run(['node', '--input-type=module'], input=script, capture_output=True,
+                                text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_puppeteer_example_passes_node_syntax_check(self):
         path = EXAMPLES / 'puppeteer.mjs'
         result = subprocess.run(

@@ -61,6 +61,48 @@ class _PoliteServer(socketserver.ThreadingTCPServer):
 
 
 class PoliteUnitTests(unittest.TestCase):
+    def test_repeated_agent_lines_do_not_multiply_rules(self):
+        body = 'User-agent: *\n' * 40 + ''.join(f'Disallow: /{i}\n' for i in range(25))
+        rules = polite.parse_robots_txt(body)
+        self.assertEqual(len(rules.rules), 25)
+        self.assertFalse(rules.allowed('/7'))
+
+    def test_concurrent_waiters_start_in_different_intervals(self):
+        async def run():
+            clock = _Clock()
+            starts = []
+
+            async def sleep(seconds):
+                wake = clock.now + seconds
+                await asyncio.sleep(0)
+                clock.now = max(wake, clock.now)
+
+            policy = polite.PolitePolicy(min_interval_s=2, max_concurrent_per_host=3,
+                                         respect_robots=False, clock=clock.monotonic, sleep=sleep)
+
+            async def one():
+                async with policy.request('https://example.org/a'):
+                    starts.append(clock.now)
+
+            await asyncio.gather(one(), one(), one())
+            self.assertEqual(starts, [100, 102, 104])
+
+        asyncio.run(run())
+
+    def test_robots_match_the_path_httpx_sends_and_cooldown_covers_trailing_dot(self):
+        async def run():
+            async def robots(url):
+                return 200, {}, b'User-agent: *\nDisallow: /blocked\n'
+
+            policy = polite.PolitePolicy(min_interval_s=0)
+            with self.subTest('path'), self.assertRaises(SourceFetchError):
+                async with policy.request('https://example.org/start/../blocked', fetch_robots=robots):
+                    pass
+            policy.observe_response('https://example.org/a', 429, {'Retry-After': '60'})
+            self.assertGreater(policy.retry_wait_remaining('https://example.org./b'), 0)
+
+        asyncio.run(run())
+
     def test_robots_parser_rules_specificity_and_wildcards(self):
         text = (
             '\ufeff# comment\n'
@@ -149,6 +191,23 @@ class PoliteUnitTests(unittest.TestCase):
 
 
 class PoliteCollectIntegrationTests(unittest.TestCase):
+    def test_robots_spends_collection_bytes_before_the_list_request(self):
+        server = _PoliteServer()
+        threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        conn, _ = schema.open_db(home / schema.DB_FILENAME)
+        self.addCleanup(conn.close)
+        url = f'http://127.0.0.1:{server.server_address[1]}/allowed.txt'
+        result = asyncio.run(collection_run.collect(
+            conn, [url], [], allow_private_sources=True, allow_private_endpoints=True,
+            polite=polite.PolitePolicy(min_interval_s=0), max_bytes=len(server.robots_body),
+        ))
+        self.assertEqual(server.hits, ['/robots.txt'])
+        self.assertEqual(result['budget']['bytes'], len(server.robots_body))
+        self.assertEqual(result['sources'][0]['error'], 'SOURCE_BYTE_BUDGET')
+
     def test_collect_respects_robots_and_default_keeps_original_behavior(self):
         server = _PoliteServer()
         thread = threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True)

@@ -137,14 +137,19 @@ class WatchProxy:
         if self._server is not None:
             return self.port
         srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        srv.bind(('127.0.0.1', 0))
-        srv.listen(32)
-        srv.settimeout(0.2)
-        self._server = srv
-        self.port = srv.getsockname()[1]
-        self._accept_thread = threading.Thread(target=self._accept_loop, daemon=True)
-        self._accept_thread.start()
+        try:
+            srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            srv.bind(('127.0.0.1', 0))
+            srv.listen(32)
+            srv.settimeout(0.2)
+            self._server = srv
+            self.port = srv.getsockname()[1]
+            self._accept_thread = threading.Thread(target=self._accept_loop, daemon=True)
+            self._accept_thread.start()
+        except BaseException:
+            self._server = self._accept_thread = self.port = None
+            srv.close()
+            raise
         return self.port
 
     def stop(self):
@@ -272,16 +277,21 @@ class WatchProxy:
                     pass
 
     def _read_head(self, client):
-        client.settimeout(HEADER_TIMEOUT)
+        deadline = time.monotonic() + HEADER_TIMEOUT
         buf = bytearray()
         while True:
             head_end = buf.find(b'\r\n\r\n')
             if head_end != -1:
                 if head_end + 4 > MAX_HEAD_BYTES:
                     raise ValueError('header too large')
+                client.settimeout(HEADER_TIMEOUT)
                 return bytes(buf)
             if len(buf) > MAX_HEAD_BYTES:
                 raise ValueError('header too large')
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError
+            client.settimeout(remaining)
             chunk = client.recv(4096)
             if not chunk:
                 return None

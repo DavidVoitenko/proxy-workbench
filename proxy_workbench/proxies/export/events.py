@@ -788,7 +788,7 @@ def main(argv=None):
                 _log('incomplete')
                 return 0
             generation = pointer['generation']
-            csv_candidate = root / 'generations' / generation / 'proxies.csv'
+            csv_candidate = root / 'generations' / generation / 'ranked.csv'
             csv_path = csv_candidate if not csv_candidate.is_symlink() and csv_candidate.is_file() else None
             try:
                 outcome = post_export.run_allowed_command(

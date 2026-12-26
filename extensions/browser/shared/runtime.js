@@ -250,6 +250,8 @@
 
     let connectBusy = false;
     let connectSeq = 0;
+    let pendingTab = null;
+    let healthCheck = null;
 
     function disconnectNow() {
       connectSeq += 1;
@@ -257,6 +259,7 @@
     }
 
     function persistState(nextState) {
+      if (nextState.status !== 'connected') healthCheck?.abort();
       adapter.storageSet(PwbConstants.STORAGE_KEYS.STATE, nextState).catch(() => {});
     }
 
@@ -269,7 +272,10 @@
         const testUrl = await getTestUrl();
         await adapter.applyProxy({ ...cfg, testUrl });
       }),
-      clearProxy: () => changeProxy(() => adapter.clearProxy()),
+      clearProxy: () => {
+        healthCheck?.abort();
+        return changeProxy(() => adapter.clearProxy());
+      },
       setWebRtcProtected: (enable) => changeRtc(() => adapter.setWebRtcProtected(enable)),
       probe: async (_candidate, signal) => {
         const testUrl = await getTestUrl();
@@ -372,6 +378,7 @@
         const current = machine.getState();
         if (connectBusy || current.status === 'connected' || current.status === 'searching') return publicSnapshot();
         connectBusy = true;
+        pendingTab = msg.scope?.tabId ?? null;
         const mySeq = connectSeq;
         try {
           const nextSettings = msg.settings ? sanitizeSettings({ ...settings, ...msg.settings }) : settings;
@@ -400,6 +407,7 @@
           await machine.connect(live, { refresh: Boolean(msg.refresh) });
           return publicSnapshot();
         } finally {
+          pendingTab = null;
           connectBusy = false;
         }
       }
@@ -408,13 +416,15 @@
         return publicSnapshot();
       }
       if (action === 'checkHealth') {
-        const current = machine.getState();
-        if (current.status === 'connected') {
-          const testUrl = await getTestUrl();
+        if (machine.isConnected() && !healthCheck) {
+          const checkedProxy = machine.getState().currentProxy;
           const controller = new AbortController();
+          healthCheck = controller;
           const timer = setTimeout(() => controller.abort(), PwbConstants.PROBE_TIMEOUT_MS);
           let ok = false;
           try {
+            const testUrl = await getTestUrl();
+            if (controller.signal.aborted) return publicSnapshot();
             const res = await fetch(testUrl, {
               method: 'GET',
               cache: 'no-store',
@@ -427,8 +437,9 @@
             ok = false;
           } finally {
             clearTimeout(timer);
+            healthCheck = null;
           }
-          if (!ok) {
+          if (!ok && machine.isConnected() && machine.getState().currentProxy === checkedProxy) {
             await machine.handleProxyFailure();
           }
         }
@@ -470,7 +481,7 @@
     }
 
     adapter.onTabRemoved?.((id) => {
-      if (machine.getState().route?.tabId === id) return disconnectNow();
+      if (pendingTab === id || machine.getState().route?.tabId === id) return disconnectNow();
     });
     const ready = ensureInit();
     adapter.waitForAuth?.(ready);

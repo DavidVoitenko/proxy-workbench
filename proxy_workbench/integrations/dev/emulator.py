@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 
+from proxy_workbench.base import route_policy
 from proxy_workbench.base.i18n import tr
 from . import tool_files
 
@@ -40,10 +41,12 @@ def _validate_serial(serial):
 
 def _load_journal(raw):
     try:
-        record = json.loads(raw)
-    except json.JSONDecodeError as exc:
+        record = json.loads(raw, object_pairs_hook=route_policy.unique_fields)
+    except (ValueError, RecursionError) as exc:
         raise EmulatorError(tr('Журнал эмулятора повреждён.', 'Emulator journal is damaged.')) from exc
-    if not isinstance(record, dict):
+    if (not isinstance(record, dict) or record.get('source') not in ('gateway', 'vpn')
+            or type(record.get('port')) is not int or not 1 <= record['port'] <= 65535
+            or record.get('after') != f"{EMULATOR_HOST}:{record['port']}"):
         raise EmulatorError(tr('Журнал эмулятора повреждён.', 'Emulator journal is damaged.'))
     return record
 
@@ -151,9 +154,18 @@ def plan_on(folder, serial, port, source, *, runner=None):
     return EmulatorPlan('on', serial, journal, saved, current, target, record)
 
 
+def _check_proxy(plan, expected, *, runner):
+    if get_proxy(plan.serial, runner=runner) != expected:
+        raise EmulatorError(tr(
+            'Настройка эмулятора отличается от ожидаемой. Проверьте её через tools emulator status.',
+            'Emulator proxy differs from the expected setting. Check it with tools emulator status.',
+        ))
+
+
 def apply_on(plan, *, runner=None):
     if plan.already_set:
         return False
+    _check_proxy(plan, plan.current, runner=runner)
     if tool_files.read(plan.journal) != plan.saved:
         raise EmulatorError(tr('Журнал эмулятора изменился. Повторите команду.', 'Emulator journal changed. Try again.'))
     tool_files.write(plan.journal, plan.saved, json.dumps(plan.record))
@@ -165,10 +177,12 @@ def apply_on(plan, *, runner=None):
         raise
     except Exception:
         try:
-            tool_files.write(plan.journal, written, None)
+            if get_proxy(plan.serial, runner=runner) == plan.current:
+                tool_files.write(plan.journal, written, None)
         except (OSError, ValueError):
             pass
         raise
+    _check_proxy(plan, plan.target, runner=runner)
     return True
 
 
@@ -196,6 +210,7 @@ def plan_off(folder, serial, *, runner=None):
 def apply_off(plan, *, runner=None):
     if plan is None:
         return False
+    _check_proxy(plan, plan.current, runner=runner)
     if tool_files.read(plan.journal) != plan.saved:
         raise EmulatorError(tr('Журнал эмулятора изменился. Повторите команду.', 'Emulator journal changed. Try again.'))
     if not plan.left_alone and not plan.already_set:
@@ -204,5 +219,6 @@ def apply_off(plan, *, runner=None):
             _run_adb(['-s', plan.serial, 'shell', 'settings', 'put', 'global', 'http_proxy', ':0'], runner=runner)
         else:
             _run_adb(['-s', plan.serial, 'shell', 'settings', 'put', 'global', 'http_proxy', plan.target], runner=runner)
+        _check_proxy(plan, plan.target, runner=runner)
     tool_files.write(plan.journal, plan.saved, None)
     return not plan.left_alone and not plan.already_set

@@ -1,5 +1,6 @@
 """One static page, through up to three current public exits per country."""
 import asyncio
+from collections import OrderedDict
 from contextlib import suppress
 import csv
 from io import StringIO
@@ -15,7 +16,7 @@ from socksio.exceptions import SOCKSError
 
 from proxy_workbench.base.browser_origin import public_ipv4
 from proxy_workbench.gateway.pool import Pool
-from proxy_workbench.proxies.checks import probe_transport
+from proxy_workbench.proxies.checks import probe_transport, wire_report
 from proxy_workbench.proxies.export.service import _csv_safe
 from proxy_workbench.proxies.own import check_ipv6
 from proxy_workbench.proxies.sources import http as sources
@@ -31,11 +32,12 @@ FIELDS = ('country', 'opened', 'reason', 'status', 'ms', 'title', 'language', 'p
 #: Default list size and the most proxies to ask per poll.
 ENOUGH, ASKED = 10, 60
 SAMPLE = 10
+MAX_PLACES, MAX_CURSORS = 16384, 128
 #: Tells the country where sites see whoever asks. The connection part of the application asks it as well.
 WHERE = 'https://1.1.1.1/cdn-cgi/trace'
-_places, _placing = {}, threading.Lock()    # proxy -> (until, country, or '' when it has not answered)
+_places, _placing = OrderedDict(), threading.Lock()  # proxy -> (until, country or '')
 _polls = {}                                # data directory -> event set when its poll finishes
-_last = {}                                 # data directory -> the proxy after which the next poll goes on
+_last = OrderedDict()                      # data directory -> last proxy asked
 
 
 def _public(host):
@@ -76,7 +78,9 @@ def _usable(data):
     """(proxy, country or '') of the current public results."""
     pool, now = Pool(data), time.monotonic()
     with _placing:
-        places = {proxy: country for proxy, (until, country) in _places.items() if until > now}
+        for proxy in [proxy for proxy, (until, _) in _places.items() if until <= now]:
+            del _places[proxy]
+        places = {proxy: country for proxy, (_, country) in _places.items()}
     for proxy in pool.refresh():
         row = pool.row_for(proxy)
         if (not row or row.get('cert_check') == 'forged' or row.get('access_id') not in (None, 'default')
@@ -102,11 +106,19 @@ def collection(data):
     return {code: list(grouped[code])[:3] for code in sorted(grouped, key=lambda c: (-len(grouped[c]), c))}
 
 
+def _client(proxy, url, timeout):
+    client = probe_transport.proxy_client(proxy, dict(timeout=timeout))
+    if proxy.startswith(('socks5://', 'socks5h://')):
+        # A failed SOCKS handshake has no pooled HTTP connection to close.
+        wire_report.watch(client, proxy, {'url': url}, {})
+    return client
+
+
 async def _where(proxy):
     """The country where sites see this proxy, or ''. A forged certificate ends the question."""
     with suppress(TimeoutError, httpx.HTTPError, httpx.InvalidURL, OSError, ValueError, AssertionError,
                   sources.SourceFetchError, SOCKSError):
-        async with asyncio.timeout(6), probe_transport.proxy_client(proxy, dict(timeout=5)) as client:
+        async with asyncio.timeout(6), _client(proxy, WHERE, 5) as client:
             async with client.stream('GET', WHERE) as reply:
                 text = await sources._read_bounded_body(reply, {'used': 0}, 4096) if reply.status_code == 200 else b''
                 found = re.search(rb'(?m)^loc=([A-Z]{2})\r?$', text)
@@ -148,6 +160,9 @@ async def _learn(proxies, missing=None):
             if proxy in answers:
                 country = answers[proxy]
                 _places[proxy] = now + (7200 if country else 600), country
+                _places.move_to_end(proxy)
+        while len(_places) > MAX_PLACES:
+            _places.popitem(last=False)
     return answered, last
 
 
@@ -158,7 +173,7 @@ def available(data, countries=None):
         if pending is None:
             _polls[data] = threading.Event()
     if pending is not None:
-        pending.wait()
+        pending.wait(TIMEOUT)
         return collection(data)
     try:
         return _discover(data, countries)
@@ -177,10 +192,7 @@ def _discover(data, countries):
     elif len(pool) >= ENOUGH:
         return pool
     with _placing:
-        now = time.monotonic()
         last = _last.get(data)
-        for proxy in [proxy for proxy, (until, _) in _places.items() if until <= now]:
-            del _places[proxy]
         asked = set(_places)
     # Go on after the last batch: neither expired answers nor ten dead proxies at the start keep the others waiting.
     unknown, resume = [], 0
@@ -192,7 +204,12 @@ def _discover(data, countries):
     unknown = (unknown[resume:] + unknown[:resume])[:ASKED]
     if not unknown:
         return pool
-    answered, _last[data] = asyncio.run(_learn(unknown, missing))
+    answered, last = asyncio.run(_learn(unknown, missing))
+    with _placing:
+        _last[data] = last
+        _last.move_to_end(data)
+        while len(_last) > MAX_CURSORS:
+            _last.popitem(last=False)
     return collection(data) if answered else pool
 
 
@@ -233,7 +250,7 @@ async def _fetch(proxy, url, pin):
         hostname = target.raw_host.decode('ascii')
         # HTTP CONNECT normally uses the tunnel address as the TLS name.
         # Keep the verified numeric destination but authenticate the original host.
-        async with probe_transport.proxy_client(proxy, dict(timeout=TIMEOUT)) as client:
+        async with _client(proxy, url, TIMEOUT) as client:
             transport = client._transport_for_url(target)
             pool = transport._pool
             outer = urlsplit(proxy).hostname if proxy.startswith('https://') else None

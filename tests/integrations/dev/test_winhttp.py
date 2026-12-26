@@ -107,6 +107,70 @@ class WinHTTPTests(unittest.TestCase):
         self.assertIn('PowerShell', out)
         self.assertIn('Excel', out)
 
+    def test_manual_changes_during_confirmation_and_restore_are_preserved(self):
+        fake = FakeNetsh()
+
+        def change_during_prompt(_):
+            fake.server = 'manual.proxy:9000'
+            return 'y'
+
+        with patch.object(winhttp, '_current_platform', return_value='win32'), patch.object(winhttp.subprocess, 'run', fake):
+            with patch('builtins.input', side_effect=change_during_prompt):
+                self.cli('winhttp', 'on', code=1)
+            self.assertEqual(fake.server, 'manual.proxy:9000')
+            self.assertFalse((self.folder / 'winhttp.json').exists())
+            self.cli('winhttp', 'on', '--yes')
+            plan = winhttp.plan_off(self.folder)
+            fake.server = 'another.proxy:9000'
+            with self.assertRaises(winhttp.WinHTTPError):
+                winhttp.apply_off(plan)
+            self.assertEqual(fake.server, 'another.proxy:9000')
+            self.assertTrue(plan.journal.exists())
+
+    def test_damaged_journal_cannot_claim_a_manual_proxy_as_ours(self):
+        fake = FakeNetsh(server='manual:9000')
+        self.folder.mkdir(parents=True, exist_ok=True)
+        journal = self.folder / 'winhttp.json'
+        journal.write_text('{"before":{"direct":true,"server":null,"bypass":null},'
+                           '"after":{"direct":false,"server":"manual:9000","bypass":null},'
+                           '"source":"gateway","port":8899}')
+        journal.chmod(0o600)
+        with self.assertRaises(winhttp.WinHTTPError):
+            winhttp.plan_off(self.folder, platform='win32', runner=fake)
+        self.assertTrue(journal.exists())
+
+    def test_failed_write_that_took_effect_keeps_undo(self):
+        fake = FakeNetsh()
+        plan = winhttp.plan_on(self.folder, self.port, 'gateway', platform='win32', runner=fake)
+
+        def late_failure(cmd, **kwargs):
+            result = fake(cmd, **kwargs)
+            if 'set' in cmd:
+                result.returncode = 1
+            return result
+
+        with self.assertRaises(winhttp.WinHTTPError):
+            winhttp.apply_on(plan, runner=late_failure, platform='win32')
+        self.assertIsNotNone(fake.server)
+        self.assertTrue(plan.journal.exists())
+
+    def test_success_exit_code_without_restoration_keeps_undo(self):
+        fake = FakeNetsh()
+        options = dict(platform='win32', runner=fake)
+        plan = winhttp.plan_on(self.folder, self.port, 'gateway', **options)
+        winhttp.apply_on(plan, **options)
+        undo = winhttp.plan_off(self.folder, **options)
+
+        def ignored(cmd, **kwargs):
+            if cmd[2] == 'reset':
+                return subprocess.CompletedProcess(cmd, 0)
+            return fake(cmd, **kwargs)
+
+        with self.assertRaises(winhttp.WinHTTPError):
+            winhttp.apply_off(undo, runner=ignored, platform='win32')
+        self.assertTrue(undo.journal.exists())
+        self.assertTrue(winhttp.apply_off(undo, **options))
+
     def test_on_decline_confirm_and_offline_restore_from_direct(self):
         fake = FakeNetsh()
         with patch.object(winhttp, '_current_platform', return_value='win32'), patch.object(winhttp.subprocess, 'run', fake):

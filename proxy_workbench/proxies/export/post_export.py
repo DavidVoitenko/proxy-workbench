@@ -29,12 +29,11 @@ import os
 from pathlib import Path
 import re
 import secrets
-import stat
 import subprocess
-import threading
+import time
 from typing import Any
 
-from proxy_workbench.base import route_policy
+from proxy_workbench.base import local_files, paths, route_policy
 from . import service as export_service
 
 TABLE_CONFIG_FILE = 'export-table-targets.json'
@@ -66,23 +65,25 @@ def _load_local_json(path: Path) -> dict[str, Any] | None:
         return None
     except OSError:
         raise PostExportError('config_unreadable') from None
-    if not stat.S_ISREG(info.st_mode):
+    if not paths.regular_file(info):
         raise PostExportError('config_not_regular')
     if os.name == 'posix' and (info.st_mode & 0o002):
         raise PostExportError('config_world_writable')
+    if os.name == 'posix' and (info.st_uid != os.getuid() or info.st_mode & 0o020):
+        raise PostExportError('config_not_private')
     if info.st_size > MAX_CONFIG_BYTES:
         raise PostExportError('config_too_large')
     try:
-        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
+        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
         with os.fdopen(os.open(path, flags), 'rb') as stream:
             opened = os.fstat(stream.fileno())
-            if not stat.S_ISREG(opened.st_mode):
+            if not paths.regular_file(opened) or not os.path.samestat(info, opened):
                 raise PostExportError('config_not_regular')
-            if os.name == 'posix' and (opened.st_mode & 0o002):
-                raise PostExportError('config_world_writable')
             if opened.st_size > MAX_CONFIG_BYTES:
                 raise PostExportError('config_too_large')
             raw = stream.read(MAX_CONFIG_BYTES + 1)
+            if not paths.unchanged_read(info, opened, os.fstat(stream.fileno()), path.lstat()):
+                raise PostExportError('config_unreadable')
     except OSError:
         raise PostExportError('config_unreadable') from None
     if len(raw) > MAX_CONFIG_BYTES:
@@ -102,20 +103,19 @@ def _validate_target_path(value: Any) -> Path:
     target = Path(value)
     if not target.is_absolute():
         raise PostExportError('table_invalid_path')
-    parent = target.parent
     try:
-        parent_info = parent.lstat()
+        target = local_files.local_path(target)
     except OSError:
         raise PostExportError('table_parent_missing') from None
-    if not stat.S_ISDIR(parent_info.st_mode) or stat.S_ISLNK(parent_info.st_mode):
-        raise PostExportError('table_invalid_parent')
+    except ValueError:
+        raise PostExportError('table_invalid_parent') from None
     try:
         existing = target.lstat()
     except FileNotFoundError:
         return target
     except OSError:
         raise PostExportError('table_invalid_path') from None
-    if not stat.S_ISREG(existing.st_mode):
+    if not paths.regular_file(existing):
         raise PostExportError('table_invalid_path')
     return target
 
@@ -134,31 +134,38 @@ def _render_table(rows, fmt: str, fields: tuple[str, ...]) -> str:
     raise PostExportError('table_invalid_format')
 
 
-def _read_export_rows(export_dir: Path, generation: str | None) -> list[dict[str, Any]]:
-    if generation is not None and not export_service.valid_generation_name(generation):
-        return []
-    folder = export_dir / 'generations' / generation if generation else export_dir
-    json_path = folder / 'proxies.json'
-    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
+def _read_export_rows(export_dir: Path, generation: str | None, *, required=False) -> list[dict[str, Any]]:
     try:
+        if generation is not None and not export_service.valid_generation_name(generation):
+            raise ValueError
+        folder = export_dir / 'generations' / generation if generation else export_dir
+        json_path = local_files.local_path(folder / 'ranked.json')
+        # Standalone list exports have no generation manifest.
+        if not os.path.lexists(json_path) and not os.path.lexists(folder / 'status.json'):
+            json_path = json_path.with_name('proxies.json')
+        before = json_path.lstat()
+        if not paths.regular_file(before) or before.st_size > MAX_EXPORT_JSON_BYTES:
+            raise ValueError
+        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
         with os.fdopen(os.open(json_path, flags), 'rb') as stream:
             info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_EXPORT_JSON_BYTES:
-                return []
+            if not paths.regular_file(info) or not os.path.samestat(before, info):
+                raise ValueError
             raw = stream.read(MAX_EXPORT_JSON_BYTES + 1)
-    except OSError:
+            if not paths.unchanged_read(before, info, os.fstat(stream.fileno()), json_path.lstat()):
+                raise ValueError
+        data = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        if not isinstance(data, list) or any(not isinstance(row, dict) for row in data):
+            raise ValueError
+        return data
+    except (OSError, ValueError, RecursionError):
+        if required:
+            raise PostExportError('table_invalid_export') from None
         return []
-    if len(raw) > MAX_EXPORT_JSON_BYTES:
-        return []
-    try:
-        data = json.loads(raw.decode('utf-8'))
-    except (UnicodeError, ValueError, RecursionError):
-        return []
-    return [row for row in data if isinstance(row, dict)] if isinstance(data, list) else []
 
 
 def write_table_for_schedule(data: Path, *, schedule_id: str | None, export_dir: Path,
-                             generation: str | None = None) -> Path | None:
+                             generation: str | None = None, exported: int | None = None) -> Path | None:
     """Write a formula-safe CSV/TSV table if configured for this schedule or default."""
     config = _load_local_json(Path(data) / TABLE_CONFIG_FILE)
     if not config:
@@ -186,17 +193,24 @@ def write_table_for_schedule(data: Path, *, schedule_id: str | None, export_dir:
     if raw_fields is None:
         fields = _DEFAULT_TABLE_FIELDS
     else:
-        if type(raw_fields) is not list or not raw_fields or any(type(item) is not str for item in raw_fields):
+        if (type(raw_fields) is not list or not raw_fields
+                or any(item not in export_service.ROW_FIELDS for item in raw_fields)
+                or len(set(raw_fields)) != len(raw_fields)):
             raise PostExportError('table_invalid_fields')
         fields = tuple(raw_fields)
-    rows = _read_export_rows(Path(export_dir), generation)
-    content = _render_table(rows, fmt, fields)
+    rows = _read_export_rows(Path(export_dir), generation, required=True)
+    if exported is not None and len(rows) != exported:
+        raise PostExportError('table_invalid_export')
+    try:
+        content = _render_table(rows, fmt, fields).encode('utf-8')
+    except (ValueError, TypeError, RecursionError, export_service.ExportError):
+        raise PostExportError('table_invalid_export') from None
     temp = target.with_name(f'.{target.name}.{secrets.token_hex(8)}.tmp')
     try:
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0)
         descriptor = os.open(temp, flags, 0o600)
         with os.fdopen(descriptor, 'wb') as stream:
-            stream.write(content.encode('utf-8'))
+            stream.write(content)
         os.replace(temp, target)
     except OSError:
         try:
@@ -244,23 +258,48 @@ def _clean_env(export_dir: Path, generation: str | None, exported: int | None,
     return env
 
 
-def _drain_pipe(pipe, result: list[int]) -> None:
-    total = 0
-    try:
-        while True:
-            chunk = pipe.read(4096)
-            if not chunk:
-                break
-            if total < MAX_OUTPUT_BYTES:
-                total = min(MAX_OUTPUT_BYTES, total + len(chunk))
-    except OSError:
-        pass
-    finally:
-        result[0] = total
+def _read_ready(fd):
+    # Windows 3.11 cannot set a pipe to nonblocking mode.
+    if os.name == 'nt':
+        import _winapi
+        import msvcrt
         try:
-            pipe.close()
-        except OSError:
-            pass
+            available, _ = _winapi.PeekNamedPipe(msvcrt.get_osfhandle(fd), 0)
+        except BrokenPipeError:
+            return b''
+        if not available:
+            return None
+    try:
+        return os.read(fd, MAX_OUTPUT_BYTES)
+    except BlockingIOError:
+        return None
+
+
+def _wait_command(proc, timeout_s):
+    """Drain both pipes until exit. A descendant can keep either write end open."""
+    deadline = time.monotonic() + timeout_s
+    pipes = {proc.stdout.fileno(): 0, proc.stderr.fileno(): 1}
+    counts = [0, 0]
+    if os.name != 'nt':
+        for fd in pipes:
+            os.set_blocking(fd, False)
+    while True:
+        finished = proc.poll() is not None
+        progress = False
+        for fd, index in list(pipes.items()):
+            chunk = _read_ready(fd)
+            if chunk:
+                counts[index] = min(MAX_OUTPUT_BYTES, counts[index] + len(chunk))
+                progress = True
+            if chunk == b'' or finished and (not chunk or counts[index] == MAX_OUTPUT_BYTES):
+                del pipes[fd]
+        if finished and not pipes:
+            return counts
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(proc.args, timeout_s)
+        if not progress:
+            time.sleep(min(0.01, remaining))
 
 
 def run_allowed_command(data: Path, command_id: str, *, export_dir: Path,
@@ -283,30 +322,25 @@ def run_allowed_command(data: Path, command_id: str, *, export_dir: Path,
         )
     except OSError:
         return {'command': command_id, 'status': 'failed', 'returncode': None}
-    stdout_len, stderr_len = [0], [0]
-    t_out = threading.Thread(target=_drain_pipe, args=(proc.stdout, stdout_len), daemon=True)
-    t_err = threading.Thread(target=_drain_pipe, args=(proc.stderr, stderr_len), daemon=True)
-    t_out.start()
-    t_err.start()
     try:
-        returncode = proc.wait(timeout=timeout_s)
+        stdout_len, stderr_len = _wait_command(proc, timeout_s)
+        returncode = proc.returncode
     except subprocess.TimeoutExpired:
-        proc.kill()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            pass
-        t_out.join(timeout=1)
-        t_err.join(timeout=1)
         return {'command': command_id, 'status': 'timeout', 'returncode': None}
-    t_out.join(timeout=5)
-    t_err.join(timeout=5)
+    except OSError:
+        return {'command': command_id, 'status': 'failed', 'returncode': None}
+    finally:
+        proc.stdout.close()
+        proc.stderr.close()
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=5)
     return {
         'command': command_id,
         'status': 'ok' if returncode == 0 else 'nonzero',
         'returncode': returncode,
-        'stdout_bytes': stdout_len[0],
-        'stderr_bytes': stderr_len[0],
+        'stdout_bytes': stdout_len,
+        'stderr_bytes': stderr_len,
     }
 
 
@@ -319,7 +353,7 @@ def after_scheduled_export(data: Path, *, schedule_id: str | None, export_dir: P
     table_path: Path | None = None
     try:
         table_path = write_table_for_schedule(
-            data, schedule_id=schedule_id, export_dir=export_dir, generation=generation,
+            data, schedule_id=schedule_id, export_dir=export_dir, generation=generation, exported=exported,
         )
         if table_path is not None:
             summary['table_status'] = 'written'
@@ -339,8 +373,8 @@ def after_scheduled_export(data: Path, *, schedule_id: str | None, export_dir: P
         command_id = schedules.get('default')
     if command_id is None:
         return summary
-    csv_candidate = (Path(export_dir) / 'generations' / generation / 'proxies.csv') if generation else None
-    csv_path = csv_candidate if csv_candidate is not None and csv_candidate.is_file() else None
+    csv_candidate = (Path(export_dir) / 'generations' / generation / 'ranked.csv') if generation else None
+    csv_path = csv_candidate if csv_candidate and not csv_candidate.is_symlink() and csv_candidate.is_file() else None
     try:
         outcome = run_allowed_command(
             data, command_id, export_dir=export_dir, generation=generation,

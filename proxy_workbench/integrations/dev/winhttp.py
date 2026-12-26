@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 
+from proxy_workbench.base import route_policy
 from proxy_workbench.base.i18n import tr
 from . import tool_files
 
@@ -128,10 +129,11 @@ def _require_windows(platform):
 
 def _load_journal(raw):
     try:
-        record = json.loads(raw)
-    except json.JSONDecodeError as exc:
+        record = json.loads(raw, object_pairs_hook=route_policy.unique_fields)
+    except (ValueError, RecursionError) as exc:
         raise WinHTTPError(tr('Журнал WinHTTP повреждён.', 'WinHTTP journal is damaged.')) from exc
-    if not isinstance(record, dict):
+    if (not isinstance(record, dict) or record.get('source') not in ('gateway', 'vpn')
+            or record.get('after') != dict(direct=False, server=expected_server(record.get('port')), bypass=BYPASS)):
         raise WinHTTPError(tr('Журнал WinHTTP повреждён.', 'WinHTTP journal is damaged.'))
     return record
 
@@ -218,11 +220,20 @@ def plan_on(folder, port, source, *, runner=None, platform=None):
     )
 
 
+def _check_proxy(plan, expected, *, runner, platform):
+    if show_proxy(runner=runner, platform=platform) != expected:
+        raise WinHTTPError(tr(
+            'Настройка WinHTTP отличается от ожидаемой. Проверьте её через tools winhttp status.',
+            'WinHTTP differs from the expected setting. Check it with tools winhttp status.',
+        ))
+
+
 def apply_on(plan, *, runner=None, platform=None):
-    """Write the undo journal first, then run netsh. Remove the journal if netsh fails."""
+    """Keep the undo record unless a failed write left the old setting intact."""
     _require_windows(platform)
     if plan.already_set:
         return False
+    _check_proxy(plan, plan.current, runner=runner, platform=platform)
     if tool_files.read(plan.journal) != plan.saved:
         raise WinHTTPError(tr('Журнал WinHTTP изменился. Повторите команду.', 'WinHTTP journal changed. Try again.'))
     encoded = json.dumps(plan.record)
@@ -235,10 +246,12 @@ def apply_on(plan, *, runner=None, platform=None):
         raise
     except Exception:
         try:
-            tool_files.write(plan.journal, written, None)
+            if show_proxy(runner=runner, platform=platform) == plan.current:
+                tool_files.write(plan.journal, written, None)
         except (OSError, ValueError):
             pass
         raise
+    _check_proxy(plan, plan.target, runner=runner, platform=platform)
     return True
 
 
@@ -278,9 +291,11 @@ def apply_off(plan, *, runner=None, platform=None):
     _require_windows(platform)
     if plan is None:
         return False
+    _check_proxy(plan, plan.current, runner=runner, platform=platform)
     if tool_files.read(plan.journal) != plan.saved:
         raise WinHTTPError(tr('Журнал WinHTTP изменился. Повторите команду.', 'WinHTTP journal changed. Try again.'))
     if plan.command is not None and not plan.left_alone:
         _run(plan.command, runner=runner)
+        _check_proxy(plan, plan.target, runner=runner, platform=platform)
     tool_files.write(plan.journal, plan.saved, None)
     return not plan.left_alone

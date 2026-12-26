@@ -145,7 +145,7 @@ _SAFE_HOST = re.compile(r'[A-Za-z0-9._:-]+\Z')
 _COUNTRY = re.compile(r'[A-Za-z]{2}\Z')
 PLAYWRIGHT_TYPES = {'http': 'http', 'https': 'https', 'socks5': 'socks5', 'socks5h': 'socks5'}
 SURGE_TYPES = {'http': 'http', 'https': 'https', 'socks5': 'socks5', 'socks5h': 'socks5'}
-THREEPROXY_TYPES = {'http': 'http', 'https': 'http', 'socks4': 'socks4', 'socks5': 'socks5', 'socks5h': 'socks5'}
+THREEPROXY_TYPES = {'http': 'http', 'socks4': 'socks4', 'socks5': 'socks5', 'socks5h': 'socks5'}
 PROMETHEUS_TYPES = {'http', 'https', 'socks4', 'socks5', 'socks5h'}
 
 
@@ -269,6 +269,7 @@ def threeproxy(rows, limit=CLASH_LIMIT):
         '# Working proxies from the latest check.',
         *comment(end='').splitlines(),
         'nscache 65536',
+        'auth iponly',  # The default auth none ignores ACLs, including parent and deny.
     ]
     if parents:
         lines += ['allow *', *parents, 'proxy -p3128 -i127.0.0.1']
