@@ -239,7 +239,10 @@ public final class HomeScreen extends Screen {
             : t(state.state == Model.State.CONNECTED ? "health_connected" : "health_off");
         if (TunnelService.openSession() && state.state == Model.State.CONNECTED && !state.serverless
                 && !app.state().everything) status += "\n" + t("routes_blocked") + "\n" + t("safe_address_some_more");
-        if (TunnelService.onlyApps() && !TunnelService.lockdown()) status += "\n" + t("apps_only_hint");
+        if (halted || TunnelService.apart() > 0 && !TunnelService.onlyApps()) {
+            String scope = TunnelService.blockedScope();
+            if (!scope.isEmpty()) status += "\n" + scope;
+        } else if (TunnelService.onlyApps() && !TunnelService.lockdown()) status += "\n" + t("apps_only_hint");
         String warning = Safety.notice();
         if (warning != null) status += "\n" + warning;
         if (state.others && state.state == Model.State.CONNECTED) status += "\n" + t("health_stranger");

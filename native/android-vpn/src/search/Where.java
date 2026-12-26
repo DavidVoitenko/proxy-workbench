@@ -15,8 +15,10 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.TreeSet;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 
@@ -26,7 +28,20 @@ import org.proxyworkbench.vpn.servers.OpenNodes;
  */
 public final class Where {
     private static final int MAX_TRUSTED = 128;
-    private static final ExecutorService FILES = Executors.newSingleThreadExecutor(work -> new Thread(work, "where-store"));
+    // Each write replaces the whole snapshot. A clear or a newer snapshot supersedes queued writes.
+    private static final ThreadPoolExecutor WRITER = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
+        new ArrayBlockingQueue<>(1), work -> new Thread(work, "where-store"), new ThreadPoolExecutor.DiscardOldestPolicy());
+    private static Runnable latest;
+    private static final Executor FILES = task -> {
+        latest = task;
+        WRITER.execute(() -> {
+            synchronized (Where.class) {
+                if (latest != task) return;
+                latest = null;
+                task.run();
+            }
+        });
+    };
     private static volatile Learned cached;
 
     private Where() { }
@@ -34,10 +49,10 @@ public final class Where {
     private static SharedPreferences memory(Context context) { return context.getSharedPreferences("networks", Context.MODE_PRIVATE); }
 
     /** Null without a network, or below a VPN of another app. */
-    private static String name(Context context) {
+    private static String name(Context context, Network requested) {
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         if (networks == null) return null;
-        Network network = networks.getActiveNetwork();
+        Network network = requested != null ? requested : networks.getActiveNetwork();
         return network == null ? null : describe(context, networks.getNetworkCapabilities(network), networks.getLinkProperties(network), remember(context));
     }
 
@@ -62,8 +77,12 @@ public final class Where {
      * under limits is a detour without them.
      */
     private static String id(Context context, boolean hide, boolean limited) {
+        return id(context, null, hide, limited);
+    }
+
+    private static String id(Context context, Network network, boolean hide, boolean limited) {
         String name;
-        try { name = name(context); }
+        try { name = name(context, network); }
         catch (RuntimeException unavailable) { return null; }
         if (name == null) return null;
         return hash(context, name, (hide ? " hidden" : "") + (limited ? " limited" : ""));
@@ -82,8 +101,9 @@ public final class Where {
         String salt;
         synchronized (Where.class) {
             SharedPreferences memory = memory(context);
-            salt = memory.getString("salt", null);
-            if (salt == null) {
+            try { salt = memory.getString("salt", null); }
+            catch (ClassCastException damaged) { salt = null; }
+            if (salt == null || salt.length() != 36) {
                 salt = java.util.UUID.randomUUID().toString();
                 memory.edit().putString("salt", salt).apply();
             }
@@ -101,9 +121,18 @@ public final class Where {
 
     private static synchronized Learned current(Context context) {
         Learned hit = cached;
-        if (hit != null) return hit;
-        Learned loaded = Learned.read(memory(context).getString("learned", ""));
-        if (loaded.prune(System.currentTimeMillis())) save(context, loaded.save());
+        if (hit != null) {
+            if (hit.prune(System.currentTimeMillis())) save(context, hit.save());
+            return hit;
+        }
+        String saved;
+        try { saved = memory(context).getString("learned", ""); }
+        catch (ClassCastException damaged) { saved = ""; }
+        Learned loaded = Learned.read(saved);
+        if (!remember(context)) loaded.forgetServers();
+        loaded.prune(System.currentTimeMillis());
+        String clean = loaded.save();
+        if (!clean.equals(saved)) save(context, clean);
         cached = loaded;
         return loaded;
     }
@@ -120,15 +149,16 @@ public final class Where {
     /** These first bytes open sites here without a server. */
     public static void form(Context context, boolean hide, int form) { change(context, hide, false, old -> old.with(form, System.currentTimeMillis())); }
 
-    public static boolean remember(Context context) { return memory(context).getBoolean("byNetwork", false); }
+    public static boolean remember(Context context) {
+        try { return memory(context).getBoolean("byNetwork", false); }
+        catch (ClassCastException damaged) { return false; }
+    }
 
     public static synchronized void remember(Context context, boolean enabled) {
-        memory(context).edit().putBoolean("byNetwork", enabled).apply();
-        if (!enabled) {
-            Learned all = current(context);
-            all.forgetServers();
-            save(context, all.save());
-        }
+        Learned all = current(context);
+        if (!enabled) all.forgetServers();
+        latest = null;
+        memory(context).edit().putBoolean("byNetwork", enabled).putString("learned", all.save()).apply();
     }
 
     public static synchronized void carried(Context context, Network network, OpenNodes nodes, OpenNodes.Node server) {
@@ -136,7 +166,7 @@ public final class Where {
         ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
         if (network == null || cm == null) return;
         try {
-            String id = id(context, nodes.hide, AutoRun.limited(context));
+            String id = id(context, network, nodes.hide, AutoRun.limited(context));
             if (id == null || !network.equals(cm.getActiveNetwork())) return;
             change(context, id, old -> old.carried(server.key, System.currentTimeMillis()));
         } catch (RuntimeException unavailable) { /* The connection must survive a change of link. */ }
@@ -205,9 +235,7 @@ public final class Where {
         cached = new Learned();
         trustedIn = null;
         TRUSTED.clear();
-        // Drop the opt-in and salt now. Only old queued snapshots need a final ordered erase.
+        latest = null;
         memory(context).edit().clear().apply();
-        Context app = context.getApplicationContext();
-        FILES.execute(() -> memory(app).edit().remove("learned").apply());
     }
 }

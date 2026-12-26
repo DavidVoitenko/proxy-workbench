@@ -51,8 +51,9 @@ public final class Beside {
         public final List<String> asking;
         public final String error;
         public final boolean waiting;
+        public final long generation;
 
-        Snapshot(Phase phase, String host, int port, List<String> allowed, List<String> asking, String error, boolean waiting) {
+        Snapshot(Phase phase, String host, int port, List<String> allowed, List<String> asking, String error, boolean waiting, long generation) {
             this.phase = phase;
             this.host = host;
             this.port = port;
@@ -60,6 +61,7 @@ public final class Beside {
             this.asking = Collections.unmodifiableList(new ArrayList<>(asking));
             this.error = error;
             this.waiting = waiting;
+            this.generation = generation;
         }
 
         public boolean on() { return phase == Phase.ON; }
@@ -69,7 +71,7 @@ public final class Beside {
     private Phase phase = Phase.OFF;
     private String host = "";
     private int port, requestedPort;
-    private long startingAt;
+    private long startingAt, generation;
     private final Set<String> allowed = new LinkedHashSet<>();
     private final Set<String> asking = new LinkedHashSet<>();
     private String error = "";
@@ -82,7 +84,7 @@ public final class Beside {
     private final Set<String> resumeAllowed = new LinkedHashSet<>();
 
     public synchronized Snapshot snapshot() {
-        return new Snapshot(phase, hasPendingResume() ? resumeHost : host, port, new ArrayList<>(allowed), new ArrayList<>(asking), error, hasPendingResume());
+        return new Snapshot(phase, hasPendingResume() ? resumeHost : host, port, new ArrayList<>(allowed), new ArrayList<>(asking), error, hasPendingResume(), generation);
     }
 
     /** True only when an open session with a carrying server is connected. */
@@ -155,23 +157,29 @@ public final class Beside {
         return hotspots;
     }
 
-    /** Only a named tethering interface can be followed to a new address. wlan1 can be another Wi-Fi. */
-    public static String hotspot(String host) {
+    public static Hotspot link(String host) {
         if (!isPrivateIpv4(host)) return null;
         try {
             NetworkInterface card = NetworkInterface.getByInetAddress(InetAddress.getByName(host.trim()));
-            if (card != null && isHotspotInterface(card.getName())) return card.getName();
+            if (card != null && card.isUp() && card.getIndex() > 0 && isLocalInterface(card.getName()))
+                return new Hotspot(host, card.getName(), card.getIndex());
         } catch (Exception unavailable) { /* Do not guess. */ }
         return null;
     }
 
     public static final class Hotspot {
-        public final String address;
+        public final String address, name;
         public final int index;
 
-        Hotspot(String address, int index) {
+        Hotspot(String address, String name, int index) {
             this.address = address;
+            this.name = name;
             this.index = index;
+        }
+
+        void bind(Map<String, Object> command) {
+            command.put("interface", name);
+            command.put("index", (long) index);
         }
     }
 
@@ -179,9 +187,9 @@ public final class Beside {
         if (!isHotspotInterface(name)) return null;
         try {
             NetworkInterface card = NetworkInterface.getByName(name);
-            if (card != null && card.isUp()) for (InetAddress address : Collections.list(card.getInetAddresses())) {
+            if (card != null && card.isUp() && card.getIndex() > 0) for (InetAddress address : Collections.list(card.getInetAddresses())) {
                 if (address instanceof Inet4Address && isPrivateIpv4(address.getHostAddress()))
-                    return new Hotspot(address.getHostAddress(), card.getIndex());
+                    return new Hotspot(address.getHostAddress(), name, card.getIndex());
             }
         } catch (Exception unavailable) { /* A hotspot may be restarting. */ }
         return null;
@@ -198,12 +206,17 @@ public final class Beside {
 
     /** Transitions to STARTING with optional local APK metadata for Android devices. */
     public synchronized String begin(String selectedHost, int preferredPort, String apkPath, String apkName) {
+        return begin(selectedHost, preferredPort, apkPath, apkName, null);
+    }
+
+    public synchronized String begin(String selectedHost, int preferredPort, String apkPath, String apkName, Hotspot link) {
         if (!isPrivateIpv4(selectedHost)) {
             error = CODE_INVALID_HOST;
             return null;
         }
         int targetPort = preferredPort > 0 && preferredPort <= 65535 ? preferredPort : DEFAULT_PORT;
         phase = Phase.STARTING;
+        generation++;
         startingAt = -1;
         requestedPort = targetPort;
         host = selectedHost.trim();
@@ -224,6 +237,7 @@ public final class Beside {
         cmd.put("action", ACTION_START);
         cmd.put("host", host);
         cmd.put("port", (long) targetPort);
+        if (link != null) link.bind(cmd);
         if (!safeApkPath.isEmpty()) {
             cmd.put("apk_path", safeApkPath);
             cmd.put("apk_name", safeApkName);
@@ -250,7 +264,12 @@ public final class Beside {
         return Json.text(cmd);
     }
 
-    public synchronized String allowCommand(String address) {
+    public synchronized String allowCommand(String address, Snapshot shown) {
+        if (shown.generation != generation || !shown.asking.contains(address) || !asking.contains(address)) return null;
+        return allowCommand(address);
+    }
+
+    synchronized String allowCommand(String address) {
         if (!isPrivateIpv4(address) || phase != Phase.ON) return null;
         String clean = address.trim();
         if (clean.equals(host)) return null;
@@ -271,6 +290,7 @@ public final class Beside {
         if (address == null) return null;
         String clean = address.trim();
         allowed.remove(clean);
+        resumeAllowed.remove(clean);
         asking.remove(clean);
         if (!isPrivateIpv4(clean)) return null;
         Map<String, Object> cmd = new java.util.LinkedHashMap<>();
@@ -342,7 +362,7 @@ public final class Beside {
     /** A new hotspot lease may belong to entirely different guests, even at the same IP. */
     public synchronized void hotspotChanged(String next) {
         if (!hasPendingResume()) return;
-        if (!resumeHost.equals(next)) resumeAllowed.clear();
+        resumeAllowed.clear();
         if (isPrivateIpv4(next)) resumeHost = next;
     }
 
@@ -350,6 +370,10 @@ public final class Beside {
 
     /** Returns a start command to restore suspended sharing if the host address is still available. */
     public synchronized String resumeCommand(List<String> currentAddresses) {
+        return resumeCommand(currentAddresses, null);
+    }
+
+    public synchronized String resumeCommand(List<String> currentAddresses, Hotspot link) {
         if (phase != Phase.OFF || resumeHost.isEmpty()) return null;
         if (!stillAvailable(resumeHost, currentAddresses)) {
             clearResumeLocked();
@@ -362,6 +386,7 @@ public final class Beside {
         List<String> savedAllowed = new ArrayList<>(resumeAllowed);
         clearResumeLocked();
         phase = Phase.STARTING;
+        generation++;
         startingAt = -1;
         host = savedHost;
         requestedPort = savedPort;
@@ -375,6 +400,7 @@ public final class Beside {
         cmd.put("action", ACTION_START);
         cmd.put("host", savedHost);
         cmd.put("port", (long) savedPort);
+        if (link != null) link.bind(cmd);
         if (!savedApkPath.isEmpty() && validApkName(savedApkName)) {
             cmd.put("apk_path", savedApkPath);
             cmd.put("apk_name", savedApkName);

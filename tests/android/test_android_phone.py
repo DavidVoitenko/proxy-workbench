@@ -14,6 +14,81 @@ def source(name):
 
 
 class PhoneSettings(unittest.TestCase):
+    def test_a_selected_pair_is_protected_even_while_switching_levels(self):
+        self.assertIn('Pairs.chosen(state)', source('PhoneOptions'))
+        guard = source('TunnelService').split('boolean protectsSession(', 1)[1].split('static void reconnect(', 1)[0]
+        self.assertIn('Pairs.chosen(current.nodes)', guard)
+
+    def test_malformed_options_and_tasker_extras_fail_closed(self):
+        options = source('PhoneOptions')
+        self.assertIn('catch (ClassCastException', options)
+        where = source('search/Where')
+        self.assertIn('catch (ClassCastException', where)
+        tasker = source('TaskerControl')
+        self.assertIn('catch (ClassCastException', tasker)
+        self.assertLess(tasker.index('extras.get("key") instanceof String'), tasker.index('extras.getString("key")'))
+
+    def test_silent_update_cannot_interrupt_protected_vpn(self):
+        update = source('update/AutoUpdate')
+        silent = update.split('private static boolean silent(', 1)[1].split('private static void night(', 1)[0]
+        self.assertIn('TunnelService.protectsSession(context)', silent)
+        self.assertIn('TunnelService.health.pair', silent)
+        give = update.split('private static void give(', 1)[1].split('session.commit(', 1)[0]
+        self.assertIn('if (automatic && !silent(context))', give)
+
+    def test_tasker_command_is_bound_to_the_current_grant_until_delivery(self):
+        control = source('TaskerControl')
+        service = source('TunnelService')
+        self.assertIn('TaskerControl.consume(this, intent)', service)
+        disable = control.split('void disable(Context context)', 1)[1].split('void restore(', 1)[0]
+        self.assertIn('queued = null', disable)
+        self.assertIn('!AutoRun.view().running()', control)
+        self.assertNotRegex(control, r'putExtra\([^)]*(?:digest|value)|\bLog\.')
+        self.assertIn('Ui.secret(code)', source('screens/settings/PhoneScreen'))
+        root = ET.parse(PHONE / 'AndroidManifest.xml').getroot()
+        self.assertEqual(root.find('application').get(NS + 'allowBackup'), 'false')
+
+    def test_guest_approval_belongs_to_the_listener_shown_on_screen(self):
+        service = source('TunnelService')
+        self.assertIn('beside.allowCommand(address, shown)', service)
+        self.assertIn('TunnelService.allowBeside(addr, snap)', source('screens/ShareVpnScreen'))
+        self.assertIn('Beside.link(host)', service)
+        self.assertIn('beside.resumeCommand(java.util.Collections.singletonList(host),', service)
+        core = (PHONE / 'engine/beside.go').read_text(encoding='utf-8')
+        self.assertIn('h.listener != ln || !h.onLinkLocked()', core)
+        self.assertIn('h.allowed[peer] && h.onLinkLocked()', core)
+
+    def test_road_does_not_activate_pending_manual_exclusions_or_survive_a_halt(self):
+        service = source('TunnelService')
+        reopen = service.split('private boolean reopened()', 1)[1].split('private boolean moved()', 1)[0]
+        self.assertIn('request.packageNames()', reopen)
+        self.assertNotIn(': saved.state.packages()', reopen)
+        freeze = service.split('private void freeze()', 1)[1].split('private boolean reopened()', 1)[0]
+        self.assertIn('blockRoad()', freeze)
+        establish = service.split('private void establish(', 1)[1].split('private void failedStart(', 1)[0]
+        self.assertLess(establish.index('request.retainPassing('), establish.index('request.configure('))
+        simple = source('screens/HomeScreen').split('private void simple()', 1)[1].split('public void refresh()', 1)[0]
+        self.assertIn('TunnelService.blockedScope()', simple)
+
+    def test_protected_download_cannot_go_direct_after_disconnect_or_with_tor(self):
+        look = source('check/Look')
+        guard = look.split('private void protect()', 1)[1].split('private Map<String, Object> fetch(', 1)[0]
+        self.assertIn('requireSession && !TunnelService.openSession()', guard)
+        self.assertIn('keys.tor()', guard)
+        known = source('search/Known')
+        ready = known.split('private static void ready(', 1)[1].split('private static void test(', 1)[0]
+        self.assertIn('saved.tor()', ready)
+        self.assertIn('app.state().tor()', source('screens/settings/PhoneScreen'))
+        self.assertIn('app.state().tor()', source('screens/settings/UpdateScreen'))
+
+    def test_network_memory_erases_before_reenable_and_has_a_bounded_queue(self):
+        where = source('search/Where')
+        switch = where.split('void remember(Context context, boolean enabled)', 1)[1].split('void carried(', 1)[0]
+        self.assertIn('putString("learned", all.save())', switch)
+        self.assertNotIn('newSingleThreadExecutor', where)
+        self.assertIn('ArrayBlockingQueue<>(1)', where)
+        self.assertIn('if (!remember(context)) loaded.forgetServers()', where)
+
     def test_new_choices_are_local_off_and_cleared(self):
         options = source('PhoneOptions')
         for name in ('road', 'saving', 'simple'):

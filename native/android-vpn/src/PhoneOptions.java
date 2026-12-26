@@ -8,6 +8,7 @@ import android.net.NetworkCapabilities;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import org.proxyworkbench.vpn.search.Pairs;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.session.AndroidApps;
 import org.proxyworkbench.vpn.state.Phone;
@@ -20,11 +21,20 @@ public final class PhoneOptions {
         return context.getSharedPreferences("phone", Context.MODE_PRIVATE);
     }
 
-    public static boolean simple(Context context) { return prefs(context).getBoolean("simple", false); }
+    public static boolean simple(Context context) {
+        try { return prefs(context).getBoolean("simple", false); }
+        catch (ClassCastException damaged) { return false; }
+    }
     public static void simple(Context context, boolean on) { prefs(context).edit().putBoolean("simple", on).apply(); }
-    public static boolean road(Context context) { return prefs(context).getBoolean("road", false); }
+    public static boolean road(Context context) {
+        try { return prefs(context).getBoolean("road", false); }
+        catch (ClassCastException damaged) { return false; }
+    }
     public static void road(Context context, boolean on) { prefs(context).edit().putBoolean("road", on).apply(); }
-    public static boolean saving(Context context) { return prefs(context).getBoolean("saving", false); }
+    public static boolean saving(Context context) {
+        try { return prefs(context).getBoolean("saving", false); }
+        catch (ClassCastException damaged) { return false; }
+    }
     public static void saving(Context context, boolean on) { prefs(context).edit().putBoolean("saving", on).apply(); }
 
     private static Set<String> installed(Context context) {
@@ -39,7 +49,7 @@ public final class PhoneOptions {
 
     public static Set<String> outside(Context context, OpenNodes state) {
         if (!road(context) || !Phone.allowed(PassingStore.mode(context, state), state.only, state.tor())
-                || state.mode == OpenNodes.Mode.ALONE) return Collections.emptySet();
+                || state.mode == OpenNodes.Mode.ALONE || Pairs.chosen(state)) return Collections.emptySet();
         return installed(context);
     }
 

@@ -98,6 +98,7 @@ public final class PhoneScreen extends Screen {
         code.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         code.setTextDirection(View.TEXT_DIRECTION_LTR);
         code.setSaveEnabled(false);
+        Ui.secret(code);
         code.setVisibility(View.GONE);
         p.note(page, t("phone_tasker_use", TaskerControl.address(app).toString(), "key"));
     }
@@ -125,7 +126,7 @@ public final class PhoneScreen extends Screen {
             app.say(t("error_busy"), Ui.WAIT);
             return;
         }
-        if (Shield.unseen(app) && !TunnelService.openSession())
+        if ((Shield.unseen(app) || app.state().tor()) && !TunnelService.openSession())
             app.confirm(t("shows_address"), t("check"), this::load);
         else load();
     }
