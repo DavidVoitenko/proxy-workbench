@@ -236,6 +236,16 @@ class WindowsDeliveryTests(unittest.TestCase):
             ci.main()
         self.assertFalse(self.output.exists())
 
+    def test_partial_firewall_setup_is_cleaned_up(self):
+        error = subprocess.CalledProcessError(1, 'netsh.exe')
+        self.commands.side_effect = [None, error, None]
+        with self.assertRaises(subprocess.CalledProcessError), ci.offline(self.dist):
+            self.fail('Both programs must be isolated before they run')
+        first, second, cleanup = [call.args[0] for call in self.commands.call_args_list]
+        self.assertIn('delete', cleanup)
+        self.assertIn(cleanup[-1], first)
+        self.assertIn(cleanup[-1], second)
+
     def test_rejects_unverified_build_before_launch(self):
         for key, wrong in [('verified', dict(launched='true')), ('installer', dict(built=True, per_user=1)),
                            ('artifacts', self.info['artifacts'][:-1])]:

@@ -15,7 +15,7 @@ package_files = runpy.run_path(str(root / 'packaging' / 'package_files.py'))
 analysis = Analysis(
     [str(root / 'packaging' / 'cli_launcher.py')],
     pathex=[str(root), str(root / 'packaging')],
-    datas=package_files['frozen_data'](),
+    datas=package_files['frozen_data'](windows=True),
     hiddenimports=[*package_files['frozen_imports'](), 'portable_windows_upgrade', 'build_portable',
                    'windows_kit_format', 'windows_signing'],
     # Release tooling is only used by windows_signing.verify_signed_set at build time.

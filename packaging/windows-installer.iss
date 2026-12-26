@@ -45,6 +45,8 @@ VersionInfoVersion={#ProductNumericVersion}
 VersionInfoProductTextVersion={#ProductVersion}
 VersionInfoDescription=Proxy Workbench GUI SHA256 {#GetSHA256OfFile(AddBackslash(SourceDir) + AppExeName)}
 RestartApplications=no
+; The desktop host must stop its listeners and return the proxy itself.
+CloseApplications=no
 DefaultDirName={localappdata}\Programs\Proxy Workbench
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -72,7 +74,6 @@ PrivilegesRequiredOverridesAllowed=
 Uninstallable=no
 CreateUninstallRegKey=no
 UsePreviousAppDir=no
-CloseApplications=no
 #else
 UninstallDisplayIcon={app}\{#AppExeName}
 ; The "addtopath" task edits the user's Path. Without this, Explorer is never
@@ -104,7 +105,12 @@ Source: "{#SourceDir}\core\mihomo-*"; DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
 ; The component of an older version has another name and would stay for ever.
+#ifdef CiFilesOnly
 Type: files; Name: "{app}\mihomo-*"
+#else
+Type: files; Name: "{app}\mihomo-windows-amd64-v*.zip"
+Type: files; Name: "{app}\mihomo-windows-arm64-v*.zip"
+#endif
 
 #ifndef CiFilesOnly
 [Icons]
@@ -122,8 +128,11 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 Name: "{autodesktop}\{#AppName} command line"; Filename: "{cmd}"; Parameters: "/k """"{app}\{#AppCliExeName}"" --help"""; WorkingDir: "{%USERPROFILE}"; Tasks: desktopicon
 
 [Registry]
+; Only remove a Path entry that Setup actually added, including after an update.
+Root: HKCU; Subkey: "Software\Proxy Workbench"; ValueType: string; ValueName: "AddedPath"; \
+  ValueData: "{app}"; Check: NeedsAddPath(ExpandConstant('{app}')); Tasks: addtopath; Flags: uninsdeletevalue uninsdeletekeyifempty
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; \
-  ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}')); Tasks: addtopath
+  ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}')); Tasks: addtopath; Flags: preservestringtype
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent; Check: OrdinaryInstall
@@ -153,6 +162,54 @@ begin
   Result := ExpandConstant('{param:PWBUPDATE|0}') <> '1';
 end;
 
+// A one-file launcher can still hold the image after Desktop releases its profile.
+function ImageBusy(Name: string): Boolean;
+var
+  Probe: TFileStream;
+begin
+  Result := False;
+  if not FileExists(Name) then exit;
+  try
+    Probe := TFileStream.Create(Name, fmOpenReadWrite or fmShareDenyNone);
+    Probe.Free;
+  except
+    Result := True;
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Gui, Helper: string;
+  Code, Attempt: Integer;
+begin
+  Result := '';
+  if ImageBusy(ExpandConstant('{app}\{#AppCliExeName}')) then begin
+    Result := 'Wait for the Proxy Workbench command to finish, then try again.';
+    exit;
+  end;
+  Gui := ExpandConstant('{app}\{#AppExeName}');
+  if not ImageBusy(Gui) then exit;
+  Result := 'Quit Proxy Workbench from the Start menu, then try again.';
+  if not OrdinaryInstall then exit;
+  if WizardSilent then begin
+    if ExpandConstant('{param:PWBQUIT|0}') <> '1' then exit;
+  end else
+    if MsgBox('Close Proxy Workbench to update it? This will stop the current connection.',
+              mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES then exit;
+  // Use the installer payload. Never execute a file found in the chosen folder.
+  Helper := ExpandConstant('{tmp}\{#AppCliExeName}');
+  if not FileExists(Helper) then ExtractTemporaryFile('{#AppCliExeName}');
+  if not Exec(Helper, '--quit --for-setup "' + Gui + '"', ExpandConstant('{tmp}'), SW_HIDE,
+              ewWaitUntilTerminated, Code) or (Code <> 0) then exit;
+  for Attempt := 1 to 300 do begin
+    if not ImageBusy(Gui) then begin
+      Result := '';
+      exit;
+    end;
+    Sleep(100);
+  end;
+end;
+
 function NeedsAddPath(Param: string): boolean;
 var
   OrigPath: string;
@@ -167,6 +224,7 @@ end;
 
 // [Registry] can only delete the whole Path, so the uninstaller takes out its own
 // entry. Every other character stays, including the empty entries of other programs.
+// RegWriteStringValue preserves an existing REG_EXPAND_SZ and leaves REG_SZ literal.
 procedure RemoveFromPath(Param: string);
 var
   Rest, Entry, Kept: string;
@@ -194,7 +252,7 @@ begin
   if Kept = '' then
     RegDeleteValue(HKEY_CURRENT_USER, 'Environment', 'Path')
   else
-    RegWriteExpandStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Kept);
+    RegWriteStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Kept);
 end;
 
 // Run one of our own programs without a window and wait. Anything but 0 is a failure.
@@ -226,10 +284,14 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Added: string;
 begin
+  if CurUninstallStep <> usUninstall then exit;
+  PutBack;
+  if not RegQueryStringValue(HKEY_CURRENT_USER, 'Software\Proxy Workbench', 'AddedPath', Added)
+     or (CompareText(Added, ExpandConstant('{app}')) <> 0) then exit;
   if CurUninstallStep = usUninstall then
     RemoveFromPath(ExpandConstant('{app}'));
-  if CurUninstallStep = usUninstall then
-    PutBack;
 end;
 #endif

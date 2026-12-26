@@ -6,6 +6,7 @@ import argparse
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass, replace
 import hashlib
+import ipaddress
 import json
 import operator
 import os
@@ -132,7 +133,15 @@ class Windows:
                     raise ProxyError('unsupported_settings')
                 seen.add(scheme)
             host, _, port = address.rpartition(':')
-            if not _HOST.fullmatch(host) or not re.fullmatch('[0-9]{1,5}', port):
+            if host.startswith('[') and host.endswith(']') and '%' not in host:
+                # Check the literal without normalizing the user's saved spelling.
+                try:
+                    ipaddress.IPv6Address(host[1:-1])
+                except ValueError:
+                    raise ProxyError('unsupported_settings') from None
+            elif not _HOST.fullmatch(host):
+                raise ProxyError('unsupported_settings')
+            if not re.fullmatch('[0-9]{1,5}', port):
                 raise ProxyError('unsupported_settings')
             _port(int(port))
 
