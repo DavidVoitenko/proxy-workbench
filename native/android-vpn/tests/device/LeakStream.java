@@ -6,11 +6,14 @@ import android.os.Bundle;
 import android.os.Process;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -61,16 +64,23 @@ public final class LeakStream extends Instrumentation {
     }
 
     private void probe(DataOutputStream out, int seq, boolean udp) {
-        boolean ok = false;
+        int error;
         String id = String.format(Locale.ROOT, "%08x", seq);
         try {
-            ok = udp ? dns(id, seq) : tcp(id);
+            error = (udp ? dns(id, seq) : tcp(id)) ? 0 : 1;
+        } catch (SocketTimeoutException timeout) {
+            error = 2;
+        } catch (EOFException shortReply) {
+            error = 3;
+        } catch (SocketException socketError) {
+            error = 4;
         } catch (IOException blocked) {
-            if (seq == 1) android.util.Log.i("LeakStream", (udp ? "DNS " : "TCP ") + blocked);
+            error = 5;
         }
         int result = 2 * seq + (udp ? 1 : 0);
         synchronized (out) {
-            try { out.writeInt(ok ? result : -result); }
+            // The ID fits in 16 bits. Keep the signed frame and include a reason only on failure.
+            try { out.writeInt(error == 0 ? result : -((error << 16) | result)); }
             catch (IOException closed) { /* The host ended the run. */ }
         }
     }
@@ -90,6 +100,9 @@ public final class LeakStream extends Instrumentation {
                     byte[] reply = new byte[54];
                     new DataInputStream(bridge.getInputStream()).readFully(reply);
                     listener.send(new DatagramPacket(reply, reply.length, packet.getSocketAddress()));
+                } catch (IOException failed) {
+                    // A failed adb stream belongs to one query. Keep listening for the next control.
+                    if (!listener.isClosed()) android.util.Log.e("LeakStream", "DNS bridge " + failed.getClass().getSimpleName());
                 }
             } catch (IOException closed) {
                 if (!listener.isClosed()) android.util.Log.e("LeakStream", "DNS bridge " + closed);
@@ -100,7 +113,9 @@ public final class LeakStream extends Instrumentation {
 
     @Override public void onStart() {
         if (!"org.proxyworkbench.vpn.leak".equals(getTargetContext().getPackageName())) throw new AssertionError();
-        ThreadPoolExecutor pool = new ThreadPoolExecutor(16, 16, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(8));
+        // After an emulator stall adb can release several seconds of probes together. Never discard one.
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(16, 16, 0, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(8), new ThreadPoolExecutor.CallerRunsPolicy());
         try (Socket control = new Socket("127.0.0.1", port);
              DatagramSocket listener = new DatagramSocket(new InetSocketAddress("127.0.0.1", 0))) {
             control.setSoTimeout(65000); // The VPN controller starts between the control and the stream.

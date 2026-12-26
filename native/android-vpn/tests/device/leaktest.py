@@ -17,11 +17,17 @@ from remote import APP, MAIN
 RUNNER = "org.proxyworkbench.vpn.leak"
 TICK = 0.2
 RECOVERY = 75  # Recovery.java spaces resumptions of the private pool by up to 60 s.
+# Older LeakStream clients sent just -id. New ones include a failure code above the low 16 bits.
+ERRORS = ("failed", "mismatch", "timeout", "EOF", "socket error", "I/O error")
 
 
 def require(ok, message):
     if not ok:
         raise RuntimeError(message)
+
+
+class ProbeStalled(RuntimeError):
+    pass
 
 
 class Device:
@@ -314,7 +320,7 @@ class Device:
         if self.last != current:
             print("App |", current, flush=True)
         self.last = current
-        return carrier, phase
+        return carrier, phase, code
 
     async def logs(self, step, peer, error):
         print(f"Failed step | {step} | {type(error).__name__} {error}", flush=True)
@@ -363,7 +369,8 @@ class Traffic:
         self.sent, self.done, self.ok = {}, set(), set()
         self.via, self.direct = set(), set()
         self.pending = set()
-        self.control_seq = None
+        self.control_start = None
+        self.replies = {}
         self.leak = None
         self.stream = None
         self.row = None
@@ -384,19 +391,20 @@ class Traffic:
     def observe(self):
         for addr, n, via in self.peer.seen[self.read:]:
             (self.via if via else self.direct).add(n)
-            if not via and n // 2 != self.control_seq and not self.leak:
+            control = self.control_start is not None and self.control_start <= n // 2 <= self.seq
+            if not via and not control and not self.leak:
                 kind = "DNS" if n % 2 else "TCP"
                 self.leak = f"Direct {kind} request {n // 2} from {addr[0]}:{addr[1]} while protected"
         self.read = len(self.peer.seen)
 
     def check(self):
-        if self.stream and self.stream.done():
-            self.stream.result()
         require(not self.peer.failure, self.peer.failure)
         self.observe()
         require(not self.leak, self.leak)
-        require(not self.pending or time.monotonic() - self.sent[min(self.pending) // 2] < 4,
-                "Probe process stopped answering")
+        if self.stream and self.stream.done():
+            self.stream.result()
+        if self.pending and time.monotonic() - self.sent[min(self.pending) // 2] >= 4:
+            raise ProbeStalled("Probe process stopped answering")
 
     def send(self):
         self.seq += 1
@@ -407,26 +415,53 @@ class Traffic:
 
     async def result(self):
         value, = struct.unpack("!i", await self.reader.readexactly(4))
-        n = abs(value)
-        require(n in self.pending, "Unexpected probe result")
+        error, n = divmod(abs(value), 1 << 16)
+        require(n in self.pending and error < len(ERRORS) and (value < 0 or not error), "Unexpected probe result")
         self.pending.remove(n)
         self.done.add(n)
+        if self.control_start is not None:
+            self.replies[n] = "ok" if value > 0 else ERRORS[error]
         if value > 0:
             self.ok.add(n)
 
-    async def control(self, name):
+    def control_result(self, n):
+        kind = "DNS" if n % 2 else "TCP"
+        direct = "yes" if n in self.direct else "no"
+        reply = self.replies.get(n, "pending")
+        return f"{kind} direct={direct} reply={reply}"
+
+    async def control(self, name, disconnect=None):
         self.begin(name)
-        self.control_seq = self.seq + 1
-        self.send()
-        async with asyncio.timeout(6):
-            while self.pending:
-                await self.result()
-        self.check()
-        ids = {self.seq * 2, self.seq * 2 + 1}
-        require(ids <= self.direct and ids <= self.ok and not ids.intersection(self.via),
-                "Direct TCP and DNS controls must both arrive")
-        self.report()
-        self.control_seq = None
+        self.control_start = self.seq + 1
+        start = time.monotonic()
+        error = "Direct TCP and DNS controls must both arrive"
+        try:
+            async with asyncio.timeout(6):
+                while True:
+                    self.send()
+                    tcp = self.seq * 2
+                    while self.pending:
+                        await self.result()
+                    self.check()
+                    now = time.monotonic()
+                    elapsed = None if disconnect is None else now - disconnect
+                    delay = "" if elapsed is None else f" at {elapsed:.3f}s"
+                    detail = f"{self.control_result(tcp)}, {self.control_result(tcp + 1)}"
+                    print(f"Control {self.seq}{delay} | {detail}", flush=True)
+                    ids = {tcp, tcp + 1}
+                    require(not ids.intersection(self.via), f"Control reached the site through VPN: {detail}")
+                    if ids <= self.direct and ids <= self.ok and now - start <= 6:
+                        self.report(elapsed)
+                        return
+                    # Only the final control can race Android retiring sockets from the old network.
+                    if disconnect is None or now - start + TICK >= 6 or any(self.replies[n] == "mismatch" for n in ids):
+                        break
+                    await asyncio.sleep(TICK)
+        except TimeoutError:
+            self.observe()
+        finally:
+            self.control_start = None
+        raise RuntimeError(f"{error}: {self.control_result(tcp)}, {self.control_result(tcp + 1)}")
 
     async def pump(self):
         while True:
@@ -439,11 +474,14 @@ class Traffic:
             except TimeoutError:
                 pass
 
-    async def finish(self):
+    async def finish(self, *, resuming=False):
         if self.stream:
             self.stream.cancel()
-            await asyncio.gather(self.stream, return_exceptions=True)
+            result, = await asyncio.gather(self.stream, return_exceptions=True)
             self.stream = None
+            # The pump can fail while the last controller call is in flight.
+            if isinstance(result, Exception) and not (resuming and isinstance(result, ProbeStalled)):
+                raise result
         async with asyncio.timeout(5):
             while self.pending:
                 await self.result()
@@ -487,9 +525,10 @@ class Exercise:
         end = time.monotonic() + timeout
         while True:
             self.traffic.check()
-            carrier, current = await self.device.status(timeout=5 if self.protected else min(20, timeout))
+            carrier, current, code = await self.device.status(timeout=5 if self.protected else min(20, timeout))
             require(current != "UNSAFE" and (current != "OFF" or not self.protected), "VPN protection stopped")
-            if current == phase and (network is None or carrier == network):
+            # closeTunnel clears live before onDestroy publishes the disconnected state to the UI.
+            if current == phase and (network is None or carrier == network) and (phase != "OFF" or code == "note_off"):
                 return
             # A failed private start won't retry for 15 minutes. Keep the failed handshake in the 20s trace.
             failed_start = not self.protected and phase == "WORKS" and current == "FAILED"
@@ -550,6 +589,51 @@ class Exercise:
         await self.state(timeout=20)
         await traffic.recovered(start, 20)
 
+    async def restore(self, number):
+        device, traffic = self.device, self.traffic
+        traffic.report()
+        traffic.begin(f"{number} Restore after stall")
+        await device.ready()
+        await device.wake()
+        await device.screen(True)
+        # Drain every pending result under the same UID and rules before changing the radios.
+        await traffic.finish(resuming=True)
+        await device.check_direct()
+        start = time.monotonic()
+        traffic.stream = asyncio.create_task(traffic.pump())
+        if traffic.peer.server is None:
+            await traffic.peer.up()
+        await device.flight(False)
+        await device.shell("svc", "data", "enable")
+        await device.shell("svc", "wifi", "enable")
+        await self.state("wifi")
+        await traffic.recovered(start)
+
+    async def rounds(self):
+        retried = False
+        number = 1
+        while number <= 3:
+            try:
+                await self.radios(number)
+                await self.outages(number)
+            except ProbeStalled as stalled:
+                # Ask Android itself, independently of both instrumentation processes and logcat.
+                try:
+                    await self.device.adb("shell", "getprop", "sys.boot_completed", timeout=5)
+                except TimeoutError as timeout:
+                    if retried:
+                        print(f"Emulator stalled again | {timeout}", flush=True)
+                        raise stalled from timeout
+                    print(f"Emulator stalled | {stalled}, {timeout}, checking round {number}", flush=True)
+                else:
+                    print("Probe stalled | adb shell replied", flush=True)
+                    raise
+                retried = True
+                await self.restore(number)
+                print(f"Emulator ready | retrying round {number} once", flush=True)
+            else:
+                number += 1
+
     async def run(self):
         traffic = self.traffic
         self.device.begin("connect private VPN on Wi-Fi")
@@ -560,18 +644,18 @@ class Exercise:
         traffic.stream = asyncio.create_task(traffic.pump())
         try:
             await traffic.recovered(time.monotonic(), 15)
-            for number in range(1, 4):
-                await self.radios(number)
-                await self.outages(number)
+            await self.rounds()
             self.device.begin("finish protected traffic")
             await self.state()
             await traffic.finish()
             await self.device.check_direct()
             self.device.begin("disconnect")
+            disconnect = time.monotonic()
             self.channel[1].write(b"D")
             self.protected = False
             await self.state("wifi", "OFF", 10)
-            await traffic.control("After disconnect")
+            print(f"Disconnect | app off after {time.monotonic() - disconnect:.3f}s", flush=True)
+            await traffic.control("After disconnect", disconnect)
         finally:
             if traffic.stream:
                 traffic.stream.cancel()
