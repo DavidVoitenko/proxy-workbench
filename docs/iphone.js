@@ -460,11 +460,18 @@
     return safeCountry === 'ALL' ? `${cleanBase}fresh.txt` : `${cleanBase}servers/${safeCountry}.txt`;
   };
 
-  const profileUrl = (base, format, country, profileCountries) => {
+  const SMART_LANGS = 'ar az bn de en es fa fr hi id it ja kk ko my pl pt ru tr uk ur uz vi zh-CN'.split(' ');
+  const profileLanguage = locale => {
+    const code = String(locale || '').split('-')[0].toLowerCase();
+    if (code === 'zh') return 'zh-CN';
+    return SMART_LANGS.includes(code) ? code : 'en';
+  };
+  const profileUrl = (base, format, country, profileCountries, smartLang) => {
     const cleanBase = base.endsWith('/') ? base : `${base}/`;
     const safeCountry = validCountry(country);
     if (format === 'links') return listUrl(cleanBase, safeCountry);
     const ext = format === 'clash' ? 'yaml' : 'json';
+    if (safeCountry === 'ALL' && smartLang) return `${cleanBase}servers/iphone.${profileLanguage(smartLang)}.${ext}`;
     const rootFile = `${cleanBase}iphone.${ext}`;
     if (safeCountry === 'ALL') return rootFile;
     if (Array.isArray(profileCountries) && !profileCountries.includes(safeCountry)) return rootFile;
@@ -473,13 +480,14 @@
 
   const storeUrl = app => `https://apps.apple.com/app/id${APPS[validApp(app)].store}`;
 
-  const buildHandoffUrl = (origin, pathname, app, country, fromMirror) => {
+  const buildHandoffUrl = (origin, pathname, app, country, fromMirror, smartLang) => {
     const params = new URLSearchParams({
       step: 'open',
       app: validApp(app),
       country: validCountry(country),
     });
     if (fromMirror) params.set('from', 'mirror');
+    if (smartLang) params.set('groups', profileLanguage(smartLang));
     return `${origin}${pathname}?${params.toString()}`;
   };
 
@@ -509,6 +517,9 @@
         ? rp.countries.filter(code => typeof code === 'string' && COUNTRY_RE.test(code))
         : [];
       iphoneProfiles = { singBox, clash, countries: profCountries };
+      if (rp.smart && typeof rp.smart === 'object') {
+        iphoneProfiles.smart = ['json', 'yaml'].filter(ext => Array.isArray(rp.smart[ext]?.countries));
+      }
     }
     return { published, checkedAt: new Date(checkedMs), countries, iphoneProfiles };
   };
@@ -613,6 +624,8 @@
     step: query.get('step') === 'open' ? 'open' : 'full',
     profileCountries: null,
     hasProfiles: true,
+    smartFormats: ['json', 'yaml'],
+    smart: query.get('step') === 'open' && SMART_LANGS.includes(query.get('groups')),
   };
 
   const appButtons = [...document.querySelectorAll('#ip-apps .iphone-app-btn')];
@@ -627,6 +640,13 @@
   const installBtn = $('ip-install');
   const addBtn = $('ip-add');
   const profileNote = $('ip-profile-note');
+  const smartBox = $('ip-smart-box');
+  const smartCheck = $('ip-smart');
+  const smartLanguage = state.smart ? query.get('groups') : profileLanguage(lang === 'en' ? navigator.language : lang);
+  const canChooseGroups = () => state.hasProfiles && state.country === 'ALL' &&
+    ((state.app === 'sing-box' && state.smartFormats.includes('json')) ||
+     (state.app === 'clash-mi' && state.smartFormats.includes('yaml')));
+  const chosenLanguage = () => state.smart && canChooseGroups() ? smartLanguage : '';
   const addNote = $('ip-add-note');
   const missingHint = $('ip-missing-hint');
   const handoffOpen = $('ip-handoff-open');
@@ -644,7 +664,7 @@
   const currentTargetUrl = () => {
     const app = APPS[state.app];
     const format = (app.format !== 'links' && state.hasProfiles) ? app.format : 'links';
-    return profileUrl(state.base, format, state.country, state.profileCountries);
+    return profileUrl(state.base, format, state.country, state.profileCountries, chosenLanguage());
   };
 
   const render = () => {
@@ -655,6 +675,8 @@
     const store = storeUrl(state.app);
     const deeplink = app.link(url);
     const inHandoff = state.step === 'open';
+    if (smartBox) smartBox.hidden = !canChooseGroups();
+    if (smartCheck) smartCheck.checked = Boolean(chosenLanguage());
 
     for (const btn of appButtons) {
       const selected = btn.dataset.app === state.app;
@@ -670,7 +692,7 @@
     if (addBtn) {
       if (addBtn.getAttribute('aria-disabled') !== 'true') {
         addBtn.href = inTelegram
-          ? buildHandoffUrl(location.origin, location.pathname, state.app, state.country, state.fromMirror)
+          ? buildHandoffUrl(location.origin, location.pathname, state.app, state.country, state.fromMirror, chosenLanguage())
           : deeplink;
       }
       addBtn.textContent = fmt(T.btn_add, { app: app.name });
@@ -678,7 +700,7 @@
       addBtn.rel = inTelegram ? 'noopener' : '';
     }
     if (profileNote) {
-      profileNote.textContent = isProfile ? (T.profile_auto_note || '') : (T.profile_links_note || '');
+      profileNote.textContent = chosenLanguage() ? T.smart_note : isProfile ? (T.profile_auto_note || '') : (T.profile_links_note || '');
     }
     if (addNote) {
       addNote.textContent = inTelegram ? (T.add_note_telegram || '') : fmt(T.add_note_browser, { app: app.name });
@@ -732,6 +754,12 @@
     });
   });
 
+  if (smartCheck) {
+    smartCheck.addEventListener('change', () => {
+      state.smart = smartCheck.checked;
+      render();
+    });
+  }
   if (countrySelect) {
     countrySelect.addEventListener('change', () => {
       state.country = validCountry(countrySelect.value);
@@ -829,6 +857,7 @@
         if (data.iphoneProfiles) {
           state.hasProfiles = data.iphoneProfiles.singBox > 0 || data.iphoneProfiles.clash > 0;
           state.profileCountries = data.iphoneProfiles.countries;
+          state.smartFormats = data.iphoneProfiles.smart || [];
         } else {
           state.hasProfiles = false;
           state.profileCountries = [];

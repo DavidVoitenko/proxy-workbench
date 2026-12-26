@@ -15,6 +15,7 @@ Every input file and line is treated as untrusted and strictly bounded.
 from __future__ import annotations
 
 from collections.abc import Sequence
+import copy
 import ipaddress
 import json
 import os
@@ -394,9 +395,9 @@ def _read_bounded(path: Path, max_bytes: int = MAX_INPUT_BYTES) -> str:
     if not path.is_file() or path.is_symlink():
         return ''
     try:
-        if path.stat().st_size > max_bytes:
-            return ''
-        return path.read_text(encoding='utf-8')
+        with path.open('rb') as stream:
+            data = stream.read(max_bytes + 1)
+        return data.decode('utf-8') if len(data) <= max_bytes else ''
     except (OSError, UnicodeError):
         return ''
 
@@ -530,3 +531,216 @@ def build_branch_profiles(
         'countries': written_countries,
         'total_bytes': total_bytes,
     }
+
+
+# Only the separately imported Groups profile probes additional country exits
+# and downloads the two clients' respective copies of the hosts list.
+SMART_MAX = 128
+SMART_BASE = public_nodes.FRESH_URL.rsplit('/', 1)[0] + '/servers/'
+_FLAG = re.compile(r'^([🇦-🇿]{2})')
+
+
+def _place(node):
+    # The branch writes the measured exit flag first. Never infer ownership
+    # or country from a substring of a free-form server title.
+    match = _FLAG.match(node.name)
+    if not match:
+        return ''
+    code = ''.join(chr(ord(c) - ord('🇦') + ord('A')) for c in match[1])
+    return '' if code in ('XX', 'ZZ', 'EU', 'UN', 'AP') else code
+
+
+def _site_sets():
+    from proxy_workbench.proxies.checks import ai_services
+    from proxy_workbench.vpn import sensitive
+    from ..diagnosis.blocked_sites import KINDS, domains
+
+    found = {kind: domains([*(ai_services.expand('ai') if kind == 'ai' else ()), *names]) for kind, names in KINDS.items()}
+    found['banks'] = [*(name for name, category in sensitive.BUILTIN.items() if category == 'finance'), *sensitive.SELLERS]
+    return found
+
+
+def _second_server(regular, spare, original):
+    from ..service import shield
+
+    # No URL test may dial a second hop directly, even before the switch.
+    seen = set().union(*(shield.signs(original[node.key]) for node in regular))
+    for second in spare:
+        if (second.kind not in ('trojan', 'vless', 'vmess', 'anytls') or not _place(second)
+                or not profile.carries_udp(second)
+                or not profile.encrypted(second, shared=True) or shield.signs(original[second.key]) & seen):
+            continue
+        for first in regular:
+            if (_place(first) and _place(first) != _place(second) and shield.carried(first, second)
+                    and shield.literal(first.server) is not None):
+                return first, second
+    return None
+
+
+class SmartPool(NamedTuple):
+    config: dict
+    countries: dict[str, list[str]]
+    pair: tuple[Node, Node] | None
+
+
+def smart_pool(nodes, *, sing_box, limit=ALL_TARGET, capacity=SMART_MAX):
+    """Keep the original automatic pool, then add only missing partners by country."""
+    options = profile_options()
+    if not 1 <= limit <= SMART_MAX:
+        return None
+    capacity = max(limit, min(capacity, SMART_MAX))
+    selected = select_profile_nodes(nodes, limit=MAX_INPUT_LINES)
+    if sing_box:
+        selected, _ = _singbox_convertible_pool(selected, options, len(selected))
+    if not selected:
+        return None
+    # Short internal names cannot collide with controls or inject Mihomo rules.
+    sources = {node.key: node for node in selected}
+    selected = [Node(f'{node.name[:2] if _place(node) else "🌐"} {i}', node.options, node.source)
+                for i, node in enumerate(selected, 1)]
+    main = selected[:limit]
+    regular = main.copy()
+    # Distinct protocols on one IP do not make a spare server.
+    addresses = set()
+    by_country = {}
+    for node in selected:
+        code = _place(node)
+        identity = code, _canonical_server(node.server)
+        if code and identity not in addresses:
+            addresses.add(identity)
+            by_country.setdefault(code, []).append(node)
+    groups = {}
+    for code, members in by_country.items():
+        if len(members) < 2:
+            continue
+        exits = [node for node in members if node in main]
+        extra = members[len(exits):2]
+        if len(regular) + len(extra) > capacity:
+            continue
+        regular.extend(extra)
+        groups[code] = [node.name for node in (*exits, *extra)]
+    used = set(regular)
+    pair = _second_server(regular, [node for node in selected if node not in used], sources)
+    if sing_box:
+        cfg = profile_singbox.build(regular, options).config
+        auto = next(o for o in cfg['outbounds'] if o['tag'] == profile.AUTO)
+        auto['outbounds'] = [node.name for node in main]
+        if len(regular) > len(main):
+            base = profile_singbox.build(main, options).config
+            auto['interval'] = next(o['interval'] for o in base['outbounds'] if o['tag'] == profile.AUTO)
+        _assert_singbox_invariants(cfg)
+    else:
+        cfg = profile.build(regular, options, mixed_port=7890)
+        cfg.pop('tun', None)
+        auto = next(g for g in cfg['proxy-groups'] if g['name'] == profile.AUTO)
+        auto['proxies'] = [node.name for node in main]
+        _attach_fallback_group(cfg, options)
+        _assert_clash_invariants(cfg)
+    return SmartPool(cfg, groups, pair)
+
+
+def smart_profile(pool, labels, *, sing_box):
+    """Render one language. The original LAN, DNS, IPv6 and plain-port rules stay first."""
+    cfg = copy.deepcopy(pool.config)
+    groups_key, name, members = ('outbounds', 'tag', 'outbounds') if sing_box else ('proxy-groups', 'name', 'proxies')
+    groups = cfg[groups_key]
+    original = {group[name]: group for group in groups}
+    auto = original[profile.AUTO]
+    auto[name] = labels['fastest']
+    opened = original[profile.OPEN]
+    opened[members] = [labels['country']]
+    if sing_box:
+        opened['default'] = labels['country']
+    else:
+        original[_FALLBACK_GROUP]['hidden'] = True
+        opened['hidden'] = True
+    controls = []
+
+    def selector(tag, choices, *, hidden=False):
+        if sing_box:
+            controls.append(dict(type='selector', tag=tag, outbounds=choices, default=choices[0],
+                                 interrupt_exist_connections=True))
+        else:
+            controls.append({'type': 'select', 'name': tag, 'proxies': choices,
+                             'empty-fallback': 'REJECT', 'hidden': hidden})
+
+    flags = {}
+    for code, exits in sorted(pool.countries.items()):
+        flag = ''.join(chr(ord('🇦') + ord(c) - ord('A')) for c in code)
+        flags[code] = flag + ' ' + code
+        groups.append({**auto, name: flags[code], members: exits, **({} if sing_box else {'lazy': True})})
+    selector(labels['country'], [labels['fastest'], *flags.values()])
+    rules = cfg['route']['rules'] if sing_box else cfg['rules']
+    ads, direct = labels['ads'], labels['direct']
+    selector(ads, [labels['show'], labels['hide']])
+    selector(labels['same'], [profile.OPEN], hidden=True)
+    selector(labels['vpn'], [profile.OPEN], hidden=True)
+    if sing_box:
+        groups += [dict(type='direct', tag=direct, domain_resolver='dns-open'),
+                   dict(type='block', tag=labels['hide'])]
+        selector(labels['show'], [profile.OPEN])
+        cfg['route']['rule_set'] = [dict(type='remote', tag='ads', format='binary', url=SMART_BASE + 'iphone.srs',
+                                         http_client=dict(detour=profile.OPEN), update_interval='7d')]
+    else:
+        selector(direct, ['DIRECT'], hidden=True)
+        selector(labels['show'], ['PASS'], hidden=True)
+        selector(labels['hide'], ['REJECT'], hidden=True)
+        cfg['rule-providers']['ads'] = dict(type='http', behavior='domain', format='mrs', interval=604800,
+                                            url=SMART_BASE + 'iphone.mrs', proxy=profile.OPEN, path='./iphone.mrs',
+                                            **{'size-limit': 1048576})
+        rules.insert(-2, f'RULE-SET,ads,{ads}')
+
+    _double(cfg, pool.pair, labels, selector, sing_box)
+    if sing_box:
+        # Even 'Show' must not bypass double protection.
+        rules.append(dict(rule_set='ads', outbound=ads))
+    for key, domains in _site_sets().items():
+        title = labels.get(key, key)
+        choices = [labels['vpn']] if key == 'banks' else [labels['same'], *flags.values()]
+        selector(title, [*choices, direct])
+        if sing_box:
+            rules.append(dict(domain_suffix=domains, outbound=title))
+        else:
+            cfg['rule-providers'][key] = dict(type='inline', behavior='domain', payload=['+.' + d for d in domains])
+            rules.insert(-2, f'RULE-SET,{key},{title}')
+    cfg[groups_key] = controls + groups
+    return _encode_singbox(cfg) if sing_box else YAML_UPDATE_HEADER + profile.encode(cfg)
+
+
+def _double(cfg, pair, labels, selector, sing_box):
+    # A cached "on" must not silently become single-hop when a later list lacks a pair.
+    double, on, off = (labels[key] for key in ('double', 'on', 'off'))
+    if sing_box:
+        # A selector cannot examine other selectors. A Clash mode can take
+        # precedence over every site choice, including Direct, and DNS.
+        active = f'{double} · {on}'
+        cfg['experimental'] = dict(clash_api=dict(default_mode=f'{double} · {off}'),
+                                   cache_file=dict(enabled=True, cache_id='workbench-iphone'))
+        if pair:
+            first, second = pair
+            link = profile.Link(on, second, first.name)
+            cfg['outbounds'].extend(profile_singbox._convert(link, profile_options(), set()))
+        else:
+            cfg['outbounds'].append(dict(type='block', tag=on))
+        cfg['route']['rules'].append(dict(clash_mode=active, outbound=on))
+        dns = cfg['dns']
+        dns['servers'].append(dict(dns['servers'][0], tag='dns-double', detour=on))
+        dns['rules'].append(dict(clash_mode=active, server='dns-double'))
+    else:
+        cfg['profile']['store-selected'] = True
+        selector(double, [off, on])
+        selector(off, ['PASS'], hidden=True)
+        if pair:
+            first, second = pair
+            # A TCP-only proxy would let Mihomo fall through to a site exception on UDP.
+            link = profile.Link(on, second, first.name)
+            plan = profile.Plan((link,), (on,), True)
+            cfg['proxies'].extend(profile._outbounds(plan, profile_options()))
+        else:
+            selector(on, ['REJECT'], hidden=True)
+        cfg['rules'].insert(-2, f'MATCH,{double}')
+        # Numeric upstreams follow the same double / ordinary decision as sites.
+        dns = cfg['dns']
+        dns['respect-rules'] = True
+        dns['nameserver'] = [item.removesuffix('#Open') for item in dns['nameserver']]
+        dns.pop('direct-nameserver', None)
