@@ -24,9 +24,10 @@ from proxy_workbench.unblock.servers.portmap import load_private, save_private
 CONFIG_FILE = 'gui-rotation.json'
 LINKS_FILE = 'rotation-links.json'
 EXTERNAL_IP = 'https://api64.ipify.org'
-REFUSALS = (403, 429, 503)
+REFUSALS = (403, 407, 429, 503)
 DEFAULTS = dict(enabled=False, hosts=[], on_refusal=True, on_connect_error=True, interval_seconds=0, cooldown=300,
-                tiers=['public'], paid_providers=[], daily_megabytes=0, daily_requests=0)
+                tiers=['public'], paid_providers=[], daily_megabytes=0, daily_requests=0,
+                skip_paid_media=False, media_domains=[])
 _ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
 
 
@@ -50,7 +51,7 @@ def clean(value):
     for name, default in DEFAULTS.items():
         if type(result[name]) is not type(default):
             raise UnblockError('rotation_invalid', name)
-    for name in ('hosts', 'paid_providers', 'tiers'):
+    for name in ('hosts', 'paid_providers', 'tiers', 'media_domains'):
         if len(result[name]) > 256 or any(type(item) is not str or len(item) > 254 for item in result[name]):
             raise UnblockError('rotation_invalid', name)
     result['hosts'] = _hosts(result['hosts'])
@@ -60,7 +61,8 @@ def clean(value):
         raise UnblockError('rotation_budget')
     if result['enabled'] and not (result['on_refusal'] or result['on_connect_error'] or result['interval_seconds']):
         raise UnblockError('rotation_reason')
-    policy(result)
+    built = policy(result)
+    result['media_domains'] = list(built.media_domains)
     return result
 
 
@@ -74,6 +76,12 @@ def policy(settings):
     budget = {name: settings['daily_' + name] for name in ('megabytes', 'requests') if settings['daily_' + name]}
     if budget and 'paid' in settings['tiers']:
         document['budget'] = budget
+    if settings.get('skip_paid_media'):
+        document['skip_paid_media'] = True
+        if settings.get('media_domains'):
+            document['media_domains'] = list(settings['media_domains'])
+    elif settings.get('media_domains'):
+        raise UnblockError('rotation_invalid', 'media_domains')
     return Policy.from_json(document)
 
 

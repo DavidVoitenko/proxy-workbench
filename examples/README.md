@@ -10,7 +10,8 @@ Ready-made files you can copy and adapt: check configurations, client snippets a
 | `service.example.json` | An example service-check configuration: targets, expected status and text, and reputation settings. | — |
 | `workspace-plan.json`, `workspace-plan.yaml` | The same declarative plan for bootstrapping a new data directory from one local file, in JSON and YAML. | [Declarative Workspace Plan](../docs/automation/workspace-plan.md) |
 | `api/` | Nine read-only requests for the local control API, for VS Code (REST Client) and JetBrains editors. | [Ready-made API requests](api/README.md) |
-| `converters/` | Small scripts that turn proxy lines into the format another tool expects, for example Telegram SOCKS5 links, Quantumult X, Glider and curl. | — |
+| `converters/` | Small scripts that turn proxy lines into the format another tool expects, including Playwright, Prometheus `file_sd`, Surge, 3proxy, nginx stream, Telegram SOCKS5 links, Quantumult X, Glider and curl. | [Extra export formats](../docs/proxies/export-formats.md) |
+| `gateway-clients/` | Minimal Java, C#, PHP and Puppeteer examples for sending a request through the local gateway. | [Local gateway client examples](../docs/gateway/gateway-clients.md) |
 | `gallery/` | Sample check-profile files for the local profile gallery. | [Локальная галерея профилей проверки](../docs/proxies/profile-gallery.md) (Russian) |
 | `github-action/` | Workflow files that check your own proxy list on a schedule and publish the result as a badge. | [GitHub Action](../docs/automation/github-action.md) |
 | `notebooks/` | A notebook that reads a private check-history export with pandas and Matplotlib, with invented sample data. | [Private history export](../docs/development/research-report.md) |

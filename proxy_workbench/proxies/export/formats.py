@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import re
+from urllib.parse import urlsplit
 
 from proxy_workbench.base.project_sign import comment
 
@@ -137,3 +139,173 @@ def singbox(rows, limit=CLASH_LIMIT, fail_closed=FAIL_CLOSED_RULE_ACTION):
         config['outbounds'] = []
         config['route'] = {'rules': [{'action': 'reject'}]}
     return json.dumps(config, ensure_ascii=False, indent=2) + '\n'
+
+
+_SAFE_HOST = re.compile(r'[A-Za-z0-9._:-]+\Z')
+_COUNTRY = re.compile(r'[A-Za-z]{2}\Z')
+PLAYWRIGHT_TYPES = {'http': 'http', 'https': 'https', 'socks5': 'socks5', 'socks5h': 'socks5'}
+SURGE_TYPES = {'http': 'http', 'https': 'https', 'socks5': 'socks5', 'socks5h': 'socks5'}
+THREEPROXY_TYPES = {'http': 'http', 'https': 'http', 'socks4': 'socks4', 'socks5': 'socks5', 'socks5h': 'socks5'}
+PROMETHEUS_TYPES = {'http', 'https', 'socks4', 'socks5', 'socks5h'}
+
+
+def _valid_endpoint(proxy, allowed_schemes):
+    """Parse (scheme, host_without_brackets, port) strictly; drop credentials and injection characters."""
+    if not isinstance(proxy, str):
+        return None
+    raw = proxy.strip()
+    if not raw or any(ord(ch) < 33 or ord(ch) == 127 or ch in ';{}#"\'\\`' for ch in raw):
+        return None
+    try:
+        parsed = urlsplit(raw)
+        port = parsed.port
+    except ValueError:
+        return None
+    scheme = parsed.scheme.lower()
+    host = parsed.hostname or ''
+    if (scheme not in allowed_schemes or not host or port is None or not 1 <= port <= 65535
+            or parsed.path.strip('/') or parsed.query or parsed.fragment
+            or host.startswith(('-', '.')) or not _SAFE_HOST.match(host)):
+        return None
+    return scheme, host, int(port)
+
+
+def _format_hostport(host, port):
+    return f'[{host}]:{port}' if ':' in host else f'{host}:{port}'
+
+
+def _row_country(row):
+    value = row.get('country') if isinstance(row, dict) else None
+    if isinstance(value, str) and _COUNTRY.fullmatch(value.strip()):
+        return value.strip().upper()
+    return ''
+
+
+def playwright(rows, limit=CLASH_LIMIT):
+    """Playwright proxy config list (JSON). Empty list stays empty (fail closed)."""
+    result = []
+    for row in rows:
+        item = row if isinstance(row, dict) else {'proxy': row}
+        parsed = _valid_endpoint(item.get('proxy'), PLAYWRIGHT_TYPES)
+        if parsed is None:
+            continue
+        scheme, host, port = parsed
+        mapped = PLAYWRIGHT_TYPES[scheme]
+        result.append({'server': f'{mapped}://{_format_hostport(host, port)}'})
+        if len(result) >= limit:
+            break
+    return json.dumps(result, ensure_ascii=False, indent=2) + '\n'
+
+
+def prometheus_sd(rows, limit=CLASH_LIMIT):
+    """Prometheus file_sd_configs JSON targets. Labels use only [a-zA-Z_][a-zA-Z0-9_]* names."""
+    result = []
+    for row in rows:
+        item = row if isinstance(row, dict) else {'proxy': row}
+        parsed = _valid_endpoint(item.get('proxy'), PROMETHEUS_TYPES)
+        if parsed is None:
+            continue
+        scheme, host, port = parsed
+        labels = {'proxy_protocol': 'socks5' if scheme == 'socks5h' else scheme}
+        country = _row_country(item)
+        if country:
+            labels['proxy_country'] = country
+        result.append({'targets': [_format_hostport(host, port)], 'labels': labels})
+        if len(result) >= limit:
+            break
+    return json.dumps(result, ensure_ascii=False, indent=2) + '\n'
+
+
+def surge(rows, limit=CLASH_LIMIT):
+    """Surge INI config with fail-closed FINAL,REJECT when empty (never DIRECT)."""
+    entries = []
+    names = []
+    for index, row in enumerate(rows, 1):
+        item = row if isinstance(row, dict) else {'proxy': row}
+        parsed = _valid_endpoint(item.get('proxy'), SURGE_TYPES)
+        if parsed is None:
+            continue
+        scheme, host, port = parsed
+        country = _row_country(item) or 'XX'
+        name = f'PW-{country}-{index}'
+        entries.append(f'{name} = {SURGE_TYPES[scheme]}, {host}, {port}')
+        names.append(name)
+        if len(entries) >= limit:
+            break
+    lines = [
+        '# Working proxies from the latest check.',
+        *comment(end='').splitlines(),
+        '',
+        '[Proxy]',
+        *entries,
+        '',
+        '[Proxy Group]',
+    ]
+    if names:
+        lines.append(f'auto = url-test, {", ".join(names)}, url=http://www.gstatic.com/generate_204, interval=300')
+        lines += ['', '[Rule]', 'FINAL,auto']
+    else:
+        lines += ['', '[Rule]', 'FINAL,REJECT']
+    return '\n'.join(lines) + '\n'
+
+
+def threeproxy(rows, limit=CLASH_LIMIT):
+    """3proxy configuration with fail-closed deny rule when empty."""
+    parents = []
+    for row in rows:
+        item = row if isinstance(row, dict) else {'proxy': row}
+        parsed = _valid_endpoint(item.get('proxy'), THREEPROXY_TYPES)
+        if parsed is None:
+            continue
+        scheme, host, port = parsed
+        parents.append(f'parent 1000 {THREEPROXY_TYPES[scheme]} {host} {port}')
+        if len(parents) >= limit:
+            break
+    lines = [
+        '# Working proxies from the latest check.',
+        *comment(end='').splitlines(),
+        'nscache 65536',
+    ]
+    if parents:
+        lines += ['allow *', *parents, 'proxy -p3128 -i127.0.0.1']
+    else:
+        lines += ['deny *', 'proxy -p3128 -i127.0.0.1']
+    return '\n'.join(lines) + '\n'
+
+
+def nginx_stream(rows, limit=CLASH_LIMIT):
+    """nginx stream configuration with fail-closed deny all when empty."""
+    servers = []
+    for row in rows:
+        item = row if isinstance(row, dict) else {'proxy': row}
+        parsed = _valid_endpoint(item.get('proxy'), PROMETHEUS_TYPES)
+        if parsed is None:
+            continue
+        _, host, port = parsed
+        servers.append(f'        server {_format_hostport(host, port)};')
+        if len(servers) >= limit:
+            break
+    lines = [
+        '# Working proxies from the latest check.',
+        *comment(end='').splitlines(),
+        'stream {',
+    ]
+    if servers:
+        lines += [
+            '    upstream proxy_workbench {',
+            *servers,
+            '    }',
+            '    server {',
+            '        listen 127.0.0.1:8899;',
+            '        proxy_pass proxy_workbench;',
+            '    }',
+        ]
+    else:
+        lines += [
+            '    server {',
+            '        listen 127.0.0.1:8899;',
+            '        deny all;',
+            '    }',
+        ]
+    lines.append('}')
+    return '\n'.join(lines) + '\n'
