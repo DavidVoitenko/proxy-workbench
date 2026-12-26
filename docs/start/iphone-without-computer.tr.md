@@ -9,7 +9,9 @@ order: 14
 
 # iPhone’da bilgisayarsız ücretsiz VPN
 
-Bilgisayarınız olmadığında engelli siteleri iPhone veya iPad’de bu şekilde açabilirsiniz. Para ödemeniz gerekmez. App Store’dan ücretsiz bir uygulama ve 3 saatte bir kontrol edilen açık sunucu listemizin adresi gerekir. Bu uygulamayı başkaları geliştirir ve proje onu denetlemez.
+[English](iphone-without-computer.md)
+
+Bilgisayarınız olmadığında engelli siteleri iPhone veya [iPad](tablet.tr.md)’de bu şekilde açabilirsiniz. Hangi yöntemin uygun olduğundan emin değil misiniz? [Üç kısa soruyu yanıtlayın](iphone.tr.md). Para ödemeniz gerekmez. App Store’dan ücretsiz bir uygulama ve 3 saatte bir kontrol edilen açık sunucu listemizin adresi gerekir. Bu uygulamayı başkaları geliştirir ve proje onu denetlemez.
 
 Bu sunucuları tanımadığınız kişiler işletir ve hangi siteleri açtığınızı görebilir. Bu sunucular üzerinden parola girmeyin ve bankanızı açmayın.
 
@@ -49,4 +51,4 @@ VPN’i kapatmak için aynı kalkana dokunun. Karing listeyi 12 saatte bir kendi
 
 Ayrıca bakın: [beş ücretsiz uygulama tablosu](iphone-apps.tr.md) · [eski iPhone rehberi](iphone-old.tr.md) · [iOS güncellemesinden sonra yardım](iphone-after-update.tr.md).
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

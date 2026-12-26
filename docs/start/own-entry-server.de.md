@@ -44,4 +44,4 @@ Sie brauchen [einen eigenen Server im Ausland](own-server.de.md) und Geld für e
 - **Es ging erst und dann nicht mehr.** Öffnen Sie denselben Bereich und prüfen Sie erneut. Die App sagt, welcher der beiden Server nicht antwortet.
 - **Sie möchten aufhören.** Löschen Sie beide Server auf den Hosting-Seiten, sonst bezahlen Sie weiter.
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -23,7 +23,7 @@ Erişim noktanız açıkken **Workbench VPN** ana ekranda şu satırı gösterir
 2. Telefonun erişim noktasını açın veya her iki cihazı aynı Wi-Fi ağına bağlayın.
 3. Ana sayfada **VPN’i TV ile paylaş** seçeneğine dokunun (veya **Daha fazla → VPN’i paylaş** bölümünü açın) ve **Paylaşımı aç** düğmesine basın. Bir QR kodu, **Adres** ve **Bağlantı noktası** görünür (genellikle `8899` numaralı bağlantı noktası).
 4. Diğer cihazı aynı erişim noktasına veya Wi-Fi ağına bağlayın ve ayarlayın:
-   - **Telefon veya tablet:** kamerayı QR koduna tutun. Adımların ve kopyalama düğmelerinin olduğu bir kurulum sayfası açılır. iPhone ve iPad’de **Ayarlar → Wi-Fi → i → Proxy’yi Ayarla → Otomatik** yolunu açıp o sayfadaki `/proxy.pac` adresini girin. **Workbench VPN** kurulu başka bir Android telefonda **Bunun üzerinden bağlan** seçeneğine dokunun.
+   - **Telefon veya tablet:** kamerayı QR koduna tutun. Adımların ve kopyalama düğmelerinin olduğu bir kurulum sayfası açılır. iPhone ve iPad’de **Ayarlar → Wi-Fi → i → Proxy’yi Yapılandır → Otomatik** yolunu açıp o sayfadaki `/proxy.pac` adresini girin. **Workbench VPN** kurulu başka bir Android telefonda **Bunun üzerinden bağlan** seçeneğine dokunun.
    - **Bilgisayar, TV veya konsol:** ağ ayarlarını açın, elle proxy seçin ve telefonda görünen **Adres** ve **Bağlantı noktası** bilgilerini girin. Kullanıcı adı ve parolayı boş bırakın.
 5. Diğer cihaz proxy üzerinden gerçekten bir site açtığında ilk telefon cihazın size ait olup olmadığını sorar. **Evet** seçeneğine dokunun.
 
@@ -43,5 +43,7 @@ Daha fazla ayrıntı ve sorun giderme: [TV, konsol veya yönlendirici: Android t
 2. Diğer cihazda elle veya otomatik proxy’yi yeniden **Kapalı** yapın; yoksa interneti olmaz.
 
 Yabancıların ücretsiz sunucuları üzerinden bankacılık açmayın veya parola girmeyin ([Bu güvenli mi?](is-it-safe.tr.md)).
+
+İkinci bir telefon, USB kablosuyla bilgisayar, telefonu proxy olarak kullanma veya iPhone için üç yöntem hakkında bilgi almak için [Telefon VPN’ini başka bir telefon veya bilgisayarla paylaşın](share-from-phone.tr.md) sayfasına bakın.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

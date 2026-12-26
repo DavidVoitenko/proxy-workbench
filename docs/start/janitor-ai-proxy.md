@@ -11,18 +11,18 @@ order: 6.5
 
 [Русский](janitor-ai-proxy.ru.md)
 
-You searched for a "proxy for Janitor AI" and got `IP:port` addresses, or pasted Proxy Workbench's `127.0.0.1` address into the **Proxy** tab of Janitor AI and got an error.
+You searched for a "proxy for Janitor AI" and got `IP:port` addresses, or pasted Proxy Workbench's `127.0.0.1` address into the `Proxy` tab of Janitor AI and got an error.
 
-In Janitor AI (**API Settings → Proxy**), the word **Proxy** means an **OpenAI-compatible AI model API address** (an `https://` URL of a model service such as OpenRouter), not an HTTP or SOCKS5 network proxy.
+In Janitor AI (`API Settings → Proxy`), the word `Proxy` means an OpenAI-compatible AI model API address (an `https://` URL of a model service such as OpenRouter), not an HTTP or SOCKS5 network proxy.
 
-1. Keep network access separate from the model URL. If the Janitor AI website itself does not open on your network, connect your browser with [one button](connect.md) in Proxy Workbench first. Do **not** paste `127.0.0.1` or a network proxy into Janitor AI settings.
+1. Keep network access separate from the model URL. If the Janitor AI website itself does not open on your network, connect your browser with [one button](connect.md) in Proxy Workbench first. Do not paste `127.0.0.1` or a network proxy into Janitor AI settings.
 2. Pick an official AI model provider with an OpenAI-compatible chat completions API (for example, [OpenRouter](https://openrouter.ai/) or another service you trust) and create an API key in your account there. Keep this key private.
-3. Copy the exact **Model Name** (model ID) from the provider's model list without changing a single character.
-4. In a Janitor AI chat, open the menu → **API Settings → Proxy**, add a configuration and fill in:
-   - **Model Name**: the exact model ID from step 3.
-   - **Proxy URL** (API URL): the provider's chat completions endpoint (for OpenRouter: `https://openrouter.ai/api/v1/chat/completions`, with nothing extra after it).
-   - **API Key**: your API key from step 2.
-5. Press **Save Settings** and **reload the browser tab** (`F5`). Without reloading, Janitor AI may ignore the new settings.
+3. Copy the exact `Model Name` (model ID) from the provider's model list without changing a single character.
+4. In a Janitor AI chat, open the menu → `API Settings → Proxy`, add a configuration and fill in:
+   - `Model Name`: the exact model ID from step 3.
+   - `Proxy URL` (API URL): the provider's chat completions endpoint (for OpenRouter: `https://openrouter.ai/api/v1/chat/completions`, with nothing extra after it).
+   - `API Key`: your API key from step 2.
+5. Press `Save Settings` and reload the browser tab (`F5`). Without reloading, Janitor AI may ignore the new settings.
 
 ## If it did not work
 

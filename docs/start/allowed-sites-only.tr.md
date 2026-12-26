@@ -71,4 +71,4 @@ Biri yurt dışında, diğeri ülkenizde olmak üzere iki sunucu kiralarsınız.
 - **Dün çalışıyordu.** Liste değişmiş olabilir. Başka ağı yeniden deneyin.
 - **Yalnızca aramanız veya mesaj yazmanız gerekiyor.** Normal telefon görüşmeleri ve SMS için internet gerekmez.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

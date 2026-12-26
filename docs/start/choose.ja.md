@@ -18,10 +18,14 @@ order: 0
 ## 1. サイトを開きたい
 
 - <b>このパソコンで：</b> [ボタンを1つ押す](connect.ja.md)。
-- <b>インストールせず、ブラウザーだけで：</b> [ブラウザー拡張機能](extension.ja.md)。
 - <b>Androidスマホで：</b> [スマホで同じボタンを押す](phone-android.ja.md)。
-- <b>iPhoneで：</b> [3つの方法](phone-iphone.ja.md)。
+- <b>iPhoneで：</b> [3つの質問に答えて1つの方法を選ぶ](iphone.ja.md)（すべての方法：[パソコンあり](phone-iphone.ja.md) または [パソコンなし](iphone-without-computer.ja.md)）。
 - <b>購入したプロキシを使う：</b> [自分のプロキシで接続](own-proxy.ja.md)。
+
+<details markdown="1">
+<summary>その他のケース</summary>
+
+- <b>インストールせず、ブラウザーだけで：</b> [ブラウザー拡張機能](extension.ja.md)。
 - <b>ChatGPTなどのAIサービス：</b> [使えるアドレスを探す](ai-services.ja.md)。
 - <b>Telegram：</b> [メッセージを使えるようにする](telegram.ja.md)。
 - <b>すべてのアプリ、または一部のサイトだけ：</b> [VPNを通す範囲を選ぶ](whole-computer.ja.md)。
@@ -30,15 +34,24 @@ order: 0
 - <b>特定の国：</b> [国を選ぶ](choose-country.ja.md)。
 - <b>このサーバーは大丈夫？</b> [速度とアドレスを確認する](check-connection.ja.md)。
 - <b>安全ですか？</b> [誰に何が見えるか](is-it-safe.ja.md)。
+- <b>VPNとは？</b> [プロキシ、VPN、Tor、DNS](vpn-proxy-tor-dns.ja.md)。
 - <b>確認済みサーバーの最新リスト：</b> [現在使えるサーバーと地図](https://proxyworkbench.com/servers.ja.html)。
+
+</details>
 
 ## 2. VPNではなくプロキシを使いたい
 
 - <b>無料のもの：</b> [使える無料プロキシを探す](find-free-proxies.ja.md)。
 - <b>一覧を持っている：</b> [一覧を確認する](check-my-list.ja.md)。
 - <b>アプリで使う：</b> [プロキシが自動で切り替わるアドレス](one-address.ja.md)。
+
+<details markdown="1">
+<summary>その他のケース</summary>
+
 - <b>スクリプト、AIエージェント、n8nで使う：</b> [接続方法](api-mcp-n8n.ja.md)。
 - <b>無料VPNのように使う：</b> [無料プロキシで接続](free-proxies-vpn.ja.md)。
+
+</details>
 
 ## 3. アプリを誰かに渡したい
 
@@ -49,6 +62,12 @@ order: 0
 - <b>銀行など一部のサイトだけ開く：</b> [許可されたサイトしか開かない](allowed-sites-only.ja.md)。
 - <b>特定のサイトが開かない：</b> [原因を調べる](site-does-not-open.ja.md)。
 - <b>アプリが動かない：</b> [表示されたメッセージから対処する](it-does-not-work.ja.md)。
+- <b>接続済みなのに何も開かない：</b> [5つの原因](connected-but-nothing-opens.ja.md)。
+
+## 別のVPN
+
+- <b>邪魔になっている：</b> [オフにする、または削除する](turn-off-vpn.ja.md)。
+- <b>料金がかかっている：</b> [定期購入を解約する](cancel-vpn-subscription.ja.md)。
 
 ## アプリはすでにあります
 

@@ -9,7 +9,7 @@ order: 29
 
 # Una VPN segura propia: qué comprar y dónde
 
-[Русский](buy-own-vpn.ru.md)
+[English](buy-own-vpn.md)
 
 <!-- {% comment %} El sitio muestra aquí su propio aviso sobre la versión. -->
 > **Necesita una versión posterior a la 3.3.3.** El número aparece al pie de la página de la aplicación. Si en la [lista de versiones](https://github.com/DavidVoitenko/proxy-workbench/releases) no hay ninguna posterior, estos botones aún no están en la aplicación.
@@ -68,7 +68,7 @@ Algunos sitios, y a veces también los bancos, reconocen las direcciones de los 
 
 1. Elija el pago por horas. Un servidor para una tarde cuesta unos céntimos.
 2. Configúrelo y abra los sitios que necesita.
-3. ¿No le sirve? **Eliminar** el servidor en el sitio de la empresa de alojamiento. Si solo lo apaga, seguirá pagando.
+3. ¿No le sirve? **Elimine** el servidor en el sitio de la empresa de alojamiento. Si solo lo apaga, seguirá pagando.
 
 ¿No ofrecen pago por horas? Lea si devuelven el dinero y contrate un mes.
 
@@ -147,7 +147,7 @@ Teléfono: al terminar la configuración, pulse **Mostrar el código en un telé
 
 ## Si no funciona
 
-- **«El servidor no dejó entrar a la aplicación».** Compruebe el nombre de usuario y la clave. Pulse otra vez **Crear una clave para el servidor**: será la misma. Pegue el comando en la consola del servidor. El nombre de la aplicación debe ser el que usó para entrar en la consola.
+- **«El servidor no dejó entrar a la aplicación».** Compruebe el nombre de usuario y la clave. Pulse otra vez **Crear una clave para el servidor**: será la misma. Pegue el comando en la consola del servidor. El nombre en la aplicación debe ser el que usó para entrar en la consola.
 - **La consola pide una contraseña.** Está en el panel de alojamiento o en el correo del servidor; muchas veces puede restablecerla allí. ¿La consola no permite pegar texto? Escriba el comando.
 - **«El servidor está configurado, pero no responde desde aquí».** El sitio de alojamiento tiene su propio cortafuegos. Abra allí los puertos que indica la aplicación. Al principio, Amazon Lightsail solo abre los puertos 22 y 80 para Ubuntu y Debian.
 - **«Este servidor no sirve»** o **«Otro programa del servidor ya está usando un puerto que necesita la VPN, normalmente un servidor web».** Vuelva a instalar Ubuntu o Debian sin añadidos desde el panel de alojamiento. Se borrará todo lo que había en el servidor.
@@ -184,7 +184,7 @@ Aplicamos el mismo criterio: precio visible en el sitio sin abrir una cuenta, pr
 | --- | --- | --- | --- | --- | --- | --- |
 | [DataImpulse](https://dataimpulse.com/) [2](https://dataimpulse.com/residential-proxies/) [3](https://docs.dataimpulse.com/billing/payment-methods) | 0,50 $ por GB | 1 $ por GB | 2 $ por GB | Tarjetas, Google Pay, Apple Pay y Alipay; criptomonedas tras comprobar la identidad | Un documento si paga con criptomonedas | Primer pedido de 5 $; los siguientes, desde 50 $. Prometen devolver el dinero del primero en 7 días; no devuelven las criptomonedas |
 | [Decodo](https://decodo.com/proxies/residential-proxies/pricing) [2](https://decodo.com/proxies/datacenter-proxies/pricing) [3](https://decodo.com/proxies/mobile/pricing) | 100 compartidos por 3,50 $ al mes | 4 $ por GB | 8 $ por GB; 4 $ con el descuento de ese día | Tarjetas, PayPal, Google Pay, Apple Pay, Alipay y criptomonedas (no para todos los tipos) | No lo encontramos en las páginas consultadas | 3 días y 100 MB gratis; después, el plan se activa automáticamente. Devuelven el dinero en 14 días si usa como máximo el 20 % |
-| [IPRoyal](https://iproyal.com/pricing/residential-proxies/) [2](https://iproyal.com/pricing/datacenter-proxies/) [3](https://iproyal.com/pricing/mobile-proxies/) [4](https://help.iproyal.com/en/articles/7222680-what-payment-methods-do-you-offer) [5](https://help.iproyal.com/en/articles/7215815-what-is-your-refund-policy-for-residential-proxies) | 5 propias por 9 $ durante 30 días | 7,35 $ por GB | 10,11 $ al día o 130 $ por 30 días para una dirección | Tarjetas, PayPal, Google Pay, Apple Pay, Alipay y criptomonedas | Con PayPal, una prueba de identidad | Para las residenciales, devolución en 24 horas si no funcionan y se han usado como máximo 100 MB. No devuelven las criptomonedas |
+| [IPRoyal](https://iproyal.com/pricing/residential-proxies/) [2](https://iproyal.com/pricing/datacenter-proxies/) [3](https://iproyal.com/pricing/mobile-proxies/) [4](https://help.iproyal.com/en/articles/7222680-what-payment-methods-do-you-offer) [5](https://help.iproyal.com/en/articles/7215815-what-is-your-refund-policy-for-residential-proxies) | 5 propios por 9 $ durante 30 días | 7,35 $ por GB | 10,11 $ al día o 130 $ por 30 días para una dirección | Tarjetas, PayPal, Google Pay, Apple Pay, Alipay y criptomonedas | Con PayPal, una prueba de identidad | Para los residenciales, devolución en 24 horas si no funcionan y se han usado como máximo 100 MB. No devuelven las criptomonedas |
 | [Oxylabs](https://oxylabs.io/pricing/residential-proxy-pool) [2](https://oxylabs.io/pricing/datacenter-proxies) [3](https://oxylabs.io/products/residential-proxy-pool) [4](https://developers.oxylabs.io/help-center/billing-and-payments/what-forms-of-payment-do-you-accept) [5](https://oxylabs.io/products/mobile-proxies/pricing) [6](https://oxylabs.io/kyc-and-safety) | 1 $ al mes por una dirección | 5 $ por GB | 7,50 $ por GB | Tarjetas, PayPal, Google Pay y Apple Pay. No acepta criptomonedas | Todos rellenan un formulario: empresa, datos de contacto y motivo. El vendedor dice que rechaza al menos una cuarta parte de las solicitudes | El plan más barato cuesta 15 $ al mes y no hay devoluciones. Prueba gratis solo si la solicita |
 | [Proxy-Seller](https://proxy-seller.com/) [2](https://proxy-seller.com/price/) [3](https://proxy-seller.com/return/) | Desde 0,49 $ por dirección; el pedido indica la duración | 3,50 $ por GB | Desde 10 $ por dirección; el pedido indica la duración | Tarjetas, PayPal y criptomonedas | No lo encontramos en las páginas consultadas | Si no funciona, en 24 horas devuelven el dinero o dan otro proxy |
 | [Rayobyte](https://rayobyte.com/pricing/) [2](https://portal.rayobyte.com/en/support/solutions/articles/64000256657-what-payment-methods-do-you-accept-) [3](https://portal.rayobyte.com/en/support/solutions/articles/64000256660-does-rayobyte-process-refunds-) | 2,50 $ al mes por una dirección de EE. UU.; piden al menos 5 | 3,50 $ por GB | Desde 250 $ al mes | Tarjetas y PayPal. No acepta criptomonedas | No lo encontramos en las páginas consultadas | Prueba gratis sin tarjeta. Para centros de datos, devuelve el dinero durante 2 días |
@@ -197,10 +197,10 @@ No inventamos los datos: «no lo encontramos» significa que no figuraba en las 
 ### Compruébelo antes de hacer un pedido grande
 
 1. Compre lo mínimo: una dirección, un gigabyte o un día.
-2. En el ordenador, pulse **Tengo mi propio proxy**; en Android, abra **Más → Mi servidor o proxy**. Pegue la línea del vendedor y pulse **Compruebe y conecte**.
+2. En el ordenador, pulse **Tengo mi propio proxy**; en Android, abra **Más → Mi servidor o proxy**. Pegue la línea del vendedor y pulse **Comprobar y conectar**.
 3. En la página [Velocidad y limpieza](../vpn/speed-and-cleanliness.md), revise el país, la velocidad y las listas donde aparece la dirección.
 4. Abra el sitio que necesita. ¿Funciona durante uno o dos días? Entonces compre más.
 
 ¿No funciona? Escriba enseguida al vendedor: muchas veces solo tiene uno o dos días para pedir el reembolso.
 
-¿Algo no funciona? Pregúntele a una IA o [escriba al proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

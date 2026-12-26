@@ -43,4 +43,4 @@ Adresi yazın. Uygulama sorunun nedenini bulup işe yarayabilecek bir düğme ö
 - **Bir yapay zekâ hizmeti sizi kabul etmiyor.** [ChatGPT ve diğer yapay zekâ hizmetleri](ai-services.tr.md) sayfasına bakın.
 - **Başka bir sorun var.** [Çalışmıyor: şimdi ne yapmalı](it-does-not-work.tr.md) sayfasını okuyun.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

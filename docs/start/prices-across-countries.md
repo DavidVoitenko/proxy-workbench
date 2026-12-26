@@ -15,11 +15,11 @@ You want to see what an app, subscription or device costs in other countries, an
 
 1. Open a private (incognito) browser window so your signed-in account and cookies do not lock pages to your billing country.
 2. Check official pages that open without a VPN:
-   - **Apple**: [Choose your country or region](https://www.apple.com/choose-country-region/) and [Apple Account region rules](https://support.apple.com/en-us/102400).
-   - **Spotify**: [Select your country or region](https://www.spotify.com/select-your-country-region/) and [Country or region settings](https://support.spotify.com/us/article/country-region-settings/).
-   - **Netflix**: [Plans and Pricing](https://help.netflix.com/en/node/24926) (use the country selector in the help page footer).
-   - **Steam**: [Store country rules](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) and [Steamworks pricing overview](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play and YouTube**: [Google Play country rules](https://support.google.com/googleplay/answer/7431675) and [YouTube membership pricing by region](https://support.google.com/youtube/answer/6306576).
+   - **Apple:** [Choose your country or region](https://www.apple.com/choose-country-region/) and [Apple Account region rules](https://support.apple.com/en-us/102400).
+   - **Spotify:** [Select your country or region](https://www.spotify.com/select-your-country-region/) and [Country or region settings](https://support.spotify.com/us/article/country-region-settings/).
+   - **Netflix:** [Plans and Pricing](https://help.netflix.com/en/node/24926) (use the country selector in the help page footer).
+   - **Steam:** [Store country rules](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) and [Steamworks pricing overview](https://partner.steamgames.com/doc/store/pricing).
+   - **Google Play and YouTube:** [Google Play country rules](https://support.google.com/googleplay/answer/7431675) and [YouTube membership pricing by region](https://support.google.com/youtube/answer/6306576).
 3. On other shops, look for a country or currency selector in the page footer before turning on a VPN or proxy.
 4. If a public store page still hides its price by IP and you want to compare several countries at once, use [One page from many countries](../proxies/page-from-countries.md) in Proxy Workbench.
 5. Read the final checkout rules before relying on a number: listed prices may exclude taxes, delivery or bank conversion fees, and digital stores usually require a local payment method and limit how often you can change country.

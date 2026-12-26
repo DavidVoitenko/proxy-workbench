@@ -9,9 +9,11 @@ order: 20
 
 # Android TV、Google TV、电视盒子、Apple TV、Samsung 和 LG
 
-[Русский](android-tv.ru.md)
+[Русский](android-tv.zh-CN.md)
 
 在 Android TV、Google TV、电视盒子和 Fire TV（支持安装 APK 的设备）上，可以直接在电视上安装应用。对于没有 Android 系统的电视和 Apple TV，可以使用路由器、全屏镜像、HDMI 线，或电视提供的代理设置。
+
+不确定您的电视是什么系统？请参阅[哪种方法适合我的电视](tv-brands.zh-CN.md)。Fire TV Stick 请参阅 [Fire TV](fire-tv.zh-CN.md)（需要 Fire OS 8 或更新版本）。Tizen 和 webOS 请参阅 [Samsung 和 LG](tv-samsung-lg.zh-CN.md)。
 
 **需要的按钮：连接**
 
@@ -46,9 +48,10 @@ order: 20
 
 多数家用 Samsung（Tizen）和 LG（webOS）电视的网络设置中没有代理选项，只有 IP 和 DNS 设置。只有部分旧款或商用型号提供手动代理。
 
-- **Apple TV（tvOS）。** 家用 Apple TV 型号在 Wi-Fi 或网络设置中没有手动代理菜单（tvOS 只能通过 MDM 或 Apple Configurator 配置描述文件设置代理）。可以使用配置了[自己的服务器](i-have-a-key.zh-CN.md)的路由器，从已连接 VPN 的电脑或手机通过 AirPlay 镜像整个屏幕，或用 HDMI 线连接电脑。
+- **Apple TV（tvOS）。** 家用 Apple TV 型号在 Wi-Fi 或网络设置中没有手动代理菜单（tvOS 只能通过 MDM 或 Apple Configurator 配置描述文件设置代理）。可以使用免费的 App Store VPN 应用（tvOS 17 或更新版本）、家庭网关、路由器、AirPlay 全屏镜像或 HDMI 线。请参阅 [Apple TV 通过 VPN 连接](apple-tv.zh-CN.md)。
 - **如果电视提供代理设置。** 可以从 Android 手机（**更多 → 共享 VPN**）或电脑（**所有方式与设置 → 连接手机、电视、游戏机或路由器 → 电视和游戏机**）分享 VPN。在电视的代理菜单中填写地址和端口，用户名和密码留空，然后点按 **允许**。通过代理访问的应用商店、视频和下载会走 VPN（仅 TCP）；使用 UDP 的在线游戏以及忽略电视代理的应用不会走 VPN。停止分享后，请关闭电视上的代理，否则电视将无法上网。
 - **HDMI 线或全屏镜像。** 用 HDMI 线将运行 Proxy Workbench 的电脑连接到电视，然后在电脑上播放视频。视频播放器里的投屏或 AirPlay 按钮不起作用，因为电视会绕过 VPN，自己加载视频。请镜像整个屏幕（某些付费服务不允许镜像）。
+- **Linux 上的家庭网关。** 如果您有一台常开、通过网线连接路由器并安装了 Docker 的 Linux 电脑，可以运行[全家共享 VPN](home-gateway.zh-CN.md)，无需改动路由器，只需在 Samsung、LG 或 Apple TV 上填写 IP、网关和 DNS。
 - **路由器。** 支持 WireGuard 或 OpenClash 并连接[自己的服务器](i-have-a-key.zh-CN.md)的路由器，无需让电脑一直开着。请参阅[电视、游戏机或路由器](tv-console-router.zh-CN.md)。
 
 ## 如果没有成功
@@ -58,4 +61,4 @@ order: 20
 - **Samsung、LG 或 Apple TV 没有代理菜单。** 普通家用 Tizen、webOS 和 tvOS 型号没有此选项很常见。请使用路由器、全屏镜像或 HDMI 线。
 - **停止分享后电视无法上网。** 在电视的网络设置中关闭手动代理。
 
-遇到问题？请询问 AI，或[联系项目](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

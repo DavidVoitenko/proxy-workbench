@@ -103,24 +103,24 @@ class Protected(unittest.TestCase):
             if previous:
                 self.assertNotEqual(previous["password"], info["password"])
                 self.stop(previous, 409)
-            s = self.connect(info)
-            s.sendall(b"GET /status HTTP/1.1\r\nHost: local\r\n\r\n")
-            self.assertIn(b" 407 ", s.recv(2048))
-            s = self.connect(info)
-            s.sendall(
-                b"GET /metrics HTTP/1.1\r\nHost: local\r\nAuthorization: "
-                + basic(info["password"])
-                + b"\r\n\r\n"
-            )
-            self.assertIn(b" 200 ", s.recv(2048))
-            if previous:
-                s = self.connect(info)
+            with self.connect(info) as s:
+                s.sendall(b"GET /status HTTP/1.1\r\nHost: localhost\r\n\r\n")
+                self.assertIn(b" 407 ", s.recv(2048))
+            with self.connect(info) as s:
                 s.sendall(
-                    b"GET /status HTTP/1.1\r\nHost: local\r\nProxy-Authorization: "
-                    + basic(previous["password"])
+                    b"GET /metrics HTTP/1.1\r\nHost: localhost\r\nAuthorization: "
+                    + basic(info["password"])
                     + b"\r\n\r\n"
                 )
-                self.assertIn(b" 407 ", s.recv(2048))
+                self.assertIn(b" 200 ", s.recv(2048))
+            if previous:
+                with self.connect(info) as s:
+                    s.sendall(
+                        b"GET /status HTTP/1.1\r\nHost: localhost\r\nProxy-Authorization: "
+                        + basic(previous["password"])
+                        + b"\r\n\r\n"
+                    )
+                    self.assertIn(b" 407 ", s.recv(2048))
             self.assertEqual(self.stop(info), {"closed": True})
             with self.assertRaises(OSError):
                 self.connect(info)

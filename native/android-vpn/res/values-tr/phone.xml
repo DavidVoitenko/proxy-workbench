@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">Telefon ayarları</string>
+    <string name="phone_simple">Basit görünüm</string>
+    <string name="phone_simple_hint">Tek büyük düğme. Geri dönmek için Tüm özellikler’e dokunun.</string>
+    <string name="phone_full">Tüm özellikler</string>
+    <string name="phone_network">Her ağ için sunucu hatırla</string>
+    <string name="phone_network_hint">Önce son çalışan sunucu denenir. Telefon 30 gün boyunca en fazla 24 ağ hatırlar. Sunucuları unutmak için kapatın.</string>
+    <string name="phone_road">Yolda</string>
+    <string name="phone_road_hint">Bu uygulamalar, sonradan kurulsa bile VPN dışına çıkıp adresinizi görebilir. Diğer seçimleriniz aynı kalır.\n%1$s</string>
+    <string name="phone_road_direct">Haritalar ve müzik VPN dışında</string>
+    <string name="phone_road_guard">Yalnızca tüm siteler için VPN ile çalışır. VPN’i seçili uygulamalarla sınırladığınızda, adresinizi her zaman gizlediğinizde, iki sunucu veya Tor kullandığınızda ya da Android diğer bağlantıları engellediğinde duraklatılır.</string>
+    <string name="phone_road_none">Bu ayar şu anda uygulama eklemiyor.</string>
+    <string name="phone_road_next">Sonraki bağlantıda VPN dışında\n%1$s</string>
+    <string name="phone_outside">Şu an VPN dışında\n%1$s</string>
+    <string name="phone_data">Mobil veri</string>
+    <string name="phone_save">Mobil veri tasarrufu</string>
+    <string name="phone_save_hint">VPN’de reklamları ve izleyicileri engelleyin. Otomatik sunucu listesi ve uygulama güncellemeleri Wi-Fi’yi bekler. İkisini de aşağıdan başlatabilirsiniz.</string>
+    <string name="phone_ads">Veri tasarrufu filtreyi açık tutar. Bu anahtar sonrasında ne olacağını belirler.</string>
+    <string name="phone_lists">Sunucu listelerini şimdi güncelle</string>
+    <string name="phone_lists_done">Sunucu listeleri kontrol edildi.</string>
+    <string name="phone_tasker">Tasker’ın VPN’i yönetmesine izin ver</string>
+    <string name="phone_tasker_hint">Yalnızca bu telefondaki Tasker. Android izni vermek için önce uygulamada bağlanın. Tasker korumalı bir bağlantıyı kapatamaz.</string>
+    <string name="phone_tasker_missing">Önce Tasker’ı yükleyin veya etkinleştirin.</string>
+    <string name="phone_tasker_use">Tasker’da Java Function ve %1$s ile ContentResolver.call kullanın. Metot olarak on veya off, bağımsız değişken olarak null ve %2$s metin alanını içeren bir Bundle girin. Yukarıda gösterilen kodu yazın. Ayrıldığınızda kod kaybolur. Yeni kod için bu seçeneği kapatıp açın.</string>
+    <string name="phone_share_wait">Paylaşıma devam etmek için VPN ve yerel ağ bekleniyor</string>
+</resources>

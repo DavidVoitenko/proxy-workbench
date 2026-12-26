@@ -51,4 +51,4 @@ Funziona su un computer e [su un telefono Android](#su-un-telefono-android).
 - **Durante la ricerca internet di casa è lento.** Tante connessioni insieme possono sovraccaricare un router piccolo. L’app rallenta quando il router le rifiuta. Aspetta che la ricerca finisca.
 - **I nomi a sinistra sono diversi.** È attiva la **Modalità avanzata**. Premi il pulsante in alto per tornare alla vista semplice descritta in questa pagina.
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

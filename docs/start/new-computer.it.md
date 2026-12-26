@@ -34,4 +34,4 @@ Un file protetto da password trasferisce server, proxy, impostazioni ed elenchi 
 - **Il vecchio computer non si avvia più.** Puoi ancora accedere al suo disco? Copia allora [la cartella dei dati](../program/storage.md#move-to-another-computer).
 - **Vuoi trasferire anche i risultati delle verifiche?** Copia tutta la cartella: [ecco come](../program/storage.md#move-to-another-computer).
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -1,5 +1,5 @@
 ---
-title: "All 1,301 functions"
+title: "All 1,325 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,301 functions"
 
 [Русский](functions.ru.md)
 
-1301 functions of version 4.4.0, taken from its code. First those for everybody, then those for experienced people.
+1325 functions of version 4.5.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -90,6 +90,7 @@ title: "All 1,301 functions"
 - [Remove a saved server](../vpn/keys-and-subscriptions.md). The app removes the selected key from the computer.
 - [Remove all failed servers](../vpn/keys-and-subscriptions.md). Remove all servers that failed their last check in one go.
 - [Refresh server subscriptions automatically](../vpn/keys-and-subscriptions.md). While connected, the app refreshes server lists that are due for an update.
+- [Read a server QR code on a computer](manual.en.md). If the browser supports QR scanning, select, paste or drop a picture or allow camera access.
 
 **Ways around blocks**
 
@@ -143,6 +144,7 @@ title: "All 1,301 functions"
 - [Only this site or tab in the browser extension](../start/extension.md). Routes only the current site (or a single tab in Firefox) through the proxy, warning that other traffic goes directly.
 - [Quick site groups in the browser extension](../start/extension.md). Adds preset domain groups for video, AI services and social media in one click.
 - Stay on a working public server without jumping. When a connection moves to another public server, it stays there while that server works. It returns only to your own server, a favourite, a pair with one of them or an order you set yourself.
+- [Show one connection button](manual.en.md). Simple view keeps safety warnings visible. Choose Full view to bring the settings back.
 
 **Rules of the connection**
 
@@ -162,9 +164,12 @@ title: "All 1,301 functions"
 - [Hide your IP from torrent peers](../vpn/connection-truth.md). For one session the app requires a personal server, whole-computer VPN and a kill switch.
 - [Keep work sites on another VPN](../vpn/connection-truth.md). When another VPN is detected, exclude work sites from the browser proxy.
 - [Check for partial protection after restart](../vpn/connection-truth.md). A notification warns when only the browser reconnected and whole-computer protection still needs approval.
+- [Assign different exit countries to websites](../vpn/site-country.md). Routes up to 20 chosen sites and their subdomains through verified servers in up to 4 countries. If no server is available, the site stays closed; stronger protection and a pinned server take priority.
 - [Send only the marked programs through the VPN](../start/whole-computer.md). On Windows and Linux the programs of your list use the VPN, and all others go directly.
 - [Stop only the marked programs when the connection drops](../start/whole-computer.md). When no server works, the programs of the list lose the connection and the rest of the internet goes on.
 - [Begin with the servers that have opened the site](../vpn/connection-rules.md). For the sites you need the app remembers the servers that worked and tries them first. The list stays on your computer.
+- [Choose ready-made site rules](manual.en.md). Review which sites and subdomains use the VPN and which can see your address with your consent. Your rules take priority.
+- [Compare two paths to required sites](../vpn/network-modes.md). Automatic selection remembers which of two servers replied first for each of up to eight required sites.
 
 **Invitations of devices**
 
@@ -190,6 +195,9 @@ title: "All 1,301 functions"
 - Avoid server changes during calls. During a game or call the app postpones switching to a faster server.
 - [Detect an incorrect computer clock](../vpn/connection-truth.md). If checks confirm a clock error, open date and time settings and resume the search.
 - [Check IP, time zone and WebRTC in the extension](../start/extension.md). Shows browser time zone and languages, checks external IP and local WebRTC addresses on click and toggles WebRTC restriction.
+- [Test streaming through the current server](../vpn/network-modes.md). Downloads up to 8 MB in up to 15 seconds. Open Details to see the speed and longest pause.
+- [Check any active VPN](../vpn/trust-and-checks.md). With your consent, checks visible IPv4 and IPv6 addresses, DNS and certificates. Command-line checks may run outside the VPN.
+- [Compare a site failure with OONI measurements](../vpn/certificate-errors.md). Open public measurements from the site check result. OONI receives the domain only if you open the link.
 
 **Proxies and free servers**
 
@@ -209,6 +217,8 @@ title: "All 1,301 functions"
 - [Prepare backup servers before restrictions start](../vpn/networks-with-limits.md). The app saves working public servers in advance and refreshes the reserve.
 - [Test a network using a shared task](../vpn/networks-with-limits.md). The app runs the test in the received link and prepares a reply for the sender.
 - [Resume a normal connection when restrictions end](../vpn/networks-with-limits.md). When restrictions end, the app tests your sites via one server and can switch away from the chain.
+- [Reduce checks on a weak connection](../vpn/network-modes.md). The app waits longer for replies, checks less often and postpones refreshing backup servers.
+- [Find servers on a strict network](../vpn/network-modes.md). With standard protection, the search is limited to connections that resemble web traffic on ports 443 and 80.
 
 **Countries and servers**
 
@@ -224,6 +234,7 @@ title: "All 1,301 functions"
 - [Begin with countries where ChatGPT, Claude, Gemini and Copilot open](../start/ai-services.md). When you need such a service, the app first tries the countries where it has opened lately.
 - [Public report on free servers and proxies](../vpn/server-lists.md). See how long servers last, how often proxies forge sites and how often a connection works.
 - [Remember server quality by hour of day](../vpn/site-fit.md). Keeps bounded local memory by hour (up to 14 days) and changes only check order without removing servers or overriding your choice, favourites, refusals or protection.
+- [See how the server country was determined](manual.en.md). Server details show the source of the country and the last check time when known.
 
 **Phones**
 
@@ -235,6 +246,7 @@ title: "All 1,301 functions"
 - [Send keys to a chosen app](../phone/phones-from-the-computer.md). The app prepares a QR code, link or file and flags incompatible servers.
 - [Install the Android app by cable](../start/phone-android.md). A card leads through four steps, picks the file for the processor of the phone and installs the app.
 - [Check the file before the installation by cable](../start/phone-android.md). The app compares the SHA-256 and the signature of the project. It does not install a file signed by somebody else.
+- [Open the iPhone page and Telegram Mini App](../start/iphone-telegram.md). Pick a country and free app (Karing, Hiddify, Happ) to add the open server list in one tap, serverless and without reading Telegram account data.
 
 **Trusted networks**
 
@@ -246,6 +258,8 @@ title: "All 1,301 functions"
 
 - [Fix internet after a VPN](../start/fix-internet.md). Inspects leftover proxy, PAC, DNS, route, adapter, service and startup entries after any VPN and offers safe reversible fixes.
 - [Explain a Windows VPN error code](../start/fix-internet.md). Explains common Windows VPN error codes (628, 691, 720, 789, 806, 809, 868) offline and lists what to check.
+- [Spot another VPN or proxy before connecting](../vpn/network-modes.md). The app checks local settings and suggests where to look for another connection.
+- [Understand a certificate error](../vpn/certificate-errors.md). Suggests when to check the clock, expiry date, site name or possible certificate replacement.
 
 **Export and import of settings**
 
@@ -666,6 +680,9 @@ title: "All 1,301 functions"
 - [Go on when a server falls silent](../phone/phone-extras.md). Notices a silent server and changes to another one in about three seconds. Waiting pages load through it.
 - [Turn the VPN on by itself in a strange Wi-Fi](../start/phone-android.md). Connects in networks that you have not called home. At home it does nothing or turns off.
 - [Turn the VPN off in an hour](../start/phone-android.md). The VPN turns off by itself at the time shown. You can cancel that.
+- [Use Simple view on Android](manual.en.md). Keeps one large button and the connection status. Tap All features to return.
+- [Remember a server for each network](manual.en.md). The phone tries the previous server first. It remembers up to 24 networks for 30 days. Turning this setting off clears the records.
+- [Save mobile data](manual.en.md). Enables the ad and tracker filter. App and server list updates wait for Wi-Fi unless you start them manually.
 
 **Rules for sites and apps**
 
@@ -677,6 +694,7 @@ title: "All 1,301 functions"
 - [Decide once what goes past the VPN](../phone/phone-extras.md). After connecting, the main page asks about it once. A stronger protection takes everything back into the VPN at once.
 - [Keep the bank and PayPal off strangers’ servers](../phone/phone-extras.md). Banks, payments, eBay, Etsy, Amazon Seller, Upwork and Fiverr go past strangers’ servers, so that a new country does not lock the account.
 - [Find any app of the phone in the list](../phone/phone-extras.md). The list also has apps without an icon, and the search finds system apps by name.
+- [Let maps and music bypass the VPN on the road](manual.en.md). Review the apps you allow to see your address. Stronger protection overrides these exceptions.
 
 **Checks of the connection**
 
@@ -757,7 +775,7 @@ title: "All 1,301 functions"
 
 **Devices at home**
 
-- [Share the VPN with a TV, console, computer or another phone](../start/tv-console-router.md). Shows a QR code for another phone, and the address and port for a TV, a console or a computer. You allow each device for one session.
+- [Share the VPN with a TV, console, computer or another phone](../start/share-from-phone.md). Shows a QR code, address and port. The phone tries to resume sharing after a fault. Approve guests again if the hotspot address changes.
 - [Give the VPN to a TV right from the main page](../start/tv-console-router.md). The button appears while you are connected through a server and shows when sharing is on.
 
 <a id="simple-system"></a>
@@ -787,6 +805,7 @@ title: "All 1,301 functions"
 - [Disable animations using your system setting](look-and-reading.md). Turns off transitions, smooth scrolling, number motion, and chart animations when reduced motion is enabled.
 - [Use the app with screen readers](look-and-reading.md). Labels dialogs, icon buttons, and status updates without re-reading the whole results table on changes.
 - [Tell connection state by icon shape](../vpn/internet-connection.md). Shows connected, off, and lost states with distinct tray icon shapes rather than color alone.
+- [Use the app and website with a keyboard and screen reader](look-and-reading.md). Skip link to main content, clear button labels, accessible world map popups with Escape handling, and support for reduced motion and forced colors.
 
 **The icon next to the clock**
 
@@ -812,6 +831,7 @@ title: "All 1,301 functions"
 
 - [Update the installed app automatically](auto-update.md). Checks GitHub daily, verifies the update, backs up data, and installs it with rollback on failure.
 - [Check version notices without automatic updates](version-notice.md). Without background mode, checks GitHub manually or daily, shows release notes, and lets you skip a version.
+- [Check for a staged update early](manual.en.md). Choose Check now to get an available update before the two-day wait ends. Once a release is withdrawn, the app hides it in the cached catalog, update-preflight and pipx-update and blocks previously approved installs.
 
 **Finding a fault**
 
@@ -829,6 +849,7 @@ title: "All 1,301 functions"
 - [Prepare a scrubbed bug report draft](issue-report.md). Prepares a template with version, system, counts, and error codes without addresses, paths, logs, or passwords.
 - [Create an anonymized provider status report](about-page.md). Builds a preset-choice report of country, provider, network, and working methods without addresses or keys.
 - [Inspect recent errors and copy report](../proxies/error-messages.md). Keeps up to twenty errors for fifteen minutes in this tab with advice and scrubbed report copying.
+- [Check for antivirus interference](../vpn/trust-and-checks.md). Looks for installed antivirus software and explains how to verify the file with protection on.
 
 **The project on GitHub**
 
@@ -915,6 +936,8 @@ title: "All 1,301 functions"
 **Help**
 
 - [Check on the website whether VPN is on](../start/check-connection.md). On one click shows country and a partially masked IP address, compares time zone and checks WebRTC; makes no requests before clicking and stores nothing.
+- [Check DNS leaks and WebRTC on the website](../start/check-connection.md). The Check deeper block (EN and RU) tests DNS via bash.ws and WebRTC via stun.cloudflare.com on click, with no install and nothing stored.
+- [See what works by operator](manual.en.md). Open table by country, operator, network type and way built from voluntary GitHub reports without addresses or names (groups below 5 hidden).
 
 ## For experienced people
 
@@ -1134,7 +1157,6 @@ title: "All 1,301 functions"
 - [Open a password-protected personal port](../development/vpn-preview.ru.md) (in Russian). A local app can use the selected personal proxy through a private port with a temporary password.
 - [Export a route through two HTTPS proxies](../vpn/vpn-devices.md). Save a Mihomo profile that routes one HTTPS service you own on port 443 through two proxies in a specified order.
 - [Restrict a device profile to selected sites](../phone/device-rules.md). The Clash or sing-box profile permits only approved destinations.
-- [Assign different exit countries to websites](../gateway/country-routes.md). Pin each domain to a verified exit in the desired country.
 - [Exclude a domain and its www address](../gateway/country-routes.md). Add both names to the profile's direct connection list.
 - [Select direct connections by website country](../gateway/country-routes.md). Filter your site list by country and add the selected domains as exceptions.
 - [Save and reopen a routing draft](../gateway/country-routes.md). A saved draft lets you return to your routes and exceptions later.
@@ -1750,6 +1772,7 @@ title: "All 1,301 functions"
 **Connection**
 
 - [Change the address every 10, 30 or 60 minutes](../start/phone-android.md). The app looks for another server by itself and changes only when it answers already.
+- [Control the VPN from Tasker](manual.en.md). Allow Tasker on this phone to start and stop the VPN using a code. Tasker cannot disconnect the VPN while stronger protection is active.
 
 <a id="expert-system"></a>
 
@@ -1779,7 +1802,7 @@ title: "All 1,301 functions"
 - [Download signed updates from custom mirrors](start-and-background.md). Downloads and resumes a signed catalog and installer from approved mirrors and prepares them for desktop verification.
 - [Upgrade a portable build keeping previous copy](portable.md). Installs a signed Windows or Linux portable upgrade beside the old copy with profile backup and rollback.
 - [Update a pipx install from offline mirror](pipx-update.md). Builds a second isolated pipx environment from signed offline packages and switches the launcher with rollback.
-- [Verify a Desktop update key transition](auto-update.md). Lets the current publisher key sign a successor key and verifies a release catalog signed by the successor without overwriting any installed pin.
+- [Verify a Desktop update key transition](../development/spare-key.md). The previous signer authorizes a change for one release. Verifying the catalog leaves the pinned key in place.
 
 **Finding a fault**
 
@@ -1859,6 +1882,7 @@ title: "All 1,301 functions"
 **Privacy**
 
 - [Block accidental password leaks in exports](storage.md). Scans database backups, settings exports, and diagnostics for passwords, tokens, and keys, blocking writes or masking them.
+- [List the services the app can contact](../vpn/trust-and-checks.md). Lists built-in addresses and the purpose of each request offline.
 
 **A look from the phone**
 

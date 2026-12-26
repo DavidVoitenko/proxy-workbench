@@ -31,7 +31,7 @@ Optional flags:
 - Add `--input baseline.json` to compare against a saved JSON file with keys `ipv4`, `ipv6` and `dns` (arrays of public IP strings).
 - Add `--json` for machine-readable output.
 
-Nothing runs without `--yes`. If protection such as **Always hide my address** or a kill switch is active in Proxy Workbench, the `check.vpn` action respects that protection and refuses to send direct requests.
+Nothing runs without `--yes`. If protection such as **Always hide my address** or a kill switch is active in Proxy Workbench, the `check.vpn` action respects that protection and refuses to send direct requests. When run from the command line, requests follow the system route: if your VPN does not cover it, the check services will see your usual address.
 
 ## 2. See every address the program can contact
 

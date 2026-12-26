@@ -20,7 +20,8 @@ import httpx
 
 from .. import host as desktop
 from . import version_notice
-from proxy_workbench.base.branding import PRODUCT_ID, PROJECT_URL
+from proxy_workbench.base.branding import PRODUCT_ID, PRODUCT_VERSION, PROJECT_URL
+from proxy_workbench.delivery import rollout
 
 INDEX = 'SHA256SUMS'
 HOSTS = frozenset(('github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'))
@@ -50,6 +51,7 @@ class Release:
 
     def __init__(self, *, api=version_notice.LATEST_URL, site=PROJECT_URL, hosts=HOSTS, scheme='https'):
         self._api, self._site, self._hosts, self._scheme = api, site, hosts, scheme
+        self.data, self.current = None, PRODUCT_VERSION
 
     def _client(self, proxy):
         return httpx.Client(proxy=proxy, trust_env=False, follow_redirects=False, timeout=30.0,
@@ -96,15 +98,20 @@ class Release:
                     return self._from_page(client), ''
         except (httpx.HTTPError, OSError):
             raise Problem('offline') from None
-        except (ValueError, RecursionError):
+        except (ValueError, RecursionError, desktop.UpdateError):
             raise Problem('bad_release') from None
 
     def _from_api(self, client):
-        release = json.loads(self._text(client, self._api, version_notice.MAX_RESPONSE))
+        prior = rollout.known_stops(self.data)
+        release = json.loads(self._text(client, self._api, version_notice.MAX_RESPONSE),
+                             object_pairs_hook=desktop._update_fields)
         tag = release.get('tag_name') if isinstance(release, dict) else None
         if (not isinstance(tag, str) or not VERSION.fullmatch(tag[1:]) or tag[0] != 'v'
                 or release.get('draft') is not False or release.get('prerelease') is not False):
             raise Problem('bad_release')
+        self.rule = rollout.observe(self.data, release, prior=prior)
+        if (self.rule and not self.rule[1]) or rollout.stopped(self.data, tag[1:]):
+            return self.current, ''
         return tag[1:], version_notice._notes(release.get('body'))
 
     def _from_page(self, client):
@@ -112,6 +119,8 @@ class Release:
             found = _TAG.search(response.headers.get('location', ''))
         if response.status_code not in (301, 302) or not found or not VERSION.fullmatch(found[1]):
             raise Problem('offline')
+        if rollout.stopped(self.data, found[1]):
+            raise Problem('not_ready')
         return found[1]
 
     def _url(self, version, name):

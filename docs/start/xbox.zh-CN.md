@@ -36,15 +36,20 @@ Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置。在 **设置 �
 
 这是 Xbox 最可靠的连接方式，而且电脑可以关机。您需要[自己的服务器](i-have-a-key.zh-CN.md)。在 Proxy Workbench 中打开 **所有方式与设置 → 连接手机、电视、游戏机或路由器 → 路由器**，然后保存 WireGuard 或 OpenClash 配置文件。另请参阅[电视、游戏机或路由器](tv-console-router.zh-CN.md)和[路由器设置](../phone/other-devices.md#router)。
 
+如果您有一台常开并通过网线连接路由器、且装有 Docker 的 Linux 电脑，也可以使用[家庭 VPN 网关](home-gateway.zh-CN.md)：无需修改路由器，只需将 Xbox 的 IP、网关和 DNS 指向该容器即可。通过 UDP 进行在线游戏和语音聊天时，使用自己的服务器仍比免费服务器更稳定。
+
+## Xbox 云游戏
+
+根据 [Microsoft 的要求](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming)，云游戏至少需要 20 Mbps 下载速度（1080p 最高需 18 Mbps，1440p 最高需 30 Mbps），并通过以太网或 5 GHz Wi-Fi 保持低延迟和低丢包。在电脑上检查[网速和地址](check-connection.zh-CN.md)；在 Android 上打开 **更多 → 游戏和通话** 和 **更多 → 网速和地址**（[Android](phone-android.zh-CN.md)）。免费服务器很少能维持稳定串流，请使用[自己的服务器](i-have-a-key.zh-CN.md)。
+
 ## 如何确认连接正常
 
 在 Xbox 的网络设置中运行 **测试网络连接**，然后打开商店或视频应用。如果商店或服务显示 VPN 所在国家/地区，而不是您平时的地址，说明流量正在通过 VPN。
 
 ## 哪些流量会经过 VPN，以及如何恢复
 
-- Windows 隧道或路由器转发 Xbox 流量时，商店、视频应用和下载会通过 VPN。
-- 在线游戏和派对语音聊天使用 UDP。免费服务器上的 UDP 可能较慢，也可能导致 NAT 类型严格。要通过 UDP 在线游戏，最可靠的选择是使用带有自己服务器的路由器。
-- Xbox 没有可关闭的代理设置。使用完毕后，请关闭 Windows 移动热点或 Internet 连接共享，并让 Xbox 重新连接到平时使用的家庭 Wi-Fi 或路由器。
+- Windows 隧道或路由器转发 Xbox 流量时，商店、视频应用和下载会通过 VPN；在线游戏和 UDP 语音通话最适合在路由器上使用您自己的服务器。
+- 使用完毕后，请关闭 Windows 移动热点或 Internet 连接共享，并让 Xbox 重新连接到平时使用的家庭 Wi-Fi。
 
 ## 如果设置后没有效果
 
@@ -52,4 +57,4 @@ Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置。在 **设置 �
 - <b>在线游戏或语音聊天无法使用。</b>这通常与免费服务器上的 UDP 或 NAT 有关。请尝试其他服务器，或在路由器上使用自己的服务器。
 - <b>拔掉网线后没有网络。</b>让 Xbox 重新连接到家庭 Wi-Fi，并确认 IP 设置和 DNS 设置为 **自动**。
 
-遇到问题？请询问 AI，或在[项目讨论区留言](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

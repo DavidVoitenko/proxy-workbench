@@ -20,7 +20,7 @@ import zipfile
 
 from proxy_workbench.base import local_files as corporate_bundle, module_tree
 from proxy_workbench.base.storage import db
-from . import delivery_signature, offline_delivery, portable_wheels
+from . import delivery_signature, offline_delivery, portable_wheels, rollout
 from proxy_workbench.desktop import host as desktop
 from . import update_preflight
 from proxy_workbench.vpn import distribution as dist
@@ -316,6 +316,7 @@ def _update(args, entry, active, launcher_hash, data, state):
         args, mirror = pipx_mirror.select(args)
     snapshot = _snapshot(args)
     proof, report, _, _, _ = snapshot
+    _require(not rollout.stopped(data, proof['app_version']), 'catalog_unpublished')
     installer = _installer(args)
     public = dict(current_version=PRODUCT_VERSION, version=proof['app_version'],
                   publisher=proof['key_sha256'], manifest_sha256=proof['manifest_sha256'],
@@ -343,6 +344,7 @@ def _update(args, entry, active, launcher_hash, data, state):
         corporate_bundle.publish_private_file(release/'previous.json', _json(private))
         if mirror is not None:
             pipx_mirror.require_current(mirror)
+        _require(not rollout.stopped(data, proof['app_version']), 'catalog_unpublished')
         try:
             _switch(entry, active, candidate)
             _require(entry.resolve(strict=True) == candidate and os.access(entry, os.X_OK), 'activation_failed')

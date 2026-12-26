@@ -9,20 +9,21 @@ order: 16
 
 # TV, console ou roteador
 
-[Русский](tv-console-router.ru.md)
+[English](tv-console-router.md)
 
 Nem sempre dá para instalar uma VPN em um console ou uma TV. Um proxy é um endereço do celular ou do computador que passa o tráfego da internet pela VPN. Seu computador, celular Android ou roteador pode ajudar. Encontre seu aparelho.
 
 | Aparelho | O que ajuda | O computador precisa ficar ligado? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.pt.md), [Nintendo Switch e Switch 2](nintendo-switch.pt.md), TV com configuração de proxy | Um endereço e uma porta do celular Android ou do computador | Sim (ou um celular) |
+| [Um celular Android anterior ao 10](#old-phone) | Um endereço e uma porta do computador | Sim |
 | [Android TV, Google TV, aparelhos de TV, Fire TV](android-tv.pt.md) | Nosso app direto na TV | Não |
-| [Xbox (Series X, Series S, One)](xbox.pt.md) | Um ponto de acesso do Windows, um cabo Ethernet ligado ao Windows ou um roteador | Sim, ou um roteador |
-| [Apple TV (tvOS)](android-tv.pt.md#tvs-sem-android-samsung-lg-e-outras) | Um roteador, espelhamento da tela inteira por AirPlay ou um cabo HDMI | Sim, ou um roteador |
-| [TVs sem Android (Samsung, LG)](android-tv.pt.md#tvs-sem-android-samsung-lg-e-outras) | Um cabo HDMI, espelhamento da tela inteira ou um roteador (proxy apenas em modelos raros) | Sim, ou um roteador |
-| Tudo em casa | Um roteador e seu próprio servidor | Não |
+| [Xbox (Series X, Series S, One)](xbox.pt.md) | Um ponto de acesso do Windows, um cabo Ethernet ligado ao Windows, um roteador ou um [gateway Linux cabeado](home-gateway.pt.md) | Sim, ou um roteador / Linux |
+| [Apple TV (tvOS)](apple-tv.pt.md) | Um app grátis da App Store (tvOS 17+), um [gateway Linux cabeado](home-gateway.pt.md), um roteador, espelhamento por AirPlay ou HDMI | Não (app/roteador) / Linux |
+| [TVs sem Android (Samsung, LG)](tv-samsung-lg.pt.md) | Um cabo HDMI, espelhamento da tela inteira, um roteador ou um [gateway Linux cabeado](home-gateway.pt.md) (proxy apenas em modelos raros) | Sim, ou um roteador / Linux |
+| Tudo em casa | Um roteador e seu próprio servidor, ou um [gateway Linux cabeado](home-gateway.pt.md) | Não (roteador) / Linux |
 
-Guias rápidos por aparelho: [PlayStation](playstation.pt.md) · [Nintendo Switch](nintendo-switch.pt.md) · [Xbox](xbox.pt.md) · [Android TV, Fire TV, Apple TV, Samsung e LG](android-tv.pt.md).
+Guias rápidos por aparelho: [PlayStation](playstation.pt.md) · [Nintendo Switch](nintendo-switch.pt.md) · [Xbox](xbox.pt.md) · [Apple TV](apple-tv.pt.md) · [Android TV, Fire TV, Apple TV, Samsung e LG](android-tv.pt.md) · [VPN para toda a casa](home-gateway.pt.md) · [Qual opção serve na minha TV](tv-brands.pt.md) · [Fire TV Stick](fire-tv.pt.md) · [Samsung e LG](tv-samsung-lg.pt.md).
 
 ## PlayStation, Nintendo Switch ou TV com configuração de proxy (pelo computador)
 
@@ -35,14 +36,25 @@ Guias rápidos por aparelho: [PlayStation](playstation.pt.md) · [Nintendo Switc
 
 O computador mostra **Está funcionando pelo computador.** ao lado do aparelho. Até 8 aparelhos podem usar o proxy ao mesmo tempo, e o acesso continua salvo na mesma rede doméstica depois que o computador reinicia. Use **Remover** ao lado de um aparelho ou **Desativar para todos** para interromper o acesso. Os aparelhos só acessam a internet, nunca o próprio computador nem o restante da rede doméstica.
 
-A loja, os vídeos e os downloads passam pelo computador. A maioria dos jogos online passa direto pelo proxy: para isso, você precisa de um roteador. Quando o computador estiver desligado, desative também o proxy no console, ou ele ficará sem internet.
+A loja, os vídeos e os downloads passam pelo computador. A maioria dos jogos online passa fora do proxy: para isso, você precisa de um roteador. Quando o computador estiver desligado, desative também o proxy no console, ou ele ficará sem internet.
+
+<a id="old-phone"></a>
+
+## Um celular Android anterior ao 10
+
+1. Siga as etapas 1 a 3 acima no computador para obter o **Endereço** e a **Porta**.
+2. No celular, abra **Configurações → Wi-Fi** (ou **Rede e internet → Wi-Fi**). Toque e segure sua rede Wi-Fi de casa, ou toque no ícone de configurações dela, e escolha **Modificar rede**.
+3. Abra **Opções avançadas**, mude **Proxy** para **Manual**, digite o **Endereço** e a **Porta** do computador e toque em **Salvar**.
+4. Abra uma página no navegador do celular. Pode falhar na primeira vez. No computador, pressione **Sim, permitir** e recarregue a página no celular.
+
+Alguns apps ignoram o proxy do Wi-Fi e passam fora do computador. Quando o computador estiver desligado ou você sair de casa, volte **Proxy** para **Nenhum** nas mesmas configurações de Wi-Fi, senão o celular ficará sem internet nessa rede.
 
 ## Pelo celular Android
 
-Em uma Android TV, Google TV ou aparelho de TV, instale o Workbench VPN direto na TV. Para um PlayStation, Switch, outra TV com menu de proxy ou um tablet na mesma rede Wi-Fi ou no ponto de acesso do celular, o celular pode compartilhar a VPN:
+Em uma Android TV, Google TV ou aparelho de TV, instale o Workbench VPN direto na TV. Para um PlayStation, Switch, outra TV com menu de proxy ou um tablet na mesma rede Wi-Fi ou no ponto de acesso do celular, o celular pode compartilhar a VPN ([por que um ponto de acesso comum pula a VPN](android-hotspot-vpn.pt.md)):
 
-1. Conecte o Workbench VPN no celular por um servidor. O modo de desvio direto não permite compartilhar.
-2. Abra **Mais → Compartilhar VPN** e toque em **Ativar**. Os campos **Endereço** e **Porta** aparecem na página (geralmente a porta `8899`).
+1. Conecte o Workbench VPN no celular por um servidor. O modo direto sem servidor não permite compartilhar.
+2. Na tela principal, toque em **Compartilhar VPN com uma TV** (ou abra **Mais → Compartilhar VPN**) e toque em **Ativar**. Os campos **Endereço** e **Porta** aparecem na página (geralmente a porta `8899`).
 3. Na TV, no console ou no tablet, abra as configurações de rede, conecte-se à mesma rede Wi-Fi ou ao ponto de acesso, escolha um proxy manual e informe esse endereço e essa porta. Deixe o nome de usuário e a senha em branco.
 4. Quando o aparelho se conectar, o celular perguntará se ele é seu. Toque em **Sim, permitir**. O aparelho aparecerá em **Aparelhos autorizados** e ficará autorizado somente durante esta sessão.
 
@@ -64,7 +76,7 @@ O arquivo `/proxy.pac` envia os sites públicos pelo celular sem recorrer a uma 
 ## Apple TV, Samsung, LG ou Xbox
 
 - **Xbox (Series X|S, One):** não há configuração de proxy. Use um ponto de acesso móvel do Windows com **Todo o computador**, um cabo Ethernet com o compartilhamento de conexão com a internet do Windows ou um roteador. Veja [Xbox](xbox.pt.md).
-- **Apple TV (tvOS):** os modelos para consumidores não têm um menu de proxy manual nas configurações de Wi-Fi (só perfis de configuração por MDM). Use um roteador com seu próprio servidor, espelhamento da tela inteira por AirPlay de um computador ou celular conectado à VPN, ou um cabo HDMI.
+- **Apple TV (tvOS):** os modelos para consumidores não têm um menu de proxy manual nas configurações de Wi-Fi (só perfis de configuração por MDM). Veja [Apple TV pela VPN](apple-tv.pt.md) para apps grátis da App Store (tvOS 17+), gateway doméstico em Linux, espelhamento por AirPlay, HDMI ou roteador.
 - **Samsung (Tizen) e LG (webOS):** em geral, os modelos para consumidores não têm menu de proxy (só IP e DNS). Conecte um computador com um cabo HDMI e espelhe a tela inteira.
 - O botão de transmissão ou AirPlay dentro de um player de vídeo não resolve: a TV carrega o vídeo diretamente, fora da VPN. Espelhe a tela inteira (alguns serviços pagos proíbem o espelhamento).
 
@@ -78,4 +90,4 @@ O roteador precisa de [um servidor seu](i-have-a-key.pt.md). Servidores gratuito
 - **Funcionou, mas parou.** O roteador pode ter dado outro endereço ao computador ou ao celular, ou o compartilhamento pelo celular pode ter parado. A página mostra o endereço atual: digite-o de novo no console.
 - **Sem internet depois de parar.** Desative o proxy nas configurações de rede do console ou da TV.
 
-Algo não funcionou? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

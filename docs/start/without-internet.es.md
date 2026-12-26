@@ -52,4 +52,4 @@ Desde un teléfono Android es más sencillo: pulse **Más**, luego **Compartir l
 - **El navegador avisa del certificado de la página.** Es normal: la página está en su ordenador. Compare el número.
 - **La otra persona tiene un iPhone.** Consulte [Conectar un iPhone](phone-iphone.es.md).
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

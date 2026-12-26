@@ -37,7 +37,7 @@ class ExtensionArchives(unittest.TestCase):
 
     def test_every_guide_leads_to_both_archives(self):
         guides = sorted((ROOT / 'docs' / 'start').glob('extension*.md'))
-        self.assertEqual(len(guides), 12)
+        self.assertEqual(len(guides), 24)      # One guide in each language of the site
         for guide in guides:
             with self.subTest(guide.name):
                 named = re.findall(re.escape(ADDRESS) + r'([\w.-]+)\)', guide.read_text(encoding='utf-8'))

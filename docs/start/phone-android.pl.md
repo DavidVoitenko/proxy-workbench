@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Na telefonie możesz używać darmowej aplikacji Workbench VPN. Nie potrzebujesz komputera ani konta. Aplikacja jest przeznaczona na telefony z Androidem 10 lub nowszym.
+Na telefonie możesz używać darmowej aplikacji Workbench VPN. Nie potrzebujesz komputera ani konta. Aplikacja jest przeznaczona na telefony i [tablety](tablet.pl.md) z Androidem 10 lub nowszym.
 
 **Potrzebny przycisk: Połącz**
 
@@ -37,9 +37,10 @@ Na telefonie możesz używać darmowej aplikacji Workbench VPN. Nie potrzebujesz
 - **Co otwiera się przez ten serwer.** Naciśnij **Więcej**, a potem **Co się otwiera**. Aplikacja sprawdzi YouTube, Telegram, Instagram, usługi AI i inne strony. Dotknij tej, która się nie otworzyła, a aplikacja poszuka serwera, który ją otworzy.
 - **Ochrona.** Naciśnij **Więcej**, a potem **Ochrona**. Wybierz **Standard** (jeden serwer), **Szczelna** (serwer z Cloudflare WARP za nim, dzięki czemu właściciel serwera nie widzi odwiedzanych stron, a Cloudflare nie widzi Twojego adresu) albo **Double** (dwa serwery w dwóch krajach). [Więcej informacji](../vpn/double-protection.md)
 - **Sieci, w których otwierają się tylko dozwolone strony.** Naciśnij **Więcej**, a potem **Sieci z ograniczeniami**. Zobaczysz, czy jesteś w takiej sieci i czy zapas serwerów jest gotowy. [Więcej informacji](allowed-sites-only.pl.md)
-- **Udostępnij VPN telewizorowi lub konsoli.** Naciśnij **Więcej**, a potem **Udostępnij VPN**, aby udostępnić VPN z telefonu przez Wi-Fi lub hotspot konsoli PlayStation, Switch albo telewizorowi z menu proxy. [Więcej informacji](tv-console-router.pl.md)
-- **Nie kieruj banku przez VPN.** Naciśnij **Więcej**, potem **Aplikacje przez VPN** i wyłącz bank na liście.
-- **Gry i rozmowy.** Naciśnij **Więcej**, a potem **Gry i rozmowy**. Zobaczysz czas odpowiedzi serwera dla rozmów i gier. Możesz poszukać serwera z mniejszym opóźnieniem i mniejszą liczbą strat pakietów, a także włączyć VPN tylko dla wybranej gry. VPN rzadko zmniejsza ping. Pomaga, gdy gra lub jej serwery są zablokowane.
+- **Udostępnij VPN telewizorowi lub konsoli.** Gdy jesteś połączony przez serwer, naciśnij **Udostępnij VPN telewizorowi** na stronie głównej (albo **Więcej**, potem **Udostępnij VPN**), aby udostępnić VPN z telefonu przez Wi-Fi lub hotspot konsoli PlayStation, Switch, laptopowi, tabletowi albo telewizorowi z menu proxy. [Dlaczego zwykły hotspot pomija VPN](android-hotspot-vpn.pl.md) · [Więcej informacji](tv-console-router.pl.md)
+- **Nie kieruj banku przez VPN.** Naciśnij **Więcej**, potem **Aplikacje przez VPN** i wyłącz bank na liście. Są tam wszystkie aplikacje z telefonu, a wyszukiwarka znajduje je po nazwie.
+- **Android Auto, wiadomości, rozmowy przez Wi-Fi i płatności.** Często przestają działać przy włączonym VPN. Po połączeniu strona główna raz zapyta, czy przepuszczać je obok VPN: naciśnij **Puść z pominięciem VPN**. W trybie **Tylko zablokowane** omijają VPN same. [Co dokładnie i kiedy](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **Gry i rozmowy.** Naciśnij **Więcej**, a potem **Gry i rozmowy**. Zobaczysz czas odpowiedzi serwera i utracone pakiety dla rozmów i gier. Możesz poszukać serwera z mniejszym opóźnieniem i mniejszą liczbą strat pakietów, a także włączyć VPN tylko dla wybranej gry. VPN rzadko zmniejsza ping. Pomaga, gdy gra lub jej serwery są zablokowane.
 - **Własne proxy.** Naciśnij **Więcej**, potem **Mój własny serwer lub proxy**. Wklej wiersz od sprzedawcy i naciśnij **Sprawdź i połącz**. [Dowiedz się więcej](own-proxy.pl.md)
 - **ChatGPT i inne usługi AI.** Naciśnij **Więcej**, a potem **Dla usług AI**. Wybierz potrzebne usługi, a aplikacja poszuka serwera, który zaakceptują. [Więcej informacji](ai-services.pl.md)
 - **Automatyczne włączanie.** Naciśnij **Więcej**, a potem **Włączaj automatycznie**. Na stronie zobaczysz trzy kroki w ustawieniach Androida.
@@ -82,9 +83,33 @@ Zobacz, co pokazuje telefon.
 - **„Aplikacja nie została zainstalowana, bo powoduje konflikt z istniejącym pakietem”.** Na telefonie jest już Workbench VPN z innego miejsca. Usuń go i zainstaluj plik z naszej strony.
 - **Telefon Samsung nie pozwala zainstalować ani zaktualizować aplikacji.** Przeszkadza ochrona Auto Blocker. Otwórz **Ustawienia**, potem **Bezpieczeństwo i prywatność**, a potem **Auto Blocker**. Wyłącz ją, zainstaluj aplikację i włącz z powrotem.
 - **Telefon mówi, że to źródło nie może instalować aplikacji.** Naciśnij **Ustawienia** w tym komunikacie i zezwól przeglądarce na instalację. Potem cofnij to zezwolenie.
+- **Telefon każe czekać albo blokuje aplikację spoza sklepu.** Możesz [zainstalować ją na telefonie przez kabel](#by-cable) z programu Proxy Workbench na komputerze przez USB.
 - **Brak miejsca.** Zwolnij co najmniej 200 MB.
 
 Nic nie pomogło? [Napisz do nas](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): podaj model telefonu, wersję Androida i treść komunikatu z ekranu.
+
+<a id="by-cable"></a>
+
+## Zainstaluj na telefonie przez kabel
+
+Google wprowadził [weryfikację deweloperów Androida](https://developer.android.com/developer-verification) (początkowe wdrażanie w 2026 r. w wybranych regionach, rozszerzenie na cały świat w 2027 r.). Gdy Android poprosi o zweryfikowanie pliku `.apk` spoza Google Play, masz dwie opcje:
+
+1. Jeśli Android proponuje zaawansowany proces instalacji niezweryfikowanych aplikacji, wykonaj jednorazową konfigurację w Opcjach programistycznych (w tym okres oczekiwania) i zainstaluj plik `.apk` z naszej strony pobierania. Zawsze sprawdzaj tam sumę SHA-256 i nigdy nie wyłączaj ostrzeżeń przed złośliwym oprogramowaniem.
+2. Aby zainstalować aplikację przez kabel USB z komputera bez tego okresu oczekiwania, wykonaj poniższe kroki. Google pozostawia instalację przez USB za pomocą `adb` dostępną tak jak wcześniej.
+
+W Proxy Workbench na komputerze otwórz **Wszystkie sposoby i ustawienia → Telefon i inne urządzenia → Telefon z Androidem**, a potem naciśnij **Zainstaluj na telefonie przez kabel**. Karta obserwuje telefon i pokazuje, na którym jesteś etapie.
+
+1. **Podłącz telefon kablem.** Użyj kabla USB z przesyłem danych, nie tylko do ładowania.
+2. **Włącz debugowanie USB.**
+   - **Android:** **Ustawienia → Informacje o telefonie** → dotknij **Numer kompilacji** 7 razy → wróć do **Ustawienia → System → Opcje programistyczne** → włącz **Debugowanie USB**.
+   - **Samsung:** **Ustawienia → Informacje o telefonie → Informacje o oprogramowaniu** → dotknij **Numer kompilacji** 7 razy, potem **Opcje programistyczne → Debugowanie USB** (jeśli Samsung blokuje instalację, wyłącz **Automatyczne blokowanie** w **Bezpieczeństwo i prywatność**).
+   - **Xiaomi:** **Ustawienia → Informacje o telefonie** → dotknij **Wersja OS** 7 razy, potem **Dodatkowe ustawienia → Opcje programistyczne** → włącz **Debugowanie USB** i **Instaluj przez USB**.
+3. **Zezwól na ten komputer w telefonie.** Odblokuj ekran i dotknij **Zezwól**, gdy telefon zapyta o debugowanie USB.
+4. **Naciśnij Zainstaluj.** Program zapyta telefon o typ procesora, pobierze pasujący plik APK dopiero po naciśnięciu przycisku i sprawdzi zarówno sumę SHA-256, jak i certyfikat podpisu projektu.
+
+Jeśli komputer nie ma Android Platform Tools (`adb`), karta wyświetli oficjalny link Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Pobierz archiwum ZIP, rozpakuj je w folderze **Pobrane** (Downloads), tak aby w środku znalazł się folder `platform-tools`, i naciśnij **Sprawdź ponownie** (albo umieść `platform-tools` w standardowym folderze Android SDK: `%USERPROFILE%\AppData\Local\Android\Sdk\` w Windows, `~/Library/Android/sdk/` w macOS, `~/Android/Sdk/` w Linuksie). Program nigdy nie pobiera `adb` po cichu.
+
+Telefon wymaga Androida 10 lub nowszego. Jeśli ta sama lub nowsza wersja jest już zainstalowana, karta o tym poinformuje. Kopia podpisana przez kogoś innego nigdy nie jest usuwana automatycznie. Gdy aplikacja zainstaluje się i otworzy na telefonie, wyłącz ponownie **Debugowanie USB** w **Opcjach programistycznych**.
 
 ## Jeśli się nie udało
 
@@ -92,6 +117,9 @@ Nic nie pomogło? [Napisz do nas](https://github.com/DavidVoitenko/proxy-workben
 - **„Jeszcze się nie udało”.** Naciśnij **Spróbuj ponownie**. Jeśli widzisz przycisk **Wybierz inną sieć**, spróbuj tego.
 - **Jedna strona się nie otwiera.** Naciśnij **Więcej**, potem **Strona się nie otwiera?**. Wpisz jej adres.
 - **Jest włączony inny VPN.** Android pozwala korzystać tylko z jednego VPN naraz. Wyłącz ten drugi.
+- **Android Auto nie uruchamia się albo nie przychodzą czaty RCS i rozmowy przez Wi-Fi.** Naciśnij **Więcej**, potem **Aplikacje przez VPN** i wyłącz nad listą **Android Auto** albo **SMS-y, czaty RCS i rozmowy przez Wi-Fi**. [Więcej informacji](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **PayPal, eBay albo bank prosi o dodatkowe potwierdzenie lub blokuje konto.** Nie loguj się tam przez darmowy serwer. Włącz [**Banki, płatności i konta sprzedawców**](../phone/phone-extras.md#banks-payments-and-seller-accounts), aby te strony omijały VPN.
+- **Brakuje aplikacji na liście.** Włącz nad nią **Pokaż aplikacje systemowe** albo wpisz nazwę. [Więcej informacji](../phone/phone-extras.md#an-app-is-not-in-the-list)
 - **Działają tylko niektóre strony, na przykład banki.** Przeczytaj [Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
 
 ## Dla zaawansowanych
@@ -100,4 +128,4 @@ Nic nie pomogło? [Napisz do nas](https://github.com/DavidVoitenko/proxy-workben
 - **Własny serwer.** Pole w **Więcej → Mój własny serwer lub proxy** przyjmuje też linki takie jak `vless://…`. [Własny serwer](i-have-a-key.pl.md)
 - **Serwery z komputera.** Na komputerze naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz telefon, telewizor, konsolę lub router**, wybierz **Android** i skieruj aparat na kod, aby pobrać aplikację. Naciśnij **Aplikacja jest zainstalowana**. Zeskanuj następny kod z serwerami w samej aplikacji: **Więcej → Mój własny serwer lub proxy → Zeskanuj kod QR**.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

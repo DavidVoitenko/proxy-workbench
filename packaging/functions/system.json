@@ -811,7 +811,7 @@
   "en": "Install the app via pip or pipx",
   "what_ru": "Ставит командную строку и локальный веб-интерфейс в окружение Python 3.11 или новее, при желании со значком трея.",
   "what_en": "Installs the command line and local web interface into Python 3.11 or newer, optionally with tray support.",
-  "where": "python -m pip install ./proxy_workbench-*.whl или pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.4.0",
+  "where": "python -m pip install ./proxy_workbench-*.whl или pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.5.0",
   "guide": "docs/manual.ru.md",
   "guide_ok": true
  },
@@ -2093,10 +2093,46 @@
   "level": "simple",
   "ru": "Проверить обновления до своей очереди",
   "en": "Check for a staged update early",
-  "what_ru": "«Проверить сейчас» позволяет получить доступный выпуск до конца двух суток ожидания. Остановленный выпуск скрыт.",
-  "what_en": "Choose Check now to get an available update before the two-day wait ends. Releases on hold stay hidden.",
+  "what_ru": "«Проверить сейчас» позволяет получить доступный выпуск до конца двух суток ожидания. Узнав об остановке выпуска, программа скрывает его и в кэше каталога, update-preflight и pipx-update и не запускает ранее подтверждённую установку.",
+  "what_en": "Choose Check now to get an available update before the two-day wait ends. Once a release is withdrawn, the app hides it in the cached catalog, update-preflight and pipx-update and blocks previously approved installs.",
   "where": "Как это работает → Обновления → Проверить сейчас",
   "guide": "docs/program/manual.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-45-vpn-check-deep",
+  "group": "Помощь",
+  "level": "simple",
+  "ru": "Проверить утечку DNS и WebRTC на сайте",
+  "en": "Check DNS leaks and WebRTC on the website",
+  "what_ru": "Блок «Проверить глубже» (RU и EN) по нажатию проверяет DNS через bash.ws и адрес WebRTC через stun.cloudflare.com без установки программы и без сохранения данных.",
+  "what_en": "The Check deeper block (EN and RU) tests DNS via bash.ws and WebRTC via stun.cloudflare.com on click, with no install and nothing stored.",
+  "where": "Сайт → Включён ли VPN? → Проверить глубже (vpn-check.html)",
+  "guide": "docs/start/check-connection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-45-operator-map",
+  "group": "Помощь",
+  "level": "simple",
+  "ru": "Посмотреть, что работает у операторов",
+  "en": "See what works by operator",
+  "what_ru": "Открытая таблица по странам, операторам, видам сети и способам из добровольных отчётов GitHub без адресов и имён (группы меньше 5 человек скрыты).",
+  "what_en": "Open table by country, operator, network type and way built from voluntary GitHub reports without addresses or names (groups below 5 hidden).",
+  "where": "Сайт → Что работает у операторов (networks.html)",
+  "guide": "docs/program/manual.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-45-a11y",
+  "group": "Доступность",
+  "level": "simple",
+  "ru": "Работать с клавиатуры и экранным диктором",
+  "en": "Use the app and website with a keyboard and screen reader",
+  "what_ru": "Ссылка «Перейти к основному содержимому», понятные подписи кнопок, доступная карта мира с закрытием подсказки по Escape и учёт уменьшения движения и высокой контрастности.",
+  "what_en": "Skip link to main content, clear button labels, accessible world map popups with Escape handling, and support for reduced motion and forced colors.",
+  "where": "Окно программы и сайт",
+  "guide": "docs/program/look-and-reading.ru.md",
   "guide_ok": true
  }
 ]

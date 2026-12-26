@@ -9,7 +9,7 @@ order: 12
 
 # Extensão de navegador com um botão
 
-[Русский](extension.ru.md)
+[English](extension.md)
 
 A extensão serve para um computador onde não é possível instalar nada. Ela muda o endereço usado somente por este navegador e não precisa de permissões de administrador.
 
@@ -127,4 +127,4 @@ Os arquivos compactados são gerados a partir da pasta [extensions/browser](http
 python3 packaging/build_extension.py --target all --out dist/extension --unpack
 ```
 
-Algo não funciona? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

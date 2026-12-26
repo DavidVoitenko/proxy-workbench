@@ -44,4 +44,4 @@ Un server ti dà un link che inizia con `vless://`, `vmess://`, `ss://`, `trojan
 - **Il server non ti lascia entrare.** Il link non è più aggiornato. Prendine uno nuovo dal server.
 - **Hai un proxy con nome utente e password.** Leggi [Il mio proxy](own-proxy.it.md).
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

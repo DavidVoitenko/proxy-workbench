@@ -51,4 +51,4 @@ Bu işlem bilgisayarda ve [Android telefonda](#android-telefonda) yapılabilir.
 - **Arama sırasında ev interneti yavaşlıyor.** Aynı anda çok sayıda bağlantı küçük bir yönlendiriciyi zorlayabilir. Yönlendirici bağlantıları reddederse uygulama aramayı yavaşlatır. Aramanın bitmesini bekleyin.
 - **Soldaki adlar farklı.** **Gelişmiş mod** açıktır. Bu sayfada anlatılan basit görünüme dönmek için üstteki düğmeye basın.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

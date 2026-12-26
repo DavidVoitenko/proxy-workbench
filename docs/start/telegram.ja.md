@@ -11,7 +11,7 @@ order: 7
 
 [English](telegram.md)
 
-パソコンではサーバーは必要ありません。アプリは Telegram の公式サイトが使うアドレスを通して通信するため、ほかの人のサーバーは経由しません。通信事業者にはそのアドレスがわかります。メッセージはいつもどおり Telegram 自身が暗号化します。この方法はメッセージ用です。通話には[ボタン 1 つで接続](connect.ja.md)し、[<b>パソコン全体</b>](whole-computer.ja.md)をオンにしてください。
+パソコンではサーバーは必要ありません。アプリは `127.0.0.1` でローカルのウェブプロキシ（MTProto/SOCKS5）を起動し、ほかの人のサーバーを経由せずに、TLS WebSocket 内に Telegram を通して公式のウェブ入口（`web.telegram.org`、[Telegram MTProto transports](https://core.telegram.org/mtproto/mtproto-transports)）へ送ります。サーバーを使わない回避機能が有効なときはその経路でウェブ入口を通し、VPN 接続中にウェブアドレスが失敗したときは稼働中の VPN に戻します。通信事業者にはそのアドレスがわかります。メッセージはいつもどおり Telegram 自身が暗号化します。この方法はメッセージ用です。通話には[ボタン 1 つで接続](connect.ja.md)し、[<b>パソコン全体</b>](whole-computer.ja.md)をオンにしてください。代わりに確認済みの SOCKS5 プロキシが必要ですか？[Telegram 向けの動作する無料プロキシ](free-telegram-proxy.ja.md)を見てください。
 
 <b>使うボタン：Telegram 用にオンにする</b>
 
@@ -47,4 +47,4 @@ Telegram で<b>設定 → 詳細 → 接続の種類</b>を開き、<b>プロキ
 - <b>アプリを閉じた後、またはパソコンの再起動後に Telegram が止まる。</b> アプリを起動して同じ画面を開き、<b>Telegram 用にオンにする</b>をもう一度押します。Telegram は自動で再接続します。上記の手順でプロキシをオフにする方法もあります。
 - <b>何をしてもつながらない。</b> ネットワークが Telegram の公式サイトもブロックしている可能性があります。その場合は[ボタン 1 つで接続](connect.ja.md)してください。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

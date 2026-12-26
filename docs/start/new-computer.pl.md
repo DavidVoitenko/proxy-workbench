@@ -34,4 +34,4 @@ Jeden plik z hasłem przeniesie serwery, proxy, ustawienia i listy stron. Nowy k
 - **Stary komputer się nie uruchamia.** Nadal masz dostęp do jego dysku? Skopiuj [folder z danymi](../program/storage.md#move-to-another-computer).
 - **Chcesz przenieść też wyniki sprawdzania.** Skopiuj cały folder: [instrukcja](../program/storage.md#move-to-another-computer).
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -20,7 +20,7 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 - **En este ordenador:** [pulse un botón](connect.es.md).
 - **Solo en el navegador, sin instalar nada:** [extensión para el navegador](extension.es.md).
 - **En un teléfono Android:** [el mismo botón en el teléfono](phone-android.es.md).
-- **En un iPhone:** [tres maneras](phone-iphone.es.md).
+- **En un iPhone:** [responda tres preguntas para elegir una opción](iphone.es.md) (todas las opciones: [con ordenador](phone-iphone.es.md) o [sin ordenador](iphone-without-computer.es.md)).
 - **He comprado un proxy:** [conéctese a través de su propio proxy](own-proxy.es.md).
 - **ChatGPT y otros servicios de IA:** [busque una dirección que acepten](ai-services.es.md).
 - **Telegram:** [recupere los mensajes](telegram.es.md).
@@ -30,6 +30,7 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 - **Un país concreto:** [elija un país](choose-country.es.md).
 - **¿Es bueno este servidor?** [Compruebe la velocidad y la dirección](check-connection.es.md).
 - **¿Es seguro?** [Quién ve qué](is-it-safe.es.md).
+- **¿Qué es una VPN?** [Proxy, VPN, Tor o DNS](vpn-proxy-tor-dns.es.md).
 - **Lista actualizada de servidores comprobados:** [servidores que funcionan ahora con un mapa](https://proxyworkbench.com/servers.es.html).
 
 ## 2. Necesito proxies, no una VPN
@@ -49,6 +50,12 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 - **Solo funcionan algunos sitios, como los bancos:** [solo se abren los sitios permitidos](allowed-sites-only.es.md).
 - **No se abre un sitio:** [averigüe por qué](site-does-not-open.es.md).
 - **La aplicación no funciona:** [busque el mensaje que aparece](it-does-not-work.es.md).
+- **Conectado, pero no se abre nada:** [cinco motivos](connected-but-nothing-opens.es.md).
+
+## Otra VPN
+
+- **Estorba:** [desactívela o elimínela](turn-off-vpn.es.md).
+- **Le cobra dinero:** [cancele la suscripción](cancel-vpn-subscription.es.md).
 
 ## La aplicación ya está instalada
 

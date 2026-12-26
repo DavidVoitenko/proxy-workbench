@@ -19,9 +19,9 @@ Hiddify non ha un’azione in Comandi Rapidi per avviare il tunnel dall’estern
 
 1. Apri **Comandi Rapidi** e vai alla scheda **Automazione**.
 2. Tocca **+** e scegli **App**.
-3. Scegli l’app desiderata, lascia **È aperta**, scegli **Esegui immediatamente** e tocca **Avanti**.
+3. Scegli l’app desiderata, lascia **Viene aperta**, scegli **Esegui immediatamente** e tocca **Avanti**.
 4. Tocca **Nuova automazione vuota**, cerca **Karing**, aggiungi l’azione per attivare/disattivare la VPN e imposta **ON** su attivo.
-5. Tocca **Fine**. Per disattivare la VPN quando chiudi l’app, crea una seconda automazione con **È chiusa** e l’interruttore impostato su disattivo.
+5. Tocca **Fine**. Per disattivare la VPN quando chiudi l’app, crea una seconda automazione con **Viene chiusa** e l’interruttore impostato su disattivo.
 
 Su alcune versioni di iOS, l’azione di Karing in Comandi Rapidi potrebbe non aggiornare lo stato: in quel caso tocca direttamente lo scudo dentro Karing.
 

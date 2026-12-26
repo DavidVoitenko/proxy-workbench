@@ -13,9 +13,9 @@ order: 32
 
 Najpierw przeczytaj [Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md): dowiesz się, ile to kosztuje, kto będzie wiedzieć, kim jesteś i dlaczego nikt nie może zagwarantować rezultatu.
 
-Potrzebujesz [własnego serwera za granicą](own-server.pl.md) i pieniędzy na drugi serwer w kraju, czyli serwer wejściowy. Zanim przejdziesz dalej, aplikacja sprawdzi, czy sieć przepuszcza jego adres.
-
 Na razie aplikacja zna dozwolone strony tylko w jednym kraju i ta metoda ich wymaga. W innych krajach pierwszy test nie daje jasnej odpowiedzi.
+
+Potrzebujesz [własnego serwera za granicą](own-server.pl.md) i pieniędzy na drugi serwer w kraju, czyli serwer wejściowy. Zanim przejdziesz dalej, aplikacja sprawdzi, czy sieć przepuszcza jego adres.
 
 **Potrzebny przycisk: Sprawdź z tego komputera**
 
@@ -44,4 +44,4 @@ Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplika
 - **Działało, ale przestało.** Otwórz tę samą sekcję i sprawdź ponownie. Aplikacja powie, który z dwóch serwerów nie odpowiada.
 - **Rezygnujesz.** Usuń oba serwery na stronach firm hostingowych, bo inaczej nadal będziesz płacić.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

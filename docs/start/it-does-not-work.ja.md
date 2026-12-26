@@ -56,14 +56,17 @@ Androidアプリで<b>その他</b>を開き、次に<b>ヘルプ</b>を開い�
 
 ## 人に相談する
 
-1. パソコンでは、<b>詳細モード</b>をオンにし、<b>使い方</b>を開いて<b>問題を報告</b>を押します。Androidスマホでは、上で説明した方法でレポートをコピーし、手順3に進みます。
-2. 行ったことを書き、<b>レポートをコピー</b>を押します。投稿は誰でも読めるため、リンク、パスワード、サーバーのアドレスは書かないでください。
-3. [プロジェクトのディスカッション](https://github.com/DavidVoitenko/proxy-workbench/discussions)に貼り付けます。どの言語でも書けます。GitHubの無料アカウントが必要で、サイトは英語です。
+1. パソコンでは、エラーのカード、接続確認、または<b>使い方</b>にある<b>うまくいきませんか？ご連絡ください</b>を押します。Androidスマホでは、<b>まだ接続できていません</b>のカードまたは<b>その他</b>にある<b>うまくいきませんか？ご連絡ください</b>をタップします。
+2. 開きたかったサイトと、何が起きたかを書きます。パスワード、キー、個人のアドレスは書かないでください。メモの下に表示される文章を確認します。
+3. <b>コピーして Telegram を開く</b>（GitHubのアカウントは不要）または<b>コピーして GitHub を開く</b>を選び、チャットか新しいディスカッションに貼り付けます。今どちらもブロックされている場合は、<b>コピーのみ</b>を選んであとで送ってください。アプリが自動で送信することはありません。
 
 ## うまくいかないとき
 
 - **システムがアプリを開かせてくれない。** [安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を見てください。
+- **接続済みなのに何も開かない。** [5つの原因を順に確認](connected-but-nothing-opens.ja.md)。
+- **別のVPNが邪魔をしている。** [オフにするか削除する](turn-off-vpn.ja.md)。
+- **VPNの料金を請求された？** [解約する方法](cancel-vpn-subscription.ja.md)。
 - **プロキシが少なすぎる。** [使える無料プロキシを探す](find-free-proxies.ja.md)を見てください。
 - **スマホのアプリが動かない。** [Android](phone-android.ja.md#うまくいかないとき)または[iPhone](phone-iphone.ja.md#うまくいかないとき)を見てください。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

@@ -32,7 +32,7 @@ Vous avez acheté un proxy et voulez que votre ordinateur ou votre téléphone s
 
 ## Une adresse ou plusieurs
 
-- **Plusieurs proxys.** Collez-les tous, un par ligne. L’application utilise le plus rapide et passe au suivant si l’un ne répond plus. Si aucun de vos proxys ne répond, elle vous demande avant d’utiliser un serveur gratuit. Aucun site ne s’ouvre tant que vous n’avez pas répondu.
+- **Plusieurs proxys.** Collez-les tous, un par ligne. L’application utilise le plus rapide et passe au suivant si l’un ne répond plus. Si aucun de vos proxys ne répond, elle vous demande avant d’utiliser un serveur gratuit.
 - **Toujours la même adresse.** Ouvrez **Toutes les méthodes et réglages → Pour les utilisateurs avertis → Mes serveurs**, puis appuyez sur **Utiliser** à côté d’un proxy. L’application le gardera.
 - **Une nouvelle adresse à chaque connexion.** Cette solution est faite pour les programmes, pas pour le navigateur : [Une adresse pour mon programme](one-address.fr.md).
 - **Vérifier une longue liste sur votre site.** Consultez [Vérifier ma liste](check-my-list.fr.md).
@@ -47,4 +47,4 @@ Vous avez acheté un proxy et voulez que votre ordinateur ou votre téléphone s
 - **SOCKS4.** Ce type ancien ne fonctionne pas avec le VPN. Demandez au vendeur une adresse SOCKS5.
 - **Un site refuse cette adresse.** Beaucoup de personnes utilisent le même proxy. Demandez une autre adresse.
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Cela n’a pas marché ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

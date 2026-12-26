@@ -11,7 +11,7 @@ order: 20.8
 
 [English](apple-tv.md)
 
-Nasza aplikacja nie działa na Apple TV. Masz dwie główne możliwości: zainstalować na Apple TV (tvOS 17 lub nowszy) darmową zewnętrzną aplikację VPN i dodać swój serwer albo naszą otwartą listę, lub uruchomić naszą [bramę domową](home-gateway.md) na przewodowym komputerze z Linuxem bez instalowania czegokolwiek na Apple TV.
+Nasza aplikacja nie działa na Apple TV. Masz dwie główne możliwości: zainstalować na Apple TV (tvOS 17 lub nowszy) darmową zewnętrzną aplikację VPN i dodać swój serwer albo naszą otwartą listę, lub uruchomić naszą [bramę domową](home-gateway.pl.md) na przewodowym komputerze z Linuksem bez instalowania czegokolwiek na Apple TV.
 
 ## 1. Darmowa aplikacja z App Store na Apple TV (tvOS 17 lub nowszy)
 
@@ -29,15 +29,15 @@ Kroki:
 
 Darmowe serwery z otwartej listy należą do nieznajomych, którzy widzą otwierane strony: nie loguj się przez nie do ważnych kont ani banku ([Czy to bezpieczne?](is-it-safe.pl.md)).
 
-## 2. Brama domowa na Linuxie (bez aplikacji na Apple TV)
+## 2. Brama domowa na Linuksie (bez aplikacji na Apple TV)
 
-Działa na każdym modelu Apple TV, także starszym, bez zmieniania routera. Potrzebujesz stale włączonego komputera z Linuxem podłączonego do routera kablem Ethernet z uruchomionym Dockerem. Najpierw sprawdź, [czy to rozwiązanie pasuje do Ciebie](home-gateway.md#will-it-fit-me).
+Działa na każdym modelu Apple TV, także starszym, bez zmieniania routera. Potrzebujesz stale włączonego komputera z Linuksem podłączonego do routera kablem Ethernet z uruchomionym Dockerem. Najpierw sprawdź, [czy to rozwiązanie pasuje do Ciebie](home-gateway.pl.md#czy-to-rozwiązanie-jest-dla-mnie).
 
-1. Uruchom kontener i wykonaj polecenie `steps` z instrukcji [VPN dla całego domu](home-gateway.md#setup).
+1. Uruchom kontener i wykonaj polecenie `steps` z instrukcji [VPN dla całego domu](home-gateway.pl.md#konfiguracja).
 2. Na Apple TV otwórz **Ustawienia → Sieć** i wybierz połączenie **Wi-Fi** albo **Ethernet**.
 3. Otwórz **Konfiguruj IP**, wybierz **Ręcznie** i wpisz adres IP urządzenia, maskę podsieci oraz router (adres kontenera) pokazane przez `steps`.
 4. Otwórz **Konfiguruj DNS**, wybierz **Ręcznie** i wpisz adres kontenera.
-5. Wyłącz IPv6 w ustawieniach routera, aby ruch nie omijał bramy działającej tylko po IPv4 ([sprawdź IPv6](home-gateway.md#check-ipv6)).
+5. Wyłącz IPv6 w ustawieniach routera, aby ruch nie omijał bramy działającej tylko po IPv4 ([sprawdź IPv6](home-gateway.pl.md#sprawdź-ipv6)).
 
 Aby przywrócić na Apple TV zwykły internet, przestaw **Konfiguruj IP** i **Konfiguruj DNS** z powrotem na **Automatycznie**.
 

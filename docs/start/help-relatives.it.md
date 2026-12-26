@@ -46,4 +46,4 @@ Su un telefono Android, premi **Altro**, poi **Il mio server o proxy** e incolla
 - **È lento.** Ogni pagina passa due volte dalla tua connessione: in entrata e in uscita.
 - **Vivete entrambi dove i siti sono bloccati.** La condivisione non risolve il problema. Se hai un server funzionante, [passaglielo](without-internet.it.md).
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

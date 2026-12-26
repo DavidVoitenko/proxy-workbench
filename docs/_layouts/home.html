@@ -15,7 +15,6 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
 {%- assign computer = "en" -%}{%- if shots contains own_computer -%}{%- assign computer = lang -%}{%- endif -%}
 {%- assign steps = "1 2 3" | split: " " -%}
 <main class="front">
-  <script>document.documentElement.classList.add('js');</script>
 
   <section class="hero" id="start" data-state="off" data-cable-home>
     <div class="hero-in">
@@ -31,7 +30,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
       </div>
       <div class="switch">
         <button class="orb" type="button" aria-pressed="false" aria-describedby="orb-note" data-connect="{{ app.connect | escape }}" data-disconnect="{{ app.disconnect | escape }}" data-cancel="{{ p.cancel | default: 'Cancel' | escape }}" data-off="{{ app.off | escape }}" data-server="{{ app.server | escape }}" data-on="{{ app.on | escape }}">
-          <picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-off-dark.webp"><img class="orb-off" src="{{ parts }}button-off.webp" alt="" width="880" height="880" fetchpriority="high"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-on-dark.webp"><img class="orb-on" src="{{ parts }}button-on.webp" alt="" width="880" height="880"></picture>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-off-dark.webp"><img class="orb-off" src="{{ parts }}button-off.webp" alt="" width="880" height="880" loading="eager" fetchpriority="high" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-on-dark.webp"><img class="orb-on" src="{{ parts }}button-on.webp" alt="" width="880" height="880" loading="lazy" decoding="async"></picture>
           <span class="orb-word">{{ app.connect }}</span>
         </button>
         <i class="ferrule" aria-hidden="true"><i data-cable="down"></i></i>
@@ -43,7 +42,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
           <div class="display-in">
             {%- assign faces = "idle wait done" | split: " " %}
             {%- for face in faces %}
-            <picture data-face="{{ face }}"><source media="(prefers-color-scheme: dark)" srcset="{{ screens }}{{ computer }}/screen-{{ face }}-dark.webp"><img src="{{ screens }}{{ computer }}/screen-{{ face }}-light.webp" alt="{% if face == "done" %}{{ f["open.alt"] | escape }}{% endif %}" width="960" height="640"{% unless face == "idle" %} loading="lazy"{% endunless %} decoding="async"></picture>
+            <picture data-face="{{ face }}"><source media="(prefers-color-scheme: dark)" srcset="{{ screens }}{{ computer }}/screen-{{ face }}-dark.webp"><img src="{{ screens }}{{ computer }}/screen-{{ face }}-light.webp" alt="{% if face == "done" %}{{ f["open.alt"] | escape }}{% endif %}" width="960" height="640" loading="{% if face == "idle" %}eager{% else %}lazy{% endif %}" decoding="async"></picture>
             {%- endfor %}
           </div>
         </div>
@@ -62,7 +61,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
         <figure class="handset">
           <div class="handset-body">
             {%- for state in steps %}{% case state %}{% when "1" %}{% capture file %}{{ screens }}{{ lang }}/screen-off.webp{% endcapture %}{% when "2" %}{% capture file %}{{ screens }}{{ lang }}/screen-searching.webp{% endcapture %}{% when "3" %}{% capture file %}{{ "/assets/screenshots/readme/android-on" | relative_url }}{% unless lang == "en" %}.{{ lang }}{% endunless %}.webp{% endcapture %}{% endcase %}
-            <img data-step="{{ state }}"{% if state == "1" %} class="is-now"{% endif %} src="{{ file }}" alt="{% if state == "3" %}{{ f["phone.alt_film"] | escape }}{% endif %}" width="520" height="1155" decoding="async">
+            <img data-step="{{ state }}"{% if state == "1" %} class="is-now"{% endif %} src="{{ file }}" alt="{% if state == "3" %}{{ f["phone.alt_film"] | escape }}{% endif %}" width="520" height="1155" loading="lazy" decoding="async">
             {%- endfor %}
           </div>
           <figcaption class="site-hidden">{{ f["top.phone"] }}</figcaption>

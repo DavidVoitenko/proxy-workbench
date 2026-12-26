@@ -213,6 +213,12 @@ def checksum_bytes(digests):
 
 
 def release_info(tag, commit=None, *, preparing=False):
+    resolved, digests, _ = release_metadata(tag, commit, preparing=preparing)
+    return resolved, digests
+
+
+def release_metadata(tag, commit=None, *, preparing=False):
+    """Keep the publication status and the checked inventory from the same GitHub response."""
     if not TAG.fullmatch(tag) or commit is not None and not COMMIT.fullmatch(commit):
         raise VerificationError('invalid_target')
     resolved = _tag_commit(tag)
@@ -220,7 +226,7 @@ def release_info(tag, commit=None, *, preparing=False):
         raise VerificationError('wrong_commit')
     release = _api(f'releases/tags/{tag}')
     digests, _ = _release_digests(tag, release, preparing=preparing, for_update=False)
-    return resolved, digests
+    return resolved, digests, release
 
 
 def _release_digests(tag, release, *, preparing=False, for_update=True):

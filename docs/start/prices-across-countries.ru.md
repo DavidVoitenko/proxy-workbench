@@ -15,11 +15,11 @@ order: 24.5
 
 1. Откройте приватное окно (режим инкогнито) в браузере, чтобы вход в аккаунт и файлы cookie не привязывали страницу к вашей стране оплаты.
 2. Откройте официальные страницы, которые доступны без VPN:
-   - **Apple**: [Выбор страны или региона](https://www.apple.com/choose-country-region/) и [правила смены региона Apple Account](https://support.apple.com/en-us/102400).
-   - **Spotify**: [Выбор страны или региона](https://www.spotify.com/select-your-country-region/) и [настройки страны и региона](https://support.spotify.com/us/article/country-region-settings/).
-   - **Netflix**: [Тарифы и цены](https://help.netflix.com/en/node/24926) (страну можно сменить внизу страницы справки).
-   - **Steam**: [Правила страны магазина](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) и [обзор ценообразования Steamworks](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play и YouTube**: [Правила смены страны Google Play](https://support.google.com/googleplay/answer/7431675) и [цены спонсорства YouTube по регионам](https://support.google.com/youtube/answer/6306576).
+   - **Apple:** [Выбор страны или региона](https://www.apple.com/choose-country-region/) и [правила смены региона Apple Account](https://support.apple.com/en-us/102400).
+   - **Spotify:** [Выбор страны или региона](https://www.spotify.com/select-your-country-region/) и [настройки страны и региона](https://support.spotify.com/us/article/country-region-settings/).
+   - **Netflix:** [Тарифы и цены](https://help.netflix.com/en/node/24926) (страну можно сменить внизу страницы справки).
+   - **Steam:** [Правила страны магазина](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) и [обзор ценообразования Steamworks](https://partner.steamgames.com/doc/store/pricing).
+   - **Google Play и YouTube:** [Правила смены страны Google Play](https://support.google.com/googleplay/answer/7431675) и [цены спонсорства YouTube по регионам](https://support.google.com/youtube/answer/6306576).
 3. В других магазинах сначала поищите переключатель страны или валюты внизу страницы, прежде чем включать VPN или прокси.
 4. Если открытая страница магазина всё же скрывает цену по IP и нужно сравнить несколько стран сразу, используйте инструмент [Одна страница из многих стран](../proxies/page-from-countries.ru.md) в Proxy Workbench.
 5. Проверьте условия покупки перед расчётом бюджета: в указанную сумму могут не входить налоги, доставка и комиссия банка, а цифровые магазины обычно требуют местный способ оплаты и ограничивают частую смену страны.
@@ -27,7 +27,7 @@ order: 24.5
 ## Если не получилось
 
 - **Страница всё равно открывает вашу страну.** Очистите cookie или используйте приватное окно без входа в аккаунт.
-- **«Одна страница из многих стран» не нашла цену.** Инструмент читает исходный HTML без скриптов; откройте страницу в браузере или посмотрите [region-run](../proxies/region-report.md).
+- **Проверка цены по странам не нашла цену.** Инструмент читает исходный HTML без скриптов; откройте страницу в браузере или посмотрите [region-run](../proxies/region-report.md).
 - **Магазин не принимает оплату по цене другой страны.** Открытый просмотр цены не даёт права покупать там; соблюдайте правила региона и оплаты самого магазина.
 
 Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

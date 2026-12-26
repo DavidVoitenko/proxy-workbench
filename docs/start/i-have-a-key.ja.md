@@ -44,4 +44,4 @@ order: 30
 - <b>サーバーに拒否された。</b> リンクの期限が切れています。サーバーから新しいものを取得してください。
 - <b>ログイン名とパスワードのあるプロキシを持っている。</b> [自分のプロキシ](own-proxy.ja.md)を見てください。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

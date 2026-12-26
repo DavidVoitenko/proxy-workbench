@@ -2093,8 +2093,8 @@
   "level": "simple",
   "ru": "Запоминать сервер для каждой сети",
   "en": "Remember a server for each network",
-  "what_ru": "Телефон сначала пробует прежний сервер. Можно запомнить до 24 сетей на 30 дней, а при выключении записи стираются.",
-  "what_en": "The phone tries the previous server first. It remembers up to 24 networks for 30 days and forgets them when switched off.",
+  "what_ru": "Телефон сначала пробует прежний сервер. Он помнит до 24 сетей 30 дней и стирает записи, когда вы выключаете эту настройку.",
+  "what_en": "The phone tries the previous server first. It remembers up to 24 networks for 30 days. Turning this setting off clears the records.",
   "where": "Ещё → Телефон → Настройки телефона → Запоминать сервер для каждой сети",
   "guide": "docs/program/manual.ru.md",
   "guide_ok": true
@@ -2129,8 +2129,8 @@
   "level": "expert",
   "ru": "Управлять VPN из Tasker",
   "en": "Control the VPN from Tasker",
-  "what_ru": "Разрешает Tasker на этом телефоне включать и выключать VPN по коду. Отключить защищённое соединение нельзя.",
-  "what_en": "Allow Tasker on this phone to start and stop the VPN using a code. It cannot stop a protected connection.",
+  "what_ru": "Разрешает Tasker на этом телефоне включать и выключать VPN по коду. При усиленной защите Tasker не может отключить VPN.",
+  "what_en": "Allow Tasker on this phone to start and stop the VPN using a code. Tasker cannot disconnect the VPN while stronger protection is active.",
   "where": "Ещё → Телефон → Настройки телефона → Разрешить Tasker управлять VPN",
   "guide": "docs/program/manual.ru.md",
   "guide_ok": true

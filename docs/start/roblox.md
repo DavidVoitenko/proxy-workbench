@@ -25,7 +25,7 @@ Roblox does not open, fails to load games, or disconnects on your network.
 
 1. Open [Workbench VPN](phone-android.md) and tap **Connect**. Make sure it connects through a server, not **No server**.
 2. Tap **More**, then **Games and calls**, and press **Find a server for games** (or choose **What for: everything** → **Games** on the home screen).
-3. To send only Roblox through the VPN, tick it under **Only the game uses the VPN**. Other apps go directly and see your real address.
+3. If you agree to let unselected apps connect directly and expose your address to sites, select Roblox under **Only the game uses the VPN**. Review the other selections and tap **Reconnect now** if it appears.
 
 ## What Roblox rules say
 

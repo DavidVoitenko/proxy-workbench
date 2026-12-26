@@ -287,3 +287,530 @@
   picker.hidden = false;
   if (!applyHash()) render({ updateHash: false, focusWay: false, announce: false });
 })();
+
+/* One-tap iPhone server page and Telegram Mini App bridge.
+   No external Telegram script is loaded; launch identity data in location.hash is never read and is scrubbed immediately. */
+(() => {
+  'use strict';
+
+  // -- iphone-miniapp helpers start --
+  const LIST_BASE = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/';
+  const MIRROR_BASE = 'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/';
+  const PROFILE_NAME = 'Workbench';
+  const MAX_FRESH_BYTES = 262144;
+  const MAX_THEME_PARAM_LEN = 4096;
+  const FETCH_TIMEOUT_MS = 8000;
+  const STALE_HOURS = 24;
+  const COUNTRY_RE = /^[A-Z]{2}$/;
+  const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+  const TG_KEY_RE = /^tgWebApp/;
+  const ALLOWED_TG_EVENTS = new Set(['web_app_ready', 'web_app_open_link']);
+  const THEME_MAP = {
+    bg_color: '--tg-bg',
+    secondary_bg_color: '--tg-secondary-bg',
+    section_bg_color: '--tg-surface',
+    text_color: '--tg-text',
+    hint_color: '--tg-hint',
+    link_color: '--tg-link',
+    button_color: '--tg-button',
+    button_text_color: '--tg-button-text',
+    section_separator_color: '--tg-section-sep',
+  };
+
+  const once = value => encodeURIComponent(value);
+  // Schemes match proxy_workbench/unblock/sharing/share.py.
+  const APPS = {
+    karing: {
+      name: 'Karing',
+      store: '6472431552',
+      noteKey: 'app_karing_note',
+      link: url => `karing://install-config?url=${once(once(url))}&name=${once(PROFILE_NAME)}`,
+    },
+    hiddify: {
+      name: 'Hiddify',
+      store: '6596777532',
+      noteKey: 'app_hiddify_note',
+      link: url => `hiddify://import/${url}#${once(PROFILE_NAME)}`,
+    },
+    happ: {
+      name: 'Happ',
+      store: '6504287215',
+      noteKey: 'app_happ_note',
+      link: url => `happ://add/${url}`,
+    },
+  };
+
+  const detectTelegram = (hash, win) => {
+    if (/(?:^#|&)tgWebApp(?:Data|Version|Platform|ThemeParams)=/.test(String(hash || ''))) return true;
+    return Boolean(win && win.TelegramWebviewProxy && typeof win.TelegramWebviewProxy.postEvent === 'function');
+  };
+
+  const isDarkHex = hex => {
+    if (!HEX_COLOR_RE.test(hex)) return null;
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 140;
+  };
+
+  const sanitizeThemeObject = raw => {
+    const vars = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { vars, scheme: null };
+    for (const [key, cssVar] of Object.entries(THEME_MAP)) {
+      const value = raw[key];
+      if (typeof value === 'string' && HEX_COLOR_RE.test(value)) {
+        vars[cssVar] = value.toLowerCase();
+      }
+    }
+    if (!vars['--tg-surface'] && vars['--tg-secondary-bg']) {
+      vars['--tg-surface'] = vars['--tg-bg'] || vars['--tg-secondary-bg'];
+    }
+    const bgDark = vars['--tg-bg'] ? isDarkHex(vars['--tg-bg']) : null;
+    const scheme = bgDark === null ? null : (bgDark ? 'dark' : 'light');
+    return { vars, scheme };
+  };
+
+  const parseTelegramTheme = hash => {
+    const clean = String(hash || '').replace(/^#/, '');
+    if (!clean) return { vars: {}, scheme: null };
+    const params = new URLSearchParams(clean);
+    const encoded = params.get('tgWebAppThemeParams');
+    if (!encoded || encoded.length > MAX_THEME_PARAM_LEN) return { vars: {}, scheme: null };
+    try {
+      return sanitizeThemeObject(JSON.parse(encoded));
+    } catch {
+      return { vars: {}, scheme: null };
+    }
+  };
+
+  const scrubTelegramHash = (loc, hist) => {
+    const rawHash = String(loc && loc.hash || '').replace(/^#/, '');
+    if (!rawHash) return false;
+    const parts = rawHash.split('&').filter(Boolean);
+    const kept = [];
+    let removed = false;
+    for (const part of parts) {
+      const eq = part.indexOf('=');
+      const rawKey = eq === -1 ? part : part.slice(0, eq);
+      let key = rawKey;
+      try { key = decodeURIComponent(rawKey); } catch { /* leave raw key */ }
+      if (TG_KEY_RE.test(key)) {
+        removed = true;
+      } else {
+        kept.push(part);
+      }
+    }
+    if (!removed) return false;
+    const nextUrl = `${loc.pathname || ''}${loc.search || ''}${kept.length ? '#' + kept.join('&') : ''}`;
+    if (hist && typeof hist.replaceState === 'function') {
+      hist.replaceState(null, '', nextUrl);
+    }
+    return true;
+  };
+
+  const postTelegramEvent = (eventType, eventData, win) => {
+    if (!ALLOWED_TG_EVENTS.has(eventType)) return null;
+    let payload = {};
+    if (eventType === 'web_app_open_link') {
+      const candidate = eventData && typeof eventData.url === 'string' ? eventData.url : '';
+      let parsed;
+      try { parsed = new URL(candidate); } catch { return null; }
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+      payload = { url: parsed.href, try_instant_view: false };
+    }
+    const serialized = JSON.stringify(payload);
+    if (win && win.TelegramWebviewProxy && typeof win.TelegramWebviewProxy.postEvent === 'function') {
+      win.TelegramWebviewProxy.postEvent(eventType, serialized);
+      return 'proxy';
+    }
+    if (win && win.external && typeof win.external.notify === 'function') {
+      win.external.notify(JSON.stringify({ eventType, eventData: payload }));
+      return 'external';
+    }
+    if (win && win.parent && win.parent !== win && typeof win.parent.postMessage === 'function') {
+      win.parent.postMessage(JSON.stringify({ eventType, eventData: payload }), '*');
+      return 'iframe';
+    }
+    return null;
+  };
+
+  const validCountry = code => (code === 'ALL' || COUNTRY_RE.test(code || '')) ? code : 'ALL';
+  const validApp = id => (id && Object.hasOwn(APPS, id)) ? id : 'karing';
+
+  const listUrl = (base, country) => {
+    const cleanBase = base.endsWith('/') ? base : `${base}/`;
+    const safeCountry = validCountry(country);
+    return safeCountry === 'ALL' ? `${cleanBase}fresh.txt` : `${cleanBase}servers/${safeCountry}.txt`;
+  };
+
+  const storeUrl = app => `https://apps.apple.com/app/id${APPS[validApp(app)].store}`;
+
+  const buildHandoffUrl = (origin, pathname, app, country, fromMirror) => {
+    const params = new URLSearchParams({
+      step: 'open',
+      app: validApp(app),
+      country: validCountry(country),
+    });
+    if (fromMirror) params.set('from', 'mirror');
+    return `${origin}${pathname}?${params.toString()}`;
+  };
+
+  const parseFreshJson = text => {
+    if (typeof text !== 'string' || !text || text.length > MAX_FRESH_BYTES) return null;
+    let raw;
+    try { raw = JSON.parse(text); } catch { return null; }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const published = Number(raw.published);
+    if (!Number.isSafeInteger(published) || published < 0) return null;
+    const checkedMs = typeof raw.checked_at === 'string' ? Date.parse(raw.checked_at) : NaN;
+    if (!Number.isFinite(checkedMs)) return null;
+    const countries = {};
+    if (raw.countries && typeof raw.countries === 'object' && !Array.isArray(raw.countries)) {
+      for (const [code, value] of Object.entries(raw.countries)) {
+        if (COUNTRY_RE.test(code) && Number.isSafeInteger(value) && value > 0) {
+          countries[code] = value;
+        }
+      }
+    }
+    return { published, checkedAt: new Date(checkedMs), countries };
+  };
+
+  const pickCountries = (counts, locale) => {
+    let names = null;
+    try { names = new Intl.DisplayNames([locale || 'en'], { type: 'region' }); } catch { /* code fallback */ }
+    const labelOf = code => {
+      try {
+        const name = names && names.of(code);
+        return name && name !== code ? name : code;
+      } catch {
+        return code;
+      }
+    };
+    const entries = Object.entries(counts || {}).filter(([code, n]) => COUNTRY_RE.test(code) && Number.isSafeInteger(n) && n > 0);
+    const filtered = entries.filter(([, n]) => n >= 10);
+    const chosen = filtered.length ? filtered : entries;
+    return chosen
+      .map(([code, count]) => ({ code, count, name: labelOf(code) }))
+      .sort((a, b) => a.name.localeCompare(b.name, locale || 'en'));
+  };
+
+  const readBoundedText = async (response, limit) => {
+    if (!response.body || typeof response.body.getReader !== 'function') {
+      const text = await response.text();
+      if (text.length > limit) throw new Error('too_large');
+      return text;
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let total = 0;
+    let out = '';
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > limit) {
+          await reader.cancel();
+          throw new Error('too_large');
+        }
+        out += decoder.decode(value, { stream: true });
+      }
+      out += decoder.decode();
+      return out;
+    } finally {
+      reader.releaseLock();
+    }
+  };
+  // -- iphone-miniapp helpers end --
+
+  const main = document.querySelector('main.iphone-page');
+  if (!main) return;
+
+  const lang = main.dataset.lang || document.documentElement.lang || 'en';
+  const rawBase = main.dataset.rawBase || LIST_BASE;
+  const cdnBase = main.dataset.cdnBase || MIRROR_BASE;
+  const i18nNode = document.getElementById('iphone-i18n');
+  let T = {};
+  try { T = i18nNode ? JSON.parse(i18nNode.textContent) : {}; } catch { T = {}; }
+
+  const fmt = (tpl, vars) => String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : ''));
+  const fmtNum = n => {
+    try { return new Intl.NumberFormat(lang).format(n); } catch { return String(n); }
+  };
+  const $ = id => document.getElementById(id);
+
+  // Detect Telegram and read theme params ONLY, then immediately scrub tgWebApp* data from the URL hash.
+  const inTelegram = detectTelegram(location.hash, window);
+  const initialTheme = inTelegram ? parseTelegramTheme(location.hash) : { vars: {}, scheme: null };
+  scrubTelegramHash(location, history);
+
+  const applyTheme = theme => {
+    const root = document.documentElement;
+    for (const cssVar of Object.values(THEME_MAP)) {
+      if (theme.vars[cssVar]) root.style.setProperty(cssVar, theme.vars[cssVar]);
+    }
+    const dark = theme.scheme
+      ? theme.scheme === 'dark'
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    root.classList.toggle('is-tg-dark', dark);
+    root.classList.toggle('is-tg-light', !dark);
+  };
+
+  if (inTelegram) {
+    document.documentElement.classList.add('is-telegram-miniapp');
+    applyTheme(initialTheme);
+    window.addEventListener('message', event => {
+      if (event.source !== window.parent || typeof event.data !== 'string' || event.data.length > MAX_THEME_PARAM_LEN) return;
+      let msg;
+      try { msg = JSON.parse(event.data); } catch { return; }
+      if (msg && msg.eventType === 'theme_changed' && msg.eventData && msg.eventData.theme_params) {
+        applyTheme(sanitizeThemeObject(msg.eventData.theme_params));
+      }
+    });
+    postTelegramEvent('web_app_ready', {}, window);
+  }
+
+  const query = new URLSearchParams(location.search);
+  const state = {
+    app: validApp(query.get('app')),
+    country: validCountry(query.get('country')),
+    fromMirror: query.get('from') === 'mirror',
+    base: query.get('from') === 'mirror' ? cdnBase : rawBase,
+    step: query.get('step') === 'open' ? 'open' : 'full',
+  };
+
+  const appButtons = [...document.querySelectorAll('#ip-apps .iphone-app-btn')];
+  const heading = $('ip-heading');
+  const lead = $('ip-lead');
+  const statusEl = $('ip-status');
+  const fullSection = $('ip-full');
+  const handoffSection = $('ip-handoff');
+  const countrySelect = $('ip-country');
+  const appNote = $('ip-app-note');
+  const installBtn = $('ip-install');
+  const addBtn = $('ip-add');
+  const addNote = $('ip-add-note');
+  const missingHint = $('ip-missing-hint');
+  const handoffOpen = $('ip-handoff-open');
+  const handoffInstall = $('ip-handoff-install');
+  const handoffBack = $('ip-handoff-back');
+  const manualText = $('ip-manual-text');
+  const addressEl = $('ip-address');
+  const copyBtn = $('ip-copy');
+  const copyStatus = $('ip-copy-status');
+
+  const currentListUrl = () => listUrl(state.base, state.country);
+
+  const render = () => {
+    const app = APPS[state.app];
+    const url = currentListUrl();
+    const store = storeUrl(state.app);
+    const deeplink = app.link(url);
+    const inHandoff = state.step === 'open';
+
+    for (const btn of appButtons) {
+      const selected = btn.dataset.app === state.app;
+      btn.setAttribute('aria-checked', String(selected));
+      btn.tabIndex = selected ? 0 : -1;
+    }
+
+    if (appNote) appNote.textContent = T[app.noteKey] || '';
+    if (installBtn) {
+      installBtn.href = store;
+      installBtn.textContent = fmt(T.btn_install, { app: app.name });
+    }
+    if (addBtn) {
+      if (addBtn.getAttribute('aria-disabled') !== 'true') {
+        addBtn.href = inTelegram
+          ? buildHandoffUrl(location.origin, location.pathname, state.app, state.country, state.fromMirror)
+          : deeplink;
+      }
+      addBtn.textContent = fmt(T.btn_add, { app: app.name });
+      addBtn.target = inTelegram ? '_blank' : '';
+      addBtn.rel = inTelegram ? 'noopener' : '';
+    }
+    if (addNote) {
+      addNote.textContent = inTelegram ? (T.add_note_telegram || '') : fmt(T.add_note_browser, { app: app.name });
+    }
+    if (missingHint) missingHint.hidden = true;
+    if (manualText) manualText.textContent = fmt(T.manual_text, { app: app.name });
+    if (addressEl) addressEl.textContent = url;
+
+    if (handoffOpen) {
+      handoffOpen.href = deeplink;
+      handoffOpen.textContent = fmt(T.handoff_open, { app: app.name });
+    }
+    if (handoffInstall) {
+      handoffInstall.href = store;
+      handoffInstall.textContent = fmt(T.handoff_install, { app: app.name });
+    }
+    if (handoffBack) handoffBack.href = location.pathname;
+
+    if (fullSection) fullSection.hidden = inHandoff;
+    if (handoffSection) handoffSection.hidden = !inHandoff;
+    if (inHandoff) {
+      if (heading) heading.textContent = fmt(T.handoff_heading, { app: app.name });
+      if (lead) lead.textContent = T.handoff_lead || '';
+      if (statusEl) statusEl.hidden = true;
+    } else {
+      if (heading) heading.textContent = T.heading || '';
+      if (lead) lead.textContent = T.lead || '';
+    }
+  };
+
+  appButtons.forEach((btn, index) => {
+    btn.addEventListener('click', () => {
+      state.app = validApp(btn.dataset.app);
+      render();
+    });
+    btn.addEventListener('keydown', event => {
+      const rtl = getComputedStyle(btn.parentElement).direction === 'rtl';
+      const step = event.key === 'ArrowDown' ? 1
+        : event.key === 'ArrowUp' ? -1
+        : event.key === (rtl ? 'ArrowLeft' : 'ArrowRight') ? 1
+        : event.key === (rtl ? 'ArrowRight' : 'ArrowLeft') ? -1
+        : 0;
+      if (!step) return;
+      event.preventDefault();
+      const target = appButtons[(index + step + appButtons.length) % appButtons.length];
+      state.app = validApp(target.dataset.app);
+      render();
+      target.focus();
+    });
+  });
+
+  if (countrySelect) {
+    countrySelect.addEventListener('change', () => {
+      state.country = validCountry(countrySelect.value);
+      render();
+    });
+  }
+
+  // Open links externally inside Telegram; in Safari, hint if the app is not installed yet.
+  for (const link of [addBtn, installBtn]) {
+    if (!link) continue;
+    link.addEventListener('click', event => {
+      if (link.getAttribute('aria-disabled') === 'true') {
+        event.preventDefault();
+        return;
+      }
+      if (inTelegram) {
+        const sent = postTelegramEvent('web_app_open_link', { url: link.href }, window);
+        if (sent) event.preventDefault();
+        return;
+      }
+      if (link === addBtn && missingHint) {
+        const appName = APPS[state.app].name;
+        setTimeout(() => {
+          if (document.visibilityState !== 'visible') return;
+          missingHint.textContent = fmt(T.app_missing_hint, { app: appName });
+          missingHint.hidden = false;
+        }, 1800);
+      }
+    });
+  }
+
+  if (copyBtn && addressEl && copyStatus) {
+    copyBtn.addEventListener('click', async () => {
+      const value = currentListUrl();
+      try {
+        await navigator.clipboard.writeText(value);
+        copyStatus.textContent = T.copied_ok || 'Copied.';
+      } catch {
+        const sel = window.getSelection && window.getSelection();
+        if (sel) sel.selectAllChildren(addressEl);
+        copyStatus.textContent = T.copied_select || '';
+      }
+    });
+  }
+
+  const fetchFresh = async base => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${base}fresh.json`, {
+        signal: controller.signal,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      const text = await readBoundedText(response, MAX_FRESH_BYTES);
+      const parsed = parseFreshJson(text);
+      if (!parsed) throw new Error('bad_json');
+      return parsed;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const loadList = async () => {
+    if (statusEl) {
+      statusEl.hidden = false;
+      statusEl.textContent = T.status_loading || '';
+      statusEl.classList.remove('is-live', 'is-warn', 'is-error');
+    }
+    const bases = state.fromMirror ? [cdnBase, rawBase] : [rawBase, cdnBase];
+    for (const base of bases) {
+      try {
+        const data = await fetchFresh(base);
+        const rows = pickCountries(data.countries, lang);
+        state.base = base;
+        state.fromMirror = base === cdnBase;
+
+        if (countrySelect) {
+          const options = [new Option(fmt(T.country_all, { n: fmtNum(data.published) }), 'ALL')];
+          for (const row of rows) {
+            options.push(new Option(fmt(T.country_option, { name: row.name, n: fmtNum(row.count) }), row.code));
+          }
+          if (state.country !== 'ALL' && !rows.some(row => row.code === state.country)) {
+            state.country = 'ALL';
+          }
+          countrySelect.replaceChildren(...options);
+          countrySelect.value = state.country;
+          countrySelect.disabled = false;
+        }
+
+        const ageHours = (Date.now() - data.checkedAt.getTime()) / 36e5;
+        let when;
+        try {
+          when = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeStyle: 'short' }).format(data.checkedAt);
+        } catch {
+          when = data.checkedAt.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+        }
+        const parts = [fmt(T.status_ready, {
+          servers: fmtNum(data.published),
+          countries: fmtNum(rows.length),
+          when,
+        })];
+        if (state.fromMirror) parts.push(T.status_mirror || '');
+        const stale = ageHours > STALE_HOURS;
+        if (stale) parts.push(T.status_stale || '');
+
+        if (statusEl) {
+          statusEl.textContent = parts.filter(Boolean).join(' ');
+          statusEl.classList.toggle('is-warn', stale);
+          statusEl.classList.toggle('is-live', !stale);
+        }
+        render();
+        return;
+      } catch { /* try next base */ }
+    }
+
+    if (statusEl) {
+      statusEl.textContent = T.status_error || '';
+      statusEl.classList.add('is-error');
+    }
+    if (countrySelect) {
+      countrySelect.replaceChildren(new Option(T.country_none || 'Unavailable', ''));
+      countrySelect.disabled = true;
+    }
+    if (addBtn) {
+      addBtn.setAttribute('aria-disabled', 'true');
+      addBtn.removeAttribute('href');
+    }
+  };
+
+  render();
+  if (state.step === 'full') loadList();
+})();
+

@@ -543,7 +543,9 @@ class ConfigurationTests(unittest.TestCase):
         path = '/etc/master.passwd'
         # A whole key for the parsers, which leave out every return. The core finds no `PRIVATE KEY` in it.
         torn = '-----BEGIN PRIVATE\r KEY-----\n%s\n-----END PRIVATE\r KEY-----\n' % base64.b64encode(b'0<' + bytes(60)).decode()
-        options.make(dict(type='ssh', server='a.test', port=22, username='u', **{'private-key': torn}))
+        with self.assertRaises(UnblockError) as caught:
+            options.make(dict(type='ssh', server='a.test', port=22, username='u', **{'private-key': torn}))
+        self.assertEqual(caught.exception.code, 'invalid_field')
         for bad in (
                 row('ssh', username='u', **{'private-key': path}),
                 # The core looks for the words `PRIVATE KEY`, not for the first line.
@@ -560,6 +562,12 @@ class ConfigurationTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(UnblockError) as caught:
                 host.configuration(self.message(nodes=[*self.message()['nodes'], bad]))
             self.assertEqual((caught.exception.code, caught.exception.detail), ('invalid_node', 1))
+        # Later defense-in-depth inside host._node when build/limits are bypassed.
+        with (mock.patch.object(host.Node, 'build', side_effect=lambda opts, name='', source='personal': host.Node(name, opts, source)),
+              mock.patch.object(host.limits, 'make'),
+              self.assertRaises(UnblockError) as caught):
+            host._node(row('ssh', username='u', **{'private-key': torn}))
+        self.assertEqual(caught.exception.code, 'unsupported_key_file')
 
     def test_values_that_the_parsers_refuse_are_refused_here_too(self):
         key = base64.b64encode(bytes(32)).decode()

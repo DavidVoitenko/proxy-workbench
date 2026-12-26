@@ -1,0 +1,129 @@
+{%- comment -%}
+Honest Schema.org JSON-LD generated strictly from actual page content.
+No ratings, reviews, or invented dates are emitted.
+{%- endcomment -%}
+{%- assign ld_site_url = '/' | absolute_url -%}
+{%- assign ld_image = '/assets/social-preview.png' | absolute_url -%}
+{%- assign ld_logo = '/assets/icon-512.png' | absolute_url -%}
+{%- assign ld_headline = title | strip_html | normalize_whitespace | strip -%}
+{%- assign ld_suffix = ".html" -%}
+{%- unless lang == "en" -%}{%- capture ld_suffix -%}.{{ lang }}.html{%- endcapture -%}{%- endunless -%}
+{%- assign ld_home_abs = ld_site_url -%}
+{%- if lang != "en" -%}{%- assign ld_home_abs = "/index" | append: ld_suffix | absolute_url -%}{%- endif -%}
+{%- assign ld_guides_abs = "/guides" | append: ld_suffix | absolute_url -%}
+{%- assign ld_download_abs = "/download" | append: ld_suffix | absolute_url -%}
+{%- assign ld_folder = page.path | split: "/" | first -%}
+{%- capture ld_org -%}{"@type":"Organization","name":{{ site.title | jsonify | replace: "</", "<\/" }},"url":{{ ld_site_url | jsonify | replace: "</", "<\/" }},"logo":{"@type":"ImageObject","url":{{ ld_logo | jsonify | replace: "</", "<\/" }},"width":512,"height":512},"sameAs":[{{ repo | jsonify | replace: "</", "<\/" }},{{ site.youtube_url | jsonify | replace: "</", "<\/" }},{{ site.tiktok_url | jsonify | replace: "</", "<\/" }},{{ site.instagram_url | jsonify | replace: "</", "<\/" }}]}{%- endcapture -%}
+{%- if key == "home" %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":{{ site.title | jsonify | replace: "</", "<\/" }},"url":{{ canonical | jsonify | replace: "</", "<\/" }},"inLanguage":{{ lang | jsonify | replace: "</", "<\/" }},"description":{{ description | jsonify | replace: "</", "<\/" }},"publisher":{{ ld_org }}}</script>
+{%- endif -%}
+{%- if key == "home" or key == "download" %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":["SoftwareApplication","SoftwareSourceCode"],"name":{{ site.title | jsonify | replace: "</", "<\/" }},"description":{{ description | jsonify | replace: "</", "<\/" }},"url":{{ canonical | jsonify | replace: "</", "<\/" }},"downloadUrl":{{ ld_download_abs | jsonify | replace: "</", "<\/" }},"image":{{ ld_image | jsonify | replace: "</", "<\/" }},"inLanguage":{{ lang | jsonify | replace: "</", "<\/" }},"applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android","softwareVersion":{{ version | jsonify | replace: "</", "<\/" }},"license":"https://www.gnu.org/licenses/agpl-3.0.html","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":{{ repo | jsonify | replace: "</", "<\/" }},"publisher":{{ ld_org }}}</script>
+{%- else %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"{% if own.title or page.layout == 'base' %}WebPage{% else %}TechArticle{% endif %}","headline":{{ ld_headline | jsonify | replace: "</", "<\/" }},"description":{{ description | jsonify | replace: "</", "<\/" }},"url":{{ canonical | jsonify | replace: "</", "<\/" }},"mainEntityOfPage":{"@type":"WebPage","@id":{{ canonical | jsonify | replace: "</", "<\/" }}},"inLanguage":{{ lang | jsonify | replace: "</", "<\/" }},"image":{{ ld_image | jsonify | replace: "</", "<\/" }},"author":{{ ld_org }},"publisher":{{ ld_org }},"isPartOf":{"@type":"WebSite","name":{{ site.title | jsonify | replace: "</", "<\/" }},"url":{{ ld_site_url | jsonify | replace: "</", "<\/" }}}}</script>
+{%- endif -%}
+{%- if key != "home" -%}
+  {%- assign ld_home_name = t.doc.home | default: "Home" -%}
+  {%- assign ld_guides_name = t.doc.back | default: "All guides" -%}
+  {%- assign ld_crumb_name = ld_headline | split: " · " | first | strip -%}
+  {%- if ld_crumb_name == "" -%}{%- assign ld_crumb_name = page.title | default: ld_headline | strip_html | normalize_whitespace | strip -%}{%- endif -%}
+  {%- assign ld_is_doc = false -%}
+  {%- if page.layout == "doc" or page.layout == "guide" or page.layout == "manual" -%}{%- assign ld_is_doc = true -%}{%- endif -%}
+  {%- capture ld_items -%}{"@type":"ListItem","position":1,"name":{{ ld_home_name | jsonify | replace: "</", "<\/" }},"item":{{ ld_home_abs | jsonify | replace: "</", "<\/" }}}{% endcapture %}
+  {%- if ld_is_doc and key != "guides" -%}
+    {%- assign ld_pos = 2 -%}
+    {%- capture ld_items -%}{{ ld_items }},{"@type":"ListItem","position":{{ ld_pos }},"name":{{ ld_guides_name | jsonify | replace: "</", "<\/" }},"item":{{ ld_guides_abs | jsonify | replace: "</", "<\/" }}}{% endcapture %}
+    {%- assign ld_sec_label = "" -%}{%- assign ld_sec_anchor = "" -%}
+    {%- case page.entrance -%}
+      {%- when "open" -%}{%- assign ld_sec_label = t.jobs.open -%}{%- assign ld_sec_anchor = "open" -%}
+      {%- when "proxies" -%}{%- assign ld_sec_label = t.jobs.proxies -%}{%- assign ld_sec_anchor = "proxies" -%}
+      {%- when "both" -%}{%- assign ld_sec_label = t.guides.both -%}{%- assign ld_sec_anchor = "help" -%}
+      {%- when "expert" -%}{%- assign ld_sec_label = f["expert.title"] -%}{%- assign ld_sec_anchor = "experts" -%}
+    {%- endcase -%}
+    {%- if ld_sec_label != "" and ld_sec_anchor != "" -%}
+      {%- assign ld_pos = ld_pos | plus: 1 -%}
+      {%- capture ld_sec_url -%}{{ ld_guides_abs }}#{{ ld_sec_anchor }}{%- endcapture -%}
+      {%- capture ld_items -%}{{ ld_items }},{"@type":"ListItem","position":{{ ld_pos }},"name":{{ ld_sec_label | jsonify | replace: "</", "<\/" }},"item":{{ ld_sec_url | jsonify | replace: "</", "<\/" }}}{% endcapture %}
+    {%- endif -%}
+    {%- assign ld_pos = ld_pos | plus: 1 -%}
+    {%- capture ld_items -%}{{ ld_items }},{"@type":"ListItem","position":{{ ld_pos }},"name":{{ ld_crumb_name | jsonify | replace: "</", "<\/" }},"item":{{ canonical | jsonify | replace: "</", "<\/" }}}{% endcapture %}
+  {%- elsif page.layout == "report" -%}
+    {%- assign ld_servers_abs = "/servers" | append: ld_suffix | absolute_url -%}
+    {%- assign ld_servers_name = site.data.servers[lang].nav | default: t.nav.servers | default: site.data.servers.en.nav -%}
+    {%- capture ld_items -%}{{ ld_items }},{"@type":"ListItem","position":2,"name":{{ ld_servers_name | jsonify | replace: "</", "<\/" }},"item":{{ ld_servers_abs | jsonify | replace: "</", "<\/" }}},{"@type":"ListItem","position":3,"name":{{ ld_crumb_name | jsonify | replace: "</", "<\/" }},"item":{{ canonical | jsonify | replace: "</", "<\/" }}}{% endcapture %}
+  {%- else -%}
+    {%- capture ld_items -%}{{ ld_items }},{"@type":"ListItem","position":2,"name":{{ ld_crumb_name | jsonify | replace: "</", "<\/" }},"item":{{ canonical | jsonify | replace: "</", "<\/" }}}{% endcapture %}
+  {%- endif %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{{ ld_items }}]}</script>
+{%- endif -%}
+{%- if key == "open" -%}
+  {%- assign ld_s1 = f["open.step1"] | default: "" | markdownify | strip_html | normalize_whitespace | strip -%}
+  {%- assign ld_s2 = f["open.step2"] | default: "" | markdownify | strip_html | normalize_whitespace | strip -%}
+  {%- assign ld_s3 = f["open.step3"] | default: "" | markdownify | strip_html | normalize_whitespace | strip -%}
+  {%- if ld_s1 != "" and ld_s2 != "" and ld_s3 != "" %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":{{ t.open.steps.heading | jsonify | replace: "</", "<\/" }},"description":{{ description | jsonify | replace: "</", "<\/" }},"inLanguage":{{ lang | jsonify | replace: "</", "<\/" }},"step":[{"@type":"HowToStep","position":1,"text":{{ ld_s1 | jsonify | replace: "</", "<\/" }}},{"@type":"HowToStep","position":2,"text":{{ ld_s2 | jsonify | replace: "</", "<\/" }}},{"@type":"HowToStep","position":3,"text":{{ ld_s3 | jsonify | replace: "</", "<\/" }}}]}</script>
+  {%- endif -%}
+{%- elsif key == "proxies" and t.proxies.steps.size >= 2 -%}
+  {%- assign ld_px_steps = "" -%}{%- assign ld_px_n = 0 -%}
+  {%- for item in t.proxies.steps -%}
+    {%- assign ld_st_name = item.title | default: "" | strip_html | normalize_whitespace | strip -%}
+    {%- assign ld_st_text = item.text | default: "" | markdownify | strip_html | normalize_whitespace | strip -%}
+    {%- if ld_st_text != "" -%}
+      {%- assign ld_px_n = ld_px_n | plus: 1 -%}
+      {%- if ld_px_n > 1 -%}{%- assign ld_px_steps = ld_px_steps | append: "," -%}{%- endif -%}
+      {%- capture ld_px_steps -%}{{ ld_px_steps }}{"@type":"HowToStep","position":{{ ld_px_n }},"name":{{ ld_st_name | jsonify | replace: "</", "<\/" }},"text":{{ ld_st_text | jsonify | replace: "</", "<\/" }}}{% endcapture %}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- if ld_px_n >= 2 %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":{{ t.proxies.heading | jsonify | replace: "</", "<\/" }},"description":{{ description | jsonify | replace: "</", "<\/" }},"inLanguage":{{ lang | jsonify | replace: "</", "<\/" }},"step":[{{ ld_px_steps }}]}</script>
+  {%- endif -%}
+{%- elsif content contains '<article class="prose">' -%}
+  {%- assign ld_prose = content | split: '<article class="prose">' | last | split: '</article>' | first -%}
+  {%- if page.layout == "guide" or ld_folder == "start" -%}
+    {%- if ld_prose contains "<ol>" or ld_prose contains "<ol " -%}
+      {%- assign ld_ol_chunk = ld_prose | split: "<ol" | slice: 1, 1 | first | default: "" -%}
+      {%- assign ld_ol_open = ld_ol_chunk | split: ">" | first | append: ">" -%}
+      {%- assign ld_ol_body = ld_ol_chunk | remove_first: ld_ol_open | split: "</ol>" | first -%}
+      {%- assign ld_li_parts = ld_ol_body | split: "<li" -%}
+      {%- assign ld_howto_json = "" -%}{%- assign ld_howto_n = 0 -%}
+      {%- for li_part in ld_li_parts offset: 1 -%}
+        {%- if ld_howto_n >= 12 -%}{%- break -%}{%- endif -%}
+        {%- assign ld_li_open = li_part | split: ">" | first | append: ">" -%}
+        {%- assign ld_li_text = li_part | remove_first: ld_li_open | split: "</li>" | first | strip_html | normalize_whitespace | strip -%}
+        {%- if ld_li_text.size >= 5 -%}
+          {%- assign ld_howto_n = ld_howto_n | plus: 1 -%}
+          {%- if ld_howto_n > 1 -%}{%- assign ld_howto_json = ld_howto_json | append: "," -%}{%- endif -%}
+          {%- capture ld_howto_json -%}{{ ld_howto_json }}{"@type":"HowToStep","position":{{ ld_howto_n }},"text":{{ ld_li_text | jsonify | replace: "</", "<\/" }}}{% endcapture %}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- if ld_howto_n >= 2 %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":{{ ld_headline | split: " · " | first | jsonify | replace: "</", "<\/" }},"description":{{ description | jsonify | replace: "</", "<\/" }},"inLanguage":{{ lang | jsonify | replace: "</", "<\/" }},"step":[{{ ld_howto_json }}]}</script>
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- if ld_prose contains "<h2" -%}
+    {%- if ld_prose contains "?</h2>" or ld_prose contains "？</h2>" or ld_prose contains "؟</h2>" -%}
+      {%- assign ld_h2_parts = ld_prose | split: "<h2" -%}
+      {%- assign ld_faq_json = "" -%}{%- assign ld_faq_n = 0 -%}
+      {%- for h2_part in ld_h2_parts offset: 1 -%}
+        {%- if ld_faq_n >= 10 -%}{%- break -%}{%- endif -%}
+        {%- assign ld_h2_split = h2_part | split: "</h2>" -%}
+        {%- assign ld_h2_head = ld_h2_split[0] | default: "" -%}
+        {%- assign ld_h2_open = ld_h2_head | split: ">" | first | append: ">" -%}
+        {%- assign ld_q = ld_h2_head | remove_first: ld_h2_open | strip_html | normalize_whitespace | strip -%}
+        {%- assign ld_q_last = ld_q | slice: -1, 1 -%}
+        {%- if ld_q_last == "?" or ld_q_last == "？" or ld_q_last == "؟" -%}
+          {%- assign ld_a_raw = ld_h2_split[1] | default: "" | split: "<hr" | first | split: "<script" | first | strip_html | normalize_whitespace | truncate: 600 -%}
+          {%- if ld_a_raw.size >= 20 -%}
+            {%- assign ld_faq_n = ld_faq_n | plus: 1 -%}
+            {%- if ld_faq_n > 1 -%}{%- assign ld_faq_json = ld_faq_json | append: "," -%}{%- endif -%}
+            {%- capture ld_faq_json -%}{{ ld_faq_json }}{"@type":"Question","name":{{ ld_q | jsonify | replace: "</", "<\/" }},"acceptedAnswer":{"@type":"Answer","text":{{ ld_a_raw | jsonify | replace: "</", "<\/" }}}}{% endcapture %}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- if ld_faq_n >= 2 %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":{{ lang | jsonify | replace: "</", "<\/" }},"mainEntity":[{{ ld_faq_json }}]}</script>
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endif -%}

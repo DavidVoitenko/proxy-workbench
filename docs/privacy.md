@@ -48,7 +48,8 @@ Each address is contacted only after you press the matching button, except for u
 - **Sealed and Double protection** keep sites hidden from the first server (and your address hidden from the second server or Cloudflare WARP).
 - **Android app** stores recent crash notes locally for 14 days without sites, servers or addresses, and sends nothing to the project.
 - **Live servers page** shows charts from our own checks on GitHub every three hours (`history.json`: up to 90 days, under 200 KB) and from voluntary public GitHub reports once at least five people stand behind a number. The app itself sends nothing about its users and counts nobody.
-- **Is VPN on? page** makes no requests when opened; only after you press **Check** does your browser ask `www.cloudflare.com` (`/cdn-cgi/trace`), `1.1.1.1` and `stun.cloudflare.com`, while the project stores and receives nothing.
-- **Operator reports** are never sent automatically; you read the whole text first. A GitHub form is public; a file or QR code is not.
+- **Is VPN on? page** makes no requests when opened; only after you press **Check** does your browser ask `www.cloudflare.com` (`/cdn-cgi/trace`), `1.1.1.1` and `stun.cloudflare.com`, while the project stores and receives nothing. Only after you press **Check deeper** (EN and RU) does your browser ask `bash.ws` (and temporary names under it) about DNS resolvers and `stun.cloudflare.com` about WebRTC, storing nothing.
+- **Free VPN on iPhone page** (`iphone.html`, also opens as a Telegram Mini App) is a static page with no server and no `telegram.org` script; it reads only the public server list from GitHub and never reads your Telegram name or account ID.
+- **Operator reports** are never sent automatically; you read the whole text first. A GitHub form is public; a file or QR code is not. Accepted public reports feed the open operator map (`networks.html`), built weekly on GitHub with groups under 5 hidden.
 
 See the complete host-by-host table for desktop, Android, Tor, WARP, browser extension, own server, and non-contacted code names in the [Technical privacy reference](privacy-technical.md).

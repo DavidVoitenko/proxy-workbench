@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">휴대전화 설정</string>
+    <string name="phone_simple">간단한 보기</string>
+    <string name="phone_simple_hint">큰 버튼 하나만 표시해요. 돌아가려면 ‘모든 기능’을 누르세요.</string>
+    <string name="phone_full">모든 기능</string>
+    <string name="phone_network">네트워크별 서버 기억하기</string>
+    <string name="phone_network_hint">지난번에 작동한 서버부터 먼저 시도해요. 최대 24개 네트워크를 30일 동안 기억해요. 끄면 저장된 서버를 지워요.</string>
+    <string name="phone_road">이동 중</string>
+    <string name="phone_road_hint">이 앱들은 나중에 설치해도 VPN을 거치지 않고 내 주소를 볼 수 있어요. 다른 설정은 그대로 유지돼요.\n%1$s</string>
+    <string name="phone_road_direct">지도와 음악은 VPN 제외</string>
+    <string name="phone_road_guard">모든 사이트에 VPN을 쓸 때만 작동해요. 선택한 앱에만 VPN을 쓰거나, 항상 주소를 숨기거나, 서버 두 개나 Tor를 쓰거나, Android가 다른 연결을 차단하면 잠시 멈춰요.</string>
+    <string name="phone_road_none">현재 이 설정으로 추가되는 앱이 없어요.</string>
+    <string name="phone_road_next">다음 연결부터 VPN을 거치지 않는 앱\n%1$s</string>
+    <string name="phone_outside">지금 VPN을 거치지 않는 앱\n%1$s</string>
+    <string name="phone_data">모바일 데이터</string>
+    <string name="phone_save">모바일 데이터 절약</string>
+    <string name="phone_save_hint">VPN에서 광고와 추적을 차단해요. 서버 목록과 앱 자동 업데이트는 Wi-Fi에서만 진행해요. 아래에서 바로 시작할 수도 있어요.</string>
+    <string name="phone_ads">데이터 절약을 켜면 필터도 켜진 상태로 유지돼요. 이 스위치로 이후 동작을 정해요.</string>
+    <string name="phone_lists">지금 서버 목록 업데이트</string>
+    <string name="phone_lists_done">서버 목록을 확인했어요.</string>
+    <string name="phone_tasker">Tasker의 VPN 제어 허용</string>
+    <string name="phone_tasker_hint">이 휴대전화의 Tasker에만 해당해요. 먼저 앱에서 연결해 Android 권한을 주세요. Tasker는 보호된 연결을 끌 수 없어요.</string>
+    <string name="phone_tasker_missing">먼저 Tasker를 설치하거나 사용 설정하세요.</string>
+    <string name="phone_tasker_use">Tasker에서 Java Function과 %1$s로 ContentResolver.call을 사용하세요. 메서드는 on 또는 off, 인자는 null로 두고 Bundle에 텍스트 필드 %2$s와 위 코드를 넣으세요. 화면을 나가면 코드는 사라져요. 새 코드가 필요하면 이 옵션을 껐다 켜세요.</string>
+    <string name="phone_share_wait">공유를 계속하려고 VPN과 로컬 네트워크를 기다리는 중</string>
+</resources>

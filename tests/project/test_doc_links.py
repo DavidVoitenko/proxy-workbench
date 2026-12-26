@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from unittest import mock
@@ -19,7 +20,6 @@ LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$", re.MULTILINE)
 HTML_ANCHOR_RE = re.compile(r"""<a\s+[^>]*(?:id|name)=["']([^"']+)["']""", re.IGNORECASE)
 SCHEME_RE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//|/|[a-z]:[\\/]|\\\\|\\)", re.IGNORECASE)
-PUNCT_RE = re.compile(r"[^\w\s-]", re.UNICODE)
 
 
 def _is_non_relative(path_text: str) -> bool:
@@ -46,7 +46,8 @@ def _github_slug(heading: str) -> str:
     heading = re.sub(r"`([^`]+)`", r"\1", heading)
     heading = re.sub(r"<[^>]+>", "", heading)
     heading = heading.strip().lower()
-    heading = PUNCT_RE.sub("", heading)
+    # GitHub and the site keep the vowel signs of Hindi, Bengali or Burmese, which \w of Python leaves out.
+    heading = "".join(c for c in heading if c in "-_" or c.isalnum() or c.isspace() or unicodedata.category(c)[0] == "M")
     heading = re.sub(r"\s", "-", heading)
     return heading
 

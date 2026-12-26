@@ -19,7 +19,7 @@ PUBG Mobile or Free Fire does not connect to match servers or drops out on your 
 2. Tap **Connect**. Check that the app has found a server.
 3. Open **More**, then **Games and calls**, to view the server's UDP response time.
 4. Tap **Find a server for games** to compare servers and switch to a faster one when available.
-5. To send only the game through the VPN, tick PUBG Mobile or Free Fire under **Only the game uses the VPN**. Other apps go directly and show your real address.
+5. If you agree to let unselected apps connect directly and expose your address to sites, select PUBG Mobile or Free Fire under **Only the game uses the VPN**. Review the other selections and tap **Reconnect now** if it appears.
 6. Launch the game and check the match connection. For an iPhone, see [Your iPhone: one way that fits](iphone.md).
 
 ## What to know about rules and ping

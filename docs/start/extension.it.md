@@ -92,7 +92,7 @@ Per ZeroOmega puoi [scaricare un profilo gateway](../gateway/omega-profile.md#do
 
 Sotto **Il mio proxy**, seleziona HTTP e inserisci host, porta, nome utente e password. Fai clic su **Consenti accesso al proxy**. L’accesso a tutti i siti permette al browser di segnalare le richieste di accesso al proxy per qualsiasi destinazione. L’estensione risponde solo all’host e alla porta del proxy selezionati, una volta per richiesta. Controlla i dati se viene rifiutata. Chrome non supporta questo metodo di accesso per SOCKS5.
 
-Il profilo del browser salva questi dati. Per tenere la password nell’app desktop, usa **Gateway** con una porta locale privata che non richiede password. Tieni quella porta chiusa agli altri dispositivi.
+Il profilo del browser salva questi dati. Per tenere la password nell’app desktop, usa **Gateway locale** con una porta locale privata che non richiede password. Tieni quella porta chiusa agli altri dispositivi.
 
 ## Cosa vedono i siti
 
@@ -127,4 +127,4 @@ Gli archivi vengono creati dalla cartella [extensions/browser](https://github.co
 python3 packaging/build_extension.py --target all --out dist/extension --unpack
 ```
 
-Qualcosa non funziona? Chiedi a un’IA o [scrivi al progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

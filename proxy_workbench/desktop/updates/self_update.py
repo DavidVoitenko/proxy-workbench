@@ -26,6 +26,7 @@ from proxy_workbench.base.branding import PRODUCT_VERSION, PROJECT_URL
 from proxy_workbench.base.held import patiently
 from proxy_workbench.base.i18n import tr
 from proxy_workbench.base.maintenance import DataBusy, exclusive_lock
+from proxy_workbench.delivery import rollout
 from .self_release import Problem
 
 STATE = 'self-update.json'
@@ -82,6 +83,8 @@ class SelfUpdate:
         self.place = install.detect() if place is None else place
         self.source = release.Release() if source is None else source
         self.current, self.clock, self.port, self.leave = current, clock, port, leave
+        if isinstance(self.source, release.Release):
+            self.source.data, self.source.current = self.data, self.current
         self.start_program = start or start_program
         self._path = self.data / STATE
         self._state = _load(self._path)
@@ -137,6 +140,8 @@ class SelfUpdate:
         with self._wake:
             state, ready, failed = self._state, self._state['ready'], self._state['failed']
             version = ready['version'] if ready else state['version']
+            if rollout.stopped(self.data, version):
+                version, ready = '', None
             if self._busy:
                 phase = self._busy
             elif ready:
@@ -250,6 +255,9 @@ class SelfUpdate:
             install.quarantine(file)
             by_hand = not install.mac_ready(file, self.place, version)
         self._still()
+        if rollout.stopped(self.data, version):
+            file.unlink(missing_ok=True)
+            raise Problem('not_ready')
         failed = self._state['failed']
         self._save(ready=dict(version=version, file=name, digest=digest, by_hand=by_hand),
                    failed=failed if failed and failed['version'] == version else None)
@@ -289,14 +297,19 @@ class SelfUpdate:
         with self._wake:
             if self.place.target is None or self._closed or self._busy:
                 raise ValueError('nothing to install')
+            if self._state['ready'] and rollout.stopped(self.data, self._state['ready']['version']):
+                return
             if not self._usable(self._state['ready']):
                 self._ask('install')
                 return
         self._finish_or_open()
 
     def _finish_or_open(self):
-        if self._state['ready'].get('by_hand'):
-            open_file(self.folder / self._state['ready']['file'])
+        ready = self._state['ready']
+        if not ready or rollout.stopped(self.data, ready['version']):
+            return
+        if ready.get('by_hand'):
+            open_file(self.folder / ready['file'])
             return
         self._step('installing')
         self._now = True
@@ -314,7 +327,8 @@ class SelfUpdate:
     def wanted(self):
         """Whether this end of the application installs something."""
         ready, failed = self._state['ready'], self._state['failed']
-        if not self._usable(ready) or ready.get('by_hand') or self.place.target is None:
+        if (not self._usable(ready) or ready.get('by_hand') or self.place.target is None
+                or rollout.stopped(self.data, ready['version'])):
             return False
         if self._now or not self.auto:
             return self._now
@@ -353,7 +367,11 @@ class SelfUpdate:
             if not _newer(ready['version'], self.current) or release.file_digest(file) != ready['digest']:
                 file.unlink(missing_ok=True)
                 raise Problem('wrong_checksum')
+            if rollout.stopped(self.data, ready['version']):
+                raise Problem('not_ready')
             backup = install.copy_data(self.data, self.current)
+            if rollout.stopped(self.data, ready['version']):
+                raise Problem('not_ready')
             exchange.apply(file)
         except Exception as exc:        # Of whatever kind: the program that is there has to start again.
             code = (exc.code if isinstance(exc, Problem) else

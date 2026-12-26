@@ -944,7 +944,10 @@ public final class TunnelService extends VpnService {
                     || STOP.equals(action) && !health.good() || health.pair
                     || AGAIN.equals(action) && (connection != null || starting() || AutoRun.view().running()
                         || !AutoRun.asked(this) || "vpn".equals(Look.link(this)))) {
-                if (connection == null && !starting()) stopSelf(startId);
+                if (connection == null && !starting()) {
+                    if (AGAIN.equals(action)) stopCancelledStart();
+                    stopSelf(startId);
+                }
                 return kept();
             }
             if (STOP.equals(action)) AutoRun.halt(false);
@@ -1329,8 +1332,14 @@ public final class TunnelService extends VpnService {
             try {
                 Builder builder = tunnelBuilder().addDnsServer(CORE_DNS).addRoute("0.0.0.0", 0).addRoute("::", 0)
                     .setMetered(false).addDisallowedApplication(getPackageName());
-                for (String name : request.packageNames()) builder.addDisallowedApplication(name);
-                for (String name : keep) builder.addDisallowedApplication(name);
+                for (String name : request.packageNames()) {
+                    try { builder.addDisallowedApplication(name); }
+                    catch (Exception gone) { /* removed since establish */ }
+                }
+                for (String name : keep) {
+                    try { builder.addDisallowedApplication(name); }
+                    catch (Exception gone) { /* removed since establish */ }
+                }
                 ParcelFileDescriptor blocked = builder.establish();
                 if (blocked == null) return;
                 ParcelFileDescriptor before = tun;

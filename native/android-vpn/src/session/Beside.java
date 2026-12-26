@@ -443,7 +443,12 @@ public final class Beside {
         if (EVENT_STOPPED.equals(kind)) {
             if (phase != Phase.ON) return false;
             String code = doc.get("code") instanceof String ? (String) doc.get("code") : "";
-            if ("listener_lost".equals(code) || CODE_ENDED.equals(code)) {
+            if ("listener_lost".equals(code)) {
+                suspendForSwitch();
+                hotspotChanged(null);
+                return true;
+            }
+            if (CODE_ENDED.equals(code)) {
                 suspendForSwitch();
                 return true;
             }
@@ -470,6 +475,7 @@ public final class Beside {
             String code = doc.get("code") instanceof String ? (String) doc.get("code") : "";
             if (CODE_PORT_UNAVAILABLE.equals(code) || CODE_NO_CARRIER.equals(code)) {
                 suspendForSwitch();
+                if (CODE_PORT_UNAVAILABLE.equals(code)) hotspotChanged(null);
                 error = code;
                 return true;
             }

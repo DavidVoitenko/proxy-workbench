@@ -15,7 +15,7 @@ from . import (
     desktop_windows as desktop_updates_windows,
 )
 from . import desktop_catalog as desktop_updates_catalog, version_notice
-from proxy_workbench.delivery import update_preflight as check
+from proxy_workbench.delivery import rollout, update_preflight as check
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.base.held import patiently
 
@@ -166,6 +166,7 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, native
                   available=newer, code='available' if newer else 'current')
 
     def recheck():
+        rollout.require_available(data, candidate.version)
         if cached is None and not fetch:
             check._require_release_dir(folder)
             check._require_unchanged(path, stamp)
@@ -174,6 +175,7 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, native
     if expected is not None:
         if not newer or expected != (catalog, name):
             raise check.Refusal('changed_during_check')
+        rollout.require_available(data, candidate.version)
         # The running GUI may have an active WAL. Do not open it or claim the
         # user's data was verified. The stopped-data CLI still gates that step.
         check._check_schema(candidate, db.SCHEMA_VERSION)
@@ -190,6 +192,9 @@ def _inspect(data, current, *, cached=None, expected=None, download=None, native
                 original, signature = download(package, candidate, recheck, verify_staged if native_active else None)
                 result.update(package_verified=True, code='downloaded')
             except check.Refusal as exc:
+                if str(exc) == 'catalog_unpublished':
+                    # The stop also applies if the profile could not save it.
+                    raise
                 result.update(download_failed=True, code=str(exc))
                 if native_active and str(exc).startswith(platform + '_'):
                     result[platform + '_verified'] = False
@@ -351,6 +356,7 @@ class _Catalog(version_notice.VersionNotice):
                 return 1
 
         def stopped():
+            rollout.require_available(self._path.parent, request['install'][2]['version'])
             if not self._remaining() or self._clock() < self._state['checked_at'] or self._host.app.running():
                 raise check.Refusal('instance_running')
 
@@ -471,6 +477,9 @@ class _Catalog(version_notice.VersionNotice):
                          code='checking' if self._checking else 'unchecked', downloading=self._downloading)
             if not self._checking and checked is not None and not self._mirror:
                 if self._remaining() and self._clock() >= checked:
+                    if rollout.stopped(self._path.parent, self._result.get('version')):
+                        self._pins = self._published = None
+                        self._result = dict(code='catalog_unpublished')
                     state.update(self._result or {'code': 'check_required'})
                     if state['remote'] and self._state['catalog']:
                         state['cached'] = True
@@ -487,7 +496,9 @@ class _Catalog(version_notice.VersionNotice):
                             and state['artifact'].endswith(tuple(_DOWNLOAD_ACTIONS.values()))):
                         state['guided_update'] = True
                 if self._mirror and not self._checking:
-                    if ('checked_at' in self._mirror
+                    if rollout.stopped(self._path.parent, self._mirror.get('version')):
+                        self._mirror = dict(code='catalog_unpublished')
+                    elif ('checked_at' in self._mirror
                             and not 0 <= self._clock() - self._mirror['checked_at'] < version_notice.DAY):
                         self._mirror = dict(code='expired')
                     state['mirror'] = self._mirror.copy()
@@ -529,7 +540,8 @@ class _Catalog(version_notice.VersionNotice):
             desktop._write_json(self._path, self._state)
             highest = self._state['highest']
 
-        tag, digests, digest, _ = desktop_updates_catalog.publication(self._transport, self._current, highest, unchanged)
+        tag, digests, digest, _ = desktop_updates_catalog.publication(
+            self._transport, self._current, highest, unchanged, data=self._path.parent)
         unchanged()
         if tag != 'v' + version or pin != digest:
             raise check.Refusal('catalog_mismatch')
@@ -559,6 +571,7 @@ class _Catalog(version_notice.VersionNotice):
         def publish(source, destination):
             with self._condition:
                 active()
+                rollout.require_available(self._path.parent, expected[0]['version'])
                 os.link(source, destination)
 
         def download(package, candidate, recheck, verify):
@@ -573,7 +586,7 @@ class _Catalog(version_notice.VersionNotice):
         def fetch():
             nonlocal release_notes
             document, digests, release_notes = desktop_updates_catalog.latest(
-                self._transport, self._current, highest, active)
+                self._transport, self._current, highest, active, data=self._path.parent)
             return document, digests
 
         lookup = remote and cached is None and expected is None
@@ -610,6 +623,8 @@ class _Catalog(version_notice.VersionNotice):
                 # the signed catalog and the on-disk verification record.
                 if catalog and release_notes:
                     result['release_notes'] = release_notes
+            elif result['code'] == 'catalog_unpublished':
+                self._published = None
             self._mirror = None
             self._pins = result.pop('_pins', None)
             if self._pins and result.get('macos_verified') and self._published != (catalog, self._pins[0]):

@@ -177,7 +177,7 @@ public final class Where {
     }
 
     static String preferred(Context context, OpenNodes nodes, boolean hide, String fallback) {
-        if (!remember(context) || nodes.mode != OpenNodes.Mode.AUTO || Shield.doubled(context)) return fallback;
+        if (!remember(context) || nodes.mode != OpenNodes.Mode.AUTO || nodes.service != null || Pairs.chosen(nodes) || Shield.doubled(context)) return fallback;
         String key = learned(context, hide, AutoRun.limited(context)).preferred(System.currentTimeMillis());
         if (key != null) for (OpenNodes.Node node : nodes.nodes) if (key.equals(node.key)) return key;
         return fallback;

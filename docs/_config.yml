@@ -14,25 +14,25 @@ plugins:
 # The pages for downloads follow these values.
 # `version` equals proxy_workbench/base/branding.py, `sources` the lists enabled by default.
 release:
-  version: "4.4.0"
+  version: "4.5.0"
   sources: 113
   # Lines of the SHA256SUMS file of the release, for the check on the download page.
   # Copy them after publishing. While they belong to another version, the page
   # links to SHA256SUMS instead of showing them.
   checksums:
-    - "d1906647ee23f05d2634a19008842ed79b04b054465c524a6d147c5a7f1d3474  proxy-workbench-4.3.1-windows-x64-setup.exe"
-    - "b71f1591cc1723c689986dd9f1dede1f98cfb777889d9bd007277517ebe9c33b  proxy-workbench-4.3.1-windows-x64-portable.zip"
-    - "6b85d8a7aa6c5fc6e1e7d1526432a0f17a37eecd4bb822c9b8c177c9bbe0043a  proxy-workbench-4.3.1-macos-arm64.dmg"
-    - "7508609336ebf651ffe68143dd0eb541012d09d753a60e35e37476d40bfa6ad6  proxy-workbench-4.3.1-macos-arm64.zip"
-    - "e0f6c4dc05860d47a7921177778d434b60e3ab3cff1bd26066cc87a810d911ef  proxy-workbench-4.3.1-macos-x86_64.dmg"
-    - "8b350f7f000791da2d468d23e7ca515f1c7bc6cc1f57e6f38e79a7deaf9da177  proxy-workbench-4.3.1-macos-x86_64.zip"
-    - "1cbe744ee1147e23b63444e3dd6011fa3a82f83a9c0ea401af069ef34bdda1c6  proxy_workbench-4.3.1-py3-none-any.whl"
-    - "08b2f47a0879d4692af2ca6df4f4fbc8d3530c1497c10c1dce69b02b0a20a761  workbench-vpn-4.3.1-android-arm64.apk"
-    - "4b119da6f89f678bb4d896de646a28ef65688451edbcebfbf7772b19eec6392d  proxy-workbench-v4.3.1.tar.gz"
-    - "d390bf74ef6967dae72be8badc1b1e9bc911bccda518baae93909db75ac7f239  proxy-workbench-4.3.1-linux-x86_64.AppImage"
-    - "1967be1da2d013f2d89aa5f485a84f730323ac075bdb42aeecfa35602f52b11a  proxy-workbench-4.3.1-linux-arm64.AppImage"
-    - "73dc64f510911c2137db2f5c9778eae8d2c08a1ed2c893310ca08568826a7051  workbench-vpn-4.3.1-android-armv7.apk"
-    - "3a571b877e144a116fcd60a15485c8578bdb7db5accaf850f15db8ffeee24ca9  workbench-vpn-4.3.1-android-x86_64.apk"
+    - "7291dcc314f801cced2fad813daf2f5e4bc02bdf942274c6e1a88dfc56798211  proxy-workbench-4.4.0-windows-x64-setup.exe"
+    - "18900035a392070d996acc5606970857f189967045608d600c3f6e5307bb9abe  proxy-workbench-4.4.0-windows-x64-portable.zip"
+    - "d0232bd326679898cb3ac19b72a0171963e876aad41532643644c4903e14a565  proxy-workbench-4.4.0-macos-arm64.dmg"
+    - "035d1ba7ef659ef9751c903216c36f6e82d33ad1a0e0e1472c3da70663651dbf  proxy-workbench-4.4.0-macos-arm64.zip"
+    - "597bde40b5e2188786d968e99774572afcfd51ca82366d80046822d7687d7f34  proxy-workbench-4.4.0-macos-x86_64.dmg"
+    - "f044f1467032b581f315c4bf4e657743d8823a0204933a377015aaf0d0570e62  proxy-workbench-4.4.0-macos-x86_64.zip"
+    - "ca7d3035d99d9c67887c75b9da0e68467796dd2b2b2ed4d5aba06d43de8739b1  proxy_workbench-4.4.0-py3-none-any.whl"
+    - "36662b6ca028c138f26e1db34b3f82891c43e3cbaa48208b7fe520e158849e0c  workbench-vpn-4.4.0-android-arm64.apk"
+    - "451c16a15989ca51dfdd2f6da1120c162314a383da8f0112df008bc1b76c0260  proxy-workbench-v4.4.0.tar.gz"
+    - "0f3eb6f3f308814dd70e00a033dfedcface5509087e65a17873623e1c0e56baa  proxy-workbench-4.4.0-linux-x86_64.AppImage"
+    - "e53f58e331b95a6afebe49915d5b4a3f93d59f630a4a07b660d17ce23c4091d4  proxy-workbench-4.4.0-linux-arm64.AppImage"
+    - "b1d629c8b17d59abcbcb1ca4e8ab4231fb5fb838f24dfbc85c86da3d682b49e3  workbench-vpn-4.4.0-android-armv7.apk"
+    - "1935b8152db8c5068de0088583f2e3706060c63d7cd1d102c62786901da89eef  workbench-vpn-4.4.0-android-x86_64.apk"
 
 # In the order of the language menu. A language appears on the site as soon as
 # _data/site/<code>.yml exists and every page has its <page>.<code>.html stub.
@@ -233,3 +233,148 @@ defaults:
       sitemap: false
       noindex: true
       canonical_url: "/manual.ru.html"
+  # Moved stub pages defer to the connect guides in the same language.
+  - scope:
+      path: "start/no-key.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.html"
+  - scope:
+      path: "start/no-key.ar.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.ar.html"
+  - scope:
+      path: "start/no-key.az.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.az.html"
+  - scope:
+      path: "start/no-key.bn.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.bn.html"
+  - scope:
+      path: "start/no-key.de.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.de.html"
+  - scope:
+      path: "start/no-key.es.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.es.html"
+  - scope:
+      path: "start/no-key.fa.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.fa.html"
+  - scope:
+      path: "start/no-key.fr.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.fr.html"
+  - scope:
+      path: "start/no-key.hi.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.hi.html"
+  - scope:
+      path: "start/no-key.id.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.id.html"
+  - scope:
+      path: "start/no-key.it.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.it.html"
+  - scope:
+      path: "start/no-key.ja.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.ja.html"
+  - scope:
+      path: "start/no-key.kk.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.kk.html"
+  - scope:
+      path: "start/no-key.ko.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.ko.html"
+  - scope:
+      path: "start/no-key.my.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.my.html"
+  - scope:
+      path: "start/no-key.pl.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.pl.html"
+  - scope:
+      path: "start/no-key.pt.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.pt.html"
+  - scope:
+      path: "start/no-key.ru.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.ru.html"
+  - scope:
+      path: "start/no-key.tr.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.tr.html"
+  - scope:
+      path: "start/no-key.uk.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.uk.html"
+  - scope:
+      path: "start/no-key.ur.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.ur.html"
+  - scope:
+      path: "start/no-key.uz.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.uz.html"
+  - scope:
+      path: "start/no-key.vi.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.vi.html"
+  - scope:
+      path: "start/no-key.zh-CN.md"
+    values:
+      sitemap: false
+      noindex: true
+      canonical_url: "/start/connect.zh-CN.html"

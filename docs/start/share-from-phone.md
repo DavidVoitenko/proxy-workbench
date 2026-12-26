@@ -13,9 +13,7 @@ order: 2.25
 
 You have a VPN running on your phone and want to share it with a second phone or a computer, or you tried sharing from an iPhone and it did not work.
 
-**Share the VPN** (on Android)
-
-## Second phone from Android
+## From Android to a second phone
 
 1. On the first Android phone, connect Workbench VPN through a server. Direct bypass mode cannot share.
 2. Turn on the phone hotspot, or connect both phones to the same Wi-Fi network (not a guest Wi-Fi).
@@ -24,9 +22,11 @@ You have a VPN running on your phone and want to share it with a second phone or
    - Android with Workbench VPN: tap **Connect through this phone**. All apps go through the first phone, including calls and games over UDP when the server supports UDP.
    - iPhone: open the setup page, copy the `/proxy.pac` address, then open Settings → Wi-Fi → i → Configure Proxy → Automatic and paste it into URL (or enter **Address** and **Port** manually).
    - Android without the app: open the settings of this Wi-Fi network, choose a manual proxy and enter **Address** and **Port**.
-5. When the second phone opens a site through the proxy, tap **Yes, allow** on the first Android phone.
+5. Try to open a site on the second phone. Tap **Yes, allow** on the first Android phone and reload the page on the second.
 
-## Computer over USB cable or as a proxy from Android
+With manual proxy settings or `/proxy.pac`, apps that ignore the proxy can expose your address. Restore the previous proxy settings when you finish.
+
+## From Android to a computer over USB or Wi-Fi
 
 Standard [Android hotspot and USB tethering](https://support.google.com/android/answer/9059108) skip VPN apps ([VpnService](https://developer.android.com/reference/android/net/VpnService)). Use **Share the VPN** instead:
 
@@ -49,7 +49,7 @@ iOS [Personal Hotspot](https://support.apple.com/en-us/111785) shares mobile dat
 ## If it did not work
 
 - The Android phone does not ask to allow. Turn on USB tethering or hotspot before tapping **Turn on sharing**, and avoid guest Wi-Fi networks that isolate devices.
-- No internet after stopping. Set the proxy back to Off on the second phone or computer.
+- No internet after stopping. Restore the previous proxy settings on the second phone or computer.
 - Privacy note. Do not enter passwords or open banking through strangers’ free servers ([How safe is it?](is-it-safe.md)).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

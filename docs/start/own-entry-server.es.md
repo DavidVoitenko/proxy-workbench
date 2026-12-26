@@ -44,4 +44,4 @@ Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la apl
 - **Funcionaba y luego dejó de hacerlo.** Abra la misma sección y vuelva a comprobarlo. La aplicación indica cuál de los dos servidores no responde.
 - **Se rinde.** Elimine ambos servidores en las webs de alojamiento o seguirá pagando.
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

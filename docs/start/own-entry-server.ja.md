@@ -44,4 +44,4 @@ Proxy Workbench を開き、左側の<b>ネット</b>を選びます。アプリ
 - <b>使えていたのに止まった。</b> 同じ画面を開いて、もう一度確認します。2 台のどちらが応答しないか、アプリに表示されます。
 - <b>もう使わない。</b> 料金がかかり続けないよう、ホスティング会社のサイトで 2 台とも削除してください。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

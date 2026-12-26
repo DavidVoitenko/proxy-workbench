@@ -203,6 +203,111 @@ class Rollout(unittest.TestCase):
                 self.assertFalse(app.hold())
                 self.assertEqual(app.available(), ('', False))
 
+    def test_notice_stop_also_blocks_an_unstaged_download_at_login_and_manual_open(self):
+        for by_hand in (False, True):
+            with self.subTest(by_hand=by_hand):
+                self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+                self.release = dict(metadata(), body='Notes')
+                app = self.prepared(by_hand=by_hand)
+                self.assertEqual(app.available(), (VERSION, not by_hand))
+                notice = version_notice.VersionNotice(
+                    self.home, transport=httpx.MockTransport(lambda request: httpx.Response(200, json=metadata('stop'))))
+                self.addCleanup(notice.close)
+                self.assertFalse(notice.action({'action': 'refresh'})['available'])
+                self.assertEqual(app.available(), ('', False))
+                other = self.app()
+                with patch.object(updates.desktop, 'interface_holder', return_value=False):
+                    self.assertIsNone(other.before_start(quiet=True))
+                with patch.object(updates, 'open_file') as opened:
+                    app.action(dict(action='self-install'))
+                    opened.assert_not_called()
+                self.assertFalse(app.hold())
+                self.assertFalse(other.wanted())
+        self.assertEqual(len(self.requests), 2)
+
+    def test_pipx_command_and_cached_notice_follow_stop_and_republication(self):
+        app = updates.SelfUpdate(self.home, self.home, place=install.Installation('pipx'))
+        self.addCleanup(app.close)
+        notice = version_notice.VersionNotice(
+            self.home, transport=httpx.MockTransport(lambda request: httpx.Response(200, json=self.release)))
+        self.addCleanup(notice.close)
+        self.release = dict(metadata(), body='Notes')
+        self.assertTrue(notice.action({'action': 'refresh'})['available'])
+        app.look()
+        self.assertIn('pipx install', app.status()['command'])
+        self.release = metadata('stop')
+        app.look()
+        self.assertEqual(app.status()['command'], '')
+        self.assertFalse(notice.status()['available'] or notice.status()['url'])
+        self.assertEqual(notice.status()['error'], '')
+        self.release = dict(metadata(), body='Published again')
+        app.look()
+        self.assertIn('pipx install', app.status()['command'])
+
+    def test_mid_download_stop_drops_file_and_observe_without_data_is_safe(self):
+        self.assertIsNone(rollout.observe(None, dict(metadata(), body='Notes'), prior=(VERSION,)))
+        self.place = install.Installation('appimage', self.home / 'fixture.AppImage', 'linux-x86_64.AppImage')
+        self.release = dict(metadata(), body='Notes')
+        app = self.app()
+        name = self.place.file(VERSION)
+        digest = hashlib.sha256(b'new').hexdigest()
+
+        def download_then_stop(*args, **kw):
+            app.folder.mkdir(exist_ok=True)
+            path = app.folder / name
+            path.write_bytes(b'new')
+            rollout.observe(self.home, metadata('stop'))
+            return path
+
+        with (patch.object(app.source, 'digests', return_value={name: digest}),
+              patch.object(app.source, 'fetch', side_effect=download_then_stop)):
+            app.look()
+        self.assertIsNone(app._state['ready'])
+        self.assertFalse((app.folder / name).exists())
+        self.assertEqual(app.available(), ('', False))
+
+    def test_only_a_valid_answer_for_the_same_version_can_lift_a_stop(self):
+        notice = version_notice.VersionNotice(
+            self.home, transport=httpx.MockTransport(lambda request: httpx.Response(200, json=self.release)))
+        self.addCleanup(notice.close)
+        self.release = metadata('stop')
+        self.assertFalse(notice.action({'action': 'refresh'})['available'])
+        for change in (dict(html_url='other', body='Notes'), dict(body=metadata('99')['body']),
+                       dict(body=None), dict(draft=True)):
+            self.release = dict(metadata(), **change)
+            self.assertFalse(notice.action({'action': 'refresh'})['available'])
+        self.release = dict(metadata(), tag_name='v999.0.0', html_url=f'{PROJECT_URL}/releases/tag/v999.0.0',
+                            body='Other version')
+        self.assertTrue(notice.action({'action': 'refresh'})['available'])
+        self.assertTrue(rollout.stopped(self.home, VERSION))
+        self.release = dict(metadata(), body='Notes')
+        self.assertTrue(notice.action({'action': 'refresh'})['available'])
+        self.assertFalse(rollout.stopped(self.home, VERSION))
+
+    def test_notice_already_in_flight_cannot_lift_a_newer_stop(self):
+        app = self.app()
+        self.release = metadata('stop')
+
+        def late(request):
+            app.look(fetch=False)
+            return httpx.Response(200, json=dict(metadata(), body='Previous notes'))
+
+        notice = version_notice.VersionNotice(self.home, transport=httpx.MockTransport(late))
+        self.addCleanup(notice.close)
+        self.assertFalse(notice.action({'action': 'refresh'})['available'])
+        self.assertTrue(rollout.stopped(self.home, VERSION))
+
+    def test_stop_during_backup_blocks_the_exchange(self):
+        self.release = dict(metadata(), body='Notes')
+        app = self.prepared()
+        app.close()
+        self.assertTrue(app.hold())
+        with patch.object(install, 'copy_data', side_effect=lambda *args: rollout.observe(self.home, metadata('stop'))), \
+                patch.object(install.Exchange, 'apply') as exchange:
+            self.assertEqual(app.finish(), 0)
+        exchange.assert_not_called()
+        self.assertEqual(app.available(), ('', False))
+
     def test_manual_open_rechecks_the_bytes_after_download(self):
         app = self.prepared(by_hand=True)
         (app.folder / self.place.file(VERSION)).write_bytes(b'changed')

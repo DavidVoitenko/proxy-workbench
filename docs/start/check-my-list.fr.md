@@ -38,6 +38,6 @@ Certains proxys gratuits affichent une copie falsifiée du site à la place du v
 - **Aucun proxy n’a été trouvé.** Choisissez **Proxys** à gauche, ouvrez **Plus de réglages** et choisissez **Échoué** pour voir les raisons. Si les lignes n’indiquent pas de protocole, ouvrez **Plus de réglages** dans **Sources** et cochez **Essayer HTTP, SOCKS4 et SOCKS5 pour les adresses sans protocole**.
 - **Il y a des adresses qui ne sont pas les vôtres.** L’application garde en mémoire les adresses trouvées auparavant.
 - **Tout n’a pas été vérifié à temps.** Cette vérification rapide s’arrête au bout de trois minutes. Pour une longue liste, utilisez le formulaire complet sous **Plus de réglages** sur la page **Test**. Le [manuel](../program/manual.en.md#check) l’explique (en anglais).
-- **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite ici.
+- **Les noms à gauche sont différents.** Le mode **Avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite ici.
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
