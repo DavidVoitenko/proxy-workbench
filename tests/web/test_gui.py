@@ -25,7 +25,7 @@ class GuiTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.home = Path(self.temp.name)
         self.server = gui.make_server(self.home)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread = threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.01}, daemon=True)
         self.thread.start()
         self.client = httpx.Client(base_url=f'http://127.0.0.1:{self.server.server_port}', trust_env=False,
                                    headers={'X-Workbench-Token': self.server.app.token}, timeout=5)
@@ -48,7 +48,7 @@ class GuiTests(unittest.TestCase):
             result = self.client.get('/api/state').json()
             if not result['running'] and 'exit_code' in result['job']:
                 return result
-            time.sleep(.05)
+            time.sleep(.01)
         self.fail(f'job did not finish: {result.get("progress")}; {result.get("log")}')
 
     def test_local_api_security_and_settings(self):
@@ -779,7 +779,7 @@ class GuiTests(unittest.TestCase):
                 requested.append(self.path)
                 request_started.set()
                 if self.server.slow:
-                    time.sleep(2)
+                    self.server.release.wait(5)
                 body=b'healthy'
                 code=503 if self.server.reject_second and self.path.endswith('/two') else 200
                 try:
@@ -791,8 +791,8 @@ class GuiTests(unittest.TestCase):
         try:
             for reject in (False,True):
                 server=ThreadingHTTPServer(('127.0.0.1',0),Proxy)
-                server.reject_second=reject;server.slow=False
-                threading.Thread(target=server.serve_forever,daemon=True).start()
+                server.reject_second=reject;server.slow=False;server.release=threading.Event()
+                threading.Thread(target=server.serve_forever,kwargs={'poll_interval': 0.01},daemon=True).start()
                 servers.append(server)
             db=p.open_db(self.home/'proxies.sqlite3')
             proxies=[f'http://127.0.0.1:{s.server_port}' for s in servers]
@@ -828,6 +828,7 @@ class GuiTests(unittest.TestCase):
             self.assertLess(result['diagnostic']['checked'], 2)
         finally:
             for server in servers:
+                server.release.set()
                 server.shutdown();server.server_close()
 
     def test_cancelled_new_profile_keeps_previous_active_profile(self):
@@ -838,7 +839,7 @@ class GuiTests(unittest.TestCase):
             def do_GET(self):
                 request_started.set()
                 if self.server.slow:
-                    time.sleep(2)
+                    self.server.release.wait(5)
                 body=b'healthy'
                 try:
                     self.send_response(200); self.send_header('Content-Length',str(len(body))); self.end_headers()
@@ -846,8 +847,8 @@ class GuiTests(unittest.TestCase):
                 except (BrokenPipeError, ConnectionResetError):
                     pass
         server=ThreadingHTTPServer(('127.0.0.1',0),Proxy)
-        server.slow=False
-        threading.Thread(target=server.serve_forever,daemon=True).start()
+        server.slow=False; server.release=threading.Event()
+        threading.Thread(target=server.serve_forever,kwargs={'poll_interval': 0.01},daemon=True).start()
         try:
             db=p.open_db(self.home/'proxies.sqlite3')
             proxy=f'http://127.0.0.1:{server.server_port}'
@@ -872,6 +873,7 @@ class GuiTests(unittest.TestCase):
             self.assertEqual((self.home/'last-profile.txt').read_text(encoding='utf-8').strip(), previous_profile)
             self.assertEqual(cancelled['export']['profile'], previous_profile)
         finally:
+            server.release.set()
             server.shutdown(); server.server_close()
 
     def test_keep_fresh_schedule_waits_and_stops(self):
@@ -883,7 +885,7 @@ class GuiTests(unittest.TestCase):
                 self.send_response(200);self.send_header('Content-Length',str(len(body)));self.end_headers()
                 self.wfile.write(body)
         server=ThreadingHTTPServer(('127.0.0.1',0),Proxy)
-        threading.Thread(target=server.serve_forever,daemon=True).start()
+        threading.Thread(target=server.serve_forever,kwargs={'poll_interval': 0.01},daemon=True).start()
         try:
             db=p.open_db(self.home/'proxies.sqlite3')
             add_candidate(db, (f'http://127.0.0.1:{server.server_port}'))
@@ -896,7 +898,7 @@ class GuiTests(unittest.TestCase):
             while time.monotonic()<deadline:
                 state=self.client.get('/api/state').json()
                 if state['progress'].get('phase')=='waiting': break
-                time.sleep(.1)
+                time.sleep(.02)
             self.assertEqual(state['progress']['phase'],'waiting',state.get('log'))
             self.assertTrue(state['running'])
             self.assertGreater(state['progress']['next_check_at'],time.time()+30)

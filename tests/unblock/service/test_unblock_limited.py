@@ -61,11 +61,18 @@ def ready(data, plan):
 class Case(ladder.Case):
     def setUp(self):
         super().setUp()
-        for name, value in dict(LOOK_AGAIN=.2, TWICE=.1).items():
+        self.service.tick = .01
+        for name, value in dict(LOOK_AGAIN=.04, TWICE=.02).items():
             if hasattr(service_auto, name):
                 patch = mock.patch.object(service_auto, name, value)
                 patch.start()
                 self.addCleanup(patch.stop)
+
+    def settle(self, seconds=0.05):
+        until(lambda: self.service.auto._last is None and not self.service.auto.running
+              and (self.service.auto._task is None or self.service.auto._task.done()), 20)
+        if seconds:
+            time.sleep(seconds)
 
     def reserve(self, *names):
         self.service.reserve.save([stranger(name, 1000 + index) for index, name in enumerate(names)], 1000)
@@ -185,7 +192,7 @@ class Flapping(Case):
             return ['Mine'] in self.asked and ['Public'] in self.asked
         until(tried)
         self.assertNotIn(desync.DEFAULTS[0].name, self.asked, 'the way without a server shows who asks')
-        time.sleep(.3)
+        self.settle(.06)
         tried()
         self.assertIn(['Mine'], self.asked)
         self.assertEqual({name: self.view()[name] for name in ('phase', 'current', 'code', 'checks')},
@@ -200,12 +207,15 @@ class Flapping(Case):
         self.bypass.add(desync.DEFAULTS[0].name)
         self.start(allow_public=True)
         answers = iter([False])
+        looks = 0
 
         async def flaps(network=None):
+            nonlocal looks
+            looks += 1
             return diagnose.WhitelistReport(next(answers, True), 'high', names=('vk.com',))
         with mock.patch.object(diagnose, 'whitelist', flaps):
-            until(lambda: next(answers, None) is None)
-            time.sleep(1)
+            until(lambda: looks >= 3)
+            self.settle(.04)
             until(lambda: self.view()['way'])       # A search that is still under way has none yet.
             self.assertEqual((self.view()['way'], self.ok('state')['auto']['network']), ('public', 'limited'))
 
@@ -216,7 +226,7 @@ class Flapping(Case):
         self.assertEqual(self.start()['result'], dict(way='own'))
         self.active = False
         until(lambda: self.ok('state')['auto']['network'] == 'open')
-        time.sleep(.3)
+        self.settle(.05)
         self.assertEqual(self.sessions[0].log, ['start'], 'every change can cut a download')
 
     def test_a_network_that_cannot_be_told_uses_the_reserve_every_time(self):
@@ -236,21 +246,25 @@ class Flapping(Case):
         self.stop()
         self.opens.add('Kept')
         self.service.finding, ended = None, []
+        public_started = threading.Event()
+        public_ended = threading.Event()
 
         async def slow(network=None):
-            await asyncio.sleep(.3)
+            await asyncio.to_thread(public_started.wait, 2)
             return diagnose.WhitelistReport(True, 'high', names=('vk.com',))
 
         def look(found, nodes, sites, options, stopped, want, in_order=False):
             if nodes[0].name == 'Kept':
-                time.sleep(1)
+                public_ended.wait(2)
                 found.keep(nodes[0], dict.fromkeys(sites))
                 ended.append('reserve')
                 return nodes
+            public_started.set()
             end = time.monotonic() + 5
             while not stopped() and time.monotonic() < end:
-                time.sleep(.01)
+                time.sleep(.005)
             ended.append('public')
+            public_ended.set()
             return []
         with mock.patch.object(diagnose, 'whitelist', slow), mock.patch.object(service_sites.Sites, '_look', look):
             self.assertEqual(self.start(allow_public=True)['result'], dict(way='reserve'))
@@ -292,14 +306,14 @@ class Flapping(Case):
             found.loop.run(found.hold('tor', Tool(lambda: dict(progress=5), close)))
         with mock.patch.object(self.service, 'tor_available', return_value=True), \
                 mock.patch.object(service_programs, 'tor_start', tor_start), \
-                mock.patch.object(service_ways, 'LIMITED', .2), mock.patch.dict(service_auto.BUDGET, tor=1.0):
+                mock.patch.object(service_ways, 'LIMITED', .05), mock.patch.dict(service_auto.BUDGET, tor=0.25):
             for bridges in (None, ['bridge']):
                 self.service.private.set(bridges=bridges)
                 begun = time.monotonic()
                 self.assertEqual(self.start()['code'], 'entry_needed')
-        self.assertLess(waited[0], .9)
+        self.assertLess(waited[0], .20)
         # The clock of Windows goes on in steps of 16 ms, and a timer may ring up to one step early.
-        self.assertGreaterEqual(waited[1], .95)
+        self.assertGreaterEqual(waited[1], .22)
 
 
 class Hiding(Case):
@@ -325,14 +339,18 @@ class Hiding(Case):
             self.own_entry()
             way = 'own'
         self.assertEqual(self.start(allow_public=consent, **options)['result'], dict(way=way))
-        time.sleep(.4)
+        self.settle(.04)
         self.asked.clear()
 
-    def after(self, seconds=1.2):
+    def after(self, expect_off=False):
         """The limits end. What carries the traffic some time later, and whether the connection was ever cut."""
+        before_off = self.codes().count('whitelist_off')
         self.active = False
         until(lambda: self.asked.count('network') >= 2)
-        time.sleep(seconds)
+        if expect_off:
+            until(lambda: self.codes().count('whitelist_off') > before_off, 20)
+        else:
+            self.settle(.08)
         view = self.view()
         self.assertEqual(self.sessions[0].log.count('stop'), 0, 'there was no gap')
         self.assertNotIn('address_open', self.codes())
@@ -347,7 +365,7 @@ class Hiding(Case):
                 self.ok('add', text=link('Mine'))
                 self.service.auto._own = frozenset(node.key for node in self.service.usable(False))     # Known already.
                 self.opens.add('Mine')
-                self.assertEqual(self.after(), 'Mine')
+                self.assertEqual(self.after(expect_off=True), 'Mine')
                 until(lambda: 'whitelist_off' in self.codes())      # The word about it follows the change.
                 self.assertIn('whitelist_off', self.codes())
                 self.stop()
@@ -359,7 +377,7 @@ class Hiding(Case):
             with self.subTest(**options):
                 self.limited(**options)
                 self.opens.add('Public')
-                self.assertEqual(self.after(), 'Public')
+                self.assertEqual(self.after(expect_off=True), 'Public')
                 self.assertEqual(self.steps()['public'], ('chosen', None))
                 self.stop()
                 self.opens.discard('Public')
@@ -416,7 +434,7 @@ class Hiding(Case):
         self.assertEqual(self.start(allow_public=True, hide_address=True)['result'], dict(way='public'))
         self.dies()
         until(lambda: 'nothing_worked' in self.codes(), 20)
-        time.sleep(.3)
+        self.settle(.05)
         self.assertNotEqual(self.view()['way'], 'without_server')
         self.assertNotIn('address_open', self.codes())
 
@@ -460,7 +478,7 @@ class Hiding(Case):
         self.opens.add('Home')
         self.ok('add', text=link('Home', host='home.example.net'))
         until(lambda: 'Home' in self.proved, 20)
-        time.sleep(.5)
+        self.settle(.06)
         self.assertEqual((self.view()['current']['name'], self.view()['address_hidden']), ('Good', True))
         self.still_protected()
 
@@ -473,7 +491,7 @@ class Hiding(Case):
         self.asked.clear()
         self.sessions[-1].on_event(lost)
         until(lambda: 'network' in self.asked)
-        time.sleep(.2)
+        self.settle(.05)
         self.assertEqual((self.view()['way'], self.codes().count('looking_for_another_way')), ('public', 0))
         self.assertNotIn('probe_failed', self.codes())
         self.active = True
@@ -549,11 +567,11 @@ class Bypass(Case):
             for site, code in row.items():
                 found and found(site, code)
             return row
-        with mock.patch.object(service_sites, 'visits', visits), mock.patch.object(service_auto, 'SILENCE', .5), \
+        with mock.patch.object(service_sites, 'visits', visits), mock.patch.object(service_auto, 'SILENCE', .06), \
                 mock.patch.object(desync.Proxy, 'state', lambda proxy: dict(count)):
-            time.sleep(2.5)
+            time.sleep(.15)
             count.update(total=5)                               # One request without an answer proves nothing.
-            time.sleep(2.5)
+            time.sleep(.15)
             self.assertNotIn('looking_for_another_way', self.codes())
             self.active, opened[0] = True, False
             self.bypass.clear()
@@ -665,11 +683,11 @@ class OwnEntry(Case):
         real = service_sites.Sites._look
 
         def look(*args, **options):
-            time.sleep(.5)                                      # The pair answers first.
+            time.sleep(.15)                                     # The pair answers first.
             return real(*args, **options)
         with mock.patch.object(service_sites.Sites, '_look', look):
             self.assertEqual(self.start()['result'], dict(way='own'))
-        time.sleep(.3)
+        self.settle(.05)
         self.assertIn('entry', self.asked)
         self.assertEqual([node['name'] for node in self.ok('state')['nodes']], ['Mine'])
         self.assertEqual(self.sessions[0].log, ['start'])
@@ -702,7 +720,7 @@ class OwnEntry(Case):
         self.asked.clear()
         self.ok('add', text=link('Dead'))
         until(lambda: any('Dead' in item for item in self.asked if type(item) is list))
-        time.sleep(.5)
+        self.settle(.06)
         self.assertEqual(self.view()['way'], 'public')
 
     def test_the_saved_state_of_the_wizard_is_enough(self):

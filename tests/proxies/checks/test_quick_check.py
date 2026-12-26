@@ -1,5 +1,6 @@
 """A fast check on a line that carries only so many new connections, and the order in which a search asks."""
 import asyncio
+import heapq
 import json
 from pathlib import Path
 import tempfile
@@ -9,7 +10,24 @@ from unittest import mock
 
 from proxy_workbench.network import pace
 from proxy_workbench.proxies.checks import engine as p
+from tests.network.test_pace import Clock
 from tests.support.workbench_support import add_candidates
+
+
+class _FastClock(Clock):
+    """Virtual clock that wakes all tasks scheduled for the next timestamp together."""
+
+    async def drive(self, task):
+        while not task.done():
+            for _ in range(3):
+                await asyncio.sleep(0)
+            if self.waiting and not task.done():
+                self.now = max(self.now, self.waiting[0][0])
+                while self.waiting and self.waiting[0][0] <= self.now:
+                    _, _, done = heapq.heappop(self.waiting)
+                    if not done.done():
+                        done.set_result(None)
+        return task.result()
 
 
 def config():
@@ -20,23 +38,24 @@ def config():
 class Router:
     """Carries some new connections a second. Loses the rest, like a home router."""
 
-    def __init__(self, live, per_second):
-        self.live, self.per_second = live, per_second
+    def __init__(self, live, per_second, clock=None):
+        self.live, self.per_second, self.clock = live, per_second, clock
         self.began, self.lost, self.most, self.now, self.fastest = [], 0, 0, 0, 0
 
     async def reach(self, proxy, timeout):
-        now = time.monotonic()
+        now = self.clock() if self.clock else time.monotonic()
+        sleep = self.clock.sleep if self.clock else asyncio.sleep
         self.began = [at for at in self.began if at > now - 1] + [now]
         self.fastest = max(self.fastest, len(self.began))
         self.now += 1
         self.most = max(self.most, self.now)
         try:
-            await asyncio.sleep(0.02)
+            await sleep(0.02)
             if len(self.began) > self.per_second:
                 self.lost += 1
                 return False
             if proxy not in self.live:
-                await asyncio.sleep(0.4)
+                await sleep(0.4)
                 return False
             return True
         finally:
@@ -64,7 +83,7 @@ class QuickCheckTests(unittest.IsolatedAsyncioTestCase):
                 db.commit()
                 with mock.patch.object(p, 'reachable', router.reach if router else p.reachable):
                     await p.scan(db, config(), rate=0, probe=probe or answer, progress=False,
-                                 prefilter_timeout=1, **dict(dict(min_success=1), **options))
+                                 **dict(dict(prefilter_timeout=1, min_success=1), **options))
                 rows = {proxy: json.loads(payload) for proxy, payload
                         in db.execute('SELECT proxy, payload FROM results')}
             finally:
@@ -86,16 +105,27 @@ class QuickCheckTests(unittest.IsolatedAsyncioTestCase):
 
     async def scan_through(self, router, proxies, **options):
         """The real connects of the pace, carried or lost by this router."""
+        clock = _FastClock()
+        router.clock = clock
+        paced = pace.Pace(clock=clock, sleep=clock.sleep, threads=False)
+        paced._watch = lambda: None
+        self.pace = paced
+
         async def open_connection(host, port, **_):
             if not await router.reach(f'http://{host}:{port}', 1):
-                await asyncio.sleep(9)
+                await clock.sleep(0.6)
+                raise TimeoutError
             return None, mock.Mock(get_extra_info=lambda name: None)
 
         def knock(addresses, timeout):
+            now = clock()
+            router.began = [at for at in router.began if at > now - 1]
             free = len(router.began) <= router.per_second
             return {name: ('open', .02) if free else ('silent', timeout) for name in addresses}
-        with mock.patch.object(pace.asyncio, 'open_connection', open_connection), mock.patch.object(pace, 'knock', knock):
-            return await self.scan(proxies, None, **options)
+        with (mock.patch.object(pace, 'CURRENT', paced),
+              mock.patch.object(pace.asyncio, 'open_connection', open_connection),
+              mock.patch.object(pace, 'knock', knock)):
+            return await clock.drive(asyncio.create_task(self.scan(proxies, None, prefilter_timeout=10, **options)))
 
     async def test_a_jammed_router_does_not_bury_live_proxies(self):
         proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(300)]
@@ -115,9 +145,10 @@ class QuickCheckTests(unittest.IsolatedAsyncioTestCase):
         self.assertLessEqual(self.pace.rate, pace.RATE_MOST)
 
     async def test_connects_wait_beside_the_checks_and_not_instead_of_them(self):
+        clock = _FastClock()
         proxies = [f'http://127.0.0.{i + 1}:8080' for i in range(80)]
-        router = Router(set(), per_second=10_000)
-        rows = await self.scan(proxies, router, workers=4, prefilter=40)
+        router = Router(set(), per_second=10_000, clock=clock)
+        rows = await clock.drive(asyncio.create_task(self.scan(proxies, router, workers=4, prefilter=40)))
         self.assertEqual(len(rows), 80)
         self.assertGreater(router.most, 30)
         self.assertLessEqual(router.most, 40)

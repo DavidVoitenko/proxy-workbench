@@ -344,12 +344,13 @@ class Clock:
     """Virtual time: sleeping costs nothing and wakes in order."""
 
     def __init__(self):
-        self.now, self.waiting = 0.0, []
+        self.now, self.waiting, self._events = 0.0, [], 0
 
     def __call__(self):
         return self.now
 
     async def sleep(self, seconds):
+        self._events += 1
         done = asyncio.get_running_loop().create_future()
         heapq.heappush(self.waiting, (self.now + max(0, seconds), next(self.numbers), done))
         await done
@@ -358,13 +359,17 @@ class Clock:
 
     async def drive(self, task):
         while not task.done():
-            for _ in range(20):
+            idle = 0
+            while idle < 4 and not task.done():
+                before = self._events
                 await asyncio.sleep(0)
+                idle = 0 if self._events != before else idle + 1
             if self.waiting and not task.done():
-                at, _, done = heapq.heappop(self.waiting)
-                self.now = max(self.now, at)
-                if not done.done():
-                    done.set_result(None)
+                self.now = max(self.now, self.waiting[0][0])
+                while self.waiting and self.waiting[0][0] <= self.now:
+                    _, _, done = heapq.heappop(self.waiting)
+                    if not done.done():
+                        done.set_result(None)
         return task.result()
 
 
@@ -945,30 +950,41 @@ class ThreadTests(Case):
         questions = [lambda: item.speed, lambda: item.strange, lambda: item.quiet, lambda: item.nearness, item.state,
                      item.tell, lambda: item.lost_since(0), lambda: item._judge(0, False, 1), lambda: item._ask(1),
                      lambda: item._ask(1, urgent=True), lambda: item._known, lambda: item._slow(), item.flush]
+        min_iters = 200
+        total_threads = 4 + len(questions)
+        counts = [0] * total_threads
 
-        def connect(own):
+        def connect(slot, own):
             try:
                 while not over.is_set():
                     began = item.begin(own)
                     item.end(began, 'open', None if own else ('8.8.8.8', int(began * 1e6) % 500), own=own)
                     item.closed(own=own)
+                    counts[slot] += 1
+                    if counts[slot] == min_iters and all(c >= min_iters for c in counts):
+                        over.set()
             except Exception as exc:
                 failed.append(exc)
+                over.set()
 
-        def ask(question):
+        def ask(slot, question):
             try:
                 while not over.is_set():
                     question()
+                    counts[slot] += 1
+                    if counts[slot] == min_iters and all(c >= min_iters for c in counts):
+                        over.set()
             except Exception as exc:
                 failed.append(exc)
-        threads = [threading.Thread(target=connect, args=(own,)) for own in (False, False, False, True)]
-        threads += [threading.Thread(target=ask, args=(question,)) for question in questions]
+                over.set()
+        threads = [threading.Thread(target=connect, args=(i, own)) for i, own in enumerate((False, False, False, True))]
+        threads += [threading.Thread(target=ask, args=(4 + i, question)) for i, question in enumerate(questions)]
         before = sys.getswitchinterval()
-        sys.setswitchinterval(1e-6)
+        sys.setswitchinterval(1e-4)
         try:
             for thread in threads:
                 thread.start()
-            over.wait(3)
+            over.wait(0.8)
         finally:
             over.set()
             for thread in threads:

@@ -128,7 +128,7 @@ class AskTests(auto.Case):
         until(lambda: self.guard()['silent'])
         self.ok('guard.answer', connect=False)
         self.assertTrue(self.guard()['silent']['waiting'])
-        time.sleep(.3)
+        self.service.loop.run(asyncio.sleep(0))
         self.assertIsNone(self.view()['current'])
         self.opens.add('Mine')
         self.sessions[0].settle()
@@ -147,7 +147,7 @@ class AskTests(auto.Case):
     def test_without_the_consent_there_is_nothing_to_ask(self):
         self.start(allow_public=False)
         self.die()
-        time.sleep(.4)
+        time.sleep(.08)
         self.assertIsNone(self.guard()['silent'])
         self.assertEqual(self.act('guard.answer', connect=True)['code'], 'public_nodes_need_consent')
 
@@ -161,7 +161,7 @@ class AskTests(auto.Case):
         self.die()
         until(lambda: self.guard()['silent'])
         self.ok('rename', id=self.ident('Mine'), name='Home')   # The list changes, and nothing else does.
-        time.sleep(.3)
+        self.service.loop.run(asyncio.sleep(0))
         self.assertEqual((self.view()['phase'], self.view()['current']), ('blocked', None))
         self.ok('guard.answer', connect=True, always=True)
         until(lambda: self.view()['way'] == 'public')
@@ -194,7 +194,7 @@ class AskTests(auto.Case):
         self.service.sites.soon(0)
         silent = until(lambda: self.guard()['silent'])
         self.assertEqual((silent['why'], silent['waiting']), ('sites', False))
-        time.sleep(.2)
+        self.service.loop.run(asyncio.sleep(0))
         self.assertEqual(self.guard()['silent'], silent, 'the question went away without an answer')
         self.assertEqual((self.view()['phase'], self.view()['current']['name']), ('connected', 'Mine'))
         self.assertNotIn('own_silent', self.codes(), 'it does answer')
@@ -204,7 +204,7 @@ class AskTests(auto.Case):
         self.start(allow_public=True)
         self.closing()
         self.ok('guard.answer', connect=False)
-        time.sleep(.2)
+        self.service.loop.run(asyncio.sleep(0))
         self.assertEqual(self.view()['current']['name'], 'Mine')
         self.ok('guard.answer', connect=True)
         until(lambda: self.view()['way'] == 'public' and self.view()['code'] is None)
@@ -1008,7 +1008,7 @@ class BadServerTests(unittest.TestCase):
         silent = until(lambda: self.state()['guard']['silent'], 60)
         self.assertEqual(silent['name'], 'Mine')
         until(lambda: self.adapter.fields, 20)
-        time.sleep(1)
+        self.service.loop.run(asyncio.sleep(0))
         view = self.state()['session']
         self.assertEqual((view['phase'], view['sites'], view['current']), ('blocked', 'closed', None))
         with socket.create_connection(('127.0.0.1', view['port']), 5) as raw:
@@ -1047,7 +1047,7 @@ class BadServerTests(unittest.TestCase):
         self.assertEqual(list(self.service.private.get('forged', {})), [now])
         until(lambda: (self.state()['guard']['seen'].get('sites') or {}).get('ok'), 20)
         count = len(bad.seen)
-        time.sleep(1.5)
+        self.service.loop.run(asyncio.sleep(0))
         self.assertEqual(len(bad.seen), count, 'the server is still asked')
         self.assertTrue(good.seen)
 

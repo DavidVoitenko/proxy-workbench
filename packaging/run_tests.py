@@ -3,12 +3,16 @@ import argparse
 from contextlib import ExitStack, contextmanager, nullcontext
 import faulthandler
 import hashlib
+import heapq
+import json
 import os
 import socket
+import socketserver
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 import sys
+import time
 import unittest
 from pathlib import Path
 from types import FunctionType, SimpleNamespace
@@ -78,13 +82,126 @@ def windows_self_pipe():
         yield
 
 
+# Measured runtimes (seconds) used for LPT shard balancing. Override or extend
+# via --timings PATH (generated with --record-timings PATH).
+TIMING_WEIGHTS = {
+    'tests.proxies.checks.test_quick_check': 51.79,
+    'tests.web.test_gui': 40.75,
+    'tests.unblock.service.test_unblock_service': 34.51,
+    'tests.network.test_pace.LineTests': 27.00,
+    'tests.gateway.rotation.test_area_reach_pool_watch': 24.08,
+    'tests.unblock.service.test_unblock_guard': 23.10,
+    'tests.unblock.service.test_unblock_leaks': 20.35,
+    'tests.unblock.service.test_unblock_auto_search': 18.57,
+    'tests.proxies.checks.test_cert_forgery': 18.35,
+    'tests.unblock.service.test_unblock_limited': 10.26,
+    'tests.proxies.checks.test_scan_engine_regressions': 6.33,
+    'tests.proxies.checks.test_first_feed_deadline': 5.20,
+    'tests.unblock.sharing.test_unblock_share_home': 4.94,
+    'tests.unblock.nodes.test_unblock_exit': 2.41,
+}
+
+
+@contextmanager
+def fast_server_shutdown(interval=0.01):
+    """Shorten stdlib serve_forever's default 0.5s shutdown poll during tests."""
+    original = socketserver.BaseServer.serve_forever
+
+    def wrapped(self, poll_interval=0.5):
+        return original(self, poll_interval=interval if poll_interval == 0.5 else poll_interval)
+
+    with patch.object(socketserver.BaseServer, 'serve_forever', wrapped):
+        yield
+
+
+def _group_name(test):
+    if isinstance(test, unittest.FunctionTestCase):
+        return test.id()
+    return f'{type(test).__module__}.{type(test).__qualname__}'
+
+
+def load_timings(path=None):
+    """Return timing weights merged with an optional JSON mapping file."""
+    weights = dict(TIMING_WEIGHTS)
+    if path is None:
+        return weights
+    raw = json.loads(Path(path).read_text(encoding='utf-8'))
+    if not isinstance(raw, dict):
+        raise ValueError('timings file must contain a JSON object')
+    for key, value in raw.items():
+        if not isinstance(key, str) or isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+            raise ValueError(f'invalid timing entry for {key!r}: {value!r}')
+        weights[key] = float(value)
+    return weights
+
+
+def _iter_cases(suite):
+    for test in suite:
+        if isinstance(test, unittest.TestSuite):
+            yield from _iter_cases(test)
+        else:
+            yield test
+
+
+def _group_weight(group, case_count, timings, module_counts=None):
+    if group in timings:
+        return timings[group]
+    parts = group.split('.')
+    for size in range(len(parts) - 1, 0, -1):
+        prefix = '.'.join(parts[:size])
+        if prefix in timings:
+            if module_counts and module_counts.get(prefix):
+                return timings[prefix] * (case_count / module_counts[prefix])
+            return timings[prefix]
+    return max(0.05, 0.05 * case_count)
+
+
+def assign_shards(suite, shard_count, timings=None):
+    """Assign each test group to a shard using deterministic LPT balancing."""
+    weights = TIMING_WEIGHTS if timings is None else timings
+    counts = {}
+    module_counts = {}
+    for test in _iter_cases(suite):
+        group = _group_name(test)
+        counts[group] = counts.get(group, 0) + 1
+        module = group.rsplit('.', 1)[0]
+        module_counts[module] = module_counts.get(module, 0) + 1
+    ordered = sorted(
+        counts.items(),
+        key=lambda item: (-_group_weight(item[0], item[1], weights, module_counts),
+                          hashlib.sha256(item[0].encode('utf-8')).digest()),
+    )
+    heap = [(0.0, index) for index in range(shard_count)]
+    heapq.heapify(heap)
+    assignment = {}
+    for group, count in ordered:
+        weight = _group_weight(group, count, weights, module_counts)
+        load, index = heapq.heappop(heap)
+        assignment[group] = index
+        heapq.heappush(heap, (load + weight, index))
+    return assignment
+
+
 class ImmediateResult(unittest.TextTestResult):
     violations = None
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.timings = {}
+        self._started_at = {}
 
     def startTest(self, test):
         if self.violations is not None:
             self.violations.start(test)
+        self._started_at[test] = time.perf_counter()
         super().startTest(test)
+
+    def stopTest(self, test):
+        started = self._started_at.pop(test, None)
+        if started is not None:
+            group = _group_name(test)
+            self.timings[group] = self.timings.get(group, 0.0) + max(0.0, time.perf_counter() - started)
+        super().stopTest(test)
 
     def stopTestRun(self):
         super().stopTestRun()
@@ -127,27 +244,26 @@ class ImmediateRunner(unittest.TextTestRunner):
     violations = None
 
 
-def shard_suite(suite, shard_index=0, shard_count=1):
-    """Keep each class together on one shard, preserving shared scenario state."""
+def shard_suite(suite, shard_index=0, shard_count=1, timings=None):
+    """Keep each class together on one shard, balanced by measured time."""
     if shard_count < 1 or not 0 <= shard_index < shard_count:
         raise ValueError('shard-count must be positive and 0 <= shard-index < shard-count')
     if shard_count == 1:
         return suite
-    selected = unittest.TestSuite()
-    for test in suite:
-        if isinstance(test, unittest.TestSuite):
-            child = shard_suite(test, shard_index, shard_count)
-            if child.countTestCases():
-                selected.addTest(child)
-        else:
-            # Some end-to-end classes intentionally build on earlier methods.
-            # Class fixtures and their scenarios must never be split between jobs.
-            group = test.id() if isinstance(test, unittest.FunctionTestCase) else (
-                f'{type(test).__module__}.{type(test).__qualname__}')
-            digest = hashlib.sha256(group.encode('utf-8')).digest()
-            if int.from_bytes(digest, 'big') % shard_count == shard_index:
+    assignment = assign_shards(suite, shard_count, timings=timings)
+
+    def select(node):
+        selected = unittest.TestSuite()
+        for test in node:
+            if isinstance(test, unittest.TestSuite):
+                child = select(test)
+                if child.countTestCases():
+                    selected.addTest(child)
+            elif assignment[_group_name(test)] == shard_index:
                 selected.addTest(test)
-    return selected
+        return selected
+
+    return select(suite)
 
 
 def worker_shards(index, count, workers):
@@ -184,7 +300,13 @@ def run_again(names, run):
     return code == 0
 
 
-def run_parallel(index, count, workers, minutes):
+def _write_timings(path, timings):
+    ordered = {key: round(timings[key], 4) for key in sorted(timings)}
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(ordered, indent=2) + '\n', encoding='utf-8')
+
+
+def run_parallel(index, count, workers, minutes, timings_path=None, record_timings=None):
     def run_child(shard, only=()):
         part, total = shard
         # The runner's private workspace is much shorter than the Windows
@@ -196,25 +318,36 @@ def run_parallel(index, count, workers, minutes):
             root = str(Path(directory).resolve())
             env = dict(os.environ, TEMP=root, TMP=root, TMPDIR=root)
             told = Path(root) / 'failed-classes.txt'
+            extra = []
+            if timings_path:
+                extra += ['--timings', str(timings_path)]
+            recorded = Path(root) / 'timings.json' if record_timings and not only else None
+            if recorded is not None:
+                extra += ['--record-timings', str(recorded)]
             command = [sys.executable, '-B', str(Path(__file__).resolve()), '--tell', str(told),
                        *(('--only', *only) if only else ('--shard-index', str(part), '--shard-count', str(total))),
-                       '--minutes', str(minutes)]
+                       *extra, '--minutes', str(minutes)]
             with tempfile.TemporaryFile() as output:
                 result = subprocess.run(command, env=env, stdout=output, stderr=subprocess.STDOUT)
                 output.seek(0)
                 log = output.read().decode('utf-8', errors='replace')
             names = told.read_text('utf-8').split() if result.returncode and told.is_file() else None
-            return part, result.returncode, log, names
+            child_timings = json.loads(recorded.read_text('utf-8')) if recorded and recorded.is_file() else {}
+            return part, result.returncode, log, names, child_timings
 
-    failed, again = False, []
+    failed, again, merged_timings = False, [], {}
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for part, code, log, names in pool.map(run_child, worker_shards(index, count, workers)):
+        for part, code, log, names, child_timings in pool.map(run_child, worker_shards(index, count, workers)):
             print(f'Worker shard {part} exited with {code}', flush=True)
             print(log, flush=True)
+            for key, value in child_timings.items():
+                merged_timings[key] = merged_timings.get(key, 0.0) + float(value)
             if code and names:
                 again += names
             else:
                 failed |= code != 0
+    if record_timings and merged_timings:
+        _write_timings(record_timings, merged_timings)
     if again and not failed:
         failed = not run_again(sorted(set(again)), lambda names: run_child((0, 1), names)[1:3])
     return int(failed or 0)
@@ -231,6 +364,8 @@ def main(argv=None):
                         help='a process that is still busy then shows where every thread stands and ends')
     parser.add_argument('--only', nargs='+', default=[], help='these classes and nothing else')
     parser.add_argument('--tell', type=Path, help='a file for the names of the classes that have failed')
+    parser.add_argument('--timings', type=Path, help='JSON file with measured class or module durations')
+    parser.add_argument('--record-timings', type=Path, help='write measured class durations to this JSON file')
     args = parser.parse_args(argv)
     if args.minutes < 1:
         parser.error('minutes must be positive')
@@ -241,13 +376,18 @@ def main(argv=None):
     if args.desktop_workflows and (args.shard_count != 1 or args.workers != 1):
         parser.error('the required Desktop workflows run together')
     if args.workers > 1:
-        return run_parallel(args.shard_index, args.shard_count, args.workers, args.minutes)
+        return run_parallel(args.shard_index, args.shard_count, args.workers, args.minutes,
+                            timings_path=args.timings, record_timings=args.record_timings)
+    try:
+        timings = load_timings(args.timings)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     chrome = patch.dict(os.environ, PROXY_WORKBENCH_TEST_CHROME='1') if args.desktop_workflows else nullcontext()
-    with chrome, offline_network() as violations:
+    with chrome, fast_server_shutdown(), offline_network() as violations:
         suite = (unittest.defaultTestLoader.loadTestsFromNames(DESKTOP_WORKFLOWS if args.desktop_workflows else args.only)
                  if args.desktop_workflows or args.only else unittest.defaultTestLoader.discover('tests', top_level_dir=ROOT))
         total = suite.countTestCases()
-        suite = shard_suite(suite, args.shard_index, args.shard_count)
+        suite = shard_suite(suite, args.shard_index, args.shard_count, timings=timings)
         if not suite.countTestCases():
             parser.error('No tests selected. Check the working directory and shard settings.')
         if args.shard_count > 1:
@@ -260,6 +400,8 @@ def main(argv=None):
                 # The log of a worker appears when it ends. GitHub stops a job after 55 minutes without a word of it.
                 faulthandler.dump_traceback_later(args.minutes * 60, exit=True)
             result = runner.run(suite)
+    if args.record_timings:
+        _write_timings(args.record_timings, result.timings)
     if args.tell and not violations and (names := failed_classes(result)):
         args.tell.write_text('\n'.join(names), encoding='utf-8')
     if args.desktop_workflows and (result.testsRun != len(DESKTOP_WORKFLOWS) or result.skipped
