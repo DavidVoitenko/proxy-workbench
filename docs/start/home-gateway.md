@@ -38,6 +38,16 @@ You run one container on that Linux computer and change only **IP**, **Gateway**
 
 > **Honest limits:** free servers belong to strangers, and their owners see which sites your home opens (banks, payment services, seller accounts and state services [from our list](../vpn/finance-domain-sources.md) go directly unless you turn on address hiding). Free servers work for the store, video and downloads, **not** for online games with friends: they are slow for online play and often do not pass UDP. For online play or daily home use, [your own server](i-have-a-key.md) is better.
 
+### If you can change only DNS
+
+DNS tells a device the address of a site. The gateway determines the route. Even if DNS returns the container address, the site name at the start of the connection (SNI) can be hidden. A browser can request several sites over one connection to a shared server. The gateway cannot read the names inside encrypted requests. An app with its own DNS may go directly.
+
+There is no DNS-only mode here. If you already changed DNS, restore its previous value. You can [use a router with your own server](home-router.md). For apps with proxy, user and password fields, see [Home Assistant](home-assistant-vpn.md).
+
+### If you use Starlink
+
+You need an Ethernet port on the router or a compatible adapter. Connect the computer by cable. The TV must be able to reach it on the same home network. An isolated guest network can keep the TV from opening the check page. Use your own network addresses as shown below. Leave the router in its normal mode. No need to enable Bypass or open ports to the internet.
+
 ## Setup
 
 1. Download [compose.gateway.yml](../../compose.gateway.yml) to a folder on your wired Linux computer (Raspberry Pi, mini computer or compatible NAS).
@@ -77,11 +87,13 @@ Menu labels vary slightly by model and year. Enter the four numbers printed by t
 
 **On a device with a browser** (TV, phone, computer) open `http://` and the address of the container, for example `http://192.168.1.250`. After a few seconds the page says one of these:
 
-- *This device goes through the VPN, country: Germany*, with the delay.
+- *This device goes through the VPN*, with the country and delay.
 - *This device does not go through the VPN*, and what to enter.
 - *No server works now*, and whether the device is closed or goes directly.
 
 The page only shows. There is nothing to press on it, and it opens only for devices that may use the container.
+
+**The green “VPN is working” check mark** appears when the browser has reached the gateway's internal page both by address and by name and the gateway is connected to the VPN. This checks the browser setup. It cannot verify every app or IPv6. To share the result, crop a screenshot to just the box with the check mark and the three steps. The device address stays outside it.
 
 **For a console without a browser** ask the container which way each device went in the last ten minutes:
 
@@ -90,7 +102,7 @@ docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.con
 ```
 
 ```text
-Now: the VPN works, Germany, delay 48 ms.
+Now: the VPN works, delay 48 ms.
 
 Devices of the last 10 minutes:
 

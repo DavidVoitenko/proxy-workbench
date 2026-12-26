@@ -1,0 +1,124 @@
+"""Personal router imports are offline. All secrets here are disposable test data."""
+import base64
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import json
+import os
+from pathlib import Path
+import stat
+import tempfile
+import unittest
+from unittest import mock
+import uuid
+
+from proxy_workbench.unblock.nodes import profile
+from proxy_workbench.unblock.nodes.model import Node
+from proxy_workbench.unblock.sharing import share
+from proxy_workbench.vpn import home_router
+from proxy_workbench.vpn.wireguard import profile as wg
+
+
+def sample():
+    private, public = (base64.b64encode(os.urandom(32)).decode() for _ in range(2))
+    return (f'[Interface]\nPrivateKey = {private}\nAddress = 10.2.0.2/32\nDNS = 10.2.0.1\n'
+            f'[Peer]\nPublicKey = {public}\nEndpoint = vpn.example.org:51820\nAllowedIPs = 0.0.0.0/0\n'
+            'PersistentKeepalive = 25\n# never copy me\n')
+
+
+class Router(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(mock.patch('proxy_workbench.base.i18n.LANG', 'en'))
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.source = self.root / 'input'
+        self.conf = sample()
+        self.link = f'vless://{uuid.uuid4()}@vpn.example.org:443?security=tls&type=tcp&sni=vpn.example.org'
+        self.write(self.conf)
+
+    def write(self, text):
+        self.source.write_text(text, encoding='utf-8')
+        self.source.chmod(0o600)
+
+    def run_cli(self, target, expected, flag='--own-server'):
+        folder = self.root / target
+        output = io.StringIO()
+        with redirect_stdout(output), redirect_stderr(output), mock.patch('socket.getaddrinfo', side_effect=AssertionError):
+            result = home_router.main([flag, target, str(self.source), str(folder)])
+        self.assertEqual(result, expected)
+        self.assert_private(output.getvalue())
+        return folder
+
+    def assert_private(self, text):
+        for value in (wg.parse(self.conf).private_key, self.link.split('@')[0][8:], 'vpn.example.org', str(self.source)):
+            self.assertFalse(value in text)
+
+    @unittest.skipUnless(os.name == 'posix', 'Requires owner-only POSIX permissions')
+    def test_import_and_undo_for_each_router(self):
+        for target, instruction in [('openwrt', 'ifdown pwhome'), ('keenetic', 'Other connections'),
+                                    ('mikrotik', 'wg-import config-file=home.conf'), ('asus-merlin', 'VPN Client'),
+                                    ('gl-inet', 'WireGuard Client'), ('fritzbox', 'Permit Access')]:
+            with self.subTest(target=target):
+                folder = self.run_cli(target, 0)
+                self.assertEqual(stat.S_IMODE(folder.stat().st_mode), 0o700)
+                for name in ('home.conf', 'steps.txt'):
+                    self.assertEqual(stat.S_IMODE((folder / name).stat().st_mode), 0o600)
+                steps = (folder / 'steps.txt').read_text(encoding='utf-8')
+                self.assert_private(steps)
+                self.assertIn(instruction, steps)
+                self.assertIn('backup', steps)
+                self.assertIn('Undo', steps)
+                body = (folder / 'home.conf').read_bytes()
+                self.assertEqual(wg.parse(body), wg.parse(self.conf))
+                self.assertFalse(b'never copy me' in body)
+                self.run_cli(target, 1)
+                self.assertTrue((folder / 'home.conf').read_bytes() == body)
+
+    def test_router_export_from_the_app_keeps_its_ipv6_guard(self):
+        profile = wg.parse(self.conf)
+        node = Node.build({'type': 'wireguard', 'server': profile.endpoint_host, 'port': profile.endpoint_port,
+                           'ip': '10.2.0.2', 'private-key': profile.private_key, 'public-key': profile.public_key})
+        body = share.export([node], 'router-wireguard').file.content
+        result = wg.parse(home_router._wireguard(body))
+        self.assertEqual(result, wg.parse(body))
+        self.assertIn('::/0', result.allowed_ips)
+
+    @unittest.skipUnless(os.name == 'posix', 'Requires owner-only POSIX permissions')
+    def test_one_verified_vless_node_only_for_openclash(self):
+        self.write(self.link + '#private-label')
+        for target in ('keenetic', 'mikrotik', 'asus-merlin', 'gl-inet', 'fritzbox'):
+            self.assertFalse(self.run_cli(target, 1).exists())
+        folder = self.run_cli('openwrt', 0)
+        path = folder / 'home.yaml'
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+        config = json.loads(path.read_bytes())
+        self.assertEqual([node['type'] for node in config['proxies']], ['vless'])
+        self.assertTrue(config['proxies'][0]['tls'])
+        self.assertFalse(config['allow-lan'])
+        self.assertFalse('private-label' in path.read_text(encoding='utf-8'))
+        self.assertIn('REJECT', next(g for g in config['proxy-groups'] if g['name'] == profile.OPEN)['proxies'])
+        self.assertTrue(all('DIRECT' not in group['proxies'] for group in config['proxy-groups']))
+        with mock.patch('proxy_workbench.base.i18n.LANG', 'ru'):
+            self.assertIn('Вернуть как было', home_router._guide('openwrt', True))
+        self.assertIn('OpenClash', (folder / 'steps.txt').read_text(encoding='utf-8'))
+
+    def test_no_implicit_consent_or_unknown_router(self):
+        self.assertFalse(self.run_cli('openwrt', 2, '--public').exists())
+        self.assertFalse(self.run_cli('other', 2).exists())
+        if os.name != 'posix':
+            self.assertFalse(self.run_cli('openwrt', 1).exists())
+
+    def test_reject_bad_profiles_before_making_a_folder(self):
+        for text in (self.conf + 'PostUp = unsafe\n', self.conf.replace('0.0.0.0/0', '10.0.0.0/8'),
+                     self.conf.replace('0.0.0.0/0', '1.2.3.4/0'), self.conf.replace('10.2.0.1', '::1'),
+                     self.conf + 'x' * wg.MAX_CONF_BYTES, self.link + '&allowInsecure=1',
+                     self.link.replace('tls', 'none'), self.link + '\n' + self.link, 'https://vpn.example.org/list'):
+            self.write(text)
+            self.assertFalse(self.run_cli('openwrt', 1).exists())
+
+    @unittest.skipUnless(os.name == 'posix', 'Requires POSIX mode bits and symbolic links')
+    def test_public_and_linked_inputs_are_rejected(self):
+        self.source.chmod(0o644)
+        self.assertFalse(self.run_cli('openwrt', 1).exists())
+        self.source.chmod(0o600)
+        path = self.source.rename(self.root / 'real')
+        self.source.symlink_to(path)
+        self.assertFalse(self.run_cli('openwrt', 1).exists())
