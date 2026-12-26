@@ -15,6 +15,7 @@ from proxy_workbench.base.i18n import tr, utf8_output
 from proxy_workbench.base.local_files import local_path, publish_private_file
 from proxy_workbench.unblock.nodes import formats, links, profile, store
 from proxy_workbench.unblock.nodes.model import UnblockError
+from .home_router import local_endpoint
 from .wireguard import profile as wg
 
 _CONFIG = {
@@ -33,10 +34,6 @@ USER 0:0
 RUN chmod 0644 /app/proxy_workbench/vpn/home_assistant.py
 ENTRYPOINT ["python", "-c", "from proxy_workbench.vpn.home_assistant import run; raise SystemExit(run())"]
 """
-
-
-def _is_local(address):
-    return profile.is_local(address.rstrip('.'))
 
 
 def _cleanup_folder(folder, parent, created):
@@ -86,9 +83,9 @@ def settings(raw):
     node = links.parse_link(server)
     down = (node.options.get('xhttp-opts') or {}).get('download-settings') or {}
     if (node.kind != 'vless' or node.security not in ('tls', 'reality') or not profile.proven(node)
-            or node.options.get('skip-cert-verify') or _is_local(node.server)
+            or node.options.get('skip-cert-verify') or local_endpoint(node.server)
             or down.get('tls') is False or down.get('skip-cert-verify')
-            or down.get('server') and _is_local(down['server'])):
+            or down.get('server') and local_endpoint(down['server'])):
         raise ValueError
     # Reject anything Service's add path would split into extra nodes, plain proxies or a subscription.
     rows, refused, rest = formats.split_plain(server)

@@ -29,7 +29,7 @@
     if (typeof ip !== 'string' || !ip || ip.length > 45 || !ip.includes(':')) return null;
     if (!/^[0-9a-fA-F:.]+$/.test(ip)) return null;
     const halves = ip.split('::');
-    if (halves.length > 2) return null;
+    if (halves.length > 2 || (halves.length === 2 && halves[0].includes('.'))) return null;
     const parseSide = side => {
       if (!side) return [];
       const out = [];
@@ -63,6 +63,12 @@
     return isValidIpv4(ip) || expandIpv6(ip) !== null;
   }
 
+  function mappedIpv4(groups) {
+    const vals = groups.map(g => parseInt(g, 16));
+    if (!vals.slice(0, 5).every(v => v === 0) || vals[5] !== 0xffff) return null;
+    return [vals[6] >> 8, vals[6] & 255, vals[7] >> 8, vals[7] & 255].join('.');
+  }
+
   function isPublicIp(ip) {
     if (typeof ip !== 'string') return false;
     const clean = ip.trim().toLowerCase();
@@ -74,6 +80,7 @@
       if (a === 169 && b === 254) return false;
       if (a === 172 && b >= 16 && b <= 31) return false;
       if (a === 192 && b === 168) return false;
+      if (a === 198 && (b === 18 || b === 19)) return false; // TUN and synthetic DNS addresses
       if (a >= 224) return false;
       return true;
     }
@@ -82,10 +89,8 @@
     const vals = groups.map(g => parseInt(g, 16));
     if (vals.every(v => v === 0)) return false;
     if (vals.slice(0, 7).every(v => v === 0) && vals[7] === 1) return false;
-    if (vals.slice(0, 5).every(v => v === 0) && vals[5] === 0xffff) {
-      const mapped = `${vals[6] >> 8}.${vals[6] & 255}.${vals[7] >> 8}.${vals[7] & 255}`;
-      return isPublicIp(mapped);
-    }
+    const mapped = mappedIpv4(groups);
+    if (mapped) return isPublicIp(mapped);
     const first = vals[0];
     if ((first & 0xfe00) === 0xfc00) return false;
     if ((first & 0xffc0) === 0xfe80) return false;
@@ -243,14 +248,17 @@
   const extractCandidateIps = candidate => {
     const ips = [];
     if (candidate && typeof candidate.address === 'string') ips.push(candidate.address.trim());
+    if (candidate && typeof candidate.relatedAddress === 'string') ips.push(candidate.relatedAddress.trim());
     if (candidate && typeof candidate.candidate === 'string') {
       const parts = candidate.candidate.trim().split(/\s+/);
       if (parts.length >= 5 && isValidIp(parts[4])) ips.push(parts[4]);
+      const related = parts.indexOf('raddr', 8);
+      if (related >= 0 && isValidIp(parts[related + 1])) ips.push(parts[related + 1]);
     }
     return ips;
   };
 
-  function probeWebRtc(timeoutMs = WEBRTC_TIMEOUT_MS) {
+  function probeWebRtc(timeoutMs = WEBRTC_TIMEOUT_MS, signal) {
     if (typeof window.RTCPeerConnection !== 'function') {
       return Promise.resolve({ status: 'unavailable', ips: [] });
     }
@@ -269,7 +277,8 @@
         }
         resolve({ status, ips: [...found] });
       };
-      timer = setTimeout(() => done('ok'), timeoutMs);
+      signal?.addEventListener('abort', () => done('unavailable'), { once: true });
+      timer = setTimeout(() => done('unavailable'), timeoutMs);
       try {
         peer = new window.RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
         peer.onicecandidate = event => {
@@ -289,21 +298,24 @@
   }
 
   async function fetchTrace(url = TRACE_URL) {
-    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), TRACE_TIMEOUT_MS) : 0;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TRACE_TIMEOUT_MS);
     try {
-      const opts = { cache: 'no-store', credentials: 'omit' };
-      if (ctrl) opts.signal = ctrl.signal;
+      const opts = { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: ctrl.signal };
       const response = await fetch(url, opts);
       if (!response.ok) {
         const msg = String(text.err_refused || 'HTTP {n}').replace('{n}', String(response.status));
         throw Object.assign(new Error(msg), { userMessage: msg });
       }
-      const body = await response.text();
-      if (body.length > TRACE_MAX_BYTES) {
-        throw Object.assign(new Error('too_large'), { userMessage: text.err_bad_reply });
-      }
-      const parsed = parseTrace(body);
+      let remaining = TRACE_MAX_BYTES;
+      const limited = response.body.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+          remaining -= chunk.byteLength;
+          if (remaining < 0) throw Object.assign(new Error('too_large'), { userMessage: text.err_bad_reply });
+          controller.enqueue(chunk);
+        },
+      }));
+      const parsed = parseTrace(await new Response(limited).text());
       if (!parsed) {
         throw Object.assign(new Error('bad_reply'), { userMessage: text.err_bad_reply });
       }
@@ -315,21 +327,29 @@
       }
       throw Object.assign(err || new Error('network'), { userMessage: text.err_network });
     } finally {
-      if (timer) clearTimeout(timer);
+      clearTimeout(timer);
+      ctrl.abort();
     }
   }
 
-  const kindOf = ip => (ip.includes(':') ? 6 : 4);
-  // One line has many IPv6 addresses. The first half names the line.
-  const lineOf = ip => (kindOf(ip) === 6 ? expandIpv6(ip).slice(0, 4).map(part => parseInt(part, 16)).join(':') : ip.trim());
+  const kindOf = ip => (ip.includes(':') && !mappedIpv4(expandIpv6(ip)) ? 6 : 4);
+  // Compare whole addresses. All IPv4-mapped addresses share the same IPv6 prefix.
+  const lineOf = ip => {
+    const groups = expandIpv6(ip);
+    if (!groups) return ip;
+    return mappedIpv4(groups) || groups.map(part => parseInt(part, 16)).join(':');
+  };
 
   // Most lines have an IPv4 and an IPv6 address. Sites see one of them and WebRTC may name the other: that is no leak.
   // So an address of the other kind is compared with what a site sees over that kind.
-  async function seenBySites(ip, others) {
+  async function seenBySites(ip, others, loc) {
     const seen = new Set([lineOf(ip)]);
     const other = kindOf(ip) === 6 ? 4 : 6;
     if (others.some(item => kindOf(item) === other)) {
-      try { seen.add(lineOf((await fetchTrace(TRACE_BY_KIND[other])).ip)); } catch {}
+      try {
+        const trace = await fetchTrace(TRACE_BY_KIND[other]);
+        if (trace.loc === loc && kindOf(trace.ip) === other) seen.add(lineOf(trace.ip));
+      } catch {}
     }
     return seen;
   }
@@ -370,15 +390,15 @@
     state.rtcShown = false;
     const otherIps = rtc.ips.filter(ip => !seen.has(lineOf(ip)));
     state.rtcIps = otherIps;
-    if (rtc.status === 'unavailable') {
-      setLamp(rtcLamp, '');
-      rtcVerdict.textContent = text.rtc_unavailable;
-      rtcExtra.hidden = true;
-    } else if (otherIps.length) {
+    if (otherIps.length) {
       setLamp(rtcLamp, 'warn');
       rtcVerdict.textContent = text.rtc_leak;
       renderRtcIps();
       rtcExtra.hidden = false;
+    } else if (rtc.status === 'unavailable') {
+      setLamp(rtcLamp, '');
+      rtcVerdict.textContent = text.rtc_unavailable;
+      rtcExtra.hidden = true;
     } else if (rtc.ips.length) {
       setLamp(rtcLamp, 'on');
       rtcVerdict.textContent = text.rtc_same;
@@ -401,13 +421,16 @@
     results.hidden = true;
     resetAnswer();
     setStatus('', text.status_loading);
+    let check;
     try {
-      const [trace, rtc] = await Promise.all([fetchTrace(), probeWebRtc()]);
-      showResults(trace, rtc, await seenBySites(trace.ip, rtc.ips));
+      check = new AbortController();
+      const [trace, rtc] = await Promise.all([fetchTrace(), probeWebRtc(WEBRTC_TIMEOUT_MS, check.signal)]);
+      showResults(trace, rtc, await seenBySites(trace.ip, rtc.ips, trace.loc));
       setStatus('ok', text.status_done);
     } catch (err) {
       setStatus('error', (err && err.userMessage) || text.err_network);
     } finally {
+      check?.abort();
       state.busy = false;
       startBtn.disabled = false;
       startBtn.textContent = text.btn_again;

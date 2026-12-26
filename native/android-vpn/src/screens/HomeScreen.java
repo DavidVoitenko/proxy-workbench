@@ -852,7 +852,7 @@ public final class HomeScreen extends Screen {
 
     private void halted() {
         Face.title(ui,foot,t("note_blocked"));
-        ui.note(foot,t("note_check_keys")).setGravity(Gravity.CENTER);
+        ui.note(foot,Lang.join(TunnelService.blockedScope(), t("note_check_keys"))).setGravity(Gravity.CENTER);
         ui.button(foot,t("connect"),Ui.PRIMARY,app::reconnect);
         ui.button(foot,Face.word("home_own"),Ui.SECONDARY,() -> app.open(new KeysScreen()));
         ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);

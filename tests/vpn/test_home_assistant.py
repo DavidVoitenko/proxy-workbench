@@ -99,6 +99,12 @@ class LocalApp(unittest.TestCase):
         for value in (password, link, reality):
             self.assertFalse(value in self.output.getvalue() or value in str(start.call_args))
 
+    def test_rejects_legacy_numeric_loopback_and_unspecified_addresses(self):
+        for host in ('127.1', '0177.0.0.1', '0x7f000001', '0x0'):
+            link = f'vless://{uuid.uuid4()}@{host}:443?security=tls&type=tcp'
+            with self.subTest(host=host), self.assertRaises(ValueError):
+                app.settings(json.dumps(dict(enabled=True, server=link, password=uuid.uuid4().hex)))
+
     def test_rejects_smuggled_links_and_proxies(self):
         uid = str(uuid.uuid4())
         base = f'vless://{uid}@vpn.example.org:443?security=tls&type=tcp'

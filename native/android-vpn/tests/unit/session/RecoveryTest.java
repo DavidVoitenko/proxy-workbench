@@ -809,8 +809,14 @@ public final class RecoveryTest extends Recovery<String> {
             vpn.selectLink("wifi");
             vpn.checked(vpn.worker);
             vpn.woke();
+            Pool.Selection failedAttempt = vpn.worker;
             vpn.fail(true);
             expect(vpn.phase() == Phase.SETTLING && vpn.timer != null && vpn.worker == null);
+            Runnable retry = vpn.timer;
+            vpn.checked(failedAttempt);
+            expect(vpn.phase() == Phase.SETTLING && vpn.timer == retry && vpn.worker == null);
+            vpn.failed(failedAttempt, true);
+            expect(vpn.phase() == Phase.SETTLING && vpn.timer == retry && vpn.worker == null);
             vpn.advance(WakeGrace.FIRST_RETRY_MS - 1L);
             expect(vpn.phase() == Phase.SETTLING && vpn.worker == null);
             vpn.advance(1L);

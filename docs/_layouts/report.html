@@ -28,7 +28,7 @@ layout: base
         <svg class="well" role="img" viewBox="0 0 360 172" data-missing="{{ p.missing }}"></svg>
       </section>
       <section class="card" hidden id="services">
-        <h2>{{ p.services }}</h2>
+        <h2>{% if lang == "ru" %}Где открываются сайты{% else %}Where sites open{% endif %}</h2>
         <p>{{ p.countries }}</p>
         <dl class="report-totals">
           {% assign google_label = "Google Search" %}{% if lang == "ru" %}{% assign google_label = "Поиск Google" %}{% endif %}
@@ -47,7 +47,8 @@ layout: base
       </section>
       <section class="card" hidden id="downloads">
         <h2>{% if lang == "ru" %}{{ p.downloads | default: "Скачивания за день" }}{% else %}{{ p.downloads | default: "Daily downloads" }}{% endif %}</h2>
-        <p>{% if lang == "ru" %}{{ p.downloads_note | default: "Загрузки файлов выпуска с GitHub за сутки по UTC" }}{% else %}{{ p.downloads_note | default: "Release file downloads from GitHub in one UTC day" }}{% endif %}</p>
+        <p id="list-downloads" hidden>{% if lang == "ru" %}Загрузки списка fresh.txt через jsDelivr за сутки по UTC. Людей не считаем.{% else %}Downloads of fresh.txt via jsDelivr in one UTC day. People are not counted.{% endif %}</p>
+        <p id="release-downloads" hidden>{% if lang == "ru" %}{{ p.downloads_note | default: "Загрузки файлов выпуска с GitHub за сутки по UTC" }}{% else %}{{ p.downloads_note | default: "Release file downloads from GitHub in one UTC day" }}{% endif %}</p>
         <p><strong data-count="downloads"></strong></p>
         <time></time>
       </section>

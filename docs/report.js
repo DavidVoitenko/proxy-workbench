@@ -51,6 +51,21 @@
     }
     return null;
   };
+  // fresh_report.py attaches the list count to each completed UTC day.
+  const listDownloads = (rows, ts) => {
+    const today = Math.floor(ts / day) * day;
+    let latest = today - 400 * day;
+    let result = null;
+    for (const row of rows) {
+      const at = timestamp(row?.t);
+      const value = row?.jsdelivr?.downloads;
+      if (at > latest && at < today && count(value, 1000000000)) {
+        latest = at;
+        result = { value, stamp: row.t.slice(0, 10), dateOnly: true };
+      }
+    }
+    return result;
+  };
   const put = (field, n) => {
     const node = document.querySelector(`[data-count="${field}"]`);
     node.textContent = number.format(n);
@@ -121,7 +136,16 @@
     const response = await fetch(link ? link.dataset.file : document.querySelector('#report-file').href,
       { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw Error();
-    const report = await response.json();
+    // Apply the publisher's size limit to the decoded stream, including chunked replies.
+    let remaining = 1000000;
+    const limited = response.body.pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        remaining -= chunk.byteLength;
+        if (remaining < 0) throw Error();
+        controller.enqueue(chunk);
+      },
+    }));
+    const report = await new Response(limited).json();
     if (report?.schema !== 1 || !Array.isArray(report.rows) || report.rows.length > 400) throw Error();
     const row = report.rows.at(-1);
     const ts = timestamp(row?.t);
@@ -157,9 +181,11 @@
       document.querySelector('#connect time').replaceWith(time(check.checked_at));
       document.querySelector('#connect').hidden = false;
     }
-    const dl = parseDownloads(row.downloads ?? report.downloads, now);
+    const list = listDownloads(report.rows, ts);
+    const dl = list ?? parseDownloads(row.downloads ?? report.downloads, now);
     if (dl) {
       put('downloads', dl.value);
+      document.querySelector(list ? '#list-downloads' : '#release-downloads').hidden = false;
       document.querySelector('#downloads time').replaceWith(time(dl.stamp, dl.dateOnly));
       document.querySelector('#downloads').hidden = false;
     }

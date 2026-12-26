@@ -11,6 +11,47 @@ NS = '{http://schemas.android.com/apk/res/android}'
 
 
 class AndroidAddrTest(unittest.TestCase):
+    def test_failed_restart_shows_the_live_app_scope_and_refusal(self):
+        service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        home = (PHONE / 'src/screens/HomeScreen.java').read_text(encoding='utf-8')
+        status = service[service.index('public static String status()'):service.index('private static String words(')]
+        halted = home[home.index('private void halted()'):home.index('private void trouble()')]
+        self.assertIn('blockedScope()', status)
+        self.assertIn('TunnelService.blockedScope()', halted)
+        scope = service[service.index('public static String blockedScope()'):].split('\n    }', 1)[0]
+        for part in ('apart()', 'onlyApps()', 'lockdown()', '"apps_only_hint"', '"apps_direct"'):
+            self.assertIn(part, scope)
+        self.assertNotIn('.names()', scope)  # The notification never lists installed packages.
+        restart = service[service.index('void restart(VpnRequest next)'):service.index('private void freeze()')]
+        # A failed post-establish check leaves the new connection in charge of the retained interface.
+        self.assertIn('connection.refusal = refusal;', restart)
+
+    def test_old_timers_cannot_open_a_halted_tunnel(self):
+        service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        freeze = service[service.index('private void freeze()'):service.index('private boolean reopened()')]
+        self.assertIn('PauseAlarm.cancel(TunnelService.this);', freeze)
+        self.assertLess(freeze.index('PauseAlarm.cancel('), freeze.index('AutoRun.halt('))
+        start = service[service.index('public int onStartCommand('):service.index('if (STOP.equals(action))')]
+        self.assertIn('PauseAlarm.AUTO_OFF.equals(action)', start)
+        self.assertIn('connection.phase() == Recovery.Phase.HALTED', start)
+        alarm = (PHONE / 'src/PauseAlarm.java').read_text(encoding='utf-8')
+        self.assertNotIn('AutoRun.halt();', alarm)
+        self.assertEqual(alarm.count('stopService(context, AUTO_OFF);'), 2)
+        self.assertEqual(alarm.count('TunnelService.health.good()'), 2)
+        receiver = alarm[alarm.index('@Override public void onReceive('):]
+        self.assertLess(receiver.index('timer.expired('), receiver.index('AUTO_OFF.equals(action)'))
+
+    def test_search_cannot_release_a_halted_tunnel(self):
+        run = (PHONE / 'src/search/AutoRun.java').read_text(encoding='utf-8')
+        for method, action in (('private void begin(MainActivity', 'prepare('),
+                               ('public static void resume(Application', 'RUN.prepare('),
+                               ('private void disconnect()', 'app.disconnect()')):
+            with self.subTest(method=method):
+                body = run[run.index(method):].split('\n    }', 1)[0]
+                self.assertIn('TunnelService.phase() == Recovery.Phase.HALTED', body[:body.index(action)])
+        save = run[run.index('private boolean save(OpenNodes choice)'):].split('\n    }', 1)[0]
+        self.assertIn('return TunnelService.update(saved.state);', save)
+
     def test_tunnel_continuity_and_fail_closed(self):
         service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
         restart = service[service.index('void restart(VpnRequest next)'):service.index('private void freeze()')]

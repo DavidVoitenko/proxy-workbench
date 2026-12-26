@@ -15,13 +15,14 @@ layout: base
       <i class="vc-bench-plug" aria-hidden="true"><i data-cable="down"></i></i>
       <div class="vc-interactive">
         <div class="vc-action-row">
-          <button type="button" class="button vc-check-btn" id="vc-start">{{ p.btn_check }}</button>
+          <button type="button" class="button vc-check-btn" id="vc-start" aria-describedby="vc-privacy">{{ p.btn_check }}</button>
           <p class="vc-status" id="vc-status" role="status" aria-live="polite">
             <i class="lamp" id="vc-lamp" aria-hidden="true"></i>
             <span id="vc-status-text">{{ p.status_idle }}</span>
           </p>
         </div>
-        <p class="small vc-privacy">{% include text.html s=p.privacy_note %}</p>
+        {% assign privacy = p.privacy_note | replace: "1.1.1.1", "1.1.1.1`, `2606:4700:4700::1111" %}
+        <p class="small vc-privacy" id="vc-privacy">{% include text.html s=privacy %} {{ p.rtc_note }}</p>
       </div>
       <noscript>
         <div class="well vc-noscript" role="note">
@@ -78,7 +79,6 @@ layout: base
           <code id="vc-rtc-ip" dir="ltr"></code>
           <button type="button" class="station vc-toggle" id="vc-rtc-toggle" aria-pressed="false">{{ p.btn_show_ip }}</button>
         </div>
-        <p class="small vc-note">{{ p.rtc_note }}</p>
       </article>
 
       <article class="card vc-card" id="vc-card-ask">

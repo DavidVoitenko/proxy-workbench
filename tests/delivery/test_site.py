@@ -418,6 +418,40 @@ class SiteSources(unittest.TestCase):
         for marker in ('path="report"', 'report.json', 'report.js', 'data-dropped'):
             self.assertIn(marker, servers)
 
+    def test_report_uses_the_last_completed_day_for_fresh_list_downloads(self):
+        script = (DOCS / 'report.js').read_text(encoding='utf-8')
+        web.node_ok("""
+const assert = require('node:assert/strict');
+const nodes = {};
+const document = {
+  documentElement: {lang: 'en'},
+  querySelector: key => key === '#report-link' ? null : nodes[key] ??= {
+    hidden: true, dataset: {}, parentElement: {}, replaceWith(node) { this.date = node.dateTime; },
+    replaceChildren() {},
+  },
+  querySelectorAll: () => [], createElement: () => ({}),
+};
+Date.now = () => Date.parse('2026-12-25T12:00:00Z');
+// packaging/fresh_report.py appends today's row without a download count.
+const rows = [
+  {t: '2026-12-22T00:00:00Z', jsdelivr: {downloads: 99}},
+  {t: '2026-12-23T21:00:00Z', jsdelivr: {downloads: 0, label_en: 'untrusted'}},
+  {t: '2026-12-24T21:00:00Z', jsdelivr: {downloads: -1}},
+  {t: '2026-12-25T10:00:00Z', servers: 3},
+];
+const fetch = async () => new Response(JSON.stringify({schema: 1, rows}));
+""" + script + """
+setImmediate(() => {
+  assert.equal(document.querySelector('#downloads').hidden, false);
+  assert.equal(document.querySelector('#list-downloads').hidden, false);
+  assert.equal(document.querySelector('[data-count="downloads"]').textContent, '0');
+  assert.equal(document.querySelector('#downloads time').date, '2026-12-23');
+});
+""")
+        layout = (DOCS / '_layouts/report.html').read_text(encoding='utf-8')
+        self.assertIn('fresh.txt', layout)
+        self.assertIn('jsDelivr', layout)
+
     def test_live_servers_opens_section_and_texts(self):
         layout = (DOCS / '_layouts' / 'servers.html').read_text(encoding='utf-8')
         map_pos = layout.index('id="map-section"')
@@ -535,6 +569,9 @@ class SiteSources(unittest.TestCase):
         self.assertIn('<noscript>', layout)
         self.assertIn('https://www.cloudflare.com/cdn-cgi/trace', js)
         self.assertIn('stun:stun.cloudflare.com:3478', js)
+        initial = layout[:layout.index('id="vc-results"')]
+        self.assertIn('{{ p.rtc_note }}', initial)
+        self.assertIn('2606:4700:4700::1111', initial)
         self.assertNotIn('innerHTML', js)
         self.assertIn('path="vpn-check"', (DOCS / '_includes/footer.html').read_text(encoding='utf-8'))
         for rel in ('privacy.md', 'privacy.ru.md', 'privacy-technical.md', 'privacy-technical.ru.md'):
@@ -567,6 +604,103 @@ assert.equal(compareTimezone('Europe/Kiev', -120, 'UA'), 'match');
 assert.equal(compareTimezone('Etc/GMT-1', -60, 'PL'), 'match');
 assert.equal(compareTimezone('UTC', 0, 'ZZ'), 'unknown');
 """)
+
+    def test_report_stops_reading_before_parsing_an_oversized_response(self):
+        script = (DOCS / 'report.js').read_text(encoding='utf-8')
+        web.node_ok("""
+const assert = require('node:assert/strict');
+const document = {documentElement: {lang: 'en'}, querySelector: () => ({dataset: {}})};
+let cancelled = false, reads = 0;
+const fetch = async () => new Response(new ReadableStream({
+  pull(controller) {
+    if (++reads > 3) controller.close();
+    else controller.enqueue(new Uint8Array(600000));
+  },
+  cancel() { cancelled = true; },
+}));
+""" + script + """
+setImmediate(() => assert.equal(cancelled, true));
+""")
+
+    def test_vpn_check_rejects_oversize_stream_and_closes_webrtc_on_failure(self):
+        script = (DOCS / 'vpn-check.js').read_text(encoding='utf-8')
+        web.node_ok("""
+const assert = require('node:assert/strict');
+let closed = false, cancelled = false, reads = 0;
+const window = {RTCPeerConnection: class {
+  createDataChannel() {}
+  createOffer() { return new Promise(() => {}); }
+  close() { closed = true; }
+}};
+const nodes = {};
+const document = {documentElement: {lang: 'en'}, querySelector: key => nodes[key] ??= {
+  textContent: '{"err_bad_reply":"invalid"}', classList: {add() {}, remove() {}},
+  addEventListener(_, action) { this.click = action; }, setAttribute() {},
+}};
+const fetch = async () => new Response(new ReadableStream({
+  pull(controller) {
+    if (++reads > 3) controller.close();
+    else controller.enqueue(new Uint8Array(9000));
+  },
+  cancel() { cancelled = true; },
+}));
+""" + script + """
+nodes['#vc-start'].click().then(() => {
+  assert.equal(nodes['#vc-status-text'].textContent, 'invalid');
+  assert.equal(cancelled, true, 'read past 16 KiB');
+  assert.equal(closed, true, 'STUN still running when a new check is permitted');
+});
+""")
+
+    def test_vpn_check_compares_public_addresses_without_hiding_differences(self):
+        script = (DOCS / 'vpn-check.js').read_text(encoding='utf-8')
+        web.node_ok(web.js_slice('// -- helpers start --', '// -- helpers end --', script)
+                    + web.js_slice('const kindOf =', 'function formatUtcOffset', script) + """
+const assert = require('node:assert/strict');
+assert.notEqual(lineOf('::ffff:203.0.113.1'), lineOf('::ffff:198.51.100.2'));
+assert.equal(lineOf('::ffff:cb00:7101'), lineOf('203.0.113.1'));
+assert.equal(kindOf('::ffff:203.0.113.1'), 4);
+assert.equal(lineOf('2001:db8:0:1::1'), lineOf('2001:0db8:0000:0001::1'));
+assert.notEqual(lineOf('2001:db8::1'), lineOf('2001:db8::2'));
+assert.equal(isPublicIp('198.18.0.1'), false); // Android TUN, not a public WebRTC address.
+assert.equal(parseTrace('ip=192.0.2.1::1\\nloc=DE'), null);
+""")
+
+    def test_vpn_check_webrtc_timeout_is_not_a_clean_result(self):
+        script = (DOCS / 'vpn-check.js').read_text(encoding='utf-8')
+        web.node_ok(web.js_slice('function probeWebRtc(', 'async function fetchTrace(', script) + """
+const assert = require('node:assert/strict');
+let expire, closed = false;
+const setTimeout = callback => { expire = callback; };
+const window = {RTCPeerConnection: class {
+  createDataChannel() {}
+  createOffer() { return new Promise(() => {}); }
+  close() { closed = true; }
+}};
+const pending = probeWebRtc(3000);
+expire();
+pending.then(result => {
+  assert.equal(closed, true);
+  assert.equal(result.status, 'unavailable');
+});
+""")
+
+    def test_vpn_check_keeps_public_related_addresses_and_checks_both_countries(self):
+        script = (DOCS / 'vpn-check.js').read_text(encoding='utf-8')
+        web.node_ok(web.js_slice('// -- helpers start --', '// -- helpers end --', script)
+                    + web.js_slice('const extractCandidateIps', 'function probeWebRtc(', script)
+                    + web.js_slice('const kindOf =', 'function formatUtcOffset', script) + """
+const assert = require('node:assert/strict');
+const site = {ip: '2001:db8::1', loc: 'DE'};
+const other = '203.0.113.55';
+const TRACE_BY_KIND = {4: 'ipv4'};
+const fetchTrace = async () => ({ip: other, loc: 'PL'});
+seenBySites(site.ip, [other], site.loc).then(seen => assert.equal(seen.has(lineOf(other)), false));
+for (const source of [{relatedAddress: other}, {candidate: 'candidate:1 1 udp 1 2001:db8::1 50000 typ srflx raddr 203.0.113.55 rport 50001'}]) {
+  assert.ok(extractCandidateIps({address: site.ip, ...source}).includes(other));
+}
+""")
+
     def test_iphone_picker_page_and_links(self):
         en_path = DOCS / 'start' / 'iphone.md'
         ru_path = DOCS / 'start' / 'iphone.ru.md'
@@ -871,6 +1005,7 @@ class BuiltSite(unittest.TestCase):
             self.assertEqual(self.pages[name].headings, 1)
             html = (self.folder / name).read_text(encoding='utf-8')
             self.assertIn(data[lang]['safety'], html)
+            self.assertIn('<h2>Где открываются сайты</h2>' if lang == 'ru' else '<h2>Where sites open</h2>', html)
             self.assertIn('href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/report.json"', html)
             self.assertIn(f'/servers{suffix}.html', html)
             self.assertIn(f'id="report-link" href="/{name}"', (self.folder / f'servers{suffix}.html').read_text(encoding='utf-8'))
