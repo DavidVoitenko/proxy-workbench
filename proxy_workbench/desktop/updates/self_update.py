@@ -22,6 +22,7 @@ from types import SimpleNamespace
 
 from .. import host as desktop
 from . import self_install as install, self_release as release, version_notice
+from proxy_workbench.base import local_files, paths
 from proxy_workbench.base.branding import PRODUCT_VERSION, PROJECT_URL
 from proxy_workbench.base.held import patiently
 from proxy_workbench.base.i18n import tr
@@ -61,11 +62,15 @@ def _load(path, *, fallback=None):
     if (not isinstance(state, dict) or state.keys() != _FIELDS.keys()
             or not all(isinstance(state[key], kind) for key, kind in _FIELDS.items())
             or state['version'] and not release.VERSION.fullmatch(state['version'])):
-        return dict(_EMPTY)
+        # A damaged cache must not restart checks the owner switched off.
+        return dict(_EMPTY, auto=False) if isinstance(state, dict) and state.get('auto') is False else dict(_EMPTY)
     for name, keys in (('ready', ('version', 'file', 'digest')), ('failed', ('version', 'code')),
                        ('installed', ('version', 'before', 'backup'))):
         row = state[name]
-        if row is not None and not all(isinstance(row.get(key), str) for key in keys):
+        if row is not None and (not all(isinstance(row.get(key), str) for key in keys)
+                                or not release.VERSION.fullmatch(row['version'])
+                                or name == 'ready' and type(row.get('rollout', False)) is not bool
+                                or name != 'ready' and type(row.get('at', 0)) not in (int, float)):
             state[name] = None
     return state
 
@@ -84,7 +89,7 @@ class SelfUpdate:
         self.source = release.Release() if source is None else source
         self.current, self.clock, self.port, self.leave = current, clock, port, leave
         if isinstance(self.source, release.Release):
-            self.source.data, self.source.current = self.data, self.current
+            self.source.data, self.source.current, self.source.port = self.data, self.current, self.port
         self.start_program = start or start_program
         self._path = self.data / STATE
         self._state = _load(self._path)
@@ -263,10 +268,12 @@ class SelfUpdate:
                    failed=failed if failed and failed['version'] == version else None)
 
     def _clear(self, keep=()):
-        with suppress(OSError):
-            for item in self.folder.iterdir():
-                if item.name not in (*keep, LOCK) and item.is_file():
-                    item.unlink(missing_ok=True)
+        with suppress(OSError, ValueError):
+            folder = local_files.local_path(self.folder / LOCK).parent
+            with local_files._directory(folder) as fd, os.scandir(folder if fd is None else fd) as entries:
+                for item in entries:
+                    if item.name not in (*keep, LOCK) and paths.regular_file(item.stat(follow_symlinks=False)):
+                        os.unlink(item.path, dir_fd=fd)
 
     # The page and the menu
 
@@ -600,6 +607,12 @@ def connection_port(app):
         return None
     view = service.connection.view()
     if view['phase'] == 'stopped':
+        promise = getattr(service, 'promise', None)
+        if promise is not None and (
+                promise.closed_wish() or not promise.disconnected or service.guard.holds
+                or service.restoring or service.coming or service.returning or service.dns_recovery
+                or service.marks.get('system_proxy')):
+            raise Problem('offline')
         return None
     if view['phase'] != 'connected' or not view['port']:
         raise Problem('offline')

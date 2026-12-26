@@ -212,7 +212,12 @@ class ControlHTTPMixin:
                                               client_host=self.client_address[0],
                                               wait_cancelled=lambda delay: self.server.wait_cancelled(
                                                   self.connection, delay)))
-                self._send(response, head_only=method == 'HEAD')
+                try:
+                    self._send(response, head_only=method == 'HEAD')
+                finally:
+                    # The client can leave before the first event, even during the headers.
+                    if response.stream is not None:
+                        response.stream.close()
 
             def _send(self, response, head_only=False):
                 self.send_response(response.status)
@@ -235,17 +240,13 @@ class ControlHTTPMixin:
                 self.send_header('Transfer-Encoding', 'chunked')
                 self.end_headers()
                 if head_only:
-                    response.stream.close()
                     return
-                try:
-                    for frame in response.stream:
-                        payload = frame.encode('utf-8')
-                        self.wfile.write(b'%x\r\n' % len(payload) + payload + b'\r\n')
-                        self.wfile.flush()
-                    self.wfile.write(b'0\r\n\r\n')
+                for frame in response.stream:
+                    payload = frame.encode('utf-8')
+                    self.wfile.write(b'%x\r\n' % len(payload) + payload + b'\r\n')
                     self.wfile.flush()
-                finally:
-                    response.stream.close()
+                self.wfile.write(b'0\r\n\r\n')
+                self.wfile.flush()
 
         server = ControlHTTPServer((self.config.host, self.config.port), Handler)
         server.daemon_threads = True

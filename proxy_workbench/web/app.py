@@ -1004,7 +1004,7 @@ class _GuiHTTPServer(BoundedLocalHTTPServer):
     client_timeout = 15
 
 
-def make_server(data, port=0, *, execute_jobs=False):
+def make_server(data, port=0, *, execute_jobs=False, defer_updates=False):
     server = _GuiHTTPServer(('127.0.0.1', port), Handler, bind_and_activate=False)
     server.daemon_threads = True
     try:
@@ -1022,7 +1022,8 @@ def make_server(data, port=0, *, execute_jobs=False):
         # shutdown and block the installer's single-process handoff.
         server.service_actions = server.app.expire_owner_receipts
         server.app._gui_port = server.server_port
-        server.app.version_notice.start()
+        if not defer_updates:
+            server.app.version_notice.start()
         with suppress(personal.PersonalError, sqlite3.Error, OSError):
             server.app.personal.sync.start()
     except Exception:

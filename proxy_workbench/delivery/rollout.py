@@ -1,7 +1,6 @@
 """Optional rollout in GitHub releases/latest, confirmed before installing a staged release."""
 from __future__ import annotations
 
-from contextlib import suppress
 from datetime import datetime
 import json
 from pathlib import Path
@@ -19,7 +18,9 @@ from . import update_preflight as check
 LOCAL = 'update-group'
 _RESTRICTED = 'update-rollout.json'
 _LOCK = threading.Lock()
+_last_stop = object()
 _LIMIT = 32
+_UNSAVED = {}  # A full disk must not let another updater install a known withdrawal.
 WINDOW = 48 * 3600
 _MARKER = re.compile(r'<!-- pwb-rollout-v1 (v[0-9.]{5,29}) (stop|[1-9]|10) -->')
 
@@ -80,36 +81,65 @@ def _saved(data):
     return '', []
 
 
+def _with_unsaved(data, stops):
+    pending = _UNSAVED.get(data, ())
+    return ([v for v in stops if v not in pending] + list(pending))[-_LIMIT:]
+
+
 def known_stops(data):
     if data is None:
         return ()
     with _LOCK:
-        return tuple(_saved(data)[1])
+        return tuple(_with_unsaved(data, _saved(data)[1]))
 
 
 def stopped(data, version):
     return bool(version and version in known_stops(data))
 
 
-def _remember(data, *, restricted=None, version=None, stop=False):
+def stop_snapshot(data):
+    """A repeated stop also invalidates requests already in flight."""
+    return _last_stop, known_stops(data)
+
+
+def _remember(data, *, restricted=None, version=None, stop=False, snapshot=None):
+    global _last_stop
     from proxy_workbench.desktop import host as desktop
 
     # The catalog and the updater can both receive metadata in the same process.
     with _LOCK:
+        if stop:
+            _last_stop = object()
+        elif version is not None and snapshot is not _last_stop:
+            return
         previous, stops = _saved(data)
+        stops = _with_unsaved(data, stops)
         if version is not None:
-            if stop == (version in stops):
+            if stop == (version in stops) and data not in _UNSAVED:
                 return
             restricted = previous
-            if stop:
+            if stop and version not in stops:
                 stops = (stops + [version])[-_LIMIT:]
-            else:
+            elif not stop:
                 stops = [v for v in stops if v != version]
         elif previous == restricted:
             return
         record = dict(restricted=restricted, stopped=stops) if stops else restricted
-        with suppress(OSError, ValueError):
+        try:
             desktop._write_json(local_files.local_path(data / _RESTRICTED), record)
+        except (OSError, ValueError):
+            if stop:
+                if data not in _UNSAVED and len(_UNSAVED) >= _LIMIT:
+                    _UNSAVED.pop(next(iter(_UNSAVED)))
+                pending = _UNSAVED.get(data, [])
+                _UNSAVED[data] = ([v for v in pending if v != version] + [version])[-_LIMIT:]
+        else:
+            _UNSAVED.pop(data, None)
+
+
+def unrestricted(release):
+    return (_stable(release) and isinstance(body := release.get('body'), str)
+            and '<!-- pwb-rollout-v1 ' not in body)
 
 
 def observe(data, release, *, prior=()):
@@ -117,12 +147,11 @@ def observe(data, release, *, prior=()):
     rule = policy(release)
     if data is not None and rule and not rule[1]:
         _remember(data, version=rule[0], stop=True)
-    elif data is not None and prior and _stable(release):
+    elif data is not None and prior and (rule or unrestricted(release)):
         # A late reply cannot lift a stop learned while this request was in flight.
         version = release['tag_name'][1:]
-        body = release.get('body')
-        if version in prior and (rule or isinstance(body, str) and '<!-- pwb-rollout-v1 ' not in body):
-            _remember(data, version=version)
+        if version in prior[1]:
+            _remember(data, version=version, snapshot=prior[0])
     return rule
 
 
@@ -194,7 +223,7 @@ def _packaged(updates):
             self.route = proxy
             if self.rule or self.redirected:
                 self.remember(self.rule[0] if self.rule else version)
-            elif self.restricted == version:
+            elif self.restricted == version and self.unrestricted:
                 self.remember('')
             if not allowed(self.rule, version, data=self.data, manual=self.manual, clock=self.clock):
                 # The ordinary withdrawal path also drops a previously prepared installer.
@@ -221,6 +250,8 @@ def _packaged(updates):
                     or release.get('prerelease') is not False or release.get('tag_name') != 'v' + version):
                 raise updates.Problem('bad_release')
             rule = observe(self.data, release)
+            if not rule and not unrestricted(release):
+                raise updates.Problem('bad_release')
             return (allowed(rule, version, data=self.data, manual=manual, clock=self.clock)
                     and not stopped(self.data, version))
 
@@ -259,7 +290,7 @@ def _packaged(updates):
             # Keep the restriction with the download even if the separate cache could not be written.
             if changes.get('ready') and isinstance(self.source, Published):
                 ready = changes['ready'] = changes['ready'].copy()
-                if self._restricted(ready):
+                if self.source.restricted == ready['version']:
                     ready['rollout'] = True
                 else:
                     ready.pop('rollout', None)
@@ -279,7 +310,9 @@ def _packaged(updates):
             return super().look(fetch=fetch)
 
         def _restricted(self, ready):
-            return bool(ready and isinstance(self.source, Published) and self.source.restricted == ready['version'])
+            # Another lookup can change the source before its result replaces the prepared file.
+            return bool(ready and isinstance(self.source, Published)
+                        and (ready.get('rollout') is True or self.source.restricted == ready['version']))
 
         def _confirm(self, ready, *, manual):
             self._approved = None
@@ -353,22 +386,10 @@ def launch(route, args):
     from proxy_workbench.desktop.updates import self_update
 
     # The host imports its updater at launch. Scope the build's choice to this invocation.
-    original, port = self_update.SelfUpdate, self_update.connection_port
-
-    def protected_port(app):
-        chosen = port(app)
-        service = getattr(getattr(app, '_unblock', None), 'service', None)
-        if not chosen and service is not None and (
-                service.promise.closed_wish() or not service.promise.disconnected or service.guard.holds
-                or service.restoring or service.coming or service.returning or service.dns_recovery
-                or service.marks.get('system_proxy')):
-            raise self_update.Problem('offline')
-        return chosen
+    original = self_update.SelfUpdate
 
     try:
         self_update.SelfUpdate = _packaged(self_update)
-        self_update.connection_port = protected_port
         return route(args)
     finally:
         self_update.SelfUpdate = original
-        self_update.connection_port = port
