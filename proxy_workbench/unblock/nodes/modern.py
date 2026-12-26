@@ -15,23 +15,38 @@ _NAMES = {'ss': 'Shadowsocks', 'ssr': 'ShadowsocksR', 'vmess': 'VMess', 'vless':
 def reality_flag(values):
     """Neither core verifies ML-DSA. Never quietly discard a requested signature check."""
     hybrid = None
-    for name, value in values.items():
+    pairs = values.items() if isinstance(values, dict) else values
+    for name, value in pairs:
         name = str(name).lower().replace('-', '').replace('_', '')
         if name in ('pqv', 'mldsa65verify', 'mldsa65', 'mldsa65publickey') and value not in (None, ''):
             raise UnblockError('unsupported_security')
         if name == 'supportx25519mlkem768':
+            if hybrid is not None and value != hybrid:
+                raise UnblockError('invalid_reality')
             hybrid = value
     return hybrid
 
 
 def check_download(down):
+    down = dict(down)
     if down.get('server') is not None:
-        host(down['server'])
+        down['server'] = host(down['server'])
     if down.get('port') is not None:
-        port(down['port'])
+        down['port'] = port(down['port'])
     for name in ('certificate', 'private-key', 'shadow-tls-opts', 'restls-opts', 'jls-opts'):
         if down.get(name) or down.get(name.replace('-', '_')):
             raise UnblockError('unsupported_field', name)
+    return down
+
+
+def check_xhttp(o, down):
+    # Mihomo refuses these combinations on first dial, even if its config check passed.
+    alpn, reality = o.get('alpn'), o.get('reality-opts', {})
+    if alpn == ['h3'] and reality:
+        raise UnblockError('unsupported_transport')
+    if down and down.get('alpn', alpn) == ['h3']:
+        if not down.get('tls', o.get('tls')) or down.get('reality-opts', reality).get('public-key'):
+            raise UnblockError('unsupported_transport')
 
 
 def check_shadow(o):
@@ -90,8 +105,13 @@ def signature(value, limit, *, native=False):
 
 
 def check_awg(awg):
-    if awg.get('jmin', 0) > awg.get('jmax', 0):
+    low, high = awg.get('jmin', 0), awg.get('jmax', 0)
+    # The v1/v2 device increments a fixed junk size before checking the segment limit.
+    if awg.get('jc', 0) > 128 or low > high or high + (low == high) >= 65535:
         raise UnblockError('invalid_field', 'amnezia-wg-option')
+    for index, header in enumerate((148, 92, 64, 32), 1):
+        if awg.get(f's{index}', 0) + header >= 65535:
+            raise UnblockError('invalid_field', f's{index}')
     if awg.get('version') != 3:
         for prefix, count in (('i', 5), ('j', 3)):
             for index in range(1, count + 1):
@@ -115,6 +135,22 @@ def hop_interval(value):
     if not match or not 0 < int(match[1]) <= int(match[2] or match[1]):
         raise UnblockError('invalid_field', 'hop-interval')
     return '-'.join(filter(None, match.groups()))
+
+
+def hop_seconds(value):
+    """Only whole seconds survive conversion to Mihomo, including e.g. 1m30s."""
+    if value is None:
+        return None
+    if type(value) is int and 0 < value < 10**9:
+        return value
+    if type(value) is str and re.fullmatch(r'(?:[0-9]{1,9}(?:\.[0-9]{1,3})?(?:ms|h|m|s)){1,4}', value):
+        total = 0
+        for whole, fraction, unit in re.findall(r'([0-9]+)(?:\.([0-9]+))?(ms|h|m|s)', value):
+            thousandths = int(whole) * 1000 + int(fraction.ljust(3, '0'))
+            total += thousandths * {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}[unit]
+        if 0 < total < 10**15 and total % 1000000 == 0:
+            return total // 1000000
+    raise UnblockError('invalid_field', 'hop-interval')
 
 
 def download_unverified(o):
@@ -192,8 +228,9 @@ def method(node):
     shadow = o.get('shadow-tls-opts') or (o.get('plugin-opts') if o.get('plugin') == 'shadow-tls' else None)
     if shadow:
         parts.append('ShadowTLS v3' if shadow.get('version') == 3 else 'ShadowTLS')
-    if (o.get('ech-opts') or {}).get('enable'):
+    if node.security != 'reality' and (o.get('ech-opts') or {}).get('enable'):
         parts.append('ECH')
-    if o.get('client-fingerprint'):
+    if o.get('client-fingerprint') and (node.security != 'none' or shadow or
+                                        o.get('plugin-opts', {}).get('tls')):
         parts.append('uTLS')
     return ' + '.join(parts)

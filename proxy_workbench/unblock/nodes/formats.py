@@ -634,14 +634,16 @@ def _sing_box(out, tags):
         raise UnblockError('unsupported_field', 'path')
     if out.get('private_key'):
         o['private-key'] = '\n'.join(_list(out['private_key']))
+    if kind == 'vless':
+        o['encryption'] = out.get('encryption')
     if kind in ('hysteria', 'hysteria2'):
-        o.update({'ports': ','.join(_list(out.get('server_ports'))), 'hop-interval': seconds(out.get('hop_interval')),
+        o.update({'ports': ','.join(_list(out.get('server_ports'))), 'hop-interval': modern.hop_seconds(out.get('hop_interval')),
                   'up': out.get('up') or out.get('up_mbps'), 'down': out.get('down') or out.get('down_mbps'),
                   'auth': out.get('auth'), 'auth-str': out.get('auth_str')})
     if kind == 'hysteria2':
         obfs, realm = out.get('obfs') or {}, out.get('realm') or {}
         if out.get('hop_interval_max') is not None:
-            o['hop-interval'] = f"{o['hop-interval']}-{seconds(out['hop_interval_max'])}"
+            o['hop-interval'] = f"{o['hop-interval']}-{modern.hop_seconds(out['hop_interval_max'])}"
         o['obfs'], o['obfs-password'] = obfs.get('type'), obfs.get('password')
         o['obfs-min-packet-size'], o['obfs-max-packet-size'] = obfs.get('min_packet_size'), obfs.get('max_packet_size')
         if realm.get('http_client'):    # A proxy or TLS settings of its own.

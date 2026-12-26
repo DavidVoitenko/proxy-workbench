@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 import re
 from typing import NamedTuple
 
-from . import profile
+from . import modern, profile
 from .model import UnblockError
 
 
@@ -116,6 +116,9 @@ def _tls(node, options, first, server_name=None, quic=False):
         return {'tls': tls}
     browser = given.get('client-fingerprint') or ''
     if reality:
+        if reality.get(modern.HYBRID):
+            # sing-box has no equivalent REALITY switch. Its uTLS hello selects the groups.
+            raise UnblockError('unsupported_security')
         tls['reality'] = {'enabled': True, 'public_key': reality['public-key'],
                           'short_id': str(reality.get('short-id', ''))}
     if reality or browser not in ('', 'none'):
@@ -441,7 +444,7 @@ def _naive(node, options, first):
         result['quic'] = True
     if given.get('insecure-concurrency'):
         result['insecure_concurrency'] = given['insecure-concurrency']
-    if given.get('udp-over-tcp'):
+    if given.get('udp-over-tcp') and profile.carries_udp(node):
         result['udp_over_tcp'] = {'enabled': True, 'version': given.get('udp-over-tcp-version', 1)}
     return result
 

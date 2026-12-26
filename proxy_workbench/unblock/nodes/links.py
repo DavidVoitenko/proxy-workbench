@@ -48,6 +48,8 @@ def security(o, q):
     mode = {'xtls': 'tls', 'true': 'tls', '1': 'tls', 'false': 'none', '0': 'none',
             '': 'reality' if q.get('pbk') else ''}.get(mode, mode)
     hybrid = modern.reality_flag(q)
+    if mode != 'reality' and on(hybrid):
+        raise UnblockError('invalid_reality')
     if mode == 'shadowtls' and kind in _UTLS:
         if q.get('pbk'):
             raise UnblockError('unsupported_security')
@@ -227,6 +229,8 @@ def plugin(o, text):
         opts[key] = re.sub(r'\\(.)', r'\1', value) if mark else True
     if name == 'obfs':
         opts = {'mode': opts.get('obfs'), 'host': opts.get('obfs-host')}
+    elif name == 'shadow-tls' and opts.get('version') == '3' and not opts.get('password'):
+        raise UnblockError('invalid_plugin')
     elif name == 'v2ray-plugin':
         opts['mode'] = opts.get('mode') or opts.get('obfs')
         opts['host'] = opts.get('host') or opts.get('obfs-host')
@@ -302,8 +306,10 @@ def endpoint(text, default=None):
 
 def _pairs(text):
     """Percent-decoding only. Unescaped keys keep their `+`."""
-    parts = (part.partition('=') for part in text.replace('&amp;', '&').split('&', 256) if part)
-    return [(unquote(key), unquote(value)) for key, _, value in parts]
+    parts = text.replace('&amp;', '&').split('&', 256)
+    if len(parts) > 256:
+        raise UnblockError('invalid_link')
+    return [(unquote(key), unquote(value)) for key, _, value in (part.partition('=') for part in parts if part)]
 
 
 def _vmess_json(text, name):
@@ -450,7 +456,10 @@ def _parse(text):
         raise UnblockError('unsupported_type')
     body, _, fragment = body.partition('#')
     body, _, query = body.partition('?')
-    name, q = unquote(fragment), dict(_pairs(query))
+    pairs = _pairs(query)
+    name, q = unquote(fragment), dict(pairs)
+    if kind in _UTLS and len(q) != len(pairs):
+        modern.reality_flag(pairs)     # A duplicate parameter must not hide a required signature.
     if kind == 'ssr':
         return _ssr_link(body, name)
     if kind == 'mieru':
@@ -459,7 +468,7 @@ def _parse(text):
         return _mieru_link(body, query, name)
     if '+' in kind:
         o = {'type': 'hysteria2', 'password': q.pop('auth', None)}
-        _realm(o, f'{scheme}://{body}', [value for key, value in _pairs(query) if key == 'stun'])
+        _realm(o, f'{scheme}://{body}', [value for key, value in pairs if key == 'stun'])
         return _finish(o, q, name)
     if '@' not in body and (kind in ('vless', 'vmess', 'ss') or kind == 'socks5' and ':' not in body):
         plain = (decode(unquote(body)) or decode(unquote(body).rstrip('/'))).decode()

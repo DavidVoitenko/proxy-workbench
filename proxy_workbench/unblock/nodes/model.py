@@ -151,6 +151,12 @@ class Node:
         if clean.keys() - IMPORT_FIELDS[clean['type']]:
             raise UnblockError('unsupported_field', sorted(clean.keys() - IMPORT_FIELDS[clean['type']])[0])
         _plain(clean)
+        # Saved lists enter here without the link parser. One damaged entry must not break public().
+        for key in ('xhttp-opts', 'shadow-tls-opts', 'reality-opts', 'ech-opts', 'amnezia-wg-option', 'plugin-opts'):
+            if key in clean and type(clean[key]) is not dict:
+                raise UnblockError('invalid_field', key)
+        if type(clean.get('xhttp-opts', {}).get('download-settings', {})) is not dict:
+            raise UnblockError('invalid_field', 'download-settings')
         clean['server'], clean['port'] = host(clean.get('server')), port(clean.get('port'))
         if source not in ('personal', 'public'):
             raise UnblockError('invalid_field')

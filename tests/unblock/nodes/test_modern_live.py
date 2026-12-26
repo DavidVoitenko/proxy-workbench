@@ -16,8 +16,10 @@ from urllib.parse import quote
 from proxy_workbench.unblock.nodes import formats, profile, profile_singbox
 from proxy_workbench.unblock.nodes.links import parse_link, to_link
 from proxy_workbench.unblock.nodes.options import certificate_pin
+from proxy_workbench.unblock.ways import tls_hello
 from proxy_workbench.vpn.distribution import resolve_pinned
 from . import test_unblock_profile as lab
+from .test_modern import KEY
 
 
 LOCAL = '127.0.0.1'
@@ -52,6 +54,50 @@ class Loopback(lab.Live):
 
 @unittest.skipUnless(DATA, 'requires PROXY_WORKBENCH_TEST_CORE_DATA')
 class Mihomo(Loopback):
+    def reality_groups(self, flag):
+        # A successful connection alone cannot tell whether the optional group was offered.
+        with socket.create_server((LOCAL, 0)) as listener:
+            listener.settimeout(8)
+            self.mihomo(f'vless://u@{LOCAL}:{listener.getsockname()[1]}?security=reality&pbk={KEY}'
+                        '&sni=s.example&fp=chrome' + flag)
+
+            def request():
+                client = self.add(socket.create_connection((LOCAL, self.port), 3))
+                client.sendall(b'\5\1\0\5\1\0' + lab.pack_address(LOCAL, 80))
+                return True
+
+            self.until(request, seconds=8)
+            peer, _ = listener.accept()
+            with peer:
+                peer.settimeout(5)
+                data = bytearray()
+                while tls_hello.missing(data):
+                    chunk = peer.recv(8192)
+                    self.assertTrue(chunk)
+                    data.extend(chunk)
+                    self.assertLessEqual(len(data), 2 * tls_hello.MAX_HELLO)
+        hello = tls_hello.parse(data)
+        self.assertEqual(hello.sni, 's.example')
+        reader = tls_hello._Reader(hello.message, 4 + 2 + 32, len(hello.message))
+        for size in (1, 2, 1):
+            reader.block(size)
+        extensions = reader.block(2)
+        while extensions:
+            kind, body = extensions.number(2), extensions.block(2)
+            if kind == 51:  # TLS 1.3 key_share
+                groups, shares = {}, body.block(2)
+                while shares:
+                    group, key = shares.number(2), shares.block(2)
+                    groups[group] = key.end - key.pos
+                return groups
+        self.fail('missing key_share')
+
+    def test_reality_default_hello(self):
+        self.assertNotIn(4588, self.reality_groups(''))
+
+    def test_reality_hybrid_hello(self):
+        self.assertEqual(self.reality_groups('&supportX25519MLKEM768=1').get(4588), 1216)
+
     @unittest.skipUnless(shutil.which('openssl'), 'requires openssl')
     def test_gecko_changes_destination_port(self):
         # Like port forwarding at a server, give a single QUIC session many public ports.
@@ -115,9 +161,19 @@ class AmneziaWG(Loopback):
     def through(self, version, settings):
         peer = subprocess.Popen([self.peer, '-test.run=^TestModernPeer$', '-test.timeout=30s'],
                                 env=dict(os.environ, PWB_TEST_AWG=version), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        self.addCleanup(peer.stdout.close)
-        self.addCleanup(peer.wait, 5)
-        self.addCleanup(peer.stdin.close)
+
+        def finish():
+            peer.stdin.close()
+            try:
+                peer.wait(5)
+            except subprocess.TimeoutExpired:
+                peer.kill()
+                peer.wait(5)
+                raise
+            finally:
+                peer.stdout.close()
+
+        self.addCleanup(finish)
         port, private, public = json.loads(peer.stdout.readline(1024))
         self.mihomo(f'awg://{quote(private, safe="")}@{LOCAL}:{port}?publickey={quote(public)}'
                     f'&address=10.7.0.2&s1=25&s2=30&{settings}')

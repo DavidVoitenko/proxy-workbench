@@ -223,7 +223,7 @@ def _table(value, schema, field):
         if hybrid is not None:
             value = {**value, modern.HYBRID: hybrid}
     if field == 'download-settings':
-        modern.check_download(value)
+        value = modern.check_download(value)
     result = {}
     for key, item in value.items():
         key = str(key).replace('_', '-')
@@ -282,7 +282,11 @@ def literal(text):
 def _check_tls(o, fields, always=False):
     """TLS keys of an outbound or of XHTTP download settings."""
     reality, ech = o.pop('reality-opts', {}), o.pop('ech-opts', {})
+    if reality.get(modern.HYBRID) and not reality.get('public-key'):
+        raise UnblockError('invalid_reality')
     if reality.get('public-key'):
+        if o.get('tls') is False:
+            raise UnblockError('invalid_reality')
         reality['public-key'] = key32(reality['public-key'], 'invalid_reality', urlsafe=True)
         if not re.fullmatch(r'(?:[0-9a-fA-F]{2}){0,8}', reality.get('short-id', '')):
             raise UnblockError('invalid_reality')
@@ -377,6 +381,8 @@ def _check_transport(o):
                 down[key] = value
             else:
                 down.pop(key, None)
+    if net == 'xhttp':
+        modern.check_xhttp(o, down)
     if not down:                        # Nothing may be left of it, and then of the whole table.
         xhttp.pop('download-settings', None)
     if not xhttp:
@@ -723,8 +729,6 @@ def _check_wireguard(o):
         raise UnblockError('invalid_field', 'dns')
     awg = o.get('amnezia-wg-option', {})
     modern.check_awg(awg)
-    if awg.get('jc', 0) > 128 or max(awg.get(key, 0) for key in ('jmin', 'jmax', 's1', 's2', 's3', 's4')) > 65535:
-        raise UnblockError('invalid_field', 'amnezia-wg-option')
     if 'header-protection-key' in awg:
         awg['header-protection-key'] = key32(awg['header-protection-key'], 'invalid_credentials')
 

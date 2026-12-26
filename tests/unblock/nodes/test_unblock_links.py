@@ -818,6 +818,11 @@ class Live(unittest.TestCase):
         links['anytls fresh'] = links['anytls'] + '&disable-reuse=1&fp=firefox'
         for mode in ('auto', 'stream-up', 'stream-one'):
             links['xhttp ' + mode] = links['xhttp'].replace('packet-up', mode)
+        for name, download_pin in (('xhttp checked download', pin), ('refuse wrong download pin', PIN)):
+            down = {'address': '127.0.0.1', 'port': ports['xhttp'], 'network': 'xhttp', 'security': 'tls',
+                    'tlsSettings': {'serverName': 's.example', 'pinnedPeerCertSha256': download_pin},
+                    'xhttpSettings': {'path': '/x'}}
+            links[name] = links['xhttp stream-up'] + '&extra=' + quote(json.dumps({'downloadSettings': down}))
         # Each link is read, written and read again, so both directions carry traffic.
         nodes = {name: parse_link(to_link(parse_link(link))) for name, link in links.items()}
         for name, options in (('snell', {'psk': 'p', 'version': 4, 'obfs-opts': {'mode': 'http', 'host': 'h.example'}}),
