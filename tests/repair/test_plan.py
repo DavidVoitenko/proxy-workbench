@@ -3,13 +3,14 @@ import base64
 import json
 from pathlib import Path
 import re
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from proxy_workbench.network.dns.system import Done
 from proxy_workbench.repair import plan, windows
-from proxy_workbench.repair.host import Host, LIMIT
+from proxy_workbench.repair.host import Host, LIMIT, run
 from proxy_workbench.unblock.nodes.model import UnblockError
 from tests.network.test_system_proxy_windows136 import SyntheticDLLs, encode
 
@@ -247,3 +248,35 @@ class Windows(Fixture):
         self.apply('docker', undo=True)
         self.assertFalse(path.exists())
         self.assertFalse(undo_path.exists())
+
+    def test_wsl_does_not_split_unicode_separators_in_comment(self):
+        path = self.home / '.wslconfig'
+        original = '[wsl2]\n# note\u2028dnsTunneling=false\n'.encode('utf-8')
+        path.write_bytes(original)
+        self.apply('wsl')
+        patched = path.read_bytes()
+        self.assertIn('# note\u2028dnsTunneling=false\n'.encode('utf-8'), patched)
+        self.apply('wsl', undo=True)
+        self.assertEqual(original, path.read_bytes())
+
+    def test_corrupt_wsl_patch_blocks_as_storage(self):
+        from proxy_workbench.repair.findings import digest
+        key = digest(['wsl', '', None])
+        self.host().directory.mkdir(parents=True)
+        record = {key: dict(kind='wsl', scope=key, before=digest(None), after=digest('[wsl2]\n'), patch=['bad'])}
+        undo_path = self.host().directory / 'undo.json'
+        undo_path.write_text(json.dumps(record, sort_keys=True), encoding='utf-8')
+        undo_path.chmod(0o600)
+        result, (_, choices) = self.review()
+        self.assertEqual('storage', result['blocked'])
+        self.assertEqual({}, choices)
+
+
+class RunnerLimits(unittest.TestCase):
+    def test_real_runner_timeout_and_output_limit(self):
+        with self.assertRaisesRegex(UnblockError, 'system_timeout'):
+            run([sys.executable, '-c', 'import time; time.sleep(5)'], 0.15)
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as tmp:
+            host = Host('linux', runner=run, home=Path(tmp), environ={})
+            with self.assertRaisesRegex(UnblockError, 'read_failed'):
+                host.execute([sys.executable, '-c', f'import sys; sys.stdout.write("a" * {LIMIT + 10})'], timeout=5)

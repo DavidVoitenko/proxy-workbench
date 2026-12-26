@@ -9,11 +9,16 @@ _FLAGS = ('dnsTunneling', 'autoProxy')
 _SETTING = re.compile(r'([ \t]*(dnsTunneling|autoProxy)[ \t]*=[ \t]*)(true|false)([ \t]*(?:[#;].*)?)', re.I)
 
 
+def _lines(text):
+    # Split only on LF/CRLF so Unicode separators inside comments stay intact.
+    return re.findall(r'[^\n]*\n|[^\n]+', text)
+
+
 def _patch(text):
     """Keep comments, line endings and other sections byte for byte."""
     if len(text) > 32768 or '\0' in text or '\r' in text.replace('\r\n', ''):
         raise ValueError
-    lines = text.splitlines(keepends=True)
+    lines = _lines(text)
     nl = '\r\n' if '\r\n' in text else '\n'
     start = end = None
     edits, found = [], set()
@@ -57,7 +62,7 @@ def _unpatch(text, data):
     if (type(edits) is not list or len(edits) > 2 or type(absent) is not bool
             or type(offset) is not int or type(count) is not int or not 0 <= offset <= offset + count <= len(text)):
         raise ValueError
-    lines = (text[:offset] + text[offset + count:]).splitlines(keepends=True)
+    lines = _lines(text[:offset] + text[offset + count:])
     for i, pos, old in edits:
         if (type(i) is not int or type(pos) is not int or type(old) is not str or old.lower() != 'false'
                 or not 0 <= i < len(lines) or not 0 <= pos < len(lines[i])):

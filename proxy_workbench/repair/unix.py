@@ -1,6 +1,8 @@
 """Offline observations on macOS and Linux. Only edit the active service or the user's desktop."""
 from __future__ import annotations
 
+import json
+import os
 import plistlib
 import re
 import stat
@@ -38,7 +40,7 @@ def _listeners(host, report, mac):
 
 def _services(host, report, mac):
     lines = (host.read('/bin/launchctl', 'list') if mac else
-             host.linux('systemctl', 'list-units', '--type=service', '--all', '--no-pager', '--no-legend'))
+             host.linux('systemctl', 'list-units', '--type=service', '--all', '--no-pager', '--no-legend', '--plain'))
     found = False
     for line in lines.splitlines():
         parts = line.split()
@@ -89,7 +91,13 @@ def _mac_policy(host):
     if not re.search(r'^MDM enrollment:\s*No\s*$', status, re.M | re.I) or re.search(r':\s*Yes', status, re.I):
         return 'managed'
     profiles = host.read('/usr/bin/profiles', 'list', '-type', 'configuration')
-    return '' if re.match(r'There are no (?:configuration )?profiles installed\b', profiles, re.I) else 'managed'
+    if not re.match(r'There are no (?:configuration )?profiles installed\b', profiles, re.I):
+        return 'managed'
+    # Unlike `profiles list`, system_profiler also reports device profiles to an ordinary user.
+    data = json.loads(host.read('/usr/sbin/system_profiler', 'SPConfigurationProfileDataType', '-json'))
+    if type(data) is not dict or type(data.get('SPConfigurationProfileDataType')) is not list:
+        raise ValueError
+    return '' if not data['SPConfigurationProfileDataType'] else 'managed'
 
 
 def _mac_switch(host, report, name, device, option):
@@ -153,13 +161,18 @@ def _mac(host, report):
 def _mac_live(host, report):
     raw = host.read('/usr/sbin/scutil', '--proxy')
     flags = dict(re.findall(r'^\s*(\w+)\s+:\s+(.+)$', raw, re.M))
-    if not any(r['kind'] == 'proxy' and r['state'] != 'unknown' for r in report.rows):
+    has_proxy = any(r['kind'] == 'proxy' and r['state'] != 'unknown' for r in report.rows)
+    has_active_proxy = any(r['kind'] == 'proxy' and r['state'] not in ('unknown', 'off') for r in report.rows)
+    if not has_active_proxy:
         for scheme in ('HTTP', 'HTTPS', 'SOCKS'):
+            active = flags.get(scheme + 'Enable') == '1'
+            if has_proxy and not active:
+                continue
             server, port = flags.get(scheme + 'Proxy', ''), flags.get(scheme + 'Port', '')
-            report.proxy('proxy', server + ':' + port, flags.get(scheme + 'Enable') == '1', detail=scheme)
+            report.proxy('proxy', server + ':' + port, active, detail=scheme)
     if flags.get('ProxyAutoDiscoveryEnable') == '1' or (
             flags.get('ProxyAutoConfigEnable') == '1'
-            and not any(r['kind'] == 'pac' and r['state'] != 'unknown' for r in report.rows)):
+            and not any(r['kind'] == 'pac' and r['state'] not in ('unknown', 'off') for r in report.rows)):
         report.add('pac', 'active', 'WPAD / PAC')
 
 
@@ -277,7 +290,11 @@ def _read_startup_file(path):
     info = path.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_size > 32768:
         return None
-    with path.open('rb') as stream:
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    with os.fdopen(os.open(path, flags), 'rb') as stream:
+        opened = os.fstat(stream.fileno())
+        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(info, opened):
+            return None
         raw = stream.read(32769)
     return raw if len(raw) <= 32768 else None
 

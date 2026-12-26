@@ -1,5 +1,10 @@
 """Exercise only simulated networksetup, scutil, GNOME and systemd."""
-from proxy_workbench.repair import plan
+import json
+import os
+from pathlib import Path
+from unittest.mock import patch
+
+from proxy_workbench.repair import plan, unix
 from proxy_workbench.unblock.nodes.model import UnblockError
 from .test_plan import Fixture
 
@@ -10,6 +15,7 @@ class Mac(Fixture):
     def setUp(self):
         super().setUp()
         self.managed = False
+        self.device_profiles = False
         self.enabled = dict(webproxy=True, securewebproxy=True, socksfirewallproxy=False, autoproxyurl=True)
         self.dns = ['127.0.0.1']
 
@@ -22,6 +28,8 @@ class Mac(Fixture):
             if args[0] == 'status':
                 return 'Enrolled via DEP: No\nMDM enrollment: No'
             return '1 profile' if self.managed else 'There are no configuration profiles installed'
+        if tool == 'system_profiler':
+            return json.dumps({'SPConfigurationProfileDataType': [{'_name': 'MDM'}] if self.device_profiles else []})
         if tool == 'launchctl':
             return '125 0 com.tunnelblick.helper'
         if tool == 'ifconfig':
@@ -120,6 +128,48 @@ class Mac(Fixture):
         self.wpad = '1'
         result_wpad, _ = self.review()
         self.assertEqual(2, len([r for r in result_wpad['rows'] if r['kind'] == 'pac']))
+
+    def test_device_configuration_profile_blocks_changes(self):
+        self.device_profiles = True
+        result, (_, choices) = self.review()
+        self.assertEqual('managed', result['blocked'])
+        self.assertEqual({}, choices)
+
+    def test_live_scutil_proxy_and_pac_shown_when_service_is_off(self):
+        self.enabled = dict.fromkeys(self.enabled, False)
+        base_fake = self.fake
+
+        def fake(tool, *args):
+            if tool == 'scutil' and args[0] == '--proxy':
+                return 'HTTPEnable : 1\nHTTPProxy : 127.0.0.1\nHTTPPort : 9001\nProxyAutoConfigEnable : 1'
+            return base_fake(tool, *args)
+
+        self.fake = fake
+        result, _ = self.review()
+        self.assertTrue(any(r['kind'] == 'proxy' and r['detail'] == 'HTTP 127.0.0.1:9001' for r in result['rows']))
+        self.assertTrue(any(r['kind'] == 'pac' and r['detail'] == 'WPAD / PAC' for r in result['rows']))
+
+    def test_startup_read_refuses_symlink_swap(self):
+        if not hasattr(os, 'O_NOFOLLOW'):
+            self.skipTest('O_NOFOLLOW unavailable')
+        agents = self.home / 'Library' / 'LaunchAgents'
+        agents.mkdir(parents=True)
+        entry = agents / 'com.example.vpn.plist'
+        entry.write_bytes(b'original')
+        secret = self.home / 'secret.plist'
+        secret.write_bytes(b'secret')
+        real_lstat = Path.lstat
+
+        def swap(path, *args, **kwargs):
+            info = real_lstat(path, *args, **kwargs)
+            if path == entry:
+                entry.unlink()
+                entry.symlink_to(secret)
+            return info
+
+        with patch.object(Path, 'lstat', swap):
+            with self.assertRaises(OSError):
+                unix._read_startup_file(entry)
 
 
 class Linux(Fixture):
@@ -250,3 +300,17 @@ class Linux(Fixture):
         self.assertEqual(('no', ''), state[user_uuid])
         self.apply('dns', undo=True)
         self.assertEqual(('yes', '127.0.0.1'), state[user_uuid])
+
+    def test_failed_linux_service_with_plain_flag(self):
+        base_fake = self.fake
+
+        def fake(tool, *args):
+            if tool == 'systemctl':
+                return ('openvpn.service loaded failed failed OpenVPN\n' if '--plain' in args else
+                        '● openvpn.service loaded failed failed OpenVPN\n')
+            return base_fake(tool, *args)
+
+        self.fake = fake
+        result, _ = self.review()
+        self.assertTrue(any(r['kind'] == 'service' and r['owner'] == 'OpenVPN' and r['state'] == 'off'
+                            for r in result['rows']))

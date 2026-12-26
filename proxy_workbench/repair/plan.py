@@ -58,7 +58,13 @@ def _valid(record, key):
         return False
     kind, old, new = record['kind'], record['before'], record['after']
     if kind == 'wsl':
-        return all(type(v) is str and re.fullmatch('[a-f0-9]{64}', v) for v in (old, new)) and old != new
+        patch = record['patch']
+        return (all(type(v) is str and re.fullmatch('[a-f0-9]{64}', v) for v in (old, new)) and old != new
+                and type(patch) is list and len(patch) == 4 and type(patch[0]) is list and len(patch[0]) <= 2
+                and all(type(item) is list and len(item) == 3 and type(item[0]) is int and type(item[1]) is int
+                        and type(item[2]) is str and item[2].lower() == 'false' for item in patch[0])
+                and type(patch[1]) is int and type(patch[2]) is int and patch[1] >= 0 and patch[2] >= 0
+                and type(patch[3]) is bool)
     if record['patch'] is not None:
         return False
     if kind in ('proxy', 'pac'):

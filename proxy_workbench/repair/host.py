@@ -1,8 +1,10 @@
 """Run only fixed system utilities. No shell, network probes or inherited search path."""
 from __future__ import annotations
 
+from contextlib import suppress
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import tempfile
@@ -24,24 +26,49 @@ def run(argv, timeout):
                    PSModulePath=root + r'\WindowsPowerShell\v1.0\Modules')
         options['creationflags'] = subprocess.CREATE_NO_WINDOW
     else:
+        options['start_new_session'] = True
         for key in ('HOME', 'DISPLAY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'):
             if key in os.environ:
                 env[key] = os.environ[key]
+    timed_out = threading.Event()
+    done = threading.Event()
+    lock = threading.Lock()
     with subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                           env=env, close_fds=True, **options) as process:
-        timer = threading.Timer(timeout, process.kill)
+        def stop():
+            with lock:
+                if done.is_set():
+                    return
+                timed_out.set()
+                if os.name == 'posix':
+                    with suppress(OSError):
+                        os.killpg(process.pid, signal.SIGKILL)
+                with suppress(OSError):
+                    process.kill()
+
+        timer = threading.Timer(timeout, stop)
         timer.start()
         try:
             raw = process.stdout.read(LIMIT + 1)
+            if timed_out.is_set():
+                raise UnblockError('system_timeout')
             if len(raw) > LIMIT:
-                raise ValueError
+                raise UnblockError('read_failed')
             code = process.wait()
+            if timed_out.is_set():
+                raise UnblockError('system_timeout')
             return system.Done(code, raw.decode('utf-8', 'replace'), '')
         finally:
+            with lock:
+                done.set()
             timer.cancel()
             timer.join()
             if process.poll() is None:
-                process.kill()
+                if os.name == 'posix':
+                    with suppress(OSError):
+                        os.killpg(process.pid, signal.SIGKILL)
+                with suppress(OSError):
+                    process.kill()
 
 
 class Host:
