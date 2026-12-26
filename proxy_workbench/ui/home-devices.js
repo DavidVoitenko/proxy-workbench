@@ -16,6 +16,48 @@
 
     // ---- Television and console -------------------------------------------------
 
+    let hotMessage = '', hotPage = 0;
+    function forgetHotspot() {
+      write(el('winhot-ssid'), '');
+      write(el('winhot-password'), '');
+      el('winhot-details').hidden = true;
+    }
+    function renderHotspot() {
+      const state = host.winhot()?.status;
+      el('winhot').hidden = !state || host.road() !== 'tv';
+      if (state !== 'on' || el('winhot').hidden) forgetHotspot();
+      if (el('winhot').hidden) return;
+      if (state !== 'off' && hotMessage && hotMessage !== 'wait') hotMessage = '';
+      const action = state === 'off' ? 'start' : 'stop';
+      write(el('winhot-toggle'), label('winhot.' + action));
+      el('winhot-toggle').disabled = host.busy();
+      write(el('winhot-network'), label('winhot.network'));
+      write(el('winhot-pass'), label('winhot.pass'));
+      const note = state === 'on' && el('winhot-details').hidden ? 'hidden' : state;
+      write(el('winhot-state'), label('winhot.' + (hotMessage || note)));
+    }
+    el('winhot-toggle').addEventListener('click', () => {
+      const page = hotPage;
+      work(async () => {
+        const operation = host.winhot()?.status === 'off' ? 'start' : 'stop';
+        forgetHotspot();
+        hotMessage = 'wait';
+        renderHotspot();
+        try {
+          const reply = await act('winhot', {operation});
+          if (page !== hotPage || host.road() !== 'tv') return;
+          if (reply.status === 'on' && host.winhot()?.status === 'on' && reply.ssid && reply.password) {
+            write(el('winhot-ssid'), reply.ssid);
+            write(el('winhot-password'), reply.password);
+            el('winhot-details').hidden = false;
+          }
+          hotMessage = ['adapter', 'admin', 'busy', 'failed', 'unsupported', 'vpn'].includes(reply.status) ? reply.status : '';
+        } finally {
+          if (hotMessage === 'wait') hotMessage = '';
+        }
+      });
+    });
+
     function openTv(way) {
       tvWay = way;
       host.notice();
@@ -37,6 +79,7 @@
       });
     }
     function renderTv() {
+      renderHotspot();
       for (const way of TV) {
         el('tv-' + way).setAttribute('aria-pressed', String(tvWay === way));
         el('tv-' + way + '-step').hidden = tvWay !== way;
@@ -175,6 +218,9 @@
       renderList();
     }
     function leave() {
+      hotPage++;
+      hotMessage = '';
+      forgetHotspot();
       tvWay = routerWay = '';
     }
     for (const way of TV) el('tv-' + way).addEventListener('click', () => openTv(way));

@@ -37,10 +37,12 @@ You cannot install a VPN app on Nintendo Switch or Switch 2, but the network set
 
 **How to see that it works:** the computer shows **It works through this computer.** next to the console address, and Test Connection passes.
 
+On **Windows 11 24H2 or later**, you can also share the VPN itself over a temporary Wi-Fi network without a proxy setting: run Proxy Workbench as administrator, connect through a server with **Entire computer** and **Always hide my address**, press **Share VPN over Wi-Fi** under **TV and console**, join that network on Switch or Switch 2, and set manual DNS to `1.1.1.1` and `1.0.0.1`. This also carries UDP (online play and voice chat) and blocks direct internet if the VPN drops. To stop, press **Turn off Wi-Fi sharing and restore settings**.
+
 ## What goes through and how to switch back
 
 - Nintendo eShop, updates, downloads and video go through the VPN (TCP only).
-- Online play mostly uses UDP and goes past a proxy. For online play you need a router with [your own server](i-have-a-key.md). See [a TV, a console or a router](tv-console-router.md).
+- Online play mostly uses UDP and goes past a proxy. For online play you need a router with [your own server](i-have-a-key.md), or the temporary Wi-Fi network on Windows 11 24H2+ (described above). See [a TV, a console or a router](tv-console-router.md).
 - On the Android phone, approval lasts only for this session. If the VPN or Wi-Fi drops, sharing stops automatically. Tap **Disconnect** beside the device or **Turn off sharing** to end it.
 - On the computer, access stays saved on the same home network after a restart (up to 8 devices at once). Use **Remove** beside the device or **Turn off for all** to end it.
 - When sharing stops or the computer is off, the console has no internet. Set Proxy Settings back to Off and select Save.

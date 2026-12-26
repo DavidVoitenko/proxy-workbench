@@ -37,9 +37,21 @@ from .tools import Tool, agreed, given, stopper
 
 @action('state')
 def state(service):
+    import sys
     if service.application is not None:
         service.warm_up()
-    return service.state()
+    result = service.state()
+    if sys.platform == 'win32' and service.application is not None:
+        from proxy_workbench.vpn.windows.hotspot import panel
+        if spot := panel(service):
+            result['tools']['winhot'] = spot.view()
+    return result
+
+
+@action('winhot', local=True, operation=str)
+def winhot(service, operation):
+    from proxy_workbench.vpn.windows.hotspot import change
+    return change(service, operation)
 
 
 @action('nearby.status')
