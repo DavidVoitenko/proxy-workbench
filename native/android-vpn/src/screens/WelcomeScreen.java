@@ -47,7 +47,7 @@ public final class WelcomeScreen extends Screen {
         if (wide) ui.brand(col);
         TextView title = Face.title(ui,col,title());
         title.setGravity(Gravity.CENTER_HORIZONTAL);
-        title.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT,850,false));
+        title.setTypeface(Ui.weight(850));
         TextView subtitle = ui.type(col,Face.word("free"),small ? 16 : 17,400);
         subtitle.setGravity(Gravity.CENTER_HORIZONTAL);
         subtitle.setTextColor(ui.ink());
@@ -69,7 +69,7 @@ public final class WelcomeScreen extends Screen {
         already.setAllCaps(false);
         already.setTextSize(16);
         already.setTextColor(ui.ink());
-        already.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 500, false));
+        already.setTypeface(Ui.weight(500));
         already.setGravity(Gravity.CENTER);
         already.setMinHeight(ui.dp(48));
         already.setMinimumHeight(ui.dp(48));

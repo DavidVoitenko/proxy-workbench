@@ -749,6 +749,20 @@ public final class Known {
         return closed.isEmpty() ? first : first.add(OpenNodes.own(closed).ofStrangers());
     }
 
+    /** Releases cached lists and display maps under memory pressure. Reloaded lazily on demand. */
+    public static void trimMemory(boolean severe) {
+        countryCache.clear();
+        named.clear();
+        speeds.clear();
+        if (severe) {
+            list = null;
+            reserve = null;
+            seeds = null;
+            atlas = null;
+        }
+        bump();
+    }
+
     /** "Delete all keys" leaves nothing behind. Called by OpenStore, so it must not wait for a thread that waits for the files. */
     public static void cleared(Context context) {
         updateStatus = null;

@@ -195,7 +195,14 @@ class BesideWiring(unittest.TestCase):
         close = service[service.index('private void closeTunnel()'):service.index('private void end(')]
         self.assertIn('main.removeCallbacks(besideTick);', close)
         check = service[service.index('private void checkBesideNow()'):service.index('private static void notifyBesideChanged()')]
-        self.assertIn('Beside.stillAvailable(shared.host, Beside.localAddresses())', check)
+        worker_start = check.index('new Thread(() -> {')
+        main_post = check.index('main.post(() -> {')
+        worker_part = check[worker_start:main_post]
+        main_part = check[main_post:]
+        self.assertIn('List<String> addresses = Beside.localAddresses();', worker_part)
+        self.assertIn('Beside.stillAvailable(shared.host, addresses)', worker_part)
+        self.assertIn('beside.dropSuspendedIfUnavailable(addresses)', main_part)
+        self.assertNotIn('Beside.localAddresses()', main_part)
         screen = (PHONE / 'src/screens/ShareVpnScreen.java').read_text(encoding='utf-8')
         resumed = screen[screen.index('@Override public void resumed()'):]
         self.assertIn('TunnelService.checkBeside();', resumed)
