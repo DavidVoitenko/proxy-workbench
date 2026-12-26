@@ -36,12 +36,23 @@ class TelegramPage(unittest.TestCase):
                     self.assertIn(part, text)
                 self.assertNotIn('—', text)
 
+    def test_both_languages_explain_promotion_time_backups_and_removal(self):
+        for suffix, terms in (
+            ('', ('promoted channel', 'chat list', 'when you connect', 'Delete', 'Add one at a time')),
+            ('.ru', ('рекламный канал', 'списке чатов', 'время подключения', 'Удалить', 'Добавить лучшие по одному')),
+        ):
+            for file in (PAGES / f'telegram-proxy{suffix}.html', DOCS / 'start' / f'free-telegram-proxy{suffix}.md'):
+                with self.subTest(file=file):
+                    text = file.read_text(encoding='utf-8')
+                    for term in terms:
+                        self.assertIn(term, text)
+
     def test_actual_picker_validates_builds_links_cycles_and_recovers(self):
         page = (PAGES / 'telegram-proxy.html').read_text(encoding='utf-8')
         ids = re.findall(r'id="(tg-[a-z]+)"', page)
         output = web.node_ok('const ids = ' + json.dumps(ids) + ';\n' + r"""
 const assert = require('node:assert/strict');
-const script = new Function('document', 'fetch', """ + json.dumps(SCRIPT) + r""");
+const script = new Function('document', 'fetch', 'window', """ + json.dumps(SCRIPT) + r""");
 const stamp = '2026-12-26T14:00:00Z';
 Date.now = () => Date.parse(stamp);
 const socks = {kind: 'socks5', server: '45.20.1.1', port: 80, first_ms: 20, second_ms: 73, latency_ms: 73};
@@ -52,6 +63,7 @@ const response = data => new Response(JSON.stringify(data));
 async function start(...replies) {
   const ui = {};
   const requests = [];
+  const opened = [];
   let resolve;
   const ready = new Promise(done => resolve = done);
   for (const id of ids) {
@@ -68,9 +80,9 @@ async function start(...replies) {
     assert.equal(opts.credentials, 'omit');
     assert.equal(opts.redirect, 'error');
     return replies.shift();
-  });
+  }, {location: {assign: url => opened.push(url)}});
   await ready;
-  return {ui, requests};
+  return {ui, requests, opened};
 }
 (async () => {
   const bogus = [
@@ -83,6 +95,7 @@ async function start(...replies) {
   assert.deepEqual(requests, ['https://feed.example/telegram.json']);
   assert.equal(ui['tg-time'].dateTime, '2026-12-26T14:00:00.000Z');
   assert.equal(ui['tg-old'].hidden, true);
+  assert.equal(ui['tg-promo'].hidden, true);
   assert.equal(ui['tg-count'].textContent, '1 / 3');
   assert.equal(ui['tg-address'].textContent, '45.20.1.1:80');
   assert.equal(ui['tg-delay'].textContent, 73);
@@ -90,13 +103,40 @@ async function start(...replies) {
   assert.equal(ui['tg-web'].href, 'https://t.me/socks?server=45.20.1.1&port=80');
   for (const row of [mt, ee]) {
     ui['tg-next'].onclick();
+    assert.equal(ui['tg-promo'].hidden, false);
     const path = 'proxy?server=' + row.server + '&port=443&secret=' + row.secret;
     assert.equal(ui['tg-open'].href, 'tg://' + path);
     assert.equal(ui['tg-web'].href, 'https://t.me/' + path);
   }
   ui['tg-next'].onclick();
   assert.equal(ui['tg-count'].textContent, '1 / 3');
+  assert.equal(ui['tg-promo'].hidden, true);
   assert.equal(requests.length, 1);
+
+  const slow = {...socks, server: '45.20.1.4', second_ms: 170, latency_ms: 170};
+  for (const proxies of [[mt, socks], [slow, socks, socks, mt, ee]]) {
+    const batch = await start(response(snapshot(proxies)));
+    const picks = proxies.length === 2 ? [mt, socks] : [socks, mt, ee];
+    assert.deepEqual(batch.opened, []);
+    for (const [index, row] of picks.entries()) {
+      assert.equal(batch.ui['tg-best'].hidden, false);
+      assert.equal(batch.ui['tg-step'].textContent, (index + 1) + ' / ' + picks.length);
+      assert.equal(batch.ui['tg-promo'].hidden, row.kind === 'socks5');
+      assert.equal(batch.ui['tg-address'].textContent, row.server + ':' + row.port);
+      const href = batch.ui['tg-open'].href;
+      batch.ui['tg-add'].onclick();
+      assert.equal(batch.opened.length, index + 1);
+      assert.equal(batch.opened[index], href);
+    }
+    assert.equal(batch.ui['tg-best'].hidden, true);
+    assert.equal(batch.requests.length, 1);
+    batch.ui['tg-next'].onclick();
+    assert.equal(batch.opened.length, picks.length);
+    if (picks.length === 3) {
+      assert.equal(batch.ui['tg-address'].textContent, slow.server + ':' + slow.port);
+      assert.equal(batch.ui['tg-best'].hidden, true);
+    }
+  }
 
   let cancelled = false;
   const huge = new Response(new ReadableStream({
@@ -117,6 +157,8 @@ async function start(...replies) {
   await retry.ui['tg-retry'].onclick();
   assert.equal(retry.ui['tg-old'].hidden, false);
   assert.equal(retry.ui['tg-more'].hidden, true);
+  assert.equal(retry.ui['tg-best'].hidden, true);
+  assert.equal(retry.ui['tg-promo'].hidden, false);
   assert.equal(retry.ui['tg-options'].hidden, false);
   assert.equal(retry.requests.length, 2);
   console.log('done');

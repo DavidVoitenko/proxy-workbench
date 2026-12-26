@@ -721,9 +721,6 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     proxy_country_src = new_dir if merge_info['proxies_updated'] else prev_dir
     proxy_country_count = fresh_proxy_countries.sync_country_proxies(proxy_country_src, out_dir)
     has_proxy_lists = fresh_proxy_lists.sync_proxy_lists(new_dir, prev_dir, out_dir, now=ref_dt)
-    if (new_dir / 'telegram.json').is_file():
-        telegram = _load_sibling('fresh_telegram', 'fresh_telegram.py')
-        telegram.sync(new_dir, out_dir, fresh_history.parse_utc(now) or datetime.datetime.now(datetime.UTC))
 
     iphone_info = iphone_profiles.build_branch_profiles(out_dir)
     has_iphone_profiles = bool(iphone_info['sing_box'] or iphone_info['clash'])
@@ -761,6 +758,15 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     )
     fresh_servers._atomic_write(out_dir / 'README.md', readme)
     branch_bytes = fresh_quality.enforce_branch_budget(out_dir)
+    # An optional Telegram snapshot must never displace country lists or profiles.
+    try:
+        if (new_dir / 'telegram.json').is_file():
+            telegram = _load_sibling('fresh_telegram', 'fresh_telegram.py')
+            telegram.sync(new_dir, out_dir, fresh_history.parse_utc(now) or datetime.datetime.now(datetime.UTC),
+                          max_bytes=fresh_quality.BRANCH_MAX_BYTES - branch_bytes)
+            branch_bytes = fresh_quality.branch_size_bytes(out_dir)
+    except Exception as exc:
+        print(f'Telegram snapshot skipped ({type(exc).__name__}).', file=sys.stderr)
     return {
         **merge_info,
         'countries': len(server_files),

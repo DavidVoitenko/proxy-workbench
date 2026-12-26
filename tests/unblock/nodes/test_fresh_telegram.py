@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import asyncio
+import gzip
 import importlib.util
+import io
 import ipaddress
 import json
 import struct
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -179,6 +182,54 @@ class Selection(unittest.TestCase):
             self.assertEqual(asyncio.run(tg.check()), [])
             self.assertEqual(send.await_count, 1)
 
+    def test_report_counts_both_rounds_and_looks_up_hosts_offline(self):
+        from proxy_workbench.proxies.checks.geography import geoip
+
+        proxy = tg.Proxy('45.2.2.1', 443, mt.DD)
+        database = gzip.compress(b'45.1.1.0,45.1.1.255,NL\n45.2.2.0,45.2.2.255,DE\n')
+        fetched = []
+
+        async def get(url, *, limit):
+            if url == tg.SOURCES['mtproto']:
+                return proxy.link().encode()
+            if url == tg.SOURCES['socks5']:
+                return b'45.1.1.1:80\n45.1.1.2:81\n45.1.1.3:82\n45.1.1.1:80\n'
+            fetched.append((url, limit))
+            return database
+
+        async def measure(items, dc):
+            return {item: 1 for item in items if item.port != (81 if dc == 2 else 82)}, False
+
+        log = io.StringIO()
+        with (patch.object(tg, 'get_bytes', get), patch.object(tg, 'measure', measure),
+              patch.object(tg, 'PAUSE', 0), patch.object(geoip, 'candidate_months', return_value=['2026-01']),
+              redirect_stdout(log), redirect_stderr(log)):
+            self.assertEqual(len(asyncio.run(tg.check())), 2)
+            self.assertFalse(fetched)
+            self.assertEqual(len(asyncio.run(tg.check(report=True))), 2)
+        self.assertEqual(fetched, [(geoip.DOWNLOAD_URL.format(month='2026-01'), geoip.MAX_DOWNLOAD_BYTES)])
+        self.assertIn('Telegram found=4 answered=3 passed_twice=2 rate_limited=0', log.getvalue())
+        self.assertIn('socks5 found=3 answered=2 passed_twice=1', log.getvalue())
+        self.assertIn('mtproto found=1 answered=1 passed_twice=1', log.getvalue())
+        self.assertIn('DE=1 NL=1', log.getvalue())
+        self.assertIn(geoip.ATTRIBUTION, log.getvalue())
+        for value in ('45.1.1.', proxy.server, tg.probe.encode_secret(mt.DD), 'tg://'):
+            self.assertNotIn(value, log.getvalue())
+
+    def test_report_handles_missing_or_corrupt_countries_and_counts_empty_runs(self):
+        log = io.StringIO()
+        broken = gzip.compress(b'45.1.1.0,45.1.1.255,NL\n45.2.2.0,45.2.2.255,wrong\n')
+        with patch.object(tg, 'get_bytes', return_value=broken) as get, redirect_stdout(log):
+            asyncio.run(tg.report_countries([tg.Proxy('45.1.1.1', 80)]))
+            self.assertEqual(get.await_count, 2)
+            get.return_value = None
+            self.assertEqual(asyncio.run(tg.check(report=True)), [])
+            self.assertEqual(get.await_count, 2 + len(tg.SOURCES))
+        self.assertIn('host country: unknown=1', log.getvalue())
+        self.assertIn('found=0 answered=0 passed_twice=0', log.getvalue())
+        self.assertIn('host country: 0', log.getvalue())
+        self.assertNotIn('45.1.', log.getvalue())
+
 
 class Publication(unittest.TestCase):
     def setUp(self):
@@ -254,3 +305,83 @@ class Publication(unittest.TestCase):
             other = [(out / path).read_bytes() for path in ('proxies.txt', 'proxies.json', 'proxies/socks5.txt')]
             baseline = baseline or other
             self.assertEqual(other, baseline)
+
+    def test_optional_check_runs_alongside_collection_and_cannot_change_its_result(self):
+        item = fresh.ProxyCandidate('45.1.1.1:80', '45.1.1.1', 80, ('socks5',))
+
+        async def collect():
+            started.set()
+            await asyncio.wait_for(telegram_started.wait(), 5)
+            return [item]
+
+        async def failing_check(folder):
+            telegram_started.set()
+            await asyncio.wait_for(started.wait(), 5)
+            raise RuntimeError('sensitive failure details')
+
+        started, telegram_started = asyncio.Event(), asyncio.Event()
+        log = io.StringIO()
+        with patch.object(tg, 'run_async', failing_check), redirect_stderr(log):
+            self.assertEqual(asyncio.run(fresh._collect_lists(collect, self.source)), [item])
+        self.assertIn('RuntimeError', log.getvalue())
+        self.assertNotIn('sensitive failure details', log.getvalue())
+
+        async def upstream():
+            return [item]
+
+        with patch.object(fresh.fresh_servers, '_load_sibling', side_effect=ImportError):
+            self.assertEqual(asyncio.run(fresh._collect_lists(upstream, self.source)), [item])
+        with patch.object(tg, 'run_async', side_effect=asyncio.CancelledError):
+            self.assertEqual(asyncio.run(fresh._collect_lists(upstream, self.source)), [item])
+
+    def test_empty_check_write_failure_and_size_limit_leave_other_branch_files_identical(self):
+        self.source.mkdir()
+        (self.source / 'proxies.txt').write_text('socks5://45.1.1.1:80\n')
+        (self.source / 'proxies.json').write_text(json.dumps({'checked_at': STAMP, 'published': 1}))
+
+        def build(mode):
+            folder = self.folder / mode
+            info = readme.build_branch_files(self.source, None, folder, now=STAMP)
+            self.assertEqual(info['branch_bytes'], readme.fresh_quality.branch_size_bytes(folder))
+            return {path.relative_to(folder).as_posix(): path.read_bytes()
+                    for path in folder.rglob('*') if path.is_file()}
+
+        baseline = build('off')
+        self.assertIn('proxies/socks5.txt', baseline)
+        with patch.object(tg, 'check', return_value=[]), patch.object(tg, 'datetime', wraps=datetime) as clock:
+            clock.now.return_value = NOW
+            self.assertEqual(tg.run(self.source), 2)
+        empty = build('empty')
+        self.assertEqual(json.loads(empty.pop('proxies/telegram.json'))['proxies'], [])
+        self.assertEqual(empty.pop('proxies/telegram.txt'), b'')
+        self.assertEqual(empty, baseline)
+
+        tg.write_lists(self.source, [(tg.Proxy('45.2.2.2', 80), 5, 7)], STAMP)
+        with patch.object(readme.fresh_quality, 'BRANCH_MAX_BYTES', sum(map(len, baseline.values()))):
+            self.assertEqual(build('full'), baseline)
+        with patch.object(tg, 'sync', side_effect=RuntimeError('snapshot unavailable')):
+            self.assertEqual(build('sync_failed'), baseline)
+        write = tg.fresh_servers._atomic_write
+
+        def fail_json(path, text):
+            if path.name == 'telegram.json':
+                raise OSError('write failed')
+            write(path, text)
+
+        with patch.object(tg.fresh_servers, '_atomic_write', fail_json):
+            self.assertEqual(build('write_failed'), baseline)
+
+
+class Workflows(unittest.TestCase):
+    def test_scheduled_collector_opts_in_and_trial_cannot_publish(self):
+        workflows = ROOT / '.github/workflows'
+        regular = (workflows / 'fresh-servers.yml').read_text()
+        self.assertRegex(regular, r'python packaging/fresh_proxies\.py [^\n]*--telegram\b')
+        trial = (workflows / 'telegram-try.yml').read_text()
+        triggers = trial.split('\non:\n')[1].split('\n\n')[0]
+        self.assertEqual(triggers.splitlines(), ['  workflow_dispatch:', '  push:', '    branches: [ci/tglive]'])
+        self.assertIn('permissions:\n  contents: read', trial)
+        self.assertIn('persist-credentials: false', trial)
+        self.assertIn('python -u packaging/fresh_telegram.py --report', trial)
+        for forbidden in (': write', 'secrets.', 'upload-artifact', 'git push', 'cat '):
+            self.assertNotIn(forbidden, trial)

@@ -15,6 +15,7 @@ import re
 import struct
 import sys
 import time
+from collections import Counter
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -137,21 +138,51 @@ async def measure(items, dc):
     return passed, limited
 
 
-async def check():
+async def report_countries(passed):
+    """Look up the proxy hosts offline. No addresses go to a geolocation service."""
+    from proxy_workbench.proxies.checks.geography import geoip
+
+    counts = Counter()
+    if passed:
+        for month in geoip.candidate_months():
+            body = await get_bytes(geoip.DOWNLOAD_URL.format(month=month), limit=geoip.MAX_DOWNLOAD_BYTES)
+            if not body:
+                continue
+            try:
+                geoip.inspect_country_asset(body)
+                lines = (line.decode('ascii') for line in geoip._country_lines(body) if b':' not in line)
+                countries = geoip.CountryDB(geoip._parse_rows(lines))
+            except ValueError:
+                continue
+            counts.update(countries.lookup(item.server) or 'unknown' for item in passed)
+            print(geoip.ATTRIBUTION)
+            break
+        if not counts:
+            counts['unknown'] = len(passed)
+    print('Telegram passed twice by host country:', ' '.join(f'{k}={v}' for k, v in sorted(counts.items())) or '0')
+
+
+async def check(*, report=False):
     unwanted = fresh_servers.left_out.load()
     async with asyncio.TaskGroup() as group:
         downloads = {k: group.create_task(get_bytes(url, limit=MAX_SOURCE)) for k, url in SOURCES.items()}
     lists = [candidates(k, task.result(), unwanted) for k, task in downloads.items()]
     items = [item for pair in zip_longest(*lists) for item in pair if item]
     first, limited = await measure(items, 2)
-    if not first or limited:
-        return []
-    await asyncio.sleep(PAUSE)
-    second, _ = await measure(first, 4)
+    second = {}
+    if first and not limited:
+        await asyncio.sleep(PAUSE)
+        second, limited = await measure(first, 4)
+    if report:
+        print(f'Telegram found={len(items)} answered={len(first)} passed_twice={len(second)} rate_limited={int(limited)}')
+        for kind, group_items in zip(SOURCES, lists):
+            print(f'Telegram {kind} found={len(group_items)} answered={sum(p in first for p in group_items)} '
+                  f'passed_twice={sum(p in second for p in group_items)}')
+        await report_countries(second)
     return [(item, first[item], ms) for item, ms in second.items()]
 
 
-def write_lists(folder, results, checked_at):
+def write_lists(folder, results, checked_at, *, max_bytes=None):
     rows, links, seen = [], [], set()
     for item, first, second in sorted(results, key=lambda x: (max(x[1:]), sum(x[1:]), x[0].server, x[0].port)):
         if item.server in seen:
@@ -164,13 +195,22 @@ def write_lists(folder, results, checked_at):
             break
     doc = {'schema': 1, 'checked_at': checked_at, 'proxies': rows, 'sources': SOURCES,
            'licenses': {kind: 'MIT' for kind in SOURCES}}
+    text = ''.join(link + '\n' for link in links)
+    snapshot = json.dumps(doc, indent=2) + '\n'
+    if max_bytes is not None and len(text.encode()) + len(snapshot.encode()) > max_bytes:
+        print('Skipping Telegram list: branch size limit.', file=sys.stderr)
+        return 0
     folder.mkdir(parents=True, exist_ok=True)
-    fresh_servers._atomic_write(folder / 'telegram.txt', ''.join(link + '\n' for link in links))
-    fresh_servers._atomic_write(folder / 'telegram.json', json.dumps(doc, indent=2) + '\n')
+    fresh_servers._atomic_write(folder / 'telegram.txt', text)
+    try:
+        fresh_servers._atomic_write(folder / 'telegram.json', snapshot)
+    except OSError:
+        (folder / 'telegram.txt').unlink(missing_ok=True)
+        raise
     return len(rows)
 
 
-def sync(new_dir, out_dir, now):
+def sync(new_dir, out_dir, now, *, max_bytes=None):
     """Rebuild both files from this run only. Never copy links or stale results."""
     path = new_dir / 'telegram.json'
     try:
@@ -216,22 +256,28 @@ def sync(new_dir, out_dir, now):
             results.append((Proxy(host, port, secret), first, second))
     except (OSError, ValueError, RecursionError):
         return 0
-    return write_lists(out_dir / 'proxies', results, stamp)
+    return write_lists(out_dir / 'proxies', results, stamp, max_bytes=max_bytes)
 
 
-def run(folder):
+async def run_async(folder, *, report=False):
     try:
-        results = asyncio.run(check())
+        results = await check(report=report)
         stamp = datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
         count = write_lists(folder, results, stamp)
-    except (OSError, ValueError, ExceptionGroup) as exc:
+    except Exception as exc:
         print(f'Telegram check failed ({type(exc).__name__}).', file=sys.stderr)
         return 1
-    print(f'Telegram proxies checked twice: {count}')
+    print(f'Telegram selected={count}')
     return 0 if count else 2
+
+
+def run(folder, *, report=False):
+    return asyncio.run(run_async(folder, report=report))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--out-dir', type=Path, required=True)
-    raise SystemExit(run(parser.parse_args().out_dir))
+    parser.add_argument('--report', action='store_true', help='report counts and download DB-IP Lite for host countries')
+    args = parser.parse_args()
+    raise SystemExit(run(args.out_dir, report=args.report))

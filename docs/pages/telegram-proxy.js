@@ -68,7 +68,9 @@
           typeof doc.checked_at !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(doc.checked_at) ||
           new Date(doc.checked_at).toISOString() !== doc.checked_at.replace('Z', '.000Z') ||
           Date.parse(doc.checked_at) > Date.now() + 300000) throw new Error('invalid list');
-      const rows = doc.proxies.filter(valid);
+      const sorted = doc.proxies.filter(valid).sort((a, b) =>
+        a.latency_ms - b.latency_ms || a.first_ms + a.second_ms - b.first_ms - b.second_ms);
+      const rows = sorted.filter((row, index) => sorted.findIndex(p => p.server === row.server) === index);
       if (doc.proxies.length && !rows.length) throw new Error('invalid proxies');
       return {rows, time: new Date(doc.checked_at)};
     } finally {
@@ -86,11 +88,23 @@
     get('open').href = 'tg://' + path;
     get('web').href = 'https://t.me/' + path;
     get('kind').textContent = mt ? 'MTProto' : 'SOCKS5';
+    get('promo').hidden = !mt;
     get('address').textContent = row.server + ':' + row.port;
     get('delay').textContent = row.latency_ms;
     get('count').textContent = (index + 1) + ' / ' + rows.length;
     get('more').hidden = rows.length < 2;
     get('next').onclick = () => show(rows, (index + 1) % rows.length);
+    const best = Math.min(3, rows.length);
+    get('best').hidden = best < 2 || index >= best;
+    if (!get('best').hidden) {
+      get('step').textContent = (index + 1) + ' / ' + best;
+      get('add').onclick = () => {
+        // Each handoff to the app needs a separate user gesture.
+        window.location.assign('tg://' + path);
+        if (index + 1 < best) show(rows, index + 1);
+        else get('best').hidden = true;
+      };
+    }
     get('result').hidden = get('options').hidden = false;
   }
 

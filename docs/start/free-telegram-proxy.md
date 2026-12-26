@@ -15,11 +15,23 @@ order: 7.5
 
 1. Go to [Free proxies for Telegram](https://proxyworkbench.com/telegram-proxy.html). Check the time shown for the list.
 2. Press **Open in Telegram** and confirm **Connect Proxy** in the app. If the app does not open, try **Open via t.me**.
-3. If the proxy stops responding, return to the page and press **Next**. Open the new address and confirm again.
+3. To save backups, use **Add one at a time** instead. Each press opens one of the three fastest proxies available. Confirm it in Telegram and return to the page for the next one. Only one proxy is active at a time.
 
-To disconnect, turn off **Use Proxy** in Telegram’s proxy settings. Other apps keep their settings.
+The proxy owner can see your IP address and when you connect. Telegram encrypts your messages, so the owner cannot read them. Never share your login code.
 
-The proxy owner can see your IP address. Telegram encrypts your messages, so the owner cannot read them. Never share your login code.
+If an MTProto proxy has a promoted channel, you’ll see it in your chat list. The checker can’t tell before login. You can switch proxies or turn the proxy off.
+
+## If messages stop arriving
+
+Choose a saved backup in Telegram’s proxy settings. Or return to the page, press **Next**, open the new address and confirm again. If none responds, refresh the page to check for a newer list or try the local bridge below.
+
+## Turn off or remove a proxy
+
+On a phone, go to **Settings → Data and Storage → Proxy Settings**. In Telegram Desktop, go to **Settings → Advanced → Connection Type**.
+
+Turn off **Use Proxy** or select **Disable proxy**. To remove a saved address, open its menu and choose **Delete**. Other apps keep their settings.
+
+## How we check the list
 
 The checker on GitHub sends Telegram’s initial request through each SOCKS5 or MTProto proxy twice, at least 10 seconds apart. The page shows up to 20 addresses and the slower of the two replies for each. Your network may give different results. This check stops before login and does not test calls or verify the server’s identity.
 
