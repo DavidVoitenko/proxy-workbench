@@ -34,7 +34,7 @@ Apple ၏ **Shortcuts** အက်ပ် ([Apple](https://support.apple.com/guide
 
 ### ၄။ အိမ်ရှိ ကွန်ပျူတာမှတစ်ဆင့်
 
-သင့် iPhone ကို Proxy Workbench ၏ **Without apps, over this Wi-Fi** (အက်ပ်မပါဘဲ ဤ Wi-Fi ဖြင့်) ([လမ်းညွှန်](phone-iphone.my.md#2-without-apps-over-this-wi-fi)) ဖြင့် ချိတ်ဆက်ထားသည့်အခါ ကွန်ပျူတာတွင် **All ways and settings** (နည်းလမ်းနှင့် ဆက်တင်အားလုံး) **→ Choose which sites go through the connection** (ဘယ်ဝဘ်ဆိုက်များ ချိတ်ဆက်မှုမှတစ်ဆင့် သွားမည်ကို ရွေးပါ) **→ All except** (အောက်ပါတို့မှလွဲ၍ အားလုံး) ကို ဖွင့်ပြီး ဒိုမိန်းများ ထည့်ကာ **Save** (သိမ်းပါ) ကို နှိပ်ပါ။
+သင့် iPhone ကို Proxy Workbench ၏ **Without apps, over this Wi-Fi** (အက်ပ်မပါဘဲ ဤ Wi-Fi ဖြင့်) ([လမ်းညွှန်](phone-iphone.my.md#2-အက်ပ်မပါဘဲ-ဤ-wi-fi-မှတစ်ဆင့်)) ဖြင့် ချိတ်ဆက်ထားသည့်အခါ ကွန်ပျူတာတွင် **All ways and settings** (နည်းလမ်းနှင့် ဆက်တင်အားလုံး) **→ Choose which sites go through the connection** (ဘယ်ဝဘ်ဆိုက်များ ချိတ်ဆက်မှုမှတစ်ဆင့် သွားမည်ကို ရွေးပါ) **→ All except** (အောက်ပါတို့မှလွဲ၍ အားလုံး) ကို ဖွင့်ပြီး ဒိုမိန်းများ ထည့်ကာ **Save** (သိမ်းပါ) ကို နှိပ်ပါ။
 
 Android နှင့် ကွန်ပျူတာများတွင်မူ အက်ပ်တစ်ခုကို အမည်ဖြင့် ချန်လှပ်ခြင်းသည် တိုက်ရိုက် အလုပ်လုပ်သည် ([VPN မှတစ်ဆင့် ပရိုဂရမ်တစ်ခု](one-program.my.md))။
 

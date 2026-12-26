@@ -31,20 +31,20 @@ Máy chủ miễn phí trong danh sách công khai thuộc về người lạ, h
 
 ## 2. Cổng mạng gia đình trên Linux (không cài ứng dụng trên Apple TV)
 
-Cách này dùng được trên mọi mẫu Apple TV, kể cả mẫu cũ, mà không cần thay đổi bộ định tuyến. Bạn cần một máy tính Linux luôn bật, nối dây cáp Ethernet với bộ định tuyến và chạy Docker. Trước tiên hãy xem [cách này có phù hợp với tôi không](home-gateway.vi.md#will-it-fit-me).
+Cách này dùng được trên mọi mẫu Apple TV, kể cả mẫu cũ, mà không cần thay đổi bộ định tuyến. Bạn cần một máy tính Linux luôn bật, nối dây cáp Ethernet với bộ định tuyến và chạy Docker. Trước tiên hãy xem [cách này có phù hợp với tôi không](home-gateway.vi.md#cách-này-có-hợp-với-tôi-không).
 
-1. Khởi chạy container và chạy lệnh `steps` trong hướng dẫn [VPN cho cả nhà](home-gateway.vi.md#setup).
+1. Khởi chạy container và chạy lệnh `steps` trong hướng dẫn [VPN cho cả nhà](home-gateway.vi.md#cài-đặt).
 2. Trên Apple TV, mở **Cài đặt → Mạng** (Settings → Network) rồi chọn kết nối **Wi-Fi** hoặc **Ethernet**.
 3. Mở **Định cấu hình IP** (Configure IP), chọn **Thủ công** (Manual), rồi nhập địa chỉ IP thiết bị, mặt nạ mạng con (subnet mask) và bộ định tuyến (địa chỉ container) do lệnh `steps` hiển thị.
 4. Mở **Định cấu hình DNS** (Configure DNS), chọn **Thủ công** (Manual) rồi nhập địa chỉ container.
-5. Tắt IPv6 trong cài đặt bộ định tuyến để lưu lượng mạng không đi vòng qua cổng chỉ dùng IPv4 ([kiểm tra IPv6](home-gateway.vi.md#check-ipv6)).
+5. Tắt IPv6 trong cài đặt bộ định tuyến để lưu lượng mạng không đi vòng qua cổng chỉ dùng IPv4 ([kiểm tra IPv6](home-gateway.vi.md#kiểm-tra-ipv6)).
 
 Để đưa Apple TV về mạng bình thường, chuyển **Định cấu hình IP** và **Định cấu hình DNS** về **Tự động** (Automatic).
 
 ## Các cách khác
 
 - **Phản chiếu toàn màn hình bằng AirPlay:** bật VPN trên Mac, iPhone hoặc iPad rồi phản chiếu toàn bộ màn hình sang Apple TV ([Apple AirPlay](https://support.apple.com/en-us/102661)). Nút AirPlay bên trong trình phát video sẽ bỏ qua VPN vì Apple TV tự tải video.
-- **Cáp HDMI hoặc bộ định tuyến:** nối máy tính bằng cáp HDMI, hoặc thiết lập [bộ định tuyến với máy chủ của riêng bạn](tv-console-router.vi.md#for-experienced-people-a-router).
+- **Cáp HDMI hoặc bộ định tuyến:** nối máy tính bằng cáp HDMI, hoặc thiết lập [bộ định tuyến với máy chủ của riêng bạn](tv-console-router.vi.md#dành-cho-người-có-kinh-nghiệm-bộ-định-tuyến).
 
 Các mẫu Apple TV phổ thông không có mục proxy thủ công trong cài đặt Wi-Fi; proxy thủ công trên tvOS cần hồ sơ cấu hình MDM.
 

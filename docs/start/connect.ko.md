@@ -37,7 +37,7 @@ order: 1
 - **아무것도 통하지 않아요.** 나중에 다시 시도하거나 다른 네트워크를 쓰세요. 무료 서버는 생겼다가 사라져요. 프록시를 샀다면 [내 프록시로 연결](own-proxy.ko.md)하세요.
 - **사이트 하나만 계속 안 열려요.** **All ways and settings** (모든 방법 및 설정)를 누른 다음 **Find out why a site does not open** (사이트가 열리지 않는 이유 확인)을 눌러 [주소를 입력하세요](site-does-not-open.ko.md).
 - **프로그램 하나만 VPN을 안 거쳐요.** [**Entire computer** (전체 컴퓨터)](whole-computer.ko.md)를 켜세요.
-- **은행이 작동을 거부해요.** 이용하는 동안 **Disconnect** (연결 끊기)를 누르거나 [은행만 VPN 밖으로 보내세요](whole-computer.ko.md#only-some-sites).
+- **은행이 작동을 거부해요.** 이용하는 동안 **Disconnect** (연결 끊기)를 누르거나 [은행만 VPN 밖으로 보내세요](whole-computer.ko.md#일부-사이트만).
 - **오류로 꺼진 뒤 인터넷이 끊겼어요.** 앱을 다시 실행하세요. [자세히 보기](it-does-not-work.ko.md#인터넷이-완전히-끊김)
 
 ## 여기서 할 수 있는 다른 기능

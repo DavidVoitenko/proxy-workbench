@@ -17,7 +17,7 @@ CapCut tarmoq xatosini ko‘rsatadi, hudud mavjud emas deydi yoki shablon va asb
 
 Kompyuterdagi dastur hozircha o‘zbek tilida emas va inglizcha ko‘rsatiladi. Shu sababli uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
 
-1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Set which sites must open** (Qaysi saytlar ochilishi shartligini belgilash) va **Which sites must open?** (Qaysi saytlar ochilishi shart?)ni bosing. Qidiruv paytida sayt javob berishini tekshirish uchun `capcut.com` deb yozing va **Save** (Saqlash)ni bosing. Tekshiruv shablonlar va yuklashlarni qamrab olmaydi.
 3. **Country** (Mamlakat)ni bosing va CapCut ishlaydigan mamlakatni tanlang, keyin **Connect** (Ulanish)ni bosing.
 4. Agar CapCut’ning kompyuter ilovasidan foydalansangiz (nafaqat brauzerda), **Entire computer** (Butun kompyuter)ni yoqing ([VPN orqali nimalar o‘tishini tanlang](whole-computer.uz.md)).

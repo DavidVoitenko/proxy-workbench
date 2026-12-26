@@ -69,6 +69,6 @@ Android tətbiqində **Daha çox**, sonra **Kömək** bölməsini açın və ilk
 - **Başqa VPN mane olur.** [Söndürün və ya silin](turn-off-vpn.az.md).
 - **VPN üçün ödəniş tutulub?** [Abunəliyi necə ləğv etməli](cancel-vpn-subscription.az.md).
 - **Proxy azdır.** [İşlək pulsuz proxy-lər tapın](find-free-proxies.az.md) bölməsinə baxın.
-- **Telefondakı tətbiq işləmir.** [Android](phone-android.az.md#işləmədi) və ya [iPhone](phone-iphone.az.md#if-it-did-not-work) bölməsinə baxın.
+- **Telefondakı tətbiq işləmir.** [Android](phone-android.az.md#i̇şləmədi) və ya [iPhone](phone-iphone.az.md#i̇şləmədisə) bölməsinə baxın.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən layihəyə yazın.

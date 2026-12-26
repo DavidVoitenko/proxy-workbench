@@ -19,7 +19,7 @@ Sun’iy intellekt xizmati o‘z sahifasini ko‘rsatib, baribir mamlakatingiz y
 
 Kompyuterdagi dastur hozircha o‘zbek tilida emas va inglizcha ko‘rsatiladi. Shu sababli uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
 
-1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **All ways and settings** (Barcha usullar va sozlamalar), keyin **For AI services: ChatGPT, Claude, Gemini** (Sun’iy intellekt xizmatlari uchun: ChatGPT, Claude, Gemini)ni bosing.
 3. Faqat kerakli xizmatlarni tanlang va **Check from here** (Shu yerdan tekshirish)ni bosing. Agar hammasi **works** (ishlaydi) desa, muammo tarmoqda emas.
 4. **Find a way and connect** (Yo‘l topish va ulanish)ni bosing. Ilova avval o‘z serverlaringizni sinaydi va begonalarning serverlaridan foydalanishdan oldin so‘raydi.

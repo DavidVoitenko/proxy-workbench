@@ -22,7 +22,7 @@ Telewizory Samsung działają na Tizenie, a LG na webOS. Naszej aplikacji nie da
 3. Wpisz adres IP, maskę podsieci, bramę i DNS z bramy domowej i połącz się.
 4. Aby wrócić do poprzednich ustawień, znów ustaw wszystko na automatyczne.
 
-[Sprawdź też IPv6](home-gateway.pl.md#check-ipv6) w routerze, bo inaczej część ruchu ominie VPN.
+[Sprawdź też IPv6](home-gateway.pl.md#sprawdź-ipv6) w routerze, bo inaczej część ruchu ominie VPN.
 
 <a id="through-a-windows-computer"></a>
 

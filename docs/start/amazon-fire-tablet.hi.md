@@ -22,7 +22,7 @@ Amazon Fire टैबलेट में Google Play नहीं होता, 
 
 ## Fire OS 8 पर Android ऐप इंस्टॉल करें
 
-1. टैबलेट पर Silk Browser खोलें, [डाउनलोड पेज](https://proxyworkbench.com/download.html#android) पर जाएँ और `ARM64` `.apk` फ़ाइल डाउनलोड करें। अगर यह इंस्टॉल न हो, तो `ARMv7` आज़माएँ।
+1. टैबलेट पर Silk Browser खोलें, [डाउनलोड पेज](https://proxyworkbench.com/download.hi.html#android) पर जाएँ और `ARM64` `.apk` फ़ाइल डाउनलोड करें। अगर यह इंस्टॉल न हो, तो `ARMv7` आज़माएँ।
 2. **Settings → Security & Privacy → Apps from Unknown Sources** (या Install unknown apps) खोलें।
 3. Silk Browser (या जिस Files ऐप से आप `.apk` खोलेंगे) को ऐप इंस्टॉल करने की अनुमति दें।
 4. डाउनलोड की गई `.apk` फ़ाइल खोलें और **Install** पर टैप करें।

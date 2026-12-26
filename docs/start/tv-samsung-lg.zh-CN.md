@@ -22,7 +22,7 @@ Samsung 电视运行 Tizen，LG 电视运行 webOS。我们的应用无法安装
 3. 填入网关显示的 IP 地址、子网掩码、网关和 DNS，然后连接。
 4. 如要恢复，把所有选项改回自动即可。
 
-同时请在路由器中[检查 IPv6](home-gateway.zh-CN.md#check-ipv6)，否则部分流量会绕过 VPN。
+同时请在路由器中[检查 IPv6](home-gateway.zh-CN.md#检查-ipv6)，否则部分流量会绕过 VPN。
 
 <a id="through-a-windows-computer"></a>
 

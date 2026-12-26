@@ -31,13 +31,13 @@ order: 20.8
 
 ## 2. Linux 上的家庭网关（Apple TV 无需装应用）
 
-适用于任何型号的 Apple TV（包括旧款），也无需修改路由器。您需要一台常开并通过网线连接路由器的 Linux 电脑，且已运行 Docker。请先查看[它适合我吗](home-gateway.zh-CN.md#will-it-fit-me)。
+适用于任何型号的 Apple TV（包括旧款），也无需修改路由器。您需要一台常开并通过网线连接路由器的 Linux 电脑，且已运行 Docker。请先查看[它适合我吗](home-gateway.zh-CN.md#适合我吗)。
 
-1. 启动容器，并运行[全家 VPN](home-gateway.zh-CN.md#setup) 中的 `steps` 命令。
+1. 启动容器，并运行[全家 VPN](home-gateway.zh-CN.md#设置步骤) 中的 `steps` 命令。
 2. 在 Apple TV 上打开 **设置 → 网络**，选择 **Wi-Fi** 或 **以太网** 连接。
 3. 打开 **配置 IP**，选择 **手动**，填入 `steps` 显示的设备 IP 地址、子网掩码和路由器（容器地址）。
 4. 打开 **配置 DNS**，选择 **手动**，填入容器地址。
-5. 在路由器设置中关闭 IPv6，避免流量绕过仅支持 IPv4 的网关（[检查 IPv6](home-gateway.zh-CN.md#check-ipv6)）。
+5. 在路由器设置中关闭 IPv6，避免流量绕过仅支持 IPv4 的网关（[检查 IPv6](home-gateway.zh-CN.md#检查-ipv6)）。
 
 要让 Apple TV 恢复正常上网，请将 **配置 IP** 和 **配置 DNS** 改回 **自动**。
 

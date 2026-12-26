@@ -38,7 +38,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 - **Bir sayt yenə açılmır.** **All ways and settings** (Bütün yollar və ayarlar), sonra **Find out why a site does not open** (Saytın niyə açılmadığını öyrənin) düymələrini basın və [onun ünvanını yazın](site-does-not-open.az.md).
 - **Bir proqram VPN-dən keçmir.** [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini yandırın.
 - **Bank işləməkdən imtina edir.** İstifadə edərkən **Disconnect** (Bağlantını kəsin) düyməsini basın və ya [bankın VPN-dən yan keçməsinə icazə verin](whole-computer.az.md#yalnız-bəzi-saytlar).
-- **Çökmədən sonra internet kəsildi.** Tətbiqi yenidən başladın. [Bu barədə ətraflı](it-does-not-work.az.md#internet-tamamilə-kəsilib)
+- **Çökmədən sonra internet kəsildi.** Tətbiqi yenidən başladın. [Bu barədə ətraflı](it-does-not-work.az.md#i̇nternet-tamamilə-kəsilib)
 
 ## Burada başqa nə edə bilərsiniz
 

@@ -73,6 +73,6 @@ order: 1
 - **दूसरा VPN रुकावट डाल रहा है।** [उसे बंद करें या हटाएँ](turn-off-vpn.hi.md)।
 - **VPN के पैसे कट गए?** [कैसे रद्द करें](cancel-vpn-subscription.hi.md)।
 - **प्रॉक्सी बहुत कम हैं।** [काम करने वाले मुफ़्त प्रॉक्सी ढूँढें](find-free-proxies.hi.md) देखें।
-- **फ़ोन का ऐप काम नहीं कर रहा।** [Android](phone-android.hi.md#if-it-did-not-work) या [iPhone](phone-iphone.hi.md#if-it-did-not-work) देखें।
+- **फ़ोन का ऐप काम नहीं कर रहा।** [Android](phone-android.hi.md#काम-न-करे-तो) या [iPhone](phone-iphone.hi.md#काम-न-करे-तो) देखें।
 
 कुछ काम नहीं कर रहा? किसी AI से पूछें या [Telegram](https://t.me/david1799) या [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) पर प्रोजेक्ट को लिखें।

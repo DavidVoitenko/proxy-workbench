@@ -27,7 +27,7 @@ Proxy Workbench artıq lazım deyil? Əvvəlcə kompüterin öz ayarlarını ger
    - **Mac:** **Proqramlar** qovluğunda **Proxy Workbench** tətbiqini Səbətə sürükləyin.
    - **Linux:** AppImage faylını silin.
 
-Tətbiq sizin üçün server quraşdırıb? 1-ci addımdan əvvəl [burada təsvir olunduğu kimi](own-server.az.md#işləmədisə) **Remove from the server** (Serverdən sil) düyməsinə basın. Sonra hostinq saytında icarəni dayandırın, yoxsa ödəniş etməyə davam edəcəksiniz.
+Tətbiq sizin üçün server quraşdırıb? 1-ci addımdan əvvəl [burada təsvir olunduğu kimi](own-server.az.md#i̇şləmədisə) **Remove from the server** (Serverdən sil) düyməsinə basın. Sonra hostinq saytında icarəni dayandırın, yoxsa ödəniş etməyə davam edəcəksiniz.
 
 ## Telefonda
 
@@ -36,7 +36,7 @@ Tətbiq sizin üçün server quraşdırıb? 1-ci addımdan əvvəl [burada təsv
 
 ## İşləmədisə
 
-- **İnternet yox olub.** Tətbiqi yenidən quraşdırın, başladın və [ayarları geri qaytarmasına](it-does-not-work.az.md#internet-tamamilə-kəsilib) icazə verin. Sonra yenidən silin.
+- **İnternet yox olub.** Tətbiqi yenidən quraşdırın, başladın və [ayarları geri qaytarmasına](it-does-not-work.az.md#i̇nternet-tamamilə-kəsilib) icazə verin. Sonra yenidən silin.
 - **Proqramı artıq silmisiniz.** Yenidən quraşdırın, 1-dən 3-dək addımları yerinə yetirin və yenidən silin.
 - **Telegram qoşulmur.** Onun proxy ayarı hələ aktivdir: 5-ci addımı yerinə yetirin.
 

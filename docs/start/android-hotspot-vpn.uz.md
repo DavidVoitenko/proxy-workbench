@@ -35,7 +35,7 @@ Sozlash sahifasini yoki `/proxy.pac` faylini ochish ruxsat so‘rovini chiqarmay
 - **Workbench VPN o‘rnatilgan boshqa Android telefonda:** barcha ilovalar birinchi telefon orqali o‘tadi, jumladan faol server UDPni qo‘llab-quvvatlasa, UDP orqali qo‘ng‘iroqlar va o‘yinlar ham.
 - **Android TV yoki TV pristavka:** [Workbench VPNni to‘g‘ridan-to‘g‘ri televizorga](android-tv.uz.md) o‘rnatgan ma’qul.
 
-Batafsil ma’lumot va muammolarni hal qilish: [Televizor, konsol yoki marshrutizator: Android telefondan](tv-console-router.uz.md#from-an-android-phone).
+Batafsil ma’lumot va muammolarni hal qilish: [Televizor, konsol yoki marshrutizator: Android telefondan](tv-console-router.uz.md#android-telefondan).
 
 ## Tugatganingizda
 

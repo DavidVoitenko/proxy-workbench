@@ -70,6 +70,6 @@ Android အက်ပ်တွင် **နောက်ထပ်** ကိုဖွ
 - **အခြား VPN က အနှောင့်အယှက် ဖြစ်နေသည်။** [ပိတ်ပါ သို့မဟုတ် ဖယ်ရှားပါ](turn-off-vpn.my.md)။
 - **VPN အတွက် ငွေဖြတ်ခံရသလား။** [စာရင်းသွင်းမှု ပယ်ဖျက်နည်း](cancel-vpn-subscription.my.md)။
 - **ပရောက်စီနည်းလွန်းသည်။** [အလုပ်လုပ်သော အခမဲ့ပရောက်စီများ ရှာရန်](find-free-proxies.my.md) ကိုကြည့်ပါ။
-- **ဖုန်းရှိအက်ပ် အလုပ်မလုပ်ပါ။** [Android](phone-android.my.md#if-it-did-not-work) သို့မဟုတ် [iPhone](phone-iphone.my.md#if-it-did-not-work) ကိုကြည့်ပါ။
+- **ဖုန်းရှိအက်ပ် အလုပ်မလုပ်ပါ။** [Android](phone-android.my.md#if-it-did-not-work) သို့မဟုတ် [iPhone](phone-iphone.my.md#အလုပ်မဖြစ်လျှင်) ကိုကြည့်ပါ။
 
 တစ်ခုခု အလုပ်မလုပ်ပါသလား။ ဉာဏ်ရည်တုကို မေးပါ သို့မဟုတ် ပရောဂျက်ထံ [Telegram](https://t.me/david1799) သို့မဟုတ် [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) တွင် စာရေးပါ။

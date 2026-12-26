@@ -17,7 +17,7 @@ CapCut नेटवर्क गड़बड़ी दिखाता है, �
 
 कंप्यूटर का प्रोग्राम अभी हिंदी में उपलब्ध नहीं है और अंग्रेज़ी दिखाता है। इसलिए उसके बटनों के नाम यहाँ अंग्रेज़ी में दिए हैं और अर्थ कोष्ठक में है।
 
-1. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
+1. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.hi.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
 2. **All ways and settings** (सभी तरीके और सेटिंग) दबाएँ, फिर **Set which sites must open** (तय करें कौन-सी साइटें खुलनी चाहिए) और **Which sites must open?** (कौन-सी साइटें खुलनी चाहिए?)। `capcut.com` लिखें और **Save** (सेव करें) दबाएँ ताकि खोज के दौरान वेबसाइट के जवाब की जाँच हो सके। यह जाँच टेम्पलेट या अपलोड को कवर नहीं करती।
 3. **Country** (देश) दबाएँ और ऐसा देश चुनें जहाँ CapCut उपलब्ध हो, फिर **Connect** (कनेक्ट करें) दबाएँ।
 4. अगर आप CapCut का डेस्कटॉप ऐप इस्तेमाल करते हैं (सिर्फ़ ब्राउज़र नहीं), तो **Entire computer** (पूरा कंप्यूटर) चालू करें ([चुनें कि VPN से क्या होकर जाए](whole-computer.hi.md))।

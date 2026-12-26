@@ -31,13 +31,13 @@ Kostenlose Server aus der offenen Liste gehören Fremden, die sehen, welche Webs
 
 ## 2. Heim-Gateway auf Linux (keine App auf Apple TV)
 
-Funktioniert auf jedem Apple-TV-Modell, auch älteren, ohne Ihren Router zu ändern. Sie brauchen einen immer laufenden Linux-Computer, der per Ethernet-Kabel mit dem Router verbunden ist und auf dem Docker läuft. Prüfen Sie zuerst [ob es für mich passt](home-gateway.de.md#will-it-fit-me).
+Funktioniert auf jedem Apple-TV-Modell, auch älteren, ohne Ihren Router zu ändern. Sie brauchen einen immer laufenden Linux-Computer, der per Ethernet-Kabel mit dem Router verbunden ist und auf dem Docker läuft. Prüfen Sie zuerst [ob es für mich passt](home-gateway.de.md#passt-das-für-mich).
 
-1. Starten Sie den Container und führen Sie den Befehl `steps` aus [VPN für das ganze Zuhause](home-gateway.de.md#setup) aus.
+1. Starten Sie den Container und führen Sie den Befehl `steps` aus [VPN für das ganze Zuhause](home-gateway.de.md#einrichtung) aus.
 2. Öffnen Sie auf Apple TV **Einstellungen → Netzwerk** und wählen Sie Ihre **WLAN**- oder **Ethernet**-Verbindung.
 3. Öffnen Sie **IP konfigurieren**, wählen Sie **Manuell** und geben Sie IP-Adresse des Geräts, Subnetzmaske und Router (Container-Adresse) ein, die `steps` anzeigt.
 4. Öffnen Sie **DNS konfigurieren**, wählen Sie **Manuell** und geben Sie die Container-Adresse ein.
-5. Schalten Sie IPv6 in den Einstellungen Ihres Routers aus, damit kein Datenverkehr am reinen IPv4-Gateway vorbeigeht ([IPv6 prüfen](home-gateway.de.md#check-ipv6)).
+5. Schalten Sie IPv6 in den Einstellungen Ihres Routers aus, damit kein Datenverkehr am reinen IPv4-Gateway vorbeigeht ([IPv6 prüfen](home-gateway.de.md#ipv6-prüfen)).
 
 Um Apple TV auf normales Internet zurückzustellen, stellen Sie **IP konfigurieren** und **DNS konfigurieren** wieder auf **Automatisch**.
 

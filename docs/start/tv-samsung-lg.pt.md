@@ -22,7 +22,7 @@ As TVs Samsung usam Tizen e as TVs LG usam webOS. Nosso app não pode ser instal
 3. Digite o endereço IP, a máscara de sub-rede, o gateway e o DNS fornecidos pelo gateway e conecte.
 4. Para voltar ao normal, coloque tudo em automático de novo.
 
-Também [confira o IPv6](home-gateway.pt.md#check-ipv6) no roteador, senão parte do tráfego passa fora da VPN.
+Também [confira o IPv6](home-gateway.pt.md#verifique-o-ipv6) no roteador, senão parte do tráfego passa fora da VPN.
 
 <a id="through-a-windows-computer"></a>
 

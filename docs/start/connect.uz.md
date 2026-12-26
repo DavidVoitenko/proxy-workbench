@@ -37,7 +37,7 @@ Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsat
 - **Hech narsa yordam bermayapti.** Keyinroq yoki boshqa tarmoqda qayta urinib ko‘ring: bepul serverlar kelib-ketadi. Proksi sotib olgan bo‘lsangiz, [u orqali ulaning](own-proxy.uz.md).
 - **Bitta sayt hali ham ochilmayapti.** **All ways and settings** (Barcha usullar va sozlamalar), keyin **Find out why a site does not open** (Sayt nega ochilmayotganini aniqlash)ni bosing va [manzilini kiriting](site-does-not-open.uz.md).
 - **Bitta dastur VPN orqali o‘tmayapti.** [**Entire computer** (Butun kompyuter)](whole-computer.uz.md)ni yoqing.
-- **Bank ishlashdan bosh tortyapti.** Bankdan foydalanganda **Disconnect** tugmasini bosing yoki [bankni VPN’dan tashqarida qoldiring](whole-computer.uz.md#only-some-sites).
+- **Bank ishlashdan bosh tortyapti.** Bankdan foydalanganda **Disconnect** tugmasini bosing yoki [bankni VPN’dan tashqarida qoldiring](whole-computer.uz.md#faqat-bazi-saytlar).
 - **Xatodan keyin internet yo‘qoldi.** Ilovani qayta ishga tushiring. [Bu haqda batafsil](it-does-not-work.uz.md#internet-butunlay-uzildi)
 
 ## Bu yerda yana nimalar qilishingiz mumkin

@@ -22,7 +22,7 @@ Fire OS versiyasini ko‘rish uchun **Settings → Device Options → System Upd
 
 ## Fire OS 8 ga Android ilovasini o‘rnating
 
-1. Planshetda Silk Browser’ni oching, [yuklab olish sahifasiga](https://proxyworkbench.com/download.html#android) o‘ting va `ARM64` `.apk` faylini yuklab oling. O‘rnatishni rad etsa, `ARMv7` ni sinab ko‘ring.
+1. Planshetda Silk Browser’ni oching, [yuklab olish sahifasiga](https://proxyworkbench.com/download.uz.html#android) o‘ting va `ARM64` `.apk` faylini yuklab oling. O‘rnatishni rad etsa, `ARMv7` ni sinab ko‘ring.
 2. **Settings → Security & Privacy → Apps from Unknown Sources** (yoki Install unknown apps) bo‘limini oching.
 3. Silk Browser’ga (yoki `.apk` faylini ochadigan Files ilovasiga) ilovalar o‘rnatishga ruxsat bering.
 4. Yuklab olingan `.apk` faylini oching va **Install**ni bosing.

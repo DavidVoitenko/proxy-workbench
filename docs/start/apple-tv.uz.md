@@ -23,7 +23,7 @@ Bizning ilovamiz Apple TV da ishlamaydi. Sizda ikkita asosiy yo‘l bor: Apple T
 Bosqichlar:
 
 1. Apple TV da App Store’ni oching va **Karing** yoki **Happ - Proxy Utility for TV** ilovasini o‘rnating. Soxtasini o‘rnatmaslik uchun dasturchi nomini tekshiring.
-2. [O‘z serveringiz](i-have-a-key.uz.md) uchun havola tayyorlang yoki [serverlar sahifasi](https://proxyworkbench.com/servers.html)dan mamlakat ro‘yxati havolasini nusxalang.
+2. [O‘z serveringiz](i-have-a-key.uz.md) uchun havola tayyorlang yoki [serverlar sahifasi](https://proxyworkbench.com/servers.uz.html)dan mamlakat ro‘yxati havolasini nusxalang.
 3. Havolani Apple TV ga qo‘shish uchun ilovaning import ekraniga (telefon yoki veb-manzil orqali) amal qiling.
 4. Ulanishni boshlang va tvOS VPN so‘roviga ruxsat bering.
 
@@ -44,7 +44,7 @@ Apple TV ni oddiy internetga qaytarish uchun **Configure IP** va **Configure DNS
 ## Boshqa usullar
 
 - **AirPlay orqali butun ekranni aks ettirish:** Mac, iPhone yoki iPad da VPNni yoqing va butun ekranni Apple TV ga aks ettiring ([Apple AirPlay](https://support.apple.com/en-us/102661)). Video pleyer ichidagi AirPlay tugmasi VPNni chetlab o‘tadi, chunki Apple TV videoni o‘zi yuklaydi.
-- **HDMI kabel yoki marshrutizator:** kompyuterni HDMI bilan ulang yoki [o‘z serveringiz bilan marshrutizator](tv-console-router.uz.md#for-experienced-people-a-router) sozlang.
+- **HDMI kabel yoki marshrutizator:** kompyuterni HDMI bilan ulang yoki [o‘z serveringiz bilan marshrutizator](tv-console-router.uz.md#tajribali-foydalanuvchilar-uchun-router) sozlang.
 
 Oddiy Apple TV modellarida Wi-Fi sozlamalarida qo‘lda proksi menyusi yo‘q; tvOS da qo‘lda proksi uchun MDM konfiguratsiya profillari kerak.
 

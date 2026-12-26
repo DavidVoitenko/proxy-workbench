@@ -69,6 +69,6 @@ order: 1
 - **다른 VPN이 방해함.** [끄거나 삭제하기](turn-off-vpn.ko.md).
 - **VPN 요금이 청구됐나요?** [해지 방법](cancel-vpn-subscription.ko.md).
 - **프록시가 너무 적음.** [작동하는 무료 프록시 찾기](find-free-proxies.ko.md)를 확인하세요.
-- **휴대전화 앱이 작동하지 않음.** [Android](phone-android.ko.md#작동하지-않을-때) 또는 [iPhone](phone-iphone.ko.md#if-it-did-not-work)을 확인하세요.
+- **휴대전화 앱이 작동하지 않음.** [Android](phone-android.ko.md#작동하지-않을-때) 또는 [iPhone](phone-iphone.ko.md#작동하지-않을-때)을 확인하세요.
 
 여전히 문제가 있나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

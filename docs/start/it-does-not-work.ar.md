@@ -73,6 +73,6 @@ order: 1
 - **يعيق VPN آخر الاتصال.** [أوقفه أو أزله](turn-off-vpn.ar.md).
 - **خُصمت منك رسوم مقابل VPN؟** [كيف تلغي الاشتراك](cancel-vpn-subscription.ar.md).
 - **عدد البروكسيات قليل.** راجع [اعثر على بروكسيات مجانية تعمل](find-free-proxies.ar.md).
-- **لا يعمل التطبيق على الهاتف.** راجع [Android](phone-android.ar.md#إذا-لم-يعمل) أو [iPhone](phone-iphone.ar.md#if-it-did-not-work).
+- **لا يعمل التطبيق على الهاتف.** راجع [Android](phone-android.ar.md#إذا-لم-يعمل) أو [iPhone](phone-iphone.ar.md#إذا-لم-يعمل).
 
 هل هناك شيء لا يعمل؟ اسأل مساعدًا ذكيًا أو اكتب إلى المشروع على [Telegram](https://t.me/david1799) أو [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

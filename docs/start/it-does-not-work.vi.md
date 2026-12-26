@@ -73,6 +73,6 @@ Khi bạn ẩn địa chỉ hoặc dùng bảo vệ hai lớp, ứng dụng sẽ
 - **VPN khác đang cản trở.** [Tắt hoặc gỡ bỏ VPN đó](turn-off-vpn.vi.md).
 - **Bị tính phí VPN?** [Cách hủy gói đăng ký](cancel-vpn-subscription.vi.md).
 - **Có quá ít proxy.** Xem [Tìm proxy miễn phí đang hoạt động](find-free-proxies.vi.md).
-- **Ứng dụng trên điện thoại không hoạt động.** Xem [Android](phone-android.vi.md#nếu-không-hoạt-động) hoặc [iPhone](phone-iphone.vi.md#if-it-did-not-work).
+- **Ứng dụng trên điện thoại không hoạt động.** Xem [Android](phone-android.vi.md#nếu-không-hoạt-động) hoặc [iPhone](phone-iphone.vi.md#nếu-không-hoạt-động).
 
 Có điều gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

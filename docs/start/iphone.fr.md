@@ -199,7 +199,7 @@ Plus de détails : [Connecter un iPhone : trois méthodes](phone-iphone.fr.md#2-
 
 ## La passerelle domestique (toutes les applications, aucune app sur l’iPhone)
 
-Cette méthode concerne un ordinateur Linux qui reste allumé à la maison et relié au routeur par câble Ethernet (un NAS, un Raspberry Pi ou un mini-PC avec Docker ; voir les [prérequis](home-gateway.fr.md#est-ce-fait-pour-moi)). Le Wi-Fi sur l’ordinateur Linux ne fonctionne pas, et Docker sur Windows et Mac ne peut pas donner au conteneur sa propre adresse sur votre réseau domestique. Rien n’est installé sur l’iPhone, et tout le trafic IPv4 des applications passe par la passerelle sur le Wi-Fi domestique (désactivez l’IPv6 dans le routeur pour que le trafic ne passe pas à côté).
+Cette méthode concerne un ordinateur Linux qui reste allumé à la maison et relié au routeur par câble Ethernet (un NAS, un Raspberry Pi ou un mini-PC avec Docker ; voir les [prérequis](home-gateway.fr.md#est-ce-fait-pour-moi-)). Le Wi-Fi sur l’ordinateur Linux ne fonctionne pas, et Docker sur Windows et Mac ne peut pas donner au conteneur sa propre adresse sur votre réseau domestique. Rien n’est installé sur l’iPhone, et tout le trafic IPv4 des applications passe par la passerelle sur le Wi-Fi domestique (désactivez l’IPv6 dans le routeur pour que le trafic ne passe pas à côté).
 
 1. Téléchargez [compose.gateway.yml](../../compose.gateway.yml) dans un dossier sur votre machine Linux.
 2. Créez un fichier `.env` à côté avec les valeurs de `ip route` (valeurs entre apostrophes simples) :

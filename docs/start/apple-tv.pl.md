@@ -31,13 +31,13 @@ Darmowe serwery z otwartej listy należą do nieznajomych, którzy widzą otwier
 
 ## 2. Brama domowa na Linuksie (bez aplikacji na Apple TV)
 
-Działa na każdym modelu Apple TV, także starszym, bez zmieniania routera. Potrzebujesz stale włączonego komputera z Linuksem podłączonego do routera kablem Ethernet z uruchomionym Dockerem. Najpierw sprawdź, [czy to rozwiązanie pasuje do Ciebie](home-gateway.pl.md#will-it-fit-me).
+Działa na każdym modelu Apple TV, także starszym, bez zmieniania routera. Potrzebujesz stale włączonego komputera z Linuksem podłączonego do routera kablem Ethernet z uruchomionym Dockerem. Najpierw sprawdź, [czy to rozwiązanie pasuje do Ciebie](home-gateway.pl.md#czy-to-rozwiązanie-jest-dla-mnie).
 
-1. Uruchom kontener i wykonaj polecenie `steps` z instrukcji [VPN dla całego domu](home-gateway.pl.md#setup).
+1. Uruchom kontener i wykonaj polecenie `steps` z instrukcji [VPN dla całego domu](home-gateway.pl.md#konfiguracja).
 2. Na Apple TV otwórz **Ustawienia → Sieć** i wybierz połączenie **Wi-Fi** albo **Ethernet**.
 3. Otwórz **Konfiguruj IP**, wybierz **Ręcznie** i wpisz adres IP urządzenia, maskę podsieci oraz router (adres kontenera) pokazane przez `steps`.
 4. Otwórz **Konfiguruj DNS**, wybierz **Ręcznie** i wpisz adres kontenera.
-5. Wyłącz IPv6 w ustawieniach routera, aby ruch nie omijał bramy działającej tylko po IPv4 ([sprawdź IPv6](home-gateway.pl.md#check-ipv6)).
+5. Wyłącz IPv6 w ustawieniach routera, aby ruch nie omijał bramy działającej tylko po IPv4 ([sprawdź IPv6](home-gateway.pl.md#sprawdź-ipv6)).
 
 Aby przywrócić na Apple TV zwykły internet, przestaw **Konfiguruj IP** i **Konfiguruj DNS** z powrotem na **Automatycznie**.
 

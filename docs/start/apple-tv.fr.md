@@ -31,13 +31,13 @@ Les serveurs gratuits de la liste ouverte appartiennent à des inconnus qui voie
 
 ## 2. Passerelle domestique sur Linux (sans application sur Apple TV)
 
-Fonctionne sur n’importe quel modèle d’Apple TV, même ancien, sans modifier votre routeur. Il vous faut un ordinateur Linux toujours allumé, relié au routeur par câble Ethernet et faisant tourner Docker. Vérifiez d’abord [si cela vous convient](home-gateway.fr.md#will-it-fit-me).
+Fonctionne sur n’importe quel modèle d’Apple TV, même ancien, sans modifier votre routeur. Il vous faut un ordinateur Linux toujours allumé, relié au routeur par câble Ethernet et faisant tourner Docker. Vérifiez d’abord [si cela vous convient](home-gateway.fr.md#est-ce-fait-pour-moi-).
 
-1. Lancez le conteneur et exécutez la commande `steps` indiquée dans [VPN pour toute la maison](home-gateway.fr.md#setup).
+1. Lancez le conteneur et exécutez la commande `steps` indiquée dans [VPN pour toute la maison](home-gateway.fr.md#installation).
 2. Sur Apple TV, ouvrez **Réglages → Réseau** et sélectionnez votre connexion **Wi-Fi** ou **Ethernet**.
 3. Ouvrez **Configurer l’IP**, choisissez **Manuel**, puis saisissez l’adresse IP de l’appareil, le masque de sous-réseau et le routeur (adresse du conteneur) affichés par `steps`.
 4. Ouvrez **Configurer le DNS**, choisissez **Manuel**, et saisissez l’adresse du conteneur.
-5. Désactivez IPv6 dans les réglages de votre routeur pour que le trafic ne contourne pas la passerelle IPv4 uniquement ([vérifier IPv6](home-gateway.fr.md#check-ipv6)).
+5. Désactivez IPv6 dans les réglages de votre routeur pour que le trafic ne contourne pas la passerelle IPv4 uniquement ([vérifier IPv6](home-gateway.fr.md#vérifier-lipv6)).
 
 Pour remettre l’Apple TV sur le réseau normal, repassez **Configurer l’IP** et **Configurer le DNS** sur **Automatique**.
 

@@ -19,7 +19,7 @@ order: 11
 
 कंप्यूटर का प्रोग्राम अभी हिंदी में उपलब्ध नहीं है और अंग्रेज़ी दिखाता है। इसलिए उसके बटनों के नाम यहाँ अंग्रेज़ी में दिए हैं और अर्थ कोष्ठक में है।
 
-1. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
+1. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.hi.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
 2. **All ways and settings** (सभी तरीके और सेटिंग) दबाएँ, फिर **Free ways: without a server, Telegram** (मुफ़्त तरीके: बिना सर्वर, Telegram) चुनें।
 3. **Free proxies found and checked by the app** (ऐप द्वारा ढूँढे और जाँचे गए मुफ़्त प्रॉक्सी) खोलें।
 4. जिस साइट की ज़रूरत हो उसका नाम लिखें, या जगह खाली छोड़ दें।

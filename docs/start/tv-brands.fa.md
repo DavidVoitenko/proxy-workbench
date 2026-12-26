@@ -38,7 +38,7 @@ order: 16.5
 ## ۳. روش مناسب سیستمتان را بردارید
 
 - **Google TV یا Android TV:** با نسخهٔ 10 یا جدیدتر، [برنامهٔ ما را روی تلویزیون نصب کنید](android-tv.fa.md).
-- **Fire OS 8 یا جدیدتر:** [برنامهٔ ما را روی Fire TV نصب کنید](fire-tv.fa.md). روی Fire OS 7 و Vega OS اجرا نمی‌شود؛ [آن صفحه](fire-tv.fa.md#will-it-fit-my-fire-tv) می‌گوید چه‌کار کنید.
+- **Fire OS 8 یا جدیدتر:** [برنامهٔ ما را روی Fire TV نصب کنید](fire-tv.fa.md). روی Fire OS 7 و Vega OS اجرا نمی‌شود؛ [آن صفحه](fire-tv.fa.md#آیا-روی-fire-tv-من-نصب-میشود) می‌گوید چه‌کار کنید.
 - **Tizen یا webOS:** هیچ برنامه‌ای از ما روی آن نصب نمی‌شود. [Samsung و LG](tv-samsung-lg.fa.md) را ببینید.
 - **Titan OS یا VIDAA:** برنامهٔ ما برای Android ساخته شده و روی آن نصب نمی‌شود. از کابل HDMI از رایانه، یک [روتر با سرور خودتان](tv-console-router.fa.md#برای-کاربران-باتجربه-روتر)، یا اگر تلویزیون اجازه می‌دهد gateway و DNS را دستی وارد کنید، از [دروازهٔ خانگی](home-gateway.fa.md) استفاده کنید.
 - **Roku:** برنامهٔ ما نصب نمی‌شود و [راه‌اندازی شبکه](https://support.roku.com/en-us/article/connect-to-wifi) فقط نوع اتصال، شبکهٔ Wi-Fi و گذرواژه را می‌پرسد، پس جایی برای وارد کردن gateway یا پروکسی وجود ندارد. از یک [روتر با سرور خودتان](tv-console-router.fa.md#برای-کاربران-باتجربه-روتر) یا [نقطهٔ اتصال Windows](tv-samsung-lg.fa.md#through-a-windows-computer) استفاده کنید.

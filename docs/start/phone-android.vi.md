@@ -54,7 +54,7 @@ order: 2
 - **Luôn ẩn địa chỉ.** Chạm **Thêm → Dành cho người có kinh nghiệm → Trang web nào dùng VPN**, rồi bật **Luôn ẩn địa chỉ của tôi**. Khi đó, trang web chỉ mở qua máy chủ. Nếu Android tự đóng ứng dụng, trang web sẽ lại thấy địa chỉ của bạn. Bật **Chặn kết nối khi không có VPN** trong phần cài đặt VPN của Android để ngăn việc đó.
 - **Mọi thứ ổn chứ.** Chạm **Thêm → Trợ giúp → Mọi thứ ổn chứ** để kiểm tra điện thoại, mạng và ứng dụng chỉ bằng một lần chạm, rồi sao chép báo cáo không có dữ liệu cá nhân. [Tìm hiểu thêm](it-does-not-work.vi.md#mọi-thứ-ổn-chứ)
 - **Cập nhật phiên bản mới.** Ứng dụng tự cập nhật. Đôi khi Android yêu cầu bạn xác nhận. Mọi tùy chọn liên quan nằm trong **Thêm → Dành cho người có kinh nghiệm → Cập nhật** (và **Thêm → Cập nhật** khi có bản cập nhật).
-- **Proxy miễn phí cho ứng dụng khác.** Chạm **Thêm**, sau đó chạm **Proxy miễn phí**. [Tìm hiểu thêm](find-free-proxies.vi.md#on-an-android-phone)
+- **Proxy miễn phí cho ứng dụng khác.** Chạm **Thêm**, sau đó chạm **Proxy miễn phí**. [Tìm hiểu thêm](find-free-proxies.vi.md#trên-điện-thoại-android)
 - **Ứng dụng kín đáo.** Trong **Thêm → Ứng dụng kín đáo**, bạn có thể chọn biểu tượng và tên trung tính trên màn hình chính (Máy tính, Ghi chú, Thời tiết hoặc Đồng hồ), bật khóa bằng mã PIN, hình vẽ, vân tay hoặc khuôn mặt của điện thoại, hoặc chạm **Xóa tất cả** để xóa dữ liệu đã lưu và đóng ứng dụng. Android vẫn hiển thị tên thật trong phần cài đặt Android, biểu tượng VPN trên thanh trạng thái khi đang kết nối và thông báo hệ thống bắt buộc của Android.
 - **Ngôn ngữ.** Ứng dụng có 24 ngôn ngữ và dùng ngôn ngữ của điện thoại. **Thêm → Ngôn ngữ và giao diện** chỉ đổi ngôn ngữ trong ứng dụng.
 

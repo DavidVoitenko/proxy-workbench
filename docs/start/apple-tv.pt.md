@@ -31,13 +31,13 @@ Servidores grátis da lista aberta pertencem a desconhecidos que veem quais site
 
 ## 2. Gateway doméstico em Linux (sem app na Apple TV)
 
-Funciona em qualquer modelo de Apple TV, inclusive os mais antigos, sem mexer no roteador. Você precisa de um computador Linux sempre ligado, conectado ao roteador por cabo Ethernet e rodando Docker. Primeiro confira [se vai servir para mim](home-gateway.pt.md#will-it-fit-me).
+Funciona em qualquer modelo de Apple TV, inclusive os mais antigos, sem mexer no roteador. Você precisa de um computador Linux sempre ligado, conectado ao roteador por cabo Ethernet e rodando Docker. Primeiro confira [se vai servir para mim](home-gateway.pt.md#vai-servir-para-mim).
 
-1. Inicie o contêiner e rode o comando `steps` de [VPN para a casa inteira](home-gateway.pt.md#setup).
+1. Inicie o contêiner e rode o comando `steps` de [VPN para a casa inteira](home-gateway.pt.md#configuração).
 2. Na Apple TV, abra **Ajustes → Rede** e selecione sua conexão **Wi-Fi** ou **Ethernet**.
 3. Abra **Configurar IP**, escolha **Manual** e digite o endereço IP do aparelho, a máscara de sub-rede e o roteador (endereço do contêiner) mostrados por `steps`.
 4. Abra **Configurar DNS**, escolha **Manual** e digite o endereço do contêiner.
-5. Desative o IPv6 nas configurações do roteador para o tráfego não escapar do gateway só IPv4 ([conferir IPv6](home-gateway.pt.md#check-ipv6)).
+5. Desative o IPv6 nas configurações do roteador para o tráfego não escapar do gateway só IPv4 ([conferir IPv6](home-gateway.pt.md#verifique-o-ipv6)).
 
 Para voltar a Apple TV à internet normal, mude **Configurar IP** e **Configurar DNS** de volta para **Automático**.
 

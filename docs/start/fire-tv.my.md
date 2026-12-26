@@ -21,14 +21,14 @@ Settings → My Fire TV (သို့မဟုတ် Device & Software) → Abou
 - **Fire OS 7 သို့မဟုတ် ပိုဟောင်း:** ထည့်သွင်းမရပါ၊ ကျွန်ုပ်တို့၏ အက်ပ်သည် Android 10 လိုအပ်ပြီး [Fire OS 7 သည် Android 9 ဖြစ်သည်](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)။ ၎င်းတွင် 3rd generation Stick, Stick Lite နှင့် ပထမ 4K Max တို့ ပါဝင်သည်။
 - **Vega OS:** ကျွန်ုပ်တို့၏ Android ဖိုင်ကို ထိုနေရာတွင် ထည့်သွင်းမရပါ။ ဥပမာ 4K Select နှင့် 2026 stick များ ဖြစ်သည်၊ [စာရင်းကို ကြည့်ပါ](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)။
 
-မကိုက်ညီပါက ကွန်ပျူတာမှ HDMI ကြိုးကို သုံးပါ သို့မဟုတ် [ကိုယ်ပိုင်ဆာဗာပါသော ရောက်တာ](tv-console-router.my.md#for-experienced-people-a-router) ကို သုံးပါ။
+မကိုက်ညီပါက ကွန်ပျူတာမှ HDMI ကြိုးကို သုံးပါ သို့မဟုတ် [ကိုယ်ပိုင်ဆာဗာပါသော ရောက်တာ](tv-console-router.my.md#အတွေ့အကြုံရှိသူများအတွက်-ရောက်တာ) ကို သုံးပါ။
 
 ## ကျွန်ုပ်တို့၏ Android အက်ပ်ကို ထည့်သွင်းရန်
 
 1. Settings → My Fire TV → About ကို ဖွင့်ပြီး စက်အမည်ကို ရွေးကာ အလယ်ခလုတ်ကို 7 ကြိမ် နှိပ်ပါ။ Developer Options ပေါ်လာမည်။
 2. Amazon Appstore တွင် Downloader ကဲ့သို့ လိပ်စာမှ ဖိုင်ဒေါင်းလုဒ်လုပ်ပေးသော အက်ပ်တစ်ခုကို ထည့်သွင်းပါ။
 3. Developer Options တွင် ထိုအက်ပ်အတွက် [အမည်မသိရင်းမြစ်မှ အက်ပ်များ ခွင့်ပြုရန်](https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device.html) (သို့မဟုတ် Install unknown apps) ကို ဖွင့်ပါ။
-4. ၎င်းထဲတွင် [ဒေါင်းလုဒ်စာမျက်နှာ](https://proxyworkbench.com/download.html) ကို ဖွင့်ပြီး `android-armv7.apk` ဖိုင်ကို ယူပါ ([ဘယ်ဖိုင်ယူရမလဲ](../phone/personal-vpn-android.md#which-file-to-take))။ Fire TV က ငြင်းပယ်လျှင် `android-arm64.apk` ကို ယူပါ။
+4. ၎င်းထဲတွင် [ဒေါင်းလုဒ်စာမျက်နှာ](https://proxyworkbench.com/download.my.html) ကို ဖွင့်ပြီး `android-armv7.apk` ဖိုင်ကို ယူပါ ([ဘယ်ဖိုင်ယူရမလဲ](../phone/personal-vpn-android.md#which-file-to-take))။ Fire TV က ငြင်းပယ်လျှင် `android-arm64.apk` ကို ယူပါ။
 5. ထည့်သွင်းပြီး **Workbench VPN** ကို ဖွင့်ကာ အဆင့် 3 မှ ခွင့်ပြုချက်ကို ပြန်ပိတ်ပါ။
 6. **ချိတ်ဆက်ရန်** ကို နှိပ်ပြီး **သိပါပြီ၊ ချိတ်ဆက်ရန်** (သူစိမ်းများ၏ ဆာဗာများလည်း ပါ) သို့မဟုတ် **သူစိမ်းများ၏ ဆာဗာမပါဘဲ** ကို ရွေးကာ VPN တောင်းဆိုချက်ကို သဘောတူပါ။
 

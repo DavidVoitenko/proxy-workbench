@@ -38,10 +38,10 @@ order: 16.5
 ## 3. اختر الطريقة المناسبة لنظامك
 
 - **Google TV أو Android TV:** مع الإصدار 10 أو أحدث، [ثبّت تطبيقنا على التلفاز](android-tv.ar.md).
-- **Fire OS 8 أو أحدث:** [ثبّت تطبيقنا على Fire TV](fire-tv.ar.md). لا يمكن تشغيله على Fire OS 7 وVega OS؛ وتوضح [تلك الصفحة](fire-tv.ar.md#will-it-fit-my-fire-tv) ما يجب فعله.
+- **Fire OS 8 أو أحدث:** [ثبّت تطبيقنا على Fire TV](fire-tv.ar.md). لا يمكن تشغيله على Fire OS 7 وVega OS؛ وتوضح [تلك الصفحة](fire-tv.ar.md#هل-يناسب-جهاز-fire-tv-لديّ) ما يجب فعله.
 - **Tizen أو webOS:** لا يمكن تثبيت تطبيقنا. راجع [Samsung وLG](tv-samsung-lg.ar.md).
-- **Titan OS أو VIDAA:** صُمم تطبيقنا لنظام Android ولا يُثبّت هناك. استخدم كابل HDMI من كمبيوتر، أو [موجّهًا مع خادمك الخاص](tv-console-router.ar.md#for-experienced-people-a-router)، أو [البوابة المنزلية](home-gateway.ar.md) إذا كان التلفاز يسمح بإدخال البوابة وDNS يدويًا.
-- **Roku:** لا يُثبّت تطبيقنا هناك، ولا يطلب [إعداد الشبكة](https://support.roku.com/en-us/article/connect-to-wifi) سوى نوع الاتصال وشبكة Wi-Fi وكلمة المرور، لذا لا يوجد مكان لإدخال بوابة أو بروكسي. استخدم [موجّهًا مع خادمك الخاص](tv-console-router.ar.md#for-experienced-people-a-router) أو [نقطة اتصال Windows](tv-samsung-lg.ar.md#through-a-windows-computer).
+- **Titan OS أو VIDAA:** صُمم تطبيقنا لنظام Android ولا يُثبّت هناك. استخدم كابل HDMI من كمبيوتر، أو [موجّهًا مع خادمك الخاص](tv-console-router.ar.md#لذوي-الخبرة-موجّه)، أو [البوابة المنزلية](home-gateway.ar.md) إذا كان التلفاز يسمح بإدخال البوابة وDNS يدويًا.
+- **Roku:** لا يُثبّت تطبيقنا هناك، ولا يطلب [إعداد الشبكة](https://support.roku.com/en-us/article/connect-to-wifi) سوى نوع الاتصال وشبكة Wi-Fi وكلمة المرور، لذا لا يوجد مكان لإدخال بوابة أو بروكسي. استخدم [موجّهًا مع خادمك الخاص](tv-console-router.ar.md#لذوي-الخبرة-موجّه) أو [نقطة اتصال Windows](tv-samsung-lg.ar.md#through-a-windows-computer).
 - **tvOS (Apple TV):** راجع [Apple TV عبر VPN](apple-tv.ar.md).
 
 هل هناك شيء لا يعمل؟ اسأل مساعدًا ذكيًا أو اكتب إلى المشروع على [Telegram](https://t.me/david1799) أو [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

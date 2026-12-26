@@ -33,7 +33,7 @@ ADB မဖွင့်မီ စက်တွင်းဖိုင်များ
 
 1. Settings → Developers → Linux development environment ကိုဖွင့်ပြီး Turn on ကို ရွေးပါ။
 2. Linux development environment အောက်တွင် Develop Android apps ကိုဖွင့်ပြီး ADB debugging ကို ဖွင့်ပါ။ Chromebook ပြန်စတင်မည်။
-3. [ဒေါင်းလုဒ်စာမျက်နှာ](https://proxyworkbench.com/download.html#android) မှ `.apk` ကို ဒေါင်းလုဒ်လုပ်ပါ: Intel/AMD Chromebook အတွက် `x86-64` ကို ရွေးပါ၊ ARM Chromebook အတွက် `ARM64` ကို ရွေးပါ။ ၎င်းကို Linux files ထဲတွင် သိမ်းပါ။
+3. [ဒေါင်းလုဒ်စာမျက်နှာ](https://proxyworkbench.com/download.my.html#android) မှ `.apk` ကို ဒေါင်းလုဒ်လုပ်ပါ: Intel/AMD Chromebook အတွက် `x86-64` ကို ရွေးပါ၊ ARM Chromebook အတွက် `ARM64` ကို ရွေးပါ။ ၎င်းကို Linux files ထဲတွင် သိမ်းပါ။
 4. Linux terminal တွင် လိုအပ်ပါက `adb` ပက်ကေ့ဂျ်ကို ထည့်သွင်းပါ။ `adb connect arc` ကို ရိုက်ပြီး အတည်ပြုချက်ကို လက်ခံကာ `adb install filename.apk` ကို နှိပ်၍ စတင်ပါ။
 5. Launcher မှ Workbench VPN ကို ဖွင့်ပြီး **စတင်ရန်** နှင့် **ချိတ်ဆက်ရန်** ကို နှိပ်ပါ။
 

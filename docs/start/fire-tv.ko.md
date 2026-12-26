@@ -21,7 +21,7 @@ order: 20.6
 - **Fire OS 7 이하:** 앱에 Android 10이 필요하고 [Fire OS 7은 Android 9](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)이기 때문에 설치되지 않아요. 3세대 Stick, Stick Lite, 첫 번째 4K Max가 여기에 포함돼요.
 - **Vega OS:** Android 파일은 설치되지 않아요. 예를 들어 4K Select와 2026년형 스틱이 해당하며, [목록](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)에서 확인하세요.
 
-맞지 않는다면 컴퓨터의 HDMI 케이블이나 [내 서버가 있는 공유기](tv-console-router.ko.md#for-experienced-people-a-router)를 사용하세요.
+맞지 않는다면 컴퓨터의 HDMI 케이블이나 [내 서버가 있는 공유기](tv-console-router.ko.md#숙련자용-공유기)를 사용하세요.
 
 ## Android 앱 설치하기
 

@@ -31,13 +31,13 @@ Los servidores gratuitos de la lista abierta pertenecen a desconocidos que ven q
 
 ## 2. Pasarela doméstica en Linux (sin app en Apple TV)
 
-Funciona en cualquier modelo de Apple TV, incluidos los antiguos, sin cambiar el router. Necesita un ordenador Linux siempre encendido, conectado al router con cable Ethernet y ejecutando Docker. Compruebe primero [si le servirá](home-gateway.es.md#will-it-fit-me).
+Funciona en cualquier modelo de Apple TV, incluidos los antiguos, sin cambiar el router. Necesita un ordenador Linux siempre encendido, conectado al router con cable Ethernet y ejecutando Docker. Compruebe primero [si le servirá](home-gateway.es.md#me-sirve-este-método).
 
-1. Inicie el contenedor y ejecute el comando `steps` de [VPN para toda la casa](home-gateway.es.md#setup).
+1. Inicie el contenedor y ejecute el comando `steps` de [VPN para toda la casa](home-gateway.es.md#configuración).
 2. En Apple TV abra **Ajustes → Red** y elija su conexión **Wi-Fi** o **Ethernet**.
 3. Abra **Configurar IP**, elija **Manual** e introduzca la dirección IP del dispositivo, la máscara de subred y el router (dirección del contenedor) que muestra `steps`.
 4. Abra **Configurar DNS**, elija **Manual** e introduzca la dirección del contenedor.
-5. Desactive IPv6 en los ajustes del router para que el tráfico no se salte la pasarela, que solo usa IPv4 ([compruebe IPv6](home-gateway.es.md#check-ipv6)).
+5. Desactive IPv6 en los ajustes del router para que el tráfico no se salte la pasarela, que solo usa IPv4 ([compruebe IPv6](home-gateway.es.md#compruebe-ipv6)).
 
 Para devolver Apple TV a internet normal, cambie **Configurar IP** y **Configurar DNS** de nuevo a **Automático**.
 

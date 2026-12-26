@@ -38,10 +38,10 @@ order: 16.5
 ## 3. သင့်စနစ်အတွက် နည်းလမ်းကို ရွေးပါ
 
 - **Google TV သို့မဟုတ် Android TV:** ဗားရှင်း 10 နှင့်အထက်ဆိုလျှင် [တီဗီတွင် ကျွန်ုပ်တို့၏ အက်ပ်ကို ထည့်သွင်းပါ](android-tv.my.md)။
-- **Fire OS 8 နှင့်အထက်:** [Fire TV တွင် ကျွန်ုပ်တို့၏ အက်ပ်ကို ထည့်သွင်းပါ](fire-tv.my.md)။ Fire OS 7 နှင့် Vega OS တွင် မရနိုင်ပါ။ [ထိုစာမျက်နှာ](fire-tv.my.md#will-it-fit-my-fire-tv) က ဘာလုပ်ရမလဲ ပြောပြထားသည်။
+- **Fire OS 8 နှင့်အထက်:** [Fire TV တွင် ကျွန်ုပ်တို့၏ အက်ပ်ကို ထည့်သွင်းပါ](fire-tv.my.md)။ Fire OS 7 နှင့် Vega OS တွင် မရနိုင်ပါ။ [ထိုစာမျက်နှာ](fire-tv.my.md#ကျွန်ုပ်-fire-tv-နှင့်-ကိုက်ညီပါသလား) က ဘာလုပ်ရမလဲ ပြောပြထားသည်။
 - **Tizen သို့မဟုတ် webOS:** ကျွန်ုပ်တို့၏ အက်ပ်ကို ထည့်သွင်း၍ မရပါ။ [Samsung နှင့် LG](tv-samsung-lg.my.md) ကို ကြည့်ပါ။
-- **Titan OS သို့မဟုတ် VIDAA:** ကျွန်ုပ်တို့၏ အက်ပ်သည် Android အတွက် ဖန်တီးထားသဖြင့် ထိုစနစ်များတွင် မထည့်သွင်းနိုင်ပါ။ ကွန်ပျူတာမှ HDMI ကြိုးဖြင့် သုံးပါ၊ [ကိုယ်ပိုင်ဆာဗာပါသော ရောက်တာ](tv-console-router.my.md#for-experienced-people-a-router) ကို သုံးပါ၊ သို့မဟုတ် တီဗီတွင် gateway နှင့် DNS ကို ကိုယ်တိုင်ထည့်ခွင့်ရှိလျှင် [အိမ်သုံး gateway](home-gateway.my.md) ကို သုံးပါ။
-- **Roku:** ကျွန်ုပ်တို့၏ အက်ပ်ကို မထည့်သွင်းနိုင်သလို [ကွန်ရက်ပြင်ဆင်မှု](https://support.roku.com/en-us/article/connect-to-wifi) ကလည်း ချိတ်ဆက်မှုအမျိုးအစား၊ Wi-Fi ကွန်ရက်နှင့် စကားဝှက်ကိုသာ မေးမြန်းသဖြင့် gateway သို့မဟုတ် ပရောက်စီ ထည့်စရာ နေရာမရှိပါ။ [ကိုယ်ပိုင်ဆာဗာပါသော ရောက်တာ](tv-console-router.my.md#for-experienced-people-a-router) သို့မဟုတ် [Windows ဟော့စပေါ့](tv-samsung-lg.my.md#through-a-windows-computer) ကို သုံးပါ။
+- **Titan OS သို့မဟုတ် VIDAA:** ကျွန်ုပ်တို့၏ အက်ပ်သည် Android အတွက် ဖန်တီးထားသဖြင့် ထိုစနစ်များတွင် မထည့်သွင်းနိုင်ပါ။ ကွန်ပျူတာမှ HDMI ကြိုးဖြင့် သုံးပါ၊ [ကိုယ်ပိုင်ဆာဗာပါသော ရောက်တာ](tv-console-router.my.md#အတွေ့အကြုံရှိသူများအတွက်-ရောက်တာ) ကို သုံးပါ၊ သို့မဟုတ် တီဗီတွင် gateway နှင့် DNS ကို ကိုယ်တိုင်ထည့်ခွင့်ရှိလျှင် [အိမ်သုံး gateway](home-gateway.my.md) ကို သုံးပါ။
+- **Roku:** ကျွန်ုပ်တို့၏ အက်ပ်ကို မထည့်သွင်းနိုင်သလို [ကွန်ရက်ပြင်ဆင်မှု](https://support.roku.com/en-us/article/connect-to-wifi) ကလည်း ချိတ်ဆက်မှုအမျိုးအစား၊ Wi-Fi ကွန်ရက်နှင့် စကားဝှက်ကိုသာ မေးမြန်းသဖြင့် gateway သို့မဟုတ် ပရောက်စီ ထည့်စရာ နေရာမရှိပါ။ [ကိုယ်ပိုင်ဆာဗာပါသော ရောက်တာ](tv-console-router.my.md#အတွေ့အကြုံရှိသူများအတွက်-ရောက်တာ) သို့မဟုတ် [Windows ဟော့စပေါ့](tv-samsung-lg.my.md#through-a-windows-computer) ကို သုံးပါ။
 - **tvOS (Apple TV):** [VPN မှတစ်ဆင့် Apple TV](apple-tv.my.md) ကို ကြည့်ပါ။
 
 တစ်ခုခု အလုပ်မဖြစ်ဘူးလား။ ဉာဏ်ရည်တုကို မေးပါ၊ သို့မဟုတ် ပရောဂျက်ထံ [Telegram](https://t.me/david1799) သို့မဟုတ် [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) တွင် စာရေးပါ။

@@ -22,7 +22,7 @@ Le TV Samsung usano Tizen e le TV LG usano webOS. La nostra app non si può inst
 3. Inserisci indirizzo IP, subnet mask, gateway e DNS mostrati dal gateway e connettiti.
 4. Per tornare indietro, rimetti tutto su automatico.
 
-Controlla anche [IPv6](home-gateway.it.md#check-ipv6) nel router, altrimenti parte del traffico passa fuori dalla VPN.
+Controlla anche [IPv6](home-gateway.it.md#controlla-ipv6) nel router, altrimenti parte del traffico passa fuori dalla VPN.
 
 <a id="through-a-windows-computer"></a>
 

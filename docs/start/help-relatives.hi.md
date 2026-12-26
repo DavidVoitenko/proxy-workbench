@@ -21,7 +21,7 @@ order: 33
 
 कंप्यूटर का प्रोग्राम अभी हिंदी में उपलब्ध नहीं है और अंग्रेज़ी दिखाता है। इसलिए उसके बटनों के नाम यहाँ अंग्रेज़ी में दिए हैं और अर्थ कोष्ठक में है।
 
-1. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
+1. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.hi.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
 2. **All ways and settings** (सभी तरीके और सेटिंग) दबाएँ, फिर **For experienced people** (अनुभवी लोगों के लिए) और **Share my internet** (मेरा इंटरनेट साझा करें) चुनें।
 3. तीनों संख्याएँ देखें: प्रति दिन 2000 MB, 30 दिन, एक व्यक्ति। आप इन्हें जैसा है वैसा छोड़ सकते हैं।
 4. **See what will change** (देखें कि क्या बदलेगा) दबाएँ। ऐप दिखाता है कि वह इस कंप्यूटर पर कौन-से पोर्ट खोलेगा।

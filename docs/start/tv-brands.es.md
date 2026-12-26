@@ -38,7 +38,7 @@ La tabla muestra ejemplos y las opciones cambian según el país y el año. Haga
 ## 3. Elija la opción para su sistema
 
 - **Google TV o Android TV:** con la versión 10 o posterior, [instale nuestra aplicación en el televisor](android-tv.es.md).
-- **Fire OS 8 o posterior:** [instale nuestra aplicación en el Fire TV](fire-tv.es.md). Fire OS 7 y Vega OS no pueden ejecutarla; [esa página](fire-tv.es.md#si-sirve-para-mi-fire-tv) explica qué hacer.
+- **Fire OS 8 o posterior:** [instale nuestra aplicación en el Fire TV](fire-tv.es.md). Fire OS 7 y Vega OS no pueden ejecutarla; [esa página](fire-tv.es.md#sirve-para-mi-fire-tv) explica qué hacer.
 - **Tizen o webOS:** no se puede instalar ninguna aplicación nuestra. Vea [Samsung y LG](tv-samsung-lg.es.md).
 - **Titan OS o VIDAA:** nuestra aplicación está hecha para Android y no se instala ahí. Use un cable HDMI desde un ordenador, un [router con su propio servidor](tv-console-router.es.md#para-usuarios-con-experiencia-un-router) o la [pasarela doméstica](home-gateway.es.md) si el televisor permite escribir la puerta de enlace y el DNS a mano.
 - **Roku:** nuestra aplicación no se instala y la [configuración de red](https://support.roku.com/en-us/article/connect-to-wifi) solo pide el tipo de conexión, la red Wi-Fi y la contraseña, así que no hay dónde poner una puerta de enlace ni un proxy. Use un [router con su propio servidor](tv-console-router.es.md#para-usuarios-con-experiencia-un-router) o un [punto de acceso en Windows](tv-samsung-lg.es.md#through-a-windows-computer).

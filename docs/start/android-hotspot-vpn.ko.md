@@ -35,7 +35,7 @@ order: 2.2
 - **Workbench VPN이 있는 다른 Android 휴대전화:** 모든 앱이 첫 번째 휴대전화를 거쳐요. 현재 서버가 UDP를 지원하면 통화와 UDP 게임도 포함돼요.
 - **Android TV 또는 TV 박스:** [TV에 Workbench VPN을 직접 설치](android-tv.ko.md)하는 것이 더 좋아요.
 
-자세한 내용과 문제 해결: [TV, 콘솔 또는 공유기: Android 휴대전화에서](tv-console-router.ko.md#from-an-android-phone).
+자세한 내용과 문제 해결: [TV, 콘솔 또는 공유기: Android 휴대전화에서](tv-console-router.ko.md#android-휴대전화에서).
 
 ## 사용을 마칠 때
 

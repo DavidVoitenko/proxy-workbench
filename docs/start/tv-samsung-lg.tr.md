@@ -22,7 +22,7 @@ Samsung televizyonlar Tizen, LG televizyonlar webOS çalıştırır. Uygulamamı
 3. Ağ geçidinin gösterdiği IP adresi, alt ağ maskesi, ağ geçidi ve DNS değerlerini girip bağlanın.
 4. Geri dönmek için her şeyi yeniden otomatik yapın.
 
-Yönlendiricide [IPv6’yı da kontrol edin](home-gateway.tr.md#check-ipv6); yoksa trafiğin bir kısmı VPN dışından geçer.
+Yönlendiricide [IPv6’yı da kontrol edin](home-gateway.tr.md#ipv6yı-denetleyin); yoksa trafiğin bir kısmı VPN dışından geçer.
 
 <a id="through-a-windows-computer"></a>
 

@@ -21,7 +21,7 @@ Settings → My Fire TV (या Device & Software) → About खोलें औ
 - **Fire OS 7 या पुराना:** यह इंस्टॉल नहीं होगा, क्योंकि हमारे ऐप को Android 10 चाहिए और [Fire OS 7 असल में Android 9 है](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)। इसमें तीसरी पीढ़ी का Stick, Stick Lite और पहला 4K Max शामिल हैं।
 - **Vega OS:** हमारी Android फ़ाइल वहाँ इंस्टॉल नहीं होती। ऐसे स्टिक हैं, जैसे 4K Select और 2026 के स्टिक, [सूची](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) देखें।
 
-अगर यह मेल नहीं खाता, तो कंप्यूटर से HDMI केबल या [अपने सर्वर वाला राउटर](tv-console-router.hi.md#for-experienced-people-a-router) इस्तेमाल करें।
+अगर यह मेल नहीं खाता, तो कंप्यूटर से HDMI केबल या [अपने सर्वर वाला राउटर](tv-console-router.hi.md#अनुभवी-लोगों-के-लिए-राउटर) इस्तेमाल करें।
 
 ## हमारा Android ऐप इंस्टॉल करें
 

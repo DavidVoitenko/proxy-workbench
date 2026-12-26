@@ -74,6 +74,6 @@ Android ایپ میں **مزید** کھولیں، پھر **مدد**، اور پ�
 - **کوئی دوسرا VPN رکاوٹ بن رہا ہے۔** [اسے بند کریں یا ہٹائیں](turn-off-vpn.ur.md)۔
 - **VPN کے پیسے کٹ گئے؟** [منسوخ کرنے کا طریقہ](cancel-vpn-subscription.ur.md)۔
 - **پراکسی بہت کم ہیں۔** [کام کرنے والے مفت پراکسی تلاش کریں](find-free-proxies.ur.md) دیکھیں۔
-- **فون کی ایپ کام نہیں کرتی۔** [Android](phone-android.ur.md#if-it-did-not-work) یا [iPhone](phone-iphone.ur.md#if-it-did-not-work) دیکھیں۔
+- **فون کی ایپ کام نہیں کرتی۔** [Android](phone-android.ur.md#if-it-did-not-work) یا [iPhone](phone-iphone.ur.md#کام-نہ-کرے-تو) دیکھیں۔
 
 کچھ کام نہیں کر رہا؟ کسی مصنوعی ذہانت سے پوچھیں یا منصوبے کو [Telegram](https://t.me/david1799) یا [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) پر لکھیں۔

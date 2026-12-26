@@ -23,7 +23,7 @@ Android 10 yoki undan yangisi kerak. `android-arm64.apk` faylini oling. Televizo
 
 ### APK faylni televizorga qanday o‘tkazish kerak
 
-- **Televizordagi brauzer yoki Downloader orqali.** Televizorda brauzer yoki Downloader ilovasini oching, [yuklab olish sahifasiga](https://proxyworkbench.com/download.html) o‘ting va Android APK faylini yuklab oling.
+- **Televizordagi brauzer yoki Downloader orqali.** Televizorda brauzer yoki Downloader ilovasini oching, [yuklab olish sahifasiga](https://proxyworkbench.com/download.uz.html) o‘ting va Android APK faylini yuklab oling.
 - **USB fleshka orqali.** APK faylini kompyuterda yuklab oling, fleshkaga nusxalang, fleshkani televizorga ulang va fayl menejeri bilan oching.
 - **Wi-Fi orqali ulashish bilan Android telefondan.** Telefonda **Workbench VPN**ni oching, **Yana → Ilovani ulashish → GitHub ochilmayaptimi? → Wi-Fi orqali ulashish**ni bosing. Shu Wi-Fi’dagi televizor brauzeri yoki Downloader’da telefonda ko‘rsatilgan manzilni oching, kod raqamini kiriting va APK faylini internetsiz ham yuklab oling.
 

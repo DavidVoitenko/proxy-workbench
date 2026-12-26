@@ -70,6 +70,6 @@ Android অ্যাপে **আরও**, তারপর **সাহায্�
 - **অন্য একটি VPN বাধা দিচ্ছে।** [বন্ধ করুন বা সরিয়ে ফেলুন](turn-off-vpn.bn.md)।
 - **VPN-এর জন্য টাকা কাটা হয়েছে?** [কীভাবে বাতিল করবেন](cancel-vpn-subscription.bn.md)।
 - **প্রক্সি খুব কম।** [কাজ করে এমন বিনামূল্যের প্রক্সি খুঁজুন](find-free-proxies.bn.md) দেখুন।
-- **ফোনের অ্যাপ কাজ করছে না।** [Android](phone-android.bn.md#if-it-did-not-work) বা [iPhone](phone-iphone.bn.md#if-it-did-not-work) দেখুন।
+- **ফোনের অ্যাপ কাজ করছে না।** [Android](phone-android.bn.md#if-it-did-not-work) বা [iPhone](phone-iphone.bn.md#কাজ-না-হলে) দেখুন।
 
 কিছু কাজ না করলে কৃত্রিম বুদ্ধিমত্তাকে জিজ্ঞেস করুন অথবা [Telegram](https://t.me/david1799) বা [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)-এ প্রকল্পকে লিখুন।

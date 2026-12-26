@@ -22,7 +22,7 @@ Auf Samsung-Fernsehern läuft Tizen und auf LG-Fernsehern webOS. Unsere App läs
 3. Geben Sie IP-Adresse, Subnetzmaske, Gateway und DNS aus dem Gateway ein und verbinden Sie sich.
 4. Um zurückzugehen, stellen Sie alles wieder auf automatisch.
 
-Prüfen Sie auch [IPv6](home-gateway.de.md#check-ipv6) im Router, sonst geht ein Teil des Datenverkehrs am VPN vorbei.
+Prüfen Sie auch [IPv6](home-gateway.de.md#ipv6-prüfen) im Router, sonst geht ein Teil des Datenverkehrs am VPN vorbei.
 
 <a id="through-a-windows-computer"></a>
 

@@ -73,6 +73,6 @@ order: 1
 - **VPN دیگری مزاحم می‌شود.** [آن را خاموش یا حذف کنید](turn-off-vpn.fa.md).
 - **بابت VPN پول کسر شده است؟** [روش لغو اشتراک](cancel-vpn-subscription.fa.md).
 - **پروکسی‌ها خیلی کم‌اند.** [پروکسی‌های رایگان و سالم پیدا کنید](find-free-proxies.fa.md) را ببینید.
-- **برنامهٔ تلفن کار نمی‌کند.** بخش [Android](phone-android.fa.md#اگر-کار-نکرد) یا [iPhone](phone-iphone.fa.md#if-it-did-not-work) را ببینید.
+- **برنامهٔ تلفن کار نمی‌کند.** بخش [Android](phone-android.fa.md#اگر-کار-نکرد) یا [iPhone](phone-iphone.fa.md#اگر-کار-نکرد) را ببینید.
 
 چیزی کار نمی‌کند؟ از هوش مصنوعی بپرسید یا در [Telegram](https://t.me/david1799) یا [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) برای پروژه بنویسید.

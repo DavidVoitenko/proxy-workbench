@@ -11,7 +11,7 @@ order: 7.5
 
 [अंग्रेज़ी](free-telegram-proxy.hi.md)
 
-Proxy Workbench में आपके पास तीन रास्ते हैं: बिना किसी तीसरे पक्ष के सर्वर के कंप्यूटर पर लोकल ब्रिज, [सर्वर पेज](https://proxyworkbench.com/servers.html#links-proxies) या ऐप से जाँचे गए मुफ़्त SOCKS5 प्रॉक्सी, या पूरा एक बटन वाला VPN।
+Proxy Workbench में आपके पास तीन रास्ते हैं: बिना किसी तीसरे पक्ष के सर्वर के कंप्यूटर पर लोकल ब्रिज, [सर्वर पेज](https://proxyworkbench.com/servers.hi.html#links-proxies) या ऐप से जाँचे गए मुफ़्त SOCKS5 प्रॉक्सी, या पूरा एक बटन वाला VPN।
 
 **आपको यह बटन चाहिए: Turn on for Telegram (Telegram के लिए चालू करें)**
 
@@ -28,7 +28,7 @@ Proxy Workbench में आपके पास तीन रास्ते �
 
 ## 2. जाँचे गए मुफ़्त SOCKS5 प्रॉक्सी
 
-- **लाइव पेज से:** [servers.html](https://proxyworkbench.com/servers.html#links-proxies) खोलें और `proxies/socks5.txt` कॉपी करें (GitHub की जाँच से हर 3 घंटे में अपडेट होता है; GitHub न खुले तो **mirror** लिंक इस्तेमाल करें)। Telegram की प्रॉक्सी सेटिंग में एक पता पेस्ट करें।
+- **लाइव पेज से:** [servers.html](https://proxyworkbench.com/servers.hi.html#links-proxies) खोलें और `proxies/socks5.txt` कॉपी करें (GitHub की जाँच से हर 3 घंटे में अपडेट होता है; GitHub न खुले तो **mirror** लिंक इस्तेमाल करें)। Telegram की प्रॉक्सी सेटिंग में एक पता पेस्ट करें।
 - **कंप्यूटर ऐप में:** **Check → More settings** (जाँच → और सेटिंग) चुनें, **What do you need?** (आपको क्या चाहिए?) के नीचे **Telegram web page** (Telegram वेब पेज) चुनें और **Find** (ढूँढें) दबाएँ। काम करने वाले पतों की सूची के लिए **Copy** (कॉपी करें) दबाएँ, या **Gateway** (गेटवे) (`127.0.0.1:8899`) चालू करके **Open in Telegram Desktop** (Telegram Desktop में खोलें) दबाएँ। देखें [मुफ़्त प्रॉक्सी ढूँढें](find-free-proxies.hi.md) और [मेरे प्रोग्राम के लिए एक पता](one-address.hi.md)।
 - **Android फ़ोन पर:** **Workbench VPN** में **और → मुफ़्त प्रॉक्सी → प्रॉक्सी ढूँढें** खोलें, **SOCKS5** से फ़िल्टर करें, एक पता कॉपी करें और Telegram की प्रॉक्सी सेटिंग में पेस्ट करें।
 

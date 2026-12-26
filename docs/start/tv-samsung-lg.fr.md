@@ -22,7 +22,7 @@ Les téléviseurs Samsung utilisent Tizen et ceux de LG utilisent webOS. Notre a
 3. Saisissez l’adresse IP, le masque de sous-réseau, la passerelle et le DNS indiqués par la passerelle, puis connectez-vous.
 4. Pour revenir en arrière, remettez tout sur automatique.
 
-[Vérifiez aussi IPv6](home-gateway.fr.md#check-ipv6) dans le routeur, sinon une partie du trafic passe hors du VPN.
+[Vérifiez aussi IPv6](home-gateway.fr.md#vérifier-lipv6) dans le routeur, sinon une partie du trafic passe hors du VPN.
 
 <a id="through-a-windows-computer"></a>
 

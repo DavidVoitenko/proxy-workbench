@@ -35,7 +35,7 @@ Việc chỉ mở trang cài đặt hoặc `/proxy.pac` sẽ chưa hiện hộp 
 - **Trên điện thoại Android khác có Workbench VPN:** mọi ứng dụng đều đi qua điện thoại đầu tiên, kể cả cuộc gọi và trò chơi dùng UDP nếu máy chủ đang dùng hỗ trợ UDP.
 - **Android TV hoặc đầu thu TV:** tốt hơn nên cài [Workbench VPN trực tiếp trên TV](android-tv.vi.md).
 
-Chi tiết và cách khắc phục: [TV, máy chơi game hoặc bộ định tuyến: từ điện thoại Android](tv-console-router.vi.md#from-an-android-phone).
+Chi tiết và cách khắc phục: [TV, máy chơi game hoặc bộ định tuyến: từ điện thoại Android](tv-console-router.vi.md#từ-điện-thoại-android).
 
 ## Khi dùng xong
 

@@ -39,7 +39,7 @@ Taklifnomani hech qachon umumiy chatga yubormang: u kimda bo‘lsa, internetingi
 2. Butun taklifnomani joylaydi va **Add** (Qo‘shish)ni bosadi.
 3. Birinchi sahifaga qaytib, **Connect** (Ulanish)ni bosadi.
 
-Android telefonda **Yana**, keyin **O‘z serveringiz yoki proksi**ni bosing va uni o‘sha yerga joylang. iPhone’da [uchinchi usul](phone-iphone.uz.md#3-with-my-own-proxy)dan foydalaning. Ularda ilova yo‘q va yuklab ololmaydimi? [Internetsiz uzating](without-internet.uz.md).
+Android telefonda **Yana**, keyin **O‘z serveringiz yoki proksi**ni bosing va uni o‘sha yerga joylang. iPhone’da [uchinchi usul](phone-iphone.uz.md#3-shaxsiy-proksi-bilan)dan foydalaning. Ularda ilova yo‘q va yuklab ololmaydimi? [Internetsiz uzating](without-internet.uz.md).
 
 ## Ishlamasa
 

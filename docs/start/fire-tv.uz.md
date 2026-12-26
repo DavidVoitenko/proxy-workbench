@@ -21,7 +21,7 @@ Settings → My Fire TV (yoki Device & Software) → About bo‘limini oching va
 - **Fire OS 7 yoki eskiroq:** o‘rnatilmaydi, chunki ilovamizga Android 10 kerak, [Fire OS 7 esa Android 9 asosida](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). Bunga 3-avlod Stick, Stick Lite va birinchi 4K Max kiradi.
 - **Vega OS:** Android faylimiz u yerga o‘rnatilmaydi. Bunday qurilmalar, masalan, 4K Select va 2026-yilgi stiklar, [ro‘yxatga](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) qarang.
 
-Tushmasa, kompyuterdan HDMI kabeli yoki [o‘z serveringiz bor routerdan](tv-console-router.uz.md#for-experienced-people-a-router) foydalaning.
+Tushmasa, kompyuterdan HDMI kabeli yoki [o‘z serveringiz bor routerdan](tv-console-router.uz.md#tajribali-foydalanuvchilar-uchun-router) foydalaning.
 
 ## Android ilovamizni o‘rnatish
 

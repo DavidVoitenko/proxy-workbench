@@ -73,6 +73,6 @@ Android қолданбасында **Тағы** бөлімін, содан со�
 - **Басқа VPN кедергі келтіреді.** [Оны өшіріңіз не жойыңыз](turn-off-vpn.kk.md).
 - **VPN үшін ақша алынды ма?** [Жазылымнан қалай бас тарту керек](cancel-vpn-subscription.kk.md).
 - **Прокси аз.** [Істейтін тегін проксилерді табу](find-free-proxies.kk.md) бетін қараңыз.
-- **Телефондағы қолданба істемейді.** [Android](phone-android.kk.md#if-it-did-not-work) немесе [iPhone](phone-iphone.kk.md#if-it-did-not-work) бетін қараңыз.
+- **Телефондағы қолданба істемейді.** [Android](phone-android.kk.md#жұмыс-істемесе) немесе [iPhone](phone-iphone.kk.md#істемесе) бетін қараңыз.
 
 Бірдеңе істемей тұр ма? Жасанды интеллекттен сұраңыз немесе [Telegram](https://t.me/david1799) не [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) арқылы жобаға жазыңыз.

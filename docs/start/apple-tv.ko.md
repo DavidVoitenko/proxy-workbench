@@ -44,7 +44,7 @@ Apple TV를 일반 인터넷으로 되돌리려면 **IP 구성**과 **DNS 구성
 ## 다른 방법
 
 - **AirPlay 전체 화면 미러링:** Mac, iPhone, iPad에서 VPN을 켜고 전체 화면을 Apple TV로 미러링하세요([Apple AirPlay](https://support.apple.com/en-us/102661)). 동영상 플레이어 안의 AirPlay 버튼은 Apple TV가 영상을 직접 받기 때문에 VPN을 건너뛰어요.
-- **HDMI 케이블 또는 공유기:** 컴퓨터를 HDMI로 연결하거나 [내 서버로 공유기](tv-console-router.ko.md#for-experienced-people-a-router)를 설정하세요.
+- **HDMI 케이블 또는 공유기:** 컴퓨터를 HDMI로 연결하거나 [내 서버로 공유기](tv-console-router.ko.md#숙련자용-공유기)를 설정하세요.
 
 일반 가정용 Apple TV 모델의 Wi-Fi 설정에는 수동 프록시 메뉴가 없어요. tvOS의 수동 프록시는 MDM 구성 프로필이 필요해요.
 

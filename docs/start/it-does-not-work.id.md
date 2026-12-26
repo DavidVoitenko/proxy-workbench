@@ -69,6 +69,6 @@ Jika Anda menyembunyikan alamat atau menggunakan Perlindungan Ganda, pemeriksaan
 - **VPN lain mengganggu.** [Matikan atau hapus VPN itu](turn-off-vpn.id.md).
 - **Tagihan VPN?** [Cara membatalkannya](cancel-vpn-subscription.id.md).
 - **Proxy terlalu sedikit.** Lihat [Cari proxy gratis yang berfungsi](find-free-proxies.id.md).
-- **Aplikasi di ponsel tidak berfungsi.** Lihat [Android](phone-android.id.md#jika-tidak-berhasil) atau [iPhone](phone-iphone.id.md#if-it-did-not-work).
+- **Aplikasi di ponsel tidak berfungsi.** Lihat [Android](phone-android.id.md#jika-tidak-berhasil) atau [iPhone](phone-iphone.id.md#jika-tidak-berhasil).
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

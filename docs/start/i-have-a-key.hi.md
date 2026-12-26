@@ -22,7 +22,7 @@ order: 30
 कंप्यूटर का प्रोग्राम अभी हिंदी में उपलब्ध नहीं है और अंग्रेज़ी दिखाता है। इसलिए उसके बटनों के नाम यहाँ अंग्रेज़ी में दिए हैं और अर्थ कोष्ठक में है।
 
 1. पूरी लाइन पहले अक्षर से आखिरी तक कॉपी करें।
-2. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
+2. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.hi.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
 3. **I have my own proxy** (मेरे पास अपना प्रॉक्सी है) दबाएँ और लाइन पेस्ट करें। यह फ़ील्ड सर्वर के लिंक भी लेता है, और ऐप बताता है कि उसने क्या पहचाना।
 4. **Check and connect** (जाँचें और कनेक्ट करें) दबाएँ।
 5. **You are connected** (आप कनेक्ट हैं) दिखने पर वह साइट खोलें जो पहले नहीं खुल रही थी।

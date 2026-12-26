@@ -19,7 +19,7 @@ order: 6
 
 कंप्यूटर का प्रोग्राम अभी हिंदी में उपलब्ध नहीं है और अंग्रेज़ी दिखाता है। इसलिए उसके बटनों के नाम यहाँ अंग्रेज़ी में दिए हैं और अर्थ कोष्ठक में है।
 
-1. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
+1. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://proxyworkbench.com/download.hi.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
 2. **All ways and settings** (सभी तरीके और सेटिंग) दबाएँ, फिर **For AI services: ChatGPT, Claude, Gemini** (AI सेवाओं के लिए: ChatGPT, Claude, Gemini)।
 3. सिर्फ़ अपनी ज़रूरत की सेवाएँ चुनें और **Check from here** (यहाँ से जाँचें) दबाएँ। अगर सबमें **works** (काम करता है) दिखे, तो दिक्कत नेटवर्क की नहीं है।
 4. **Find a way and connect** (रास्ता ढूँढें और कनेक्ट करें) दबाएँ। ऐप पहले आपके अपने सर्वर आज़माता है और अनजान लोगों के सर्वर इस्तेमाल करने से पहले पूछता है।
