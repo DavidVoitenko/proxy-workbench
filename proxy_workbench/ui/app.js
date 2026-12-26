@@ -5283,6 +5283,91 @@ const messages = {
     'pageCountries.timeout': "No reply in time",
     'pageCountries.large': "Page too large",
     'pageCountries.badAddress': "Address unavailable or unsafe",
+    'pageCountries.ext.withViews': "Compare ads, human checks and search results",
+    'pageCountries.ext.searchQuery': "Search query (optional)",
+    'pageCountries.ext.searchPlaceholder': "Words to look up in search",
+    'pageCountries.ext.searchEngine': "Search engine",
+    'pageCountries.ext.searchUrl': "Custom search link (optional)",
+    'pageCountries.ext.withSpeed': "Measure response speed (median, minus proxy delay)",
+    'pageCountries.ext.colSpeed': "Site speed",
+    'pageCountries.ext.colAds': "Ads",
+    'pageCountries.ext.colSearch': "Search",
+    'pageCountries.ext.colVerdict': "Outcome",
+    'pageCountries.ext.colProbes': "Attempts",
+    'pageCountries.ext.humanBadge': "Human check",
+    'pageCountries.ext.reasonRobots': "Disallowed by robots.txt",
+    'pageCountries.ext.reasonRobotsUnavailable': "Could not read robots.txt",
+    'pageCountries.ext.reasonRateLimited': "Too many requests (429)",
+    'pageCountries.ext.speedBreak': "Total {total} ms · proxy {proxy} ms",
+    'pageCountries.ext.speedNoControl': "Proxy delay was not measured",
+    'pageCountries.ext.speedProxyDominated': "proxy delay was higher",
+    'pageCountries.ext.adsCount': "Ads found: {count}",
+    'pageCountries.ext.adsNone': "No ads found",
+    'pageCountries.ext.searchRank': "Site position: #{rank}",
+    'pageCountries.ext.searchResults': "Results: {count}",
+    'pageCountries.ext.sumHuman': "Human check on page: {countries}",
+    'pageCountries.ext.sumSearchHuman': "Human check in search: {countries}",
+    'pageCountries.ext.sumAdsDiffer': "Ads differ across countries.",
+    'pageCountries.ext.sumRobots': "Stopped by robots.txt: {countries}",
+    'pageCountries.ext.sumOk': "Opened in {opened} of {total} countries without a human check wall.",
+    'pageCountries.ext.ownerTitle': "For site owners: do VPN visitors see the site or a check loop?",
+    'pageCountries.ext.ownerHint': "Checks the link above across the chosen countries. Shows whether visitors see the page, a one-time check, an endless check loop or a block. Respects robots.txt.",
+    'pageCountries.ext.ownerDirect': "Also check directly from this connection (sends one request past proxies)",
+    'pageCountries.ext.ownerRun': "Check for VPN visitors",
+    'pageCountries.ext.ownerDirectRow': "Direct connection: {result} ({ms} ms)",
+    'pageCountries.ext.ownerVerdict.ok': "Site opens cleanly",
+    'pageCountries.ext.ownerVerdict.partial': "Some visitors get a check or limit",
+    'pageCountries.ext.ownerVerdict.loop': "Endless human check loop found",
+    'pageCountries.ext.ownerVerdict.blocked': "VPN visitors are blocked",
+    'pageCountries.ext.ownerVerdict.robots': "Stopped by robots.txt",
+    'pageCountries.ext.ownerVerdict.inconclusive': "Could not reach the site",
+    'pageCountries.ext.ownerRow.open': "Opens cleanly",
+    'pageCountries.ext.ownerRow.challenge_once': "One-time check",
+    'pageCountries.ext.ownerRow.challenge_loop': "Endless check loop",
+    'pageCountries.ext.ownerRow.blocked': "Blocked",
+    'pageCountries.ext.ownerRow.rate_limited': "Too many requests (429)",
+    'pageCountries.ext.ownerRow.login': "Sign-in required",
+    'pageCountries.ext.ownerRow.robots': "Blocked by robots.txt",
+    'pageCountries.ext.ownerRow.unreachable': "No reply",
+    'pageCountries.ext.ownerAdvice.all_good': "Visitors through these countries opened the page without a block or check loop.",
+    'pageCountries.ext.ownerAdvice.loop_js_cookie': "Check your protection rules: visitors may be stuck in a cookie or browser check loop.",
+    'pageCountries.ext.ownerAdvice.check_waf_vpn_rule': "Review firewall rules that block shared or VPN addresses.",
+    'pageCountries.ext.ownerAdvice.rate_limit_shared_ip': "Loosen per-address limits if many real visitors share one VPN exit.",
+    'pageCountries.ext.ownerAdvice.robots_disallowed': "The site's robots.txt disallows this path. Change it only if you own the site.",
+    'pageCountries.ext.ownerAdvice.geo_diff': "Your direct connection opened the page while VPN countries did not.",
+    'pageCountries.ext.ownerAdvice.compare_direct_hint': "Tick the direct check option to compare with your own connection.",
+    'pageCountries.ext.blTitle': "Check my address in blacklists (DNSBL)",
+    'pageCountries.ext.blHint': "Runs only when you press the button. Checks public DNSBL lists, explains what a listing means and shows how to get removed. Nothing is saved to disk.",
+    'pageCountries.ext.blIp': "Public address to check (leave empty for current visible address)",
+    'pageCountries.ext.blRun': "Check blacklists",
+    'pageCountries.ext.blChecking': "Checking public DNSBL lists…",
+    'pageCountries.ext.blInvalidIp': "Enter a valid public IPv4 or IPv6 address, or leave the field empty.",
+    'pageCountries.ext.blNoIp': "Could not determine your visible public address. Enter it manually or check your connection.",
+    'pageCountries.ext.blTorExit': "Tor exit node",
+    'pageCountries.ext.blIpv6Limited': "For IPv6 only DroneBL is checked; the other lists cover IPv4 only.",
+    'pageCountries.ext.blVerdict.clean': "Not listed in answering lists",
+    'pageCountries.ext.blVerdict.listed': "Listed in one or more blacklists",
+    'pageCountries.ext.blVerdict.unknown': "Not enough lists answered",
+    'pageCountries.ext.blStatus.clear': "Clear",
+    'pageCountries.ext.blStatus.listed': "Listed",
+    'pageCountries.ext.blStatus.policy': "Policy range",
+    'pageCountries.ext.blStatus.policy_pbl': "Dynamic IP policy (PBL)",
+    'pageCountries.ext.blStatus.unknown': "No clear answer",
+    'pageCountries.ext.blStatus.not_applicable': "IPv4 only",
+    'pageCountries.ext.blMeaning.dronebl': "Reports open proxies, botnets and automated abuse.",
+    'pageCountries.ext.blMeaning.spamcop': "Tracks addresses that sent reported spam recently.",
+    'pageCountries.ext.blMeaning.blocklist_de': "Lists addresses reported for failed logins or network attacks.",
+    'pageCountries.ext.blMeaning.spamhaus': "Tracks spam sources, infected hosts and dynamic mail policies (PBL).",
+    'pageCountries.ext.blMeaning.tor': "Shows whether sites see this address as a public Tor exit node.",
+    'pageCountries.ext.blDelist.dronebl': "Open the DroneBL lookup page, inspect the reason and request removal after fixing the cause.",
+    'pageCountries.ext.blDelist.spamcop': "SpamCop removes addresses automatically once spam reports stop (usually within 24 hours).",
+    'pageCountries.ext.blDelist.blocklist_de': "Stop the source traffic and open the blocklist.de removal form to clear the address.",
+    'pageCountries.ext.blDelist.spamhaus': "Open the Spamhaus check tool. PBL is normal for home dynamic addresses unless you send mail directly.",
+    'pageCountries.ext.blDelist.tor': "Tor exit listings are informational. Switch servers if a site blocks Tor exits.",
+    'pageCountries.ext.blStepsTitle': "What to do if your address is listed",
+    'pageCountries.ext.blStep.switch_vpn': "If you use a VPN or proxy, switch to another server or exit country.",
+    'pageCountries.ext.blStep.renew_dynamic_ip': "If this is a home connection with a dynamic address, restart the router or ask your provider for a new address.",
+    'pageCountries.ext.blStep.check_devices_and_delist': "Check devices on your network for unwanted software, then submit a removal request on the list's site.",
     'workspace.regionFile.title': "Site availability by country",
     'workspace.regionFile.help': "Open a JSON report from region-run or region-report. This tab displays saved results without contacting the site.",
     'workspace.regionFile.file': "Country report",
@@ -16614,6 +16699,91 @@ const messages = {
     'pageCountries.timeout': "Ответ не пришёл вовремя",
     'pageCountries.large': "Страница слишком большая",
     'pageCountries.badAddress': "Адрес недоступен или небезопасен",
+    'pageCountries.ext.withViews': "Сравнить рекламу, проверки на робота и поиск",
+    'pageCountries.ext.searchQuery': "Поисковый запрос (необязательно)",
+    'pageCountries.ext.searchPlaceholder': "Слова для проверки в поиске",
+    'pageCountries.ext.searchEngine': "Поисковик",
+    'pageCountries.ext.searchUrl': "Своя ссылка поиска (необязательно)",
+    'pageCountries.ext.withSpeed': "Замерить время ответа (медиана, без задержки прокси)",
+    'pageCountries.ext.colSpeed': "Скорость сайта",
+    'pageCountries.ext.colAds': "Реклама",
+    'pageCountries.ext.colSearch': "Поиск",
+    'pageCountries.ext.colVerdict': "Итог",
+    'pageCountries.ext.colProbes': "Попытки",
+    'pageCountries.ext.humanBadge': "Проверка на робота",
+    'pageCountries.ext.reasonRobots': "Запрещено в robots.txt",
+    'pageCountries.ext.reasonRobotsUnavailable': "Не удалось прочитать robots.txt",
+    'pageCountries.ext.reasonRateLimited': "Слишком много запросов (429)",
+    'pageCountries.ext.speedBreak': "Всего {total} мс · прокси {proxy} мс",
+    'pageCountries.ext.speedNoControl': "Задержку прокси измерить не удалось",
+    'pageCountries.ext.speedProxyDominated': "задержка прокси оказалась выше",
+    'pageCountries.ext.adsCount': "Найдено блоков: {count}",
+    'pageCountries.ext.adsNone': "Реклама не найдена",
+    'pageCountries.ext.searchRank': "Место сайта: №{rank}",
+    'pageCountries.ext.searchResults': "Результатов: {count}",
+    'pageCountries.ext.sumHuman': "Проверка на робота на странице: {countries}",
+    'pageCountries.ext.sumSearchHuman': "Проверка на робота в поиске: {countries}",
+    'pageCountries.ext.sumAdsDiffer': "Реклама в разных странах отличается.",
+    'pageCountries.ext.sumRobots': "Остановлено по robots.txt: {countries}",
+    'pageCountries.ext.sumOk': "Открылась без проверки на робота в {opened} из {total} стран.",
+    'pageCountries.ext.ownerTitle': "Для хозяина сайта: видят ли его люди с VPN или бесконечную проверку",
+    'pageCountries.ext.ownerHint': "Проверяет ссылку выше из выбранных стран. Показывает, открывается ли сайт, нужна ли разовая проверка, бесконечная проверка или стоит блок. Уважает robots.txt.",
+    'pageCountries.ext.ownerDirect': "Также проверить напрямую с этого подключения (один запрос мимо прокси)",
+    'pageCountries.ext.ownerRun': "Проверить для посетителей с VPN",
+    'pageCountries.ext.ownerDirectRow': "Прямое подключение: {result} ({ms} мс)",
+    'pageCountries.ext.ownerVerdict.ok': "Сайт открывается сразу",
+    'pageCountries.ext.ownerVerdict.partial': "Часть посетителей получает проверку или лимит",
+    'pageCountries.ext.ownerVerdict.loop': "Найдена бесконечная проверка",
+    'pageCountries.ext.ownerVerdict.blocked': "Посетители с VPN заблокированы",
+    'pageCountries.ext.ownerVerdict.robots': "Остановлено по robots.txt",
+    'pageCountries.ext.ownerVerdict.inconclusive': "Не удалось добраться до сайта",
+    'pageCountries.ext.ownerRow.open': "Открывается сразу",
+    'pageCountries.ext.ownerRow.challenge_once': "Разовая проверка",
+    'pageCountries.ext.ownerRow.challenge_loop': "Бесконечная проверка",
+    'pageCountries.ext.ownerRow.blocked': "Блокировка",
+    'pageCountries.ext.ownerRow.rate_limited': "Слишком много запросов (429)",
+    'pageCountries.ext.ownerRow.login': "Нужно войти",
+    'pageCountries.ext.ownerRow.robots': "Запрещено в robots.txt",
+    'pageCountries.ext.ownerRow.unreachable': "Нет ответа",
+    'pageCountries.ext.ownerAdvice.all_good': "Посетители из этих стран открыли страницу без блокировки и бесконечной проверки.",
+    'pageCountries.ext.ownerAdvice.loop_js_cookie': "Проверьте правила защиты: посетители могут застревать в бесконечной проверке cookies или браузера.",
+    'pageCountries.ext.ownerAdvice.check_waf_vpn_rule': "Проверьте правила файрвола, которые блокируют общие или VPN-адреса.",
+    'pageCountries.ext.ownerAdvice.rate_limit_shared_ip': "Смягчите лимит на один адрес, если через один VPN приходит много обычных людей.",
+    'pageCountries.ext.ownerAdvice.robots_disallowed': "Файл robots.txt сайта запрещает этот путь. Меняйте его, только если сайт ваш.",
+    'pageCountries.ext.ownerAdvice.geo_diff': "Напрямую страница открылась, а из стран с VPN нет.",
+    'pageCountries.ext.ownerAdvice.compare_direct_hint': "Отметьте прямую проверку, чтобы сравнить со своим подключением.",
+    'pageCountries.ext.blTitle': "Проверить свой адрес в чёрных списках (DNSBL)",
+    'pageCountries.ext.blHint': "Запускается только по нажатию. Проверяет открытые списки DNSBL, объясняет, что значит запись, и как из неё выйти. На диск ничего не сохраняется.",
+    'pageCountries.ext.blIp': "Публичный адрес (оставьте пустым, чтобы проверить текущий)",
+    'pageCountries.ext.blRun': "Проверить списки",
+    'pageCountries.ext.blChecking': "Проверяем открытые списки DNSBL…",
+    'pageCountries.ext.blInvalidIp': "Введите корректный публичный адрес IPv4 или IPv6 либо оставьте поле пустым.",
+    'pageCountries.ext.blNoIp': "Не удалось определить ваш внешний адрес. Введите его вручную или проверьте связь.",
+    'pageCountries.ext.blTorExit': "Выходной узел Tor",
+    'pageCountries.ext.blIpv6Limited': "Для IPv6 проверяется только DroneBL; остальные списки работают только с IPv4.",
+    'pageCountries.ext.blVerdict.clean': "В ответивших списках не найден",
+    'pageCountries.ext.blVerdict.listed': "Найден в одном или нескольких списках",
+    'pageCountries.ext.blVerdict.unknown': "Ответило слишком мало списков",
+    'pageCountries.ext.blStatus.clear': "Чисто",
+    'pageCountries.ext.blStatus.listed': "В списке",
+    'pageCountries.ext.blStatus.policy': "Особая зона",
+    'pageCountries.ext.blStatus.policy_pbl': "Обычный динамический адрес (PBL)",
+    'pageCountries.ext.blStatus.unknown': "Нет точного ответа",
+    'pageCountries.ext.blStatus.not_applicable': "Только IPv4",
+    'pageCountries.ext.blMeaning.dronebl': "Собирает адреса открытых прокси, ботнетов и автоматических злоупотреблений.",
+    'pageCountries.ext.blMeaning.spamcop': "Отмечает адреса, с которых недавно жаловались на спам.",
+    'pageCountries.ext.blMeaning.blocklist_de': "Хранит адреса, замеченные в подборе паролей или сетевых атаках.",
+    'pageCountries.ext.blMeaning.spamhaus': "Отмечает источники спама, заражённые устройства и политику домашних адресов (PBL).",
+    'pageCountries.ext.blMeaning.tor': "Показывает, видят ли сайты адрес как публичный выходной узел Tor.",
+    'pageCountries.ext.blDelist.dronebl': "Откройте страницу проверки DroneBL, посмотрите причину и подайте заявку на удаление после исправления.",
+    'pageCountries.ext.blDelist.spamcop': "SpamCop обычно убирает адрес сам в течение 24 часов после прекращения жалоб.",
+    'pageCountries.ext.blDelist.blocklist_de': "Остановите нежелательную активность и заполните форму удаления на сайте blocklist.de.",
+    'pageCountries.ext.blDelist.spamhaus': "Откройте проверку Spamhaus. Запись PBL обычна для домашнего динамического адреса, если вы не рассылаете почту напрямую.",
+    'pageCountries.ext.blDelist.tor': "Запись о выходе Tor носит справочный характер. Если сайт закрыт для Tor, выберите другой сервер.",
+    'pageCountries.ext.blStepsTitle': "Что делать, если адрес в списке",
+    'pageCountries.ext.blStep.switch_vpn': "Если вы подключены через VPN или прокси, выберите другой сервер или страну.",
+    'pageCountries.ext.blStep.renew_dynamic_ip': "Если это домашний интернет с динамическим адресом, перезагрузите роутер или попросите новый адрес у провайдера.",
+    'pageCountries.ext.blStep.check_devices_and_delist': "Проверьте устройства в сети на нежелательные программы, затем подайте заявку на удаление на сайте списка.",
     'workspace.regionFile.title': "Доступность сайта по странам",
     'workspace.regionFile.help': "Откройте JSON из region-run или region-report. Вкладка покажет сохранённые результаты без обращения к сайту.",
     'workspace.regionFile.file': "Отчёт по странам",
@@ -33292,17 +33462,39 @@ if ($('copy-page')) {
   const panel = $('page-countries');
   if (!panel) return;
   const label = (key, values) => t('pageCountries.' + key, values);
+  const ext = (key, values) => t('pageCountries.ext.' + key, values);
   const run = $('page-run'), places = $('page-places'), watch = $('page-watch');
   const status = $('page-status'), address = $('page-address');
+  const withViews = $('page-with-views'), withSpeed = $('page-with-speed');
+  const searchBox = $('page-search-box'), searchQuery = $('page-search-query');
+  const searchEngine = $('page-search-engine'), searchUrl = $('page-search-url');
+  const summaryBox = $('page-summary');
+  const ownerRun = $('page-owner-run'), ownerDirect = $('page-owner-direct');
+  const ownerStatus = $('page-owner-status'), ownerSummary = $('page-owner-summary');
+  const blRun = $('page-bl-run'), blIp = $('page-bl-ip'), blStatus = $('page-bl-status'), blResult = $('page-bl-result');
   const selected = node => [...node.querySelectorAll('input:checked')].map(input => input.value);
   const stamp = (at, options) => new Date(at * 1000).toLocaleString(lang, options);
   const country = code => getCountryName(code) || code;
   const channel = name => name === 'desktop' ? label('desktop') : name === 'webhook' ? 'Webhook' : 'Telegram';
   const messages = ['busy', 'watch_limit', 'invalid_page', 'lookup'];
-  let busy = false, known = {};
+  let busy = false, known = {}, lastOwner = null, lastBlacklist = null;
 
   function language(code) {
     try { return new Intl.DisplayNames([lang], {type: 'language'}).of(code); } catch { return code; }
+  }
+
+  function badge(text, cls) {
+    const node = document.createElement('span');
+    node.className = 'page-badge ' + cls;
+    node.textContent = text;
+    return node;
+  }
+
+  function reasonText(code) {
+    if (code === 'robots') return ext('reasonRobots');
+    if (code === 'robots_unavailable') return ext('reasonRobotsUnavailable');
+    if (code === 'rate_limited') return ext('reasonRateLimited');
+    return label(code);
   }
 
   // A cell is a word and, if there is more to say, a small line below it.
@@ -33314,10 +33506,16 @@ if ($('copy-page')) {
     return [name];
   };
   const outcome = row => {
+    const wrap = document.createElement('span');
     const word = document.createElement('span');
     word.className = 'page-outcome' + (row.opened ? ' is-open' : '');
-    word.textContent = label(row.reason) + (row.status >= 400 ? ' (' + row.status + ')' : '');
-    return [word, row.attempts ? t('unit.ms', {value: row.ms}) : ''];
+    word.textContent = reasonText(row.reason) + (row.status >= 400 ? ' (' + row.status + ')' : '');
+    wrap.append(word);
+    if (row.human_check) {
+      const vendor = row.challenge_vendor ? ' · ' + row.challenge_vendor : '';
+      wrap.append(document.createTextNode(' '), badge(ext('humanBadge') + vendor, 'page-badge-human'));
+    }
+    return [wrap, row.attempts ? t('unit.ms', {value: row.ms}) : ''];
   };
   const cost = row => {
     if (!row.opened) return [''];
@@ -33326,14 +33524,47 @@ if ($('copy-page')) {
     price.textContent = row.price;
     return [price, row.price_note === 'text' ? label('fromText') : ''];
   };
+  const speedCell = row => {
+    if (row.site_ms == null && row.total_ms == null) return [''];
+    const main = row.site_ms != null ? t('unit.ms', {value: row.site_ms}) : '—';
+    const note = row.proxy_ms != null
+      ? ext('speedBreak', {total: row.total_ms ?? '—', proxy: row.proxy_ms})
+      : ext('speedNoControl');
+    const suffix = row.speed_note === 'proxy_dominated' ? ' · ' + ext('speedProxyDominated') : '';
+    return [main, note + suffix];
+  };
+  const adsCell = row => {
+    if (!row.opened) return [''];
+    const count = row.ad_count || 0;
+    const head = count ? ext('adsCount', {count}) : ext('adsNone');
+    const sample = Array.isArray(row.ad_samples) && row.ad_samples.length ? row.ad_samples[0] : '';
+    return [head, sample];
+  };
+  const searchCell = row => {
+    const s = row.search;
+    if (!s) return [''];
+    const wrap = document.createElement('span');
+    if (s.human_check) {
+      const vendor = s.challenge_vendor ? ' · ' + s.challenge_vendor : '';
+      wrap.append(badge(ext('humanBadge') + vendor, 'page-badge-human'));
+      return [wrap, ''];
+    }
+    if (!s.opened) return [reasonText(s.reason), ''];
+    const rank = s.target_rank ? ext('searchRank', {rank: s.target_rank}) : ext('searchResults', {count: (s.results || []).length});
+    wrap.textContent = rank;
+    const extra = [];
+    if (s.ads && s.ads.length) extra.push(ext('adsCount', {count: s.ads.length}));
+    if (s.results && s.results.length) extra.push(s.results[0].host);
+    return [wrap, extra.join(' · ')];
+  };
 
-  function table(id, columns, rows) {
+  function table(id, columns, rows, headingFn = label) {
     const grid = document.createElement('table');
     const head = grid.createTHead().insertRow();
     for (const column of columns) {
       const cell = document.createElement('th');
       cell.scope = 'col';
-      cell.textContent = label(column);
+      cell.textContent = headingFn(column);
       head.append(cell);
     }
     const body = grid.createTBody();
@@ -33353,12 +33584,63 @@ if ($('copy-page')) {
     $(id).replaceChildren(grid);
   }
 
+  function colLabel(key) {
+    if (key === 'speed') return ext('colSpeed');
+    if (key === 'ads') return ext('colAds');
+    if (key === 'search') return ext('colSearch');
+    if (key === 'verdict') return ext('colVerdict');
+    if (key === 'probes') return ext('colProbes');
+    return label(key);
+  }
+
+  function showSummary(summary) {
+    if (!summary) {
+      summaryBox.hidden = true;
+      summaryBox.replaceChildren();
+      return;
+    }
+    const parts = [];
+    if (summary.human_check_countries && summary.human_check_countries.length) {
+      parts.push(ext('sumHuman', {countries: summary.human_check_countries.map(country).join(', ')}));
+    }
+    if (summary.search_human_check_countries && summary.search_human_check_countries.length) {
+      parts.push(ext('sumSearchHuman', {countries: summary.search_human_check_countries.map(country).join(', ')}));
+    }
+    if (summary.ads_differ) parts.push(ext('sumAdsDiffer'));
+    if (summary.robots_blocked && summary.robots_blocked.length) {
+      parts.push(ext('sumRobots', {countries: summary.robots_blocked.map(country).join(', ')}));
+    }
+    if (!parts.length) parts.push(ext('sumOk', {opened: summary.opened_count, total: summary.countries_total}));
+    summaryBox.replaceChildren(...parts.map(line => {
+      const item = document.createElement('div');
+      item.textContent = line;
+      return item;
+    }));
+    summaryBox.hidden = false;
+  }
+
   function show(report, url) {
     const {rows, history = []} = report;
+    const isExtended = rows.some(row => 'ad_count' in row || 'site_ms' in row || 'search' in row);
+    const hasSpeed = rows.some(row => 'site_ms' in row);
+    const hasAds = rows.some(row => 'ad_count' in row);
+    const hasSearch = rows.some(row => row.search);
     status.textContent = url + (report.id ? ' · ' + label('saved', {id: report.id}) : '');
-    table('page-rows', ['country', 'result', 'price', 'title', 'time'], rows.map(row =>
-      [place(row), outcome(row), cost(row), [row.title, row.language && language(row.language)],
-        [stamp(row.checked_at, {hour: '2-digit', minute: '2-digit'})]]));
+    showSummary(isExtended ? report.summary : null);
+    const columns = ['country', 'result'];
+    if (hasSpeed) columns.push('speed');
+    if (hasAds) columns.push('ads');
+    if (hasSearch) columns.push('search');
+    columns.push('price', 'title', 'time');
+    table('page-rows', columns, rows.map(row => {
+      const line = [place(row), outcome(row)];
+      if (hasSpeed) line.push(speedCell(row));
+      if (hasAds) line.push(adsCell(row));
+      if (hasSearch) line.push(searchCell(row));
+      line.push(cost(row), [row.title || row.snippet || '', row.language && language(row.language)],
+        [stamp(row.checked_at, {hour: '2-digit', minute: '2-digit'})]);
+      return line;
+    }), colLabel);
     $('page-save').hidden = false;
     $('page-csv').onclick = () => saveAsFallback(new Blob(['\uFEFF', report.csv], {type: 'text/csv;charset=utf-8'}), 'countries.csv');
     $('page-json').onclick = () => saveAsFallback(new Blob([JSON.stringify(rows, null, 2)], {type: 'application/json'}), 'countries.json');
@@ -33370,6 +33652,107 @@ if ($('copy-page')) {
           [changed ? label('changed') : '', changed && sample.failed.length ? label('delivery', {channels: sample.failed.map(channel).join(', ')}) : '']];
       })));
     }
+  }
+
+  function ownerBadgeClass(verdict) {
+    if (verdict === 'open' || verdict === 'ok') return 'page-badge-ok';
+    if (verdict === 'challenge_loop' || verdict === 'blocked' || verdict === 'loop') return 'page-badge-bad';
+    if (verdict === 'challenge_once' || verdict === 'rate_limited' || verdict === 'partial' || verdict === 'robots') return 'page-badge-warn';
+    return 'page-badge-human';
+  }
+
+  function drawOwner(report) {
+    if (!report) return;
+    ownerStatus.textContent = report.url || '';
+    const head = document.createElement('div');
+    head.append(badge(ext('ownerVerdict.' + report.verdict), ownerBadgeClass(report.verdict)));
+    const lines = [head];
+    if (report.direct) {
+      const d = document.createElement('div');
+      d.textContent = ext('ownerDirectRow', {
+        result: ext('ownerRow.' + report.direct.verdict),
+        ms: report.direct.ms,
+      });
+      lines.push(d);
+    }
+    for (const code of report.advice || []) {
+      const a = document.createElement('div');
+      a.textContent = ext('ownerAdvice.' + code);
+      lines.push(a);
+    }
+    ownerSummary.replaceChildren(...lines);
+    ownerSummary.hidden = false;
+    table('page-owner-rows', ['country', 'verdict', 'probes', 'title', 'time'], (report.rows || []).map(row => {
+      const wrap = document.createElement('span');
+      wrap.append(badge(ext('ownerRow.' + row.verdict), ownerBadgeClass(row.verdict)));
+      if (row.challenge_vendor) wrap.append(document.createTextNode(' ' + row.challenge_vendor));
+      const detail = row.status >= 400 ? String(row.status) : (row.verdict === 'unreachable' ? reasonText(row.reason) : '');
+      return [place(row), [wrap, detail], [String(row.probes || 0)], [row.title || ''],
+        [stamp(row.checked_at, {hour: '2-digit', minute: '2-digit'})]];
+    }), colLabel);
+    $('page-owner-save').hidden = false;
+    $('page-owner-csv').onclick = () => saveAsFallback(new Blob(['\uFEFF', report.csv], {type: 'text/csv;charset=utf-8'}), 'owner-vpn.csv');
+    $('page-owner-json').onclick = () => saveAsFallback(new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'}), 'owner-vpn.json');
+  }
+
+  function drawBlacklist(report) {
+    if (!report) return;
+    if (report.status === 'ip_unavailable') {
+      blStatus.textContent = ext('blNoIp');
+      blResult.hidden = true;
+      return;
+    }
+    blStatus.textContent = report.ip + (report.network ? ' · ' + report.network : '') + (report.asn ? ' (AS' + report.asn + ')' : '');
+    const wrap = document.createElement('div');
+    const summaryLine = document.createElement('div');
+    summaryLine.className = 'page-summary';
+    const cls = report.verdict === 'clean' ? 'page-badge-ok' : report.verdict === 'listed' ? 'page-badge-bad' : 'page-badge-warn';
+    summaryLine.append(badge(ext('blVerdict.' + report.verdict), cls));
+    if (report.tor_exit) summaryLine.append(document.createTextNode(' '), badge(ext('blTorExit'), 'page-badge-warn'));
+    if (report.ipv6_limited) {
+      const note = document.createElement('div');
+      note.textContent = ext('blIpv6Limited');
+      summaryLine.append(note);
+    }
+    wrap.append(summaryLine);
+
+    const list = document.createElement('div');
+    list.className = 'page-bl-zones';
+    for (const row of report.zones || []) {
+      const item = document.createElement('div');
+      item.className = 'page-bl-zone';
+      const head = document.createElement('div');
+      head.className = 'page-bl-zone-head';
+      const name = document.createElement('b');
+      name.textContent = row.label + ' (' + row.zone + ')';
+      const stCls = row.status === 'clear' ? 'page-badge-ok' : row.status === 'listed' ? 'page-badge-bad' : 'page-badge-warn';
+      const stText = row.code === 'pbl' ? ext('blStatus.policy_pbl') : ext('blStatus.' + row.status);
+      head.append(name, badge(stText, stCls));
+      const meaning = document.createElement('small');
+      meaning.textContent = ext('blMeaning.' + row.meaning_key);
+      item.append(head, meaning);
+      if (row.status === 'listed' || row.status === 'policy') {
+        const delist = document.createElement('small');
+        delist.className = 'page-bl-delist';
+        delist.textContent = ext('blDelist.' + row.delist_key);
+        item.append(delist);
+      }
+      list.append(item);
+    }
+    wrap.append(list);
+
+    const stepsTitle = document.createElement('h4');
+    stepsTitle.textContent = ext('blStepsTitle');
+    const steps = document.createElement('ul');
+    steps.className = 'page-bl-steps';
+    for (const key of report.general_steps || []) {
+      const li = document.createElement('li');
+      li.textContent = ext('blStep.' + key);
+      steps.append(li);
+    }
+    wrap.append(stepsTitle, steps);
+    blResult.replaceChildren(wrap);
+    blResult.hidden = false;
   }
 
   function watches(items) {
@@ -33416,18 +33799,27 @@ if ($('copy-page')) {
     if (result.countries) available(result);
     if (result.watches) watches(result.watches);
     if (result.rows) show(result, url);
+    if (lastOwner) drawOwner(lastOwner);
+    if (lastBlacklist) drawBlacklist(lastBlacklist);
+  }
+
+  function syncButtons() {
+    $('page-refresh').disabled = busy;
+    run.disabled = busy || !places.childElementCount;
+    ownerRun.disabled = busy || !places.childElementCount;
+    blRun.disabled = busy;
   }
 
   async function request(body, url) {
     if (busy) return;
     busy = true;
-    run.disabled = $('page-refresh').disabled = true;
-    for (const id of ['page-save', 'page-past']) $(id).hidden = true;
+    syncButtons();
+    for (const id of ['page-save', 'page-past', 'page-summary']) $(id).hidden = true;
     $('page-rows').replaceChildren();
     $('page-history').replaceChildren();
-    status.textContent = label(['check', 'watch'].includes(body.action) ? 'opening' : 'working');
+    status.textContent = label(['check', 'watch', 'compare', 'speed'].includes(body.action) ? 'opening' : 'working');
     try {
-      const result = await api('/api/page-from-countries', body, {timeoutMs: 75000});
+      const result = await api('/api/page-from-countries', body, {timeoutMs: 95000});
       status.textContent = '';
       const {countries, defaults} = known;
       known = {countries, defaults, watches: known.watches, ...result, url};
@@ -33438,12 +33830,12 @@ if ($('copy-page')) {
       status.textContent = label(messages.includes(error.code) ? error.code : 'unavailable');
     } finally {
       busy = false;
-      $('page-refresh').disabled = false;
-      run.disabled = !places.childElementCount;
+      syncButtons();
     }
   }
 
   watch.onchange = () => { $('page-channels').hidden = !watch.checked; };
+  withViews.onchange = () => { searchBox.hidden = !withViews.checked; };
   run.onclick = () => {
     if (!address.reportValidity()) return;
     const countries = selected(places);
@@ -33452,10 +33844,73 @@ if ($('copy-page')) {
       return;
     }
     const url = address.value.trim();
-    const body = {action: watch.checked ? 'watch' : 'check', url, countries};
+    const useExt = !watch.checked && (withViews.checked || withSpeed.checked);
+    const body = useExt
+      ? {
+          action: 'compare',
+          url,
+          countries,
+          search_query: withViews.checked ? searchQuery.value.trim() : '',
+          search_engine: searchEngine.value,
+          search_url: withViews.checked ? searchUrl.value.trim() : '',
+          measure_speed: withSpeed.checked,
+        }
+      : {action: watch.checked ? 'watch' : 'check', url, countries};
     if (watch.checked) body.channels = selected($('page-channels'));
     request(body, url);
   };
+
+  ownerRun.onclick = async () => {
+    if (busy || !address.reportValidity()) return;
+    const countries = selected(places);
+    if (!countries.length || countries.length > 20) {
+      ownerStatus.textContent = label('choose');
+      return;
+    }
+    busy = true;
+    syncButtons();
+    ownerSummary.hidden = true;
+    $('page-owner-save').hidden = true;
+    $('page-owner-rows').replaceChildren();
+    ownerStatus.textContent = label('opening');
+    try {
+      const result = await api('/api/page-from-countries', {
+        action: 'owner_vpn',
+        url: address.value.trim(),
+        countries,
+        compare_direct: ownerDirect.checked,
+      }, {timeoutMs: 95000});
+      lastOwner = result;
+      drawOwner(result);
+    } catch (error) {
+      ownerStatus.textContent = label(messages.includes(error.code) ? error.code : 'unavailable');
+    } finally {
+      busy = false;
+      syncButtons();
+    }
+  };
+
+  blRun.onclick = async () => {
+    if (busy) return;
+    busy = true;
+    syncButtons();
+    blResult.hidden = true;
+    blStatus.textContent = ext('blChecking');
+    try {
+      const result = await api('/api/page-from-countries', {
+        action: 'blacklist',
+        ip: blIp.value.trim(),
+      }, {timeoutMs: 45000});
+      lastBlacklist = result;
+      drawBlacklist(result);
+    } catch (error) {
+      blStatus.textContent = error.code === 'invalid_page' ? ext('blInvalidIp') : label('unavailable');
+    } finally {
+      busy = false;
+      syncButtons();
+    }
+  };
+
   address.onkeydown = event => { if (event.key === 'Enter' && !run.disabled) run.click(); };
   $('page-refresh').onclick = () => request({action: 'list'});
   panel.addEventListener('toggle', () => { if (panel.open) request({action: 'list'}); });

@@ -53,17 +53,61 @@ Desktop notifications need system permission. For the other channels set these e
 
 Notifications identify the saved page by number. They leave out the link, page text, prices and proxy addresses.
 
+## Ads, search and human checks
+
+Tick **Compare ads, human checks and search results** before pressing **Compare** to inspect the static page side-by-side across countries:
+
+- Each row marks whether the site asked you to prove that you are human (`human_check`), and names the protection service when the headers or markup show it.
+- The **Ads** column counts visible ad blocks and sponsored links in the initial HTML and shows one short plain-text sample. Scripts do not run, so script-loaded ads are not counted.
+- If you enter a **Search query** (with DuckDuckGo, Bing or Google) or a **Custom search link** (supporting `{q}`), the app opens that search through the same countries and shows the result count, where your site appears, ad count and whether the search engine asked for a human check.
+- The app reads `/robots.txt` through the proxy before each check, obeys `Disallow`, honors short `Crawl-delay` pauses and stops on `429` (`Retry-After`).
+
+## Site speed from each country
+
+Tick **Measure response speed (median, minus proxy delay)** to measure how fast the site answers from each country without blaming the proxy itself:
+
+- The app sends up to three requests (1 to 5 in CLI/API) to the site through the working proxy and measures the time until the response headers arrive.
+- It then sends the same number of requests to a control address (`1.1.1.1`) through the same proxy.
+- The table shows the median adjusted time (`total - proxy`), with the raw total and proxy delay below it. If the proxy delay was higher than the total, the row says so instead of inventing a negative number.
+
+## For site owners: VPN visitors and check loops
+
+Expand **For site owners: do VPN visitors see the site or a check loop?** to test your own link across the selected countries:
+
+- **Opens cleanly** means the page returned normal content without a challenge or block.
+- **One-time check** means the first response asked for verification, and one polite follow-up request with the returned cookies opened the page.
+- **Endless check loop** means the site redirected in a loop or kept asking for verification on the second request.
+- **Blocked** means the site returned a hard block (`403`, `451`, or VPN/proxy block text).
+- **Too many requests (429)** stops without sending a second request.
+
+The check never tries to solve or bypass a CAPTCHA. By default every request goes through the selected proxies. Direct comparison from your own connection is **off** until you tick **Also check directly from this connection**.
+
+## Check your address in blacklists (DNSBL)
+
+Expand **Check my address in blacklists (DNSBL)** and press **Check blacklists**. Nothing runs until you press the button, and nothing is written to disk.
+
+- Leave the field empty to check the public address currently visible to sites, or enter a public IPv4 or IPv6 address.
+- The app checks DroneBL (`dnsbl.dronebl.org`), SpamCop (`bl.spamcop.net`), blocklist.de (`bl.blocklist.de`), Spamhaus ZEN (`zen.spamhaus.org`) and the Tor Project exit list (`dnsel.torproject.org`). For IPv6 only DroneBL applies; the other lists cover IPv4 only.
+- Before calling an address clean, the app asks each list for its test address (`127.0.0.2`) so a silent or blocked list never looks clean.
+- Spamhaus PBL (`127.0.0.10` / `127.0.0.11`) is marked separately as a dynamic-address policy range, because it is normal for home connections that do not send mail directly.
+- Each list explains what a listing means and how to request removal.
+
 ## Terminal and local API
 
 ~~~sh
 proxy-workbench page-from-countries --list
 proxy-workbench page-from-countries --url https://shop.example/item --country FR --country JP --format csv
+proxy-workbench page-from-countries --url https://shop.example/item --ads --search "example shop" --search-engine duckduckgo
+proxy-workbench page-from-countries --url https://shop.example/item --speed --samples 3
+proxy-workbench page-from-countries --url https://shop.example/item --owner-vpn --direct
+proxy-workbench page-from-countries --blacklist
+proxy-workbench page-from-countries --blacklist --ip 198.51.100.1
 proxy-workbench page-from-countries --url https://shop.example/item --watch --notify desktop --notify telegram
 proxy-workbench page-from-countries --history 1
 proxy-workbench page-from-countries --stop 1
 ~~~
 
-Replace the example address and number. The default output is JSON. Use the same `--data` folder as the running app. A command alone does not start a timer.
+Replace the example address and number. The default output is JSON. Use the same `--data` folder as the running app. A command alone does not start a timer. Pass `--no-robots` only when testing your own site.
 
 Send a JSON POST to `/api/page-from-countries` on the local desktop port, with the same session or `X-Workbench-Token` header as the other desktop actions. Keep it private. Use `{"action":"list"}` for countries and watches. For one check send
 
@@ -71,4 +115,12 @@ Send a JSON POST to `/api/page-from-countries` on the local desktop port, with t
 {"action":"check","url":"https://shop.example/item","countries":["FR","JP"]}
 ~~~
 
-Omit `countries` for the default selection. The reply contains `rows` and `csv`. For a watch use `"action":"watch"` and optionally `"channels":["desktop","telegram","webhook"]`. Read it with `{"action":"history","id":1}` or remove it with `{"action":"stop","id":1}`.
+Omit `countries` for the default selection. The reply contains `rows` and `csv`. Additional actions:
+
+- `"action":"compare"` with optional `search_query`, `search_engine` (`duckduckgo`, `bing`, `google`), `search_url`, `measure_speed` (boolean), `samples` (1 to 5), `respect_robots` (boolean, default `true`).
+- `"action":"speed"` with optional `samples` (1 to 5) and `respect_robots`.
+- `"action":"owner_vpn"` with optional `compare_direct` (boolean, default `false`) and `respect_robots`.
+- `"action":"blacklist"` with optional `ip` (public IPv4 or IPv6, empty for current visible address).
+- For a watch use `"action":"watch"` and optionally `"channels":["desktop","telegram","webhook"]`. Read it with `{"action":"history","id":1}` or remove it with `{"action":"stop","id":1}`.
+
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
