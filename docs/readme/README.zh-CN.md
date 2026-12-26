@@ -465,6 +465,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone的DNS与Wi-Fi代理](https://proxyworkbench.com/start/iphone-dns-proxy.zh-CN.html)
 - [通过Telegram的iPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
 - [iPhone：服务器自动切换](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [iPhone 主屏幕上的 Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 
 </details>
 

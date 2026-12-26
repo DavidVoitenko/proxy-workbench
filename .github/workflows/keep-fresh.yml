@@ -1,0 +1,184 @@
+name: Recheck reliable iPhone servers
+
+on:
+  schedule:
+    - cron: '22,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check and build in memory without signing or publishing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-fresh
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+
+jobs:
+  check:
+    if: github.repository == 'DavidVoitenko/proxy-workbench' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      publish: ${{ steps.ready.outputs.publish }}
+      base: ${{ steps.previous.outputs.commit }}
+      started: ${{ steps.start.outputs.started }}
+    steps:
+      - name: Spread scheduled checks
+        id: start
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = schedule ]; then sleep "$((RANDOM % 46))"; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        id: previous
+        with:
+          ref: refs/heads/servers
+          path: snapshot
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: native/android-vpn/engine/go.sum
+      - name: Build the same engine as the full check
+        run: |
+          set -eu
+          python -m pip install --requirement requirements.txt
+          (cd native/android-vpn/engine && CGO_ENABLED=0 go build -mod=readonly -trimpath \
+            -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o "$RUNNER_TEMP/engine" .)
+      - name: Recheck the short list
+        id: probe
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -eu
+          set --
+          if [ "$DRY_RUN" = true ]; then set -- --dry-run; fi
+          rc=0
+          python packaging/keep_fresh.py --engine "$RUNNER_TEMP/engine" --prev-dir snapshot \
+            --out-dir "$RUNNER_TEMP/updates" "$@" || rc=$?
+          if [ "$rc" -eq 2 ]; then
+            echo "::notice::Keeping the previous lists and profiles."
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          elif [ "$DRY_RUN" != true ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Sign only the updates and the complete manifest
+        if: steps.probe.outputs.publish == 'true'
+        env:
+          LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}
+        run: |
+          set -eu
+          python packaging/fresh_sign.py sign --dir "$RUNNER_TEMP/updates" --base-dir snapshot
+          test -s "$RUNNER_TEMP/updates/manifest.sig"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: steps.probe.outputs.publish == 'true'
+        with:
+          name: keep-fresh
+          path: ${{ runner.temp }}/updates
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+      - name: Yield to a running or pending full renewal
+        if: steps.probe.outputs.publish == 'true'
+        id: ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          busy=$(timeout 15s gh api "repos/$GITHUB_REPOSITORY/actions/workflows/fresh-servers.yml/runs?per_page=20" \
+            --jq 'any(.workflow_runs[]; .status != "completed")')
+          if [ "$busy" = false ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; fi
+
+  publish:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions:
+      contents: write
+      actions: read
+    # Only the short write shares the full workflow's lock. Never interrupt a renewal.
+    concurrency:
+      group: fresh-servers
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: keep-fresh
+          path: ${{ runner.temp }}/updates
+      - name: Apply the signed updates to a single parentless snapshot
+        env:
+          BASE: ${{ needs.check.outputs.base }}
+          STARTED: ${{ needs.check.outputs.started }}
+          GH_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -eu
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$STARTED" =~ ^[0-9]+$ ]]
+          cd "$RUNNER_TEMP/updates"
+          for file in reliable.txt iphone.json iphone.yaml manifest.txt manifest.sig; do test -s "$file"; done
+          url="https://github.com/${GITHUB_REPOSITORY}.git"
+          ref=refs/heads/servers
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
+          shopt -s nullglob
+          sent=''
+          for attempt in 1 2 3; do
+            if (( $(date +%s) - STARTED >= 540 )); then
+              echo "::notice::Skipping delayed refresh."
+              exit 0
+            fi
+            # A full run may have queued after preflight or during a rejected push.
+            busy=$(timeout 3s gh api "repos/$GITHUB_REPOSITORY/actions/workflows/fresh-servers.yml/runs?per_page=20" \
+              --jq 'any(.workflow_runs[]; .status != "completed")')
+            if [ "$busy" != false ]; then
+              echo "::notice::Leaving publication to the full renewal."
+              exit 0
+            fi
+            if ! timeout 7s git fetch -q --depth 1 "$url" "$ref"; then
+              echo "::warning::Could not read the latest snapshot on attempt $attempt."
+              continue
+            fi
+            head=$(git rev-parse FETCH_HEAD)
+            if [ "$head" = "$sent" ]; then exit 0; fi
+            # Reapply over an unrelated change only. A newer list needs a new check and signature.
+            if [ "$head" != "$BASE" ] && { ! git cat-file -e "$BASE^{commit}" 2>/dev/null ||
+              ! git diff --quiet "$BASE" "$head" -- fresh.txt fresh.json reliable.txt iphone.json iphone.yaml \
+                servers proxies proxies.txt opens.json report.json life.json stability.json manifest.txt manifest.sig; }; then
+              echo "::notice::The checked snapshot was superseded. Keeping the newer one."
+              exit 0
+            fi
+            git read-tree "$head"
+            git add -f -- reliable.txt iphone.json iphone.yaml manifest.txt manifest.sig \
+              servers/[A-Z][A-Z].{reliable.txt,json,yaml}
+            # The full workflow's due job reads the committer date of servers.
+            GIT_COMMITTER_DATE=$(git show -s --format=%cI "$head")
+            export GIT_COMMITTER_DATE
+            sent=$(git commit-tree "$(git write-tree)" -m "Recheck reliable public servers")
+            if timeout 7s git push --force-with-lease="$ref:$head" "$url" "$sent:$ref"; then exit 0; fi
+            echo "::warning::Refresh push failed on attempt $attempt."
+          done
+          exit 1

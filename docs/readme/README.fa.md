@@ -475,6 +475,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [DNS و پروکسی Wi-Fi در iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 - [آیفون از طریق تلگرام](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
 - [آیفون: سرور خودش عوض می‌شود](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [Proxy Workbench در صفحهٔ اصلی آیفون](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 
 </details>
 

@@ -1,0 +1,171 @@
+{%- include setup.html -%}
+{%- assign p = site.data.my[lang] -%}
+{%- assign check = t.vpn_check -%}
+{%- assign own = p -%}
+{%- assign title = p.title -%}
+{%- assign description = p.description -%}
+{%- assign canonical = page.url | absolute_url -%}
+{%- assign suffix = '' -%}
+{%- if lang == 'ru' -%}{%- assign suffix = '.ru' -%}{%- endif -%}
+{%- assign raw = site.repo_url | replace: 'https://github.com/', 'https://raw.githubusercontent.com/' | append: '/servers/' -%}
+{%- assign default_profile = raw | append: 'iphone.json' -%}
+{%- capture profile_link -%}sing-box://import-remote-profile?url={{ default_profile | url_encode }}#Proxy%20Workbench{%- endcapture -%}
+<!doctype html>
+<html lang="{{ lang }}" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#e8f4ff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#07151b" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Proxy Workbench">
+  <meta name="referrer" content="no-referrer">
+  <title>{{ p.title | escape }}</title>
+  <meta name="description" content="{{ p.description | escape }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ site.title }}">
+  <meta property="og:locale" content="{{ t.locale }}">
+  <meta property="og:locale:alternate" content="{% if lang == 'ru' %}{{ site.data.site.en.locale }}{% else %}{{ site.data.site.ru.locale }}{% endif %}">
+  <meta property="og:url" content="{{ canonical }}">
+  <meta property="og:title" content="{{ p.title | escape }}">
+  <meta property="og:description" content="{{ p.description | escape }}">
+  <meta property="og:image" content="{{ '/assets/social-preview.png' | absolute_url }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="{{ p.title | escape }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ p.title | escape }}">
+  <meta name="twitter:description" content="{{ p.description | escape }}">
+  <meta name="twitter:image" content="{{ '/assets/social-preview.png' | absolute_url }}">
+  <meta name="twitter:image:alt" content="{{ p.title | escape }}">
+  {% include schema.html %}
+  <link rel="canonical" href="{{ canonical }}">
+  <link rel="alternate" hreflang="en" href="{{ '/my.html' | absolute_url }}">
+  <link rel="alternate" hreflang="ru" href="{{ '/my.ru.html' | absolute_url }}">
+  <link rel="alternate" hreflang="x-default" href="{{ '/my.html' | absolute_url }}">
+  <link rel="manifest" href="{{ '/assets/my' | append: suffix | append: '.webmanifest' | relative_url }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ '/assets/apple-touch-icon.png' | relative_url }}">
+  <link rel="icon" href="{{ '/assets/icon.png' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/my.css' | relative_url }}">
+  <script defer src="{{ '/my.js' | relative_url }}"></script>
+</head>
+<body>
+<main id="main" data-base="{{ raw }}">
+  <header>
+    <h1><img src="{{ '/assets/apple-touch-icon.png' | relative_url }}" alt="" width="32" height="32" loading="eager" decoding="async">Proxy Workbench</h1>
+    <a class="to-home" href="#home" aria-label="{{ p.home }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-3M12 14V2m-5 5 5-5 5 5"/></svg>
+    </a>
+  </header>
+  <p id="offline" role="status" hidden>{{ p.no_network }}</p>
+  <div class="readout" role="status">
+    <span id="visible" hidden>{{ p.visible }}</span>
+    <strong id="status">{{ p.idle }}</strong>
+    <span id="time"></span>
+  </div>
+  <a id="power" class="power" href="#setup" data-run="shortcuts://run-shortcut?name=Proxy%20Workbench">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4v19M13 11a18 18 0 1 0 22 0"/></svg>
+    <span>{{ p.setup }}</span>
+  </a>
+  <p id="pending" role="status" hidden>{{ p.pending }}</p>
+  <noscript><a href="start/iphone-home-screen{{ suffix }}.html">{{ p.guide }}</a></noscript>
+  <details class="panel" id="profiles">
+    <summary>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>
+      <span>
+        <b id="country-name">{{ p.all }}</b><small>{{ p.countries }}</small>
+        <small id="stats" role="status" hidden>
+          <span id="count"></span><span id="checked"></span><span id="stale" hidden>{{ p.stale }}</span>
+        </small>
+      </span>
+    </summary>
+    <div class="body">
+      <select aria-label="{{ p.countries }}" id="country" autocomplete="off" hidden><option value="ALL">{{ p.all }}</option></select>
+      <p id="list-note" class="hint">{{ p.list_note }}</p>
+      <button id="refresh" type="button" hidden>{{ p.refresh }}</button>
+      <p id="list-error" role="status" hidden></p>
+      <p>{{ p.after_import }}</p>
+      <p class="warning">{{ p.warning }}</p>
+      <a class="action import" href="{{ profile_link }}">{{ p.add }}</a>
+    </div>
+  </details>
+  <section class="panel body check" aria-label="{{ p.check }}">
+    <button id="check" type="button" aria-describedby="privacy">{{ p.check }}</button>
+    <p id="privacy" class="hint">{{ p.privacy }}</p>
+    <p id="check-error" role="status" hidden>{{ p.failed }}</p>
+    <div id="compare" hidden>
+      <p id="difference"></p>
+      <p id="question"><b id="observed"></b> · {{ check.card_ask_title }}</p>
+      <div class="actions" role="group" aria-labelledby="question">
+        <button type="button" aria-pressed="false" id="same">{{ check.ask_yes }}</button>
+        <button type="button" aria-pressed="false" id="different">{{ check.ask_no }}</button>
+      </div>
+      <p id="answer" role="status"></p>
+      <a href="vpn-check{{ suffix }}.html">{{ p.advanced }}</a>
+    </div>
+  </section>
+  <aside class="panel body" id="thanks" hidden>
+    <h2>{{ p.thanks }}</h2>
+    <div class="actions">
+      <a class="action" href="{{ site.repo_url }}" target="_blank" rel="noopener noreferrer">{{ p.star }}</a>
+      <button type="button" class="share">{{ p.share }}</button>
+    </div>
+    <button id="dismiss" type="button">{{ p.close }}</button>
+  </aside>
+  <p id="share-result" role="status"></p>
+  <details class="panel" id="setup">
+    <summary>{{ p.first }}</summary>
+    <div class="body">
+      <ol>
+        <li><a href="https://apps.apple.com/app/id6785326793" rel="noreferrer">{{ p.install }}</a></li>
+        <li>{{ p.pick }}<p class="warning">{{ p.warning }}</p>
+          <a class="action import" href="{{ profile_link }}">{{ p.add }}</a>
+        </li>
+        <li>{{ p.start }}</li>
+      </ol>
+    </div>
+  </details>
+  <details class="panel" id="shortcut">
+    <summary>{{ p.shortcut }}</summary>
+    <div class="body">
+      <p>{{ p.shortcut_create }}</p>
+      <p>{{ p.shortcut_name }}</p>
+      <label><input id="use-shortcut" type="checkbox" autocomplete="off">{{ p.shortcut_toggle }}</label>
+      <p class="hint">{{ p.shortcut_note }}</p>
+    </div>
+  </details>
+  <details class="panel" id="home">
+    <summary>{{ p.home }}</summary>
+    <div class="body">
+      <p>{{ p.home_steps }}</p>
+      <label><input id="save" type="checkbox" autocomplete="off">{{ p.offline }}</label>
+      <p class="hint">{{ p.offline_note }}</p>
+      <p id="saved" role="status"></p>
+    </div>
+  </details>
+  <details class="panel" id="help">
+    <summary>{{ p.trouble }}</summary>
+    <div class="body">
+      <ol>
+        <li>{{ p.fix_import }} <code id="address">{{ default_profile }}</code></li>
+        <li>{{ p.fix_vpn }}</li>
+        <li>{{ p.fix_country }}</li>
+      </ol>
+      <a href="start/iphone-home-screen{{ suffix }}.html">{{ p.guide }}</a>
+    </div>
+  </details>
+  <p id="storage-error" role="status" hidden>{{ p.no_storage }}</p>
+  <footer>
+    <button type="button" class="share">{{ p.share }}</button>
+    <p>{{ p.credits }}</p>
+    <a href="https://github.com/SagerNet/sing-box-for-apple">sing-box · SagerNet / nekohasekai</a>
+    · <a href="https://github.com/SagerNet/sing-box-for-apple/blob/main/LICENSE">GPL-3.0+</a>
+    <p>{% if lang == 'ru' %}<a lang="en" href="my.html">English</a>{% else %}<a lang="ru" href="my.ru.html">Русский</a>{% endif %}</p>
+  </footer>
+</main>
+<script type="application/json" id="my-text">{{ p | jsonify }}</script>
+</body>
+</html>

@@ -465,6 +465,7 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 - [DNS y proxy Wi-Fi en iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.es.html)
 - [iPhone por Telegram](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
 - [iPhone: el servidor cambia solo](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [Proxy Workbench en la pantalla de inicio del iPhone](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 
 </details>
 

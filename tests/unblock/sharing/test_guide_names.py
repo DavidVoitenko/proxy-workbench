@@ -1,4 +1,5 @@
 """The buttons that the short guides name in bold are the ones that the pages show."""
+import ast
 import json
 from pathlib import Path
 import re
@@ -7,7 +8,7 @@ import unittest
 from xml.etree import ElementTree
 
 from proxy_workbench.unblock.sharing.share_words import WORDS
-from proxy_workbench.workspace.yaml import loads_yaml
+from proxy_workbench.workspace.yaml import loads_own_texts, loads_yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 DOCS = ROOT / 'docs'
@@ -120,10 +121,24 @@ def extension(code):
     return shown + [part + '.' for text in shown for part in text.split('. ')] + browsers[code].split('|') + ['ON']  # the badge
 
 
+def iphone(guide, code):
+    """The words of the site for an iPhone, of the switches inside the profile and of the two apps around them."""
+    page = 'my' if guide.startswith('iphone-home-screen') else 'iphone'
+    found = list(loads_own_texts((DOCS / '_data' / f'{page}.yml').read_bytes())[code].values())
+    source = (ROOT / 'packaging/fresh_iphone.py').read_text(encoding='utf-8')
+    labels = ast.literal_eval(re.search(r'(?ms)^_WORDS = (\{.*?^\})', source)[1])[code]
+    others = dict(en='Groups|Mode|Sites|Start sing-box|Add to Home Screen|Open as Web App|Set VPN',
+                  ru='Groups|Mode|Сайты|Start sing-box|На экран Домой|Открывать как веб-приложение|Настроить VPN')
+    return found + [part for label in labels for part in (label, label.split(' · ')[0])] + others[code].split('|')
+
+
 def meant(guide, part, line, pages):
     """The pages that a line can mean: the application for Android has words of its own for the same things."""
     if guide.startswith('extension'):
         return extension('ru' if guide.endswith('.ru.md') else 'en')
+    if guide.startswith(('iphone-auto-switch', 'iphone-home-screen')):
+        code = 'ru' if guide.endswith('.ru.md') else 'en'
+        return [plain(text) for text in iphone(guide, code)] + list(pages.values())
     phone = guide.startswith('phone-android') or 'Android' in part
     computer = not phone or re.search('computer|компьютер', line)
     return [text for key, text in pages.items() if (phone or 'Android' in line if str(key).startswith('phone.') else computer)]

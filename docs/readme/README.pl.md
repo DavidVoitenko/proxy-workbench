@@ -465,6 +465,7 @@ Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a trafisz na właśc
 - [DNS i proxy Wi-Fi na iPhonie](https://proxyworkbench.com/start/iphone-dns-proxy.pl.html)
 - [iPhone przez Telegram](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
 - [iPhone: serwer zmienia się sam](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [Proxy Workbench na ekranie początkowym iPhone’a](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 
 </details>
 
