@@ -681,6 +681,19 @@ def main(
     args.out_dir.mkdir(parents=True, exist_ok=True)
     fresh_servers._atomic_write(args.out_dir / 'proxies.txt', text)
     fresh_servers._atomic_write(args.out_dir / 'proxies.json', json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
+    spec = importlib.util.spec_from_file_location('fresh_proxy_countries', Path(__file__).with_name('fresh_proxy_countries.py'))
+    proxy_countries = sys.modules.get('fresh_proxy_countries')
+    if proxy_countries is None:
+        proxy_countries = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = proxy_countries
+        spec.loader.exec_module(proxy_countries)
+    proxy_countries.write_country_proxies(
+        chosen,
+        args.out_dir,
+        checked_at=summary['checked_at'],
+        per_country=args.per_country,
+        total=args.total,
+    )
     print(
         f'asked={asked} opened={opened} answered={answered} '
         f'published={len(chosen)} countries={len(counts)}'

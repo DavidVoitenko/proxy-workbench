@@ -1,0 +1,61 @@
+---
+layout: base
+---
+{%- include setup.html -%}
+{%- assign p = site.data.proxies_country[lang] | default: site.data.proxies_country.en -%}
+{%- assign branch_url = repo | append: "/tree/servers" -%}
+<main class="pxcountry site-wrap" data-lang="{{ lang }}">
+  <header class="opening">
+    <h1>{{ p.heading }}</h1>
+    <p class="lead">{{ p.lead }}</p>
+    <p id="pxc-status" class="pxc-status" role="status" aria-live="polite" data-updated="{{ p.updated }}" data-error="{{ p.error }}">{{ p.loading }}</p>
+    <span class="site-hidden" id="pxc-announce" role="status" aria-live="polite"></span>
+    <noscript>
+      <div class="plate pxc-noscript" role="note">
+        <p>{{ p.noscript }}</p>
+        <p><a href="{{ branch_url }}">{{ p.branch_link }}</a></p>
+      </div>
+    </noscript>
+  </header>
+
+  <section id="pxc-controls" class="plate pxc-controls-wrap" hidden>
+    <div class="pxc-controls">
+      <label class="pxc-search-wrap">
+        <span class="site-hidden">{{ p.search_label }}</span>
+        <input type="search" class="slot" id="pxc-search" placeholder="{{ p.search_placeholder }}" aria-label="{{ p.search_label }}" autocomplete="off">
+      </label>
+      <button type="button" class="station" id="pxc-all-btn" hidden>{{ p.all_countries }}</button>
+    </div>
+  </section>
+
+  <section id="pxc-detail" class="pxc-detail" hidden>
+    <h2 id="pxc-country-title" class="pxc-country-title"></h2>
+    <div class="pxc-pair">
+      <article class="plate pxc-panel" aria-labelledby="pxc-vpn-h">
+        <h3 id="pxc-vpn-h">{{ p.vpn_heading }}</h3>
+        <div id="pxc-vpn-body"></div>
+      </article>
+      <article class="plate pxc-panel" aria-labelledby="pxc-prx-h">
+        <h3 id="pxc-prx-h">{{ p.proxies_heading }}</h3>
+        <div id="pxc-prx-body"></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="pxc-grid-wrap" class="pxc-grid-wrap" hidden>
+    <div id="pxc-grid" class="pxc-grid"></div>
+    <p id="pxc-empty" class="small pxc-empty" hidden>{{ p.empty_countries }}</p>
+  </section>
+
+  <section class="block pxc-safety">
+    <h2>{{ p.safety_heading }}</h2>
+    <p>{{ p.safety_text }}</p>
+    <p class="small pxc-links">
+      <a href="{{ branch_url }}">{{ p.branch_link }}</a>
+      · {% include link.html path="proxies-lists" %}<a href="{{ url }}">{{ p.open_lists }}</a>
+      · {% include link.html path="servers" %}<a href="{{ url }}">{{ p.open_servers }}</a>
+      · {% include link.html path="proxies" %}<a href="{{ url }}">{{ p.back_proxies }}</a>
+    </p>
+  </section>
+</main>
+<script id="proxies-country-i18n" type="application/json">{{ p | jsonify }}</script>

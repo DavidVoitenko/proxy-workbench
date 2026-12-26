@@ -42,6 +42,8 @@ fresh_proxies = _load_sibling('fresh_proxies', 'fresh_proxies.py')
 fresh_history = _load_sibling('fresh_history', 'fresh_history.py')
 fresh_life = _load_sibling('fresh_life', 'fresh_life.py')
 fresh_opens = _load_sibling('fresh_opens', 'fresh_opens.py')
+fresh_proxy_countries = _load_sibling('fresh_proxy_countries', 'fresh_proxy_countries.py')
+fresh_proxy_lists = _load_sibling('fresh_proxy_lists', 'fresh_proxy_lists.py')
 
 DEFAULT_REPO = 'DavidVoitenko/proxy-workbench'
 DEFAULT_BRANCH = 'servers'
@@ -645,6 +647,10 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     if opens_doc is not None:
         fresh_servers._atomic_write(out_dir / 'opens.json', fresh_opens.format_opens(opens_doc))
 
+    proxy_country_src = new_dir if merge_info['proxies_updated'] else prev_dir
+    proxy_country_count = fresh_proxy_countries.sync_country_proxies(proxy_country_src, out_dir)
+    has_proxy_lists = fresh_proxy_lists.sync_proxy_lists(new_dir, prev_dir, out_dir, now=ref_dt)
+
     badges = render_badges(summary, proxies_summary)
     for rel_path, svg in badges.items():
         target = out_dir / rel_path
@@ -668,6 +674,8 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
         'badges': len(badges),
         'history_rows': len(history_doc['rows']),
         'has_opens': opens_doc is not None,
+        'proxy_countries': proxy_country_count,
+        'has_proxy_lists': has_proxy_lists,
     }
 
 
