@@ -1,78 +1,78 @@
 {
-  "version": "v1.19.35",
+  "version": "v1.19.36",
   "targets": {
     "darwin-arm64": {
-      "archive": "mihomo-darwin-arm64-v1.19.35.gz",
-      "archive_sha256": "82964a173f0c8741e22cf361dd9b78da1e8840c02ec0a1af6b5aa849a684aed7",
-      "sha256": "059cdc6ea7b10b4fdbf61be6541160a833a095f53ba1618aec3363a8c37c0f05",
-      "size": 56733090,
-      "archive_size": 20665854,
+      "archive": "mihomo-darwin-arm64-v1.19.36.gz",
+      "archive_sha256": "49ef7ee8877093f645c1c3b233af7846411591fca2c02c95e9626ae558536acb",
+      "sha256": "ab7097e9c93227b6f60db8640b3a5057d87e6120ccaaced8f3a4f2381569618d",
+      "size": 62707602,
+      "archive_size": 22903729,
       "member": null
     },
     "darwin-amd64": {
-      "archive": "mihomo-darwin-amd64-v1.19.35.gz",
-      "archive_sha256": "ead02f9ad65da4d19419a28010c5b08196af80a7861bf947a8eb58682879c0b1",
-      "sha256": "83649fde02efe951e6256e67b657ee69784984480fe9c98710fc599a2ece1c7d",
-      "size": 60832800,
-      "archive_size": 22200322,
+      "archive": "mihomo-darwin-amd64-v1.19.36.gz",
+      "archive_sha256": "d6a4947b68651be583b503eac1e7bd1f5e3e735e338c373738c6673a423cac95",
+      "sha256": "a4b9f3608978cf383ec40ab542ffc0112e44e8ecf00ae7c61f57801040449506",
+      "size": 67137824,
+      "archive_size": 24603785,
       "member": null
     },
     "linux-arm64": {
-      "archive": "mihomo-linux-arm64-v1.19.35.gz",
-      "archive_sha256": "c905e5b269be631c0b0335ea23e26693d168f01ffc6bedcd818f6e7fa86fcf94",
-      "sha256": "482a2c247334e892356598d956d492067d100cc7cc874145b0e0c96e4529db13",
-      "size": 57344126,
-      "archive_size": 20698645,
+      "archive": "mihomo-linux-arm64-v1.19.36.gz",
+      "archive_sha256": "8ded8c0519e8c10cecdc0e41f1317e798c47947f7337c91a562600ab3ce60925",
+      "sha256": "12cbf5bb870769a50ca876c75220569ccb415e2aac1c2a0c23c289a1a5c778f5",
+      "size": 63111294,
+      "archive_size": 22864950,
       "member": null
     },
     "linux-amd64": {
-      "archive": "mihomo-linux-amd64-v1.19.35.gz",
-      "archive_sha256": "1230ba33f77f9da3a79583a4ebaacf12c4fb61884a4e9f178e96ced3f685f72a",
-      "sha256": "0f3f476f9d3ae85bc8f95fe397af7ab822a1c4548a66a2e60d5de176d0c92f4a",
-      "size": 61939838,
-      "archive_size": 22748602,
+      "archive": "mihomo-linux-amd64-v1.19.36.gz",
+      "archive_sha256": "05b3d60ccfd828ce62f5b70e1e24f15b8e4cda312e4795d82775ed3ce0c0ffcf",
+      "sha256": "63e07c9ba9de49c6f5433bfeb4690a4b79e7542f1c8f50f14d708b3399fbeff9",
+      "size": 68096126,
+      "archive_size": 25122169,
       "member": null
     },
     "windows-arm64": {
-      "archive": "mihomo-windows-arm64-v1.19.35.zip",
-      "archive_sha256": "1c97ca17a867bad9a5052cb3a3e2773c7ae6da814acb662c6047549ed7c243d2",
-      "sha256": "3e673a3fe151bc27648a04a48067512fc51cf2995703869d4d0ce4045b9a4d16",
-      "size": 55825920,
-      "archive_size": 20084978,
+      "archive": "mihomo-windows-arm64-v1.19.36.zip",
+      "archive_sha256": "814bfafc43d5d5ddc51b7cf9d8c97f8a083a84b8ba9aab1a002d6ca4a69a96ed",
+      "sha256": "f1ba16dab497f398c0117555eaffce0f63aee952353fa731ebee71c7f82572fd",
+      "size": 61705216,
+      "archive_size": 22271766,
       "member": "mihomo-windows-arm64.exe"
     },
     "windows-amd64": {
-      "archive": "mihomo-windows-amd64-v1.19.35.zip",
-      "archive_sha256": "802bfedf75c9ae55dbf8140941467dffb38750e802a2332dc3f6ad66fc436a18",
-      "sha256": "ae3ac5ffb692123e0ab06a0a2620a73381d945a5222ed9c3a843038e0c203db0",
-      "size": 61185024,
-      "archive_size": 22403183,
+      "archive": "mihomo-windows-amd64-v1.19.36.zip",
+      "archive_sha256": "be7d4d65be38412824e1e2b0a416ca05ddacaaf74153756b4f0b7285c678cde7",
+      "sha256": "f57bb7a7989c0a47aa48d397d0a7bd389e04780a1d2021afb34ad84da851d9aa",
+      "size": 67503104,
+      "archive_size": 24829029,
       "member": "mihomo-windows-amd64.exe"
     }
   },
   "compatible": {
     "darwin-amd64-compatible": {
-      "archive": "mihomo-darwin-amd64-compatible-v1.19.35.gz",
-      "archive_sha256": "59d6ff6d2e9d38ea5716e430edb400c3492eafb4e9e3eda6b3d933dd5f6f6147",
-      "sha256": "fd30b232d11f0e3c7e5ac049bbf26bf84d9aeecca5de528eb739a84e2ddb18ed",
-      "size": 60890144,
-      "archive_size": 22234904,
+      "archive": "mihomo-darwin-amd64-compatible-v1.19.36.gz",
+      "archive_sha256": "36cd7990fe964a73fc17d0cfa7faf95e29e2d4cdfbd7c810bdb395f3e34c3f63",
+      "sha256": "4bdfa50e6260f0a72618efc580674a3d9367bc81ee3d5ebba0ed02a4c400537f",
+      "size": 67195168,
+      "archive_size": 24635401,
       "member": null
     },
     "linux-amd64-compatible": {
-      "archive": "mihomo-linux-amd64-compatible-v1.19.35.gz",
-      "archive_sha256": "798912cbd19709af3851cfa774870c60750f6475d78dbf3379b56c68cd81ed6f",
-      "sha256": "ca4825ba317d5c3bdc0822e64216c0f103fa58e4d80e1b2ee38f4e6f073526d4",
-      "size": 61997182,
-      "archive_size": 22782316,
+      "archive": "mihomo-linux-amd64-compatible-v1.19.36.gz",
+      "archive_sha256": "fd5dffb1d8b3a9428fc63b42dc31c7620165cb46a76e0fe313eb1d41ef4d0f69",
+      "sha256": "9c927c23d633c486dd22badbc093a7f4d1bf95460925e37a0c85cb7fb6efc169",
+      "size": 68161662,
+      "archive_size": 25160087,
       "member": null
     },
     "windows-amd64-compatible": {
-      "archive": "mihomo-windows-amd64-compatible-v1.19.35.zip",
-      "archive_sha256": "ef7dd4dfd66a3c0f89325b6a69a946ca0962f5419c2e35df70d64647cde5dc6a",
-      "sha256": "c9fd94ddd922bbf0151d046f3b3db4f4be02da9f8bfc32cf288acde0cd507f27",
-      "size": 61241856,
-      "archive_size": 22436776,
+      "archive": "mihomo-windows-amd64-compatible-v1.19.36.zip",
+      "archive_sha256": "db4f54de11ebc2e8dcfeb1fe5bee722a4cdcafe66c5f79fc652a55ad98911609",
+      "sha256": "b52a72e207ada0074425e75e7bdf8c0cfdf30d5db507a6d9bc52acd7efa1a74b",
+      "size": 67561984,
+      "archive_size": 24858510,
       "member": "mihomo-windows-amd64-compatible.exe"
     }
   }

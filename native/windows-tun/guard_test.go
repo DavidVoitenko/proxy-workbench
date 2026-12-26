@@ -37,16 +37,16 @@ func TestGuardRequiresExactCoreApproval(t *testing.T) {
 			t.Fatal(err)
 		}
 		regular := hash(raw) + "\n"
-		baseline := regular + "pwb-core-v1 windows-amd64-compatible 61241856 " + cores["amd64-compatible"].SHA256 + "\n"
+		baseline := regular + "pwb-core-v1 windows-amd64-compatible 67561984 " + cores["amd64-compatible"].SHA256 + "\n"
 		for arch, core := range cores {
 			want := regular
 			if arch == "amd64-compatible" {
 				want = baseline
 			}
 			for _, receipt := range []string{regular, baseline, baseline + "\n", baseline[:len(baseline)-1],
-				regular + "pwb-core-v1 windows-amd64-compatible 61185024 " + cores["amd64-compatible"].SHA256 + "\n",
-				regular + "pwb-core-v1 windows-amd64-compatible 61241856 " + cores["amd64"].SHA256 + "\n",
-				regular + "pwb-core-v1 linux-amd64-compatible 61241856 " + cores["amd64-compatible"].SHA256 + "\n"} {
+				regular + "pwb-core-v1 windows-amd64-compatible 67503104 " + cores["amd64-compatible"].SHA256 + "\n",
+				regular + "pwb-core-v1 windows-amd64-compatible 67561984 " + cores["amd64"].SHA256 + "\n",
+				regular + "pwb-core-v1 linux-amd64-compatible 67561984 " + cores["amd64-compatible"].SHA256 + "\n"} {
 				for _, consent := range []string{regular, baseline, receipt} {
 					_, ok := guardEndpoint(raw, []byte(receipt), []byte(consentPrefix+consent), core)
 					if ok != (receipt == want && consent == want) {

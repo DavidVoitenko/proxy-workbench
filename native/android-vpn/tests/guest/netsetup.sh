@@ -44,7 +44,7 @@ test -z "$(ip netns exec peer241 ip route show default)"
 test -z "$(ip netns exec peer241 ip -6 route show default)"
 echo CLOSED_VETH_ONLY
 gzip -dc /scripts/sing-box.gz >sing-box
-printf '6c197cce43fd8c7aeeb409576d5a507a1a943b17ef586abac07ba321237e4dec  sing-box\n' | sha256sum -c -
+printf 'c7abde4741ec364851f78105efdc369a9abc3f5cd91fb726ee26ae165ae412ef  sing-box\n' | sha256sum -c -
 chmod 700 sing-box
 
 echo '3b081cb95ab3d8a103da3154d8bc43e9b4737adc8205ebefbda5da87dc749a65  /scripts/radvd.deb'|sha256sum -c -

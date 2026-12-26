@@ -73,7 +73,8 @@ class ClientArchives(unittest.TestCase):
                         self.assertFalse(report['import_verified'])
                         row = report['devices'][1]
                         self.assertEqual((row['proposed_platform'], row['proposed_file_kind']), (platform, kind))
-                        self.assertEqual((row['proposed_version'], row['minimum_version']), ('1.19.35', '1.19.35'))
+                        self.assertEqual((row['proposed_version'], row['minimum_version']),
+                                         (pin.version.lstrip('v'), '1.19.35'))
 
     @unittest.skipUnless(os.getenv('PROXY_WORKBENCH_TEST_MIHOMO_COMPATIBLE_DIR'), 'local baseline archives')
     def test_cli_identifies_all_three_verified_archives_and_unpacked_files_without_launch(self):
@@ -100,7 +101,8 @@ class ClientArchives(unittest.TestCase):
                     self.assertFalse(report['import_verified'])
                     row, = report['devices']
                     self.assertEqual((row['proposed_platform'], row['proposed_file_kind']), (target, kind))
-                    self.assertEqual((row['proposed_program'], row['proposed_version']), ('mihomo', '1.19.35'))
+                    self.assertEqual((row['proposed_program'], row['proposed_version']),
+                                     ('mihomo', pin.version.lstrip('v')))
                     with path.open('r+b') as changed:
                         first = changed.read(1)[0]
                         changed.seek(0)

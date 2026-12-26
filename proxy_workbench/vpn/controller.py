@@ -4,7 +4,7 @@ Integration interface (stand and future supervisor)::
 
     from proxy_workbench.vpn_controller import Controller, ControllerError, Peer
 
-    controller = Controller(bindings, provider_dir, confirm_owner, expected_version='v1.19.35')
+    controller = Controller(bindings, provider_dir, confirm_owner, expected_version='v1.19.36')
     controller.verify()            # None, or raises ControllerError
     controller.provider_ids()      # tuple of Exit.id currently loaded in provider "Approved"
     controller.verify_provider(exits)  # True only for the exact approved file and live IDs
@@ -59,7 +59,7 @@ from .exits import VpnError
 
 PROVIDER = 'Approved'
 PROVIDER_FILE = 'approved.json'
-PINNED_VERSION = 'v1.19.35'
+PINNED_VERSION = 'v1.19.36'
 _LOOPBACK = '127.0.0.1'
 _PROVIDER_PATH = '/providers/proxies/' + PROVIDER
 _NAME = re.compile(r'exit-([0-9a-f]{64})')

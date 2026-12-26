@@ -732,14 +732,14 @@ format per session. Changing it requires a new review.
 On the computer running Workbench, use the identity and independent host
 key formats [above](#prepare-the-server-and-key-files) or the
 [Windows key files](#windows-command-line). Obtain the original standard
-Linux archive for the **server** from [sing-box 1.14.9](https://github.com/SagerNet/sing-box/releases/tag/v1.14.9).
+Linux archive for the **server** from [sing-box 1.14.11](https://github.com/SagerNet/sing-box/releases/tag/v1.14.11).
 The CLI accepts only the following archive bytes. It verifies them before
 SSH and again on the server. No download or system installation is automatic.
 
 | Archive | Required SHA-256 |
 | --- | --- |
-| `sing-box-1.14.9-linux-arm64.tar.gz` | `4b5430e10694163a03abe0781213a4e1d9120394c21b65edcd6337d1b3a0d505` |
-| `sing-box-1.14.9-linux-amd64.tar.gz` | `24cadd90f6907ea0c5786a7dd61a3bfc1aa6b6fd0c4455fcf8737b57f6018f33` |
+| `sing-box-1.14.11-linux-arm64.tar.gz` | `ec4d676f4f92b6f75065eb9b8e5ea9a3f4181d0624ba1517b5bebd4409bf4182` |
+| `sing-box-1.14.11-linux-amd64.tar.gz` | `4ee312005becc6cdb9315508f42238d2908eac62cde895d2000aa278ec7feeec` |
 
 ### Use one saved SSH profile for hosting
 

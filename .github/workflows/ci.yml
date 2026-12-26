@@ -279,7 +279,7 @@ jobs:
     needs: classify
     if: needs.classify.outputs.scope == 'full'
     name: Server × clients / Mihomo and sing-box
-    # Nothing tested here is macOS-specific, and both darwin sing-box 1.14.9
+    # Nothing tested here is macOS-specific, and both darwin sing-box 1.14.11
     # binaries require LC_BUILD_VERSION minos 26.0. Linux amd64 avoids the
     # congested macOS arm64 pool (run 51324941834) and frees a macOS slot.
     runs-on: ubuntu-latest
@@ -305,8 +305,8 @@ jobs:
         run: |
           umask 077
           fetch=(curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 --retry 2)
-          "${fetch[@]}" --output mihomo.gz https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-v1.19.35.gz
-          "${fetch[@]}" --output sing-box.tar.gz https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-linux-amd64.tar.gz
+          "${fetch[@]}" --output mihomo.gz https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-amd64-v1.19.36.gz
+          "${fetch[@]}" --output sing-box.tar.gz https://github.com/SagerNet/sing-box/releases/download/v1.14.11/sing-box-1.14.11-linux-amd64.tar.gz
 
       - name: Verify archive and binary hashes and run all required CLI checks offline
         id: clients
@@ -549,7 +549,7 @@ jobs:
           sudo sysctl --quiet --write net.bridge.bridge-nf-call-iptables=0 || true
           curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
             --max-time 120 --retry 2 --output "$RUNNER_TEMP/mihomo.gz" \
-            "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-${{ matrix.arch }}-v1.19.35.gz"
+            "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-${{ matrix.arch }}-v1.19.36.gz"
           PWB_GATEWAY_DOCKER=1 PWB_GATEWAY_IMAGE=proxy-workbench:ci PWB_MIHOMO_ARCHIVE="$RUNNER_TEMP/mihomo.gz" \
             python3 -m unittest -v tests.vpn.test_container_gateway_docker
 

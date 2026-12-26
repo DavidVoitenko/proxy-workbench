@@ -829,7 +829,7 @@ directory caches the build tools. Nothing is installed or uploaded. There
 is no publisher private key, keystore or debug keystore in this source tree
 (only the public certificate pin in `release/certificate.sha256`).
 
-* [Mihomo 1.19.35](https://github.com/MetaCubeX/mihomo/tree/v1.19.35)
+* [Mihomo 1.19.36](https://github.com/MetaCubeX/mihomo/tree/v1.19.36)
   runs in the packaged arm64 process. The Android `cmfa` tag lets the app manage
   the TUN without reading Android's package database. The `with_gvisor` tag
   enables the userspace packet stack. Tailscale, ZeroTier and EasyTier are

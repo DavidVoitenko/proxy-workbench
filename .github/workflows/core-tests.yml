@@ -5,6 +5,8 @@ name: Tests with the real engine
 # of the program now runs them on Linux, where GitHub has machines enough. They stay on 127.0.0.1. A test that fails is
 # asked once more, alone: see packaging/core_tests.py.
 on:
+  push:
+    branches: [ci/core]
   pull_request:
     paths:
       - .github/workflows/core-tests.yml

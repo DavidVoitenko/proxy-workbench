@@ -102,11 +102,11 @@ class Imports(unittest.TestCase):
         server = self.home / 'core'
         vpn_distribution.install(server, archive=Path(os.environ['PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE']))
         binary, digest, release = vpn_distribution.resolve_pinned(server)
-        self.assertEqual(release, 'v1.19.35')
-        programs = [('clash', 'mihomo', '1.19.35', str(binary), digest),
+        self.assertEqual(release, 'v1.19.36')
+        programs = [('clash', 'mihomo', '1.19.36', str(binary), digest),
                     ('hiddify', 'hiddify-core', '6.1.0', mobile._HIDDIFY, mobile._SHA256),
-                    ('sing-box@1.14.9', 'sing-box', '1.14.9', os.environ['PROXY_WORKBENCH_TEST_SING_BOX'],
-                     '6c197cce43fd8c7aeeb409576d5a507a1a943b17ef586abac07ba321237e4dec')]
+                    ('sing-box@1.14.11', 'sing-box', '1.14.11', os.environ['PROXY_WORKBENCH_TEST_SING_BOX'],
+                     'c7abde4741ec364851f78105efdc369a9abc3f5cd91fb726ee26ae165ae412ef')]
         checks = ['--confirm-client-check', '--server-data', str(server)]
         export = ['--with-manifest']
         for target, name, minimum, path, sha in programs:
@@ -120,7 +120,7 @@ class Imports(unittest.TestCase):
         saved = self.output / 'hiddify.txt'
         self.assertCountEqual(saved.read_bytes().splitlines(), self.source.read_bytes().splitlines())
         # Reproduce the upstream false positive on the exact approved structured files.
-        for filename in ('sing-box-1.14.9.json', 'personal-device.yaml'):
+        for filename in ('sing-box-1.14.11.json', 'personal-device.yaml'):
             result = subprocess.run([mobile._HIDDIFY, 'parse', str(self.output / filename), '-o', 'import.json'],
                                     cwd=self.home, env={'HOME': str(self.home), 'TMPDIR': str(self.home)},
                                     capture_output=True, timeout=10, umask=0o077)

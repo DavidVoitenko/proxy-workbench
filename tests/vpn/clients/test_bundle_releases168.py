@@ -41,13 +41,13 @@ class Releases(unittest.TestCase):
             with self.subTest(target=target):
                 pin = next(iter(dist._pins(target).values()))
                 client = self.body['client']
-                client.update(program='mihomo', version='1.19.35', minimum='1.19.35',
+                client.update(program='mihomo', version=pin.version.lstrip('v'), minimum=pin.version.lstrip('v'),
                               sha256=pin.sha256, observed_sha256=pin.sha256)
                 report = self.post()
                 self.assertEqual(report['client_platform'], target)
                 self.assertEqual(report['within_limits'], 1)
                 self.assertEqual((report['client_check'], report['compatibility']), ('not_run', 'unverified'))
-                client.update(version='1.19.36')
+                client.update(version='1.19.35')
                 self.assertEqual(self.post(409)['code'], 'client_release_mismatch')
 
     def test_known_bytes_bind_program_and_version_but_grant_no_approval(self):

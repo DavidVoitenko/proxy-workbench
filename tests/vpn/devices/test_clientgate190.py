@@ -35,9 +35,9 @@ class SubscriptionGate(unittest.TestCase):
     def approve(self):
         return [*manual.HostReview.approve(self), '--confirm-client-check']
 
-    def write_policy(self, version='1.14.9', **limits):
+    def write_policy(self, version='1.14.11', **limits):
         self.policy.write_text(json.dumps(dict(schema=1, serverVersion=version,
-                                               minClientVer=limits or {'sing-box': '1.14.9'})))
+                                               minClientVer=limits or {'sing-box': '1.14.11'})))
         self.policy.chmod(0o600)
 
     def simulate(self):
@@ -54,7 +54,7 @@ class SubscriptionGate(unittest.TestCase):
         client = review['subscription_client']
         self.assertEqual(client['status'], 'pending')
         self.assertFalse(client['network_access'])
-        self.assertEqual(client['minimum'], '1.14.9')
+        self.assertEqual(client['minimum'], '1.14.11')
         self.assertEqual(client['policy_sha256'], hashlib.sha256(self.policy.read_bytes()).hexdigest())
         self.assertNotIn(str(self.binary), json.dumps(review))
         self.assertEqual(self.cli(*self.approve()[:-1], expected=2)['code'], 'confirmation_required')
@@ -65,15 +65,15 @@ class SubscriptionGate(unittest.TestCase):
         self.assertEqual(ready['subscription_client'], dict(client, status='passed'))
         verify.assert_called_once()
         self.assertEqual(verify.call_args.args[3], settings['body'].encode('ascii'))
-        self.assertEqual(verify.call_args.kwargs['server'], (1, 14, 9))
+        self.assertEqual(verify.call_args.kwargs['server'], (1, 14, 11))
 
     def test_policy_archive_and_declared_program_must_agree_without_starting_any_process(self):
         with patch.object(check, 'check', side_effect=AssertionError):
             for version, limits, failure in (
-                ('1.14.8', {}, 'server_version_mismatch'),
-                ('1.14.9', {'mihomo': '1.19.35'}, 'invalid_server_requirements'),
-                ('1.14.9', {'sing-box': '1.14.10'}, 'version_too_old'),
-                ('1.14.9', {'sing-box': '1.0.0'}, 'invalid_client_minimum'),
+                ('1.14.10', {}, 'server_version_mismatch'),
+                ('1.14.11', {'mihomo': '1.19.35'}, 'invalid_server_requirements'),
+                ('1.14.11', {'sing-box': '1.14.12'}, 'version_too_old'),
+                ('1.14.11', {'sing-box': '1.0.0'}, 'invalid_client_minimum'),
             ):
                 self.write_policy(version, **limits)
                 self.assertEqual(self.cli(expected=2)['code'], failure)
@@ -90,9 +90,9 @@ class SubscriptionGate(unittest.TestCase):
         self.args.append('--check-nodes')
         with patch.object(vpn_distribution, 'resolve_pinned', return_value=(self.base/'core', 'a'*64, 'v1.19.35')):
             self.assertEqual(self.cli(expected=2)['code'], 'invalid_server_requirements')
-            self.write_policy(**{'sing-box':'1.14.9', 'mihomo':'1.19.36'})
+            self.write_policy(**{'sing-box':'1.14.11', 'mihomo':'1.19.36'})
             self.assertEqual(self.cli(expected=2)['code'], 'version_too_old')
-            self.write_policy(**{'sing-box':'1.14.9', 'mihomo':'1.19.35'})
+            self.write_policy(**{'sing-box':'1.14.11', 'mihomo':'1.19.35'})
             result = self.cli()
             self.assertEqual(result['subscription_client']['mihomo_minimum'], '1.19.35')
             self.assertEqual(result['service_requests'], 2)
@@ -127,7 +127,7 @@ class SubscriptionGate(unittest.TestCase):
         flags = ['--confirm-owner', '--confirm-deploy', '--confirm-credentials', '--confirm-client-check']
         with (patch.object(vpn_distribution, 'resolve_pinned', return_value=(self.base/'core', 'a'*64, 'v1.19.35')),
               patch.object(ssh_host, '_check_subscription'), patch.object(ssh_host, '_check_nodes') as check_nodes):
-            self.write_policy(**{'sing-box':'1.14.9', 'mihomo':'1.19.35'})
+            self.write_policy(**{'sing-box':'1.14.11', 'mihomo':'1.19.35'})
             previous = self.cli()
             self.assertNotIn('all_nodes_required', previous)
             self.args.append('--require-all-nodes')
@@ -159,4 +159,4 @@ class SubscriptionGate(unittest.TestCase):
             settings, reports = self.exchange()
         self.assertEqual(probe.call_args.args[3], settings['body'].encode('ascii'))
         self.assertEqual(reports[0]['subscription_client']['status'], 'passed')
-        self.assertEqual(reports[0]['subscription_client']['version'], '1.14.9')
+        self.assertEqual(reports[0]['subscription_client']['version'], '1.14.11')

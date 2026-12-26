@@ -83,7 +83,7 @@ class Core:
     def __init__(self, directory, secret):
         self.directory, self.secret = directory, secret
         self.requests, self.loaded, self.puts = [], [], 0
-        self.version, self.version_body = '1.19.35', None
+        self.version, self.version_body = '1.19.36', None
         self.anonymous, self.delay, self.redirect = False, 0, None
         self.put_status = lambda n: 204
         self.extra = lambda n: []
@@ -146,12 +146,12 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.peers[0].remote_port, self.bindings.control_port)
         self.assertEqual(len(self.peers), 2)
         self.assertNotIn(self.bindings.secret, repr(controller))
-        self.core.version_body = {'version': '1.19.35'}
+        self.core.version_body = {'version': '1.19.36'}
         controller.verify()
-        for version in ('1.19.34', 'v1.19.36', 'PRIVATE-build', None, 119):
+        for version in ('1.19.35', 'v1.19.37', 'PRIVATE-build', None, 119):
             self.core.version_body = {'version': version}
             self.assertCode('wrong_version', controller.verify)
-        self.core.version_body = b'{"version":"1.19.35","version":"1.19.35"}'
+        self.core.version_body = b'{"version":"1.19.36","version":"1.19.36"}'
         self.assertCode('unexpected_response', controller.verify)
         self.core.version_body = b'x' * (70 * 1024)
         self.assertCode('response_too_large', controller.verify)
@@ -299,7 +299,7 @@ class ControllerTests(unittest.TestCase):
                             expected_version=version)
         for timeout in (0, 31, True, float('nan')):
             self.assertCode('invalid_timeout', Controller, self.bindings, self.dir, self.owner, timeout=timeout)
-        self.controller(expected_version='v1.19.35').verify()
+        self.controller(expected_version='v1.19.36').verify()
         self.assertIsInstance(self.peers[0], Peer)
 
 
