@@ -26726,6 +26726,114 @@ html[data-theme="light"] #page-unblock #ob-simple:hover { background: #dcedea; }
 #ob-set-plan .hint { margin: 6px 0; }
 #ob-domains-box small, #ob-direct-box small { display: block; margin-bottom: 6px; }
 
+/* 4.5.0 network checks, modes, conflicts, OONI link and antivirus guidance */
+#page-unblock .ob-net-conflict {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  width: 100%; max-width: 100%; box-sizing: border-box;
+  padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 16px;
+  background: var(--bg-surface-elevated); color: var(--ink); font-size: 13.5px; line-height: 1.45;
+  text-align: start;
+}
+#page-unblock.ob-ready .ob-hero-text > .ob-net-conflict,
+#page-unblock.ob-ready .ob-hero-text > .ob-net-suggest {
+  justify-self: stretch;
+  margin-top: 10px;
+  background: rgb(10 32 32 / 64%); backdrop-filter: blur(14px);
+  border-color: rgb(168 226 207 / 24%); color: var(--ob-white, var(--ink));
+}
+html[data-theme="light"] #page-unblock.ob-ready .ob-hero-text > .ob-net-conflict,
+html[data-theme="light"] #page-unblock.ob-ready .ob-hero-text > .ob-net-suggest {
+  background: rgb(255 255 255 / 86%);
+  border-color: rgb(15 58 50 / 18%); color: var(--ink);
+}
+#page-unblock .ob-net-conflict p { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+#page-unblock .ob-net-conflict .ob-actions { flex: 0 0 auto; }
+#page-unblock .ob-net-suggest {
+  display: flex; flex-direction: column; gap: 8px;
+  width: 100%; max-width: 100%; box-sizing: border-box;
+  border-radius: 16px; border-color: var(--line-strong); background: var(--bg-surface-elevated);
+  text-align: start;
+}
+#page-unblock .ob-net-suggest p { font-size: 13.5px; line-height: 1.45; color: var(--ink-secondary); overflow-wrap: anywhere; }
+#page-unblock .ob-net-suggest b { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+#page-unblock.ob-ready .ob-hero-text > .ob-net-suggest p { color: var(--ob-soft, var(--ink-secondary)); }
+#page-unblock.ob-ready .ob-hero-text > .ob-net-suggest b { color: var(--ob-white, var(--ink)); }
+html[data-theme="light"] #page-unblock.ob-ready .ob-hero-text > .ob-net-suggest p { color: var(--ink-secondary); }
+html[data-theme="light"] #page-unblock.ob-ready .ob-hero-text > .ob-net-suggest b { color: var(--ink); }
+#page-unblock.ob-simple #ob-net-suggest { display: none !important; }
+#page-unblock .ob-net-checks {
+  display: flex; flex-direction: column; gap: 12px;
+  margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+}
+#page-unblock .ob-net-card {
+  display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+  padding: 16px 18px; border: 1px solid var(--pw-border, var(--line));
+  border-radius: 20px; background: var(--ob-tile, var(--bg-surface-elevated));
+  min-width: 0;
+}
+#page-unblock .ob-net-card h3 { font-size: 17px; font-weight: 650; color: var(--ink); }
+#page-unblock .ob-net-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+#page-unblock .ob-net-progress progress { flex: 1 1 160px; min-width: 0; }
+#page-unblock .ob-net-verdict {
+  font-size: 14.5px; font-weight: 560; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere;
+}
+#page-unblock .ob-net-verdict:empty { display: none; }
+#page-unblock .ob-net-verdict[data-tone="good"] { color: var(--pw-accent, var(--teal)); }
+#page-unblock .ob-net-verdict[data-tone="warn"] { color: var(--pw-amber, #f59e0b); }
+#page-unblock .ob-net-verdict[data-tone="bad"] { color: var(--pw-rose, #fb7185); }
+html[data-theme="light"] #page-unblock .ob-net-verdict[data-tone="good"] { color: #047857; }
+html[data-theme="light"] #page-unblock .ob-net-verdict[data-tone="warn"] { color: #92400e; }
+html[data-theme="light"] #page-unblock .ob-net-verdict[data-tone="bad"] { color: #be123c; }
+#page-unblock .ob-net-card .ob-facts {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 16px;
+  padding: 0; font-size: 13.5px; line-height: 1.4;
+}
+#page-unblock .ob-net-card .ob-facts dt,
+#page-unblock .ob-net-card .ob-facts dd {
+  padding: 7px 0; border-top: 1px solid var(--line);
+}
+#page-unblock .ob-net-card .ob-facts dt { color: var(--ink-secondary); }
+#page-unblock .ob-net-card .ob-facts dd {
+  font-family: inherit; font-size: 13.5px; font-weight: 560; text-align: end;
+  color: var(--ink); overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+#page-unblock #ob-vpn-check-observed-list dd { font-family: var(--font-mono); font-size: 12.5px; }
+#page-unblock .ob-net-card .ob-facts dd[data-tone="good"] { color: var(--pw-accent, var(--teal)); }
+#page-unblock .ob-net-card .ob-facts dd[data-tone="warn"] { color: var(--pw-amber, #f59e0b); }
+#page-unblock .ob-net-card .ob-facts dd[data-tone="bad"] { color: var(--pw-rose, #fb7185); }
+html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="good"] { color: #047857; }
+html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="warn"] { color: #92400e; }
+html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="bad"] { color: #be123c; }
+#page-unblock .ob-net-card .ob-facts[hidden], #page-unblock .ob-net-card .ob-facts:empty { display: none !important; }
+#page-unblock .ob-net-modes {
+  padding-top: 10px; border-top: 1px solid var(--line);
+}
+#page-unblock .ob-net-ooni {
+  gap: 6px; padding: 12px 14px;
+}
+#page-unblock .ob-net-ooni a {
+  width: fit-content; max-width: 100%; font-size: 14px; font-weight: 600;
+  color: var(--accent-text, var(--pw-accent)); overflow-wrap: anywhere;
+}
+#page-unblock .ob-net-av { gap: 10px; }
+#page-unblock .ob-net-av-list {
+  display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none;
+}
+#page-unblock .ob-net-av-list li {
+  font-size: 13.5px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere;
+}
+#page-unblock .ob-net-av-list b { display: block; font-size: 14px; margin-bottom: 2px; }
+#page-unblock .ob-net-av-list p { color: var(--ink-secondary); }
+@media (max-width: 480px) {
+  #page-unblock .ob-net-card { padding: 14px; border-radius: 16px; }
+  #page-unblock .ob-net-conflict { padding: 10px 12px; }
+  #page-unblock .ob-net-conflict .ob-actions { width: 100%; }
+  #page-unblock .ob-net-conflict .ob-actions .button { flex: 1 1 auto; }
+  #page-unblock .ob-net-card .ob-facts { grid-template-columns: minmax(0, 1fr); }
+  #page-unblock .ob-net-card .ob-facts dt { padding-bottom: 1px; }
+  #page-unblock .ob-net-card .ob-facts dd { padding-top: 1px; border-top: 0; text-align: start; }
+}
+
 /* ==========================================================================
    Protection: the level, the pair of servers and the way through them
    ========================================================================== */

@@ -109,6 +109,8 @@
         <p class="hint" id="ob-core-note" hidden></p>
         <div class="ob-job" data-ob-job="core.install subscribe auto.start" hidden></div>
         <div id="ob-main-message" role="alert"></div>
+        <div class="ob-net-conflict" id="ob-net-conflict" role="status" hidden></div>
+        <div class="ob-review ob-net-suggest" id="ob-net-suggest" role="status" hidden></div>
         <div class="ob-review" id="ob-core-file" hidden>
           <p data-i18n="workspace.unblock.coreFile.hint">If the download is blocked, somebody with internet can send you the file: the archive of the component.</p>
           <p class="ob-address" id="ob-core-file-name" dir="ltr"></p>
@@ -410,6 +412,41 @@
           <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
           <p class="hint" data-i18n="workspace.unblock.check.whoText">Cloudflare measures the speed.</p>
         </details>
+        <div class="ob-net-checks" id="ob-net-checks">
+          <section class="ob-net-card" id="ob-video-card" aria-labelledby="ob-video-title">
+            <h3 id="ob-video-title" data-i18n="workspace.netUi.video.title">Check video</h3>
+            <p class="hint" id="ob-video-hint" data-i18n="workspace.netUi.video.hint">Downloads up to 8 MB through the current server in 15 seconds to check whether video plays smoothly. Cloudflare or CacheFly sees the exit address.</p>
+            <div class="ob-actions">
+              <button type="button" class="button light ob-net-btn" id="ob-video-run" data-i18n="workspace.netUi.video.run">Check video</button>
+              <button type="button" class="button light ob-net-btn" id="ob-video-cancel" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
+            </div>
+            <div class="ob-net-progress" id="ob-video-progress" hidden>
+              <progress id="ob-video-bar" max="8000000" value="0" data-i18n-aria-label="workspace.netUi.video.title" aria-label="Check video"></progress>
+              <span class="hint" id="ob-video-bytes"></span>
+            </div>
+            <p class="ob-net-verdict" id="ob-video-verdict" role="status" aria-live="polite"></p>
+            <details id="ob-video-details" hidden>
+              <summary data-i18n="workspace.netUi.details">Details</summary>
+              <dl class="ob-facts" id="ob-video-facts"></dl>
+            </details>
+          </section>
+          <section class="ob-net-card" id="ob-vpn-check-card" aria-labelledby="ob-vpn-check-title">
+            <h3 id="ob-vpn-check-title" data-i18n="workspace.netUi.vpnCheck.title">Check any VPN</h3>
+            <p class="hint" id="ob-vpn-check-hint" data-i18n="workspace.netUi.vpnCheck.hint">Checks the active VPN (including another app's) without changing settings. Uses less than 1 MB.</p>
+            <label class="check-label"><input type="checkbox" id="ob-vpn-check-show" autocomplete="off"><span data-i18n="workspace.netUi.vpnCheck.showIps">Show observed IP addresses</span></label>
+            <div class="ob-actions">
+              <button type="button" class="button light ob-net-btn" id="ob-vpn-check-run" data-i18n="workspace.netUi.vpnCheck.run">Check any VPN</button>
+              <button type="button" class="button light ob-net-btn" id="ob-vpn-check-cancel" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
+            </div>
+            <p class="ob-net-verdict" id="ob-vpn-check-verdict" role="status" aria-live="polite"></p>
+            <dl class="ob-facts" id="ob-vpn-check-facts" hidden></dl>
+            <p class="hint" id="ob-vpn-check-advice" hidden></p>
+            <details id="ob-vpn-check-observed" hidden>
+              <summary data-i18n="workspace.netUi.vpnCheck.observedTitle">Observed addresses</summary>
+              <dl class="ob-facts" id="ob-vpn-check-observed-list"></dl>
+            </details>
+          </section>
+        </div>
       </details>
 
       <details class="card ob-group" id="ob-torrents" hidden>
@@ -538,6 +575,7 @@
         <div class="ob-job" data-ob-job="repair.inspect repair.change" hidden></div>
         <div id="ob-repair-message" role="status"></div>
         <div id="ob-repair-list"></div>
+        <section class="ob-review ob-net-av" id="ob-repair-antivirus" hidden aria-labelledby="ob-repair-av-title"></section>
         <section id="ob-repair-review" class="ob-review" hidden>
           <p class="ob-risk" data-i18n="workspace.unblock.repair.risk">Traffic and DNS may go directly. Select only changes you understand. Previous settings are saved before each step.</p>
           <div id="ob-repair-choices"></div>
@@ -556,6 +594,7 @@
         </form>
         <div class="ob-job" data-ob-job="diagnose whitelist.check" hidden></div>
         <div id="ob-why-result" role="status"></div>
+        <div class="ob-review ob-net-ooni" id="ob-why-ooni" hidden></div>
         <div id="ob-why-message" role="status"></div>
         <div class="ob-actions"><button type="button" class="button light" id="ob-whitelist" data-i18n="workspace.unblock.why.whitelist">Check whether only allowed sites open here</button></div>
         <details class="ob-section" id="ob-entry">
@@ -857,6 +896,13 @@
               <div class="ob-choices">
                 <label><input type="checkbox" id="ob-use-desync"><span><b data-i18n="workspace.unblock.routes.desync">Open sites without a server when that is enough</b><small data-i18n="workspace.unblock.routes.desyncHint">Saves the traffic of your keys.</small></span></label>
               </div>
+              <fieldset class="ob-choices ob-net-modes" id="ob-net-modes" hidden>
+                <legend data-i18n="workspace.netUi.modes.title">Network modes</legend>
+                <label><input type="checkbox" id="ob-weak-link" autocomplete="off"><span><b data-i18n="workspace.netUi.modes.weakTitle">Weak connection</b><small data-i18n="workspace.netUi.modes.weakHint">Checks servers less often and waits longer for replies to save traffic on a slow link.</small></span></label>
+                <label><input type="checkbox" id="ob-strict-network" autocomplete="off"><span><b data-i18n="workspace.netUi.modes.strictTitle">Strict network</b><small data-i18n="workspace.netUi.modes.strictHint">Looks only for servers on web ports 443 and 80 without falling back to a direct path.</small></span></label>
+                <label><input type="checkbox" id="ob-two-paths" autocomplete="off"><span><b data-i18n="workspace.netUi.modes.twoTitle">Two paths</b><small data-i18n="workspace.netUi.modes.twoHint">Compares two servers in parallel and keeps the faster one for each required site.</small></span></label>
+                <p class="hint" id="ob-net-modes-note" hidden></p>
+              </fieldset>
               <div class="ob-fields">
                 <label><span data-i18n="workspace.unblock.strategy.title">How to choose a key</span>
                   <select id="ob-strategy">
