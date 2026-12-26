@@ -623,7 +623,7 @@ vpn_check:
   btn_check: "检查"
   btn_again: "再次检查"
   btn_checking: "检查中..."
-  privacy_note: "Proxy Workbench 不发送也不保存任何数据。只有点击**检查**后，浏览器才会向 `www.cloudflare.com` 和 `stun.cloudflare.com` 发起查询。"
+  privacy_note: "Proxy Workbench 不发送也不保存任何数据。只有点击**检查**后，浏览器才会向 `www.cloudflare.com` (`1.1.1.1`) 和 `stun.cloudflare.com` 发起查询。"
   status_idle: "尚未发起请求。"
   status_loading: "正在查询 www.cloudflare.com 并检查 WebRTC..."
   status_done: "检查完成。请将下方国家与你所在位置对比。"

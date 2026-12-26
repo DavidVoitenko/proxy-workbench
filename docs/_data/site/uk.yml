@@ -623,7 +623,7 @@ vpn_check:
   btn_check: "Перевірити"
   btn_again: "Перевірити ще раз"
   btn_checking: "Перевірка..."
-  privacy_note: "Proxy Workbench нічого не надсилає й не зберігає. Лише після натискання **Перевірити** браузер запитає `www.cloudflare.com` і `stun.cloudflare.com` для перевірки WebRTC."
+  privacy_note: "Proxy Workbench нічого не надсилає й не зберігає. Лише після натискання **Перевірити** браузер запитає `www.cloudflare.com` (`1.1.1.1`) і `stun.cloudflare.com` для перевірки WebRTC."
   status_idle: "Запитів ще не було."
   status_loading: "Запитуємо www.cloudflare.com і перевіряємо WebRTC..."
   status_done: "Перевірку завершено. Порівняйте країну нижче з вашим місцем."

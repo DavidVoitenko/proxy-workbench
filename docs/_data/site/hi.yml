@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "जाँचें"
   btn_again: "फिर से जाँचें"
   btn_checking: "जाँच हो रही है..."
-  privacy_note: "Proxy Workbench कुछ भी भेजता या सहेजता नहीं है। केवल **जाँचें** दबाने के बाद ब्राउज़र `www.cloudflare.com` और WebRTC के लिए `stun.cloudflare.com` से पूछता है।"
+  privacy_note: "Proxy Workbench कुछ भी भेजता या सहेजता नहीं है। केवल **जाँचें** दबाने के बाद ब्राउज़र `www.cloudflare.com` (`1.1.1.1`) और WebRTC के लिए `stun.cloudflare.com` से पूछता है।"
   status_idle: "अभी कोई अनुरोध नहीं किया गया है।"
   status_loading: "www.cloudflare.com और WebRTC जाँचा जा रहा है..."
   status_done: "जाँच पूरी हुई। नीचे दिए देश की अपनी जगह से तुलना करें।"

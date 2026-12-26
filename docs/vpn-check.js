@@ -4,6 +4,8 @@
   'use strict';
 
   const TRACE_URL = 'https://www.cloudflare.com/cdn-cgi/trace';
+  // The same service by address, so that it answers over IPv4 or over IPv6 only.
+  const TRACE_BY_KIND = {4: 'https://1.1.1.1/cdn-cgi/trace', 6: 'https://[2606:4700:4700::1111]/cdn-cgi/trace'};
   const TRACE_MAX_BYTES = 16384;
   const TRACE_TIMEOUT_MS = 8000;
   const WEBRTC_TIMEOUT_MS = 3000;
@@ -286,13 +288,13 @@
     });
   }
 
-  async function fetchTrace() {
+  async function fetchTrace(url = TRACE_URL) {
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), TRACE_TIMEOUT_MS) : 0;
     try {
       const opts = { cache: 'no-store', credentials: 'omit' };
       if (ctrl) opts.signal = ctrl.signal;
-      const response = await fetch(TRACE_URL, opts);
+      const response = await fetch(url, opts);
       if (!response.ok) {
         const msg = String(text.err_refused || 'HTTP {n}').replace('{n}', String(response.status));
         throw Object.assign(new Error(msg), { userMessage: msg });
@@ -317,6 +319,21 @@
     }
   }
 
+  const kindOf = ip => (ip.includes(':') ? 6 : 4);
+  // One line has many IPv6 addresses. The first half names the line.
+  const lineOf = ip => (kindOf(ip) === 6 ? expandIpv6(ip).slice(0, 4).map(part => parseInt(part, 16)).join(':') : ip.trim());
+
+  // Most lines have an IPv4 and an IPv6 address. Sites see one of them and WebRTC may name the other: that is no leak.
+  // So an address of the other kind is compared with what a site sees over that kind.
+  async function seenBySites(ip, others) {
+    const seen = new Set([lineOf(ip)]);
+    const other = kindOf(ip) === 6 ? 4 : 6;
+    if (others.some(item => kindOf(item) === other)) {
+      try { seen.add(lineOf((await fetchTrace(TRACE_BY_KIND[other])).ip)); } catch {}
+    }
+    return seen;
+  }
+
   function formatUtcOffset(offsetMin) {
     const total = -Math.round(offsetMin);
     const sign = total >= 0 ? '+' : '-';
@@ -326,7 +343,7 @@
     return `UTC${sign}${hh}:${mm}`;
   }
 
-  function showResults(trace, rtc) {
+  function showResults(trace, rtc, seen) {
     state.ip = trace.ip;
     state.ipShown = false;
     countryEl.textContent = countryLabel(trace.loc);
@@ -351,8 +368,7 @@
     }
 
     state.rtcShown = false;
-    const normTraceIp = trace.ip.toLowerCase();
-    const otherIps = rtc.ips.filter(ip => ip.toLowerCase() !== normTraceIp);
+    const otherIps = rtc.ips.filter(ip => !seen.has(lineOf(ip)));
     state.rtcIps = otherIps;
     if (rtc.status === 'unavailable') {
       setLamp(rtcLamp, '');
@@ -387,7 +403,7 @@
     setStatus('', text.status_loading);
     try {
       const [trace, rtc] = await Promise.all([fetchTrace(), probeWebRtc()]);
-      showResults(trace, rtc);
+      showResults(trace, rtc, await seenBySites(trace.ip, rtc.ips));
       setStatus('ok', text.status_done);
     } catch (err) {
       setStatus('error', (err && err.userMessage) || text.err_network);

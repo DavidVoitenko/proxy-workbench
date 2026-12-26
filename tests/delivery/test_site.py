@@ -1348,8 +1348,11 @@ class BuiltSite(unittest.TestCase):
         trace_mode = {'kind': 'ok', 'body': 'fl=1\nip=198.51.100.77\nloc=DE\n', 'status': 200}
         external_hits = []
 
+        by_kind = []            # What a site sees over IPv4 when it sees IPv6 first.
         def serve(route):
             url = route.request.url
+            if url == 'https://1.1.1.1/cdn-cgi/trace' and by_kind:
+                return route.fulfill(body=by_kind[0], content_type='text/plain', headers={'Access-Control-Allow-Origin': '*'})
             if url == 'https://www.cloudflare.com/cdn-cgi/trace':
                 external_hits.append(url)
                 if trace_mode['kind'] == 'fail':
@@ -1427,6 +1430,17 @@ class BuiltSite(unittest.TestCase):
         self.assertNotIn('вы защищены', answer_no.lower())
         page.locator('#vc-ans-yes').click()
         self.assertIn('вашу страну', page.locator('#vc-answer-text').inner_text())
+
+        # A line with both kinds: sites see IPv6, WebRTC names the IPv4 address of the same line. That is no leak.
+        usual = trace_mode['body']
+        for seen, leak in (('203.0.113.55', False), ('198.51.100.9', True)):
+            trace_mode['body'], by_kind[:] = 'ip=2001:db8:1:2::5\nloc=DE\n', [f'ip={seen}\nloc=DE\n']
+            page.locator('#vc-start').click()
+            page.wait_for_function("document.getElementById('vc-ip').textContent.startsWith('2001')")
+            page.locator('#vc-results:not([hidden])').wait_for()
+            self.assertEqual(page.locator('#vc-rtc-extra').is_visible(), leak, seen)
+        trace_mode['body'] = usual
+        by_kind.clear()
 
         for name in ('vpn-check.html', 'vpn-check.ru.html', 'vpn-check.ar.html', 'vpn-check.fa.html'):
             page.goto(self.root + name)

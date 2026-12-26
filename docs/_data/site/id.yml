@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "Cek"
   btn_again: "Cek lagi"
   btn_checking: "Memeriksa..."
-  privacy_note: "Proxy Workbench tidak mengirim atau menyimpan apa pun. Hanya setelah menekan **Cek**, browser bertanya ke `www.cloudflare.com` dan `stun.cloudflare.com` untuk WebRTC."
+  privacy_note: "Proxy Workbench tidak mengirim atau menyimpan apa pun. Hanya setelah menekan **Cek**, browser bertanya ke `www.cloudflare.com` (`1.1.1.1`) dan `stun.cloudflare.com` untuk WebRTC."
   status_idle: "Belum ada permintaan."
   status_loading: "Meminta www.cloudflare.com dan memeriksa WebRTC..."
   status_done: "Selesai. Bandingkan negara di bawah dengan lokasi Anda."

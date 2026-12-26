@@ -628,7 +628,7 @@ vpn_check:
   btn_check: "Check"
   btn_again: "Check again"
   btn_checking: "Checking..."
-  privacy_note: "Proxy Workbench sends and stores nothing. Only after you press **Check** does your browser ask `www.cloudflare.com` for the country and address sites see, and `stun.cloudflare.com` to check WebRTC."
+  privacy_note: "Proxy Workbench sends and stores nothing. Only after you press **Check** does your browser ask `www.cloudflare.com` (`1.1.1.1`) for the country and address sites see, and `stun.cloudflare.com` to check WebRTC."
   status_idle: "Nothing has been asked yet."
   status_loading: "Asking www.cloudflare.com and checking WebRTC..."
   status_done: "Check finished. Compare the country below with your real location."

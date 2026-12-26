@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "စစ်ဆေးမည်"
   btn_again: "ထပ်စစ်ဆေးမည်"
   btn_checking: "စစ်ဆေးနေသည်..."
-  privacy_note: "Proxy Workbench သည် ဘာမှ မပို့၊ မသိမ်းပါ။ **စစ်ဆေးမည်** နှိပ်ပြီးမှသာ ဘရောက်ဆာက `www.cloudflare.com` နှင့် WebRTC အတွက် `stun.cloudflare.com` ကို မေးပါမည်။"
+  privacy_note: "Proxy Workbench သည် ဘာမှ မပို့၊ မသိမ်းပါ။ **စစ်ဆေးမည်** နှိပ်ပြီးမှသာ ဘရောက်ဆာက `www.cloudflare.com` (`1.1.1.1`) နှင့် WebRTC အတွက် `stun.cloudflare.com` ကို မေးပါမည်။"
   status_idle: "တောင်းဆိုမှု မရှိသေးပါ။"
   status_loading: "www.cloudflare.com နှင့် WebRTC ကို စစ်ဆေးနေသည်..."
   status_done: "ပြီးပါပြီ။ အောက်ပါ နိုင်ငံကို သင့်နေရာနှင့် နှိုင်းယှဉ်ပါ။"

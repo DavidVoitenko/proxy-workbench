@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "Проверить"
   btn_again: "Проверить ещё раз"
   btn_checking: "Проверяем..."
-  privacy_note: "Proxy Workbench ничего не отправляет и не сохраняет. Только после нажатия **Проверить** браузер спросит `www.cloudflare.com`, какую страну и адрес видят сайты, и `stun.cloudflare.com` для проверки WebRTC."
+  privacy_note: "Proxy Workbench ничего не отправляет и не сохраняет. Только после нажатия **Проверить** браузер спросит `www.cloudflare.com` (`1.1.1.1`), какую страну и адрес видят сайты, и `stun.cloudflare.com` для проверки WebRTC."
   status_idle: "Пока ни одного запроса не было."
   status_loading: "Спрашиваем www.cloudflare.com и проверяем WebRTC..."
   status_done: "Проверка завершена. Сравните страну ниже с той, где вы сейчас находитесь."

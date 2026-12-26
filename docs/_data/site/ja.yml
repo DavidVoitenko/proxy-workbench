@@ -623,7 +623,7 @@ vpn_check:
   btn_check: "確認"
   btn_again: "もう一度確認"
   btn_checking: "確認中..."
-  privacy_note: "Proxy Workbenchは何も送信・保存しません。**確認**を押した後にのみ `www.cloudflare.com` とWebRTC用の `stun.cloudflare.com` へ問い合わせます。"
+  privacy_note: "Proxy Workbenchは何も送信・保存しません。**確認**を押した後にのみ `www.cloudflare.com` (`1.1.1.1`) とWebRTC用の `stun.cloudflare.com` へ問い合わせます。"
   status_idle: "まだ確認していません。"
   status_loading: "www.cloudflare.com と WebRTC を確認しています..."
   status_done: "完了しました。下の国が今いる場所と同じか比べてください。"

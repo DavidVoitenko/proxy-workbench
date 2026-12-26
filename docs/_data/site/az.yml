@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "Yoxla"
   btn_again: "Yenidən yoxla"
   btn_checking: "Yoxlanılır..."
-  privacy_note: "Proxy Workbench heç nə göndərmir və saxlamır. Yalnız **Yoxla** basıldıqdan sonra brauzer `www.cloudflare.com` və `stun.cloudflare.com` ünvanlarını soruşur."
+  privacy_note: "Proxy Workbench heç nə göndərmir və saxlamır. Yalnız **Yoxla** basıldıqdan sonra brauzer `www.cloudflare.com` (`1.1.1.1`) və `stun.cloudflare.com` ünvanlarını soruşur."
   status_idle: "Hələ sorğu göndərilməyib."
   status_loading: "www.cloudflare.com və WebRTC yoxlanılır..."
   status_done: "Yoxlama bitdi. Aşağıdakı ölkəni real yerinizlə müqayisə edin."

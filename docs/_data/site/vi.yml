@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "Kiểm tra"
   btn_again: "Kiểm tra lại"
   btn_checking: "Đang kiểm tra..."
-  privacy_note: "Proxy Workbench không gửi hay lưu gì. Chỉ sau khi nhấn **Kiểm tra**, trình duyệt mới hỏi `www.cloudflare.com` và `stun.cloudflare.com` cho WebRTC."
+  privacy_note: "Proxy Workbench không gửi hay lưu gì. Chỉ sau khi nhấn **Kiểm tra**, trình duyệt mới hỏi `www.cloudflare.com` (`1.1.1.1`) và `stun.cloudflare.com` cho WebRTC."
   status_idle: "Chưa có yêu cầu nào."
   status_loading: "Đang hỏi www.cloudflare.com và kiểm tra WebRTC..."
   status_done: "Xong. Hãy so sánh quốc gia bên dưới với nơi bạn ở."

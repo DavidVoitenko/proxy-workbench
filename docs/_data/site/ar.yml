@@ -622,7 +622,7 @@ vpn_check:
   btn_check: "تحقق"
   btn_again: "تحقق مرة أخرى"
   btn_checking: "جارٍ التحقق..."
-  privacy_note: "لا يرسل Proxy Workbench أي شيء ولا يحفظه. فقط بعد الضغط على **تحقق** يسأل المتصفح `www.cloudflare.com` و `stun.cloudflare.com` لفحص WebRTC."
+  privacy_note: "لا يرسل Proxy Workbench أي شيء ولا يحفظه. فقط بعد الضغط على **تحقق** يسأل المتصفح `www.cloudflare.com` (`1.1.1.1`) و `stun.cloudflare.com` لفحص WebRTC."
   status_idle: "لم يُرسل أي طلب بعد."
   status_loading: "جارٍ سؤال www.cloudflare.com وفحص WebRTC..."
   status_done: "انتهى التحقق. قارن البلد أدناه بمكانك الحقيقي."
