@@ -459,6 +459,66 @@
         <button type="button" class="ob-go" id="ob-torrents-add" hidden data-ob-open="more-keys" data-i18n="workspace.unblock.torrents.add">Add my server</button>
       </details>
 
+      <details class="card ob-group" id="ob-game" hidden>
+        <summary><span><b data-i18n="workspace.gameUi.title">Games</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.gameUi.lead">Check UDP and NAT, compare ping before and after, and keep one server steady while you play.</p>
+
+        <div class="ob-game-silent" id="ob-game-silent" role="alert" hidden>
+          <p id="ob-game-silent-text"></p>
+          <div class="ob-actions">
+            <button type="button" class="button primary ob-net-btn" id="ob-game-silent-switch" data-i18n="workspace.gameUi.silent.switch">Switch server</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-silent-wait" data-i18n="workspace.gameUi.silent.wait">Keep waiting</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-silent-stop" data-i18n="workspace.gameUi.silent.stop">Disconnect</button>
+          </div>
+        </div>
+
+        <section class="ob-net-card ob-game-card" aria-labelledby="ob-game-mode-title">
+          <h3 id="ob-game-mode-title" data-i18n="workspace.gameUi.mode.title">Game mode</h3>
+          <label class="check-label"><input type="checkbox" id="ob-game-mode" autocomplete="off"><span data-i18n="workspace.gameUi.mode.toggle">Keep the current server steady and avoid unsuitable NAT</span></label>
+          <p class="hint" data-i18n="workspace.gameUi.mode.hint">Off by default. If the server goes completely silent, protection stays closed and you choose what to do next.</p>
+          <p class="ob-net-verdict" id="ob-game-mode-note" role="status" hidden></p>
+        </section>
+
+        <section class="ob-net-card ob-game-card" aria-labelledby="ob-game-nat-title">
+          <h3 id="ob-game-nat-title" data-i18n="workspace.gameUi.nat.title">NAT and UDP check</h3>
+          <p class="hint" data-i18n="workspace.gameUi.nat.hint">Asks two STUN servers through the connected server (up to 5 seconds). Your address stays hidden behind the server.</p>
+          <div class="ob-actions">
+            <button type="button" class="button light ob-net-btn" id="ob-game-nat-run" data-i18n="workspace.gameUi.nat.run">Check NAT</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-nat-cancel" hidden data-i18n="workspace.gameUi.cancel">Cancel</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-server-pick" hidden data-i18n="workspace.gameUi.nat.other">Pick a suitable server</button>
+          </div>
+          <p class="ob-net-verdict" id="ob-game-nat-verdict" role="status" aria-live="polite"></p>
+          <dl class="ob-facts" id="ob-game-nat-facts" hidden></dl>
+        </section>
+
+        <section class="ob-net-card ob-game-card" aria-labelledby="ob-game-ping-title">
+          <h3 id="ob-game-ping-title" data-i18n="workspace.gameUi.ping.title">Ping before and after</h3>
+          <p class="hint" data-i18n="workspace.gameUi.ping.hint">Measures median delay, jitter and packet loss through the server. Without consent, only a previous baseline is used.</p>
+          <label class="check-label"><input type="checkbox" id="ob-game-ping-agree" autocomplete="off"><span data-i18n="workspace.gameUi.ping.agree">Allow a direct check before comparison (STUN servers will see my IP address)</span></label>
+          <p class="hint" id="ob-game-ping-note" hidden></p>
+          <div class="ob-actions">
+            <button type="button" class="button light ob-net-btn" id="ob-game-ping-run" data-i18n="workspace.gameUi.ping.run">Measure ping</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-ping-cancel" hidden data-i18n="workspace.gameUi.cancel">Cancel</button>
+          </div>
+          <p class="ob-net-verdict" id="ob-game-ping-verdict" role="status" aria-live="polite"></p>
+          <dl class="ob-facts" id="ob-game-ping-facts" hidden></dl>
+        </section>
+
+        <section class="ob-net-card ob-game-card" aria-labelledby="ob-game-mc-title">
+          <h3 id="ob-game-mc-title" data-i18n="workspace.gameUi.mc.title">Minecraft direct rule</h3>
+          <p class="hint" data-i18n="workspace.gameUi.mc.hint">Routes Minecraft and its launcher directly while everything else stays on VPN. Protection rules always take priority.</p>
+          <label class="ob-game-field"><span data-i18n="workspace.gameUi.mc.servers">Optional server domains (one per line)</span>
+            <textarea id="ob-game-mc-servers" rows="2" placeholder="mc.example.org" autocomplete="off"></textarea>
+          </label>
+          <label class="check-label"><input type="checkbox" id="ob-game-mc-agree" autocomplete="off"><span data-i18n="workspace.gameUi.mc.agree">I understand the game server will see my real IP address</span></label>
+          <div class="ob-actions">
+            <button type="button" class="button primary ob-net-btn" id="ob-game-mc-enable" data-i18n="workspace.gameUi.mc.enable">Turn on rule</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-mc-disable" hidden data-i18n="workspace.gameUi.mc.disable">Turn off rule</button>
+          </div>
+          <p class="ob-net-verdict" id="ob-game-mc-status" role="status" aria-live="polite" hidden></p>
+        </section>
+      </details>
+
       <details class="card ob-group" id="ob-guard" hidden>
         <summary><span><b data-i18n="workspace.unblock.shield.title">Protection</b></span></summary>
         <div class="ob-route" id="ob-guard-route" aria-hidden="true"></div>

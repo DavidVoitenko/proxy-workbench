@@ -152,6 +152,7 @@ class Options:
 
     weak_link: bool = False
     two_paths: bool = False
+    game_mode: bool = False
     site_paths: tuple = ()             # 'site>server id', from the two successful site checks of this session
 
     site_countries: dict[str, str] = field(default_factory=dict, hash=False)

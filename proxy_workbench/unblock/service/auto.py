@@ -1291,6 +1291,10 @@ class Auto(Double, Steps, FarWays):
             self._dead = 0.0
         elif dead and not self._dead:
             self._dead = now
+        if connection.settings.get('game_mode') and (state == 'on' or self._service.game.holds):
+            if dead and not self._service.game.holds:
+                self._dead = 0.0
+            return
         if self._dead and now - self._dead >= PATIENCE:
             return self._resume()
         busy = self._task is not None and not self._task.done()
@@ -1590,7 +1594,8 @@ def _pressed(service, remember, **fields):
      country=(str, None), use_tor=(bool, None), use_warp=(bool, None), loyal=(bool, False), shield=(str, None),
      entry_country=(str, None), own_place=(str, None), checked_only=(bool, None), direct_apps=(list, None),
      apps_mode=(str, None), answer_ports=(list, None), listen=(dict, None), weak_link=(bool, None),
-     strict_network=(bool, None), two_paths=(bool, None), site_countries=(dict, None))
+     strict_network=(bool, None), two_paths=(bool, None), site_countries=(dict, None),
+     game_mode=(bool, None))
 async def auto_start(service, job, remember, loyal, answer_ports, listen, **changes):
     """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
     `use_tor` lets the search download and use Tor when everything faster has failed, and `use_warp` is the acceptance

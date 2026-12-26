@@ -323,6 +323,9 @@ def allowed(service, nodes, settings=None, *, web_filter=True):
     opts = settings or service.options()
     if web_filter and opts.get('strict_network') and opts.get('shield', 'one') == 'one' and not opts.get('chain'):
         nodes = [node for node in nodes if web_like(node)]
+    if web_filter and opts.get('game_mode') and opts.get('shield', 'one') == 'one' and not opts.get('chain'):
+        from . import game as service_game
+        nodes = [node for node in nodes if service_game.suitable(service, node)]
     if opts.get('checked_only'):
         local_tools = {tool.node.key for tool in list(service.tools.values()) if tool.node is not None}
         nodes = [node for node in nodes if proven(node) or node.key in local_tools]
@@ -518,6 +521,15 @@ def given(service, settings=None):
             live_keys = {node.key for node in service.connection._session_nodes()}
             if not extra_nodes or all(node.key in live_keys for node in extra_nodes):
                 result['country_exits'] = exits
+    if options.get('minecraft_direct'):
+        from . import game as service_game
+        mc = service_game.minecraft_rules(service, options)
+        if 'direct_apps' in mc and options.get('apps_mode', 'direct') != 'only':
+            result['direct_apps'] = mc['direct_apps']
+        if 'direct_domains' in mc:
+            if 'mode' in mc:
+                result['mode'] = mc['mode']
+            result['direct_domains'] = mc['direct_domains']
     return result
 
 
