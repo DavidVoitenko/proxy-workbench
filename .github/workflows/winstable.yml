@@ -1,0 +1,49 @@
+name: Windows setup and recovery
+
+on:
+  push:
+    branches: [ci/winstable]
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2025, arch: x64}
+          - {os: windows-11-arm, arch: arm64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+          architecture: ${{ matrix.arch }}
+      - name: Prepare the release build tools
+        run: |
+          if (!(Get-Command iscc -ErrorAction SilentlyContinue) -and !(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --version=6.4.3 --yes --no-progress
+            if ($LASTEXITCODE) { throw 'Inno Setup is required' }
+          }
+          python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0
+      - name: Build and verify both programs and the packed network component
+        run: |
+          if ('${{ matrix.arch }}' -eq 'arm64') {
+            python packaging/build_windows_arm64.py --dist dist
+          } else {
+            python packaging/build_windows.py --dist dist --installer
+          }
+      - name: Install, open, update while running, remove and check the ZIP
+        run: python packaging/verify_windows_setup.py dist
+      - name: Restore WinINet after disconnect, crash and interrupted writes
+        if: ${{ !cancelled() }}
+        run: python packaging/native_checks/system_proxy_windows.py
