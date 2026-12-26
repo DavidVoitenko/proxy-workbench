@@ -117,6 +117,9 @@ class Ruled:
             options = replace(options, two_paths=False, site_paths=())
         if getattr(options, 'site_countries', None) or getattr(options, 'country_exits', ()):
             options = replace(options, site_countries={}, country_exits=())
+        if (getattr(options, 'site_pins', None) or getattr(options, 'pin_exits', ())) and (
+                callable(opts_fn := getattr(self.rule, 'options', None)) and opts_fn().get('shield', 'one') != 'one'):
+            options = replace(options, site_pins={}, pin_exits=())
         return replace(options, mode='all', apps=(), direct_apps=()) if getattr(options, 'mode', None) in (
             'blocked', 'except') or getattr(options, 'apps', ()) or getattr(options, 'direct_apps', ()) else options
 
@@ -129,6 +132,10 @@ def _pool(nodes):
 
 def _country_exit_keys(options):
     return {item.partition('>')[2].lstrip('!') for item in getattr(options, 'country_exits', ())}
+
+
+def _pin_exit_keys(options):
+    return {item.partition('>')[2].lstrip('!') for item in getattr(options, 'pin_exits', ())}
 
 
 def _route(options):
@@ -624,7 +631,7 @@ class Session(Guests, Apart, Spare, Ruled):
             return pool[:2]
         if len(pool) <= LIVE_MAX:           # Empty is valid for a local bypass without any server.
             return pool
-        country_keys = _country_exit_keys(options)
+        country_keys = _country_exit_keys(options) | _pin_exit_keys(options)
         if self._captured():
             keep = [node for node in pool if node.key in country_keys]
             head = [node for node in pool if node.key not in country_keys][:LIVE_MAX - len(keep)]
@@ -1178,7 +1185,7 @@ class Session(Guests, Apart, Spare, Ruled):
     def _probe_country_exits(self, core):
         """Check at most the active per-country exit nodes on the spare cadence."""
         now = time.monotonic()
-        keys = _country_exit_keys(self._loaded)
+        keys = _country_exit_keys(self._loaded) | _pin_exit_keys(self._loaded)
         if not keys or now < self._country_probe_at:
             return
         self._country_probe_at = now + self.timing.spare
@@ -1544,7 +1551,7 @@ class Session(Guests, Apart, Spare, Ruled):
         if getattr(self._options, 'two_paths', False):
             chosen = chosen[:2]
         else:
-            country_keys = _country_exit_keys(self._options)
+            country_keys = _country_exit_keys(self._options) | _pin_exit_keys(self._options)
             if country_keys:
                 have = {node.key for node in chosen}
                 chosen = (*chosen, *(node for node in self._pool if node.key in country_keys and node.key not in have))

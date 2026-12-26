@@ -124,7 +124,7 @@ class Connection:
             return {name: value for name, value in extra.items() if name in ('platform', 'test_url')}
         return extra
 
-    def options(self, settings, port=None, nodes=()):
+    def options(self, settings, port=None, nodes=(), *, main=None):
         from . import rules as service_rules
         from ..nodes.profile import Options
         device = dict(tun=True, platform=_PLATFORMS.get(sys.platform, 'linux')) if settings['device'] else {}
@@ -146,6 +146,8 @@ class Connection:
             extras['two_paths'] = True
         if settings.get('game_mode'):
             extras['game_mode'] = True
+        if pin_opts := self._service.pins.options(settings, nodes, main=main):
+            extras.update(pin_opts)
         return Options(strategy=settings['strategy'], mode=mode, domains=domains,
                        direct_domains=direct_domains, chain=settings['chain'],
                        pairs=settings.get('pairs') or (), proving=settings.get('proving') or '',
@@ -158,7 +160,7 @@ class Connection:
                 and not settings.get('game_mode')
                 and not (settings['chain'] or settings.get('pairs') or settings.get('without_server')
                          or settings.get('country') or settings.get('avoid_countries') or self._service.extra.get('gateway')
-                         or settings.get('site_countries')
+                         or settings.get('site_countries') or self._service.pins.saved()
                          or self._service.private.get('selected') or settings.get('only') in ('double', 'sealed', 'tor', 'warp'))
                 and not any(is_local(node.server) for node in nodes))
 
@@ -172,8 +174,9 @@ class Connection:
         session = self.session
         if session is None:
             return ()
-        opts = getattr(session, 'options', None)
-        extras = {key[1:] for item in getattr(opts, 'country_exits', ()) if (key := item.partition('>')[2]).startswith('!')}
+        opts = getattr(session, 'loaded', None) or getattr(session, 'options', None)
+        extras = {key[1:] for item in (*getattr(opts, 'country_exits', ()), *getattr(opts, 'pin_exits', ()))
+                  if (key := item.partition('>')[2]).startswith('!')}
         return tuple(node for node in self._session_nodes() if node.key not in extras)
 
     def _with_country_exits(self, nodes, settings, options, *, exclude=()):
@@ -187,6 +190,28 @@ class Connection:
             return nodes, replace(options, country_exits=exits)
         have = {node.key for node in nodes}
         return [*nodes, *(node for node in extra if node.key not in have)], replace(options, country_exits=exits)
+
+    def _with_pin_exits(self, nodes, main_nodes, settings, options, *, exclude=()):
+        if [node.key for node in main_nodes] == [CLOSED.key]:
+            if options.site_pins or options.pin_exits:
+                return nodes, replace(options, site_pins={}, pin_exits=())
+            return nodes, options
+        excluded = set(exclude)
+        extra_pins = [node for node in self._service.pins.extra_nodes(settings, main_nodes)
+                      if node.key[:16] not in excluded and node.key not in excluded]
+        have = {node.key for node in nodes}
+        all_nodes = [*nodes, *(node for node in extra_pins if node.key not in have)]
+        pin_opts = self._service.pins.options(settings, all_nodes, main=main_nodes)
+        if pin_opts:
+            if excluded:
+                pin_opts = dict(pin_opts, pin_exits=tuple(
+                    item for item in pin_opts.get('pin_exits', ())
+                    if item.partition('>')[0] not in excluded and item.partition('>')[2].lstrip('!') not in excluded
+                ))
+            return all_nodes, replace(options, **pin_opts)
+        if options.site_pins or options.pin_exits:
+            return all_nodes, replace(options, site_pins={}, pin_exits=())
+        return all_nodes, options
 
     def _rule_changes(self, wanted):
         return {
@@ -292,6 +317,7 @@ class Connection:
                 for node in self._allowed(settings)):
             raise UnblockError('local_helper_needs_bypass')     # A shorter chain would be another promise.
         check_nodes, options = self._with_country_exits(nodes, settings, options)
+        check_nodes, options = self._with_pin_exits(check_nodes, nodes, settings, options)
         profile.build(check_nodes, options, mixed_port=1, control_port=2, secret='-')
         return nodes, options
 
@@ -500,6 +526,7 @@ class Connection:
             port = await self._bypass(settings['use_desync'], settings.get('plain'))
             self._left, self.settings = None, dict(settings)        # Nothing may finish on the server that is left.
             run_nodes, options = self._with_country_exits(nodes, shown, self.options(shown, port, nodes), exclude=(ident,))
+            run_nodes, options = self._with_pin_exits(run_nodes, nodes, shown, options, exclude=(ident,))
             await self._reload(run_nodes, options)
             self.code = self.reason = None
 
@@ -701,6 +728,7 @@ class Connection:
         paths = self._service.sites.active_paths() if settings.get('two_paths') else {}
         self._left = None
         run_nodes, run_options = self._with_country_exits(nodes, settings, self.options(settings, port, nodes))
+        run_nodes, run_options = self._with_pin_exits(run_nodes, nodes, settings, run_options)
         state = await self._reload(run_nodes, run_options, check=check)
         if state['state'] == 'on' and state['current'] and state['current']['id'] in {node.key[:16] for node in nodes}:
             alone = state['current']
@@ -714,6 +742,7 @@ class Connection:
             if options.two_paths and paths:
                 options = replace(options, site_paths=tuple(f'{name}>{ident}' for name, ident in paths.items()))
             prev_nodes, options = self._with_country_exits(previous, settings, options)
+            prev_nodes, options = self._with_pin_exits(prev_nodes, previous, settings, options)
             await self._reload(prev_nodes, options, check=lambda: check(restoring=True))
         raise UnblockError('no_working_node')
 
@@ -946,7 +975,9 @@ class Connection:
             nodes = [node for node in nodes if chosen in (None, node.key[:16])]
             if not nodes:
                 raise UnblockError('node_unavailable')      # Turned off, or gone with its subscription.
+        main_nodes = nodes
         nodes, options = self._with_country_exits(nodes, settings, options)
+        nodes, options = self._with_pin_exits(nodes, main_nodes, settings, options)
         running = self.session is not None and self.session.state()['state'] != 'off'
         return await (self._reload(nodes, options) if running else self._open(nodes, options))
 
@@ -1258,8 +1289,9 @@ class Connection:
             paths = set(self._service.sites.active_paths().values())
             carriers.update(row['id'] for row in state['nodes'] if row['id'] in paths and row['source'] != 'personal')
         opts = getattr(self.session, 'loaded', None) or getattr(self.session, 'options', None)
-        if opts is not None and getattr(opts, 'country_exits', ()):
-            exit_ids = {item.partition('>')[2].lstrip('!')[:16] for item in opts.country_exits}
+        if opts is not None and (getattr(opts, 'country_exits', ()) or getattr(opts, 'pin_exits', ())):
+            exit_ids = {item.partition('>')[2].lstrip('!')[:16]
+                        for item in (*getattr(opts, 'country_exits', ()), *getattr(opts, 'pin_exits', ()))}
             carriers.update(row['id'] for row in state['nodes'] if row['id'] in exit_ids and row['source'] != 'personal')
         if not carriers:
             return False                        # A personal server leaves the last stranger unchanged.

@@ -76,6 +76,10 @@ def clean(sites):
         if (short := ai_services.expand(text)) is not None:
             found.update(dict.fromkeys(short))
             continue
+        from . import fit_more
+        if (media := fit_more.expand(text)) is not None:
+            found.update(dict.fromkeys(media))
+            continue
         name = _SERVICES.get(text.strip().lower()) or typed(text).rstrip('.').lower()
         if '.' not in name or name.rpartition('.')[2].isdigit() or ':' in name:
             raise UnblockError('invalid_domain')
@@ -248,8 +252,14 @@ async def visits(network, sites, timeout, found=None):
 
     async def ask(site):
         preset = ai_services.service(site)
+        from . import fit_more
+        media = None if preset is not None else fit_more.media_service(site)
         async with gate:
-            return await (look(network, site, timeout) if preset is None else _service(network, preset, timeout, country))
+            if preset is not None:
+                return await _service(network, preset, timeout, country)
+            if media is not None:
+                return await fit_more.check_media(network, media, timeout)
+            return await look(network, site, timeout)
 
     async def one(site):
         code = await ask(site)
@@ -266,9 +276,13 @@ async def visits(network, sites, timeout, found=None):
 
 
 def row(site, ok, code):
-    """A line for the page. The one of an AI service carries its id in the catalog."""
+    """A line for the page. The one of an AI or media service carries its id."""
     preset = ai_services.service(site)
-    return dict(site=site, ok=ok, code=code, **({} if preset is None else dict(service=preset.preset_id)))
+    if preset is not None:
+        return dict(site=site, ok=ok, code=code, service=preset.preset_id)
+    from . import fit_more
+    media = fit_more.media_service(site)
+    return dict(site=site, ok=ok, code=code, **({} if media is None else dict(service=media.id)))
 
 
 def _how(seen):
