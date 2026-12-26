@@ -442,7 +442,13 @@ func (t *fetchTask) client(dial dialing) *http.Client {
 			if !t.Follow {
 				return http.ErrUseLastResponse
 			}
-			if len(via) > 5 || next.URL.Scheme != "https" {
+			// Only the original GitHub URL is trusted without a list signature.
+			if ourList.MatchString(t.URL) && signedPath(t.URL) == "" {
+				return errRequest
+			}
+			next.Header.Del("If-None-Match")
+			next.Header.Del("If-Modified-Since")
+			if len(via) > 5 || next.URL.Scheme != "https" || next.URL.User != nil {
 				return errRequest
 			}
 			return nil

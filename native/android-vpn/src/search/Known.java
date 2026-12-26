@@ -649,8 +649,9 @@ public final class Known {
             if (!before.nodes.isEmpty()) {
                 for (PublicLists.Source source : sources) {
                     for (String address : source.addresses()) {
-                        String etag = http.getString("e:" + address, "");
-                        String mod = http.getString("m:" + address, "");
+                        // Old markers were shared across mirrors. Never forward them.
+                        String etag = http.getString("etag:" + address, "");
+                        String mod = http.getString("modified:" + address, "");
                         if (!etag.isEmpty() || !mod.isEmpty()) {
                             Map<String, String> entry = new LinkedHashMap<>();
                             if (!etag.isEmpty()) entry.put("etag", etag);
@@ -662,21 +663,24 @@ public final class Known {
             }
             List<PublicLists.Source> asked = sources;
             boolean[] anyNotModified = {false};
-            task.withValidators(validators, (at, etag, modified, notModified) -> {
+            task.withValidators(validators, (at, from, etag, modified, notModified) -> {
                 if (at < 0 || at >= asked.size()) return;
                 PublicLists.Source source = asked.get(at);
+                if (from < 0 || from >= source.addresses().size()) return;
                 if (notModified) {
                     anyNotModified[0] = true;
                     taken.put(source.id, SystemClock.elapsedRealtime());
+                    return;
                 }
-                if (!etag.isEmpty() || !modified.isEmpty()) {
-                    SharedPreferences.Editor edit = http.edit();
-                    for (String address : source.addresses()) {
-                        if (!etag.isEmpty()) edit.putString("e:" + address, etag);
-                        if (!modified.isEmpty()) edit.putString("m:" + address, modified);
-                    }
-                    tags.put(source.id, edit); // only for a list that is kept, or the host would answer "not modified" for one that is gone
+                // Keep validators only for the address that supplied the saved bytes.
+                SharedPreferences.Editor edit = http.edit();
+                for (String address : source.addresses()) {
+                    edit.remove("etag:" + address).remove("modified:" + address);
                 }
+                String address = source.addresses().get(from);
+                if (!etag.isEmpty()) edit.putString("etag:" + address, etag);
+                if (!modified.isEmpty()) edit.putString("modified:" + address, modified);
+                tags.put(source.id, edit);
             });
             PublicLists.load(sources, true, task, deviceSeed, (source, nodes) -> {
                 if (!wanted.getAsBoolean()) return false;
