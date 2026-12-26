@@ -1106,6 +1106,9 @@ class DesktopHost:
         interrupt(self.app, 'wake')
         from proxy_workbench.vpn import host_vpn_panel
         host_vpn_panel.power(self.app, 'wake')
+        with contextlib.suppress(Exception):
+            from proxy_workbench.unblock.service import wake as unblock_wake
+            unblock_wake.on_desktop_event(self.app, 'wake', source=source, slept_s=slept_s)
         listener = getattr(self.app, 'gateway', None)
         with self._wake_lock:
             self.platform_state['last_wake'] = time.time()
@@ -1169,6 +1172,11 @@ class DesktopHost:
                 self.platform_state['network_changed_at'] = time.time()
                 with contextlib.suppress(ValueError, OSError):
                     recover_current(self.app, listener, getattr(self.app, 'gateway_network_changed', None))
+                with contextlib.suppress(Exception):
+                    from proxy_workbench.unblock.service import wake as unblock_wake
+                    unblock_wake.on_desktop_event(
+                        self.app, 'network', status=status, source=source,
+                        online=bool(current) if current is not None else None)
         # Store only cardinality. A route change must not copy local IPs into the journal.
         journal(self.layout, 'platform.network', source=source, status=status, initial=initial,
                 previous_count=len(previous or ()), current_count=len(current or ()))

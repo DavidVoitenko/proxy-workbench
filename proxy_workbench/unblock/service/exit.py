@@ -145,7 +145,7 @@ class Exits:
     def moved(self):
         """The computer was without a network, or slept. What comes now may look the same and be another one."""
         self._epoch += 1
-        self._mute, self._elsewhere, self._soon = None, True, 0.0
+        self._mute, self._elsewhere, self._soon, self._again = None, True, 0.0, 0.0
 
     def keep(self, way, seen, asked=None):
         """Sites have seen this address behind the way, or nothing."""
