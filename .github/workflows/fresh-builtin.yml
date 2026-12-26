@@ -1,0 +1,111 @@
+name: Check built-in iPhone VPN
+
+on:
+  push:
+    branches: [ci/builtin]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish verified files from the default branch
+        type: boolean
+        default: false
+  schedule:
+    - cron: '37 */6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fresh-builtin-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name != 'schedule' || vars.BUILTIN_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    outputs:
+      ready: ${{ steps.probe.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Prepare isolated L2TP/IPsec client
+        run: |
+          python -m pip install -q -r requirements.txt
+          python -m unittest tests.unblock.sharing.test_builtin_profile
+          test -c /dev/ppp
+          docker build -t pwb-builtin - <<'DOCKER'
+          FROM ubuntu:24.04
+          RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              strongswan xl2tpd ppp iproute2 iptables curl ca-certificates
+          DOCKER
+      - name: Verify documented L2TP settings on the test branch
+        if: github.event_name == 'push'
+        run: |
+          python - <<'PY'
+          import html, re, urllib.request
+          for name in ['dep73d1b38bc', 'depae3d361d0']:
+              try:
+                  with urllib.request.urlopen(f'https://support.apple.com/guide/deployment/{name}/web', timeout=15) as page:
+                      raw = page.read(900000).decode()
+                  plain = ' '.join(html.unescape(re.sub('<[^>]+>', ' ', raw)).split())
+                  print('Guide',plain.split('VPN On Demand On devices')[-1][:550] if name.startswith('depa') else plain.split('L2TP settings')[-1][:1550])
+                  print('Details',re.findall(r'.{0,55}(?:cipher|3DES|AES-|MS-CHAP|on demand|shared secret|encryption).{0,100}',plain,re.I)[-12:])
+              except OSError as exc:
+                  print(type(exc).__name__, getattr(exc,'code',None))
+          PY
+      - name: Verify the exit twice
+        id: probe
+        run: |
+          rc=0
+          python packaging/fresh_builtin.py --out-dir "$RUNNER_TEMP/verified" || rc=$?
+          if [ "$rc" = 2 ]; then
+            echo "::notice::Fewer than three verified relays. Keeping the last profile."
+          elif [ "$rc" = 0 ]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            exit "$rc"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.probe.outputs.ready == 'true'
+        with:
+          name: builtin
+          path: ${{ runner.temp }}/verified/
+          retention-days: 1
+          if-no-files-found: error
+
+  # fresh-servers replaces its entire branch. Keep these two files together on their own branch.
+  publish:
+    needs: check
+    if: >-
+      needs.check.outputs.ready == 'true' &&
+      github.ref != 'refs/heads/ci/builtin' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: builtin
+          path: ${{ runner.temp }}/verified
+      - name: Replace both files in a single snapshot
+        run: |
+          git switch --orphan builtin
+          for file in builtin.json iphone-builtin.mobileconfig; do
+            input="$RUNNER_TEMP/verified/$file"
+            test -s "$input" && test ! -L "$input" && test "$(wc -c < "$input")" -le 32768 || exit 1
+            cp "$input" "$file"
+            git add --sparse -- "$file"
+          done
+          git -c 'user.name=github-actions[bot]' -c 'user.email=github-actions[bot]@users.noreply.github.com' commit -m 'Update built-in VPN profile'
+          git push --force origin HEAD:refs/heads/builtin

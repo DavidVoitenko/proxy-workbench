@@ -112,6 +112,26 @@ layout: base
     <p class="small iphone-note" id="ip-copy-status" role="status" aria-live="polite"></p>
   </details>
 
+  <details class="plate iphone-manual" id="builtin">
+    {% if lang == "ru" %}
+    <summary>Без приложений и App Store</summary>
+    <p>Если можно установить приложение, начните со способа выше. Встроенный VPN использует более старое шифрование L2TP/IPsec и общий ключ. Серверы <a href="https://www.vpngate.net/en/">VPN Gate</a> держат незнакомые люди. Они могут видеть адреса сайтов и вести журналы.</p>
+    <p>В Safari скачайте профиль, откройте его и нажмите «Разрешить». В настройках откройте «Профиль загружен». Перед установкой проверьте, что в нём только записи VPN Gate.</p>
+    <p>В разделе «Основные → VPN и управление устройством → VPN» выберите сервер и включите VPN. Если связь оборвётся, интернет может пойти без VPN. Выберите другой сервер вручную. Чтобы удалить все записи, откройте «VPN и управление устройством → Proxy Workbench · VPN Gate → Удалить профиль».</p>
+    {% else %}
+    <summary>Without apps or the App Store</summary>
+    <p>If you can install an app, start with the method above. Built-in L2TP/IPsec uses older encryption and a public shared key. Strangers run the <a href="https://www.vpngate.net/en/">VPN Gate</a> servers. They can see site addresses and keep logs.</p>
+    <p>In Safari, download the profile, open it and tap Allow. Open Profile Downloaded in Settings. Check that it contains only VPN Gate connections before installing.</p>
+    <p>Under General → VPN &amp; Device Management → VPN, choose a server and turn VPN on. If the connection drops, traffic may go outside the VPN. Choose another server by hand. To remove all entries, open VPN &amp; Device Management → Proxy Workbench · VPN Gate → Remove Profile.</p>
+    {% endif %}
+    <p class="actions">
+      <button type="button" class="button quiet" id="builtin-check" hidden>{% if lang == "ru" %}Показать последнюю проверку{% else %}Show last check{% endif %}</button>
+      <a class="button" id="builtin-file" download="iphone-builtin.mobileconfig" hidden>{% if lang == "ru" %}Скачать профиль VPN{% else %}Download VPN profile{% endif %}</a>
+    </p>
+    <p id="builtin-status" class="small" role="status"></p>
+    <p>{% include link.html path="start/iphone-built-in-vpn" %}<a href="{{ url }}">{% if lang == "ru" %}Подробная инструкция и настройка вручную{% else %}Full guide and manual setup{% endif %}</a></p>
+  </details>
+
   <aside class="plate iphone-tg-help" id="ip-tg-help">
     <p><b>{{ p.tg_blocked_title }}</b> {{ p.tg_blocked_text }} {% include link.html path="start/free-telegram-proxy" %}<a href="{{ url }}">{{ p.tg_blocked_link }}</a></p>
   </aside>
@@ -119,3 +139,71 @@ layout: base
   <p class="small iphone-privacy">{{ p.privacy_before }}{% include link.html path="privacy" %}<a href="{{ url }}">{{ p.privacy_link }}</a>.</p>
 </main>
 <script id="iphone-i18n" type="application/json">{{ p | jsonify }}</script>
+<script id="builtin-script">
+(() => {
+  const check = document.getElementById('builtin-check');
+  const file = document.getElementById('builtin-file');
+  const status = document.getElementById('builtin-status');
+  const ru = document.documentElement.lang === 'ru';
+  const base = document.querySelector('.iphone-page').dataset.rawBase.replace(/servers\/$/, 'builtin/');
+  const {createObjectURL: makeLink, revokeObjectURL: releaseLink} = URL;
+  let request;
+  const read = async (name, signal) => {
+    const response = await fetch(base + name, {
+      signal, credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', cache: 'no-store'
+    });
+    if (!response.ok || !response.body) throw Error();
+    const reader = response.body.getReader();
+    const bytes = new Uint8Array(32768);
+    let length = 0;
+    try {
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) return bytes.subarray(0, length);
+        bytes.set(value, length);
+        length += value.length;
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  };
+  check.hidden = false;
+  check.onclick = async () => {
+    check.disabled = true;
+    status.textContent = ru ? 'Загружаем результат…' : 'Loading the last check…';
+    request = new AbortController();
+    const timer = setTimeout(() => request.abort(), 15000);
+    try {
+      const info = JSON.parse(new TextDecoder().decode(await read('builtin.json', request.signal)));
+      const date = new Date(info.checked_at);
+      if (!Number.isFinite(date.getTime()) || typeof info.checked_at !== 'string' ||
+          info.checks !== 2 || !Array.isArray(info.servers) || info.servers.length < 3 || info.servers.length > 10 ||
+          !info.servers.every(s => typeof s.country === 'string' && /^[A-Z]{2}$/.test(s.country))) throw Error();
+      const body = await read(file.download, request.signal);
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
+      if (!body.length || Array.from(hash, b => b.toString(16).padStart(2, '0')).join('') !== info.sha256) throw Error();
+      // Safari needs a profile MIME type. The raw file host may serve plain text.
+      if (request.signal.aborted) throw Error();
+      file.href = makeLink(new Blob([body], {type: 'application/x-apple-aspen-config'}));
+      file.hidden = false;
+      check.hidden = true;
+      const countries = [...new Set(info.servers.map(s => s.country))].join(', ');
+      status.textContent = (ru ? 'Проверено ' : 'Checked ') + date.toLocaleString(ru ? 'ru' : 'en') +
+        (ru ? '. Серверов ' : '. Servers ') + info.servers.length + ' (' + countries + ').';
+    } catch {
+      status.textContent = ru ? 'Не удалось получить профиль. Можно настроить VPN вручную по инструкции ниже.'
+        : 'Profile unavailable. See the guide below for manual setup.';
+    } finally {
+      clearTimeout(timer);
+      request.abort();
+      check.disabled = false;
+    }
+  };
+  window.addEventListener('pagehide', () => {
+    request?.abort();
+    if (!file.hidden) releaseLink(file.href);
+    file.hidden = true;
+    check.hidden = false;
+  });
+})();
+</script>

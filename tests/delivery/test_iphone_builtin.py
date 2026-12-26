@@ -1,0 +1,104 @@
+"""Opt-in website handoff. No external traffic or profile installation."""
+import base64
+import hashlib
+import json
+from pathlib import Path
+import unittest
+
+from proxy_workbench.unblock.sharing import builtin_profile
+from tests.support import web_support as web
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class IphoneBuiltin(unittest.TestCase):
+    def test_existing_method_first_and_both_guides_link_back(self):
+        layout = (ROOT / 'docs/_layouts/iphone.html').read_text(encoding='utf-8')
+        self.assertLess(layout.index('id="ip-full"'), layout.index('id="builtin"'))
+        self.assertIn('path="start/iphone-built-in-vpn"', layout)
+        for language, words in [('', ('strangers', 'Remove Profile', 'manually')),
+                                ('.ru', ('незнакомые люди', 'Удалить профиль', 'вручную'))]:
+            guide = (ROOT / f'docs/start/iphone-built-in-vpn{language}.md').read_text(encoding='utf-8')
+            self.assertIn(f'iphone{language}.html#builtin', guide)
+            self.assertNotIn('—', guide)
+            for word in (*words, 'L2TP/IPsec', 'VPN Gate', 'IKEv2', '8'):
+                self.assertIn(word, guide)
+            self.assertIn('vpngate.net/en/about_abuse.aspx', guide)
+
+    def test_download_needs_click_matching_files_and_bounded_metadata(self):
+        layout = (ROOT / 'docs/_layouts/iphone.html').read_text(encoding='utf-8')
+        run = layout.split('<script id="builtin-script">', 1)[1].split('</script>', 1)[0]
+        servers = [('8.8.8.8', 'US'), ('1.1.1.1', 'AU'), ('9.9.9.9', 'CH')]
+        body = builtin_profile.build_profile(servers)
+        data = dict(checked_at='2026-12-26T14:00:00Z', checks=2, sha256=hashlib.sha256(body).hexdigest(),
+                    servers=[dict(address=ip, country=code) for ip, code in servers])
+        web.node_ok('const info = ' + json.dumps(data) + ';\n' +
+                    'const body = Buffer.from("' + base64.b64encode(body).decode() + '","base64");\n' + """
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto').webcrypto;
+const calls = [];
+const file = {hidden:true, download:'iphone-builtin.mobileconfig'};
+const check = {hidden:true};
+const status = {};
+const document = {
+  documentElement:{lang:'ru'},
+  getElementById:id=>({'builtin-file':file, 'builtin-check':check, 'builtin-status':status})[id],
+  querySelector:()=>({dataset:{rawBase:'https://test.invalid/servers/'}})
+};
+const window = {addEventListener(key, f){this[key]=f;}};
+let meta, bytes = body, blob;
+const URL = {createObjectURL(data){blob=data;return 'blob:test';},revokeObjectURL(){blob=null;}};
+const fetch = async (url, opts) => {
+  calls.push(url);
+  assert.equal(opts.credentials, 'omit');
+  assert.equal(opts.referrerPolicy, 'no-referrer');
+  assert.equal(opts.redirect,'error');
+  return new Response(url.endsWith('.json') ? JSON.stringify(meta) : bytes);
+};
+""" + run + """
+(async()=>{
+  assert.equal(check.hidden,false);
+  assert.equal(calls.length,0);
+  assert.equal(file.hidden,true);
+  for (const bad of [null,{...info,checks:1},{...info,servers:[]},{...info,checked_at:'never'},
+                     {...info,servers:[{country:'<img>'},...info.servers]}, {...info,extra:'a'.repeat(32769)}]) {
+    meta = bad;
+    await check.onclick();
+    assert.equal(file.hidden,true);
+    assert.equal(check.disabled,false);
+    assert.match(status.textContent,/вручную/);
+  }
+  assert(calls.every(url=>url==='https://test.invalid/builtin/builtin.json'));
+  meta=info;
+  for (bytes of [Buffer.from('bad'),Buffer.alloc(32769)]) {
+    await check.onclick();
+    assert.equal(file.hidden,true);
+  }
+  bytes=body;
+  await check.onclick();
+  assert.equal(calls.at(-1),'https://test.invalid/builtin/iphone-builtin.mobileconfig');
+  assert.equal(file.hidden,false);
+  assert.equal(file.href,'blob:test');
+  assert.match(status.textContent,/2026/);
+  assert.match(status.textContent,/US, AU, CH/);
+  assert.equal(blob.type,'application/x-apple-aspen-config');
+  assert.deepEqual(Buffer.from(await blob.arrayBuffer()),body);
+  window.pagehide();
+  assert.equal(file.hidden,true);
+  assert.equal(blob,null);
+})().catch(err=>{console.error(err);process.exitCode=1;});
+""")
+
+    def test_only_approved_default_branch_job_can_publish(self):
+        workflow = (ROOT / '.github/workflows/fresh-builtin.yml').read_text(encoding='utf-8')
+        check, publish = workflow.split('\n  publish:\n')
+        self.assertIn('branches: [ci/builtin]', check)
+        self.assertIn("vars.BUILTIN_ENABLED == 'true'", check)
+        self.assertNotIn('contents: write', check)
+        self.assertIn('persist-credentials: false', check)
+        self.assertIn("github.ref != 'refs/heads/ci/builtin'", publish)
+        self.assertIn('github.event.repository.default_branch', publish)
+        self.assertIn("needs.check.outputs.ready == 'true'", publish)
+        self.assertIn('inputs.publish', publish)
+        self.assertNotIn('refs/heads/servers', publish)
+        self.assertIn('refs/heads/builtin', publish)
