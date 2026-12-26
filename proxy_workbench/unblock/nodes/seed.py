@@ -37,8 +37,11 @@ def document(path):
 
 def checks_tls(node):
     """The release and its signed updates must not opt out of certificate checks on a second connection either."""
-    from .public_nodes import _download
-    parts = (node.options, _download(node), node.options.get('plugin-opts') or {}, node.options.get('realm-opts') or {})
+    from . import modern
+    if modern.warning(node):
+        return False
+    down = node.options.get('xhttp-opts', {}).get('download-settings') or {}
+    parts = (node.options, down, node.options.get('plugin-opts') or {}, node.options.get('realm-opts') or {})
     return not node.options.get('disable-sni') and not any(part.get('skip-cert-verify') for part in parts)
 
 

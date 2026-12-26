@@ -272,7 +272,6 @@ class Steps:
         service, store, country = self._service, self._service.store, self._settings['country']
         pairs = self._settings['shield'] in ('two', 'sealed')
         near = self._settings['entry_country'] if pairs else ''
-        stay = await blocking(service_countries.kept, service)
 
         def listed():
             # From here on the saved servers are mostly those of this country, or of all again.
@@ -320,6 +319,8 @@ class Steps:
                 nodes, complete = found.nodes, found.complete
             # A complete download between the first successful probe and core start must keep its winner.
             async with self._public_write:
+                # A server from an early list may have been pinned while the rest was still downloading.
+                stay = await blocking(service_countries.kept, service)
                 await blocking(store.save_public, [*stay, *self._first_picks, *nodes], replace=complete)
             listed()
         finally:

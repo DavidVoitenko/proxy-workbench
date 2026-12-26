@@ -195,6 +195,38 @@ class FirstPress(ladder.Case):
         self.assertEqual(self.view()['current']['name'], working.name)
         self.assertEqual({row['name'] for row in self.ok('state')['nodes']}, {working.name, silent.name})
 
+    def test_first_wave_honours_game_suitability_and_never_tries_a_pinned_site_elsewhere(self):
+        service = self.service
+        pin, rejected, winner = node(11), node(12), node(13)
+        service.store.save_public([pin])
+        self.ok('save_options', allow_public=True, game_mode=True, must_open=['a.test', 'b.test'])
+        self.ok('site.pin', site='a.test', id=pin.key[:16])
+        service.game.record_nat((rejected.key[:16], service.network()), {'suitable': False})
+        service.auto._settings = service.options()
+        self.opens.add(winner.name)
+        with mock.patch.object(service.sites, '_look', wraps=service.sites._look) as look:
+            service.loop.run(service.auto._starters([rejected, winner]))
+        self.assertEqual(list(look.call_args.args[0]), [winner])
+        self.assertEqual(list(look.call_args.args[1]), ['b.test'])
+        self.assertTrue(look.call_args.args[2].game_mode)
+        self.assertEqual(service.pins.saved(), {'a.test': pin.key[:16]})
+
+    def test_full_list_keeps_a_public_game_pin_added_during_download(self):
+        service = self.service
+        pin, winner, other = node(11), node(12), node(13)
+        self.ok('save_options', allow_public=True, game_mode=True)
+        service.auto._settings = service.options()
+
+        async def collect(*args, **kwargs):
+            service.store.save_public([pin, winner])
+            service.private.set(site_pins={'a.test': pin.key[:16]})
+            service.auto._first_picks = (winner,)
+            return public_nodes.Collected((other,), ())
+
+        with mock.patch.object(public_nodes, 'collect', collect):
+            service.loop.run(service.auto._collect())
+        self.assertEqual(set(service.store.nodes()), {pin, winner, other})
+
     def test_exclusions_and_previously_disabled_servers_are_never_probed(self):
         banned, excluded, skipped, working = node(1), node(2, 'DE'), node(3), node(4)
         self.service.private.set(banned={banned.key: 1})

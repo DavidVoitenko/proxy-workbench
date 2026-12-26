@@ -459,7 +459,7 @@ _CONVERTERS = {'vless': _v2ray, 'vmess': _v2ray, 'trojan': _v2ray, 'ss': _shadow
                'http': _plain_proxy, 'wireguard': _wireguard, 'ssr': _absent, 'snell': _absent, 'mieru': _absent}
 
 
-def _convert(link, options, taken, target_114):
+def _convert(link, options, taken, target_114=False):
     """The outbound of one node and, for ShadowTLS, the second one it goes through."""
     node, given = link.node, link.node.options
     if profile.is_local(node.server):

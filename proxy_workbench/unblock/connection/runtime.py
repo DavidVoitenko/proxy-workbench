@@ -380,6 +380,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             self._instance = adoption.instance or secrets.token_hex(16)
             self._locked = adoption.closes
             self._adopted = True
+            guard_check.track(self)
             self._set_timing(adoption.options)
             self._closer = Closer()
             threading.Thread(target=self._meter, args=(adoption.core, self._closer), name='unblock-traffic', daemon=True).start()
@@ -1409,6 +1410,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 return
             self._route_exits(closed=True)
             with self._lock:
+                if getattr(self._options, 'dns_guard', False):
+                    # An in-flight resolver check belongs to the previous network, even on the same server.
+                    self._epoch += 1
                 for key in _country_exit_keys(self._loaded) | _pin_exit_keys(self._loaded):
                     self._health.pop(key, None)
 

@@ -124,6 +124,13 @@ def meant(guide, part, line, pages):
     """The pages that a line can mean: the application for Android has words of its own for the same things."""
     if guide.startswith('extension'):
         return extension('ru' if guide.endswith('.ru.md') else 'en')
+    if guide.startswith('iphone-telegram'):
+        from proxy_workbench.integrations import telegram_bot
+        code = 'ru' if guide.endswith('.ru.md') else 'en'
+        words = json.loads((ROOT / 'packaging/telegram-bot/dialog.json').read_text(encoding='utf-8'))[code]
+        external = ('Открыть в Safari', 'Добавить профиль') if code == 'ru' else ('Open in Safari', 'Add Profile')
+        return [telegram_bot.WORDS[code].iphone, '1. ' + words['install'], '2. ' + words['add'], *external,
+                *(words[key] for key in ('add', 'country', 'all', 'share', 'help', 'qr'))]
     phone = guide.startswith('phone-android') or 'Android' in part
     computer = not phone or re.search('computer|компьютер', line)
     return [text for key, text in pages.items() if (phone or 'Android' in line if str(key).startswith('phone.') else computer)]

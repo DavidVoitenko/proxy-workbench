@@ -585,8 +585,8 @@ class Store:
             given.add(key)
             if record is None:
                 added += 1
-                # Keep the choice of plain proxies supplied explicitly or requested with allow_plain.
-                explicit_proxy = node.kind in ('http', 'socks5') and owner in GROUPS
+                # Proxy lists, including subscriptions, keep their existing opt-in and refresh behaviour.
+                explicit_proxy = node.kind in ('http', 'socks5')
                 enabled = explicit_proxy or not modern.warning(node)
                 state.nodes[key] = _Record(node, [owner], enabled=enabled, added=int(self._clock()))
                 continue

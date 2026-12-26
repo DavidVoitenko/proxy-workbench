@@ -118,6 +118,46 @@ class GuardTests(unittest.TestCase):
                 reload.assert_called_once_with(session._pool, session._live, replace(options, dns_search=('new.example',)))
                 near.assert_not_called()
 
+    def test_handover_keeps_the_chosen_resolver_and_wake_invalidates_pending_queries(self):
+        node = make_node('node-a')
+        options = profile.Options(dns_guard=True, dns=guard.addresses('google', 'doh'))
+        with tempfile.TemporaryDirectory() as folder:
+            _, core, ctrl = make_session(folder, [node], {'node-a': 12})
+            adopted = SimpleNamespace(core=core, port=ctrl.port, password=None, kill_switch=True,
+                                      pool=(node,), live=(node,), options=options, groups=ctrl.group_map,
+                                      current=node.name, chosen=None, target=node.name, state='on',
+                                      started_at=1, instance='fixture', closes=True)
+            session = runtime.Session(folder, cores=lambda: None, device=False)
+            url = f'http://127.0.0.1:{ctrl.port}'
+            with (mock.patch.object(session, '_watch'), mock.patch.object(session, '_meter'),
+                  mock.patch.object(session, '_overhear'), mock.patch.object(guard, 'search_domains', return_value=())):
+                try:
+                    session.adopt(adopted)
+                    before = guard_check.for_proxy(url)
+                    self.assertIsNotNone(before)
+                    self.assertIs(before.current(), ctrl)
+                    session._on_signal(core, 'wake')
+                    with self.assertRaises(OSError):
+                        before.current()
+                    self.assertIs(guard_check.for_proxy(url).current(), ctrl)
+                finally:
+                    session.stop()
+                self.assertIsNone(guard_check.for_proxy(url))
+
+    def test_guarded_game_wake_flushes_dns_and_rechecks_the_current_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            options = profile.Options(dns_guard=True, game_mode=True, dns_search=('old.test',))
+            session, core, control = make_session(folder, [make_node('node-a')], {'node-a': 12}, options=options)
+            with (mock.patch.object(guard, 'search_domains', return_value=('new.test',)),
+                  mock.patch.object(runtime, '_near_dns') as near, mock.patch.object(session, '_apply') as reload,
+                  mock.patch.object(control, 'flush_dns', wraps=control.flush_dns) as flush):
+                session._on_signal(core, 'wake')
+            reload.assert_called_once_with(session._pool, session._live, replace(options, dns_search=('new.test',)))
+            flush.assert_called_once()
+            near.assert_not_called()
+            self.assertEqual(control.delay_calls, ['node-a'])
+            self.assertEqual(control.current('Open'), 'node-a')
+
     def test_node_preflight_does_not_reuse_system_answers_or_other_services(self):
         node = profiles.node('http', 'public', 'broken.example', source='public')
         with (mock.patch.dict(pins._known, {'broken.example': (float('inf'), ('8.8.8.8',))}, clear=True),

@@ -29,6 +29,15 @@ class Modern(unittest.TestCase):
         self.assertEqual(parse_link(to_link(node)), node)
         self.assertEqual(imported({'proxies': [node.outbound()]}), node)
 
+    def test_modern_fields_cannot_carry_injected_lines_through_import_or_export(self):
+        for raw in (NAIVE.replace('user:', 'user%0d:'), REALITY + '&supportX25519MLKEM768=1&sni=bad%0dhost'):
+            with self.subTest(raw=raw), self.assertRaises(UnblockError):
+                parse_link(raw)
+        node = parse_link(NAIVE)
+        node.options['password'] += '\ninvalid'
+        with self.assertRaisesRegex(UnblockError, 'unsupported_link'):
+            to_link(node)
+
     def test_naive_links_and_subscription(self):
         for scheme in ('https', 'quic'):
             with self.subTest(scheme):
