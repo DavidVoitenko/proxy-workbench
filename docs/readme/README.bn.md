@@ -458,6 +458,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Android থেকে শেয়ার করুন](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
 - [একটি দেশের সার্ভার](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [Telegram-এর জন্য প্রক্সি](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
+- [iPhone-এর পাঁচটি অ্যাপ](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
+- [পুরোনো iPhone](https://proxyworkbench.com/start/iphone-old.html)<sup>EN</sup>
+- [iPhone-এ স্বয়ংক্রিয় চালু](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
+- [iPhone-এ একটি অ্যাপ বাদ দিন](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
+- [iPhone-এ DNS ও Wi-Fi প্রক্সি](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -495,6 +500,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [অ্যাকাউন্ট ও বিজ্ঞাপন ছাড়া](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
 - [এটি কি বৈধ?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [কাজের জায়গায়](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
+- [VPN-এর পর ইন্টারনেট ঠিক করুন](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
+- [আপডেটের পর iPhone](https://proxyworkbench.com/start/iphone-after-update.html)<sup>EN</sup>
 
 </details>
 
@@ -506,6 +513,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [নতুন সার্ভার](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
 - [নিজের প্রবেশ সার্ভার](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
 - [ইন্টারনেট ভাগ করুন](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
+- [নিজস্ব সার্ভারের রাউটার ফাইল](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [Home Assistant প্রক্সি](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

@@ -244,7 +244,12 @@
      "[a tablet](start/tablet.html)",
      "[share from Android](start/android-hotspot-vpn.html)",
      "[a server in one country](start/free-vpn-by-country.html)",
-     "[a proxy for Telegram](start/free-telegram-proxy.html)"
+     "[a proxy for Telegram](start/free-telegram-proxy.html)",
+     "[five apps for iPhone](start/iphone-apps.html)",
+     "[older iPhone](start/iphone-old.html)",
+     "[auto-start on iPhone](start/iphone-auto-vpn.html)",
+     "[exclude one app on iPhone](start/iphone-exclude-app.html)",
+     "[DNS and Wi-Fi proxy on iPhone](start/iphone-dns-proxy.html)"
     ]
    ],
    "proxies": [
@@ -278,7 +283,9 @@
      "[remove the app](start/remove-the-app.html)",
      "[no account, no ads](start/no-account-no-ads.html)",
      "[is it legal](start/is-vpn-legal.html)",
-     "[at work](start/use-at-work.html)"
+     "[at work](start/use-at-work.html)",
+     "[fix internet after a VPN](start/fix-internet.html)",
+     "[iPhone after an update](start/iphone-after-update.html)"
     ]
    ],
    "expert": [
@@ -288,7 +295,9 @@
      "[your own server](start/i-have-a-key.html)",
      "[a new server](start/own-server.html)",
      "[your own entry server](start/own-entry-server.html)",
-     "[share your internet](start/help-relatives.html)"
+     "[share your internet](start/help-relatives.html)",
+     "[router file for your own server](start/home-router.html)",
+     "[Home Assistant proxy](start/home-assistant-vpn.html)"
     ]
    ]
   },
@@ -317,7 +326,12 @@
      "[планшет](start/tablet.ru.html)",
      "[раздать с Android](start/android-hotspot-vpn.ru.html)",
      "[сервер в нужной стране](start/free-vpn-by-country.ru.html)",
-     "[прокси для Telegram](start/free-telegram-proxy.ru.html)"
+     "[прокси для Telegram](start/free-telegram-proxy.ru.html)",
+     "[пять приложений для iPhone](start/iphone-apps.ru.html)",
+     "[старый iPhone](start/iphone-old.ru.html)",
+     "[автозапуск на iPhone](start/iphone-auto-vpn.ru.html)",
+     "[без VPN для одной программы на iPhone](start/iphone-exclude-app.ru.html)",
+     "[DNS и прокси в Wi-Fi на iPhone](start/iphone-dns-proxy.ru.html)"
     ]
    ],
    "proxies": [
@@ -351,7 +365,9 @@
      "[удалить программу](start/remove-the-app.ru.html)",
      "[без регистрации и рекламы](start/no-account-no-ads.ru.html)",
      "[законно ли это](start/is-vpn-legal.ru.html)",
-     "[в компании](start/use-at-work.ru.html)"
+     "[в компании](start/use-at-work.ru.html)",
+     "[вернуть интернет после VPN](start/fix-internet.ru.html)",
+     "[iPhone после обновления](start/iphone-after-update.ru.html)"
     ]
    ],
    "expert": [
@@ -361,7 +377,9 @@
      "[свой сервер](start/i-have-a-key.ru.html)",
      "[новый сервер](start/own-server.ru.html)",
      "[свой сервер входа](start/own-entry-server.ru.html)",
-     "[поделиться интернетом](start/help-relatives.ru.html)"
+     "[поделиться интернетом](start/help-relatives.ru.html)",
+     "[файл для роутера](start/home-router.ru.html)",
+     "[прокси в Home Assistant](start/home-assistant-vpn.ru.html)"
     ]
    ]
   },
@@ -390,7 +408,12 @@
      "[планшет](start/tablet.uk.html)",
      "[роздати з Android](start/android-hotspot-vpn.uk.html)",
      "[сервер у потрібній країні](start/free-vpn-by-country.uk.html)",
-     "[проксі для Telegram](start/free-telegram-proxy.uk.html)"
+     "[проксі для Telegram](start/free-telegram-proxy.uk.html)",
+     "[п’ять додатків для iPhone](start/iphone-apps.uk.html)",
+     "[старий iPhone](start/iphone-old.uk.html)",
+     "[автозапуск на iPhone](start/iphone-auto-vpn.uk.html)",
+     "[без VPN для однієї програми на iPhone](start/iphone-exclude-app.uk.html)",
+     "[DNS і проксі у Wi-Fi на iPhone](start/iphone-dns-proxy.uk.html)"
     ]
    ],
    "proxies": [
@@ -424,7 +447,9 @@
      "[видалення застосунку](start/remove-the-app.uk.html)",
      "[без реєстрації та реклами](start/no-account-no-ads.uk.html)",
      "[чи це законно](start/is-vpn-legal.uk.html)",
-     "[у компанії](start/use-at-work.uk.html)"
+     "[у компанії](start/use-at-work.uk.html)",
+     "[відновити інтернет після VPN](start/fix-internet.uk.html)",
+     "[iPhone після оновлення](start/iphone-after-update.uk.html)"
     ]
    ],
    "expert": [
@@ -434,7 +459,9 @@
      "[власний сервер](start/i-have-a-key.uk.html)",
      "[новий сервер](start/own-server.uk.html)",
      "[власний вхідний сервер](start/own-entry-server.uk.html)",
-     "[поділіться інтернетом](start/help-relatives.uk.html)"
+     "[поділіться інтернетом](start/help-relatives.uk.html)",
+     "[файл для роутера](start/home-router.html)<sup>EN</sup>",
+     "[проксі в Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -463,7 +490,12 @@
      "[tablet](start/tablet.pl.html)",
      "[udostępnić z Androida](start/android-hotspot-vpn.pl.html)",
      "[serwer w wybranym kraju](start/free-vpn-by-country.pl.html)",
-     "[proxy dla Telegrama](start/free-telegram-proxy.pl.html)"
+     "[proxy dla Telegrama](start/free-telegram-proxy.pl.html)",
+     "[pięć aplikacji na iPhone’a](start/iphone-apps.pl.html)",
+     "[starszy iPhone](start/iphone-old.pl.html)",
+     "[autostart na iPhonie](start/iphone-auto-vpn.pl.html)",
+     "[jedna aplikacja bez VPN na iPhonie](start/iphone-exclude-app.pl.html)",
+     "[DNS i proxy Wi-Fi na iPhonie](start/iphone-dns-proxy.pl.html)"
     ]
    ],
    "proxies": [
@@ -497,7 +529,9 @@
      "[usunięcie aplikacji](start/remove-the-app.pl.html)",
      "[bez konta i reklam](start/no-account-no-ads.pl.html)",
      "[czy to legalne](start/is-vpn-legal.pl.html)",
-     "[w firmie](start/use-at-work.pl.html)"
+     "[w firmie](start/use-at-work.pl.html)",
+     "[napraw internet po VPN](start/fix-internet.pl.html)",
+     "[iPhone po aktualizacji](start/iphone-after-update.pl.html)"
     ]
    ],
    "expert": [
@@ -507,7 +541,9 @@
      "[własny serwer](start/i-have-a-key.pl.html)",
      "[nowy serwer](start/own-server.pl.html)",
      "[własny serwer wejściowy](start/own-entry-server.pl.html)",
-     "[udostępnij swój internet](start/help-relatives.pl.html)"
+     "[udostępnij swój internet](start/help-relatives.pl.html)",
+     "[plik dla routera](start/home-router.html)<sup>EN</sup>",
+     "[proxy w Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -536,7 +572,12 @@
      "[ein Tablet](start/tablet.de.html)",
      "[von Android teilen](start/android-hotspot-vpn.de.html)",
      "[ein Server in einem Land](start/free-vpn-by-country.de.html)",
-     "[ein Proxy für Telegram](start/free-telegram-proxy.de.html)"
+     "[ein Proxy für Telegram](start/free-telegram-proxy.de.html)",
+     "[fünf Apps für iPhone](start/iphone-apps.de.html)",
+     "[älteres iPhone](start/iphone-old.de.html)",
+     "[Autostart auf dem iPhone](start/iphone-auto-vpn.de.html)",
+     "[eine App ohne VPN auf dem iPhone](start/iphone-exclude-app.de.html)",
+     "[DNS und WLAN-Proxy auf dem iPhone](start/iphone-dns-proxy.de.html)"
     ]
    ],
    "proxies": [
@@ -570,7 +611,9 @@
      "[die App entfernen](start/remove-the-app.de.html)",
      "[ohne Konto und Werbung](start/no-account-no-ads.de.html)",
      "[ist es legal?](start/is-vpn-legal.de.html)",
-     "[bei der Arbeit](start/use-at-work.de.html)"
+     "[bei der Arbeit](start/use-at-work.de.html)",
+     "[Internet nach VPN reparieren](start/fix-internet.de.html)",
+     "[iPhone nach einem Update](start/iphone-after-update.de.html)"
     ]
    ],
    "expert": [
@@ -580,7 +623,9 @@
      "[eigener Server](start/i-have-a-key.de.html)",
      "[neuen Server einrichten](start/own-server.de.html)",
      "[eigenen Eingangsserver](start/own-entry-server.de.html)",
-     "[Internet teilen](start/help-relatives.de.html)"
+     "[Internet teilen](start/help-relatives.de.html)",
+     "[Router-Datei für eigenen Server](start/home-router.html)<sup>EN</sup>",
+     "[Home-Assistant-Proxy](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -609,7 +654,12 @@
      "[une tablette](start/tablet.fr.html)",
      "[partager depuis Android](start/android-hotspot-vpn.fr.html)",
      "[un serveur dans un pays](start/free-vpn-by-country.fr.html)",
-     "[un proxy pour Telegram](start/free-telegram-proxy.fr.html)"
+     "[un proxy pour Telegram](start/free-telegram-proxy.fr.html)",
+     "[cinq apps pour iPhone](start/iphone-apps.fr.html)",
+     "[ancien iPhone](start/iphone-old.fr.html)",
+     "[démarrage auto sur iPhone](start/iphone-auto-vpn.fr.html)",
+     "[exclure une app sur iPhone](start/iphone-exclude-app.fr.html)",
+     "[DNS et proxy Wi-Fi sur iPhone](start/iphone-dns-proxy.fr.html)"
     ]
    ],
    "proxies": [
@@ -643,7 +693,9 @@
      "[supprimer l’application](start/remove-the-app.fr.html)",
      "[sans compte ni pub](start/no-account-no-ads.fr.html)",
      "[est-ce légal ?](start/is-vpn-legal.fr.html)",
-     "[au travail](start/use-at-work.fr.html)"
+     "[au travail](start/use-at-work.fr.html)",
+     "[réparer internet après un VPN](start/fix-internet.fr.html)",
+     "[iPhone après une mise à jour](start/iphone-after-update.fr.html)"
     ]
    ],
    "expert": [
@@ -653,7 +705,9 @@
      "[votre serveur](start/i-have-a-key.fr.html)",
      "[un nouveau serveur](start/own-server.fr.html)",
      "[votre serveur d’entrée](start/own-entry-server.fr.html)",
-     "[partager votre internet](start/help-relatives.fr.html)"
+     "[partager votre internet](start/help-relatives.fr.html)",
+     "[fichier routeur pour votre serveur](start/home-router.html)<sup>EN</sup>",
+     "[proxy Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -682,7 +736,12 @@
      "[una tableta](start/tablet.es.html)",
      "[compartir desde Android](start/android-hotspot-vpn.es.html)",
      "[un servidor en un país](start/free-vpn-by-country.es.html)",
-     "[un proxy para Telegram](start/free-telegram-proxy.es.html)"
+     "[un proxy para Telegram](start/free-telegram-proxy.es.html)",
+     "[cinco apps para iPhone](start/iphone-apps.es.html)",
+     "[iPhone antiguo](start/iphone-old.es.html)",
+     "[inicio automático en iPhone](start/iphone-auto-vpn.es.html)",
+     "[excluir una app en iPhone](start/iphone-exclude-app.es.html)",
+     "[DNS y proxy Wi-Fi en iPhone](start/iphone-dns-proxy.es.html)"
     ]
    ],
    "proxies": [
@@ -716,7 +775,9 @@
      "[quitar la aplicación](start/remove-the-app.es.html)",
      "[sin cuenta ni anuncios](start/no-account-no-ads.es.html)",
      "[¿es legal?](start/is-vpn-legal.es.html)",
-     "[en el trabajo](start/use-at-work.es.html)"
+     "[en el trabajo](start/use-at-work.es.html)",
+     "[arreglar internet tras un VPN](start/fix-internet.es.html)",
+     "[iPhone tras actualizar](start/iphone-after-update.es.html)"
     ]
    ],
    "expert": [
@@ -726,7 +787,9 @@
      "[su propio servidor](start/i-have-a-key.es.html)",
      "[un servidor nuevo](start/own-server.es.html)",
      "[su propio servidor de entrada](start/own-entry-server.es.html)",
-     "[compartir su internet](start/help-relatives.es.html)"
+     "[compartir su internet](start/help-relatives.es.html)",
+     "[archivo de router para tu servidor](start/home-router.html)<sup>EN</sup>",
+     "[proxy en Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -755,7 +818,12 @@
      "[um tablet](start/tablet.pt.html)",
      "[compartilhar do Android](start/android-hotspot-vpn.pt.html)",
      "[um servidor em um país](start/free-vpn-by-country.pt.html)",
-     "[um proxy para o Telegram](start/free-telegram-proxy.pt.html)"
+     "[um proxy para o Telegram](start/free-telegram-proxy.pt.html)",
+     "[cinco apps para iPhone](start/iphone-apps.pt.html)",
+     "[iPhone antigo](start/iphone-old.pt.html)",
+     "[início automático no iPhone](start/iphone-auto-vpn.pt.html)",
+     "[excluir um app no iPhone](start/iphone-exclude-app.pt.html)",
+     "[DNS e proxy Wi-Fi no iPhone](start/iphone-dns-proxy.pt.html)"
     ]
    ],
    "proxies": [
@@ -789,7 +857,9 @@
      "[remover o aplicativo](start/remove-the-app.pt.html)",
      "[sem conta e sem anúncios](start/no-account-no-ads.pt.html)",
      "[é legal?](start/is-vpn-legal.pt.html)",
-     "[no trabalho](start/use-at-work.pt.html)"
+     "[no trabalho](start/use-at-work.pt.html)",
+     "[corrigir internet após VPN](start/fix-internet.pt.html)",
+     "[iPhone após atualização](start/iphone-after-update.pt.html)"
     ]
    ],
    "expert": [
@@ -799,7 +869,9 @@
      "[seu próprio servidor](start/i-have-a-key.pt.html)",
      "[um servidor novo](start/own-server.pt.html)",
      "[seu servidor de entrada](start/own-entry-server.pt.html)",
-     "[compartilhar sua internet](start/help-relatives.pt.html)"
+     "[compartilhar sua internet](start/help-relatives.pt.html)",
+     "[arquivo de roteador para servidor próprio](start/home-router.html)<sup>EN</sup>",
+     "[proxy no Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -828,7 +900,12 @@
      "[un tablet](start/tablet.it.html)",
      "[condividere da Android](start/android-hotspot-vpn.it.html)",
      "[un server in un paese](start/free-vpn-by-country.it.html)",
-     "[un proxy per Telegram](start/free-telegram-proxy.it.html)"
+     "[un proxy per Telegram](start/free-telegram-proxy.it.html)",
+     "[cinque app per iPhone](start/iphone-apps.it.html)",
+     "[iPhone meno recente](start/iphone-old.it.html)",
+     "[avvio automatico su iPhone](start/iphone-auto-vpn.it.html)",
+     "[escludere un’app su iPhone](start/iphone-exclude-app.it.html)",
+     "[DNS e proxy Wi-Fi su iPhone](start/iphone-dns-proxy.it.html)"
     ]
    ],
    "proxies": [
@@ -862,7 +939,9 @@
      "[rimuovere l’app](start/remove-the-app.it.html)",
      "[senza account e senza pubblicità](start/no-account-no-ads.it.html)",
      "[è legale?](start/is-vpn-legal.it.html)",
-     "[al lavoro](start/use-at-work.it.html)"
+     "[al lavoro](start/use-at-work.it.html)",
+     "[ripristinare internet dopo una VPN](start/fix-internet.it.html)",
+     "[iPhone dopo un aggiornamento](start/iphone-after-update.it.html)"
     ]
    ],
    "expert": [
@@ -872,7 +951,9 @@
      "[il tuo server](start/i-have-a-key.it.html)",
      "[un nuovo server](start/own-server.it.html)",
      "[il tuo server d'accesso](start/own-entry-server.it.html)",
-     "[condividi la tua connessione](start/help-relatives.it.html)"
+     "[condividi la tua connessione](start/help-relatives.it.html)",
+     "[file router per server proprio](start/home-router.html)<sup>EN</sup>",
+     "[proxy in Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -901,7 +982,12 @@
      "[tablet](start/tablet.tr.html)",
      "[Android’den paylaşın](start/android-hotspot-vpn.tr.html)",
      "[tek bir ülkede sunucu](start/free-vpn-by-country.tr.html)",
-     "[Telegram için proxy](start/free-telegram-proxy.tr.html)"
+     "[Telegram için proxy](start/free-telegram-proxy.tr.html)",
+     "[iPhone için beş uygulama](start/iphone-apps.tr.html)",
+     "[eski iPhone](start/iphone-old.tr.html)",
+     "[iPhone’da otomatik başlatma](start/iphone-auto-vpn.tr.html)",
+     "[iPhone’da bir uygulamayı hariç tut](start/iphone-exclude-app.tr.html)",
+     "[iPhone’da DNS ve Wi-Fi proxy](start/iphone-dns-proxy.tr.html)"
     ]
    ],
    "proxies": [
@@ -935,7 +1021,9 @@
      "[uygulamayı kaldırın](start/remove-the-app.tr.html)",
      "[hesapsız ve reklamsız](start/no-account-no-ads.tr.html)",
      "[yasal mı?](start/is-vpn-legal.tr.html)",
-     "[işte](start/use-at-work.tr.html)"
+     "[işte](start/use-at-work.tr.html)",
+     "[VPN sonrası interneti düzelt](start/fix-internet.tr.html)",
+     "[güncelleme sonrası iPhone](start/iphone-after-update.tr.html)"
     ]
    ],
    "expert": [
@@ -945,7 +1033,9 @@
      "[kendi sunucunuz](start/i-have-a-key.tr.html)",
      "[yeni sunucu](start/own-server.tr.html)",
      "[kendi giriş sunucunuz](start/own-entry-server.tr.html)",
-     "[internetinizi paylaşın](start/help-relatives.tr.html)"
+     "[internetinizi paylaşın](start/help-relatives.tr.html)",
+     "[kendi sunucunuz için yönlendirici dosyası](start/home-router.html)<sup>EN</sup>",
+     "[Home Assistant proxy](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -974,7 +1064,12 @@
      "[タブレット](start/tablet.ja.html)",
      "[Android から共有](start/android-hotspot-vpn.ja.html)",
      "[指定した国のサーバー](start/free-vpn-by-country.ja.html)",
-     "[Telegram 用プロキシ](start/free-telegram-proxy.ja.html)"
+     "[Telegram 用プロキシ](start/free-telegram-proxy.ja.html)",
+     "[iPhone向け無料アプリ5つ](start/iphone-apps.ja.html)",
+     "[古いiPhone](start/iphone-old.ja.html)",
+     "[iPhoneの自動起動](start/iphone-auto-vpn.ja.html)",
+     "[iPhoneで1アプリを除外](start/iphone-exclude-app.ja.html)",
+     "[iPhoneのDNSとWi-Fiプロキシ](start/iphone-dns-proxy.ja.html)"
     ]
    ],
    "proxies": [
@@ -1008,7 +1103,9 @@
      "[アプリを削除](start/remove-the-app.ja.html)",
      "[アカウントも広告もなし](start/no-account-no-ads.ja.html)",
      "[合法かどうか](start/is-vpn-legal.ja.html)",
-     "[職場で](start/use-at-work.ja.html)"
+     "[職場で](start/use-at-work.ja.html)",
+     "[VPN後のネットを復旧](start/fix-internet.ja.html)",
+     "[アップデート後のiPhone](start/iphone-after-update.ja.html)"
     ]
    ],
    "expert": [
@@ -1018,7 +1115,9 @@
      "[自分のサーバー](start/i-have-a-key.ja.html)",
      "[新しいサーバー](start/own-server.ja.html)",
      "[自分の入口サーバー](start/own-entry-server.ja.html)",
-     "[インターネットを共有](start/help-relatives.ja.html)"
+     "[インターネットを共有](start/help-relatives.ja.html)",
+     "[自前サーバー用ルーター設定](start/home-router.html)<sup>EN</sup>",
+     "[Home Assistantプロキシ](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1047,7 +1146,12 @@
      "[平板电脑](start/tablet.zh-CN.html)",
      "[从 Android 共享](start/android-hotspot-vpn.zh-CN.html)",
      "[某个国家的服务器](start/free-vpn-by-country.zh-CN.html)",
-     "[Telegram 代理](start/free-telegram-proxy.zh-CN.html)"
+     "[Telegram 代理](start/free-telegram-proxy.zh-CN.html)",
+     "[五款iPhone应用](start/iphone-apps.zh-CN.html)",
+     "[旧款iPhone](start/iphone-old.zh-CN.html)",
+     "[iPhone自动启动](start/iphone-auto-vpn.zh-CN.html)",
+     "[在iPhone排除单个应用](start/iphone-exclude-app.zh-CN.html)",
+     "[iPhone的DNS与Wi-Fi代理](start/iphone-dns-proxy.zh-CN.html)"
     ]
    ],
    "proxies": [
@@ -1081,7 +1185,9 @@
      "[卸载应用](start/remove-the-app.zh-CN.html)",
      "[无账号、无广告](start/no-account-no-ads.zh-CN.html)",
      "[是否合法](start/is-vpn-legal.zh-CN.html)",
-     "[在公司使用](start/use-at-work.zh-CN.html)"
+     "[在公司使用](start/use-at-work.zh-CN.html)",
+     "[VPN后修复网络](start/fix-internet.zh-CN.html)",
+     "[更新后的iPhone](start/iphone-after-update.zh-CN.html)"
     ]
    ],
    "expert": [
@@ -1091,7 +1197,9 @@
      "[自己的服务器](start/i-have-a-key.zh-CN.html)",
      "[新服务器](start/own-server.zh-CN.html)",
      "[自己的入口服务器](start/own-entry-server.zh-CN.html)",
-     "[分享您的网络](start/help-relatives.zh-CN.html)"
+     "[分享您的网络](start/help-relatives.zh-CN.html)",
+     "[自建服务器路由器文件](start/home-router.html)<sup>EN</sup>",
+     "[Home Assistant代理](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1120,7 +1228,12 @@
      "[تبلت](start/tablet.html)<sup>EN</sup>",
      "[اشتراک از Android](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[سرور در یک کشور](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[پروکسی برای Telegram](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[پروکسی برای Telegram](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[پنج برنامه برای iPhone](start/iphone-apps.html)<sup>EN</sup>",
+     "[iPhone قدیمی](start/iphone-old.html)<sup>EN</sup>",
+     "[شروع خودکار در iPhone](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[استثنا کردن یک برنامه در iPhone](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[DNS و پروکسی Wi-Fi در iPhone](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1154,7 +1267,9 @@
      "[برداشتن برنامه](start/remove-the-app.html)<sup>EN</sup>",
      "[بدون حساب و تبلیغات](start/no-account-no-ads.html)<sup>EN</sup>",
      "[آیا قانونی است؟](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[در محل کار](start/use-at-work.html)<sup>EN</sup>"
+     "[در محل کار](start/use-at-work.html)<sup>EN</sup>",
+     "[رفع مشکل اینترنت پس از VPN](start/fix-internet.html)<sup>EN</sup>",
+     "[iPhone پس از به‌روزرسانی](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1164,7 +1279,9 @@
      "[سرور خودتان](start/i-have-a-key.html)<sup>EN</sup>",
      "[سرور تازه](start/own-server.html)<sup>EN</sup>",
      "[سرور ورودی خودتان](start/own-entry-server.html)<sup>EN</sup>",
-     "[اشتراک‌گذاری اینترنتتان](start/help-relatives.html)<sup>EN</sup>"
+     "[اشتراک‌گذاری اینترنتتان](start/help-relatives.html)<sup>EN</sup>",
+     "[فایل روتر برای سرور شخصی](start/home-router.html)<sup>EN</sup>",
+     "[پروکسی Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1193,7 +1310,12 @@
      "[جهاز لوحي](start/tablet.html)<sup>EN</sup>",
      "[المشاركة من Android](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[خادم في بلد واحد](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[بروكسي لـ Telegram](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[بروكسي لـ Telegram](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[خمسة تطبيقات لـ iPhone](start/iphone-apps.html)<sup>EN</sup>",
+     "[iPhone قديم](start/iphone-old.html)<sup>EN</sup>",
+     "[التشغيل التلقائي على iPhone](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[استثناء تطبيق واحد على iPhone](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[DNS ووكيل Wi-Fi على iPhone](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1227,7 +1349,9 @@
      "[إزالة التطبيق](start/remove-the-app.html)<sup>EN</sup>",
      "[بلا حساب وبلا إعلانات](start/no-account-no-ads.html)<sup>EN</sup>",
      "[هل هو قانوني؟](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[في العمل](start/use-at-work.html)<sup>EN</sup>"
+     "[في العمل](start/use-at-work.html)<sup>EN</sup>",
+     "[إصلاح الإنترنت بعد VPN](start/fix-internet.html)<sup>EN</sup>",
+     "[iPhone بعد التحديث](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1237,7 +1361,9 @@
      "[خادمك الخاص](start/i-have-a-key.html)<sup>EN</sup>",
      "[خادم جديد](start/own-server.html)<sup>EN</sup>",
      "[خادم دخول خاص بك](start/own-entry-server.html)<sup>EN</sup>",
-     "[شارك اتصالك بالإنترنت](start/help-relatives.html)<sup>EN</sup>"
+     "[شارك اتصالك بالإنترنت](start/help-relatives.html)<sup>EN</sup>",
+     "[ملف راوتر لخادمك](start/home-router.html)<sup>EN</sup>",
+     "[وكيل Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1266,7 +1392,12 @@
      "[टैबलेट](start/tablet.html)<sup>EN</sup>",
      "[Android से साझा करें](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[एक देश का सर्वर](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[Telegram के लिए प्रॉक्सी](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[Telegram के लिए प्रॉक्सी](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[iPhone के लिए पाँच ऐप](start/iphone-apps.html)<sup>EN</sup>",
+     "[पुराना iPhone](start/iphone-old.html)<sup>EN</sup>",
+     "[iPhone पर ऑटो-स्टार्ट](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[iPhone पर एक ऐप छोड़ें](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[iPhone पर DNS और Wi-Fi प्रॉक्सी](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1300,7 +1431,9 @@
      "[ऐप हटाएँ](start/remove-the-app.html)<sup>EN</sup>",
      "[बिना खाते और विज्ञापन के](start/no-account-no-ads.html)<sup>EN</sup>",
      "[क्या यह कानूनी है?](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[काम पर](start/use-at-work.html)<sup>EN</sup>"
+     "[काम पर](start/use-at-work.html)<sup>EN</sup>",
+     "[VPN के बाद इंटरनेट ठीक करें](start/fix-internet.html)<sup>EN</sup>",
+     "[अपडेट के बाद iPhone](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1310,7 +1443,9 @@
      "[अपना सर्वर](start/i-have-a-key.html)<sup>EN</sup>",
      "[नया सर्वर](start/own-server.html)<sup>EN</sup>",
      "[अपना प्रवेश सर्वर](start/own-entry-server.html)<sup>EN</sup>",
-     "[इंटरनेट साझा करें](start/help-relatives.html)<sup>EN</sup>"
+     "[इंटरनेट साझा करें](start/help-relatives.html)<sup>EN</sup>",
+     "[अपने सर्वर के लिए राउटर फ़ाइल](start/home-router.html)<sup>EN</sup>",
+     "[Home Assistant प्रॉक्सी](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1339,7 +1474,12 @@
      "[tablet](start/tablet.html)<sup>EN</sup>",
      "[berbagi dari Android](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[server di satu negara](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[proxy untuk Telegram](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[proxy untuk Telegram](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[lima aplikasi untuk iPhone](start/iphone-apps.html)<sup>EN</sup>",
+     "[iPhone lama](start/iphone-old.html)<sup>EN</sup>",
+     "[mulai otomatis di iPhone](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[kecualikan satu aplikasi di iPhone](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[DNS dan proxy Wi-Fi di iPhone](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1373,7 +1513,9 @@
      "[hapus aplikasi](start/remove-the-app.html)<sup>EN</sup>",
      "[tanpa akun dan iklan](start/no-account-no-ads.html)<sup>EN</sup>",
      "[apakah legal?](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[di tempat kerja](start/use-at-work.html)<sup>EN</sup>"
+     "[di tempat kerja](start/use-at-work.html)<sup>EN</sup>",
+     "[perbaiki internet setelah VPN](start/fix-internet.html)<sup>EN</sup>",
+     "[iPhone setelah pembaruan](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1383,7 +1525,9 @@
      "[server sendiri](start/i-have-a-key.html)<sup>EN</sup>",
      "[server baru](start/own-server.html)<sup>EN</sup>",
      "[server pintu masuk sendiri](start/own-entry-server.html)<sup>EN</sup>",
-     "[bagikan internet Anda](start/help-relatives.html)<sup>EN</sup>"
+     "[bagikan internet Anda](start/help-relatives.html)<sup>EN</sup>",
+     "[berkas router untuk server sendiri](start/home-router.html)<sup>EN</sup>",
+     "[proxy Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1412,7 +1556,12 @@
      "[máy tính bảng](start/tablet.html)<sup>EN</sup>",
      "[chia sẻ từ Android](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[máy chủ ở một quốc gia](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[proxy cho Telegram](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[proxy cho Telegram](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[năm ứng dụng cho iPhone](start/iphone-apps.html)<sup>EN</sup>",
+     "[iPhone đời cũ](start/iphone-old.html)<sup>EN</sup>",
+     "[tự bật trên iPhone](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[loại trừ một ứng dụng trên iPhone](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[DNS và proxy Wi-Fi trên iPhone](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1446,7 +1595,9 @@
      "[gỡ ứng dụng](start/remove-the-app.html)<sup>EN</sup>",
      "[không tài khoản, không quảng cáo](start/no-account-no-ads.html)<sup>EN</sup>",
      "[có hợp pháp không?](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[ở nơi làm việc](start/use-at-work.html)<sup>EN</sup>"
+     "[ở nơi làm việc](start/use-at-work.html)<sup>EN</sup>",
+     "[sửa internet sau VPN](start/fix-internet.html)<sup>EN</sup>",
+     "[iPhone sau khi cập nhật](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1456,7 +1607,9 @@
      "[máy chủ của bạn](start/i-have-a-key.html)<sup>EN</sup>",
      "[máy chủ mới](start/own-server.html)<sup>EN</sup>",
      "[máy chủ đầu vào riêng](start/own-entry-server.html)<sup>EN</sup>",
-     "[chia sẻ Internet của bạn](start/help-relatives.html)<sup>EN</sup>"
+     "[chia sẻ Internet của bạn](start/help-relatives.html)<sup>EN</sup>",
+     "[tệp router cho máy chủ riêng](start/home-router.html)<sup>EN</sup>",
+     "[proxy Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1485,7 +1638,12 @@
      "[태블릿](start/tablet.html)<sup>EN</sup>",
      "[Android에서 공유](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[특정 국가의 서버](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[Telegram용 프록시](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[Telegram용 프록시](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[iPhone용 앱 5개](start/iphone-apps.html)<sup>EN</sup>",
+     "[구형 iPhone](start/iphone-old.html)<sup>EN</sup>",
+     "[iPhone 자동 시작](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[iPhone에서 앱 하나 제외](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[iPhone DNS 및 Wi-Fi 프록시](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1519,7 +1677,9 @@
      "[앱 삭제하기](start/remove-the-app.html)<sup>EN</sup>",
      "[계정 및 광고 없음](start/no-account-no-ads.html)<sup>EN</sup>",
      "[합법인가요?](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[직장에서](start/use-at-work.html)<sup>EN</sup>"
+     "[직장에서](start/use-at-work.html)<sup>EN</sup>",
+     "[VPN 후 인터넷 복구](start/fix-internet.html)<sup>EN</sup>",
+     "[업데이트 후 iPhone](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1529,7 +1689,9 @@
      "[내 서버](start/i-have-a-key.html)<sup>EN</sup>",
      "[새 서버](start/own-server.html)<sup>EN</sup>",
      "[내 진입 서버](start/own-entry-server.html)<sup>EN</sup>",
-     "[인터넷 공유하기](start/help-relatives.html)<sup>EN</sup>"
+     "[인터넷 공유하기](start/help-relatives.html)<sup>EN</sup>",
+     "[개인 서버용 라우터 파일](start/home-router.html)<sup>EN</sup>",
+     "[Home Assistant 프록시](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1558,7 +1720,12 @@
      "[ٹیبلٹ](start/tablet.html)<sup>EN</sup>",
      "[Android سے شیئر کریں](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[ایک ملک کا سرور](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[Telegram کے لیے پراکسی](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[Telegram کے لیے پراکسی](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[iPhone کے لیے پانچ ایپس](start/iphone-apps.html)<sup>EN</sup>",
+     "[پرانا iPhone](start/iphone-old.html)<sup>EN</sup>",
+     "[iPhone پر خودکار آغاز](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[iPhone پر ایک ایپ الگ کریں](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[iPhone پر DNS اور Wi-Fi پراکسی](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1592,7 +1759,9 @@
      "[ایپ ہٹائیں](start/remove-the-app.html)<sup>EN</sup>",
      "[بغیر اکاؤنٹ اور اشتہار کے](start/no-account-no-ads.html)<sup>EN</sup>",
      "[کیا یہ قانونی ہے؟](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[کام پر](start/use-at-work.html)<sup>EN</sup>"
+     "[کام پر](start/use-at-work.html)<sup>EN</sup>",
+     "[VPN کے بعد انٹرنیٹ درست کریں](start/fix-internet.html)<sup>EN</sup>",
+     "[اپڈیٹ کے بعد iPhone](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1602,7 +1771,9 @@
      "[اپنا سرور](start/i-have-a-key.html)<sup>EN</sup>",
      "[نیا سرور](start/own-server.html)<sup>EN</sup>",
      "[اپنا داخلے کا سرور](start/own-entry-server.html)<sup>EN</sup>",
-     "[اپنا انٹرنیٹ شیئر کریں](start/help-relatives.html)<sup>EN</sup>"
+     "[اپنا انٹرنیٹ شیئر کریں](start/help-relatives.html)<sup>EN</sup>",
+     "[اپنے سرور کے لیے راؤٹر فائل](start/home-router.html)<sup>EN</sup>",
+     "[Home Assistant پراکسی](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1631,7 +1802,12 @@
      "[ট্যাবলেট](start/tablet.html)<sup>EN</sup>",
      "[Android থেকে শেয়ার করুন](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[একটি দেশের সার্ভার](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[Telegram-এর জন্য প্রক্সি](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[Telegram-এর জন্য প্রক্সি](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[iPhone-এর পাঁচটি অ্যাপ](start/iphone-apps.html)<sup>EN</sup>",
+     "[পুরোনো iPhone](start/iphone-old.html)<sup>EN</sup>",
+     "[iPhone-এ স্বয়ংক্রিয় চালু](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[iPhone-এ একটি অ্যাপ বাদ দিন](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[iPhone-এ DNS ও Wi-Fi প্রক্সি](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1665,7 +1841,9 @@
      "[অ্যাপ সরান](start/remove-the-app.html)<sup>EN</sup>",
      "[অ্যাকাউন্ট ও বিজ্ঞাপন ছাড়া](start/no-account-no-ads.html)<sup>EN</sup>",
      "[এটি কি বৈধ?](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[কাজের জায়গায়](start/use-at-work.html)<sup>EN</sup>"
+     "[কাজের জায়গায়](start/use-at-work.html)<sup>EN</sup>",
+     "[VPN-এর পর ইন্টারনেট ঠিক করুন](start/fix-internet.html)<sup>EN</sup>",
+     "[আপডেটের পর iPhone](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1675,7 +1853,9 @@
      "[নিজের সার্ভার](start/i-have-a-key.html)<sup>EN</sup>",
      "[নতুন সার্ভার](start/own-server.html)<sup>EN</sup>",
      "[নিজের প্রবেশ সার্ভার](start/own-entry-server.html)<sup>EN</sup>",
-     "[ইন্টারনেট ভাগ করুন](start/help-relatives.html)<sup>EN</sup>"
+     "[ইন্টারনেট ভাগ করুন](start/help-relatives.html)<sup>EN</sup>",
+     "[নিজস্ব সার্ভারের রাউটার ফাইল](start/home-router.html)<sup>EN</sup>",
+     "[Home Assistant প্রক্সি](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1704,7 +1884,12 @@
      "[planshet](start/tablet.html)<sup>EN</sup>",
      "[Android’dan ulashish](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[kerakli mamlakatdagi server](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[Telegram uchun proksi](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[Telegram uchun proksi](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[iPhone uchun beshta ilova](start/iphone-apps.html)<sup>EN</sup>",
+     "[eski iPhone](start/iphone-old.html)<sup>EN</sup>",
+     "[iPhone’da avtomatik ishga tushirish](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[iPhone’da bitta ilovani chiqarib tashlash](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[iPhone’da DNS va Wi-Fi proksi](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1738,7 +1923,9 @@
      "[ilovani olib tashlash](start/remove-the-app.html)<sup>EN</sup>",
      "[hisobsiz va reklamasiz](start/no-account-no-ads.html)<sup>EN</sup>",
      "[bu qonuniymi?](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[ishda](start/use-at-work.html)<sup>EN</sup>"
+     "[ishda](start/use-at-work.html)<sup>EN</sup>",
+     "[VPN’dan keyin internetni tuzatish](start/fix-internet.html)<sup>EN</sup>",
+     "[yangilashdan keyin iPhone](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1748,7 +1935,9 @@
      "[o‘z serveringiz](start/i-have-a-key.html)<sup>EN</sup>",
      "[yangi server](start/own-server.html)<sup>EN</sup>",
      "[o‘z kirish serveringiz](start/own-entry-server.html)<sup>EN</sup>",
-     "[internetni ulashish](start/help-relatives.html)<sup>EN</sup>"
+     "[internetni ulashish](start/help-relatives.html)<sup>EN</sup>",
+     "[o‘z serveringiz uchun router fayli](start/home-router.html)<sup>EN</sup>",
+     "[Home Assistant proksi](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1777,7 +1966,12 @@
      "[планшет](start/tablet.html)<sup>EN</sup>",
      "[Android-тан тарату](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[керекті елдегі сервер](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[Telegram үшін прокси](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[Telegram үшін прокси](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[iPhone-ға арналған бес қолданба](start/iphone-apps.html)<sup>EN</sup>",
+     "[ескі iPhone](start/iphone-old.html)<sup>EN</sup>",
+     "[iPhone-да автоіске қосу](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[iPhone-да бір қолданбаны бөлек қалдыру](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[iPhone-да DNS және Wi-Fi прокси](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1811,7 +2005,9 @@
      "[қолданбаны өшіру](start/remove-the-app.html)<sup>EN</sup>",
      "[тіркелгісіз және жарнамасыз](start/no-account-no-ads.html)<sup>EN</sup>",
      "[бұл заңды ма?](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[жұмыста](start/use-at-work.html)<sup>EN</sup>"
+     "[жұмыста](start/use-at-work.html)<sup>EN</sup>",
+     "[VPN-нен кейін интернетті жөндеу](start/fix-internet.html)<sup>EN</sup>",
+     "[жаңартудан кейін iPhone](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1821,7 +2017,9 @@
      "[өз серверіңіз](start/i-have-a-key.html)<sup>EN</sup>",
      "[жаңа сервер](start/own-server.html)<sup>EN</sup>",
      "[өз кіру серверіңіз](start/own-entry-server.html)<sup>EN</sup>",
-     "[интернетіңізді бөлісу](start/help-relatives.html)<sup>EN</sup>"
+     "[интернетіңізді бөлісу](start/help-relatives.html)<sup>EN</sup>",
+     "[өз серверіңізге роутер файлы](start/home-router.html)<sup>EN</sup>",
+     "[Home Assistant прокси](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1850,7 +2048,12 @@
      "[planşet](start/tablet.html)<sup>EN</sup>",
      "[Android-dən paylaşmaq](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[lazım olan ölkədə server](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[Telegram üçün proxy](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[Telegram üçün proxy](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[iPhone üçün beş tətbiq](start/iphone-apps.html)<sup>EN</sup>",
+     "[köhnə iPhone](start/iphone-old.html)<sup>EN</sup>",
+     "[iPhone-da avtomatik başlatma](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[iPhone-da bir tətbiqi istisna etmək](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[iPhone-da DNS və Wi-Fi proxy](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1884,7 +2087,9 @@
      "[tətbiqi silin](start/remove-the-app.html)<sup>EN</sup>",
      "[hesabsız və reklamsız](start/no-account-no-ads.html)<sup>EN</sup>",
      "[bu qanunidir?](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[işdə](start/use-at-work.html)<sup>EN</sup>"
+     "[işdə](start/use-at-work.html)<sup>EN</sup>",
+     "[VPN-dən sonra interneti düzəltmək](start/fix-internet.html)<sup>EN</sup>",
+     "[yeniləmədən sonra iPhone](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1894,7 +2099,9 @@
      "[öz serveriniz](start/i-have-a-key.html)<sup>EN</sup>",
      "[yeni server](start/own-server.html)<sup>EN</sup>",
      "[öz giriş serveriniz](start/own-entry-server.html)<sup>EN</sup>",
-     "[internetinizi paylaşın](start/help-relatives.html)<sup>EN</sup>"
+     "[internetinizi paylaşın](start/help-relatives.html)<sup>EN</sup>",
+     "[öz serveriniz üçün router faylı](start/home-router.html)<sup>EN</sup>",
+     "[Home Assistant proxy](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   },
@@ -1923,7 +2130,12 @@
      "[တက်ဘလက်](start/tablet.html)<sup>EN</sup>",
      "[Android မှ မျှဝေရန်](start/android-hotspot-vpn.html)<sup>EN</sup>",
      "[နိုင်ငံတစ်ခုမှ ဆာဗာ](start/free-vpn-by-country.html)<sup>EN</sup>",
-     "[Telegram အတွက် ပရောက်စီ](start/free-telegram-proxy.html)<sup>EN</sup>"
+     "[Telegram အတွက် ပရောက်စီ](start/free-telegram-proxy.html)<sup>EN</sup>",
+     "[iPhone အက်ပ် ၅ ခု](start/iphone-apps.html)<sup>EN</sup>",
+     "[iPhone အဟောင်း](start/iphone-old.html)<sup>EN</sup>",
+     "[iPhone အလိုအလျောက်စတင်ရန်](start/iphone-auto-vpn.html)<sup>EN</sup>",
+     "[iPhone တွင် အက်ပ်တစ်ခု ချန်လှပ်ရန်](start/iphone-exclude-app.html)<sup>EN</sup>",
+     "[iPhone DNS နှင့် Wi-Fi ပရောက်စီ](start/iphone-dns-proxy.html)<sup>EN</sup>"
     ]
    ],
    "proxies": [
@@ -1957,7 +2169,9 @@
      "[အက်ပ်ဖယ်ရှားရန်](start/remove-the-app.html)<sup>EN</sup>",
      "[အကောင့်မလို၊ ကြော်ငြာမရှိ](start/no-account-no-ads.html)<sup>EN</sup>",
      "[တရားဝင်သလား](start/is-vpn-legal.html)<sup>EN</sup>",
-     "[အလုပ်တွင်](start/use-at-work.html)<sup>EN</sup>"
+     "[အလုပ်တွင်](start/use-at-work.html)<sup>EN</sup>",
+     "[VPN ပြီးနောက် အင်တာနက်ပြင်ရန်](start/fix-internet.html)<sup>EN</sup>",
+     "[အပ်ဒိတ်ပြီးနောက် iPhone](start/iphone-after-update.html)<sup>EN</sup>"
     ]
    ],
    "expert": [
@@ -1967,7 +2181,9 @@
      "[ကိုယ်ပိုင်ဆာဗာ](start/i-have-a-key.html)<sup>EN</sup>",
      "[ဆာဗာအသစ်](start/own-server.html)<sup>EN</sup>",
      "[ကိုယ်ပိုင်ဝင်ပေါက်ဆာဗာ](start/own-entry-server.html)<sup>EN</sup>",
-     "[သင့်အင်တာနက်မျှဝေရန်](start/help-relatives.html)<sup>EN</sup>"
+     "[သင့်အင်တာနက်မျှဝေရန်](start/help-relatives.html)<sup>EN</sup>",
+     "[ကိုယ်ပိုင်ဆာဗာအတွက် ရောက်တာဖိုင်](start/home-router.html)<sup>EN</sup>",
+     "[Home Assistant ပရောက်စီ](start/home-assistant-vpn.html)<sup>EN</sup>"
     ]
    ]
   }
@@ -13978,11 +14194,11 @@
    "more.limits": "What else to know",
    "guides.title": "Guides by task",
    "guides.text": "Not sure where to begin? [Four questions lead you to the right page](start/choose.html).",
-   "guides.open": "**Open sites:** [on this computer](start/connect.html) · [on Android](start/phone-android.html) · [on an iPhone](start/iphone.html) · [choose a country](start/choose-country.html) · [through my own proxy](start/own-proxy.html) · [AI services](start/ai-services.html) · [Telegram](start/telegram.html) · [for the whole computer](start/whole-computer.html) · [one program](start/one-program.html) · [a TV, a console or a router](start/tv-console-router.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html) · [Samsung, LG](start/tv-samsung-lg.html) · [Fire TV](start/fire-tv.html) · [Sony, Philips, TCL](start/tv-brands.html) · [Apple TV](start/apple-tv.html) · [a tablet](start/tablet.html) · [share from Android](start/android-hotspot-vpn.html) · [a server in one country](start/free-vpn-by-country.html) · [a proxy for Telegram](start/free-telegram-proxy.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.html) · [on Android](start/phone-android.html) · [on an iPhone](start/iphone.html) · [choose a country](start/choose-country.html) · [through my own proxy](start/own-proxy.html) · [AI services](start/ai-services.html) · [Telegram](start/telegram.html) · [for the whole computer](start/whole-computer.html) · [one program](start/one-program.html) · [a TV, a console or a router](start/tv-console-router.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html) · [Samsung, LG](start/tv-samsung-lg.html) · [Fire TV](start/fire-tv.html) · [Sony, Philips, TCL](start/tv-brands.html) · [Apple TV](start/apple-tv.html) · [a tablet](start/tablet.html) · [share from Android](start/android-hotspot-vpn.html) · [a server in one country](start/free-vpn-by-country.html) · [a proxy for Telegram](start/free-telegram-proxy.html) · [five apps for iPhone](start/iphone-apps.html) · [older iPhone](start/iphone-old.html) · [auto-start on iPhone](start/iphone-auto-vpn.html) · [exclude one app on iPhone](start/iphone-exclude-app.html) · [DNS and Wi-Fi proxy on iPhone](start/iphone-dns-proxy.html)",
    "guides.proxies": "**Proxies:** [find free ones](start/find-free-proxies.html) · [connect through them](start/free-proxies-vpn.html) · [check a list](start/check-my-list.html) · [one address for a program](start/one-address.html) · [scripts, AI agents, n8n](start/api-mcp-n8n.html)",
    "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.html)",
-   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.html) · [connected, but nothing opens](start/connected-but-nothing-opens.html) · [turn off a VPN](start/turn-off-vpn.html) · [cancel a VPN subscription](start/cancel-vpn-subscription.html) · [proxy, VPN, Tor or DNS?](start/vpn-proxy-tor-dns.html) · [a site does not open](start/site-does-not-open.html) · [is this server any good?](start/check-connection.html) · [only a few sites open](start/allowed-sites-only.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html) · [no account, no ads](start/no-account-no-ads.html) · [is it legal](start/is-vpn-legal.html) · [at work](start/use-at-work.html)",
-   "guides.expert": "**For experienced people:** [a VPN of your own: what to buy](start/buy-own-vpn.html) · [your own server](start/i-have-a-key.html) · [a new server](start/own-server.html) · [your own entry server](start/own-entry-server.html) · [share your internet](start/help-relatives.html)",
+   "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.html) · [connected, but nothing opens](start/connected-but-nothing-opens.html) · [turn off a VPN](start/turn-off-vpn.html) · [cancel a VPN subscription](start/cancel-vpn-subscription.html) · [proxy, VPN, Tor or DNS?](start/vpn-proxy-tor-dns.html) · [a site does not open](start/site-does-not-open.html) · [is this server any good?](start/check-connection.html) · [only a few sites open](start/allowed-sites-only.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html) · [no account, no ads](start/no-account-no-ads.html) · [is it legal](start/is-vpn-legal.html) · [at work](start/use-at-work.html) · [fix internet after a VPN](start/fix-internet.html) · [iPhone after an update](start/iphone-after-update.html)",
+   "guides.expert": "**For experienced people:** [a VPN of your own: what to buy](start/buy-own-vpn.html) · [your own server](start/i-have-a-key.html) · [a new server](start/own-server.html) · [your own entry server](start/own-entry-server.html) · [share your internet](start/help-relatives.html) · [router file for your own server](start/home-router.html) · [Home Assistant proxy](start/home-assistant-vpn.html)",
    "guides.line": "[User guide](manual.en.html) · [All documents](guides.html) · [Website](https://proxyworkbench.com/)",
    "guides.english": "Pages marked EN are in English.",
    "limits.title": "Is it safe?",
@@ -14265,11 +14481,11 @@
    "more.limits": "Что ещё важно знать",
    "guides.title": "Инструкции по задачам",
    "guides.text": "Не знаете, с чего начать? [Четыре вопроса приведут на нужную страницу](start/choose.ru.html).",
-   "guides.open": "**Открыть сайты:** [на этом компьютере](start/connect.ru.html) · [на Android](start/phone-android.ru.html) · [на iPhone](start/iphone.ru.html) · [выбрать страну](start/choose-country.ru.html) · [через свой прокси](start/own-proxy.ru.html) · [нейросети](start/ai-services.ru.html) · [Telegram](start/telegram.ru.html) · [для всего компьютера](start/whole-computer.ru.html) · [одна программа](start/one-program.ru.html) · [телевизор, приставка или роутер](start/tv-console-router.ru.html) · [PlayStation](start/playstation.ru.html) · [Nintendo Switch](start/nintendo-switch.ru.html) · [Xbox](start/xbox.ru.html) · [Android TV](start/android-tv.ru.html) · [Samsung, LG](start/tv-samsung-lg.ru.html) · [Fire TV](start/fire-tv.ru.html) · [Sony, Philips, TCL](start/tv-brands.ru.html) · [Apple TV](start/apple-tv.ru.html) · [планшет](start/tablet.ru.html) · [раздать с Android](start/android-hotspot-vpn.ru.html) · [сервер в нужной стране](start/free-vpn-by-country.ru.html) · [прокси для Telegram](start/free-telegram-proxy.ru.html)",
+   "guides.open": "**Открыть сайты:** [на этом компьютере](start/connect.ru.html) · [на Android](start/phone-android.ru.html) · [на iPhone](start/iphone.ru.html) · [выбрать страну](start/choose-country.ru.html) · [через свой прокси](start/own-proxy.ru.html) · [нейросети](start/ai-services.ru.html) · [Telegram](start/telegram.ru.html) · [для всего компьютера](start/whole-computer.ru.html) · [одна программа](start/one-program.ru.html) · [телевизор, приставка или роутер](start/tv-console-router.ru.html) · [PlayStation](start/playstation.ru.html) · [Nintendo Switch](start/nintendo-switch.ru.html) · [Xbox](start/xbox.ru.html) · [Android TV](start/android-tv.ru.html) · [Samsung, LG](start/tv-samsung-lg.ru.html) · [Fire TV](start/fire-tv.ru.html) · [Sony, Philips, TCL](start/tv-brands.ru.html) · [Apple TV](start/apple-tv.ru.html) · [планшет](start/tablet.ru.html) · [раздать с Android](start/android-hotspot-vpn.ru.html) · [сервер в нужной стране](start/free-vpn-by-country.ru.html) · [прокси для Telegram](start/free-telegram-proxy.ru.html) · [пять приложений для iPhone](start/iphone-apps.ru.html) · [старый iPhone](start/iphone-old.ru.html) · [автозапуск на iPhone](start/iphone-auto-vpn.ru.html) · [без VPN для одной программы на iPhone](start/iphone-exclude-app.ru.html) · [DNS и прокси в Wi-Fi на iPhone](start/iphone-dns-proxy.ru.html)",
    "guides.proxies": "**Прокси:** [найти бесплатные](start/find-free-proxies.ru.html) · [подключиться через них](start/free-proxies-vpn.ru.html) · [проверить список](start/check-my-list.ru.html) · [один адрес для программы](start/one-address.ru.html) · [скрипты, ИИ-агенты, n8n](start/api-mcp-n8n.ru.html)",
    "guides.people": "**Передать программу другому:** [без интернета](start/without-internet.ru.html)",
-   "guides.trouble": "**Не получается:** [программа не работает](start/it-does-not-work.ru.html) · [подключено, а не открывается](start/connected-but-nothing-opens.ru.html) · [выключить VPN](start/turn-off-vpn.ru.html) · [отменить подписку на VPN](start/cancel-vpn-subscription.ru.html) · [прокси, VPN, Tor или DNS](start/vpn-proxy-tor-dns.ru.html) · [сайт не открывается](start/site-does-not-open.ru.html) · [хороший ли это сервер](start/check-connection.ru.html) · [открываются только некоторые сайты](start/allowed-sites-only.ru.html) · [переехать на новый компьютер](start/new-computer.ru.html) · [удалить программу](start/remove-the-app.ru.html) · [без регистрации и рекламы](start/no-account-no-ads.ru.html) · [законно ли это](start/is-vpn-legal.ru.html) · [в компании](start/use-at-work.ru.html)",
-   "guides.expert": "**Для опытных:** [свой VPN: что купить](start/buy-own-vpn.ru.html) · [свой сервер](start/i-have-a-key.ru.html) · [новый сервер](start/own-server.ru.html) · [свой сервер входа](start/own-entry-server.ru.html) · [поделиться интернетом](start/help-relatives.ru.html)",
+   "guides.trouble": "**Не получается:** [программа не работает](start/it-does-not-work.ru.html) · [подключено, а не открывается](start/connected-but-nothing-opens.ru.html) · [выключить VPN](start/turn-off-vpn.ru.html) · [отменить подписку на VPN](start/cancel-vpn-subscription.ru.html) · [прокси, VPN, Tor или DNS](start/vpn-proxy-tor-dns.ru.html) · [сайт не открывается](start/site-does-not-open.ru.html) · [хороший ли это сервер](start/check-connection.ru.html) · [открываются только некоторые сайты](start/allowed-sites-only.ru.html) · [переехать на новый компьютер](start/new-computer.ru.html) · [удалить программу](start/remove-the-app.ru.html) · [без регистрации и рекламы](start/no-account-no-ads.ru.html) · [законно ли это](start/is-vpn-legal.ru.html) · [в компании](start/use-at-work.ru.html) · [вернуть интернет после VPN](start/fix-internet.ru.html) · [iPhone после обновления](start/iphone-after-update.ru.html)",
+   "guides.expert": "**Для опытных:** [свой VPN: что купить](start/buy-own-vpn.ru.html) · [свой сервер](start/i-have-a-key.ru.html) · [новый сервер](start/own-server.ru.html) · [свой сервер входа](start/own-entry-server.ru.html) · [поделиться интернетом](start/help-relatives.ru.html) · [файл для роутера](start/home-router.ru.html) · [прокси в Home Assistant](start/home-assistant-vpn.ru.html)",
    "guides.line": "[Руководство](manual.ru.html) · [Все документы](guides.ru.html) · [Сайт](index.ru.html)",
    "guides.english": "Страницы с пометкой EN на английском.",
    "limits.title": "Это безопасно?",
@@ -14552,11 +14768,11 @@
    "more.limits": "Що ще варто знати",
    "guides.title": "Інструкції за завданнями",
    "guides.text": "Не знаєте, з чого почати? [Чотири запитання підкажуть потрібну сторінку](start/choose.uk.html).",
-   "guides.open": "**Відкрити сайти:** [на цьому комп’ютері](start/connect.uk.html) · [на Android](start/phone-android.uk.html) · [на iPhone](start/iphone.html)<sup>EN</sup> · [вибрати країну](start/choose-country.uk.html) · [через власний проксі](start/own-proxy.uk.html) · [сервіси ШІ](start/ai-services.uk.html) · [Telegram](start/telegram.uk.html) · [на всьому комп’ютері](start/whole-computer.uk.html) · [в одній програмі](start/one-program.uk.html) · [на телевізорі, приставці або роутері](start/tv-console-router.uk.html) · [PlayStation](start/playstation.uk.html) · [Nintendo Switch](start/nintendo-switch.uk.html) · [Xbox](start/xbox.uk.html) · [Android TV](start/android-tv.uk.html) · [Samsung, LG](start/tv-samsung-lg.uk.html) · [Fire TV](start/fire-tv.uk.html) · [Sony, Philips, TCL](start/tv-brands.uk.html) · [Apple TV](start/apple-tv.uk.html) · [планшет](start/tablet.uk.html) · [роздати з Android](start/android-hotspot-vpn.uk.html) · [сервер у потрібній країні](start/free-vpn-by-country.uk.html) · [проксі для Telegram](start/free-telegram-proxy.uk.html)",
+   "guides.open": "**Відкрити сайти:** [на цьому комп’ютері](start/connect.uk.html) · [на Android](start/phone-android.uk.html) · [на iPhone](start/iphone.html)<sup>EN</sup> · [вибрати країну](start/choose-country.uk.html) · [через власний проксі](start/own-proxy.uk.html) · [сервіси ШІ](start/ai-services.uk.html) · [Telegram](start/telegram.uk.html) · [на всьому комп’ютері](start/whole-computer.uk.html) · [в одній програмі](start/one-program.uk.html) · [на телевізорі, приставці або роутері](start/tv-console-router.uk.html) · [PlayStation](start/playstation.uk.html) · [Nintendo Switch](start/nintendo-switch.uk.html) · [Xbox](start/xbox.uk.html) · [Android TV](start/android-tv.uk.html) · [Samsung, LG](start/tv-samsung-lg.uk.html) · [Fire TV](start/fire-tv.uk.html) · [Sony, Philips, TCL](start/tv-brands.uk.html) · [Apple TV](start/apple-tv.uk.html) · [планшет](start/tablet.uk.html) · [роздати з Android](start/android-hotspot-vpn.uk.html) · [сервер у потрібній країні](start/free-vpn-by-country.uk.html) · [проксі для Telegram](start/free-telegram-proxy.uk.html) · [п’ять додатків для iPhone](start/iphone-apps.uk.html) · [старий iPhone](start/iphone-old.uk.html) · [автозапуск на iPhone](start/iphone-auto-vpn.uk.html) · [без VPN для однієї програми на iPhone](start/iphone-exclude-app.uk.html) · [DNS і проксі у Wi-Fi на iPhone](start/iphone-dns-proxy.uk.html)",
    "guides.proxies": "**Проксі:** [знайти безкоштовні](start/find-free-proxies.uk.html) · [підключитися через них](start/free-proxies-vpn.uk.html) · [перевірити список](start/check-my-list.uk.html) · [одна адреса для програми](start/one-address.uk.html) · [скрипти, ШІ-агенти, n8n](start/api-mcp-n8n.uk.html)",
    "guides.people": "**Передати застосунок:** [без інтернету](start/without-internet.uk.html)",
-   "guides.trouble": "**Проблеми:** [не працює](start/it-does-not-work.uk.html) · [підключено, а нічого не відкривається](start/connected-but-nothing-opens.uk.html) · [вимкнути VPN](start/turn-off-vpn.uk.html) · [скасувати підписку на VPN](start/cancel-vpn-subscription.uk.html) · [проксі, VPN, Tor чи DNS?](start/vpn-proxy-tor-dns.uk.html) · [сайт не відкривається](start/site-does-not-open.uk.html) · [чи годиться цей сервер?](start/check-connection.uk.html) · [відкриваються лише деякі сайти](start/allowed-sites-only.uk.html) · [перехід на новий комп’ютер](start/new-computer.uk.html) · [видалення застосунку](start/remove-the-app.uk.html) · [без реєстрації та реклами](start/no-account-no-ads.uk.html) · [чи це законно](start/is-vpn-legal.uk.html) · [у компанії](start/use-at-work.uk.html)",
-   "guides.expert": "**Для досвідчених:** [власний VPN: що придбати](start/buy-own-vpn.uk.html) · [власний сервер](start/i-have-a-key.uk.html) · [новий сервер](start/own-server.uk.html) · [власний вхідний сервер](start/own-entry-server.uk.html) · [поділіться інтернетом](start/help-relatives.uk.html)",
+   "guides.trouble": "**Проблеми:** [не працює](start/it-does-not-work.uk.html) · [підключено, а нічого не відкривається](start/connected-but-nothing-opens.uk.html) · [вимкнути VPN](start/turn-off-vpn.uk.html) · [скасувати підписку на VPN](start/cancel-vpn-subscription.uk.html) · [проксі, VPN, Tor чи DNS?](start/vpn-proxy-tor-dns.uk.html) · [сайт не відкривається](start/site-does-not-open.uk.html) · [чи годиться цей сервер?](start/check-connection.uk.html) · [відкриваються лише деякі сайти](start/allowed-sites-only.uk.html) · [перехід на новий комп’ютер](start/new-computer.uk.html) · [видалення застосунку](start/remove-the-app.uk.html) · [без реєстрації та реклами](start/no-account-no-ads.uk.html) · [чи це законно](start/is-vpn-legal.uk.html) · [у компанії](start/use-at-work.uk.html) · [відновити інтернет після VPN](start/fix-internet.uk.html) · [iPhone після оновлення](start/iphone-after-update.uk.html)",
+   "guides.expert": "**Для досвідчених:** [власний VPN: що придбати](start/buy-own-vpn.uk.html) · [власний сервер](start/i-have-a-key.uk.html) · [новий сервер](start/own-server.uk.html) · [власний вхідний сервер](start/own-entry-server.uk.html) · [поділіться інтернетом](start/help-relatives.uk.html) · [файл для роутера](start/home-router.html)<sup>EN</sup> · [проксі в Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Посібник користувача](manual.en.html) · [Усі документи](guides.uk.html) · [Сайт](index.uk.html)",
    "guides.english": "Сторінки з позначкою EN — англійською.",
    "limits.title": "Це безпечно?",
@@ -14839,11 +15055,11 @@
    "more.limits": "Co jeszcze warto wiedzieć",
    "guides.title": "Instrukcje według zadań",
    "guides.text": "Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a trafisz na właściwą stronę](start/choose.pl.html).",
-   "guides.open": "**Otwórz strony:** [na tym komputerze](start/connect.pl.html) · [na Androidzie](start/phone-android.pl.html) · [na iPhonie](start/iphone.html)<sup>EN</sup> · [wybierz kraj](start/choose-country.pl.html) · [przez własne proxy](start/own-proxy.pl.html) · [usługi AI](start/ai-services.pl.html) · [Telegram](start/telegram.pl.html) · [na całym komputerze](start/whole-computer.pl.html) · [jeden program](start/one-program.pl.html) · [telewizor, konsola lub router](start/tv-console-router.pl.html) · [PlayStation](start/playstation.pl.html) · [Nintendo Switch](start/nintendo-switch.pl.html) · [Xbox](start/xbox.pl.html) · [Android TV](start/android-tv.pl.html) · [Samsung, LG](start/tv-samsung-lg.pl.html) · [Fire TV](start/fire-tv.pl.html) · [Sony, Philips, TCL](start/tv-brands.pl.html) · [Apple TV](start/apple-tv.pl.html) · [tablet](start/tablet.pl.html) · [udostępnić z Androida](start/android-hotspot-vpn.pl.html) · [serwer w wybranym kraju](start/free-vpn-by-country.pl.html) · [proxy dla Telegrama](start/free-telegram-proxy.pl.html)",
+   "guides.open": "**Otwórz strony:** [na tym komputerze](start/connect.pl.html) · [na Androidzie](start/phone-android.pl.html) · [na iPhonie](start/iphone.html)<sup>EN</sup> · [wybierz kraj](start/choose-country.pl.html) · [przez własne proxy](start/own-proxy.pl.html) · [usługi AI](start/ai-services.pl.html) · [Telegram](start/telegram.pl.html) · [na całym komputerze](start/whole-computer.pl.html) · [jeden program](start/one-program.pl.html) · [telewizor, konsola lub router](start/tv-console-router.pl.html) · [PlayStation](start/playstation.pl.html) · [Nintendo Switch](start/nintendo-switch.pl.html) · [Xbox](start/xbox.pl.html) · [Android TV](start/android-tv.pl.html) · [Samsung, LG](start/tv-samsung-lg.pl.html) · [Fire TV](start/fire-tv.pl.html) · [Sony, Philips, TCL](start/tv-brands.pl.html) · [Apple TV](start/apple-tv.pl.html) · [tablet](start/tablet.pl.html) · [udostępnić z Androida](start/android-hotspot-vpn.pl.html) · [serwer w wybranym kraju](start/free-vpn-by-country.pl.html) · [proxy dla Telegrama](start/free-telegram-proxy.pl.html) · [pięć aplikacji na iPhone’a](start/iphone-apps.pl.html) · [starszy iPhone](start/iphone-old.pl.html) · [autostart na iPhonie](start/iphone-auto-vpn.pl.html) · [jedna aplikacja bez VPN na iPhonie](start/iphone-exclude-app.pl.html) · [DNS i proxy Wi-Fi na iPhonie](start/iphone-dns-proxy.pl.html)",
    "guides.proxies": "**Proxy:** [znajdź darmowe](start/find-free-proxies.pl.html) · [połącz się przez nie](start/free-proxies-vpn.pl.html) · [sprawdź listę](start/check-my-list.pl.html) · [jeden adres dla programu](start/one-address.pl.html) · [skrypty, agenci AI, n8n](start/api-mcp-n8n.pl.html)",
    "guides.people": "**Przekaż komuś aplikację:** [bez internetu](start/without-internet.pl.html)",
-   "guides.trouble": "**Problemy:** [nie działa](start/it-does-not-work.pl.html) · [połączono, a nic się nie otwiera](start/connected-but-nothing-opens.pl.html) · [wyłączyć VPN](start/turn-off-vpn.pl.html) · [anulować subskrypcję VPN](start/cancel-vpn-subscription.pl.html) · [proxy, VPN, Tor czy DNS?](start/vpn-proxy-tor-dns.pl.html) · [strona się nie otwiera](start/site-does-not-open.pl.html) · [czy ten serwer jest dobry?](start/check-connection.pl.html) · [otwierają się tylko niektóre strony](start/allowed-sites-only.pl.html) · [przeniesienie na nowy komputer](start/new-computer.pl.html) · [usunięcie aplikacji](start/remove-the-app.pl.html) · [bez konta i reklam](start/no-account-no-ads.pl.html) · [czy to legalne](start/is-vpn-legal.pl.html) · [w firmie](start/use-at-work.pl.html)",
-   "guides.expert": "**Dla zaawansowanych**: [własny VPN: co kupić](start/buy-own-vpn.pl.html) · [własny serwer](start/i-have-a-key.pl.html) · [nowy serwer](start/own-server.pl.html) · [własny serwer wejściowy](start/own-entry-server.pl.html) · [udostępnij swój internet](start/help-relatives.pl.html)",
+   "guides.trouble": "**Problemy:** [nie działa](start/it-does-not-work.pl.html) · [połączono, a nic się nie otwiera](start/connected-but-nothing-opens.pl.html) · [wyłączyć VPN](start/turn-off-vpn.pl.html) · [anulować subskrypcję VPN](start/cancel-vpn-subscription.pl.html) · [proxy, VPN, Tor czy DNS?](start/vpn-proxy-tor-dns.pl.html) · [strona się nie otwiera](start/site-does-not-open.pl.html) · [czy ten serwer jest dobry?](start/check-connection.pl.html) · [otwierają się tylko niektóre strony](start/allowed-sites-only.pl.html) · [przeniesienie na nowy komputer](start/new-computer.pl.html) · [usunięcie aplikacji](start/remove-the-app.pl.html) · [bez konta i reklam](start/no-account-no-ads.pl.html) · [czy to legalne](start/is-vpn-legal.pl.html) · [w firmie](start/use-at-work.pl.html) · [napraw internet po VPN](start/fix-internet.pl.html) · [iPhone po aktualizacji](start/iphone-after-update.pl.html)",
+   "guides.expert": "**Dla zaawansowanych**: [własny VPN: co kupić](start/buy-own-vpn.pl.html) · [własny serwer](start/i-have-a-key.pl.html) · [nowy serwer](start/own-server.pl.html) · [własny serwer wejściowy](start/own-entry-server.pl.html) · [udostępnij swój internet](start/help-relatives.pl.html) · [plik dla routera](start/home-router.html)<sup>EN</sup> · [proxy w Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Podręcznik użytkownika](manual.en.html) · [Wszystkie dokumenty](guides.pl.html) · [Strona internetowa](index.pl.html)",
    "guides.english": "Strony oznaczone EN są po angielsku.",
    "limits.title": "Czy to bezpieczne?",
@@ -15126,11 +15342,11 @@
    "more.limits": "Was Sie sonst noch wissen sollten",
    "guides.title": "Anleitungen nach Aufgabe",
    "guides.text": "Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden Seite](start/choose.de.html).",
-   "guides.open": "**Websites öffnen:** [auf diesem Computer](start/connect.de.html) · [auf Android](start/phone-android.de.html) · [auf einem iPhone](start/iphone.html)<sup>EN</sup> · [ein Land auswählen](start/choose-country.de.html) · [über meinen eigenen Proxy](start/own-proxy.de.html) · [KI-Dienste](start/ai-services.de.html) · [Telegram](start/telegram.de.html) · [auf dem ganzen Computer](start/whole-computer.de.html) · [ein Programm](start/one-program.de.html) · [ein Fernseher, eine Konsole oder ein Router](start/tv-console-router.de.html) · [PlayStation](start/playstation.de.html) · [Nintendo Switch](start/nintendo-switch.de.html) · [Xbox](start/xbox.de.html) · [Android TV](start/android-tv.de.html) · [Samsung, LG](start/tv-samsung-lg.de.html) · [Fire TV](start/fire-tv.de.html) · [Sony, Philips, TCL](start/tv-brands.de.html) · [Apple TV](start/apple-tv.de.html) · [ein Tablet](start/tablet.de.html) · [von Android teilen](start/android-hotspot-vpn.de.html) · [ein Server in einem Land](start/free-vpn-by-country.de.html) · [ein Proxy für Telegram](start/free-telegram-proxy.de.html)",
+   "guides.open": "**Websites öffnen:** [auf diesem Computer](start/connect.de.html) · [auf Android](start/phone-android.de.html) · [auf einem iPhone](start/iphone.html)<sup>EN</sup> · [ein Land auswählen](start/choose-country.de.html) · [über meinen eigenen Proxy](start/own-proxy.de.html) · [KI-Dienste](start/ai-services.de.html) · [Telegram](start/telegram.de.html) · [auf dem ganzen Computer](start/whole-computer.de.html) · [ein Programm](start/one-program.de.html) · [ein Fernseher, eine Konsole oder ein Router](start/tv-console-router.de.html) · [PlayStation](start/playstation.de.html) · [Nintendo Switch](start/nintendo-switch.de.html) · [Xbox](start/xbox.de.html) · [Android TV](start/android-tv.de.html) · [Samsung, LG](start/tv-samsung-lg.de.html) · [Fire TV](start/fire-tv.de.html) · [Sony, Philips, TCL](start/tv-brands.de.html) · [Apple TV](start/apple-tv.de.html) · [ein Tablet](start/tablet.de.html) · [von Android teilen](start/android-hotspot-vpn.de.html) · [ein Server in einem Land](start/free-vpn-by-country.de.html) · [ein Proxy für Telegram](start/free-telegram-proxy.de.html) · [fünf Apps für iPhone](start/iphone-apps.de.html) · [älteres iPhone](start/iphone-old.de.html) · [Autostart auf dem iPhone](start/iphone-auto-vpn.de.html) · [eine App ohne VPN auf dem iPhone](start/iphone-exclude-app.de.html) · [DNS und WLAN-Proxy auf dem iPhone](start/iphone-dns-proxy.de.html)",
    "guides.proxies": "**Proxys:** [kostenlose finden](start/find-free-proxies.de.html) · [über sie verbinden](start/free-proxies-vpn.de.html) · [eine Liste prüfen](start/check-my-list.de.html) · [eine Adresse für ein Programm](start/one-address.de.html) · [Skripte, KI-Agenten und n8n](start/api-mcp-n8n.de.html)",
    "guides.people": "**Die App weitergeben:** [ohne Internet](start/without-internet.de.html)",
-   "guides.trouble": "**Probleme:** [es funktioniert nicht](start/it-does-not-work.de.html) · [verbunden, aber nichts öffnet sich](start/connected-but-nothing-opens.de.html) · [ein VPN ausschalten](start/turn-off-vpn.de.html) · [ein VPN-Abo kündigen](start/cancel-vpn-subscription.de.html) · [Proxy, VPN, Tor oder DNS?](start/vpn-proxy-tor-dns.de.html) · [eine Website geht nicht auf](start/site-does-not-open.de.html) · [taugt dieser Server etwas?](start/check-connection.de.html) · [nur wenige Websites gehen auf](start/allowed-sites-only.de.html) · [auf einen neuen Computer umziehen](start/new-computer.de.html) · [die App entfernen](start/remove-the-app.de.html) · [ohne Konto und Werbung](start/no-account-no-ads.de.html) · [ist es legal?](start/is-vpn-legal.de.html) · [bei der Arbeit](start/use-at-work.de.html)",
-   "guides.expert": "**Für Fortgeschrittene:** [eigenes VPN: was Sie kaufen sollten](start/buy-own-vpn.de.html) · [eigener Server](start/i-have-a-key.de.html) · [neuen Server einrichten](start/own-server.de.html) · [eigenen Eingangsserver](start/own-entry-server.de.html) · [Internet teilen](start/help-relatives.de.html)",
+   "guides.trouble": "**Probleme:** [es funktioniert nicht](start/it-does-not-work.de.html) · [verbunden, aber nichts öffnet sich](start/connected-but-nothing-opens.de.html) · [ein VPN ausschalten](start/turn-off-vpn.de.html) · [ein VPN-Abo kündigen](start/cancel-vpn-subscription.de.html) · [Proxy, VPN, Tor oder DNS?](start/vpn-proxy-tor-dns.de.html) · [eine Website geht nicht auf](start/site-does-not-open.de.html) · [taugt dieser Server etwas?](start/check-connection.de.html) · [nur wenige Websites gehen auf](start/allowed-sites-only.de.html) · [auf einen neuen Computer umziehen](start/new-computer.de.html) · [die App entfernen](start/remove-the-app.de.html) · [ohne Konto und Werbung](start/no-account-no-ads.de.html) · [ist es legal?](start/is-vpn-legal.de.html) · [bei der Arbeit](start/use-at-work.de.html) · [Internet nach VPN reparieren](start/fix-internet.de.html) · [iPhone nach einem Update](start/iphone-after-update.de.html)",
+   "guides.expert": "**Für Fortgeschrittene:** [eigenes VPN: was Sie kaufen sollten](start/buy-own-vpn.de.html) · [eigener Server](start/i-have-a-key.de.html) · [neuen Server einrichten](start/own-server.de.html) · [eigenen Eingangsserver](start/own-entry-server.de.html) · [Internet teilen](start/help-relatives.de.html) · [Router-Datei für eigenen Server](start/home-router.html)<sup>EN</sup> · [Home-Assistant-Proxy](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Benutzerhandbuch](manual.en.html) · [Alle Dokumente](guides.de.html) · [Website](index.de.html)",
    "guides.english": "Mit EN markierte Seiten sind auf Englisch.",
    "limits.title": "Ist das sicher?",
@@ -15413,11 +15629,11 @@
    "more.limits": "Autres points à connaître",
    "guides.title": "Guides par tâche",
    "guides.text": "Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la bonne page](start/choose.fr.html).",
-   "guides.open": "**Ouvrir des sites :** [sur cet ordinateur](start/connect.fr.html) · [sur Android](start/phone-android.fr.html) · [sur iPhone](start/iphone.html)<sup>EN</sup> · [choisir un pays](start/choose-country.fr.html) · [avec mon proxy](start/own-proxy.fr.html) · [services d’IA](start/ai-services.fr.html) · [Telegram](start/telegram.fr.html) · [tout l’ordinateur](start/whole-computer.fr.html) · [un programme](start/one-program.fr.html) · [télévision, console ou routeur](start/tv-console-router.fr.html) · [PlayStation](start/playstation.fr.html) · [Nintendo Switch](start/nintendo-switch.fr.html) · [Xbox](start/xbox.fr.html) · [Android TV](start/android-tv.fr.html) · [Samsung, LG](start/tv-samsung-lg.fr.html) · [Fire TV](start/fire-tv.fr.html) · [Sony, Philips, TCL](start/tv-brands.fr.html) · [Apple TV](start/apple-tv.fr.html) · [une tablette](start/tablet.fr.html) · [partager depuis Android](start/android-hotspot-vpn.fr.html) · [un serveur dans un pays](start/free-vpn-by-country.fr.html) · [un proxy pour Telegram](start/free-telegram-proxy.fr.html)",
+   "guides.open": "**Ouvrir des sites :** [sur cet ordinateur](start/connect.fr.html) · [sur Android](start/phone-android.fr.html) · [sur iPhone](start/iphone.html)<sup>EN</sup> · [choisir un pays](start/choose-country.fr.html) · [avec mon proxy](start/own-proxy.fr.html) · [services d’IA](start/ai-services.fr.html) · [Telegram](start/telegram.fr.html) · [tout l’ordinateur](start/whole-computer.fr.html) · [un programme](start/one-program.fr.html) · [télévision, console ou routeur](start/tv-console-router.fr.html) · [PlayStation](start/playstation.fr.html) · [Nintendo Switch](start/nintendo-switch.fr.html) · [Xbox](start/xbox.fr.html) · [Android TV](start/android-tv.fr.html) · [Samsung, LG](start/tv-samsung-lg.fr.html) · [Fire TV](start/fire-tv.fr.html) · [Sony, Philips, TCL](start/tv-brands.fr.html) · [Apple TV](start/apple-tv.fr.html) · [une tablette](start/tablet.fr.html) · [partager depuis Android](start/android-hotspot-vpn.fr.html) · [un serveur dans un pays](start/free-vpn-by-country.fr.html) · [un proxy pour Telegram](start/free-telegram-proxy.fr.html) · [cinq apps pour iPhone](start/iphone-apps.fr.html) · [ancien iPhone](start/iphone-old.fr.html) · [démarrage auto sur iPhone](start/iphone-auto-vpn.fr.html) · [exclure une app sur iPhone](start/iphone-exclude-app.fr.html) · [DNS et proxy Wi-Fi sur iPhone](start/iphone-dns-proxy.fr.html)",
    "guides.proxies": "**Proxys :** [en trouver gratuitement](start/find-free-proxies.fr.html) · [se connecter par leur intermédiaire](start/free-proxies-vpn.fr.html) · [vérifier une liste](start/check-my-list.fr.html) · [une adresse pour un programme](start/one-address.fr.html) · [scripts, agents IA, n8n](start/api-mcp-n8n.fr.html)",
    "guides.people": "**Donner l’application à quelqu’un :** [sans internet](start/without-internet.fr.html)",
-   "guides.trouble": "**Problèmes :** [ça ne fonctionne pas](start/it-does-not-work.fr.html) · [connecté, mais rien ne s’ouvre](start/connected-but-nothing-opens.fr.html) · [désactiver un VPN](start/turn-off-vpn.fr.html) · [résilier un abonnement VPN](start/cancel-vpn-subscription.fr.html) · [proxy, VPN, Tor ou DNS ?](start/vpn-proxy-tor-dns.fr.html) · [un site ne s’ouvre pas](start/site-does-not-open.fr.html) · [ce serveur est-il correct ?](start/check-connection.fr.html) · [seuls quelques sites s’ouvrent](start/allowed-sites-only.fr.html) · [passer à un nouvel ordinateur](start/new-computer.fr.html) · [supprimer l’application](start/remove-the-app.fr.html) · [sans compte ni pub](start/no-account-no-ads.fr.html) · [est-ce légal ?](start/is-vpn-legal.fr.html) · [au travail](start/use-at-work.fr.html)",
-   "guides.expert": "**Pour les utilisateurs avertis :** [mon propre VPN : quoi acheter](start/buy-own-vpn.fr.html) · [votre serveur](start/i-have-a-key.fr.html) · [un nouveau serveur](start/own-server.fr.html) · [votre serveur d’entrée](start/own-entry-server.fr.html) · [partager votre internet](start/help-relatives.fr.html)",
+   "guides.trouble": "**Problèmes :** [ça ne fonctionne pas](start/it-does-not-work.fr.html) · [connecté, mais rien ne s’ouvre](start/connected-but-nothing-opens.fr.html) · [désactiver un VPN](start/turn-off-vpn.fr.html) · [résilier un abonnement VPN](start/cancel-vpn-subscription.fr.html) · [proxy, VPN, Tor ou DNS ?](start/vpn-proxy-tor-dns.fr.html) · [un site ne s’ouvre pas](start/site-does-not-open.fr.html) · [ce serveur est-il correct ?](start/check-connection.fr.html) · [seuls quelques sites s’ouvrent](start/allowed-sites-only.fr.html) · [passer à un nouvel ordinateur](start/new-computer.fr.html) · [supprimer l’application](start/remove-the-app.fr.html) · [sans compte ni pub](start/no-account-no-ads.fr.html) · [est-ce légal ?](start/is-vpn-legal.fr.html) · [au travail](start/use-at-work.fr.html) · [réparer internet après un VPN](start/fix-internet.fr.html) · [iPhone après une mise à jour](start/iphone-after-update.fr.html)",
+   "guides.expert": "**Pour les utilisateurs avertis :** [mon propre VPN : quoi acheter](start/buy-own-vpn.fr.html) · [votre serveur](start/i-have-a-key.fr.html) · [un nouveau serveur](start/own-server.fr.html) · [votre serveur d’entrée](start/own-entry-server.fr.html) · [partager votre internet](start/help-relatives.fr.html) · [fichier routeur pour votre serveur](start/home-router.html)<sup>EN</sup> · [proxy Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Guide d’utilisation](manual.en.html) · [Tous les documents](guides.fr.html) · [Site web](index.fr.html)",
    "guides.english": "Les pages marquées EN sont en anglais.",
    "limits.title": "Est-ce sûr ?",
@@ -15700,11 +15916,11 @@
    "more.limits": "Qué más conviene saber",
    "guides.title": "Guías según la tarea",
    "guides.text": "¿No sabe por dónde empezar? [Cuatro preguntas le llevan a la página adecuada](start/choose.es.html).",
-   "guides.open": "**Sitios abiertos:** [en este ordenador](start/connect.es.html) · [en Android](start/phone-android.es.html) · [en un iPhone](start/iphone.html)<sup>EN</sup> · [elegir un país](start/choose-country.es.html) · [mediante su propio proxy](start/own-proxy.es.html) · [servicios de IA](start/ai-services.es.html) · [Telegram](start/telegram.es.html) · [en todo el ordenador](start/whole-computer.es.html) · [un programa](start/one-program.es.html) · [un televisor, una consola o un router](start/tv-console-router.es.html) · [PlayStation](start/playstation.es.html) · [Nintendo Switch](start/nintendo-switch.es.html) · [Xbox](start/xbox.es.html) · [Android TV](start/android-tv.es.html) · [Samsung, LG](start/tv-samsung-lg.es.html) · [Fire TV](start/fire-tv.es.html) · [Sony, Philips, TCL](start/tv-brands.es.html) · [Apple TV](start/apple-tv.es.html) · [una tableta](start/tablet.es.html) · [compartir desde Android](start/android-hotspot-vpn.es.html) · [un servidor en un país](start/free-vpn-by-country.es.html) · [un proxy para Telegram](start/free-telegram-proxy.es.html)",
+   "guides.open": "**Sitios abiertos:** [en este ordenador](start/connect.es.html) · [en Android](start/phone-android.es.html) · [en un iPhone](start/iphone.html)<sup>EN</sup> · [elegir un país](start/choose-country.es.html) · [mediante su propio proxy](start/own-proxy.es.html) · [servicios de IA](start/ai-services.es.html) · [Telegram](start/telegram.es.html) · [en todo el ordenador](start/whole-computer.es.html) · [un programa](start/one-program.es.html) · [un televisor, una consola o un router](start/tv-console-router.es.html) · [PlayStation](start/playstation.es.html) · [Nintendo Switch](start/nintendo-switch.es.html) · [Xbox](start/xbox.es.html) · [Android TV](start/android-tv.es.html) · [Samsung, LG](start/tv-samsung-lg.es.html) · [Fire TV](start/fire-tv.es.html) · [Sony, Philips, TCL](start/tv-brands.es.html) · [Apple TV](start/apple-tv.es.html) · [una tableta](start/tablet.es.html) · [compartir desde Android](start/android-hotspot-vpn.es.html) · [un servidor en un país](start/free-vpn-by-country.es.html) · [un proxy para Telegram](start/free-telegram-proxy.es.html) · [cinco apps para iPhone](start/iphone-apps.es.html) · [iPhone antiguo](start/iphone-old.es.html) · [inicio automático en iPhone](start/iphone-auto-vpn.es.html) · [excluir una app en iPhone](start/iphone-exclude-app.es.html) · [DNS y proxy Wi-Fi en iPhone](start/iphone-dns-proxy.es.html)",
    "guides.proxies": "**Proxies:** [encontrar gratis](start/find-free-proxies.es.html) · [conectarse a través de ellos](start/free-proxies-vpn.es.html) · [comprobar una lista](start/check-my-list.es.html) · [una dirección para un programa](start/one-address.es.html) · [scripts, agentes de IA y n8n](start/api-mcp-n8n.es.html)",
    "guides.people": "**Dar la aplicación a alguien:** [sin internet](start/without-internet.es.html)",
-   "guides.trouble": "**Problemas:** [no funciona](start/it-does-not-work.es.html) · [conectado, pero no se abre nada](start/connected-but-nothing-opens.es.html) · [desactivar una VPN](start/turn-off-vpn.es.html) · [cancelar una suscripción de VPN](start/cancel-vpn-subscription.es.html) · [¿proxy, VPN, Tor o DNS?](start/vpn-proxy-tor-dns.es.html) · [no se abre un sitio](start/site-does-not-open.es.html) · [¿es bueno este servidor?](start/check-connection.es.html) · [solo se abren unos pocos sitios](start/allowed-sites-only.es.html) · [pasar a un ordenador nuevo](start/new-computer.es.html) · [quitar la aplicación](start/remove-the-app.es.html) · [sin cuenta ni anuncios](start/no-account-no-ads.es.html) · [¿es legal?](start/is-vpn-legal.es.html) · [en el trabajo](start/use-at-work.es.html)",
-   "guides.expert": "**Para usuarios con experiencia:** [una VPN propia: qué comprar](start/buy-own-vpn.es.html) · [su propio servidor](start/i-have-a-key.es.html) · [un servidor nuevo](start/own-server.es.html) · [su propio servidor de entrada](start/own-entry-server.es.html) · [compartir su internet](start/help-relatives.es.html)",
+   "guides.trouble": "**Problemas:** [no funciona](start/it-does-not-work.es.html) · [conectado, pero no se abre nada](start/connected-but-nothing-opens.es.html) · [desactivar una VPN](start/turn-off-vpn.es.html) · [cancelar una suscripción de VPN](start/cancel-vpn-subscription.es.html) · [¿proxy, VPN, Tor o DNS?](start/vpn-proxy-tor-dns.es.html) · [no se abre un sitio](start/site-does-not-open.es.html) · [¿es bueno este servidor?](start/check-connection.es.html) · [solo se abren unos pocos sitios](start/allowed-sites-only.es.html) · [pasar a un ordenador nuevo](start/new-computer.es.html) · [quitar la aplicación](start/remove-the-app.es.html) · [sin cuenta ni anuncios](start/no-account-no-ads.es.html) · [¿es legal?](start/is-vpn-legal.es.html) · [en el trabajo](start/use-at-work.es.html) · [arreglar internet tras un VPN](start/fix-internet.es.html) · [iPhone tras actualizar](start/iphone-after-update.es.html)",
+   "guides.expert": "**Para usuarios con experiencia:** [una VPN propia: qué comprar](start/buy-own-vpn.es.html) · [su propio servidor](start/i-have-a-key.es.html) · [un servidor nuevo](start/own-server.es.html) · [su propio servidor de entrada](start/own-entry-server.es.html) · [compartir su internet](start/help-relatives.es.html) · [archivo de router para tu servidor](start/home-router.html)<sup>EN</sup> · [proxy en Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Guía de usuario](manual.en.html) · [Todos los documentos](guides.es.html) · [Sitio web](index.es.html)",
    "guides.english": "Las páginas marcadas EN están en inglés.",
    "limits.title": "¿Es seguro?",
@@ -15987,11 +16203,11 @@
    "more.limits": "O que mais você precisa saber",
    "guides.title": "Guias por tarefa",
    "guides.text": "Não sabe por onde começar? [Quatro perguntas levam à página certa](start/choose.pt.html).",
-   "guides.open": "**Abrir sites:** [neste computador](start/connect.pt.html) · [no Android](start/phone-android.pt.html) · [no iPhone](start/iphone.html)<sup>EN</sup> · [escolher um país](start/choose-country.pt.html) · [com meu proxy](start/own-proxy.pt.html) · [serviços de IA](start/ai-services.pt.html) · [Telegram](start/telegram.pt.html) · [no computador inteiro](start/whole-computer.pt.html) · [um programa](start/one-program.pt.html) · [TV, console ou roteador](start/tv-console-router.pt.html) · [PlayStation](start/playstation.pt.html) · [Nintendo Switch](start/nintendo-switch.pt.html) · [Xbox](start/xbox.pt.html) · [Android TV](start/android-tv.pt.html) · [Samsung, LG](start/tv-samsung-lg.pt.html) · [Fire TV](start/fire-tv.pt.html) · [Sony, Philips, TCL](start/tv-brands.pt.html) · [Apple TV](start/apple-tv.pt.html) · [um tablet](start/tablet.pt.html) · [compartilhar do Android](start/android-hotspot-vpn.pt.html) · [um servidor em um país](start/free-vpn-by-country.pt.html) · [um proxy para o Telegram](start/free-telegram-proxy.pt.html)",
+   "guides.open": "**Abrir sites:** [neste computador](start/connect.pt.html) · [no Android](start/phone-android.pt.html) · [no iPhone](start/iphone.html)<sup>EN</sup> · [escolher um país](start/choose-country.pt.html) · [com meu proxy](start/own-proxy.pt.html) · [serviços de IA](start/ai-services.pt.html) · [Telegram](start/telegram.pt.html) · [no computador inteiro](start/whole-computer.pt.html) · [um programa](start/one-program.pt.html) · [TV, console ou roteador](start/tv-console-router.pt.html) · [PlayStation](start/playstation.pt.html) · [Nintendo Switch](start/nintendo-switch.pt.html) · [Xbox](start/xbox.pt.html) · [Android TV](start/android-tv.pt.html) · [Samsung, LG](start/tv-samsung-lg.pt.html) · [Fire TV](start/fire-tv.pt.html) · [Sony, Philips, TCL](start/tv-brands.pt.html) · [Apple TV](start/apple-tv.pt.html) · [um tablet](start/tablet.pt.html) · [compartilhar do Android](start/android-hotspot-vpn.pt.html) · [um servidor em um país](start/free-vpn-by-country.pt.html) · [um proxy para o Telegram](start/free-telegram-proxy.pt.html) · [cinco apps para iPhone](start/iphone-apps.pt.html) · [iPhone antigo](start/iphone-old.pt.html) · [início automático no iPhone](start/iphone-auto-vpn.pt.html) · [excluir um app no iPhone](start/iphone-exclude-app.pt.html) · [DNS e proxy Wi-Fi no iPhone](start/iphone-dns-proxy.pt.html)",
    "guides.proxies": "**Proxies:** [encontrar grátis](start/find-free-proxies.pt.html) · [conectar por eles](start/free-proxies-vpn.pt.html) · [testar uma lista](start/check-my-list.pt.html) · [um endereço para um programa](start/one-address.pt.html) · [scripts, agentes de IA, n8n](start/api-mcp-n8n.pt.html)",
    "guides.people": "**Passe o aplicativo para alguém:** [sem internet](start/without-internet.pt.html)",
-   "guides.trouble": "**Problemas:** [não funciona](start/it-does-not-work.pt.html) · [ligado, mas nada abre](start/connected-but-nothing-opens.pt.html) · [desligar uma VPN](start/turn-off-vpn.pt.html) · [cancelar a assinatura de uma VPN](start/cancel-vpn-subscription.pt.html) · [proxy, VPN, Tor ou DNS?](start/vpn-proxy-tor-dns.pt.html) · [um site não abre](start/site-does-not-open.pt.html) · [este servidor é bom?](start/check-connection.pt.html) · [só alguns sites abrem](start/allowed-sites-only.pt.html) · [mudar de computador](start/new-computer.pt.html) · [remover o aplicativo](start/remove-the-app.pt.html) · [sem conta e sem anúncios](start/no-account-no-ads.pt.html) · [é legal?](start/is-vpn-legal.pt.html) · [no trabalho](start/use-at-work.pt.html)",
-   "guides.expert": "**Para quem entende do assunto**: [VPN própria: o que comprar](start/buy-own-vpn.pt.html) · [seu próprio servidor](start/i-have-a-key.pt.html) · [um servidor novo](start/own-server.pt.html) · [seu servidor de entrada](start/own-entry-server.pt.html) · [compartilhar sua internet](start/help-relatives.pt.html)",
+   "guides.trouble": "**Problemas:** [não funciona](start/it-does-not-work.pt.html) · [ligado, mas nada abre](start/connected-but-nothing-opens.pt.html) · [desligar uma VPN](start/turn-off-vpn.pt.html) · [cancelar a assinatura de uma VPN](start/cancel-vpn-subscription.pt.html) · [proxy, VPN, Tor ou DNS?](start/vpn-proxy-tor-dns.pt.html) · [um site não abre](start/site-does-not-open.pt.html) · [este servidor é bom?](start/check-connection.pt.html) · [só alguns sites abrem](start/allowed-sites-only.pt.html) · [mudar de computador](start/new-computer.pt.html) · [remover o aplicativo](start/remove-the-app.pt.html) · [sem conta e sem anúncios](start/no-account-no-ads.pt.html) · [é legal?](start/is-vpn-legal.pt.html) · [no trabalho](start/use-at-work.pt.html) · [corrigir internet após VPN](start/fix-internet.pt.html) · [iPhone após atualização](start/iphone-after-update.pt.html)",
+   "guides.expert": "**Para quem entende do assunto**: [VPN própria: o que comprar](start/buy-own-vpn.pt.html) · [seu próprio servidor](start/i-have-a-key.pt.html) · [um servidor novo](start/own-server.pt.html) · [seu servidor de entrada](start/own-entry-server.pt.html) · [compartilhar sua internet](start/help-relatives.pt.html) · [arquivo de roteador para servidor próprio](start/home-router.html)<sup>EN</sup> · [proxy no Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Guia do usuário](manual.en.html) · [Todos os documentos](guides.pt.html) · [Site](index.pt.html)",
    "guides.english": "As páginas marcadas com EN estão em inglês.",
    "limits.title": "O que você precisa saber antes de começar",
@@ -16274,11 +16490,11 @@
    "more.limits": "Altre cose da sapere",
    "guides.title": "Guide per ogni esigenza",
    "guides.text": "Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](start/choose.it.html).",
-   "guides.open": "**Aprire i siti:** [su questo computer](start/connect.it.html) · [su Android](start/phone-android.it.html) · [su iPhone](start/iphone.html)<sup>EN</sup> · [scegliere un paese](start/choose-country.it.html) · [tramite il tuo proxy](start/own-proxy.it.html) · [servizi di IA](start/ai-services.it.html) · [Telegram](start/telegram.it.html) · [su tutto il computer](start/whole-computer.it.html) · [un programma](start/one-program.it.html) · [una TV, una console o un router](start/tv-console-router.it.html) · [PlayStation](start/playstation.it.html) · [Nintendo Switch](start/nintendo-switch.it.html) · [Xbox](start/xbox.it.html) · [Android TV](start/android-tv.it.html) · [Samsung, LG](start/tv-samsung-lg.it.html) · [Fire TV](start/fire-tv.it.html) · [Sony, Philips, TCL](start/tv-brands.it.html) · [Apple TV](start/apple-tv.it.html) · [un tablet](start/tablet.it.html) · [condividere da Android](start/android-hotspot-vpn.it.html) · [un server in un paese](start/free-vpn-by-country.it.html) · [un proxy per Telegram](start/free-telegram-proxy.it.html)",
+   "guides.open": "**Aprire i siti:** [su questo computer](start/connect.it.html) · [su Android](start/phone-android.it.html) · [su iPhone](start/iphone.html)<sup>EN</sup> · [scegliere un paese](start/choose-country.it.html) · [tramite il tuo proxy](start/own-proxy.it.html) · [servizi di IA](start/ai-services.it.html) · [Telegram](start/telegram.it.html) · [su tutto il computer](start/whole-computer.it.html) · [un programma](start/one-program.it.html) · [una TV, una console o un router](start/tv-console-router.it.html) · [PlayStation](start/playstation.it.html) · [Nintendo Switch](start/nintendo-switch.it.html) · [Xbox](start/xbox.it.html) · [Android TV](start/android-tv.it.html) · [Samsung, LG](start/tv-samsung-lg.it.html) · [Fire TV](start/fire-tv.it.html) · [Sony, Philips, TCL](start/tv-brands.it.html) · [Apple TV](start/apple-tv.it.html) · [un tablet](start/tablet.it.html) · [condividere da Android](start/android-hotspot-vpn.it.html) · [un server in un paese](start/free-vpn-by-country.it.html) · [un proxy per Telegram](start/free-telegram-proxy.it.html) · [cinque app per iPhone](start/iphone-apps.it.html) · [iPhone meno recente](start/iphone-old.it.html) · [avvio automatico su iPhone](start/iphone-auto-vpn.it.html) · [escludere un’app su iPhone](start/iphone-exclude-app.it.html) · [DNS e proxy Wi-Fi su iPhone](start/iphone-dns-proxy.it.html)",
    "guides.proxies": "**Proxy:** [trovarne gratis](start/find-free-proxies.it.html) · [connettersi tramite proxy](start/free-proxies-vpn.it.html) · [controllare un elenco](start/check-my-list.it.html) · [un indirizzo per un programma](start/one-address.it.html) · [script, agenti IA, n8n](start/api-mcp-n8n.it.html)",
    "guides.people": "**Dare l’app a qualcuno:** [senza internet](start/without-internet.it.html)",
-   "guides.trouble": "**Problemi:** [non funziona](start/it-does-not-work.it.html) · [connesso, ma non si apre nulla](start/connected-but-nothing-opens.it.html) · [disattivare una VPN](start/turn-off-vpn.it.html) · [annullare un abbonamento VPN](start/cancel-vpn-subscription.it.html) · [proxy, VPN, Tor o DNS?](start/vpn-proxy-tor-dns.it.html) · [un sito non si apre](start/site-does-not-open.it.html) · [questo server è valido?](start/check-connection.it.html) · [si aprono solo pochi siti](start/allowed-sites-only.it.html) · [passare a un nuovo computer](start/new-computer.it.html) · [rimuovere l’app](start/remove-the-app.it.html) · [senza account e senza pubblicità](start/no-account-no-ads.it.html) · [è legale?](start/is-vpn-legal.it.html) · [al lavoro](start/use-at-work.it.html)",
-   "guides.expert": "**Per chi se ne intende:** [una VPN tutta tua: cosa acquistare](start/buy-own-vpn.it.html) · [il tuo server](start/i-have-a-key.it.html) · [un nuovo server](start/own-server.it.html) · [il tuo server d'accesso](start/own-entry-server.it.html) · [condividi la tua connessione](start/help-relatives.it.html)",
+   "guides.trouble": "**Problemi:** [non funziona](start/it-does-not-work.it.html) · [connesso, ma non si apre nulla](start/connected-but-nothing-opens.it.html) · [disattivare una VPN](start/turn-off-vpn.it.html) · [annullare un abbonamento VPN](start/cancel-vpn-subscription.it.html) · [proxy, VPN, Tor o DNS?](start/vpn-proxy-tor-dns.it.html) · [un sito non si apre](start/site-does-not-open.it.html) · [questo server è valido?](start/check-connection.it.html) · [si aprono solo pochi siti](start/allowed-sites-only.it.html) · [passare a un nuovo computer](start/new-computer.it.html) · [rimuovere l’app](start/remove-the-app.it.html) · [senza account e senza pubblicità](start/no-account-no-ads.it.html) · [è legale?](start/is-vpn-legal.it.html) · [al lavoro](start/use-at-work.it.html) · [ripristinare internet dopo una VPN](start/fix-internet.it.html) · [iPhone dopo un aggiornamento](start/iphone-after-update.it.html)",
+   "guides.expert": "**Per chi se ne intende:** [una VPN tutta tua: cosa acquistare](start/buy-own-vpn.it.html) · [il tuo server](start/i-have-a-key.it.html) · [un nuovo server](start/own-server.it.html) · [il tuo server d'accesso](start/own-entry-server.it.html) · [condividi la tua connessione](start/help-relatives.it.html) · [file router per server proprio](start/home-router.html)<sup>EN</sup> · [proxy in Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Guida per gli utenti](manual.en.html) · [Tutti i documenti](guides.it.html) · [Sito web](index.it.html)",
    "guides.english": "Le pagine contrassegnate EN sono in inglese.",
    "limits.title": "È sicuro?",
@@ -16561,11 +16777,11 @@
    "more.limits": "Bilmeniz gereken başka şeyler",
    "guides.title": "Yapacağınız işe göre kılavuzlar",
    "guides.text": "Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya ulaşın](start/choose.tr.html).",
-   "guides.open": "**Siteleri açın:** [bu bilgisayarda](start/connect.tr.html) · [Android’de](start/phone-android.tr.html) · [iPhone’da](start/iphone.html)<sup>EN</sup> · [ülke seçin](start/choose-country.tr.html) · [kendi proxy’nizle](start/own-proxy.tr.html) · [yapay zekâ hizmetleri](start/ai-services.tr.html) · [Telegram](start/telegram.tr.html) · [tüm bilgisayarda](start/whole-computer.tr.html) · [tek programda](start/one-program.tr.html) · [televizyon, konsol veya yönlendiricide](start/tv-console-router.tr.html) · [PlayStation](start/playstation.tr.html) · [Nintendo Switch](start/nintendo-switch.tr.html) · [Xbox](start/xbox.tr.html) · [Android TV](start/android-tv.tr.html) · [Samsung, LG](start/tv-samsung-lg.tr.html) · [Fire TV](start/fire-tv.tr.html) · [Sony, Philips, TCL](start/tv-brands.tr.html) · [Apple TV](start/apple-tv.tr.html) · [tablet](start/tablet.tr.html) · [Android’den paylaşın](start/android-hotspot-vpn.tr.html) · [tek bir ülkede sunucu](start/free-vpn-by-country.tr.html) · [Telegram için proxy](start/free-telegram-proxy.tr.html)",
+   "guides.open": "**Siteleri açın:** [bu bilgisayarda](start/connect.tr.html) · [Android’de](start/phone-android.tr.html) · [iPhone’da](start/iphone.html)<sup>EN</sup> · [ülke seçin](start/choose-country.tr.html) · [kendi proxy’nizle](start/own-proxy.tr.html) · [yapay zekâ hizmetleri](start/ai-services.tr.html) · [Telegram](start/telegram.tr.html) · [tüm bilgisayarda](start/whole-computer.tr.html) · [tek programda](start/one-program.tr.html) · [televizyon, konsol veya yönlendiricide](start/tv-console-router.tr.html) · [PlayStation](start/playstation.tr.html) · [Nintendo Switch](start/nintendo-switch.tr.html) · [Xbox](start/xbox.tr.html) · [Android TV](start/android-tv.tr.html) · [Samsung, LG](start/tv-samsung-lg.tr.html) · [Fire TV](start/fire-tv.tr.html) · [Sony, Philips, TCL](start/tv-brands.tr.html) · [Apple TV](start/apple-tv.tr.html) · [tablet](start/tablet.tr.html) · [Android’den paylaşın](start/android-hotspot-vpn.tr.html) · [tek bir ülkede sunucu](start/free-vpn-by-country.tr.html) · [Telegram için proxy](start/free-telegram-proxy.tr.html) · [iPhone için beş uygulama](start/iphone-apps.tr.html) · [eski iPhone](start/iphone-old.tr.html) · [iPhone’da otomatik başlatma](start/iphone-auto-vpn.tr.html) · [iPhone’da bir uygulamayı hariç tut](start/iphone-exclude-app.tr.html) · [iPhone’da DNS ve Wi-Fi proxy](start/iphone-dns-proxy.tr.html)",
    "guides.proxies": "**Proxy’ler:** [ücretsiz olanları bulun](start/find-free-proxies.tr.html) · [üzerlerinden bağlanın](start/free-proxies-vpn.tr.html) · [listeyi kontrol edin](start/check-my-list.tr.html) · [program için tek adres](start/one-address.tr.html) · [betikler, yapay zekâ ajanları, n8n](start/api-mcp-n8n.tr.html)",
    "guides.people": "**Uygulamayı birine verin:** [internet olmadan](start/without-internet.tr.html)",
-   "guides.trouble": "**Sorun:** [çalışmıyor](start/it-does-not-work.tr.html) · [bağlı ama hiçbir şey açılmıyor](start/connected-but-nothing-opens.tr.html) · [bir VPN’i kapatmak](start/turn-off-vpn.tr.html) · [VPN aboneliğini iptal etmek](start/cancel-vpn-subscription.tr.html) · [proxy, VPN, Tor mu, DNS mi?](start/vpn-proxy-tor-dns.tr.html) · [site açılmıyor](start/site-does-not-open.tr.html) · [bu sunucu iyi mi?](start/check-connection.tr.html) · [yalnızca birkaç site açılıyor](start/allowed-sites-only.tr.html) · [yeni bilgisayara taşıyın](start/new-computer.tr.html) · [uygulamayı kaldırın](start/remove-the-app.tr.html) · [hesapsız ve reklamsız](start/no-account-no-ads.tr.html) · [yasal mı?](start/is-vpn-legal.tr.html) · [işte](start/use-at-work.tr.html)",
-   "guides.expert": "**Deneyimli kullanıcılar için:** [kendi VPN’iniz: ne satın almalısınız](start/buy-own-vpn.tr.html) · [kendi sunucunuz](start/i-have-a-key.tr.html) · [yeni sunucu](start/own-server.tr.html) · [kendi giriş sunucunuz](start/own-entry-server.tr.html) · [internetinizi paylaşın](start/help-relatives.tr.html)",
+   "guides.trouble": "**Sorun:** [çalışmıyor](start/it-does-not-work.tr.html) · [bağlı ama hiçbir şey açılmıyor](start/connected-but-nothing-opens.tr.html) · [bir VPN’i kapatmak](start/turn-off-vpn.tr.html) · [VPN aboneliğini iptal etmek](start/cancel-vpn-subscription.tr.html) · [proxy, VPN, Tor mu, DNS mi?](start/vpn-proxy-tor-dns.tr.html) · [site açılmıyor](start/site-does-not-open.tr.html) · [bu sunucu iyi mi?](start/check-connection.tr.html) · [yalnızca birkaç site açılıyor](start/allowed-sites-only.tr.html) · [yeni bilgisayara taşıyın](start/new-computer.tr.html) · [uygulamayı kaldırın](start/remove-the-app.tr.html) · [hesapsız ve reklamsız](start/no-account-no-ads.tr.html) · [yasal mı?](start/is-vpn-legal.tr.html) · [işte](start/use-at-work.tr.html) · [VPN sonrası interneti düzelt](start/fix-internet.tr.html) · [güncelleme sonrası iPhone](start/iphone-after-update.tr.html)",
+   "guides.expert": "**Deneyimli kullanıcılar için:** [kendi VPN’iniz: ne satın almalısınız](start/buy-own-vpn.tr.html) · [kendi sunucunuz](start/i-have-a-key.tr.html) · [yeni sunucu](start/own-server.tr.html) · [kendi giriş sunucunuz](start/own-entry-server.tr.html) · [internetinizi paylaşın](start/help-relatives.tr.html) · [kendi sunucunuz için yönlendirici dosyası](start/home-router.html)<sup>EN</sup> · [Home Assistant proxy](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Kullanım kılavuzu](manual.en.html) · [Tüm belgeler](guides.tr.html) · [Web sitesi](index.tr.html)",
    "guides.english": "EN işaretli sayfalar İngilizcedir.",
    "limits.title": "Güvenli mi?",
@@ -16848,11 +17064,11 @@
    "more.limits": "知っておきたいこと",
    "guides.title": "目的別ガイド",
    "guides.text": "どこから始めるか迷っていますか？[4 つの質問で必要なページが見つかります](start/choose.ja.html)。",
-   "guides.open": "**サイトを開く：** [パソコン](start/connect.ja.html) · [Android](start/phone-android.ja.html) · [iPhone](start/iphone.html)<sup>EN</sup> · [国を選ぶ](start/choose-country.ja.html) · [自分のプロキシ](start/own-proxy.ja.html) · [AI サービス](start/ai-services.ja.html) · [Telegram](start/telegram.ja.html) · [パソコン全体](start/whole-computer.ja.html) · [ひとつのプログラム](start/one-program.ja.html) · [テレビ、ゲーム機、ルーター](start/tv-console-router.ja.html) · [PlayStation](start/playstation.ja.html) · [Nintendo Switch](start/nintendo-switch.ja.html) · [Xbox](start/xbox.ja.html) · [Android TV](start/android-tv.ja.html) · [Samsung, LG](start/tv-samsung-lg.ja.html) · [Fire TV](start/fire-tv.ja.html) · [Sony, Philips, TCL](start/tv-brands.ja.html) · [Apple TV](start/apple-tv.ja.html) · [タブレット](start/tablet.ja.html) · [Android から共有](start/android-hotspot-vpn.ja.html) · [指定した国のサーバー](start/free-vpn-by-country.ja.html) · [Telegram 用プロキシ](start/free-telegram-proxy.ja.html)",
+   "guides.open": "**サイトを開く：** [パソコン](start/connect.ja.html) · [Android](start/phone-android.ja.html) · [iPhone](start/iphone.html)<sup>EN</sup> · [国を選ぶ](start/choose-country.ja.html) · [自分のプロキシ](start/own-proxy.ja.html) · [AI サービス](start/ai-services.ja.html) · [Telegram](start/telegram.ja.html) · [パソコン全体](start/whole-computer.ja.html) · [ひとつのプログラム](start/one-program.ja.html) · [テレビ、ゲーム機、ルーター](start/tv-console-router.ja.html) · [PlayStation](start/playstation.ja.html) · [Nintendo Switch](start/nintendo-switch.ja.html) · [Xbox](start/xbox.ja.html) · [Android TV](start/android-tv.ja.html) · [Samsung, LG](start/tv-samsung-lg.ja.html) · [Fire TV](start/fire-tv.ja.html) · [Sony, Philips, TCL](start/tv-brands.ja.html) · [Apple TV](start/apple-tv.ja.html) · [タブレット](start/tablet.ja.html) · [Android から共有](start/android-hotspot-vpn.ja.html) · [指定した国のサーバー](start/free-vpn-by-country.ja.html) · [Telegram 用プロキシ](start/free-telegram-proxy.ja.html) · [iPhone向け無料アプリ5つ](start/iphone-apps.ja.html) · [古いiPhone](start/iphone-old.ja.html) · [iPhoneの自動起動](start/iphone-auto-vpn.ja.html) · [iPhoneで1アプリを除外](start/iphone-exclude-app.ja.html) · [iPhoneのDNSとWi-Fiプロキシ](start/iphone-dns-proxy.ja.html)",
    "guides.proxies": "**プロキシ：** [無料のものを探す](start/find-free-proxies.ja.html) · [プロキシ経由で接続](start/free-proxies-vpn.ja.html) · [リストをチェック](start/check-my-list.ja.html) · [プログラム用のひとつのアドレス](start/one-address.ja.html) · [スクリプト、AI エージェント、n8n](start/api-mcp-n8n.ja.html)",
    "guides.people": "**アプリを人に渡す：** [インターネットなしで](start/without-internet.ja.html)",
-   "guides.trouble": "**困ったとき：** [動かない](start/it-does-not-work.ja.html) · [接続中なのに何も開かない](start/connected-but-nothing-opens.ja.html) · [VPNをオフにする](start/turn-off-vpn.ja.html) · [VPNの定期購入を解約する](start/cancel-vpn-subscription.ja.html) · [プロキシ、VPN、Tor、DNSのどれ？](start/vpn-proxy-tor-dns.ja.html) · [サイトが開かない](start/site-does-not-open.ja.html) · [このサーバーは使える？](start/check-connection.ja.html) · [一部のサイトしか開かない](start/allowed-sites-only.ja.html) · [新しいパソコンへ移す](start/new-computer.ja.html) · [アプリを削除](start/remove-the-app.ja.html) · [アカウントも広告もなし](start/no-account-no-ads.ja.html) · [合法かどうか](start/is-vpn-legal.ja.html) · [職場で](start/use-at-work.ja.html)",
-   "guides.expert": "**上級者向け：** [自分用 VPN：購入するもの](start/buy-own-vpn.ja.html) · [自分のサーバー](start/i-have-a-key.ja.html) · [新しいサーバー](start/own-server.ja.html) · [自分の入口サーバー](start/own-entry-server.ja.html) · [インターネットを共有](start/help-relatives.ja.html)",
+   "guides.trouble": "**困ったとき：** [動かない](start/it-does-not-work.ja.html) · [接続中なのに何も開かない](start/connected-but-nothing-opens.ja.html) · [VPNをオフにする](start/turn-off-vpn.ja.html) · [VPNの定期購入を解約する](start/cancel-vpn-subscription.ja.html) · [プロキシ、VPN、Tor、DNSのどれ？](start/vpn-proxy-tor-dns.ja.html) · [サイトが開かない](start/site-does-not-open.ja.html) · [このサーバーは使える？](start/check-connection.ja.html) · [一部のサイトしか開かない](start/allowed-sites-only.ja.html) · [新しいパソコンへ移す](start/new-computer.ja.html) · [アプリを削除](start/remove-the-app.ja.html) · [アカウントも広告もなし](start/no-account-no-ads.ja.html) · [合法かどうか](start/is-vpn-legal.ja.html) · [職場で](start/use-at-work.ja.html) · [VPN後のネットを復旧](start/fix-internet.ja.html) · [アップデート後のiPhone](start/iphone-after-update.ja.html)",
+   "guides.expert": "**上級者向け：** [自分用 VPN：購入するもの](start/buy-own-vpn.ja.html) · [自分のサーバー](start/i-have-a-key.ja.html) · [新しいサーバー](start/own-server.ja.html) · [自分の入口サーバー](start/own-entry-server.ja.html) · [インターネットを共有](start/help-relatives.ja.html) · [自前サーバー用ルーター設定](start/home-router.html)<sup>EN</sup> · [Home Assistantプロキシ](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[使い方ガイド](manual.en.html) · [すべてのドキュメント](guides.ja.html) · [ウェブサイト](index.ja.html)",
    "guides.english": "EN と表示されたページは英語です。",
    "limits.title": "安全ですか？",
@@ -17135,11 +17351,11 @@
    "more.limits": "还需要了解什么",
    "guides.title": "按任务查看指南",
    "guides.text": "不知道从哪里开始？[回答四个问题，就能找到合适的页面](start/choose.zh-CN.html)。",
-   "guides.open": "**打开网站：**[在这台电脑上](start/connect.zh-CN.html) · [在 Android 上](start/phone-android.zh-CN.html) · [在 iPhone 上](start/iphone.html)<sup>EN</sup> · [选择国家/地区](start/choose-country.zh-CN.html) · [使用自己的代理](start/own-proxy.zh-CN.html) · [AI 服务](start/ai-services.zh-CN.html) · [Telegram](start/telegram.zh-CN.html) · [整台电脑](start/whole-computer.zh-CN.html) · [单个程序](start/one-program.zh-CN.html) · [电视、游戏机或路由器](start/tv-console-router.zh-CN.html) · [PlayStation](start/playstation.zh-CN.html) · [Nintendo Switch](start/nintendo-switch.zh-CN.html) · [Xbox](start/xbox.zh-CN.html) · [Android TV](start/android-tv.zh-CN.html) · [Samsung, LG](start/tv-samsung-lg.zh-CN.html) · [Fire TV](start/fire-tv.zh-CN.html) · [Sony, Philips, TCL](start/tv-brands.zh-CN.html) · [Apple TV](start/apple-tv.zh-CN.html) · [平板电脑](start/tablet.zh-CN.html) · [从 Android 共享](start/android-hotspot-vpn.zh-CN.html) · [某个国家的服务器](start/free-vpn-by-country.zh-CN.html) · [Telegram 代理](start/free-telegram-proxy.zh-CN.html)",
+   "guides.open": "**打开网站：**[在这台电脑上](start/connect.zh-CN.html) · [在 Android 上](start/phone-android.zh-CN.html) · [在 iPhone 上](start/iphone.html)<sup>EN</sup> · [选择国家/地区](start/choose-country.zh-CN.html) · [使用自己的代理](start/own-proxy.zh-CN.html) · [AI 服务](start/ai-services.zh-CN.html) · [Telegram](start/telegram.zh-CN.html) · [整台电脑](start/whole-computer.zh-CN.html) · [单个程序](start/one-program.zh-CN.html) · [电视、游戏机或路由器](start/tv-console-router.zh-CN.html) · [PlayStation](start/playstation.zh-CN.html) · [Nintendo Switch](start/nintendo-switch.zh-CN.html) · [Xbox](start/xbox.zh-CN.html) · [Android TV](start/android-tv.zh-CN.html) · [Samsung, LG](start/tv-samsung-lg.zh-CN.html) · [Fire TV](start/fire-tv.zh-CN.html) · [Sony, Philips, TCL](start/tv-brands.zh-CN.html) · [Apple TV](start/apple-tv.zh-CN.html) · [平板电脑](start/tablet.zh-CN.html) · [从 Android 共享](start/android-hotspot-vpn.zh-CN.html) · [某个国家的服务器](start/free-vpn-by-country.zh-CN.html) · [Telegram 代理](start/free-telegram-proxy.zh-CN.html) · [五款iPhone应用](start/iphone-apps.zh-CN.html) · [旧款iPhone](start/iphone-old.zh-CN.html) · [iPhone自动启动](start/iphone-auto-vpn.zh-CN.html) · [在iPhone排除单个应用](start/iphone-exclude-app.zh-CN.html) · [iPhone的DNS与Wi-Fi代理](start/iphone-dns-proxy.zh-CN.html)",
    "guides.proxies": "**代理：**[查找免费代理](start/find-free-proxies.zh-CN.html) · [通过代理连接](start/free-proxies-vpn.zh-CN.html) · [检查列表](start/check-my-list.zh-CN.html) · [给程序使用的单一地址](start/one-address.zh-CN.html) · [脚本、AI 代理和 n8n](start/api-mcp-n8n.zh-CN.html)",
    "guides.people": "**把应用交给别人：**[不通过互联网](start/without-internet.zh-CN.html)",
-   "guides.trouble": "**遇到问题：**[应用无法使用](start/it-does-not-work.zh-CN.html) · [已连接但什么都打不开](start/connected-but-nothing-opens.zh-CN.html) · [关闭 VPN](start/turn-off-vpn.zh-CN.html) · [取消 VPN 订阅](start/cancel-vpn-subscription.zh-CN.html) · [代理、VPN、Tor 还是 DNS？](start/vpn-proxy-tor-dns.zh-CN.html) · [网站打不开](start/site-does-not-open.zh-CN.html) · [这台服务器好不好用？](start/check-connection.zh-CN.html) · [只能打开少数网站](start/allowed-sites-only.zh-CN.html) · [换到新电脑](start/new-computer.zh-CN.html) · [卸载应用](start/remove-the-app.zh-CN.html) · [无账号、无广告](start/no-account-no-ads.zh-CN.html) · [是否合法](start/is-vpn-legal.zh-CN.html) · [在公司使用](start/use-at-work.zh-CN.html)",
-   "guides.expert": "**适合有经验的用户：**[自己的 VPN：购买什么](start/buy-own-vpn.zh-CN.html) · [自己的服务器](start/i-have-a-key.zh-CN.html) · [新服务器](start/own-server.zh-CN.html) · [自己的入口服务器](start/own-entry-server.zh-CN.html) · [分享您的网络](start/help-relatives.zh-CN.html)",
+   "guides.trouble": "**遇到问题：**[应用无法使用](start/it-does-not-work.zh-CN.html) · [已连接但什么都打不开](start/connected-but-nothing-opens.zh-CN.html) · [关闭 VPN](start/turn-off-vpn.zh-CN.html) · [取消 VPN 订阅](start/cancel-vpn-subscription.zh-CN.html) · [代理、VPN、Tor 还是 DNS？](start/vpn-proxy-tor-dns.zh-CN.html) · [网站打不开](start/site-does-not-open.zh-CN.html) · [这台服务器好不好用？](start/check-connection.zh-CN.html) · [只能打开少数网站](start/allowed-sites-only.zh-CN.html) · [换到新电脑](start/new-computer.zh-CN.html) · [卸载应用](start/remove-the-app.zh-CN.html) · [无账号、无广告](start/no-account-no-ads.zh-CN.html) · [是否合法](start/is-vpn-legal.zh-CN.html) · [在公司使用](start/use-at-work.zh-CN.html) · [VPN后修复网络](start/fix-internet.zh-CN.html) · [更新后的iPhone](start/iphone-after-update.zh-CN.html)",
+   "guides.expert": "**适合有经验的用户：**[自己的 VPN：购买什么](start/buy-own-vpn.zh-CN.html) · [自己的服务器](start/i-have-a-key.zh-CN.html) · [新服务器](start/own-server.zh-CN.html) · [自己的入口服务器](start/own-entry-server.zh-CN.html) · [分享您的网络](start/help-relatives.zh-CN.html) · [自建服务器路由器文件](start/home-router.html)<sup>EN</sup> · [Home Assistant代理](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[用户指南](manual.en.html) · [全部文档](guides.zh-CN.html) · [网站](index.zh-CN.html)",
    "guides.english": "标有 EN 的页面使用英语。",
    "limits.title": "安全吗？",
@@ -17422,11 +17638,11 @@
    "more.limits": "چه چیزهای دیگری را باید بدانید",
    "guides.title": "راهنماها بر اساس کار",
    "guides.text": "نمی‌دانید از کجا شروع کنید؟ [چهار پرسش شما را به صفحهٔ مناسب می‌رساند](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**باز کردن سایت‌ها:** [در این رایانه](start/connect.html)<sup>EN</sup> · [در Android](start/phone-android.fa.html) · [در iPhone](start/iphone.html)<sup>EN</sup> · [انتخاب کشور](start/choose-country.fa.html) · [از راه پروکسی خودم](start/own-proxy.html)<sup>EN</sup> · [سرویس‌های هوش مصنوعی](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [برای کل رایانه](start/whole-computer.html)<sup>EN</sup> · [یک برنامه](start/one-program.html)<sup>EN</sup> · [تلویزیون، کنسول یا روتر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [تبلت](start/tablet.html)<sup>EN</sup> · [اشتراک از Android](start/android-hotspot-vpn.html)<sup>EN</sup> · [سرور در یک کشور](start/free-vpn-by-country.html)<sup>EN</sup> · [پروکسی برای Telegram](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "**باز کردن سایت‌ها:** [در این رایانه](start/connect.html)<sup>EN</sup> · [در Android](start/phone-android.fa.html) · [در iPhone](start/iphone.html)<sup>EN</sup> · [انتخاب کشور](start/choose-country.fa.html) · [از راه پروکسی خودم](start/own-proxy.html)<sup>EN</sup> · [سرویس‌های هوش مصنوعی](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [برای کل رایانه](start/whole-computer.html)<sup>EN</sup> · [یک برنامه](start/one-program.html)<sup>EN</sup> · [تلویزیون، کنسول یا روتر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [تبلت](start/tablet.html)<sup>EN</sup> · [اشتراک از Android](start/android-hotspot-vpn.html)<sup>EN</sup> · [سرور در یک کشور](start/free-vpn-by-country.html)<sup>EN</sup> · [پروکسی برای Telegram](start/free-telegram-proxy.html)<sup>EN</sup> · [پنج برنامه برای iPhone](start/iphone-apps.html)<sup>EN</sup> · [iPhone قدیمی](start/iphone-old.html)<sup>EN</sup> · [شروع خودکار در iPhone](start/iphone-auto-vpn.html)<sup>EN</sup> · [استثنا کردن یک برنامه در iPhone](start/iphone-exclude-app.html)<sup>EN</sup> · [DNS و پروکسی Wi-Fi در iPhone](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "**پروکسی‌ها:** [پیدا کردن پروکسی رایگان](start/find-free-proxies.html)<sup>EN</sup> · [وصل‌شدن از راه آن‌ها](start/free-proxies-vpn.html)<sup>EN</sup> · [بررسی یک فهرست](start/check-my-list.html)<sup>EN</sup> · [یک آدرس برای برنامه](start/one-address.html)<sup>EN</sup> · [اسکریپت‌ها، عامل‌های هوش مصنوعی، n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**دادن برنامه به دیگری:** [بدون اینترنت](start/without-internet.html)<sup>EN</sup>",
-   "guides.trouble": "**مشکل:** [کار نمی‌کند](start/it-does-not-work.fa.html) · [وصل است اما چیزی باز نمی‌شود](start/connected-but-nothing-opens.html)<sup>EN</sup> · [خاموش کردن VPN](start/turn-off-vpn.html)<sup>EN</sup> · [لغو اشتراک VPN](start/cancel-vpn-subscription.html)<sup>EN</sup> · [پروکسی، VPN، Tor یا DNS؟](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [سایت باز نمی‌شود](start/site-does-not-open.html)<sup>EN</sup> · [این سرور خوب است؟](start/check-connection.html)<sup>EN</sup> · [فقط چند سایت باز می‌شوند](start/allowed-sites-only.fa.html) · [انتقال به رایانهٔ تازه](start/new-computer.html)<sup>EN</sup> · [برداشتن برنامه](start/remove-the-app.html)<sup>EN</sup> · [بدون حساب و تبلیغات](start/no-account-no-ads.html)<sup>EN</sup> · [آیا قانونی است؟](start/is-vpn-legal.html)<sup>EN</sup> · [در محل کار](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "**برای کاربران باتجربه:** [VPN خودتان: چه بخرید](start/buy-own-vpn.html)<sup>EN</sup> · [سرور خودتان](start/i-have-a-key.html)<sup>EN</sup> · [سرور تازه](start/own-server.html)<sup>EN</sup> · [سرور ورودی خودتان](start/own-entry-server.html)<sup>EN</sup> · [اشتراک‌گذاری اینترنتتان](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "**مشکل:** [کار نمی‌کند](start/it-does-not-work.fa.html) · [وصل است اما چیزی باز نمی‌شود](start/connected-but-nothing-opens.html)<sup>EN</sup> · [خاموش کردن VPN](start/turn-off-vpn.html)<sup>EN</sup> · [لغو اشتراک VPN](start/cancel-vpn-subscription.html)<sup>EN</sup> · [پروکسی، VPN، Tor یا DNS؟](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [سایت باز نمی‌شود](start/site-does-not-open.html)<sup>EN</sup> · [این سرور خوب است؟](start/check-connection.html)<sup>EN</sup> · [فقط چند سایت باز می‌شوند](start/allowed-sites-only.fa.html) · [انتقال به رایانهٔ تازه](start/new-computer.html)<sup>EN</sup> · [برداشتن برنامه](start/remove-the-app.html)<sup>EN</sup> · [بدون حساب و تبلیغات](start/no-account-no-ads.html)<sup>EN</sup> · [آیا قانونی است؟](start/is-vpn-legal.html)<sup>EN</sup> · [در محل کار](start/use-at-work.html)<sup>EN</sup> · [رفع مشکل اینترنت پس از VPN](start/fix-internet.html)<sup>EN</sup> · [iPhone پس از به‌روزرسانی](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "**برای کاربران باتجربه:** [VPN خودتان: چه بخرید](start/buy-own-vpn.html)<sup>EN</sup> · [سرور خودتان](start/i-have-a-key.html)<sup>EN</sup> · [سرور تازه](start/own-server.html)<sup>EN</sup> · [سرور ورودی خودتان](start/own-entry-server.html)<sup>EN</sup> · [اشتراک‌گذاری اینترنتتان](start/help-relatives.html)<sup>EN</sup> · [فایل روتر برای سرور شخصی](start/home-router.html)<sup>EN</sup> · [پروکسی Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[راهنمای کاربر](manual.en.html) · [همهٔ مستندات](guides.fa.html) · [وب‌سایت](index.fa.html)",
    "guides.english": "صفحه‌هایی که کنارشان EN آمده، انگلیسی‌اند.",
    "limits.title": "امن است؟",
@@ -17709,11 +17925,11 @@
    "more.limits": "معلومات أخرى",
    "guides.title": "أدلة حسب المهمة",
    "guides.text": "لا تعرف من أين تبدأ؟ [تقودك أربعة أسئلة إلى الصفحة المناسبة](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "افتح المواقع: **[على هذا الكمبيوتر](start/connect.html)<sup>EN</sup>** · [على Android](start/phone-android.ar.html) · [على iPhone](start/iphone.html)<sup>EN</sup> · [اختر بلدًا](start/choose-country.ar.html) · [عبر بروكسيك](start/own-proxy.html)<sup>EN</sup> · [خدمات الذكاء الاصطناعي](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [للكمبيوتر كله](start/whole-computer.html)<sup>EN</sup> · [برنامج واحد](start/one-program.html)<sup>EN</sup> · [تلفاز أو جهاز ألعاب أو راوتر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [جهاز لوحي](start/tablet.html)<sup>EN</sup> · [المشاركة من Android](start/android-hotspot-vpn.html)<sup>EN</sup> · [خادم في بلد واحد](start/free-vpn-by-country.html)<sup>EN</sup> · [بروكسي لـ Telegram](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "افتح المواقع: **[على هذا الكمبيوتر](start/connect.html)<sup>EN</sup>** · [على Android](start/phone-android.ar.html) · [على iPhone](start/iphone.html)<sup>EN</sup> · [اختر بلدًا](start/choose-country.ar.html) · [عبر بروكسيك](start/own-proxy.html)<sup>EN</sup> · [خدمات الذكاء الاصطناعي](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [للكمبيوتر كله](start/whole-computer.html)<sup>EN</sup> · [برنامج واحد](start/one-program.html)<sup>EN</sup> · [تلفاز أو جهاز ألعاب أو راوتر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [جهاز لوحي](start/tablet.html)<sup>EN</sup> · [المشاركة من Android](start/android-hotspot-vpn.html)<sup>EN</sup> · [خادم في بلد واحد](start/free-vpn-by-country.html)<sup>EN</sup> · [بروكسي لـ Telegram](start/free-telegram-proxy.html)<sup>EN</sup> · [خمسة تطبيقات لـ iPhone](start/iphone-apps.html)<sup>EN</sup> · [iPhone قديم](start/iphone-old.html)<sup>EN</sup> · [التشغيل التلقائي على iPhone](start/iphone-auto-vpn.html)<sup>EN</sup> · [استثناء تطبيق واحد على iPhone](start/iphone-exclude-app.html)<sup>EN</sup> · [DNS ووكيل Wi-Fi على iPhone](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "البروكسيات: **[اعثر على بروكسيات مجانية](start/find-free-proxies.html)<sup>EN</sup>** · [اتصل عبرها](start/free-proxies-vpn.html)<sup>EN</sup> · [افحص قائمة](start/check-my-list.html)<sup>EN</sup> · [عنوان واحد لبرنامج](start/one-address.html)<sup>EN</sup> · [نصوص برمجية ووكلاء ذكاء اصطناعي وn8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "أعطِ التطبيق لشخص ما: **[دون إنترنت](start/without-internet.html)<sup>EN</sup>**",
-   "guides.trouble": "مشكلة: **[التطبيق لا يعمل](start/it-does-not-work.ar.html) · [متصل لكن لا شيء يفتح](start/connected-but-nothing-opens.html)<sup>EN</sup> · [إيقاف VPN](start/turn-off-vpn.html)<sup>EN</sup> · [إلغاء اشتراك VPN](start/cancel-vpn-subscription.html)<sup>EN</sup> · [بروكسي أم VPN أم Tor أم DNS؟](start/vpn-proxy-tor-dns.html)<sup>EN</sup>** · [موقع لا يفتح](start/site-does-not-open.html)<sup>EN</sup> · [هل هذا الخادم جيد؟](start/check-connection.html)<sup>EN</sup> · [لا تفتح إلا مواقع قليلة](start/allowed-sites-only.ar.html) · [الانتقال إلى كمبيوتر جديد](start/new-computer.html)<sup>EN</sup> · [إزالة التطبيق](start/remove-the-app.html)<sup>EN</sup> · [بلا حساب وبلا إعلانات](start/no-account-no-ads.html)<sup>EN</sup> · [هل هو قانوني؟](start/is-vpn-legal.html)<sup>EN</sup> · [في العمل](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "لذوي الخبرة: **[VPN خاص بك، وما الذي تشتريه](start/buy-own-vpn.html)<sup>EN</sup>** · [خادمك الخاص](start/i-have-a-key.html)<sup>EN</sup> · [خادم جديد](start/own-server.html)<sup>EN</sup> · [خادم دخول خاص بك](start/own-entry-server.html)<sup>EN</sup> · [شارك اتصالك بالإنترنت](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "مشكلة: **[التطبيق لا يعمل](start/it-does-not-work.ar.html) · [متصل لكن لا شيء يفتح](start/connected-but-nothing-opens.html)<sup>EN</sup> · [إيقاف VPN](start/turn-off-vpn.html)<sup>EN</sup> · [إلغاء اشتراك VPN](start/cancel-vpn-subscription.html)<sup>EN</sup> · [بروكسي أم VPN أم Tor أم DNS؟](start/vpn-proxy-tor-dns.html)<sup>EN</sup>** · [موقع لا يفتح](start/site-does-not-open.html)<sup>EN</sup> · [هل هذا الخادم جيد؟](start/check-connection.html)<sup>EN</sup> · [لا تفتح إلا مواقع قليلة](start/allowed-sites-only.ar.html) · [الانتقال إلى كمبيوتر جديد](start/new-computer.html)<sup>EN</sup> · [إزالة التطبيق](start/remove-the-app.html)<sup>EN</sup> · [بلا حساب وبلا إعلانات](start/no-account-no-ads.html)<sup>EN</sup> · [هل هو قانوني؟](start/is-vpn-legal.html)<sup>EN</sup> · [في العمل](start/use-at-work.html)<sup>EN</sup> · [إصلاح الإنترنت بعد VPN](start/fix-internet.html)<sup>EN</sup> · [iPhone بعد التحديث](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "لذوي الخبرة: **[VPN خاص بك، وما الذي تشتريه](start/buy-own-vpn.html)<sup>EN</sup>** · [خادمك الخاص](start/i-have-a-key.html)<sup>EN</sup> · [خادم جديد](start/own-server.html)<sup>EN</sup> · [خادم دخول خاص بك](start/own-entry-server.html)<sup>EN</sup> · [شارك اتصالك بالإنترنت](start/help-relatives.html)<sup>EN</sup> · [ملف راوتر لخادمك](start/home-router.html)<sup>EN</sup> · [وكيل Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[دليل المستخدم](manual.en.html) · [كل المستندات](guides.ar.html) · [الموقع](index.ar.html)",
    "guides.english": "الصفحات التي تحمل العلامة EN مكتوبة بالإنجليزية.",
    "limits.title": "هل هو آمن؟",
@@ -17996,11 +18212,11 @@
    "more.limits": "और क्या जानें",
    "guides.title": "काम के हिसाब से गाइड",
    "guides.text": "समझ नहीं आ रहा कहाँ से शुरू करें? [चार सवाल आपको सही पेज तक ले जाएँगे](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**साइटें खोलें:** [इस कंप्यूटर पर](start/connect.html)<sup>EN</sup> · [Android पर](start/phone-android.hi.html) · [iPhone पर](start/iphone.html)<sup>EN</sup> · [देश चुनें](start/choose-country.hi.html) · [अपने प्रॉक्सी से](start/own-proxy.html)<sup>EN</sup> · [AI सेवाएँ](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [पूरे कंप्यूटर के लिए](start/whole-computer.html)<sup>EN</sup> · [एक प्रोग्राम के लिए](start/one-program.html)<sup>EN</sup> · [TV, गेम कंसोल या राउटर पर](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [टैबलेट](start/tablet.html)<sup>EN</sup> · [Android से साझा करें](start/android-hotspot-vpn.html)<sup>EN</sup> · [एक देश का सर्वर](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram के लिए प्रॉक्सी](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "**साइटें खोलें:** [इस कंप्यूटर पर](start/connect.html)<sup>EN</sup> · [Android पर](start/phone-android.hi.html) · [iPhone पर](start/iphone.html)<sup>EN</sup> · [देश चुनें](start/choose-country.hi.html) · [अपने प्रॉक्सी से](start/own-proxy.html)<sup>EN</sup> · [AI सेवाएँ](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [पूरे कंप्यूटर के लिए](start/whole-computer.html)<sup>EN</sup> · [एक प्रोग्राम के लिए](start/one-program.html)<sup>EN</sup> · [TV, गेम कंसोल या राउटर पर](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [टैबलेट](start/tablet.html)<sup>EN</sup> · [Android से साझा करें](start/android-hotspot-vpn.html)<sup>EN</sup> · [एक देश का सर्वर](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram के लिए प्रॉक्सी](start/free-telegram-proxy.html)<sup>EN</sup> · [iPhone के लिए पाँच ऐप](start/iphone-apps.html)<sup>EN</sup> · [पुराना iPhone](start/iphone-old.html)<sup>EN</sup> · [iPhone पर ऑटो-स्टार्ट](start/iphone-auto-vpn.html)<sup>EN</sup> · [iPhone पर एक ऐप छोड़ें](start/iphone-exclude-app.html)<sup>EN</sup> · [iPhone पर DNS और Wi-Fi प्रॉक्सी](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "**प्रॉक्सी:** [मुफ़्त ढूँढें](start/find-free-proxies.html)<sup>EN</sup> · [इनके ज़रिए कनेक्ट करें](start/free-proxies-vpn.html)<sup>EN</sup> · [सूची जाँचें](start/check-my-list.html)<sup>EN</sup> · [प्रोग्राम के लिए एक पता](start/one-address.html)<sup>EN</sup> · [स्क्रिप्ट, AI एजेंट, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**ऐप किसी को दें:** [बिना इंटरनेट के](start/without-internet.html)<sup>EN</sup>",
-   "guides.trouble": "**दिक्कत:** [ऐप नहीं चलता](start/it-does-not-work.hi.html) · [कनेक्ट है, पर कुछ नहीं खुलता](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN बंद करें](start/turn-off-vpn.html)<sup>EN</sup> · [VPN सदस्यता रद्द करें](start/cancel-vpn-subscription.html)<sup>EN</sup> · [प्रॉक्सी, VPN, Tor या DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [साइट नहीं खुलती](start/site-does-not-open.html)<sup>EN</sup> · [क्या यह सर्वर ठीक है?](start/check-connection.html)<sup>EN</sup> · [कुछ ही साइटें खुलती हैं](start/allowed-sites-only.hi.html) · [नए कंप्यूटर पर जाएँ](start/new-computer.html)<sup>EN</sup> · [ऐप हटाएँ](start/remove-the-app.html)<sup>EN</sup> · [बिना खाते और विज्ञापन के](start/no-account-no-ads.html)<sup>EN</sup> · [क्या यह कानूनी है?](start/is-vpn-legal.html)<sup>EN</sup> · [काम पर](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "**जानकार लोगों के लिए:** [अपना VPN: क्या खरीदें](start/buy-own-vpn.html)<sup>EN</sup> · [अपना सर्वर](start/i-have-a-key.html)<sup>EN</sup> · [नया सर्वर](start/own-server.html)<sup>EN</sup> · [अपना प्रवेश सर्वर](start/own-entry-server.html)<sup>EN</sup> · [इंटरनेट साझा करें](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "**दिक्कत:** [ऐप नहीं चलता](start/it-does-not-work.hi.html) · [कनेक्ट है, पर कुछ नहीं खुलता](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN बंद करें](start/turn-off-vpn.html)<sup>EN</sup> · [VPN सदस्यता रद्द करें](start/cancel-vpn-subscription.html)<sup>EN</sup> · [प्रॉक्सी, VPN, Tor या DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [साइट नहीं खुलती](start/site-does-not-open.html)<sup>EN</sup> · [क्या यह सर्वर ठीक है?](start/check-connection.html)<sup>EN</sup> · [कुछ ही साइटें खुलती हैं](start/allowed-sites-only.hi.html) · [नए कंप्यूटर पर जाएँ](start/new-computer.html)<sup>EN</sup> · [ऐप हटाएँ](start/remove-the-app.html)<sup>EN</sup> · [बिना खाते और विज्ञापन के](start/no-account-no-ads.html)<sup>EN</sup> · [क्या यह कानूनी है?](start/is-vpn-legal.html)<sup>EN</sup> · [काम पर](start/use-at-work.html)<sup>EN</sup> · [VPN के बाद इंटरनेट ठीक करें](start/fix-internet.html)<sup>EN</sup> · [अपडेट के बाद iPhone](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "**जानकार लोगों के लिए:** [अपना VPN: क्या खरीदें](start/buy-own-vpn.html)<sup>EN</sup> · [अपना सर्वर](start/i-have-a-key.html)<sup>EN</sup> · [नया सर्वर](start/own-server.html)<sup>EN</sup> · [अपना प्रवेश सर्वर](start/own-entry-server.html)<sup>EN</sup> · [इंटरनेट साझा करें](start/help-relatives.html)<sup>EN</sup> · [अपने सर्वर के लिए राउटर फ़ाइल](start/home-router.html)<sup>EN</sup> · [Home Assistant प्रॉक्सी](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[उपयोगकर्ता गाइड](manual.en.html) · [सभी दस्तावेज़](guides.hi.html) · [वेबसाइट](index.hi.html)",
    "guides.english": "EN के निशान वाले पेज अंग्रेज़ी में हैं।",
    "limits.title": "क्या यह सुरक्षित है?",
@@ -18283,11 +18499,11 @@
    "more.limits": "Hal lain yang perlu diketahui",
    "guides.title": "Panduan sesuai kebutuhan",
    "guides.text": "Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke halaman yang tepat](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**Buka situs:** [di komputer ini](start/connect.html)<sup>EN</sup> · [di Android](start/phone-android.id.html) · [di iPhone](start/iphone.html)<sup>EN</sup> · [pilih negara](start/choose-country.id.html) · [melalui proxy sendiri](start/own-proxy.html)<sup>EN</sup> · [layanan AI](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [untuk seluruh komputer](start/whole-computer.html)<sup>EN</sup> · [satu program](start/one-program.html)<sup>EN</sup> · [TV, konsol, atau router](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [tablet](start/tablet.html)<sup>EN</sup> · [berbagi dari Android](start/android-hotspot-vpn.html)<sup>EN</sup> · [server di satu negara](start/free-vpn-by-country.html)<sup>EN</sup> · [proxy untuk Telegram](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "**Buka situs:** [di komputer ini](start/connect.html)<sup>EN</sup> · [di Android](start/phone-android.id.html) · [di iPhone](start/iphone.html)<sup>EN</sup> · [pilih negara](start/choose-country.id.html) · [melalui proxy sendiri](start/own-proxy.html)<sup>EN</sup> · [layanan AI](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [untuk seluruh komputer](start/whole-computer.html)<sup>EN</sup> · [satu program](start/one-program.html)<sup>EN</sup> · [TV, konsol, atau router](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [tablet](start/tablet.html)<sup>EN</sup> · [berbagi dari Android](start/android-hotspot-vpn.html)<sup>EN</sup> · [server di satu negara](start/free-vpn-by-country.html)<sup>EN</sup> · [proxy untuk Telegram](start/free-telegram-proxy.html)<sup>EN</sup> · [lima aplikasi untuk iPhone](start/iphone-apps.html)<sup>EN</sup> · [iPhone lama](start/iphone-old.html)<sup>EN</sup> · [mulai otomatis di iPhone](start/iphone-auto-vpn.html)<sup>EN</sup> · [kecualikan satu aplikasi di iPhone](start/iphone-exclude-app.html)<sup>EN</sup> · [DNS dan proxy Wi-Fi di iPhone](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "**Proxy:** [cari yang gratis](start/find-free-proxies.html)<sup>EN</sup> · [hubungkan melalui proxy](start/free-proxies-vpn.html)<sup>EN</sup> · [periksa daftar](start/check-my-list.html)<sup>EN</sup> · [satu alamat untuk program](start/one-address.html)<sup>EN</sup> · [skrip, agen AI, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**Berikan aplikasi kepada orang lain:** [tanpa internet](start/without-internet.html)<sup>EN</sup>",
-   "guides.trouble": "**Masalah:** [aplikasi tidak berfungsi](start/it-does-not-work.id.html) · [tersambung, tetapi tidak ada yang terbuka](start/connected-but-nothing-opens.html)<sup>EN</sup> · [mematikan VPN](start/turn-off-vpn.html)<sup>EN</sup> · [membatalkan langganan VPN](start/cancel-vpn-subscription.html)<sup>EN</sup> · [proxy, VPN, Tor, atau DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [situs tidak terbuka](start/site-does-not-open.html)<sup>EN</sup> · [apakah server ini bagus?](start/check-connection.html)<sup>EN</sup> · [hanya beberapa situs yang terbuka](start/allowed-sites-only.id.html) · [pindah ke komputer baru](start/new-computer.html)<sup>EN</sup> · [hapus aplikasi](start/remove-the-app.html)<sup>EN</sup> · [tanpa akun dan iklan](start/no-account-no-ads.html)<sup>EN</sup> · [apakah legal?](start/is-vpn-legal.html)<sup>EN</sup> · [di tempat kerja](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "**Untuk pengguna berpengalaman:** [VPN sendiri: apa yang perlu dibeli](start/buy-own-vpn.html)<sup>EN</sup> · [server sendiri](start/i-have-a-key.html)<sup>EN</sup> · [server baru](start/own-server.html)<sup>EN</sup> · [server pintu masuk sendiri](start/own-entry-server.html)<sup>EN</sup> · [bagikan internet Anda](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "**Masalah:** [aplikasi tidak berfungsi](start/it-does-not-work.id.html) · [tersambung, tetapi tidak ada yang terbuka](start/connected-but-nothing-opens.html)<sup>EN</sup> · [mematikan VPN](start/turn-off-vpn.html)<sup>EN</sup> · [membatalkan langganan VPN](start/cancel-vpn-subscription.html)<sup>EN</sup> · [proxy, VPN, Tor, atau DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [situs tidak terbuka](start/site-does-not-open.html)<sup>EN</sup> · [apakah server ini bagus?](start/check-connection.html)<sup>EN</sup> · [hanya beberapa situs yang terbuka](start/allowed-sites-only.id.html) · [pindah ke komputer baru](start/new-computer.html)<sup>EN</sup> · [hapus aplikasi](start/remove-the-app.html)<sup>EN</sup> · [tanpa akun dan iklan](start/no-account-no-ads.html)<sup>EN</sup> · [apakah legal?](start/is-vpn-legal.html)<sup>EN</sup> · [di tempat kerja](start/use-at-work.html)<sup>EN</sup> · [perbaiki internet setelah VPN](start/fix-internet.html)<sup>EN</sup> · [iPhone setelah pembaruan](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "**Untuk pengguna berpengalaman:** [VPN sendiri: apa yang perlu dibeli](start/buy-own-vpn.html)<sup>EN</sup> · [server sendiri](start/i-have-a-key.html)<sup>EN</sup> · [server baru](start/own-server.html)<sup>EN</sup> · [server pintu masuk sendiri](start/own-entry-server.html)<sup>EN</sup> · [bagikan internet Anda](start/help-relatives.html)<sup>EN</sup> · [berkas router untuk server sendiri](start/home-router.html)<sup>EN</sup> · [proxy Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Panduan pengguna](manual.en.html) · [Semua dokumen](guides.id.html) · [Situs web](index.id.html)",
    "guides.english": "Halaman bertanda EN menggunakan bahasa Inggris.",
    "limits.title": "Apakah aman?",
@@ -18570,11 +18786,11 @@
    "more.limits": "Những điều khác cần biết",
    "guides.title": "Hướng dẫn theo nhu cầu",
    "guides.text": "Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến đúng trang](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**Mở trang web:** [trên máy tính này](start/connect.html)<sup>EN</sup> · [trên Android](start/phone-android.vi.html) · [trên iPhone](start/iphone.html)<sup>EN</sup> · [chọn quốc gia](start/choose-country.vi.html) · [qua proxy của tôi](start/own-proxy.html)<sup>EN</sup> · [dịch vụ AI](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [cho toàn bộ máy tính](start/whole-computer.html)<sup>EN</sup> · [cho một chương trình](start/one-program.html)<sup>EN</sup> · [cho TV, máy chơi game hoặc bộ định tuyến](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [máy tính bảng](start/tablet.html)<sup>EN</sup> · [chia sẻ từ Android](start/android-hotspot-vpn.html)<sup>EN</sup> · [máy chủ ở một quốc gia](start/free-vpn-by-country.html)<sup>EN</sup> · [proxy cho Telegram](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "**Mở trang web:** [trên máy tính này](start/connect.html)<sup>EN</sup> · [trên Android](start/phone-android.vi.html) · [trên iPhone](start/iphone.html)<sup>EN</sup> · [chọn quốc gia](start/choose-country.vi.html) · [qua proxy của tôi](start/own-proxy.html)<sup>EN</sup> · [dịch vụ AI](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [cho toàn bộ máy tính](start/whole-computer.html)<sup>EN</sup> · [cho một chương trình](start/one-program.html)<sup>EN</sup> · [cho TV, máy chơi game hoặc bộ định tuyến](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [máy tính bảng](start/tablet.html)<sup>EN</sup> · [chia sẻ từ Android](start/android-hotspot-vpn.html)<sup>EN</sup> · [máy chủ ở một quốc gia](start/free-vpn-by-country.html)<sup>EN</sup> · [proxy cho Telegram](start/free-telegram-proxy.html)<sup>EN</sup> · [năm ứng dụng cho iPhone](start/iphone-apps.html)<sup>EN</sup> · [iPhone đời cũ](start/iphone-old.html)<sup>EN</sup> · [tự bật trên iPhone](start/iphone-auto-vpn.html)<sup>EN</sup> · [loại trừ một ứng dụng trên iPhone](start/iphone-exclude-app.html)<sup>EN</sup> · [DNS và proxy Wi-Fi trên iPhone](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "**Proxy:** [tìm proxy miễn phí](start/find-free-proxies.html)<sup>EN</sup> · [kết nối qua proxy](start/free-proxies-vpn.html)<sup>EN</sup> · [kiểm tra danh sách](start/check-my-list.html)<sup>EN</sup> · [một địa chỉ cho chương trình](start/one-address.html)<sup>EN</sup> · [tập lệnh, tác nhân AI, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**Chia sẻ ứng dụng:** [khi không có Internet](start/without-internet.html)<sup>EN</sup>",
-   "guides.trouble": "**Sự cố:** [ứng dụng không hoạt động](start/it-does-not-work.vi.html) · [đã kết nối nhưng không mở được gì](start/connected-but-nothing-opens.html)<sup>EN</sup> · [tắt VPN](start/turn-off-vpn.html)<sup>EN</sup> · [hủy gói đăng ký VPN](start/cancel-vpn-subscription.html)<sup>EN</sup> · [proxy, VPN, Tor hay DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [trang web không mở](start/site-does-not-open.html)<sup>EN</sup> · [máy chủ này có tốt không?](start/check-connection.html)<sup>EN</sup> · [chỉ mở được vài trang](start/allowed-sites-only.vi.html) · [chuyển sang máy tính mới](start/new-computer.html)<sup>EN</sup> · [gỡ ứng dụng](start/remove-the-app.html)<sup>EN</sup> · [không tài khoản, không quảng cáo](start/no-account-no-ads.html)<sup>EN</sup> · [có hợp pháp không?](start/is-vpn-legal.html)<sup>EN</sup> · [ở nơi làm việc](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "**Dành cho người có kinh nghiệm:** [VPN riêng: nên mua gì](start/buy-own-vpn.html)<sup>EN</sup> · [máy chủ của bạn](start/i-have-a-key.html)<sup>EN</sup> · [máy chủ mới](start/own-server.html)<sup>EN</sup> · [máy chủ đầu vào riêng](start/own-entry-server.html)<sup>EN</sup> · [chia sẻ Internet của bạn](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "**Sự cố:** [ứng dụng không hoạt động](start/it-does-not-work.vi.html) · [đã kết nối nhưng không mở được gì](start/connected-but-nothing-opens.html)<sup>EN</sup> · [tắt VPN](start/turn-off-vpn.html)<sup>EN</sup> · [hủy gói đăng ký VPN](start/cancel-vpn-subscription.html)<sup>EN</sup> · [proxy, VPN, Tor hay DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [trang web không mở](start/site-does-not-open.html)<sup>EN</sup> · [máy chủ này có tốt không?](start/check-connection.html)<sup>EN</sup> · [chỉ mở được vài trang](start/allowed-sites-only.vi.html) · [chuyển sang máy tính mới](start/new-computer.html)<sup>EN</sup> · [gỡ ứng dụng](start/remove-the-app.html)<sup>EN</sup> · [không tài khoản, không quảng cáo](start/no-account-no-ads.html)<sup>EN</sup> · [có hợp pháp không?](start/is-vpn-legal.html)<sup>EN</sup> · [ở nơi làm việc](start/use-at-work.html)<sup>EN</sup> · [sửa internet sau VPN](start/fix-internet.html)<sup>EN</sup> · [iPhone sau khi cập nhật](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "**Dành cho người có kinh nghiệm:** [VPN riêng: nên mua gì](start/buy-own-vpn.html)<sup>EN</sup> · [máy chủ của bạn](start/i-have-a-key.html)<sup>EN</sup> · [máy chủ mới](start/own-server.html)<sup>EN</sup> · [máy chủ đầu vào riêng](start/own-entry-server.html)<sup>EN</sup> · [chia sẻ Internet của bạn](start/help-relatives.html)<sup>EN</sup> · [tệp router cho máy chủ riêng](start/home-router.html)<sup>EN</sup> · [proxy Home Assistant](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Hướng dẫn sử dụng](manual.en.html) · [Tất cả tài liệu](guides.vi.html) · [Trang web](index.vi.html)",
    "guides.english": "Các trang có nhãn EN được viết bằng tiếng Anh.",
    "limits.title": "Có an toàn không?",
@@ -18857,11 +19073,11 @@
    "more.limits": "알아 두면 좋은 점",
    "guides.title": "작업별 안내",
    "guides.text": "어디서 시작할지 모르겠나요? [질문 네 개에 답하면 알맞은 페이지로 안내해요](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**사이트 열기:** [이 컴퓨터에서](start/connect.html)<sup>EN</sup> · [Android에서](start/phone-android.ko.html) · [iPhone에서](start/iphone.html)<sup>EN</sup> · [국가 선택](start/choose-country.ko.html) · [내 프록시 사용](start/own-proxy.html)<sup>EN</sup> · [AI 서비스](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [컴퓨터 전체에 적용](start/whole-computer.html)<sup>EN</sup> · [프로그램 하나에 적용](start/one-program.html)<sup>EN</sup> · [TV, 게임기 또는 공유기](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [태블릿](start/tablet.html)<sup>EN</sup> · [Android에서 공유](start/android-hotspot-vpn.html)<sup>EN</sup> · [특정 국가의 서버](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram용 프록시](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "**사이트 열기:** [이 컴퓨터에서](start/connect.html)<sup>EN</sup> · [Android에서](start/phone-android.ko.html) · [iPhone에서](start/iphone.html)<sup>EN</sup> · [국가 선택](start/choose-country.ko.html) · [내 프록시 사용](start/own-proxy.html)<sup>EN</sup> · [AI 서비스](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [컴퓨터 전체에 적용](start/whole-computer.html)<sup>EN</sup> · [프로그램 하나에 적용](start/one-program.html)<sup>EN</sup> · [TV, 게임기 또는 공유기](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [태블릿](start/tablet.html)<sup>EN</sup> · [Android에서 공유](start/android-hotspot-vpn.html)<sup>EN</sup> · [특정 국가의 서버](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram용 프록시](start/free-telegram-proxy.html)<sup>EN</sup> · [iPhone용 앱 5개](start/iphone-apps.html)<sup>EN</sup> · [구형 iPhone](start/iphone-old.html)<sup>EN</sup> · [iPhone 자동 시작](start/iphone-auto-vpn.html)<sup>EN</sup> · [iPhone에서 앱 하나 제외](start/iphone-exclude-app.html)<sup>EN</sup> · [iPhone DNS 및 Wi-Fi 프록시](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "**프록시:** [무료 프록시 찾기](start/find-free-proxies.html)<sup>EN</sup> · [프록시로 연결하기](start/free-proxies-vpn.html)<sup>EN</sup> · [목록 확인하기](start/check-my-list.html)<sup>EN</sup> · [프로그램마다 하나의 주소 사용하기](start/one-address.html)<sup>EN</sup> · [스크립트, AI 에이전트, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**다른 사람에게 앱 보내기:** [인터넷 없이](start/without-internet.html)<sup>EN</sup>",
-   "guides.trouble": "**문제 해결:** [작동하지 않아요](start/it-does-not-work.ko.html) · [연결됐는데 아무것도 안 열림](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN 끄기](start/turn-off-vpn.html)<sup>EN</sup> · [VPN 구독 해지](start/cancel-vpn-subscription.html)<sup>EN</sup> · [프록시, VPN, Tor, DNS 중 무엇?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [사이트가 열리지 않아요](start/site-does-not-open.html)<sup>EN</sup> · [이 서버를 써도 될까요?](start/check-connection.html)<sup>EN</sup> · [일부 사이트만 열려요](start/allowed-sites-only.ko.html) · [새 컴퓨터로 옮기기](start/new-computer.html)<sup>EN</sup> · [앱 삭제하기](start/remove-the-app.html)<sup>EN</sup> · [계정 및 광고 없음](start/no-account-no-ads.html)<sup>EN</sup> · [합법인가요?](start/is-vpn-legal.html)<sup>EN</sup> · [직장에서](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "**경험자를 위한 안내:** [내 VPN 만들기: 무엇을 살까요?](start/buy-own-vpn.html)<sup>EN</sup> · [내 서버](start/i-have-a-key.html)<sup>EN</sup> · [새 서버](start/own-server.html)<sup>EN</sup> · [내 진입 서버](start/own-entry-server.html)<sup>EN</sup> · [인터넷 공유하기](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "**문제 해결:** [작동하지 않아요](start/it-does-not-work.ko.html) · [연결됐는데 아무것도 안 열림](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN 끄기](start/turn-off-vpn.html)<sup>EN</sup> · [VPN 구독 해지](start/cancel-vpn-subscription.html)<sup>EN</sup> · [프록시, VPN, Tor, DNS 중 무엇?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [사이트가 열리지 않아요](start/site-does-not-open.html)<sup>EN</sup> · [이 서버를 써도 될까요?](start/check-connection.html)<sup>EN</sup> · [일부 사이트만 열려요](start/allowed-sites-only.ko.html) · [새 컴퓨터로 옮기기](start/new-computer.html)<sup>EN</sup> · [앱 삭제하기](start/remove-the-app.html)<sup>EN</sup> · [계정 및 광고 없음](start/no-account-no-ads.html)<sup>EN</sup> · [합법인가요?](start/is-vpn-legal.html)<sup>EN</sup> · [직장에서](start/use-at-work.html)<sup>EN</sup> · [VPN 후 인터넷 복구](start/fix-internet.html)<sup>EN</sup> · [업데이트 후 iPhone](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "**경험자를 위한 안내:** [내 VPN 만들기: 무엇을 살까요?](start/buy-own-vpn.html)<sup>EN</sup> · [내 서버](start/i-have-a-key.html)<sup>EN</sup> · [새 서버](start/own-server.html)<sup>EN</sup> · [내 진입 서버](start/own-entry-server.html)<sup>EN</sup> · [인터넷 공유하기](start/help-relatives.html)<sup>EN</sup> · [개인 서버용 라우터 파일](start/home-router.html)<sup>EN</sup> · [Home Assistant 프록시](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[사용 설명서](manual.en.html) · [전체 문서](guides.ko.html) · [웹사이트](index.ko.html)",
    "guides.english": "EN 표시가 있는 페이지는 영어로 되어 있어요.",
    "limits.title": "안전한가요?",
@@ -19144,11 +19360,11 @@
    "more.limits": "مزید کیا جاننا ہے",
    "guides.title": "کام کے حساب سے رہنما ہدایات",
    "guides.text": "سمجھ نہیں آ رہا کہاں سے شروع کریں؟ [چار سوالوں کے جواب آپ کو درست صفحے تک پہنچائیں گے](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**ویب سائٹس کھولیں:** [اس کمپیوٹر پر](start/connect.html)<sup>EN</sup> · [Android پر](start/phone-android.ur.html) · [iPhone پر](start/iphone.html)<sup>EN</sup> · [ملک منتخب کریں](start/choose-country.ur.html) · [اپنی پراکسی کے ذریعے](start/own-proxy.html)<sup>EN</sup> · [AI سروسز](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [پورے کمپیوٹر کے لیے](start/whole-computer.html)<sup>EN</sup> · [ایک پروگرام](start/one-program.html)<sup>EN</sup> · [TV، کنسول یا روٹر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [ٹیبلٹ](start/tablet.html)<sup>EN</sup> · [Android سے شیئر کریں](start/android-hotspot-vpn.html)<sup>EN</sup> · [ایک ملک کا سرور](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram کے لیے پراکسی](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "**ویب سائٹس کھولیں:** [اس کمپیوٹر پر](start/connect.html)<sup>EN</sup> · [Android پر](start/phone-android.ur.html) · [iPhone پر](start/iphone.html)<sup>EN</sup> · [ملک منتخب کریں](start/choose-country.ur.html) · [اپنی پراکسی کے ذریعے](start/own-proxy.html)<sup>EN</sup> · [AI سروسز](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [پورے کمپیوٹر کے لیے](start/whole-computer.html)<sup>EN</sup> · [ایک پروگرام](start/one-program.html)<sup>EN</sup> · [TV، کنسول یا روٹر](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [ٹیبلٹ](start/tablet.html)<sup>EN</sup> · [Android سے شیئر کریں](start/android-hotspot-vpn.html)<sup>EN</sup> · [ایک ملک کا سرور](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram کے لیے پراکسی](start/free-telegram-proxy.html)<sup>EN</sup> · [iPhone کے لیے پانچ ایپس](start/iphone-apps.html)<sup>EN</sup> · [پرانا iPhone](start/iphone-old.html)<sup>EN</sup> · [iPhone پر خودکار آغاز](start/iphone-auto-vpn.html)<sup>EN</sup> · [iPhone پر ایک ایپ الگ کریں](start/iphone-exclude-app.html)<sup>EN</sup> · [iPhone پر DNS اور Wi-Fi پراکسی](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "**پراکسی:** [مفت پراکسی ڈھونڈیں](start/find-free-proxies.html)<sup>EN</sup> · [ان کے ذریعے کنیکٹ کریں](start/free-proxies-vpn.html)<sup>EN</sup> · [فہرست جانچیں](start/check-my-list.html)<sup>EN</sup> · [پروگرام کے لیے ایک پتہ](start/one-address.html)<sup>EN</sup> · [اسکرپٹ، AI ایجنٹ، n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**ایپ کسی کو دیں:** [انٹرنیٹ کے بغیر](start/without-internet.html)<sup>EN</sup>",
-   "guides.trouble": "**مسئلہ:** [یہ کام نہیں کرتا](start/it-does-not-work.ur.html) · [کنیکٹ ہے مگر کچھ نہیں کھلتا](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN بند کرنا](start/turn-off-vpn.html)<sup>EN</sup> · [VPN سبسکرپشن منسوخ کرنا](start/cancel-vpn-subscription.html)<sup>EN</sup> · [پراکسی، VPN، Tor یا DNS؟](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [ویب سائٹ نہیں کھلتی](start/site-does-not-open.html)<sup>EN</sup> · [کیا یہ سرور ٹھیک ہے؟](start/check-connection.html)<sup>EN</sup> · [صرف چند ویب سائٹس کھلتی ہیں](start/allowed-sites-only.ur.html) · [نئے کمپیوٹر پر منتقل کریں](start/new-computer.html)<sup>EN</sup> · [ایپ ہٹائیں](start/remove-the-app.html)<sup>EN</sup> · [بغیر اکاؤنٹ اور اشتہار کے](start/no-account-no-ads.html)<sup>EN</sup> · [کیا یہ قانونی ہے؟](start/is-vpn-legal.html)<sup>EN</sup> · [کام پر](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "**تجربہ کار صارفین کے لیے:** [اپنا VPN: کیا خریدیں](start/buy-own-vpn.html)<sup>EN</sup> · [اپنا سرور](start/i-have-a-key.html)<sup>EN</sup> · [نیا سرور](start/own-server.html)<sup>EN</sup> · [اپنا داخلے کا سرور](start/own-entry-server.html)<sup>EN</sup> · [اپنا انٹرنیٹ شیئر کریں](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "**مسئلہ:** [یہ کام نہیں کرتا](start/it-does-not-work.ur.html) · [کنیکٹ ہے مگر کچھ نہیں کھلتا](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN بند کرنا](start/turn-off-vpn.html)<sup>EN</sup> · [VPN سبسکرپشن منسوخ کرنا](start/cancel-vpn-subscription.html)<sup>EN</sup> · [پراکسی، VPN، Tor یا DNS؟](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [ویب سائٹ نہیں کھلتی](start/site-does-not-open.html)<sup>EN</sup> · [کیا یہ سرور ٹھیک ہے؟](start/check-connection.html)<sup>EN</sup> · [صرف چند ویب سائٹس کھلتی ہیں](start/allowed-sites-only.ur.html) · [نئے کمپیوٹر پر منتقل کریں](start/new-computer.html)<sup>EN</sup> · [ایپ ہٹائیں](start/remove-the-app.html)<sup>EN</sup> · [بغیر اکاؤنٹ اور اشتہار کے](start/no-account-no-ads.html)<sup>EN</sup> · [کیا یہ قانونی ہے؟](start/is-vpn-legal.html)<sup>EN</sup> · [کام پر](start/use-at-work.html)<sup>EN</sup> · [VPN کے بعد انٹرنیٹ درست کریں](start/fix-internet.html)<sup>EN</sup> · [اپڈیٹ کے بعد iPhone](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "**تجربہ کار صارفین کے لیے:** [اپنا VPN: کیا خریدیں](start/buy-own-vpn.html)<sup>EN</sup> · [اپنا سرور](start/i-have-a-key.html)<sup>EN</sup> · [نیا سرور](start/own-server.html)<sup>EN</sup> · [اپنا داخلے کا سرور](start/own-entry-server.html)<sup>EN</sup> · [اپنا انٹرنیٹ شیئر کریں](start/help-relatives.html)<sup>EN</sup> · [اپنے سرور کے لیے راؤٹر فائل](start/home-router.html)<sup>EN</sup> · [Home Assistant پراکسی](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[صارف کی رہنما کتاب](manual.en.html) · [تمام دستاویزات](guides.ur.html) · [ویب سائٹ](index.ur.html)",
    "guides.english": "جن صفحات پر EN لکھا ہے، وہ انگریزی میں ہیں۔",
    "limits.title": "کیا یہ محفوظ ہے؟",
@@ -19431,11 +19647,11 @@
    "more.limits": "আর কী জানা দরকার",
    "guides.title": "কাজ অনুযায়ী নির্দেশিকা",
    "guides.text": "কোথা থেকে শুরু করবেন বুঝতে পারছেন না? [চারটি প্রশ্নের উত্তর দিলে ঠিক পাতায় পৌঁছবেন](start/choose.html)<sup>EN</sup>।",
-   "guides.open": "**সাইট খুলুন:** [এই কম্পিউটারে](start/connect.html)<sup>EN</sup> · [Android-এ](start/phone-android.bn.html) · [iPhone-এ](start/iphone.html)<sup>EN</sup> · [একটি দেশ বেছে নিন](start/choose-country.bn.html) · [নিজের প্রক্সি দিয়ে](start/own-proxy.html)<sup>EN</sup> · [AI পরিষেবা](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [পুরো কম্পিউটারের জন্য](start/whole-computer.html)<sup>EN</sup> · [একটি প্রোগ্রামের জন্য](start/one-program.html)<sup>EN</sup> · [টিভি, কনসোল বা রাউটারের জন্য](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [ট্যাবলেট](start/tablet.html)<sup>EN</sup> · [Android থেকে শেয়ার করুন](start/android-hotspot-vpn.html)<sup>EN</sup> · [একটি দেশের সার্ভার](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram-এর জন্য প্রক্সি](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "**সাইট খুলুন:** [এই কম্পিউটারে](start/connect.html)<sup>EN</sup> · [Android-এ](start/phone-android.bn.html) · [iPhone-এ](start/iphone.html)<sup>EN</sup> · [একটি দেশ বেছে নিন](start/choose-country.bn.html) · [নিজের প্রক্সি দিয়ে](start/own-proxy.html)<sup>EN</sup> · [AI পরিষেবা](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [পুরো কম্পিউটারের জন্য](start/whole-computer.html)<sup>EN</sup> · [একটি প্রোগ্রামের জন্য](start/one-program.html)<sup>EN</sup> · [টিভি, কনসোল বা রাউটারের জন্য](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [ট্যাবলেট](start/tablet.html)<sup>EN</sup> · [Android থেকে শেয়ার করুন](start/android-hotspot-vpn.html)<sup>EN</sup> · [একটি দেশের সার্ভার](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram-এর জন্য প্রক্সি](start/free-telegram-proxy.html)<sup>EN</sup> · [iPhone-এর পাঁচটি অ্যাপ](start/iphone-apps.html)<sup>EN</sup> · [পুরোনো iPhone](start/iphone-old.html)<sup>EN</sup> · [iPhone-এ স্বয়ংক্রিয় চালু](start/iphone-auto-vpn.html)<sup>EN</sup> · [iPhone-এ একটি অ্যাপ বাদ দিন](start/iphone-exclude-app.html)<sup>EN</sup> · [iPhone-এ DNS ও Wi-Fi প্রক্সি](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "**প্রক্সি:** [বিনামূল্যের প্রক্সি খুঁজুন](start/find-free-proxies.html)<sup>EN</sup> · [সেগুলো দিয়ে সংযোগ করুন](start/free-proxies-vpn.html)<sup>EN</sup> · [একটি তালিকা যাচাই করুন](start/check-my-list.html)<sup>EN</sup> · [একটি প্রোগ্রামের জন্য একটি ঠিকানা](start/one-address.html)<sup>EN</sup> · [স্ক্রিপ্ট, AI এজেন্ট, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**কাউকে অ্যাপটি দিন:** [ইন্টারনেট ছাড়াই](start/without-internet.html)<sup>EN</sup>",
-   "guides.trouble": "**সমস্যা:** [কাজ করছে না](start/it-does-not-work.bn.html) · [সংযুক্ত, কিন্তু কিছু খোলে না](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN বন্ধ করা](start/turn-off-vpn.html)<sup>EN</sup> · [VPN সাবস্ক্রিপশন বাতিল করা](start/cancel-vpn-subscription.html)<sup>EN</sup> · [প্রক্সি, VPN, Tor নাকি DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [একটি সাইট খুলছে না](start/site-does-not-open.html)<sup>EN</sup> · [এই সার্ভারটি ভালো কি না](start/check-connection.html)<sup>EN</sup> · [শুধু কয়েকটি সাইট খুলছে](start/allowed-sites-only.bn.html) · [নতুন কম্পিউটারে নিয়ে যান](start/new-computer.html)<sup>EN</sup> · [অ্যাপ সরান](start/remove-the-app.html)<sup>EN</sup> · [অ্যাকাউন্ট ও বিজ্ঞাপন ছাড়া](start/no-account-no-ads.html)<sup>EN</sup> · [এটি কি বৈধ?](start/is-vpn-legal.html)<sup>EN</sup> · [কাজের জায়গায়](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "**অভিজ্ঞদের জন্য:** [নিজের VPN: কী কিনবেন](start/buy-own-vpn.html)<sup>EN</sup> · [নিজের সার্ভার](start/i-have-a-key.html)<sup>EN</sup> · [নতুন সার্ভার](start/own-server.html)<sup>EN</sup> · [নিজের প্রবেশ সার্ভার](start/own-entry-server.html)<sup>EN</sup> · [ইন্টারনেট ভাগ করুন](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "**সমস্যা:** [কাজ করছে না](start/it-does-not-work.bn.html) · [সংযুক্ত, কিন্তু কিছু খোলে না](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN বন্ধ করা](start/turn-off-vpn.html)<sup>EN</sup> · [VPN সাবস্ক্রিপশন বাতিল করা](start/cancel-vpn-subscription.html)<sup>EN</sup> · [প্রক্সি, VPN, Tor নাকি DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [একটি সাইট খুলছে না](start/site-does-not-open.html)<sup>EN</sup> · [এই সার্ভারটি ভালো কি না](start/check-connection.html)<sup>EN</sup> · [শুধু কয়েকটি সাইট খুলছে](start/allowed-sites-only.bn.html) · [নতুন কম্পিউটারে নিয়ে যান](start/new-computer.html)<sup>EN</sup> · [অ্যাপ সরান](start/remove-the-app.html)<sup>EN</sup> · [অ্যাকাউন্ট ও বিজ্ঞাপন ছাড়া](start/no-account-no-ads.html)<sup>EN</sup> · [এটি কি বৈধ?](start/is-vpn-legal.html)<sup>EN</sup> · [কাজের জায়গায়](start/use-at-work.html)<sup>EN</sup> · [VPN-এর পর ইন্টারনেট ঠিক করুন](start/fix-internet.html)<sup>EN</sup> · [আপডেটের পর iPhone](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "**অভিজ্ঞদের জন্য:** [নিজের VPN: কী কিনবেন](start/buy-own-vpn.html)<sup>EN</sup> · [নিজের সার্ভার](start/i-have-a-key.html)<sup>EN</sup> · [নতুন সার্ভার](start/own-server.html)<sup>EN</sup> · [নিজের প্রবেশ সার্ভার](start/own-entry-server.html)<sup>EN</sup> · [ইন্টারনেট ভাগ করুন](start/help-relatives.html)<sup>EN</sup> · [নিজস্ব সার্ভারের রাউটার ফাইল](start/home-router.html)<sup>EN</sup> · [Home Assistant প্রক্সি](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[ব্যবহারকারীর নির্দেশিকা](manual.en.html) · [সব নথি](guides.bn.html) · [ওয়েবসাইট](index.bn.html)",
    "guides.english": "EN চিহ্নিত পাতাগুলো ইংরেজিতে।",
    "limits.title": "এটি কি নিরাপদ?",
@@ -19718,11 +19934,11 @@
    "more.limits": "Yana nimalarni bilish kerak",
    "guides.title": "Vazifalar bo‘yicha qo‘llanmalar",
    "guides.text": "Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yordam beradi](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**Saytlarni ochish:** [shu kompyuterda](start/connect.html)<sup>EN</sup> · [Android’da](start/phone-android.uz.html) · [iPhone’da](start/iphone.html)<sup>EN</sup> · [mamlakat tanlash](start/choose-country.uz.html) · [o‘z proksim orqali](start/own-proxy.html)<sup>EN</sup> · [sun’iy intellekt xizmatlari](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [butun kompyuter uchun](start/whole-computer.html)<sup>EN</sup> · [bitta dastur](start/one-program.html)<sup>EN</sup> · [televizor, o‘yin pristavkasi yoki marshrutizator](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [planshet](start/tablet.html)<sup>EN</sup> · [Android’dan ulashish](start/android-hotspot-vpn.html)<sup>EN</sup> · [kerakli mamlakatdagi server](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram uchun proksi](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "**Saytlarni ochish:** [shu kompyuterda](start/connect.html)<sup>EN</sup> · [Android’da](start/phone-android.uz.html) · [iPhone’da](start/iphone.html)<sup>EN</sup> · [mamlakat tanlash](start/choose-country.uz.html) · [o‘z proksim orqali](start/own-proxy.html)<sup>EN</sup> · [sun’iy intellekt xizmatlari](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [butun kompyuter uchun](start/whole-computer.html)<sup>EN</sup> · [bitta dastur](start/one-program.html)<sup>EN</sup> · [televizor, o‘yin pristavkasi yoki marshrutizator](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [planshet](start/tablet.html)<sup>EN</sup> · [Android’dan ulashish](start/android-hotspot-vpn.html)<sup>EN</sup> · [kerakli mamlakatdagi server](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram uchun proksi](start/free-telegram-proxy.html)<sup>EN</sup> · [iPhone uchun beshta ilova](start/iphone-apps.html)<sup>EN</sup> · [eski iPhone](start/iphone-old.html)<sup>EN</sup> · [iPhone’da avtomatik ishga tushirish](start/iphone-auto-vpn.html)<sup>EN</sup> · [iPhone’da bitta ilovani chiqarib tashlash](start/iphone-exclude-app.html)<sup>EN</sup> · [iPhone’da DNS va Wi-Fi proksi](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "**Proksilar:** [bepullarini topish](start/find-free-proxies.html)<sup>EN</sup> · [ular orqali ulanish](start/free-proxies-vpn.html)<sup>EN</sup> · [ro‘yxatni tekshirish](start/check-my-list.html)<sup>EN</sup> · [dastur uchun bitta manzil](start/one-address.html)<sup>EN</sup> · [skriptlar, sun’iy intellekt agentlari, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**Ilovani birovga berish:** [internetsiz](start/without-internet.html)<sup>EN</sup>",
-   "guides.trouble": "**Muammolar:** [ishlamayapti](start/it-does-not-work.uz.html) · [ulangan, lekin hech narsa ochilmaydi](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN’ni o‘chirish](start/turn-off-vpn.html)<sup>EN</sup> · [VPN obunasini bekor qilish](start/cancel-vpn-subscription.html)<sup>EN</sup> · [proksi, VPN, Tor yoki DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [sayt ochilmayapti](start/site-does-not-open.html)<sup>EN</sup> · [bu server yaxshimi?](start/check-connection.html)<sup>EN</sup> · [faqat ayrim saytlar ochilyapti](start/allowed-sites-only.uz.html) · [yangi kompyuterga ko‘chirish](start/new-computer.html)<sup>EN</sup> · [ilovani olib tashlash](start/remove-the-app.html)<sup>EN</sup> · [hisobsiz va reklamasiz](start/no-account-no-ads.html)<sup>EN</sup> · [bu qonuniymi?](start/is-vpn-legal.html)<sup>EN</sup> · [ishda](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "**Tajribali foydalanuvchilar uchun:** [o‘z VPNingiz: nimalarni olish kerak](start/buy-own-vpn.html)<sup>EN</sup> · [o‘z serveringiz](start/i-have-a-key.html)<sup>EN</sup> · [yangi server](start/own-server.html)<sup>EN</sup> · [o‘z kirish serveringiz](start/own-entry-server.html)<sup>EN</sup> · [internetni ulashish](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "**Muammolar:** [ishlamayapti](start/it-does-not-work.uz.html) · [ulangan, lekin hech narsa ochilmaydi](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN’ni o‘chirish](start/turn-off-vpn.html)<sup>EN</sup> · [VPN obunasini bekor qilish](start/cancel-vpn-subscription.html)<sup>EN</sup> · [proksi, VPN, Tor yoki DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [sayt ochilmayapti](start/site-does-not-open.html)<sup>EN</sup> · [bu server yaxshimi?](start/check-connection.html)<sup>EN</sup> · [faqat ayrim saytlar ochilyapti](start/allowed-sites-only.uz.html) · [yangi kompyuterga ko‘chirish](start/new-computer.html)<sup>EN</sup> · [ilovani olib tashlash](start/remove-the-app.html)<sup>EN</sup> · [hisobsiz va reklamasiz](start/no-account-no-ads.html)<sup>EN</sup> · [bu qonuniymi?](start/is-vpn-legal.html)<sup>EN</sup> · [ishda](start/use-at-work.html)<sup>EN</sup> · [VPN’dan keyin internetni tuzatish](start/fix-internet.html)<sup>EN</sup> · [yangilashdan keyin iPhone](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "**Tajribali foydalanuvchilar uchun:** [o‘z VPNingiz: nimalarni olish kerak](start/buy-own-vpn.html)<sup>EN</sup> · [o‘z serveringiz](start/i-have-a-key.html)<sup>EN</sup> · [yangi server](start/own-server.html)<sup>EN</sup> · [o‘z kirish serveringiz](start/own-entry-server.html)<sup>EN</sup> · [internetni ulashish](start/help-relatives.html)<sup>EN</sup> · [o‘z serveringiz uchun router fayli](start/home-router.html)<sup>EN</sup> · [Home Assistant proksi](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Foydalanuvchi qo‘llanmasi](manual.en.html) · [Barcha hujjatlar](guides.uz.html) · [Veb-sayt](index.uz.html)",
    "guides.english": "EN deb belgilangan sahifalar ingliz tilida.",
    "limits.title": "Xavfsizmi?",
@@ -20005,11 +20221,11 @@
    "more.limits": "Тағы нені білу керек",
    "guides.title": "Мақсатқа сай нұсқаулықтар",
    "guides.text": "Неден бастарыңызды білмей тұрсыз ба? [Төрт сұрақ сізді керекті бетке бағыттайды](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**Сайттарды ашу:** [осы компьютерде](start/connect.html)<sup>EN</sup> · [Android жүйесінде](start/phone-android.kk.html) · [iPhone-да](start/iphone.html)<sup>EN</sup> · [ел таңдау](start/choose-country.kk.html) · [өз проксиім арқылы](start/own-proxy.html)<sup>EN</sup> · [ЖИ қызметтері](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [бүкіл компьютерге](start/whole-computer.html)<sup>EN</sup> · [бір бағдарламаға](start/one-program.html)<sup>EN</sup> · [теледидарға, консольге не маршрутизаторға](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [планшет](start/tablet.html)<sup>EN</sup> · [Android-тан тарату](start/android-hotspot-vpn.html)<sup>EN</sup> · [керекті елдегі сервер](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram үшін прокси](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "**Сайттарды ашу:** [осы компьютерде](start/connect.html)<sup>EN</sup> · [Android жүйесінде](start/phone-android.kk.html) · [iPhone-да](start/iphone.html)<sup>EN</sup> · [ел таңдау](start/choose-country.kk.html) · [өз проксиім арқылы](start/own-proxy.html)<sup>EN</sup> · [ЖИ қызметтері](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [бүкіл компьютерге](start/whole-computer.html)<sup>EN</sup> · [бір бағдарламаға](start/one-program.html)<sup>EN</sup> · [теледидарға, консольге не маршрутизаторға](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [планшет](start/tablet.html)<sup>EN</sup> · [Android-тан тарату](start/android-hotspot-vpn.html)<sup>EN</sup> · [керекті елдегі сервер](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram үшін прокси](start/free-telegram-proxy.html)<sup>EN</sup> · [iPhone-ға арналған бес қолданба](start/iphone-apps.html)<sup>EN</sup> · [ескі iPhone](start/iphone-old.html)<sup>EN</sup> · [iPhone-да автоіске қосу](start/iphone-auto-vpn.html)<sup>EN</sup> · [iPhone-да бір қолданбаны бөлек қалдыру](start/iphone-exclude-app.html)<sup>EN</sup> · [iPhone-да DNS және Wi-Fi прокси](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "**Проксилер:** [тегінін табу](start/find-free-proxies.html)<sup>EN</sup> · [солар арқылы қосылу](start/free-proxies-vpn.html)<sup>EN</sup> · [тізімді тексеру](start/check-my-list.html)<sup>EN</sup> · [бағдарламаға бір мекенжай](start/one-address.html)<sup>EN</sup> · [скрипттер, ЖИ агенттері, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**Қолданбаны біреуге беру:** [интернетсіз](start/without-internet.html)<sup>EN</sup>",
-   "guides.trouble": "**Мәселе:** [жұмыс істемейді](start/it-does-not-work.kk.html) · [қосылған, бірақ ештеңе ашылмайды](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN-ді өшіру](start/turn-off-vpn.html)<sup>EN</sup> · [VPN жазылымынан бас тарту](start/cancel-vpn-subscription.html)<sup>EN</sup> · [прокси, VPN, Tor әлде DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [сайт ашылмайды](start/site-does-not-open.html)<sup>EN</sup> · [бұл сервер жарай ма?](start/check-connection.html)<sup>EN</sup> · [тек бірнеше сайт ашылады](start/allowed-sites-only.kk.html) · [жаңа компьютерге көшіру](start/new-computer.html)<sup>EN</sup> · [қолданбаны өшіру](start/remove-the-app.html)<sup>EN</sup> · [тіркелгісіз және жарнамасыз](start/no-account-no-ads.html)<sup>EN</sup> · [бұл заңды ма?](start/is-vpn-legal.html)<sup>EN</sup> · [жұмыста](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "**Тәжірибелі пайдаланушыларға:** [жеке VPN: не сатып алу керек](start/buy-own-vpn.html)<sup>EN</sup> · [өз серверіңіз](start/i-have-a-key.html)<sup>EN</sup> · [жаңа сервер](start/own-server.html)<sup>EN</sup> · [өз кіру серверіңіз](start/own-entry-server.html)<sup>EN</sup> · [интернетіңізді бөлісу](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "**Мәселе:** [жұмыс істемейді](start/it-does-not-work.kk.html) · [қосылған, бірақ ештеңе ашылмайды](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN-ді өшіру](start/turn-off-vpn.html)<sup>EN</sup> · [VPN жазылымынан бас тарту](start/cancel-vpn-subscription.html)<sup>EN</sup> · [прокси, VPN, Tor әлде DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [сайт ашылмайды](start/site-does-not-open.html)<sup>EN</sup> · [бұл сервер жарай ма?](start/check-connection.html)<sup>EN</sup> · [тек бірнеше сайт ашылады](start/allowed-sites-only.kk.html) · [жаңа компьютерге көшіру](start/new-computer.html)<sup>EN</sup> · [қолданбаны өшіру](start/remove-the-app.html)<sup>EN</sup> · [тіркелгісіз және жарнамасыз](start/no-account-no-ads.html)<sup>EN</sup> · [бұл заңды ма?](start/is-vpn-legal.html)<sup>EN</sup> · [жұмыста](start/use-at-work.html)<sup>EN</sup> · [VPN-нен кейін интернетті жөндеу](start/fix-internet.html)<sup>EN</sup> · [жаңартудан кейін iPhone](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "**Тәжірибелі пайдаланушыларға:** [жеке VPN: не сатып алу керек](start/buy-own-vpn.html)<sup>EN</sup> · [өз серверіңіз](start/i-have-a-key.html)<sup>EN</sup> · [жаңа сервер](start/own-server.html)<sup>EN</sup> · [өз кіру серверіңіз](start/own-entry-server.html)<sup>EN</sup> · [интернетіңізді бөлісу](start/help-relatives.html)<sup>EN</sup> · [өз серверіңізге роутер файлы](start/home-router.html)<sup>EN</sup> · [Home Assistant прокси](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[Пайдаланушы нұсқаулығы](manual.en.html) · [Барлық құжат](guides.kk.html) · [Веб-сайт](index.kk.html)",
    "guides.english": "EN белгісі бар беттер ағылшын тілінде.",
    "limits.title": "Бұл қауіпсіз бе?",
@@ -20292,11 +20508,11 @@
    "more.limits": "Bilməli olduğunuz başqa məqamlar",
    "guides.title": "Tapşırığa uyğun təlimatlar",
    "guides.text": "Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə yönəldəcək](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**Saytları açın:** [bu kompüterdə](start/connect.html)<sup>EN</sup> · [Android-də](start/phone-android.az.html) · [iPhone-da](start/iphone.html)<sup>EN</sup> · [ölkə seçin](start/choose-country.az.html) · [öz proxy-nizlə](start/own-proxy.html)<sup>EN</sup> · [süni intellekt xidmətləri](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [bütün kompüterdə](start/whole-computer.html)<sup>EN</sup> · [bir proqramda](start/one-program.html)<sup>EN</sup> · [televizor, pristavka və ya routerdə](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [planşet](start/tablet.html)<sup>EN</sup> · [Android-dən paylaşmaq](start/android-hotspot-vpn.html)<sup>EN</sup> · [lazım olan ölkədə server](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram üçün proxy](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "**Saytları açın:** [bu kompüterdə](start/connect.html)<sup>EN</sup> · [Android-də](start/phone-android.az.html) · [iPhone-da](start/iphone.html)<sup>EN</sup> · [ölkə seçin](start/choose-country.az.html) · [öz proxy-nizlə](start/own-proxy.html)<sup>EN</sup> · [süni intellekt xidmətləri](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [bütün kompüterdə](start/whole-computer.html)<sup>EN</sup> · [bir proqramda](start/one-program.html)<sup>EN</sup> · [televizor, pristavka və ya routerdə](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [planşet](start/tablet.html)<sup>EN</sup> · [Android-dən paylaşmaq](start/android-hotspot-vpn.html)<sup>EN</sup> · [lazım olan ölkədə server](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram üçün proxy](start/free-telegram-proxy.html)<sup>EN</sup> · [iPhone üçün beş tətbiq](start/iphone-apps.html)<sup>EN</sup> · [köhnə iPhone](start/iphone-old.html)<sup>EN</sup> · [iPhone-da avtomatik başlatma](start/iphone-auto-vpn.html)<sup>EN</sup> · [iPhone-da bir tətbiqi istisna etmək](start/iphone-exclude-app.html)<sup>EN</sup> · [iPhone-da DNS və Wi-Fi proxy](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "**Proxy-lər:** [pulsuz olanları tapın](start/find-free-proxies.html)<sup>EN</sup> · [onlarla qoşulun](start/free-proxies-vpn.html)<sup>EN</sup> · [siyahını yoxlayın](start/check-my-list.html)<sup>EN</sup> · [proqram üçün bir ünvan](start/one-address.html)<sup>EN</sup> · [skriptlər, süni intellekt agentləri, n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**Tətbiqi kiməsə verin:** [internetsiz](start/without-internet.html)<sup>EN</sup>",
-   "guides.trouble": "**Problem:** [işləmir](start/it-does-not-work.az.html) · [qoşulub, amma heç nə açılmır](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN-i söndürmək](start/turn-off-vpn.html)<sup>EN</sup> · [VPN abunəliyini ləğv etmək](start/cancel-vpn-subscription.html)<sup>EN</sup> · [proksi, VPN, Tor, yoxsa DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [sayt açılmır](start/site-does-not-open.html)<sup>EN</sup> · [bu server yaxşıdır?](start/check-connection.html)<sup>EN</sup> · [yalnız bir neçə sayt açılır](start/allowed-sites-only.az.html) · [yeni kompüterə köçürün](start/new-computer.html)<sup>EN</sup> · [tətbiqi silin](start/remove-the-app.html)<sup>EN</sup> · [hesabsız və reklamsız](start/no-account-no-ads.html)<sup>EN</sup> · [bu qanunidir?](start/is-vpn-legal.html)<sup>EN</sup> · [işdə](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "**Təcrübəli istifadəçilər üçün:** [öz VPN-iniz: nə almaq lazımdır](start/buy-own-vpn.html)<sup>EN</sup> · [öz serveriniz](start/i-have-a-key.html)<sup>EN</sup> · [yeni server](start/own-server.html)<sup>EN</sup> · [öz giriş serveriniz](start/own-entry-server.html)<sup>EN</sup> · [internetinizi paylaşın](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "**Problem:** [işləmir](start/it-does-not-work.az.html) · [qoşulub, amma heç nə açılmır](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN-i söndürmək](start/turn-off-vpn.html)<sup>EN</sup> · [VPN abunəliyini ləğv etmək](start/cancel-vpn-subscription.html)<sup>EN</sup> · [proksi, VPN, Tor, yoxsa DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [sayt açılmır](start/site-does-not-open.html)<sup>EN</sup> · [bu server yaxşıdır?](start/check-connection.html)<sup>EN</sup> · [yalnız bir neçə sayt açılır](start/allowed-sites-only.az.html) · [yeni kompüterə köçürün](start/new-computer.html)<sup>EN</sup> · [tətbiqi silin](start/remove-the-app.html)<sup>EN</sup> · [hesabsız və reklamsız](start/no-account-no-ads.html)<sup>EN</sup> · [bu qanunidir?](start/is-vpn-legal.html)<sup>EN</sup> · [işdə](start/use-at-work.html)<sup>EN</sup> · [VPN-dən sonra interneti düzəltmək](start/fix-internet.html)<sup>EN</sup> · [yeniləmədən sonra iPhone](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "**Təcrübəli istifadəçilər üçün:** [öz VPN-iniz: nə almaq lazımdır](start/buy-own-vpn.html)<sup>EN</sup> · [öz serveriniz](start/i-have-a-key.html)<sup>EN</sup> · [yeni server](start/own-server.html)<sup>EN</sup> · [öz giriş serveriniz](start/own-entry-server.html)<sup>EN</sup> · [internetinizi paylaşın](start/help-relatives.html)<sup>EN</sup> · [öz serveriniz üçün router faylı](start/home-router.html)<sup>EN</sup> · [Home Assistant proxy](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[İstifadəçi təlimatı](manual.en.html) · [Bütün sənədlər](guides.az.html) · [Veb-sayt](index.az.html)",
    "guides.english": "EN işarəli səhifələr ingiliscədir.",
    "limits.title": "Təhlükəsizdirmi?",
@@ -20579,11 +20795,11 @@
    "more.limits": "သိထားသင့်သည့် အခြားအချက်များ",
    "guides.title": "လုပ်ဆောင်စရာအလိုက် လမ်းညွှန်များ",
    "guides.text": "ဘယ်ကစရမလဲ မသိဘူးလား။ [မေးခွန်းလေးခုဖြေပြီး သင့်အတွက် သင့်တော်သောစာမျက်နှာကို ရှာပါ](start/choose.html)<sup>EN</sup>.",
-   "guides.open": "**ဝဘ်ဆိုက်များဖွင့်ရန်:** [ဒီကွန်ပျူတာတွင်](start/connect.html)<sup>EN</sup> · [Android တွင်](start/phone-android.my.html) · [iPhone တွင်](start/iphone.html)<sup>EN</sup> · [နိုင်ငံရွေးရန်](start/choose-country.my.html) · [ကိုယ်ပိုင်ပရောက်စီမှတစ်ဆင့်](start/own-proxy.html)<sup>EN</sup> · [AI ဝန်ဆောင်မှုများ](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [ကွန်ပျူတာတစ်ခုလုံးအတွက်](start/whole-computer.html)<sup>EN</sup> · [ပရိုဂရမ်တစ်ခုအတွက်](start/one-program.html)<sup>EN</sup> · [TV၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [တက်ဘလက်](start/tablet.html)<sup>EN</sup> · [Android မှ မျှဝေရန်](start/android-hotspot-vpn.html)<sup>EN</sup> · [နိုင်ငံတစ်ခုမှ ဆာဗာ](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram အတွက် ပရောက်စီ](start/free-telegram-proxy.html)<sup>EN</sup>",
+   "guides.open": "**ဝဘ်ဆိုက်များဖွင့်ရန်:** [ဒီကွန်ပျူတာတွင်](start/connect.html)<sup>EN</sup> · [Android တွင်](start/phone-android.my.html) · [iPhone တွင်](start/iphone.html)<sup>EN</sup> · [နိုင်ငံရွေးရန်](start/choose-country.my.html) · [ကိုယ်ပိုင်ပရောက်စီမှတစ်ဆင့်](start/own-proxy.html)<sup>EN</sup> · [AI ဝန်ဆောင်မှုများ](start/ai-services.html)<sup>EN</sup> · [Telegram](start/telegram.html)<sup>EN</sup> · [ကွန်ပျူတာတစ်ခုလုံးအတွက်](start/whole-computer.html)<sup>EN</sup> · [ပရိုဂရမ်တစ်ခုအတွက်](start/one-program.html)<sup>EN</sup> · [TV၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ](start/tv-console-router.html)<sup>EN</sup> · [PlayStation](start/playstation.html)<sup>EN</sup> · [Nintendo Switch](start/nintendo-switch.html)<sup>EN</sup> · [Xbox](start/xbox.html)<sup>EN</sup> · [Android TV](start/android-tv.html)<sup>EN</sup> · [Samsung, LG](start/tv-samsung-lg.html)<sup>EN</sup> · [Fire TV](start/fire-tv.html)<sup>EN</sup> · [Sony, Philips, TCL](start/tv-brands.html)<sup>EN</sup> · [Apple TV](start/apple-tv.html)<sup>EN</sup> · [တက်ဘလက်](start/tablet.html)<sup>EN</sup> · [Android မှ မျှဝေရန်](start/android-hotspot-vpn.html)<sup>EN</sup> · [နိုင်ငံတစ်ခုမှ ဆာဗာ](start/free-vpn-by-country.html)<sup>EN</sup> · [Telegram အတွက် ပရောက်စီ](start/free-telegram-proxy.html)<sup>EN</sup> · [iPhone အက်ပ် ၅ ခု](start/iphone-apps.html)<sup>EN</sup> · [iPhone အဟောင်း](start/iphone-old.html)<sup>EN</sup> · [iPhone အလိုအလျောက်စတင်ရန်](start/iphone-auto-vpn.html)<sup>EN</sup> · [iPhone တွင် အက်ပ်တစ်ခု ချန်လှပ်ရန်](start/iphone-exclude-app.html)<sup>EN</sup> · [iPhone DNS နှင့် Wi-Fi ပရောက်စီ](start/iphone-dns-proxy.html)<sup>EN</sup>",
    "guides.proxies": "**ပရောက်စီများ:** [အခမဲ့ရှာရန်](start/find-free-proxies.html)<sup>EN</sup> · [၎င်းတို့မှတစ်ဆင့် ချိတ်ဆက်ရန်](start/free-proxies-vpn.html)<sup>EN</sup> · [စာရင်းတစ်ခု စစ်ရန်](start/check-my-list.html)<sup>EN</sup> · [ပရိုဂရမ်တစ်ခုအတွက် လိပ်စာတစ်ခု](start/one-address.html)<sup>EN</sup> · [စခရစ်များ၊ AI အေးဂျင့်များ၊ n8n](start/api-mcp-n8n.html)<sup>EN</sup>",
    "guides.people": "**တစ်စုံတစ်ဦးကို အက်ပ်ပေးရန်:** [အင်တာနက်မပါဘဲ](start/without-internet.html)<sup>EN</sup>",
-   "guides.trouble": "**ပြဿနာ:** [အလုပ်မလုပ်ပါ](start/it-does-not-work.my.html) · [ချိတ်ဆက်ထားသော်လည်း ဘာမှမပွင့်](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN ကို ပိတ်ရန်](start/turn-off-vpn.html)<sup>EN</sup> · [VPN စာရင်းသွင်းမှုကို ပယ်ဖျက်ရန်](start/cancel-vpn-subscription.html)<sup>EN</sup> · [ပရောက်စီ၊ VPN၊ Tor သို့မဟုတ် DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [ဝဘ်ဆိုက်မဖွင့်ပါ](start/site-does-not-open.html)<sup>EN</sup> · [ဒီဆာဗာကောင်းသလား](start/check-connection.html)<sup>EN</sup> · [ဝဘ်ဆိုက်အနည်းငယ်သာ ဖွင့်ရသည်](start/allowed-sites-only.my.html) · [ကွန်ပျူတာအသစ်သို့ ပြောင်းရွှေ့ရန်](start/new-computer.html)<sup>EN</sup> · [အက်ပ်ဖယ်ရှားရန်](start/remove-the-app.html)<sup>EN</sup> · [အကောင့်မလို၊ ကြော်ငြာမရှိ](start/no-account-no-ads.html)<sup>EN</sup> · [တရားဝင်သလား](start/is-vpn-legal.html)<sup>EN</sup> · [အလုပ်တွင်](start/use-at-work.html)<sup>EN</sup>",
-   "guides.expert": "**အတွေ့အကြုံရှိသူများအတွက်:** [ကိုယ်ပိုင် VPN ဝယ်ယူရန်](start/buy-own-vpn.html)<sup>EN</sup> · [ကိုယ်ပိုင်ဆာဗာ](start/i-have-a-key.html)<sup>EN</sup> · [ဆာဗာအသစ်](start/own-server.html)<sup>EN</sup> · [ကိုယ်ပိုင်ဝင်ပေါက်ဆာဗာ](start/own-entry-server.html)<sup>EN</sup> · [သင့်အင်တာနက်မျှဝေရန်](start/help-relatives.html)<sup>EN</sup>",
+   "guides.trouble": "**ပြဿနာ:** [အလုပ်မလုပ်ပါ](start/it-does-not-work.my.html) · [ချိတ်ဆက်ထားသော်လည်း ဘာမှမပွင့်](start/connected-but-nothing-opens.html)<sup>EN</sup> · [VPN ကို ပိတ်ရန်](start/turn-off-vpn.html)<sup>EN</sup> · [VPN စာရင်းသွင်းမှုကို ပယ်ဖျက်ရန်](start/cancel-vpn-subscription.html)<sup>EN</sup> · [ပရောက်စီ၊ VPN၊ Tor သို့မဟုတ် DNS?](start/vpn-proxy-tor-dns.html)<sup>EN</sup> · [ဝဘ်ဆိုက်မဖွင့်ပါ](start/site-does-not-open.html)<sup>EN</sup> · [ဒီဆာဗာကောင်းသလား](start/check-connection.html)<sup>EN</sup> · [ဝဘ်ဆိုက်အနည်းငယ်သာ ဖွင့်ရသည်](start/allowed-sites-only.my.html) · [ကွန်ပျူတာအသစ်သို့ ပြောင်းရွှေ့ရန်](start/new-computer.html)<sup>EN</sup> · [အက်ပ်ဖယ်ရှားရန်](start/remove-the-app.html)<sup>EN</sup> · [အကောင့်မလို၊ ကြော်ငြာမရှိ](start/no-account-no-ads.html)<sup>EN</sup> · [တရားဝင်သလား](start/is-vpn-legal.html)<sup>EN</sup> · [အလုပ်တွင်](start/use-at-work.html)<sup>EN</sup> · [VPN ပြီးနောက် အင်တာနက်ပြင်ရန်](start/fix-internet.html)<sup>EN</sup> · [အပ်ဒိတ်ပြီးနောက် iPhone](start/iphone-after-update.html)<sup>EN</sup>",
+   "guides.expert": "**အတွေ့အကြုံရှိသူများအတွက်:** [ကိုယ်ပိုင် VPN ဝယ်ယူရန်](start/buy-own-vpn.html)<sup>EN</sup> · [ကိုယ်ပိုင်ဆာဗာ](start/i-have-a-key.html)<sup>EN</sup> · [ဆာဗာအသစ်](start/own-server.html)<sup>EN</sup> · [ကိုယ်ပိုင်ဝင်ပေါက်ဆာဗာ](start/own-entry-server.html)<sup>EN</sup> · [သင့်အင်တာနက်မျှဝေရန်](start/help-relatives.html)<sup>EN</sup> · [ကိုယ်ပိုင်ဆာဗာအတွက် ရောက်တာဖိုင်](start/home-router.html)<sup>EN</sup> · [Home Assistant ပရောက်စီ](start/home-assistant-vpn.html)<sup>EN</sup>",
    "guides.line": "[အသုံးပြုသူလမ်းညွှန်](manual.en.html) · [စာရွက်စာတမ်းအားလုံး](guides.my.html) · [ဝဘ်ဆိုက်](index.my.html)",
    "guides.english": "EN ဟု အမှတ်အသားပြုထားသော စာမျက်နှာများမှာ အင်္ဂလိပ်ဘာသာဖြစ်သည်။",
    "limits.title": "လုံခြုံပါသလား။",

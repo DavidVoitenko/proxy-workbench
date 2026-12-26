@@ -243,7 +243,8 @@ proxy-workbench
 | --- | --- |
 | Другую страну | **Страна**. Сначала там стоит **Самая быстрая** |
 | Все программы, а не только браузер | **Все способы и настройки → Весь компьютер**, переключатель виден, пока вы подключены через сервер. [Инструкция](../start/whole-computer.ru.md) |
-| Только браузер, без установки | Расширение для браузера с одной кнопкой. [Инструкция](../start/extension.ru.md) |
+| Только браузер, без установки | Расширение для браузера с одной кнопкой: один сайт или вкладка, быстрые группы, перенос правил из SwitchyOmega и проверка того, что видят сайты. [Инструкция](../start/extension.ru.md) |
+| Вернуть интернет после другого VPN | Карточка **Вернуть интернет после VPN** (или `diagnose vpn-error КОД` для ошибок Windows): осмотр, обратимые правки, WSL 2 и Docker. [Инструкция](../start/fix-internet.ru.md) |
 | Только некоторые сайты или все, кроме банка | **Все способы и настройки → Выбрать, какие сайты идут через подключение** |
 | Только некоторые программы через VPN (Windows и Linux) | **Все способы и настройки → Выбрать, какие сайты идут через подключение → Программы → Только эти программы через VPN**. Нужен режим **Весь компьютер, все программы (VPN)** (`unblock up --device --only-app ПУТЬ`). [Инструкция](../start/whole-computer.ru.md#только-некоторые-программы) |
 | Чтобы при обрыве VPN сайты в браузере ждали | **Все способы и настройки → Выбрать, какие сайты идут через подключение**, затем **Не выходить в интернет, если связь пропала** и **Сохранить**. Программам, которые не замечают VPN, нужен ещё и **Весь компьютер** |
@@ -259,8 +260,8 @@ proxy-workbench
 ### На телефоне
 
 - Для **Android** есть своё приложение, Workbench VPN, с той же кнопкой. Его также можно [установить с компьютера по кабелю USB](../start/phone-android.ru.md#by-cable) в разделе **Все способы и настройки → Телефон и другие устройства → Телефон Android → Установить на телефон по кабелю**. Оно раздаёт VPN [телевизору, приставке, компьютеру или другому телефону](../start/tv-console-router.ru.md): второй телефон сканирует QR-код, остальным нужны адрес и порт. С вашего согласия оно пускает мимо VPN [Android Auto, сообщения, звонки по Wi-Fi и платежи](../phone/phone-extras.ru.md#android-auto-сообщения-и-звонки-по-wi-fi): через VPN они часто ломаются. Оно само включается в чужом Wi-Fi, прячется за другим значком и переезжает на новый телефон. [Инструкция](../start/phone-android.ru.md)
-- **iPhone:** начните со страницы [Ваш iPhone](../start/iphone.ru.md): ответьте максимум на три вопроса и получите один способ с шагами (Hiddify, Karing, свой ключ, Wi-Fi от компьютера по QR или домашний шлюз). Подробнее: [с компьютером](../start/phone-iphone.ru.md) и [без компьютера](../start/iphone-without-computer.ru.md).
-- **Приставки и телевизоры через Docker (Linux по кабелю):** [VPN на весь дом: приставка, телевизор, iPhone](../start/home-gateway.ru.md) запускает один контейнер (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) на постоянно включённом компьютере с Linux, подключённом к роутеру кабелем. На устройстве меняются только IP, Шлюз и DNS (если роутер раздаёт IPv6, выключите его на роутере или устройстве). Страница на адресе контейнера говорит каждому устройству, идёт ли оно через VPN. [Правила для отдельных устройств](../start/home-gateway.ru.md#разные-правила-для-разных-устройств): телевизор работает и без VPN, детский режим, меньше рекламы. [Справка по Docker](../automation/docker.ru.md#home-gateway).
+- **iPhone:** начните со страницы [Ваш iPhone](../start/iphone.ru.md): ответьте максимум на три вопроса и получите один способ с шагами (Hiddify, Karing, свой ключ, Wi-Fi от компьютера по QR или домашний шлюз). Подробнее: [с компьютером](../start/phone-iphone.ru.md), [без компьютера](../start/iphone-without-computer.ru.md), [пять бесплатных приложений](../start/iphone-apps.ru.md), [старый iPhone](../start/iphone-old.ru.md), [автозапуск](../start/iphone-auto-vpn.ru.md), [одна программа без VPN](../start/iphone-exclude-app.ru.md), [после обновления iOS](../start/iphone-after-update.ru.md) и [защищённый DNS и прокси в Wi-Fi](../start/iphone-dns-proxy.ru.md).
+- **Приставки и телевизоры через Docker (Linux по кабелю):** [VPN на весь дом: приставка, телевизор, iPhone](../start/home-gateway.ru.md) запускает один контейнер (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) на постоянно включённом компьютере с Linux, подключённом к роутеру кабелем. На устройстве меняются только IP, Шлюз и DNS (если роутер раздаёт IPv6, выключите его на роутере или устройстве). Страница на адресе контейнера показывает карточку «VPN работает» со знаком телевизора и тремя шагами и говорит, идёт ли устройство через VPN. [Правила для отдельных устройств](../start/home-gateway.ru.md#разные-правила-для-разных-устройств): телевизор работает и без VPN, детский режим, меньше рекламы. Для своего сервера можно подготовить [офлайн-файлы для роутера](../start/home-router.ru.md) или собрать [локальное приложение Home Assistant](../start/home-assistant-vpn.ru.md). [Справка по Docker](../automation/docker.ru.md#home-gateway).
 
 ### С другими людьми
 
@@ -330,6 +331,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 ```
 
 В версии 4.0.0 и новее вместо `--url` можно указать готовую проверку нейросети: `run --service chatgpt --service claude` или `--service ai` для всех девяти. Страница «недоступно в вашей стране» проверку не проходит. Как подключиться через такой адрес: [нейросети](../start/ai-services.ru.md).
+
+Свой список прокси можно проверить одной командой на живые адреса, страну, скорость и подмену сайтов с помощью [proxy-checker](../proxies/proxy-checker.ru.md). Для бережной работы со списками предусмотрены [спокойный режим сбора](../proxies/polite-collection.ru.md) с учётом `robots.txt` и `Retry-After` и [оценка новых открытых списков](../proxies/source-discovery.ru.md) без автовключения.
 
 <details markdown="1">
 <summary>Поиск, личные списки и диагностика</summary>
@@ -905,7 +908,9 @@ Linux AppImage очищает унаследованные настройки Wo
 
 [Проверьте соединение](../vpn/connection-review.md) через собственный HTTPS-сервис. [Системный прокси](../gateway/system-proxy.md) изначально выключен и действует на приложения, которые учитывают настройки ОС. Чтобы APT и Docker CLI подхватывали настройки в новых терминалах, [выберите файл запуска оболочки](../gateway/dev-clients.md#activate-apt-and-docker-in-new-shells). Для активированного устройства [измените подписку](../vpn/vpn-subscription.md#refresh-an-activated-device) и обновите её в клиенте.
 
-Чтобы git, npm, pip, Docker, VS Code или ИИ-программы шли через ваш VPN или шлюз, выполните `proxy-workbench tools on`; `tools off` возвращает всё как было. [Прокси для инструментов разработчика](../automation/developer-tools.ru.md).
+Чтобы git, npm, pip, Docker, VS Code или ИИ-программы шли через ваш VPN или шлюз, выполните `proxy-workbench tools on`; `tools off` возвращает всё как было. [Прокси для инструментов разработчика](../automation/developer-tools.ru.md). Также доступны `tools docker` ([Docker](../automation/docker.ru.md)), `tools scope` и `tools winhttp` ([PowerShell, WinHTTP и Excel](../automation/shells-winhttp-excel.ru.md)), `tools check-proxy` ([проверка 407 NTLM/Negotiate](../automation/windows-proxy-407.ru.md)), `tools emulator` ([эмулятор Android](../automation/android-emulator.ru.md)) и `tools run --watch` ([куда обращается программа](../automation/watch-ai-traffic.ru.md)). Готовые примеры есть для [Playwright, Selenium и Scrapy](../automation/browsers-and-scrapers.ru.md) и [бесплатного списка без ключа](../automation/free-proxy-list-api.ru.md).
+
+В ротирующем шлюзе можно включить повтор безопасных запросов (включая `407`), смотреть счётчик сбережённого платного трафика ([ротация шлюза](../gateway/gateway-rotation.ru.md)) и не отправлять картинки, видео и шрифты на платный уровень ([экономия на медиа](../gateway/media-budget.ru.md)). Для подключения программ добавлены [примеры на Java, C#, PHP и Puppeteer](../gateway/gateway-clients.ru.md).
 
 Владелец может [разрешить телефону выбрать страну](../phone/phone-control.md#choose-a-country) из разрешённых для устройства выходов. Изменение вступает в силу при обновлении подписки. Перед импортом файла можно [проверить его установленным клиентом](../phone/device-bundle.md#check-with-installed-clients).
 
@@ -1201,6 +1206,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
 
 Кнопка **В антидетект-браузер** [готовит прокси для AdsPower, Dolphin{anty}, Octo Browser и других](../gateway/antidetect.ru.md): файлом или через API браузера. В CLI для этого есть команда `antidetect`.
+
+Дополнительно доступны [выгрузки для Playwright, Prometheus `file_sd`, Surge, 3proxy и nginx stream](../proxies/export-formats.ru.md), а также [запись таблицы CSV/TSV по расписанию и запуск разрешённой команды после выгрузки](../proxies/scheduled-export.ru.md).
 
 <details markdown="1">
 <summary>Другие форматы и передача настроек</summary>

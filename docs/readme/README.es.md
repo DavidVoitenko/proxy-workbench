@@ -458,6 +458,11 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 - [compartir desde Android](https://proxyworkbench.com/start/android-hotspot-vpn.es.html)
 - [un servidor en un país](https://proxyworkbench.com/start/free-vpn-by-country.es.html)
 - [un proxy para Telegram](https://proxyworkbench.com/start/free-telegram-proxy.es.html)
+- [cinco apps para iPhone](https://proxyworkbench.com/start/iphone-apps.es.html)
+- [iPhone antiguo](https://proxyworkbench.com/start/iphone-old.es.html)
+- [inicio automático en iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.es.html)
+- [excluir una app en iPhone](https://proxyworkbench.com/start/iphone-exclude-app.es.html)
+- [DNS y proxy Wi-Fi en iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.es.html)
 
 </details>
 
@@ -495,6 +500,8 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 - [sin cuenta ni anuncios](https://proxyworkbench.com/start/no-account-no-ads.es.html)
 - [¿es legal?](https://proxyworkbench.com/start/is-vpn-legal.es.html)
 - [en el trabajo](https://proxyworkbench.com/start/use-at-work.es.html)
+- [arreglar internet tras un VPN](https://proxyworkbench.com/start/fix-internet.es.html)
+- [iPhone tras actualizar](https://proxyworkbench.com/start/iphone-after-update.es.html)
 
 </details>
 
@@ -506,6 +513,8 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 - [un servidor nuevo](https://proxyworkbench.com/start/own-server.es.html)
 - [su propio servidor de entrada](https://proxyworkbench.com/start/own-entry-server.es.html)
 - [compartir su internet](https://proxyworkbench.com/start/help-relatives.es.html)
+- [archivo de router para tu servidor](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [proxy en Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

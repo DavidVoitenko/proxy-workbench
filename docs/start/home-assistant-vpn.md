@@ -11,7 +11,7 @@ order: 34.2
 
 [Русский](home-assistant-vpn.ru.md)
 
-Use this on **Home Assistant OS** with Supervisor on a 64-bit Intel, AMD or ARM computer. The device or app needs fields for a proxy, username and password. **Only requests sent to this proxy use it.** Other apps, DNS and UDP can still go directly. If your TV has only gateway and DNS fields, use the [wired Linux gateway](home-gateway.md).
+Use this on Home Assistant OS with Supervisor on a 64-bit Intel, AMD or ARM computer. The device or app needs fields for a proxy, username and password. Only requests sent to this proxy use it. Other apps, DNS and UDP can still go directly. If your TV has only gateway and DNS fields, use the [wired Linux gateway](home-gateway.md).
 
 This local app uses the same container image as the gateway. Supervisor gives it an internal network. It leaves the routes and DNS of Home Assistant alone. The [monitoring panel](../automation/home-assistant.md) is a separate app.
 
@@ -30,7 +30,7 @@ This local app uses the same container image as the gateway. Supervisor gives it
 
 ## Connect one app and check
 
-Choose HTTP proxy or SOCKS5 in the client. Use the local address of Home Assistant, your chosen port, username `workbench` and your new password. With SOCKS5, choose remote DNS if available. **The password crosses the local network without encryption.** Keep the port closed to the internet. Turn off automatic fallback to a direct connection in the client.
+Choose HTTP proxy or SOCKS5 in the client. Use the local address of Home Assistant, your chosen port, username `workbench` and your new password. With SOCKS5, choose remote DNS if available. The password crosses the local network without encryption. Keep the port closed to the internet. Turn off automatic fallback to a direct connection in the client.
 
 [Check the address](check-connection.md) in that app. Stop the Home Assistant app and open a fresh page. If it loads, check whether your client switches to a direct connection.
 

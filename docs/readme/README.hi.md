@@ -458,6 +458,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Android से साझा करें](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
 - [एक देश का सर्वर](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [Telegram के लिए प्रॉक्सी](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
+- [iPhone के लिए पाँच ऐप](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
+- [पुराना iPhone](https://proxyworkbench.com/start/iphone-old.html)<sup>EN</sup>
+- [iPhone पर ऑटो-स्टार्ट](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
+- [iPhone पर एक ऐप छोड़ें](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
+- [iPhone पर DNS और Wi-Fi प्रॉक्सी](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -495,6 +500,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [बिना खाते और विज्ञापन के](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
 - [क्या यह कानूनी है?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [काम पर](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
+- [VPN के बाद इंटरनेट ठीक करें](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
+- [अपडेट के बाद iPhone](https://proxyworkbench.com/start/iphone-after-update.html)<sup>EN</sup>
 
 </details>
 
@@ -506,6 +513,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [नया सर्वर](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
 - [अपना प्रवेश सर्वर](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
 - [इंटरनेट साझा करें](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
+- [अपने सर्वर के लिए राउटर फ़ाइल](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [Home Assistant प्रॉक्सी](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

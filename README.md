@@ -458,6 +458,11 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [share from Android](https://proxyworkbench.com/start/android-hotspot-vpn.html)
 - [a server in one country](https://proxyworkbench.com/start/free-vpn-by-country.html)
 - [a proxy for Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)
+- [five apps for iPhone](https://proxyworkbench.com/start/iphone-apps.html)
+- [older iPhone](https://proxyworkbench.com/start/iphone-old.html)
+- [auto-start on iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.html)
+- [exclude one app on iPhone](https://proxyworkbench.com/start/iphone-exclude-app.html)
+- [DNS and Wi-Fi proxy on iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)
 
 </details>
 
@@ -495,6 +500,8 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [no account, no ads](https://proxyworkbench.com/start/no-account-no-ads.html)
 - [is it legal](https://proxyworkbench.com/start/is-vpn-legal.html)
 - [at work](https://proxyworkbench.com/start/use-at-work.html)
+- [fix internet after a VPN](https://proxyworkbench.com/start/fix-internet.html)
+- [iPhone after an update](https://proxyworkbench.com/start/iphone-after-update.html)
 
 </details>
 
@@ -506,6 +513,8 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [a new server](https://proxyworkbench.com/start/own-server.html)
 - [your own entry server](https://proxyworkbench.com/start/own-entry-server.html)
 - [share your internet](https://proxyworkbench.com/start/help-relatives.html)
+- [router file for your own server](https://proxyworkbench.com/start/home-router.html)
+- [Home Assistant proxy](https://proxyworkbench.com/start/home-assistant-vpn.html)
 
 </details>
 

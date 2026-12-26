@@ -243,7 +243,8 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | --- | --- |
 | Another country | **Country**. At the start it is **The fastest one** |
 | Every program, not only the browser | **All ways and settings → Entire computer**, shown while you are connected through a server. [Guide](../start/whole-computer.md) |
-| Only the browser, nothing installed | The browser extension with one button. [Guide](../start/extension.md) |
+| Only the browser, nothing installed | The browser extension with one button: single site or tab, quick site groups, SwitchyOmega rule import and a check of what sites can see. [Guide](../start/extension.md) |
+| Fix internet after another VPN | The **Fix internet after a VPN** card (or `diagnose vpn-error CODE` for Windows errors): inspection, reversible fixes, WSL 2 and Docker. [Guide](../start/fix-internet.md) |
 | Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |
 | Only some programs through the VPN (Windows and Linux) | **All ways and settings → Choose which sites go through the connection → Programs → Only these programs through the VPN**. Needs **Whole computer, every program (VPN)** (`unblock up --device --only-app PATH`). [Guide](../start/whole-computer.md#only-some-programs) |
 | Sites in the browser wait when the VPN breaks | **All ways and settings → Choose which sites go through the connection**, then **Stay offline if the connection drops** and **Save**. Programs that ignore the VPN need **Entire computer** too |
@@ -259,8 +260,8 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 ### On a phone
 
 - **Android** has its own app, Workbench VPN, with the same button. You can also [install it from a computer by USB cable](../start/phone-android.md#by-cable) under **All ways and settings → Phone and other devices → Android phone → Install on the phone by cable**. It shares the VPN with [a TV, a console, a computer or another phone](../start/tv-console-router.md): another phone scans a QR code, the others take an address and a port. With your yes it lets [Android Auto, messages, Wi-Fi calls and payments](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls) go past the VPN, because they often break in one. It turns the VPN on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. [Guide](../start/phone-android.md)
-- **iPhone:** start with [Your iPhone](../start/iphone.md): answer at most three questions to get one way with its steps (Hiddify, Karing, your own key, computer Wi-Fi QR, or home gateway). Details: [with a computer](../start/phone-iphone.md) and [without a computer](../start/iphone-without-computer.md).
-- **Consoles and TVs via Docker (wired Linux):** [VPN for the whole home: console, TV, iPhone](../start/home-gateway.md) runs one container (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) on an always-on Linux computer connected to the router by cable. Devices set only IP, Gateway and DNS (turn off IPv6 on the router or device if your router hands it out). A page on the address of the container tells each device whether it goes through the VPN. [Rules for single devices](../start/home-gateway.md#different-rules-for-different-devices): the TV goes on when the VPN drops, kids mode, fewer ads. [Docker reference](../automation/docker.md#home-gateway).
+- **iPhone:** start with [Your iPhone](../start/iphone.md): answer at most three questions to get one way with its steps (Hiddify, Karing, your own key, computer Wi-Fi QR, or home gateway). Details: [with a computer](../start/phone-iphone.md), [without a computer](../start/iphone-without-computer.md), [five free apps](../start/iphone-apps.md), [older iPhone](../start/iphone-old.md), [auto-start](../start/iphone-auto-vpn.md), [exclude one app](../start/iphone-exclude-app.md), [after an iOS update](../start/iphone-after-update.md) and [encrypted DNS and Wi-Fi proxy](../start/iphone-dns-proxy.md).
+- **Consoles and TVs via Docker (wired Linux):** [VPN for the whole home: console, TV, iPhone](../start/home-gateway.md) runs one container (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) on an always-on Linux computer connected to the router by cable. Devices set only IP, Gateway and DNS (turn off IPv6 on the router or device if your router hands it out). The page on the container address shows a “VPN is working” card with a TV checkmark and three steps and tells each device whether it goes through the VPN. [Rules for single devices](../start/home-gateway.md#different-rules-for-different-devices): the TV goes on when the VPN drops, kids mode, fewer ads. For your own server, you can prepare [offline router files](../start/home-router.md) or build a [local Home Assistant app](../start/home-assistant-vpn.md). [Docker reference](../automation/docker.md#home-gateway).
 
 ### With other people
 
@@ -330,6 +331,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 ```
 
 In version 4.0.0 and newer, `--service` replaces `--url` with a ready check of an AI service: `run --service chatgpt --service claude`, or `--service ai` for all nine. A page “not available in your country” does not pass. To connect through such an exit, read [AI services](../start/ai-services.md).
+
+You can check your own proxy list with one command for alive addresses, country, speed and site forgery using [proxy-checker](../proxies/proxy-checker.md). For careful fetching, [polite collection](../proxies/polite-collection.md) honors `robots.txt` and `Retry-After`, and [source discovery](../proxies/source-discovery.md) evaluates new open lists as disabled proposals.
 
 <details markdown="1">
 <summary>Search, private lists and diagnostics</summary>
@@ -907,7 +910,9 @@ In the [private WireGuard panel](../gateway/wireguard-port.md#schedule-profiles-
 
 [Check a connection](../vpn/connection-review.md) through your own HTTPS observer before changing settings. [System proxy](../gateway/system-proxy.md) starts off and affects applications that honor the operating system preferences. To use APT or Docker CLI in new terminals, [review a shell profile](../gateway/dev-clients.md#activate-apt-and-docker-in-new-shells). For an activated device, [edit its subscription](../vpn/vpn-subscription.md#refresh-an-activated-device) and refresh it in the client.
 
-To use your VPN or gateway in git, npm, pip, Docker, VS Code or an AI tool, run `proxy-workbench tools on`; `tools off` gives back what was there. [Proxy for developer tools](../automation/developer-tools.md).
+To use your VPN or gateway in git, npm, pip, Docker, VS Code or an AI tool, run `proxy-workbench tools on`; `tools off` gives back what was there. [Proxy for developer tools](../automation/developer-tools.md). Also available: `tools docker` ([Docker](../automation/docker.md)), `tools scope` and `tools winhttp` ([PowerShell, WinHTTP and Excel](../automation/shells-winhttp-excel.md)), `tools check-proxy` ([HTTP 407 NTLM/Negotiate check](../automation/windows-proxy-407.md)), `tools emulator` ([Android emulator](../automation/android-emulator.md)) and `tools run --watch` ([see which hosts a program contacts](../automation/watch-ai-traffic.md)). Ready examples cover [Playwright, Selenium and Scrapy](../automation/browsers-and-scrapers.md) and the [keyless free proxy list](../automation/free-proxy-list-api.md).
+
+In the rotating gateway you can enable safe-method retry (including `407`), view the saved paid-traffic counter ([gateway rotation](../gateway/gateway-rotation.md)) and keep images, video and fonts off the paid tier ([media budget](../gateway/media-budget.md)). Minimal [client examples in Java, C#, PHP and Puppeteer](../gateway/gateway-clients.md) are also included.
 
 An owner can [let one phone choose a country](../phone/phone-control.md#choose-a-country) from approved exits for that device. The client must refresh its subscription after the change. To check a file before importing it, [verify it with your installed client](../phone/device-bundle.md#check-with-installed-clients).
 
@@ -1203,6 +1208,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
 
 The button **To an antidetect browser** [prepares proxies for AdsPower, Dolphin{anty}, Octo Browser and others](../gateway/antidetect.md): as a file or through the browser's API. In the CLI use `antidetect`.
+
+Extra export formats cover [Playwright, Prometheus `file_sd`, Surge, 3proxy and nginx stream](../proxies/export-formats.md), plus [scheduled CSV/TSV table writes and allowlisted post-export commands](../proxies/scheduled-export.md).
 
 <details markdown="1">
 <summary>Other formats and sharing settings</summary>

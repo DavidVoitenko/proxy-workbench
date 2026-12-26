@@ -1966,5 +1966,101 @@
   "where": "proxy-workbench tools run -- ПРОГРАММА",
   "guide": "docs/automation/developer-tools.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "system-44-vpn-check-page",
+  "group": "Помощь",
+  "level": "simple",
+  "ru": "Проверить на сайте, включён ли VPN",
+  "en": "Check on the website whether VPN is on",
+  "what_ru": "По одной кнопке показывает страну и полускрытый IP-адрес, сверяет часовой пояс и WebRTC; до нажатия никого не спрашивает и ничего не хранит.",
+  "what_en": "On one click shows country and a partially masked IP address, compares time zone and checks WebRTC; makes no requests before clicking and stores nothing.",
+  "where": "Сайт → Включён ли VPN? (vpn-check.html)",
+  "guide": "docs/start/check-connection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-44-tools-docker",
+  "group": "Инструменты и поиск",
+  "level": "expert",
+  "ru": "Показать настройку Docker и Compose за VPN",
+  "en": "Print Docker daemon and Compose VPN setup",
+  "what_ru": "Выводит готовую настройку службы Docker (docker pull), Compose-файл за VPN и команды возврата без правки системных файлов.",
+  "what_en": "Prints Docker daemon (docker pull) setup, container-via-VPN Compose and undo steps without editing system files.",
+  "where": "proxy-workbench tools docker",
+  "guide": "docs/automation/docker.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-44-tools-scope-winhttp",
+  "group": "Инструменты и поиск",
+  "level": "expert",
+  "ru": "Посмотреть слои прокси и настроить WinHTTP",
+  "en": "Inspect proxy layers and configure WinHTTP",
+  "what_ru": "Объясняет область действия WinINet, WinHTTP, PowerShell и терминала Mac и меняет WinHTTP только с согласия и с возвратом без сети.",
+  "what_en": "Explains WinINet, WinHTTP, PowerShell and Mac terminal proxy layers and configures WinHTTP only with consent and offline undo.",
+  "where": "proxy-workbench tools scope / tools winhttp status|on|off",
+  "guide": "docs/automation/shells-winhttp-excel.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-44-tools-check-proxy",
+  "group": "Инструменты и поиск",
+  "level": "expert",
+  "ru": "Проверить рабочий прокси на вход NTLM и Negotiate (407)",
+  "en": "Diagnose HTTP 407 NTLM and Negotiate corporate proxies",
+  "what_ru": "Распознаёт NTLM и Negotiate в ответе HTTP 407 без запроса и хранения пароля Windows и подсказывает следующие шаги.",
+  "what_en": "Detects NTLM and Negotiate in HTTP 407 responses without asking for or storing Windows passwords and explains next steps.",
+  "where": "proxy-workbench tools check-proxy --proxy http://HOST:PORT",
+  "guide": "docs/automation/windows-proxy-407.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-44-tools-watch",
+  "group": "Инструменты и поиск",
+  "level": "expert",
+  "ru": "Посмотреть, к каким узлам обращается запущенная программа",
+  "en": "See which hosts a single command contacts",
+  "what_ru": "Показывает только имена узлов, байты и время для одной команды без расшифровки TLS и без записи содержимого; по умолчанию выключено.",
+  "what_en": "Shows only host names, byte counts and timestamps for one command without TLS decryption or saved content; off by default.",
+  "where": "proxy-workbench tools run --watch -- ПРОГРАММА",
+  "guide": "docs/automation/watch-ai-traffic.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-44-tools-emulator",
+  "group": "Инструменты и поиск",
+  "level": "expert",
+  "ru": "Настроить прокси только для эмуляторов Android",
+  "en": "Set a proxy for Android emulators only",
+  "what_ru": "Настраивает прокси только для эмуляторов Android через 10.0.2.2 с сохранением прежнего значения и возвратом без сети.",
+  "what_en": "Configures a proxy for Android emulators only via 10.0.2.2 with saved previous value and offline undo.",
+  "where": "proxy-workbench tools emulator status|on|off",
+  "guide": "docs/automation/android-emulator.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-44-dev-clients-examples",
+  "group": "Инструменты и поиск",
+  "level": "expert",
+  "ru": "Примеры для Playwright, Selenium, Scrapy, GitHub Actions и API списков",
+  "en": "Examples for Playwright, Selenium, Scrapy, GitHub Actions and list API",
+  "what_ru": "Готовые примеры с паролем прокси, локальным HTTP-мостом для SOCKS5, проверкой сайта из нескольких стран и бесплатным списком без ключа.",
+  "what_en": "Ready examples for authenticated proxies, a local HTTP bridge for SOCKS5, multi-country checks and the keyless free proxy list.",
+  "where": "examples/automation-clients/, examples/github-action/",
+  "guide": "docs/automation/browsers-and-scrapers.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-44-rotate-update",
+  "group": "Обновления",
+  "level": "expert",
+  "ru": "Проверить переход на новый ключ обновлений Desktop",
+  "en": "Verify a Desktop update key transition",
+  "what_ru": "Позволяет старому ключу подписать новый ключ издателя и проверить каталог релиза, подписанный новым ключом, без перезаписи установленного ключа.",
+  "what_en": "Lets the current publisher key sign a successor key and verifies a release catalog signed by the successor without overwriting any installed pin.",
+  "where": "python packaging/rotate_update.py",
+  "guide": "docs/program/auto-update.md",
+  "guide_ok": true
  }
 ]

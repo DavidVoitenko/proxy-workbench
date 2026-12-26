@@ -458,6 +458,11 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [chia sẻ từ Android](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
 - [máy chủ ở một quốc gia](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [proxy cho Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
+- [năm ứng dụng cho iPhone](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
+- [iPhone đời cũ](https://proxyworkbench.com/start/iphone-old.html)<sup>EN</sup>
+- [tự bật trên iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
+- [loại trừ một ứng dụng trên iPhone](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
+- [DNS và proxy Wi-Fi trên iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -495,6 +500,8 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [không tài khoản, không quảng cáo](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
 - [có hợp pháp không?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [ở nơi làm việc](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
+- [sửa internet sau VPN](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
+- [iPhone sau khi cập nhật](https://proxyworkbench.com/start/iphone-after-update.html)<sup>EN</sup>
 
 </details>
 
@@ -506,6 +513,8 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [máy chủ mới](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
 - [máy chủ đầu vào riêng](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
 - [chia sẻ Internet của bạn](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
+- [tệp router cho máy chủ riêng](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [proxy Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

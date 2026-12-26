@@ -93,7 +93,7 @@ Menu labels vary slightly by model and year. Enter the four numbers printed by t
 
 The page only shows. There is nothing to press on it, and it opens only for devices that may use the container.
 
-**The green “VPN is working” check mark** appears when the browser has reached the gateway's internal page both by address and by name and the gateway is connected to the VPN. This checks the browser setup. It cannot verify every app or IPv6. To share the result, crop a screenshot to just the box with the check mark and the three steps. The device address stays outside it.
+The green “VPN is working” check mark appears when the browser has reached the gateway's internal page both by address and by name and the gateway is connected to the VPN. This checks the browser setup. It cannot verify every app or IPv6. To share the result, crop a screenshot to just the box with the check mark and the three steps. The device address stays outside it.
 
 **For a console without a browser** ask the container which way each device went in the last ten minutes:
 

@@ -261,6 +261,18 @@ links:
     default: docs/start/phone-iphone.md
   start_iphone_alone:
     default: docs/start/iphone-without-computer.md
+  start_iphoneapps:
+    default: docs/start/iphone-apps.md
+  start_iphoneold:
+    default: docs/start/iphone-old.md
+  start_iphoneupdate:
+    default: docs/start/iphone-after-update.md
+  start_iphoneauto:
+    default: docs/start/iphone-auto-vpn.md
+  start_iphoneexclude:
+    default: docs/start/iphone-exclude-app.md
+  start_iphonedns:
+    default: docs/start/iphone-dns-proxy.md
   start_ai:
     default: docs/start/ai-services.md
   start_telegram:
@@ -277,6 +289,8 @@ links:
     default: docs/start/help-relatives.md
   start_trouble:
     default: docs/start/it-does-not-work.md
+  start_fixinternet:
+    default: docs/start/fix-internet.md
   start_nothing:
     default: docs/start/connected-but-nothing-opens.md
   start_off:
@@ -406,6 +420,10 @@ links:
     default: docs/automation/docker.md
   start_home:
     default: docs/start/home-gateway.md
+  start_homerouter:
+    default: docs/start/home-router.md
+  start_homeassistant:
+    default: docs/start/home-assistant-vpn.md
   action:
     default: docs/automation/github-action.md
   cli:

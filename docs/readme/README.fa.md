@@ -468,6 +468,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [اشتراک از Android](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
 - [سرور در یک کشور](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [پروکسی برای Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
+- [پنج برنامه برای iPhone](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
+- [iPhone قدیمی](https://proxyworkbench.com/start/iphone-old.html)<sup>EN</sup>
+- [شروع خودکار در iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
+- [استثنا کردن یک برنامه در iPhone](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
+- [DNS و پروکسی Wi-Fi در iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -505,6 +510,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [بدون حساب و تبلیغات](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
 - [آیا قانونی است؟](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [در محل کار](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
+- [رفع مشکل اینترنت پس از VPN](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
+- [iPhone پس از به‌روزرسانی](https://proxyworkbench.com/start/iphone-after-update.html)<sup>EN</sup>
 
 </details>
 
@@ -516,6 +523,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [سرور تازه](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
 - [سرور ورودی خودتان](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
 - [اشتراک‌گذاری اینترنتتان](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
+- [فایل روتر برای سرور شخصی](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [پروکسی Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

@@ -458,6 +458,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Android から共有](https://proxyworkbench.com/start/android-hotspot-vpn.ja.html)
 - [指定した国のサーバー](https://proxyworkbench.com/start/free-vpn-by-country.ja.html)
 - [Telegram 用プロキシ](https://proxyworkbench.com/start/free-telegram-proxy.ja.html)
+- [iPhone向け無料アプリ5つ](https://proxyworkbench.com/start/iphone-apps.ja.html)
+- [古いiPhone](https://proxyworkbench.com/start/iphone-old.ja.html)
+- [iPhoneの自動起動](https://proxyworkbench.com/start/iphone-auto-vpn.ja.html)
+- [iPhoneで1アプリを除外](https://proxyworkbench.com/start/iphone-exclude-app.ja.html)
+- [iPhoneのDNSとWi-Fiプロキシ](https://proxyworkbench.com/start/iphone-dns-proxy.ja.html)
 
 </details>
 
@@ -495,6 +500,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [アカウントも広告もなし](https://proxyworkbench.com/start/no-account-no-ads.ja.html)
 - [合法かどうか](https://proxyworkbench.com/start/is-vpn-legal.ja.html)
 - [職場で](https://proxyworkbench.com/start/use-at-work.ja.html)
+- [VPN後のネットを復旧](https://proxyworkbench.com/start/fix-internet.ja.html)
+- [アップデート後のiPhone](https://proxyworkbench.com/start/iphone-after-update.ja.html)
 
 </details>
 
@@ -506,6 +513,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [新しいサーバー](https://proxyworkbench.com/start/own-server.ja.html)
 - [自分の入口サーバー](https://proxyworkbench.com/start/own-entry-server.ja.html)
 - [インターネットを共有](https://proxyworkbench.com/start/help-relatives.ja.html)
+- [自前サーバー用ルーター設定](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [Home Assistantプロキシ](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

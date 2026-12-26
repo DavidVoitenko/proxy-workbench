@@ -458,6 +458,11 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [Android-dən paylaşmaq](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
 - [lazım olan ölkədə server](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [Telegram üçün proxy](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
+- [iPhone üçün beş tətbiq](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
+- [köhnə iPhone](https://proxyworkbench.com/start/iphone-old.html)<sup>EN</sup>
+- [iPhone-da avtomatik başlatma](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
+- [iPhone-da bir tətbiqi istisna etmək](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
+- [iPhone-da DNS və Wi-Fi proxy](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -495,6 +500,8 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [hesabsız və reklamsız](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
 - [bu qanunidir?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [işdə](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
+- [VPN-dən sonra interneti düzəltmək](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
+- [yeniləmədən sonra iPhone](https://proxyworkbench.com/start/iphone-after-update.html)<sup>EN</sup>
 
 </details>
 
@@ -506,6 +513,8 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [yeni server](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
 - [öz giriş serveriniz](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
 - [internetinizi paylaşın](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
+- [öz serveriniz üçün router faylı](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [Home Assistant proxy](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

@@ -458,6 +458,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Android မှ မျှဝေရန်](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
 - [နိုင်ငံတစ်ခုမှ ဆာဗာ](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [Telegram အတွက် ပရောက်စီ](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
+- [iPhone အက်ပ် ၅ ခု](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
+- [iPhone အဟောင်း](https://proxyworkbench.com/start/iphone-old.html)<sup>EN</sup>
+- [iPhone အလိုအလျောက်စတင်ရန်](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
+- [iPhone တွင် အက်ပ်တစ်ခု ချန်လှပ်ရန်](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
+- [iPhone DNS နှင့် Wi-Fi ပရောက်စီ](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -495,6 +500,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [အကောင့်မလို၊ ကြော်ငြာမရှိ](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
 - [တရားဝင်သလား](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [အလုပ်တွင်](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
+- [VPN ပြီးနောက် အင်တာနက်ပြင်ရန်](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
+- [အပ်ဒိတ်ပြီးနောက် iPhone](https://proxyworkbench.com/start/iphone-after-update.html)<sup>EN</sup>
 
 </details>
 
@@ -506,6 +513,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [ဆာဗာအသစ်](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
 - [ကိုယ်ပိုင်ဝင်ပေါက်ဆာဗာ](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
 - [သင့်အင်တာနက်မျှဝေရန်](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
+- [ကိုယ်ပိုင်ဆာဗာအတွက် ရောက်တာဖိုင်](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [Home Assistant ပရောက်စီ](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

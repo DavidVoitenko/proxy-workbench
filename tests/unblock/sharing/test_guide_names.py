@@ -33,7 +33,7 @@ ELSEWHERE = dict(
         |Google Play|Manage apps & devices|Manage|System Settings|Remove Configuration|Connect on demand|Device Management
         |Set up|Use setup script|Wi-Fi|Ethernet|Edit|IP assignment|Automatic (DHCP)|Subscriptions|Cancel Subscription
         |Cancel subscription|Request a refund|Payments & subscriptions|Budget & order history|Report a problem|Happ - Proxy Utility for TV
-        |About|Safari|Profile Downloaded|Remove Profile''',
+        |About|Safari|Profile Downloaded|Remove Profile|App store|Add-ons|Proxy Workbench Home|Configuration|Config Manage''',
     ru='''Дополнительные параметры|Очистить данные для входа|Безопасность|Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
@@ -53,7 +53,7 @@ ELSEWHERE = dict(
         |Удалить конфигурацию|Подключать по запросу|Управление устройством|Настройка|Использовать сценарий установки|Ethernet
         |Изменить|Назначение IP|Автоматически (DHCP)|Подписки|Отменить подписку|Запросить возврат средств|Платежи и подписки
         |Бюджет и история заказов|Сообщить о проблеме|Happ - Proxy Utility for TV|Settings|Network|Configure IP|Manual|Configure DNS|Automatic
-        |Об этом устройстве|Safari|Профиль загружен''')
+        |Об этом устройстве|Safari|Профиль загружен|Магазин приложений|Дополнения|Proxy Workbench Home|Конфигурацию|Запустить|Config Manage|Upload''')
 
 
 def stars(line):

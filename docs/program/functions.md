@@ -1,5 +1,5 @@
 ---
-title: "All 1,267 functions"
+title: "All 1,295 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,267 functions"
 
 [Русский](functions.ru.md)
 
-1267 functions of version 4.3.1, taken from its code. First those for everybody, then those for experienced people.
+1295 functions of version 4.3.1, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -47,6 +47,7 @@ title: "All 1,267 functions"
 - [See fewer ads on the TV and other devices of the home](../start/home-gateway.md). The gateway refuses the names of ads and trackers for all devices at once.
 - [See which way each device of the home went](../start/home-gateway.md). A command lists the addresses of the last ten minutes: through the VPN, directly or refused. It holds no sites.
 - [Check on the device itself whether it uses the VPN of the home](../start/home-gateway.md). A page on the address of the container names the country or says what is missing.
+- [“VPN is working” card on the home gateway page](../start/home-gateway.md). Shows a green TV checkmark sign and three check steps once the browser reaches the gateway and its DNS.
 
 **Access for others**
 
@@ -139,6 +140,8 @@ title: "All 1,267 functions"
 - [Connect only the browser with the extension](../start/extension.md). One button in Chrome, Edge, Brave, Opera or Firefox: a checked free proxy, your own proxy or your gateway. For a computer on which programs cannot be installed. A ready archive is on the website.
 - [Go on when a server falls silent](../start/connect.md). Notices the silence and changes to another server of the list in about four seconds.
 - [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about three seconds to a spare one that is known to work.
+- [Only this site or tab in the browser extension](../start/extension.md). Routes only the current site (or a single tab in Firefox) through the proxy, warning that other traffic goes directly.
+- [Quick site groups in the browser extension](../start/extension.md). Adds preset domain groups for video, AI services and social media in one click.
 
 **Rules of the connection**
 
@@ -185,6 +188,7 @@ title: "All 1,267 functions"
 - [Find a server for games and calls](../vpn/connection-truth.md). Switch to the first tested server that passes UDP traffic.
 - Avoid server changes during calls. During a game or call the app postpones switching to a faster server.
 - [Detect an incorrect computer clock](../vpn/connection-truth.md). If checks confirm a clock error, open date and time settings and resume the search.
+- [Check IP, time zone and WebRTC in the extension](../start/extension.md). Shows browser time zone and languages, checks external IP and local WebRTC addresses on click and toggles WebRTC restriction.
 
 **Proxies and free servers**
 
@@ -235,6 +239,15 @@ title: "All 1,267 functions"
 - [Turn the VPN on in unfamiliar networks](../vpn/internet-connection.md). In a café, a hotel or an airport the VPN on a laptop turns itself on, and the computer says so.
 - [Mark a network as mine](../vpn/internet-connection.md). One button at home or at work, and the VPN does not turn itself on in this network.
 - [Turn the VPN off again at home](../vpn/internet-connection.md). A VPN that has turned itself on ends in your own network. One that you turned on stays.
+
+**Diagnosis of the VPN**
+
+- [Fix internet after a VPN](../start/fix-internet.md). Inspects leftover proxy, PAC, DNS, route, adapter, service and startup entries after any VPN and offers safe reversible fixes.
+- [Explain a Windows VPN error code](../start/fix-internet.md). Explains common Windows VPN error codes (628, 691, 720, 789, 806, 809, 868) offline and lists what to check.
+
+**Export and import of settings**
+
+- [Import rules from SwitchyOmega, ZeroOmega and AutoProxy](../start/extension.md). Reads .bak backups and AutoProxy lists with a preview and skipped-line report without erasing existing rules.
 
 <a id="simple-proxies"></a>
 
@@ -895,6 +908,10 @@ title: "All 1,267 functions"
 - [Export and import saved table views](settings-transfer.md). Exports results table filters and columns to a file and imports them with a preview of changes.
 - [Export and import check settings file](settings-transfer.md). Saves check settings to a file, previews before-and-after changes before import, and warns about unsaved edits.
 
+**Help**
+
+- [Check on the website whether VPN is on](../start/check-connection.md). On one click shows country and a partially masked IP address, compares time zone and checks WebRTC; makes no requests before clicking and stores nothing.
+
 ## For experienced people
 
 <a id="expert-vpn"></a>
@@ -920,6 +937,7 @@ title: "All 1,267 functions"
 - [Review VPN test coverage by operating system](../development/vpn-platform-evidence.md). Review a measurement file for missing, stale or failed tests.
 - [Test a tunnel inside a virtual machine](../development/vpn-lab-desktop.md). On an Apple silicon Mac, start a test Linux tunnel and switch profiles without changing Mac routes.
 - [Recover a test tunnel after a failure](../development/vpn-lab-desktop.md). If the VM is lost, restore the last profile manually or allow one automatic restart.
+- [Configure WSL 2 and Docker alongside a VPN](../start/fix-internet.md). Reversibly enables dnsTunneling and autoProxy in ~/.wslconfig and creates a separate docker-proxy.list for docker run --env-file.
 
 **Trusted networks**
 
@@ -945,6 +963,8 @@ title: "All 1,267 functions"
 - [Let a chosen device of the home go directly](../start/home-gateway.md). The device uses the gateway and still goes online without the VPN.
 - [Prefer servers that carry games and voice for the home](../start/home-gateway.md). The gateway first takes servers that carry UDP.
 - [Take the quickest server for games](../start/home-gateway.md). Of the servers that carry UDP the gateway keeps the one with the lowest delay.
+- [Prepare an offline router file for your own server](../start/home-router.md). Checks a personal WireGuard file (or a VLESS link for OpenClash) offline and saves the file with steps and undo instructions for six router families.
+- [Build a local Home Assistant VPN proxy app](../start/home-assistant-vpn.md). Prepares a local Home Assistant add-on folder with manual boot and a password-protected HTTP/SOCKS5 proxy over your VLESS key.
 
 **Access for others**
 
@@ -1246,6 +1266,8 @@ title: "All 1,267 functions"
 - [Set a feed timeout](guide.md). Each attempt to read a slow feed has a time limit.
 - [Compare two feed suppliers](../proxies/proxy-sources.md). You can assess both suppliers using the same sample.
 - [Extract proxies from a page or CSV](guide.md). The app finds IP and port pairs in text or tables.
+- [Evaluate new open proxy lists as disabled proposals](../proxies/source-discovery.md). Evaluates candidate lists for license, alive count and forgeries and saves them disabled in source-proposals.json.
+- [Collect source lists politely](../proxies/polite-collection.md). Enforces per-host spacing, concurrency caps, Retry-After, robots.txt and Crawl-delay without bypassing blocks.
 
 **Collections**
 
@@ -1331,6 +1353,7 @@ title: "All 1,267 functions"
 
 - [Check access through two proxies](../proxies/personal.md). One request to your HTTPS service tests a route through HTTPS and HTTP proxies.
 - [Keep a port for a verified chain](../proxies/personal.md). An app can reach one verified service through both proxies.
+- [Check your own proxy list with one command](../proxies/proxy-checker.md). Checks pasted or file proxy lists for alive addresses, country, speed and site forgery, excluding forged proxies from alive output.
 
 **Checks of IPv4 and IPv6**
 
@@ -1399,6 +1422,9 @@ title: "All 1,267 functions"
 
 - Take the found proxies to Squid. A ready example turns the export into settings of Squid.
 - Make a Markdown table of the found proxies. A ready example turns the export into a table for a page or notes.
+- [Export proxies for Playwright, Prometheus, Surge, 3proxy and nginx](../proxies/export-formats.md). Exports checked proxies in five additional formats, failing closed when no live addresses remain.
+- [Write working proxies to CSV or TSV on a schedule](../proxies/scheduled-export.md). Atomically updates the configured CSV or TSV table file when the export job runs.
+- [Run an allowlisted local command after export](../proxies/scheduled-export.md). Runs one pre-approved local command after export without a shell and without network data in arguments.
 
 <a id="expert-gateway"></a>
 
@@ -1578,11 +1604,14 @@ title: "All 1,267 functions"
 - [Switch proxy after a connection failure](../gateway/exit-rotation.md). The gateway looks for a different exit for the next connection.
 - [Preview a modem reconnection](../gateway/gateway-rotation.md). See which connections may be interrupted.
 - [Preview the cost of changing a cloud IP](../gateway/gateway-rotation.md). Review changes and available pricing before approval.
+- [Retry a safe request through another proxy](../gateway/gateway-rotation.md). Retries body-free GET, HEAD and OPTIONS on disconnect, 403, 407, 429 and 503 before response bytes leave; off by default.
 
 **Traffic of the gateway**
 
 - [Preview a route on a live port](../gateway/gateway-stats.md). See how the active group would handle a destination.
 - [Inspect client destination formats](../gateway/gateway-daily.md). Counters separate names, IPv4 and IPv6 by protocol.
+- [Count saved paid proxy traffic](../gateway/gateway-rotation.md). Counts bytes and requests handled by free exits instead of the paid tier without storing sites or addresses.
+- [Keep images, video and fonts off paid proxies](../gateway/media-budget.md). Keeps HTTP media suffixes and exact media_domains off the paid rotation tier; off by default.
 
 **Gateway**
 
@@ -1593,6 +1622,7 @@ title: "All 1,267 functions"
 - [Get a Python connection example](../gateway/gateway-daily.md). The HTTPX snippet uses the current gateway address.
 - [Save the gateway as a Clash profile](../gateway/gateway-recovery.md). The profile points Clash at the local gateway.
 - [Save a local gateway PAC](../gateway/gateway-recovery.md). The browser gets a file pointing to the local port.
+- [Gateway client examples in Java, C#, PHP and Puppeteer](../gateway/gateway-clients.md). Minimal Java, C#, PHP and Puppeteer examples connecting to 127.0.0.1:8899 via environment variables.
 
 **Gateway over the API**
 
@@ -1743,6 +1773,7 @@ title: "All 1,267 functions"
 - [Download signed updates from custom mirrors](start-and-background.md). Downloads and resumes a signed catalog and installer from approved mirrors and prepares them for desktop verification.
 - [Upgrade a portable build keeping previous copy](portable.md). Installs a signed Windows or Linux portable upgrade beside the old copy with profile backup and rollback.
 - [Update a pipx install from offline mirror](pipx-update.md). Builds a second isolated pipx environment from signed offline packages and switches the launcher with rollback.
+- [Verify a Desktop update key transition](auto-update.md). Lets the current publisher key sign a successor key and verifies a release catalog signed by the successor without overwriting any installed pin.
 
 **Finding a fault**
 
@@ -1857,3 +1888,9 @@ title: "All 1,267 functions"
 - [Give the developer tools their old settings back](../automation/developer-tools.md). Removes only what the program has added: your comments, other lines and your own changes stay.
 - [Check that the port of the developer tools is running](../automation/developer-tools.md). Shows the tools that are set and warns when the port is closed and they would be left without internet.
 - [Start one program through the proxy](../automation/developer-tools.md). Codex, Claude Code, docker or git get the proxy variables for this start only, no file is changed.
+- [Print Docker daemon and Compose VPN setup](../automation/docker.md). Prints Docker daemon (docker pull) setup, container-via-VPN Compose and undo steps without editing system files.
+- [Inspect proxy layers and configure WinHTTP](../automation/shells-winhttp-excel.md). Explains WinINet, WinHTTP, PowerShell and Mac terminal proxy layers and configures WinHTTP only with consent and offline undo.
+- [Diagnose HTTP 407 NTLM and Negotiate corporate proxies](../automation/windows-proxy-407.md). Detects NTLM and Negotiate in HTTP 407 responses without asking for or storing Windows passwords and explains next steps.
+- [See which hosts a single command contacts](../automation/watch-ai-traffic.md). Shows only host names, byte counts and timestamps for one command without TLS decryption or saved content; off by default.
+- [Set a proxy for Android emulators only](../automation/android-emulator.md). Configures a proxy for Android emulators only via 10.0.2.2 with saved previous value and offline undo.
+- [Examples for Playwright, Selenium, Scrapy, GitHub Actions and list API](../automation/browsers-and-scrapers.md). Ready examples for authenticated proxies, a local HTTP bridge for SOCKS5, multi-country checks and the keyless free proxy list.

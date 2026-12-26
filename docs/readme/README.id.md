@@ -458,6 +458,11 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [berbagi dari Android](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
 - [server di satu negara](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
 - [proxy untuk Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
+- [lima aplikasi untuk iPhone](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
+- [iPhone lama](https://proxyworkbench.com/start/iphone-old.html)<sup>EN</sup>
+- [mulai otomatis di iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
+- [kecualikan satu aplikasi di iPhone](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
+- [DNS dan proxy Wi-Fi di iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -495,6 +500,8 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [tanpa akun dan iklan](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
 - [apakah legal?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
 - [di tempat kerja](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
+- [perbaiki internet setelah VPN](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
+- [iPhone setelah pembaruan](https://proxyworkbench.com/start/iphone-after-update.html)<sup>EN</sup>
 
 </details>
 
@@ -506,6 +513,8 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [server baru](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
 - [server pintu masuk sendiri](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
 - [bagikan internet Anda](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
+- [berkas router untuk server sendiri](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [proxy Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

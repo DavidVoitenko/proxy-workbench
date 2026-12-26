@@ -458,6 +458,11 @@ Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](http
 - [condividere da Android](https://proxyworkbench.com/start/android-hotspot-vpn.it.html)
 - [un server in un paese](https://proxyworkbench.com/start/free-vpn-by-country.it.html)
 - [un proxy per Telegram](https://proxyworkbench.com/start/free-telegram-proxy.it.html)
+- [cinque app per iPhone](https://proxyworkbench.com/start/iphone-apps.it.html)
+- [iPhone meno recente](https://proxyworkbench.com/start/iphone-old.it.html)
+- [avvio automatico su iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.it.html)
+- [escludere un’app su iPhone](https://proxyworkbench.com/start/iphone-exclude-app.it.html)
+- [DNS e proxy Wi-Fi su iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.it.html)
 
 </details>
 
@@ -495,6 +500,8 @@ Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](http
 - [senza account e senza pubblicità](https://proxyworkbench.com/start/no-account-no-ads.it.html)
 - [è legale?](https://proxyworkbench.com/start/is-vpn-legal.it.html)
 - [al lavoro](https://proxyworkbench.com/start/use-at-work.it.html)
+- [ripristinare internet dopo una VPN](https://proxyworkbench.com/start/fix-internet.it.html)
+- [iPhone dopo un aggiornamento](https://proxyworkbench.com/start/iphone-after-update.it.html)
 
 </details>
 
@@ -506,6 +513,8 @@ Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](http
 - [un nuovo server](https://proxyworkbench.com/start/own-server.it.html)
 - [il tuo server d'accesso](https://proxyworkbench.com/start/own-entry-server.it.html)
 - [condividi la tua connessione](https://proxyworkbench.com/start/help-relatives.it.html)
+- [file router per server proprio](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [proxy in Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 

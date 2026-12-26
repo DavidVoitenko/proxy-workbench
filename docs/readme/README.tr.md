@@ -458,6 +458,11 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [Android’den paylaşın](https://proxyworkbench.com/start/android-hotspot-vpn.tr.html)
 - [tek bir ülkede sunucu](https://proxyworkbench.com/start/free-vpn-by-country.tr.html)
 - [Telegram için proxy](https://proxyworkbench.com/start/free-telegram-proxy.tr.html)
+- [iPhone için beş uygulama](https://proxyworkbench.com/start/iphone-apps.tr.html)
+- [eski iPhone](https://proxyworkbench.com/start/iphone-old.tr.html)
+- [iPhone’da otomatik başlatma](https://proxyworkbench.com/start/iphone-auto-vpn.tr.html)
+- [iPhone’da bir uygulamayı hariç tut](https://proxyworkbench.com/start/iphone-exclude-app.tr.html)
+- [iPhone’da DNS ve Wi-Fi proxy](https://proxyworkbench.com/start/iphone-dns-proxy.tr.html)
 
 </details>
 
@@ -495,6 +500,8 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [hesapsız ve reklamsız](https://proxyworkbench.com/start/no-account-no-ads.tr.html)
 - [yasal mı?](https://proxyworkbench.com/start/is-vpn-legal.tr.html)
 - [işte](https://proxyworkbench.com/start/use-at-work.tr.html)
+- [VPN sonrası interneti düzelt](https://proxyworkbench.com/start/fix-internet.tr.html)
+- [güncelleme sonrası iPhone](https://proxyworkbench.com/start/iphone-after-update.tr.html)
 
 </details>
 
@@ -506,6 +513,8 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [yeni sunucu](https://proxyworkbench.com/start/own-server.tr.html)
 - [kendi giriş sunucunuz](https://proxyworkbench.com/start/own-entry-server.tr.html)
 - [internetinizi paylaşın](https://proxyworkbench.com/start/help-relatives.tr.html)
+- [kendi sunucunuz için yönlendirici dosyası](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
+- [Home Assistant proxy](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
 
 </details>
 
