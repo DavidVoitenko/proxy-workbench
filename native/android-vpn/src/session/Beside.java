@@ -235,6 +235,7 @@ public final class Beside {
         this.apkName = safeApkName;
         Map<String, Object> cmd = new java.util.LinkedHashMap<>();
         cmd.put("action", ACTION_START);
+        cmd.put("generation", generation);
         cmd.put("host", host);
         cmd.put("port", (long) targetPort);
         if (link != null) link.bind(cmd);
@@ -398,6 +399,7 @@ public final class Beside {
         asking.clear();
         Map<String, Object> cmd = new java.util.LinkedHashMap<>();
         cmd.put("action", ACTION_START);
+        cmd.put("generation", generation);
         cmd.put("host", savedHost);
         cmd.put("port", (long) savedPort);
         if (link != null) link.bind(cmd);
@@ -419,6 +421,8 @@ public final class Beside {
         } catch (RuntimeException invalid) {
             return false;
         }
+        // A queued reply to the previous start may name the very same host and port.
+        if (doc.containsKey("generation") && !Long.valueOf(generation).equals(doc.get("generation"))) return false;
         Object kindObj = doc.get("kind");
         if (!(kindObj instanceof String)) return false;
         String kind = (String) kindObj;

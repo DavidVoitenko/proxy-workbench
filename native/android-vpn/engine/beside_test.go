@@ -1214,6 +1214,42 @@ func TestBesideSecondPhonePrivateProxyAndDns(t *testing.T) {
 	first.stop()
 }
 
+func TestBesideListenerGeneration(t *testing.T) {
+	swap(t, &besideAllowLoopback, true)
+	hub, events := makeTestHub(t, true, func() int { return 0 })
+	check := func(kind string, want int) besideEvent {
+		t.Helper()
+		event := readBesideEvents(t, events, kind)
+		data, err := json.Marshal(event)
+		var wire struct{ Generation int }
+		if err != nil || json.Unmarshal(data, &wire) != nil || wire.Generation != want {
+			t.Fatalf("%s arrived for generation %d, want %d", kind, wire.Generation, want)
+		}
+		return event
+	}
+	var start besideCommand
+	if err := json.Unmarshal([]byte(`{"action":"start","host":"127.0.0.1","generation":7}`), &start); err != nil {
+		t.Fatal(err)
+	}
+	start.Port = freePort(t)
+	hub.handle(start)
+	started := check("started", 7)
+	conn, err := net.DialTimeout("tcp4", net.JoinHostPort(started.Host, strconv.Itoa(started.Port)), time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := conn.Write([]byte{0x05}); err != nil {
+		t.Fatal(err)
+	}
+	check("ask", 7)
+	hub.stop("stopped")
+	check("stopped", 7)
+	start.Host = ""
+	hub.handle(start)
+	check("error", 7)
+}
+
 func TestBesideListenerLossAndLateClose(t *testing.T) {
 	swap(t, &besideAllowLoopback, true)
 	hub, events := makeTestHub(t, true, func() int { return 0 })

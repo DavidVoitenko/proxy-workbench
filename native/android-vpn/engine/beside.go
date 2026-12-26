@@ -68,24 +68,26 @@ var (
 )
 
 type besideCommand struct {
-	Action    string   `json:"action"` // start, stop, allow, revoke
-	Interface string   `json:"interface,omitempty"`
-	Index     int      `json:"index,omitempty"`
-	Host      string   `json:"host,omitempty"`
-	Port      int      `json:"port,omitempty"`
-	Address   string   `json:"address,omitempty"`
-	Allowed   []string `json:"allowed,omitempty"`
-	ApkPath   string   `json:"apk_path,omitempty"`
-	ApkName   string   `json:"apk_name,omitempty"`
+	Action     string   `json:"action"` // start, stop, allow, revoke
+	Generation int64    `json:"generation,omitempty"`
+	Interface  string   `json:"interface,omitempty"`
+	Index      int      `json:"index,omitempty"`
+	Host       string   `json:"host,omitempty"`
+	Port       int      `json:"port,omitempty"`
+	Address    string   `json:"address,omitempty"`
+	Allowed    []string `json:"allowed,omitempty"`
+	ApkPath    string   `json:"apk_path,omitempty"`
+	ApkName    string   `json:"apk_name,omitempty"`
 }
 
 type besideEvent struct {
-	Kind    string   `json:"kind"` // started, stopped, ask, error
-	Host    string   `json:"host,omitempty"`
-	Port    int      `json:"port,omitempty"`
-	Address string   `json:"address,omitempty"`
-	Allowed []string `json:"allowed,omitempty"`
-	Code    string   `json:"code,omitempty"`
+	Kind       string   `json:"kind"` // started, stopped, ask, error
+	Generation int64    `json:"generation,omitempty"`
+	Host       string   `json:"host,omitempty"`
+	Port       int      `json:"port,omitempty"`
+	Address    string   `json:"address,omitempty"`
+	Allowed    []string `json:"allowed,omitempty"`
+	Code       string   `json:"code,omitempty"`
 }
 
 // validBesideHost accepts only an RFC 1918 IPv4 address (no zone, never 0.0.0.0,
@@ -264,6 +266,7 @@ type besideHub struct {
 
 	mu               sync.Mutex
 	listener         net.Listener
+	generation       int64
 	link             string
 	index            int
 	host             string
@@ -370,12 +373,12 @@ func (h *besideHub) start(cmd besideCommand) {
 	h.lifecycle.Lock()
 	defer h.lifecycle.Unlock()
 	if !h.hasGroup {
-		h.emit(besideEvent{Kind: "error", Code: "no_carrier"})
+		h.emit(besideEvent{Kind: "error", Generation: cmd.Generation, Code: "no_carrier"})
 		return
 	}
 	ip, ok := validBesideHost(cmd.Host)
 	if !ok {
-		h.emit(besideEvent{Kind: "error", Code: "invalid_host"})
+		h.emit(besideEvent{Kind: "error", Generation: cmd.Generation, Code: "invalid_host"})
 		return
 	}
 	// Close any previous listener and connections cleanly before binding anew.
@@ -390,13 +393,13 @@ func (h *besideHub) start(cmd besideCommand) {
 		ln, err = net.Listen("tcp4", net.JoinHostPort(ip.String(), "0"))
 	}
 	if err != nil {
-		h.emit(besideEvent{Kind: "error", Code: "port_unavailable"})
+		h.emit(besideEvent{Kind: "error", Generation: cmd.Generation, Code: "port_unavailable"})
 		return
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
 	if !besideSameLink(ln, cmd.Interface, cmd.Index, ip.String()) {
 		_ = ln.Close()
-		h.emit(besideEvent{Kind: "error", Code: "port_unavailable"})
+		h.emit(besideEvent{Kind: "error", Generation: cmd.Generation, Code: "port_unavailable"})
 		return
 	}
 
@@ -422,6 +425,7 @@ func (h *besideHub) start(cmd besideCommand) {
 
 	h.mu.Lock()
 	h.listener = ln
+	h.generation = cmd.Generation
 	h.link, h.index = cmd.Interface, cmd.Index
 	h.host = ip.String()
 	h.port = port
@@ -436,7 +440,7 @@ func (h *besideHub) start(cmd besideCommand) {
 	allowed := h.allowedListLocked()
 	h.mu.Unlock()
 
-	h.emit(besideEvent{Kind: "started", Host: ip.String(), Port: port, Allowed: allowed})
+	h.emit(besideEvent{Kind: "started", Generation: cmd.Generation, Host: ip.String(), Port: port, Allowed: allowed})
 	go h.acceptLoop(ln)
 }
 
@@ -460,7 +464,7 @@ func (h *besideHub) listenerLost(ln net.Listener) {
 
 func (h *besideHub) closeListener(code string) {
 	h.mu.Lock()
-	ln := h.listener
+	ln, generation := h.listener, h.generation
 	h.listener = nil
 	h.host = ""
 	h.port = 0
@@ -487,7 +491,7 @@ func (h *besideHub) closeListener(code string) {
 	}
 	h.closeAllUDP()
 	if ln != nil && code != "" {
-		h.emit(besideEvent{Kind: "stopped", Code: code})
+		h.emit(besideEvent{Kind: "stopped", Generation: generation, Code: code})
 	}
 }
 
@@ -540,16 +544,17 @@ func (h *besideHub) revoke(raw string) {
 	h.closePeerUDP(addr)
 }
 
-func (h *besideHub) askUnknown(peer string) {
+func (h *besideHub) askUnknown(conn net.Conn, peer string) {
 	h.mu.Lock()
-	if h.listener == nil || h.allowed[peer] {
+	if h.conns[conn] != peer || h.allowed[peer] || !h.onLinkLocked() {
 		h.mu.Unlock()
 		return
 	}
+	generation := h.generation
 	shouldAsk := h.recordUnknownLocked(peer, time.Now())
 	h.mu.Unlock()
 	if shouldAsk {
-		h.emit(besideEvent{Kind: "ask", Address: peer})
+		h.emit(besideEvent{Kind: "ask", Generation: generation, Address: peer})
 	}
 }
 
@@ -689,7 +694,7 @@ func (h *besideHub) serveConn(conn net.Conn, peerIP netip.Addr, peerPort uint16)
 	}
 	if first[0] == 0x05 {
 		if !h.isAllowed(peer) {
-			h.askUnknown(peer)
+			h.askUnknown(conn, peer)
 			return
 		}
 		h.serveSocks5(conn, lr, br, peerIP, peerPort)
@@ -710,7 +715,7 @@ func (h *besideHub) serveConn(conn net.Conn, peerIP netip.Addr, peerPort uint16)
 	}
 
 	if !h.isAllowed(peer) {
-		h.askUnknown(peer)
+		h.askUnknown(conn, peer)
 		return
 	}
 	h.serveHTTPReq(conn, lr, br, req, peerIP, peerPort)

@@ -272,6 +272,24 @@ public final class BesideTest {
         ok(retry.onEvent(up) && retry.onEvent(ask), "new request at same IP");
         ok(retry.allowCommand(guest, shown) == null, "old button cannot approve the new guest");
         ok(retry.allowCommand(guest, retry.snapshot()) != null, "current button works");
+
+        // The old start reply can still be in the main queue when the same IP returns.
+        Beside queued = new Beside();
+        String original = queued.begin(first, 9000);
+        long previous = queued.snapshot().generation;
+        queued.suspendForSwitch();
+        String replacement = queued.resumeCommand(Collections.singletonList(first));
+        long current = queued.snapshot().generation;
+        String oldTag = "{\"generation\":" + previous + ",";
+        String tag = "{\"generation\":" + current + ",";
+        ok(!queued.onEvent(oldTag + up.substring(1)), "late start must not confirm the replacement");
+        ok(!queued.onEvent(oldTag + "\"kind\":\"error\",\"code\":\"port_unavailable\"}"), "late bind error");
+        ok(queued.onEvent(tag + up.substring(1)), "replacement ready");
+        ok(!queued.onEvent(oldTag + ask.substring(1)), "old guest request");
+        ok(!queued.onEvent(oldTag + "\"kind\":\"stopped\",\"code\":\"stopped\"}"), "old listener stopped");
+        ok(queued.snapshot().on() && queued.onEvent(tag + ask.substring(1)), "new listener still in use");
+        ok(original.contains("\"generation\":" + previous) && replacement.contains("\"generation\":" + current),
+            "each start identifies its listener");
         System.out.println("Beside OK");
     }
 }
