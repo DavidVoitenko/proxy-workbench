@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="ai_title">কৃত্রিম বুদ্ধিমত্তার সেবার জন্য</string>
-    <string name="ai_few">শুধু দরকারি সেবাগুলো বাছুন। বেশি বাছলে সবার জন্য একটি সার্ভার পাওয়া কঠিন হবে।</string>
+    <string name="ai_title">AI সেবার জন্য</string>
+    <string name="ai_few">শুধু যেগুলো দরকার সেগুলো বেছে নিন: যত বেশি হবে, সবার জন্য একটি সার্ভার পাওয়া তত কঠিন।</string>
     <string name="ai_from">আপনার ঠিকানা থেকে</string>
     <string name="ai_through">সংযোগের মাধ্যমে</string>
     <string name="ai_seek">সার্ভার খুঁজে সংযোগ করুন</string>

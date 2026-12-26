@@ -171,7 +171,7 @@
     <string name="own_lead">Belum punya? Tidak perlu. Aplikasi akan mencari server gratis secara otomatis.</string>
     <string name="own_line">Tempel tautan atau baris</string>
     <string name="own_paste">Tempel tautan</string>
-    <string name="own_yours">Server Anda</string>
+    <string name="own_yours">Server Anda sendiri</string>
     <string name="review_add">Tambahkan dan hubungkan</string>
     <string name="review_checking">Memeriksa apakah berfungsi…</string>
     <string name="review_silent">Tidak merespons saat ini</string>
@@ -395,7 +395,7 @@
     <string name="pool_unlock">Buka kunci</string>
     <string name="pool_unlocked">File terlindungi berhasil dibuka.</string>
     <string name="pool_unreadable">Daftar server yang tersimpan tidak dapat dibaca. Ketuk “Hapus daftar server”, lalu buka file lagi.</string>
-    <string name="public_risk">Server ini dikelola orang lain. Pemiliknya dapat melihat situs yang Anda buka dan membaca halaman yang tidak terlindungi. Jangan masukkan kata sandi atau buka aplikasi perbankan melalui server ini.</string>
+    <string name="public_risk">Orang asing menjalankan server ini. Pemiliknya dapat melihat situs yang Anda buka dan membaca halaman tanpa perlindungan. Jangan masukkan kata sandi atau buka situs bank melaluinya.</string>
     <string name="quic">Video mungkin mulai lebih cepat, tetapi situs lebih jarang terbuka tanpa server</string>
     <string name="receive_add">Tinjau server dan tambahkan</string>
     <string name="receive_check">Periksa file</string>

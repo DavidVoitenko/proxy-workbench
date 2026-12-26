@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ai_title">ЖИ қызметтері үшін</string>
-    <string name="ai_few">Тек керегін таңдаңыз: таңдау көбейген сайын бәріне бір сервер табу қиындайды.</string>
+    <string name="ai_few">Тек керегін таңдаңыз: неғұрлым көп болса, бәріне бір сервер табу соғұрлым қиын.</string>
     <string name="ai_from">Мекенжайыңыздан</string>
     <string name="ai_through">Қосылым арқылы</string>
     <string name="ai_seek">Сервер тауып, қосылу</string>

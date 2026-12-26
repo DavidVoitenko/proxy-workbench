@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="ai_title">Dành cho dịch vụ AI</string>
-    <string name="ai_few">Chỉ chọn dịch vụ bạn cần: càng nhiều dịch vụ thì càng khó tìm một máy chủ dùng được cho tất cả.</string>
+    <string name="ai_title">Cho dịch vụ AI</string>
+    <string name="ai_few">Chỉ chọn những dịch vụ bạn cần: càng chọn nhiều, càng khó tìm một máy chủ dùng được cho tất cả.</string>
     <string name="ai_from">Từ địa chỉ của bạn</string>
     <string name="ai_through">Qua kết nối</string>
     <string name="ai_seek">Tìm máy chủ và kết nối</string>

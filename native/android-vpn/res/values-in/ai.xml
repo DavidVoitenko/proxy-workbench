@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ai_title">Untuk layanan AI</string>
-    <string name="ai_few">Pilih yang Anda perlukan saja: makin banyak, makin sulit menemukan satu server untuk semuanya.</string>
+    <string name="ai_few">Pilih yang diperlukan saja: makin banyak, makin sulit mencari satu server untuk semuanya.</string>
     <string name="ai_from">Dari alamat Anda</string>
     <string name="ai_through">Melalui koneksi</string>
     <string name="ai_seek">Cari server dan hubungkan</string>

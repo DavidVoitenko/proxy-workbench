@@ -97,7 +97,7 @@
     <string name="error_too_many">ایک ساتھ بہت زیادہ سرور ہیں۔ انہیں تھوڑے تھوڑے کر کے شامل کریں یا کچھ حذف کریں۔</string>
     <string name="error_unverified">یہ فائل اس ایپ کے بنانے والوں کی طرف سے نہیں ہے۔ اسے حذف کر دیا گیا ہے۔</string>
     <string name="error_vpn_on">VPN چالو ہے اور رکاوٹ بن رہا ہے۔ اسے بند کریں اور دوبارہ کوشش کریں۔</string>
-    <string name="expert_title">تجربہ کار صارفین کے لیے</string>
+    <string name="expert_title">تجربہ کار لوگوں کے لیے</string>
     <string name="field_clear">صاف کریں</string>
     <string name="field_empty">پہلے یہ خانہ پُر کریں۔</string>
     <string name="friend_step_install">آپ کا دوست کمپیوٹر پر Proxy Workbench انسٹال کرتا ہے</string>
@@ -110,13 +110,13 @@
     <string name="give_hotspot">نیٹ ورک کی ترتیبات</string>
     <string name="give_keys_hint">یہ سرور ان کے پاس رہے گا، جب تک آپ خود سرور پر پاس ورڈ تبدیل نہیں کرتے۔</string>
     <string name="give_no_network">Wi-Fi یا ہاٹ اسپاٹ چالو کریں تاکہ دوسرا فون اس فون سے کنیکٹ ہو سکے۔</string>
-    <string name="give_page">Wi-Fi سے شیئر کریں</string>
+    <string name="give_page">Wi-Fi پر بانٹیں</string>
     <string name="give_page_code">صفحے کے پتے کا کوڈ</string>
     <string name="give_password">پاس ورڈ روبرو بتائیں، فائل یا کوڈ کے ساتھ نہ بھیجیں۔</string>
     <string name="give_place">%2$s میں سے کوڈ %1$s</string>
     <string name="give_sealing">سروروں کو پاس ورڈ سے محفوظ کیا جا رہا ہے…</string>
     <string name="give_served">ڈاؤن لوڈ کی گئی فائلیں: %1$s۔ صفحہ %2$s منٹ میں بند ہو جائے گا۔</string>
-    <string name="give_stop">شیئر کرنا روکیں</string>
+    <string name="give_stop">بانٹنا بند کریں</string>
     <string name="health_all_closed">تب تک ویب سائٹس نہیں کھلتیں۔</string>
     <string name="health_allowed_only">یہاں صرف چند ویب سائٹس کھلتی ہیں</string>
     <string name="health_allowed_only_more">اس نیٹ ورک پر ابھی صرف منظور شدہ ویب سائٹس کھلتی ہیں۔ دوسرا نیٹ ورک، مثلاً گھر کا Wi-Fi، یا ایسی پابندیوں کے لیے بنایا گیا سرور آزمائیں۔</string>
@@ -148,7 +148,7 @@
     <string name="key_unverified">یہ سرور ثابت نہیں کرتا کہ اس کا مالک کون ہے۔ دوسرا سرور زیادہ محفوظ ہو گا۔</string>
     <string name="key_use">صرف یہی استعمال کریں</string>
     <string name="key_use_hint">یہ سرور جواب دینا بند کر دے تب بھی ایپ دوسرے سرور پر نہیں جائے گی۔</string>
-    <string name="keys_auto">خودکار انتخاب پھر سے کریں</string>
+    <string name="keys_auto">دوبارہ خودکار منتخب کریں</string>
     <string name="keys_automatic">ایپ خود کام کرنے والا سرور منتخب کرتی ہے۔</string>
     <string name="keys_check">سب کی جانچ کریں</string>
     <string name="keys_delete_all">تمام سرور حذف کریں</string>
@@ -173,7 +173,7 @@
     <string name="own_line">لنک یا سطر پیسٹ کریں</string>
     <string name="own_paste">لنک پیسٹ کریں</string>
     <string name="own_yours">آپ کے اپنے سرور</string>
-    <string name="review_add">شامل کریں اور کنیکٹ کریں</string>
+    <string name="review_add">شامل کریں اور کنیکٹ ہوں</string>
     <string name="review_checking">جانچ ہو رہی ہے کہ کام کرتا ہے یا نہیں…</string>
     <string name="review_silent">ابھی جواب نہیں دے رہا</string>
     <string name="review_works">کام کرتا ہے</string>
@@ -210,7 +210,7 @@
     <string name="site_still">یہ سرور ویب سائٹ نہیں کھولتا</string>
     <string name="site_still_more">دوسرا ملک آزمائیں</string>
     <string name="site_through">Proxy Workbench کے ذریعے کھولیں</string>
-    <string name="site_title">ویب سائٹ نہیں کھلتی؟</string>
+    <string name="site_title">کوئی ویب سائٹ نہیں کھلتی؟</string>
     <string name="site_unknown">وجہ واضح نہیں</string>
     <string name="site_visit">ویب سائٹ کھولیں</string>
     <string name="site_wait">ویب سائٹ انتظار کرنے کو کہتی ہے</string>
@@ -239,7 +239,7 @@
     <string name="help_settings">VPN کی ترتیبات کھولیں</string>
     <string name="help_reset">حذف کر کے دوبارہ شروع کریں</string>
     <string name="step_network">نیٹ ورک کی جانچ ہو رہی ہے</string>
-    <string name="step_servers">چلتے سرور تلاش ہو رہے ہیں</string>
+    <string name="step_servers">کام کرنے والے سرور تلاش ہو رہے ہیں</string>
     <string name="step_sites">ویب سائٹس کھل رہی ہیں</string>
     <string name="note_visible">ویب سائٹس کو آپ کا پتہ پھر نظر آ رہا ہے</string>
     <string name="note_visible_more">ابھی کوئی سرور جواب نہیں دے رہا، اس لیے ویب سائٹس اس کے بغیر کھل رہی ہیں۔</string>
@@ -430,7 +430,7 @@
     <string name="pool_unlock">کھولیں</string>
     <string name="pool_unlocked">محفوظ فائل کھل گئی ہے۔</string>
     <string name="pool_unreadable">محفوظ فہرست پڑھی نہیں جا سکتی۔ “سروروں کا ذخیرہ حذف کریں” دبائیں، پھر فائل دوبارہ کھولیں۔</string>
-    <string name="public_risk">یہ سرور اجنبی چلاتے ہیں۔ مالک دیکھ سکتا ہے کہ آپ کون سی ویب سائٹس کھولتے ہیں اور غیر محفوظ صفحات پڑھ سکتا ہے۔ ان کے ذریعے پاس ورڈ نہ لکھیں اور بینک کی ویب سائٹ نہ کھولیں۔</string>
+    <string name="public_risk">یہ سرور اجنبی چلاتے ہیں۔ مالک دیکھ سکتا ہے کہ آپ کون سی ویب سائٹس کھولتے ہیں اور غیر محفوظ صفحات پڑھ سکتا ہے۔ ان کے ذریعے پاس ورڈ نہ لکھیں اور بینک نہ کھولیں۔</string>
     <string name="quic">ویڈیو جلد چل سکتی ہے، لیکن سرور کے بغیر ویب سائٹس کم کھلتی ہیں</string>
     <string name="receive_add">سرور دیکھیں اور شامل کریں</string>
     <string name="receive_check">فائل جانچیں</string>
