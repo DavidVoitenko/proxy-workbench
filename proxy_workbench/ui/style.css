@@ -31858,6 +31858,29 @@ main:has(> #page-unblock.active) { position: relative; }
   .page-watch-line b { display: block; font: 600 15px/1.35 var(--font); overflow-wrap: anywhere; }
   .page-watch-line small.is-waiting { color: var(--ink) !important; }
 
+  /* ---------- Extended comparisons, owner check and DNSBL ---------- */
+  .page-ext-options { display: grid; gap: 10px; }
+  .page-search-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; padding: 12px 14px; border: 1px solid var(--shell-edge); border-radius: 14px; }
+  .page-search-box > label { display: grid !important; gap: 6px; }
+  .page-search-box :is(input, select) { width: 100% !important; min-width: 0; }
+  .page-summary { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--shell-edge); border-radius: 14px; font-size: 14.5px; line-height: 1.4; }
+  .page-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; font: 600 12.5px/1.35 var(--font); white-space: nowrap; }
+  .page-badge-human { background: rgba(217, 138, 0, .16); color: #9a5f00; }
+  .page-badge-ok { background: rgba(15, 157, 104, .14); color: #0b7a51; }
+  .page-badge-warn { background: rgba(217, 138, 0, .16); color: #9a5f00; }
+  .page-badge-bad { background: rgba(210, 58, 58, .14); color: #a52222; }
+  .page-subtool { border: 1px solid var(--shell-edge); border-radius: 16px; padding: 10px 14px; }
+  .page-subtool > summary { cursor: pointer; font: 620 15px/1.35 var(--font); color: var(--ink); }
+  .page-subtool-body { display: grid; gap: 12px; padding-top: 12px; }
+  .page-subtool-body > button { justify-self: start; }
+  .page-subtool-body > label { display: grid !important; gap: 6px; }
+  .page-bl-result { display: grid; gap: 12px; }
+  .page-bl-zones { display: grid; gap: 8px; }
+  .page-bl-zone { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--shell-edge); border-radius: 12px; }
+  .page-bl-zone-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .page-bl-delist { color: var(--ink); }
+  .page-bl-steps { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+
   @container page-countries (width < 640px) {
     .page-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .page-table :is(table, tbody) { display: block; }
@@ -31867,15 +31890,16 @@ main:has(> #page-unblock.active) { position: relative; }
     .page-table [data-column="price"] { grid-area: 1 / 2 / span 2 / 3; min-width: 0; max-width: 10.5rem; text-align: end; }
     .page-table [data-column="country"] { grid-area: 1 / 1; font-weight: 650; }
     .page-table [data-column="result"] { grid-area: 2 / 1; }
-    .page-table :is([data-column="result"], [data-column="title"]) small { display: inline; margin-left: 8px; }
+    .page-table :is([data-column="result"], [data-column="title"], [data-column="speed"], [data-column="ads"], [data-column="search"]) small { display: inline; margin-left: 8px; }
     .page-table [data-column="title"] { grid-area: 3 / 1; max-width: none; color: var(--ink-secondary) !important; }
-    .page-table [data-column="change"] { grid-column: 1 / -1; }
+    .page-table :is([data-column="speed"], [data-column="ads"], [data-column="search"], [data-column="verdict"], [data-column="probes"], [data-column="change"]) { grid-column: 1 / -1; }
     #page-rows [data-column="time"] { grid-area: 3 / 2; align-self: end; text-align: end; }
     #page-rows tr:has([data-column="price"]:empty) [data-column="time"] { grid-area: 1 / 2; }
     #page-history [data-column="time"] { grid-area: 3 / 1 / auto / -1; }
     .page-table [data-column="time"] { font-size: 13.5px !important; }
     .page-table [data-column="change"] { color: var(--shell-accent) !important; font-weight: 650; }
     .page-form > #page-run { justify-self: stretch; }
+    .page-subtool-body > button { justify-self: stretch; }
   }
   @media (width < 768px) {
     .page:not(#page-unblock) #page-countries > summary { padding: 11px 13px !important; gap: 11px !important; }

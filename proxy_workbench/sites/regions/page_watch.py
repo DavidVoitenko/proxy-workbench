@@ -155,6 +155,69 @@ def action(data, body):
             history = json.loads(row[0])
             history[0].pop('state', None)
             return dict(_report(history[0]), history=history)
+    if op == 'blacklist':
+        from . import page_blacklist
+        if body.keys() - {'action', 'ip'}:
+            raise ValueError
+        ip_value = body.get('ip', '')
+        if ip_value is not None and (type(ip_value) is not str or len(ip_value) > 64):
+            raise ValueError
+        return page_blacklist.check_blacklist(ip=ip_value or '')
+    if op in ('compare', 'speed', 'owner_vpn'):
+        from . import page_owner_vpn, page_speed, page_views
+        allowed = {
+            'compare': {'action', 'url', 'countries', 'search_query', 'search_engine', 'search_url',
+                        'measure_speed', 'samples', 'respect_robots'},
+            'speed': {'action', 'url', 'countries', 'samples', 'respect_robots'},
+            'owner_vpn': {'action', 'url', 'countries', 'compare_direct', 'respect_robots'},
+        }[op]
+        if body.keys() - allowed:
+            raise ValueError
+        respect_robots = body.get('respect_robots', True)
+        if type(respect_robots) is not bool:
+            raise ValueError
+        url = pages.address(body.get('url'))
+        requested = body.get('countries')
+        if requested is not None:
+            requested = pages.selection(requested, {})
+        samples = body.get('samples', page_speed.DEFAULT_SAMPLES)
+        if op in ('compare', 'speed'):
+            if type(samples) is not int or not 1 <= samples <= page_speed.MAX_SAMPLES:
+                raise ValueError
+        if op == 'compare':
+            search_query = body.get('search_query', '')
+            search_engine = body.get('search_engine', 'duckduckgo')
+            search_url = body.get('search_url', '')
+            measure_speed = body.get('measure_speed', False)
+            if (type(search_query) is not str or type(search_engine) is not str
+                    or type(search_url) is not str or type(measure_speed) is not bool):
+                raise ValueError
+            page_views.search_target(search_query, search_engine, search_url)
+        if op == 'owner_vpn':
+            compare_direct = body.get('compare_direct', False)
+            if type(compare_direct) is not bool:
+                raise ValueError
+        with exclusive_lock(data / 'page-check.lock'):
+            pool = pages.available(data, requested)
+            countries = requested or pages.selection(None, pool)
+            try:
+                if op == 'compare':
+                    return asyncio.run(page_views.compare_views(
+                        url, countries, pool,
+                        search_query=search_query, search_engine=search_engine, search_url=search_url,
+                        respect_robots=respect_robots, measure_speed=measure_speed, speed_samples=samples,
+                    ))
+                if op == 'speed':
+                    return asyncio.run(page_speed.measure_countries(
+                        url, countries, pool, samples=samples, respect_robots=respect_robots,
+                    ))
+                return asyncio.run(page_owner_vpn.check_owner_vpn(
+                    url, countries, pool, compare_direct=compare_direct, respect_robots=respect_robots,
+                ))
+            except (SourceFetchError, TimeoutError) as exc:
+                if getattr(exc, 'code', 'SOURCE_DNS_ERROR') == 'SOURCE_DNS_ERROR':
+                    raise ValueError('lookup') from None
+                raise
     if op not in ('check', 'watch') or body.keys() - {'action', 'url', 'countries', 'channels'}:
         raise ValueError
     if op == 'check' and 'channels' in body:
