@@ -27,7 +27,7 @@ order: 34
 
 **When another way is better:**
 
-If you do not have an always-on wired Linux computer, this guide will not fit you. Xbox, Apple TV and most Samsung or LG TVs have no proxy field, so with a gateway their traffic goes through a VPN without changes in the router. Without a Linux server there are other ways:
+If you do not have an always-on wired Linux computer, the Docker gateway will not fit you. You can still run the [web gateway on Mac or Windows](#without-linux-on-mac-or-windows) for chosen devices (HTTP and HTTPS with a visible site name), or use [DNS-only mode for a TV](#if-you-can-change-only-dns) if the TV lets you change only DNS. Other ways also remain:
 
 - [Xbox](xbox.md): a Windows mobile hotspot, an Ethernet cable from a Windows computer, or a router.
 - [PlayStation](playstation.md) and [Nintendo Switch](nintendo-switch.md): a proxy from an Android phone or a computer.
@@ -40,9 +40,26 @@ You run one container on that Linux computer and change only **IP**, **Gateway**
 
 ### If you can change only DNS
 
-DNS tells a device the address of a site. The gateway determines the route. Even if DNS returns the container address, the site name at the start of the connection (SNI) can be hidden. A browser can request several sites over one connection to a shared server. The gateway cannot read the names inside encrypted requests. An app with its own DNS may go directly.
+On a Mac or Windows computer you can run a small DNS-only mode for a TV that lets you change only DNS:
 
-There is no DNS-only mode here. If you already changed DNS, restore its previous value. You can [use a router with your own server](home-router.md). For apps with proxy, user and password fields, see [Home Assistant](home-assistant-vpn.md).
+```sh
+python -m proxy_workbench.vpn.home_desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
+```
+
+How it works:
+
+- Only the devices named with `--device` get answers. This is not an open resolver, and every request has strict size and rate limits.
+- For each site listed with `--site` (and its subdomains), DNS answers with this computer's address and refuses IPv6 and HTTPS/SVCB shortcuts.
+- HTTPS connections with a visible site name (SNI) are sent unmodified through your fixed personal server port (`--port`). That port must point to your own TLS, Reality or WireGuard server with address hiding off and single protection on.
+- Other sites and their DNS go directly through `--router-dns`. You must pass `--allow-direct` to confirm this explicitly.
+
+Honest limits:
+
+- Only HTTPS with a visible site name is supported. Encrypted ClientHello (ECH) and apps with their own DNS are not caught.
+- If a stronger protection is turned on (kill switch, address hiding, double protection or Tor), the program refuses to start.
+- To switch back, stop the command with `Ctrl+C` and set the TV DNS back to **Automatic**.
+
+On the Linux Docker container there is still no DNS-only mode. You can also [use a router with your own server](home-router.md). For apps with proxy, user and password fields, see [Home Assistant](home-assistant-vpn.md).
 
 ### If you use Starlink
 
@@ -160,6 +177,38 @@ The container handles IPv4 only. If your router gives out IPv6, devices keep the
 
 - **How to notice it:** the device's network details show an IPv6 address or IPv6 DNS (long addresses with colons `:`), an IP-check site shows your regular address or country instead of the VPN country, or sites still open while no VPN server answers.
 - **How to fix it:** turn IPv6 off in your router settings first (most TVs, consoles and phones have no IPv6 switch of their own). On Windows you can also turn off **Internet Protocol Version 6 (TCP/IPv6)** in the network adapter properties.
+
+## Without Linux: on Mac or Windows
+
+If you do not have an always-on Linux computer, you can run a foreground IPv4 web gateway on a regular Mac or Windows computer for chosen devices:
+
+```sh
+python -m proxy_workbench.vpn.home_desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
+```
+
+- `--host` is this computer's address in a private home network (not a public Wi-Fi or a virtual adapter).
+- `--device` is the address of each device allowed to use the gateway (repeat `--device` for more, up to 16).
+- `--port` is a fixed personal server port opened in Proxy Workbench (your own TLS, Reality or WireGuard server, never a stranger's server).
+- `--ipv4-only` confirms that IPv6 is turned off on the device.
+
+What stays safe:
+
+- The program does not change routes, firewall rules, system proxy or ARP on this computer, and does not enable packet forwarding. Internet Sharing must be off.
+- When you stop it with `Ctrl+C`, or if the program crashes, the network of this computer stays exactly as it was before.
+- If the VPN server port stops, changes or becomes unavailable, the gateway stops and does not send the device's web traffic directly.
+
+What you need and honest limits:
+
+- Ports 53, 80 and 443 must be free on `--host` (on macOS, binding ports below 1024 needs administrator rights, for example `sudo`).
+- This mode handles IPv4 HTTP and HTTPS with a visible site name (SNI) only. UDP, online games and hidden SNI (ECH) are not supported.
+- On each chosen device set IPv4 **Manual** (or **Static**) IP, subnet mask, **Gateway** and **DNS** to `--host`. To return a device to normal internet, switch its IP and DNS back to **Automatic**.
+
+## Night traffic of home devices
+
+You can see which home device downloads how much between midnight and 06:00 and where, counted only in memory on this computer. It is off by default, kept for at most 24 hours (or until the next calendar day), capped at 512 rows, never written to a file and never sent outside. It works only in whole-home gateway mode, not in TV DNS-only mode.
+
+- On Mac or Windows, add `--night` to the `gateway` command above. The totals are printed when you press `Ctrl+C`.
+- On the Linux Docker gateway, start the container command with `python -m proxy_workbench.vpn.home_night --gateway` and read the current totals with `python -m proxy_workbench.vpn.home_night show`.
 
 ## When a server stops and how to switch back
 
