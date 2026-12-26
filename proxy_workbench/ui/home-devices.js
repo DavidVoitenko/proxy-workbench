@@ -17,6 +17,7 @@
     // ---- Television and console -------------------------------------------------
 
     function openTv(way) {
+      if (way !== 'app') forgetTv();
       tvWay = way;
       host.notice();
       if (way === 'app') loadPage();
@@ -37,6 +38,7 @@
       });
     }
     function renderTv() {
+      renderInstall();
       for (const way of TV) {
         el('tv-' + way).setAttribute('aria-pressed', String(tvWay === way));
         el('tv-' + way + '-step').hidden = tvWay !== way;
@@ -55,6 +57,84 @@
       write(el('tv-state'), paused ? label(pause()) : !on ? '' :
         !last ? label('devices.tvWait') : label(last.state === 'working' ? 'devices.tvWorks' : 'devices.tvAgain'));
     }
+
+    // ---- One installation on a TV ------------------------------------------------
+
+    const tv = id => el('tvinstall-' + id);
+    const say = key => label('tvinstall.' + key);
+    const failures = {
+      unauthorized: 'refused', invalid_pin: 'refused', device_changed: 'refused',
+      no_adb: 'tools', unsupported_adb: 'tools', adb_command_failed: 'refused',
+      shield_on: 'protected', public_network: 'network', no_home_network: 'network',
+      port_map_failed: 'network', address_changed: 'network', not_a_home_address: 'network',
+      invalid_target: 'unsupported', android_too_old: 'unsupported', unsupported_abi: 'unsupported',
+      primary_user_required: 'owner', already_installed: 'present', cancelled: 'cancelled',
+      apk_signature_failed: 'unsafe', signer_mismatch: 'unsafe', invalid_apk: 'unsafe',
+      file_changed: 'unsafe', altered: 'unsafe', unverified: 'unsafe', mirrors_failed: 'unsafe',
+      installation_unconfirmed: 'unknown', android_install_refused: 'failed', confirm_expired: 'expired',
+    };
+    let choice = null, stage = '', pending = '', visit = 0;
+    function forgetTv() {
+      visit++;
+      choice = null;
+      stage = '';
+      tv('list').replaceChildren();
+      for (const name of ['code', 'port', 'ip']) tv(name).value = '';
+    }
+    function pairing() {
+      return choice?.devices.some(row => row.address === tv('list').value && row.pairing);
+    }
+    function renderInstall() {
+      const pair = pairing(), address = tv('list').value || tv('ip').value.trim();
+      const portText = tv('port').value.trim(), codeText = tv('code').value.trim();
+      tv('find').disabled = Boolean(pending);
+      tv('target').hidden = !choice;
+      tv('address').hidden = Boolean(tv('list').value);
+      tv('pair').hidden = !pair;
+      tv('install').disabled = !choice || !address || Boolean(pending) || Boolean(pair && (
+        !/^[0-9]{4,5}$/.test(portText) || !/^[0-9]{6}$/.test(codeText)));
+      const job = host.jobs().findLast(item => item.action === 'tvinstall.install' && item.state === 'running');
+      const state = pending === 'install' && job ? ({2: 'checking', 3: 'sending'}[job.done] || stage) : stage;
+      write(tv('state'), state ? say(state) : '');
+      tv('tools').hidden = state !== 'tools';
+    }
+    async function runInstall(action) {
+      if (pending || tv(action).disabled) return;
+      const searching = action === 'find', pair = pairing();
+      const portText = tv('port').value.trim(), codeText = tv('code').value.trim();
+      const fields = searching ? {consent: true, async: true} : {
+        address: tv('list').value || tv('ip').value.trim(), confirm: choice.confirm,
+        ...(pair && {pair_port: Number(portText), code: codeText}),
+      };
+      forgetTv();
+      const here = visit;
+      pending = action;
+      stage = searching ? 'looking' : pair ? 'pairing' : 'allow';
+      renderInstall();
+      try {
+        const reply = await host.task('tvinstall.' + action, fields);
+        if (here !== visit) return;
+        if (searching) {
+          const devices = list(reply.devices);
+          choice = {devices, confirm: reply.confirm};
+          tv('list').replaceChildren(...devices.map(row => new Option(
+            [row.address + ':' + row.port, row.name && quoted(row.name)].filter(Boolean).join(' · '), row.address)),
+            new Option(say('manual'), ''));
+          stage = devices.length ? 'found' : 'empty';
+        } else stage = reply.installed === true ? 'done' : 'unknown';
+      } catch (error) {
+        if (here === visit) stage = failures[error.code] || 'failed';
+      } finally {
+        pending = '';
+        renderInstall();
+      }
+    }
+    tv('list').addEventListener('change', () => {
+      for (const name of ['code', 'port', 'ip']) tv(name).value = '';
+      renderInstall();
+    });
+    for (const name of ['ip', 'code', 'port']) tv(name).addEventListener('input', renderInstall);
+    for (const name of ['find', 'install']) tv(name).addEventListener('click', () => runInstall(name));
 
     // ---- Router -----------------------------------------------------------------
 
@@ -175,6 +255,7 @@
       renderList();
     }
     function leave() {
+      forgetTv();
       tvWay = routerWay = '';
     }
     for (const way of TV) el('tv-' + way).addEventListener('click', () => openTv(way));

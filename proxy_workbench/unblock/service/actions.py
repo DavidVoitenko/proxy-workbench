@@ -38,6 +38,18 @@ def state(service):
     return service.state()
 
 
+@job('tvinstall.find', wait=True, key='tvinstall', consent=(bool, False))
+async def find_tv(service, job, consent):
+    from proxy_workbench.integrations import android_tv
+    return await android_tv.find(service, job, consent)
+
+
+@job('tvinstall.install', key='tvinstall', address=str, confirm=str, pair_port=(int, 0), code=(str, ''))
+async def install_tv(service, job, address, confirm, pair_port, code):
+    from proxy_workbench.integrations import android_tv
+    return await android_tv.install(service, job, address, confirm, pair_port, code)
+
+
 @action('add', local=True, text=str, kind=(str, None))
 def add(service, text, kind):
     """Save keys, links and proxies. A plain `host:port` does not say its kind: `detecting` is the job that asks it.
