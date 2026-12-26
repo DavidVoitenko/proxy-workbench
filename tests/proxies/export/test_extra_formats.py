@@ -1,0 +1,161 @@
+"""Structural parse, security and fail-closed tests for the 5 extra export formats."""
+from __future__ import annotations
+
+import configparser
+import importlib.util
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from proxy_workbench.proxies.export import formats, service
+
+ROOT = Path(__file__).resolve().parents[3]
+CONVERTERS = ROOT / 'examples' / 'converters'
+LABEL_RE = re.compile(r'^[a-zA-Z_][a-zA-Z0-9_]*$')
+
+SAMPLE_ROWS = [
+    {'proxy': 'http://alice:secret@198.51.100.1:8080', 'country': 'de'},
+    {'proxy': 'socks5h://203.0.113.2:1080', 'country': 'NL'},
+    {'proxy': 'socks4://192.0.2.3:4145', 'country': 'invalid'},
+    {'proxy': 'http://[2001:db8::1]:3128', 'country': 'JP'},
+    {'proxy': 'http://198.51.100.9:80;deny all;'},
+    {'proxy': 'http://198.51.100.9:80\nserver evil:1'},
+    {'proxy': 'ftp://198.51.100.9:21'},
+]
+
+
+def _load_converter(name: str):
+    path = CONVERTERS / f'{name}.py'
+    spec = importlib.util.spec_from_file_location(f'conv_{name}', path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class ExtraFormatsTests(unittest.TestCase):
+    def test_playwright_format_and_empty_fail_closed(self):
+        data = json.loads(service.render_playwright(SAMPLE_ROWS))
+        self.assertEqual(data, [
+            {'server': 'http://198.51.100.1:8080'},
+            {'server': 'socks5://203.0.113.2:1080'},
+            {'server': 'http://[2001:db8::1]:3128'},
+        ])
+        self.assertNotIn('secret', json.dumps(data))
+        self.assertEqual(json.loads(service.render_playwright([])), [])
+
+    def test_prometheus_file_sd_format_and_labels(self):
+        data = json.loads(service.render_prometheus_sd(SAMPLE_ROWS))
+        self.assertEqual(len(data), 4)
+        for group in data:
+            self.assertEqual(set(group), {'targets', 'labels'})
+            self.assertIsInstance(group['targets'], list)
+            self.assertEqual(len(group['targets']), 1)
+            for key, value in group['labels'].items():
+                self.assertRegex(key, LABEL_RE)
+                self.assertIsInstance(value, str)
+        self.assertEqual(data[0]['labels'], {'proxy_protocol': 'http', 'proxy_country': 'DE'})
+        self.assertEqual(data[1]['labels'], {'proxy_protocol': 'socks5', 'proxy_country': 'NL'})
+        self.assertEqual(data[2]['labels'], {'proxy_protocol': 'socks4'})
+        self.assertEqual(data[3]['targets'], ['[2001:db8::1]:3128'])
+        self.assertNotIn('secret', json.dumps(data))
+        self.assertEqual(json.loads(service.render_prometheus_sd([])), [])
+
+    def test_surge_format_parses_as_ini_and_fails_closed(self):
+        text = service.render_surge(SAMPLE_ROWS)
+        self.assertNotIn('DIRECT', text)
+        self.assertNotIn('secret', text)
+        self.assertNotIn('deny all', text)
+        parser = configparser.ConfigParser(allow_no_value=True, delimiters=('=',))
+        parser.optionxform = str
+        parser.read_string(text)
+        self.assertEqual(set(parser.sections()), {'Proxy', 'Proxy Group', 'Rule'})
+        self.assertEqual(len(parser['Proxy']), 3)
+        self.assertIn('FINAL,auto', text)
+        empty = service.render_surge([])
+        self.assertIn('FINAL,REJECT', empty)
+        self.assertNotIn('DIRECT', empty)
+
+    def test_threeproxy_format_parses_directives_and_fails_closed(self):
+        text = service.render_threeproxy(SAMPLE_ROWS)
+        self.assertNotIn('secret', text)
+        self.assertNotIn('evil', text)
+        parents = [line for line in text.splitlines() if line.startswith('parent ')]
+        self.assertEqual(parents, [
+            'parent 1000 http 198.51.100.1 8080',
+            'parent 1000 socks5 203.0.113.2 1080',
+            'parent 1000 socks4 192.0.2.3 4145',
+            'parent 1000 http 2001:db8::1 3128',
+        ])
+        self.assertIn('proxy -p3128 -i127.0.0.1', text)
+        empty = service.render_threeproxy([])
+        self.assertIn('deny *', empty)
+        self.assertNotIn('allow *', empty)
+
+    def test_nginx_stream_balanced_braces_and_fail_closed(self):
+        text = service.render_nginx_stream(SAMPLE_ROWS)
+        self.assertNotIn('secret', text)
+        self.assertNotIn('evil', text)
+        self.assertEqual(text.count('{'), text.count('}'))
+        depth = 0
+        for ch in text:
+            depth += (ch == '{') - (ch == '}')
+            self.assertGreaterEqual(depth, 0)
+        self.assertEqual(depth, 0)
+        servers = re.findall(r'^\s*server\s+([^;\s]+);$', text, re.MULTILINE)
+        self.assertEqual(servers, [
+            '198.51.100.1:8080',
+            '203.0.113.2:1080',
+            '192.0.2.3:4145',
+            '[2001:db8::1]:3128',
+        ])
+        empty = service.render_nginx_stream([])
+        self.assertEqual(empty.count('{'), empty.count('}'))
+        self.assertIn('deny all;', empty)
+        self.assertNotIn('proxy_pass', empty)
+
+    def test_example_converters_match_and_run_cli(self):
+        raw_lines = [row['proxy'] for row in SAMPLE_ROWS]
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / 'proxies.txt'
+            src.write_text('\n'.join(raw_lines) + '\n', encoding='utf-8')
+            for name in ('playwright', 'prometheus_sd', 'surge', 'threeproxy', 'nginx_stream'):
+                with self.subTest(converter=name):
+                    mod = _load_converter(name)
+                    converted = mod.convert(raw_lines)
+                    file_converted = mod.convert(src.read_text(encoding='utf-8').splitlines())
+                    self.assertNotIn('evil', converted)
+                    self.assertNotIn('evil', file_converted)
+                    proc = subprocess.run(
+                        [sys.executable, str(CONVERTERS / f'{name}.py'), str(src)],
+                        capture_output=True, text=True, check=True, timeout=15,
+                    )
+                    self.assertEqual(proc.stdout.strip(), file_converted.strip())
+                    if name == 'playwright':
+                        self.assertEqual(len(json.loads(converted)), 3)
+                    elif name == 'prometheus_sd':
+                        self.assertEqual(len(json.loads(converted)), 4)
+                    elif name == 'surge':
+                        self.assertIn('FINAL,auto', converted)
+                    elif name == 'threeproxy':
+                        self.assertIn('parent 1000', converted)
+                    elif name == 'nginx_stream':
+                        self.assertEqual(converted.count('{'), converted.count('}'))
+
+    def test_formats_limit_respected(self):
+        self.assertEqual(len(json.loads(formats.playwright(SAMPLE_ROWS, limit=1))), 1)
+        self.assertEqual(len(json.loads(formats.prometheus_sd(SAMPLE_ROWS, limit=2))), 2)
+
+    def test_zero_limit_stays_fail_closed(self):
+        self.assertEqual(json.loads(formats.playwright(SAMPLE_ROWS, limit=0)), [])
+        self.assertEqual(json.loads(formats.prometheus_sd(SAMPLE_ROWS, limit=0)), [])
+        self.assertIn('FINAL,REJECT', formats.surge(SAMPLE_ROWS, limit=0))
+        self.assertIn('deny *', formats.threeproxy(SAMPLE_ROWS, limit=0))
+        self.assertIn('deny all;', formats.nginx_stream(SAMPLE_ROWS, limit=0))
+
+
+if __name__ == '__main__':
+    unittest.main()

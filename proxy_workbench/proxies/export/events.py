@@ -704,6 +704,8 @@ def _parser():
                       help='inspect the last confirmation and local delivery queue without sending')
     parser.add_argument('--limit', type=_limit, default=STATUS_LIMIT,
                         metavar=f'0..{OUTCOME_LIMIT}', help='recent entries shown by --status or --inbox')
+    parser.add_argument('--run-command', metavar='ID',
+                        help='run one allowlisted command from export-commands.json after a verified publication')
     return parser
 
 
@@ -775,6 +777,29 @@ def main(argv=None):
                             return 0
                         time.sleep(args.interval or 3600)
                 return _watch(root, args.once, inbox=inbox)
+        if args.run_command is not None:
+            from . import post_export
+            pointer = _pointer(root)
+            if pointer is None:
+                _log('no_publication')
+                return 0
+            event = _event(root, pointer)
+            if event is None:
+                _log('incomplete')
+                return 0
+            generation = pointer['generation']
+            csv_candidate = root / 'generations' / generation / 'proxies.csv'
+            csv_path = csv_candidate if not csv_candidate.is_symlink() and csv_candidate.is_file() else None
+            try:
+                outcome = post_export.run_allowed_command(
+                    args.data, args.run_command, export_dir=root,
+                    generation=generation, exported=event['exported'], csv_path=csv_path,
+                )
+            except post_export.PostExportError as exc:
+                _log('command', status=exc.code)
+                return 2
+            _log('command', **outcome)
+            return 0 if outcome['status'] == 'ok' else 2
         if not args.send:
             return _watch(root, args.once)
         endpoint = _endpoint(os.environ.get(WEBHOOK_ENV))

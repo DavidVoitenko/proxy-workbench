@@ -562,7 +562,7 @@ class GatewayClientMixin:
                 forward = path is not None and not self._prefer_connect
                 attempt = self._begin_attempt(host, port, request=request, session=session, binding=binding,
                                               sticky=sticky, forward=forward, method=None if path is None else method,
-                                              body_size=body_size)
+                                              body_size=body_size, url=absolute if path is not None else None)
                 lease, upstream = await self._connect_request(host, port, forward=forward,
                                                               http_tunnel=path is not None and not forward,
                                                               request=request, session=session, binding=binding,

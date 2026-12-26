@@ -1,8 +1,24 @@
 # Save traffic on the personal gateway
 
+[Русский](media-budget.ru.md)
+
 Enable the traffic saver when connecting one checked account in **My proxies**.
 The setting lasts until you disconnect. The default is off. Other gateways,
 private checks and provider synchronization are unaffected.
+
+## Rotating gateway: keep media off the paid tier
+
+On the rotating gateway, set `skip_paid_media: true` (and optional exact
+`media_domains`) in the rotation policy or `gui-rotation.json`. It is off by
+default. When enabled, requests that match the media suffix list on plain HTTP
+or an exact hostname in `media_domains` (HTTP, CONNECT or SOCKS5) are never
+sent through the `paid` tier. If a free tier exists, only free tiers are tried.
+If only the `paid` tier is configured, the gateway refuses the request locally
+with HTTP `403` or SOCKS5 code `2` and counts it in `savings.media_blocked_paid`.
+
+Inside HTTPS tunnels and SOCKS5 streams, encryption hides the URL path and
+response `Content-Type`. The gateway can only match the exact host name sent by
+the client; it never decrypts HTTPS, looks up reverse DNS or guesses media hosts.
 
 ## What gets blocked
 

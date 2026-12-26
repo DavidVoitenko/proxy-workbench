@@ -92,8 +92,10 @@ __all__ = [
     'compare_export_reports', 'compat_report', 'generation_name', 'list_export_reports',
     'load_snapshot', 'prune_generations', 'publish', 'read_client_sidecar',
     'read_pointer', 'record_artifact', 'redact_row', 'render_clash', 'render_csv', 'render_current_results',
-    'render_hostport', 'render_json', 'render_pac', 'render_protocol_files', 'render_proxychains',
-    'render_singbox', 'render_snapshot_txt', 'render_txt', 'resolve_client_target', 'singbox_target',
+    'render_hostport', 'render_json', 'render_nginx_stream', 'render_pac',
+    'render_playwright', 'render_prometheus_sd', 'render_protocol_files',
+    'render_proxychains', 'render_singbox', 'render_snapshot_txt', 'render_surge',
+    'render_threeproxy', 'render_txt', 'resolve_client_target', 'singbox_target',
     'status_from_dict', 'write_snapshot',
 ]
 
@@ -482,6 +484,31 @@ def render_clash(rows: Sequence[Mapping[str, Any]], options: ExportOptions | Non
 
 def _render_clash(rows, options, report):
     return formats.clash(_limit_rows(rows, report.supported, options.limit('clash')), left=formats.without_clash(rows))
+
+
+def render_playwright(rows: Sequence[Mapping[str, Any]], *, limit: int = formats.CLASH_LIMIT) -> str:
+    """Playwright proxy config list (JSON) with redacted endpoints."""
+    return formats.playwright([redact_row(row) for row in rows], limit=limit)
+
+
+def render_prometheus_sd(rows: Sequence[Mapping[str, Any]], *, limit: int = formats.CLASH_LIMIT) -> str:
+    """Prometheus file_sd_configs JSON targets with redacted endpoints."""
+    return formats.prometheus_sd([redact_row(row) for row in rows], limit=limit)
+
+
+def render_surge(rows: Sequence[Mapping[str, Any]], *, limit: int = formats.CLASH_LIMIT) -> str:
+    """Surge configuration; empty set fails closed with FINAL,REJECT."""
+    return formats.surge([redact_row(row) for row in rows], limit=limit)
+
+
+def render_threeproxy(rows: Sequence[Mapping[str, Any]], *, limit: int = formats.CLASH_LIMIT) -> str:
+    """3proxy configuration; empty set fails closed with deny *."""
+    return formats.threeproxy([redact_row(row) for row in rows], limit=limit)
+
+
+def render_nginx_stream(rows: Sequence[Mapping[str, Any]], *, limit: int = formats.CLASH_LIMIT) -> str:
+    """nginx stream configuration; empty set fails closed with deny all."""
+    return formats.nginx_stream([redact_row(row) for row in rows], limit=limit)
 
 
 def render_singbox(rows: Sequence[Mapping[str, Any]], *, options: ExportOptions | None = None,
