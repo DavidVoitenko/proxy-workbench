@@ -19,7 +19,7 @@ import threading
 # noqa: F401  (they register more)
 from . import (
     auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
-    files as service_files, guard as service_guard, many as service_many, moving as service_moving,
+    files as service_files, fit as service_fit, guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
     undo as service_undo, repair as service_repair,
@@ -145,7 +145,9 @@ def remove(service, ids, subscription, confirmed):
             service.private.set(**{name: {ident: value for ident, value in values.items() if ident in kept}})
     # Also those that a subscription has taken along. What the reserve still has is tried again, unless he does not want it.
     away = service_countries._banned_keys(service)
-    service.opened.drop(before - kept - {node.key[:16] for node in service.reserve.nodes() if node.key not in away})
+    gone = before - kept - {node.key[:16] for node in service.reserve.nodes() if node.key not in away}
+    service.opened.drop(gone)
+    service.hours.drop(gone)
     if ids and service.private.get('selected') in ids:
         service.private.forget('selected')
     service.guard.parted()

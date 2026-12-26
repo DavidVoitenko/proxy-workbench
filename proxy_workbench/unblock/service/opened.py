@@ -80,6 +80,7 @@ class Opened:
         while True:
             await asyncio.sleep(3600)
             await blocking(self.clean)
+            await blocking(self._service.hours.clean)
 
     def drop(self, idents):
         """The person has deleted these servers."""

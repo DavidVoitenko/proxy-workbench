@@ -1176,6 +1176,118 @@ class SessionTests(SessionCase):
             self.wait(lambda: self.current(session) == 'a')
         self.assertEqual([round(pause / .2) for pause in pauses], [1, 2, 4])
 
+    def test_a_server_that_nobody_prefers_does_not_get_the_traffic_back(self):
+        session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'), timing=dict(spare=.05))
+        session.prefers = lambda node: False
+        self.health(a='error', b=30, logs=self.REFUSED)
+        self.wait(lambda: self.current(session) == 'b')
+        with suppress(UnblockError):
+            session._core.controller.delay('a', URL)
+        self.assertEqual(session._core.controller.current('Auto'), 'b')
+        looked, look = threading.Event(), session._look_home
+
+        def watch(core):
+            before = session._home_at
+            look(core)
+            if session._home_at != before:
+                looked.set()
+        session._look_home = watch
+        session._home_at = 0.0
+        session._kick.set()
+        self.assertTrue(looked.wait(5))
+        self.assertEqual(session._core.controller.proxy('Open').get('now'), 'b')
+        self.health(a=1, b=30)
+        session._core.controller.delay('a', URL)
+        self.assertEqual(session._core.controller.current('Auto'), 'a')
+        asked_before = len(self.asked())
+        looked.clear()
+        session._home_at = 0.0
+        session._kick.set()
+        self.assertTrue(looked.wait(5))
+        self.assertNotIn('a', self.asked()[asked_before:])
+        self.assertEqual(session._core.controller.proxy('Open').get('now'), 'b')
+        self.assertEqual(self.current(session), 'b')
+        self.assertEqual(request(session.port), 'b')
+
+    def test_choose_does_not_hand_open_to_auto_past_an_unpreferred_server(self):
+        self.health(a='error', b=30, c=10)
+        session = self.session(timing=replace(FAST, probe=3600, spare=3600))
+        session.prefers = lambda node: False
+        session.start([node('a'), node('b'), node('c')], Options(strategy='fallback'))
+        self.wait(lambda: session._home_at > 0 and self.current(session) == 'b')
+        self.assertEqual(session._core.controller.proxy('Open').get('now'), 'b')
+        self.health(a=1, b=30, c=10)
+        session._core.controller.delay('a', URL)
+        self.assertEqual(session._core.controller.current('Auto'), 'a')
+        self.assertEqual(self.current(session), 'b')
+        self.assertEqual(request(session.port), 'b')
+
+    def test_passed_pins_open_when_auto_moves_past_an_unpreferred_server(self):
+        session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'),
+                             timing=dict(probe=3600, spare=3600))
+        self.wait(lambda: session._home_at > 0 and session._target == 'Auto' and self.current(session) == 'a')
+        self.assertEqual(session._core.controller.proxy('Open').get('now'), 'Auto')
+        session.prefers = lambda node: False
+        self.health(a='error', b=30)
+        with suppress(UnblockError):
+            session._core.controller.delay('a', URL)
+        self.assertEqual(session._core.controller.current('Auto'), 'b')
+        passed_ev, orig_passed = threading.Event(), session._passed
+
+        def watch(core, delay):
+            orig_passed(core, delay)
+            passed_ev.set()
+        session._passed = watch
+        session._next = 0.0
+        session._kick.set()
+        self.assertTrue(passed_ev.wait(5))
+        self.assertEqual(self.current(session), 'b')
+        self.assertEqual(session._core.controller.proxy('Open').get('now'), 'b')
+        self.assertEqual(session._target, 'b')
+        self.health(a=1, b=30)
+        session._core.controller.delay('a', URL)
+        self.assertEqual(self.current(session), 'b')
+        self.assertEqual(request(session.port), 'b')
+
+    def test_look_home_finds_a_preferred_server_ahead_even_behind_an_unpreferred_one(self):
+        self.health(own='error', mid='error', tail=30)
+        session = self.session(timing=replace(FAST, probe=3600, spare=3600))
+        session.prefers = lambda node: node.name == 'own'
+        session.start([node('own'), node('mid'), node('tail')], Options(strategy='fallback'))
+        self.wait(lambda: session._home_at > 0 and self.current(session) == 'tail')
+        self.health(own='error', mid=10, tail=30)
+        session._core.controller.delay('mid', URL)
+        self.assertEqual(session._core.controller.current('Auto'), 'mid')
+        self.health(own=5, mid=10, tail=30)
+        asked_before = len(self.asked())
+        session._home_at = 0.0
+        session._kick.set()
+        self.wait(lambda: self.current(session) == 'own')
+        asked = self.asked()[asked_before:]
+        self.assertIn('own', asked)
+        self.assertNotIn('mid', asked)
+        self.assertEqual(request(session.port), 'own')
+        self.assertEqual(session._core.controller.proxy('Open').get('now'), 'Auto')
+
+        # A second preferred server behind an unpreferred one returns directly without handing Open to Auto.
+        self.health(own1='error', mid='error', own2='error', tail=30)
+        second = self.session(timing=replace(FAST, probe=3600, spare=3600))
+        second.prefers = lambda node: node.name in ('own1', 'own2')
+        second.start([node('own1'), node('mid'), node('own2'), node('tail')], Options(strategy='fallback'))
+        self.wait(lambda: second._home_at > 0 and self.current(second) == 'tail')
+        self.health(own1='error', mid=10, own2=20, tail=30)
+        second._core.controller.delay('mid', URL)
+        self.assertEqual(second._core.controller.current('Auto'), 'mid')
+        asked_before = len(self.asked())
+        second._home_at = 0.0
+        second._kick.set()
+        self.wait(lambda: self.current(second) == 'own2')
+        asked = self.asked()[asked_before:]
+        self.assertIn('own1', asked)
+        self.assertIn('own2', asked)
+        self.assertNotIn('mid', asked)
+        self.assertEqual(second._core.controller.proxy('Open').get('now'), 'own2')
+
     def test_a_lost_packet_does_not_cost_the_server(self):
         """The system repeats a lost first packet after one second. The answer comes then, and nothing changes."""
         self.assertGreater(runtime.Timing().hesitate, 1.2)

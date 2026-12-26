@@ -571,6 +571,7 @@ def ban(service, id):
     service.private.merge('banned', **{node.key: int(time.time())})
     service.private.merge('stars', **{id: None})
     service.opened.drop([id])
+    service.hours.drop([id])
     if in_store:
         with suppress(UnblockError):
             service.store.remove(id)

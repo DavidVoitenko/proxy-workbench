@@ -645,6 +645,20 @@ class WatchTests(Case):
         self.service.network = lambda: 'another network'
         self.assertIsNone(self.service.auto._remembered())
 
+    def test_a_connection_with_one_server_looks_for_a_second_at_once(self):
+        """The quick start takes the first server that opens the sites. A stranger's one may be gone in a minute."""
+        asked = []
+        self.service.sites.soon = asked.append
+        self.opens.add('Public')
+        for size, wanted in ((1, 2), (3, 20)):
+            with self.subTest(size), mock.patch.object(self.service.connection, 'health', lambda: dict.fromkeys(range(size))):
+                asked.clear()
+                self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+                self.assertIn(wanted, asked)
+                self.assertNotIn({2: 20, 20: 2}[wanted], asked)
+                self.ok('stop')
+                self.phase('stopped')
+
     def test_it_goes_on_when_the_way_dies(self):
         self.opens.add('Public')
         self.start(allow_public=True)
