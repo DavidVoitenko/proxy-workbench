@@ -18,7 +18,7 @@ import httpx
 
 from proxy_workbench.gateway import server as gateway
 from proxy_workbench.proxies.checks import engine as proxytool
-from tests.support.gateway_support import GatewayCase, write_export
+from tests.support.gateway_support import GatewayCase, ScriptedClient, write_export
 
 #: Values that stand in for the other two identities.  They are literal test
 #: fixtures, not credentials, and they exist only to prove separation.
@@ -143,6 +143,16 @@ class LanBackgroundTests(unittest.TestCase):
 
 
 class AuthenticationTests(GatewayCase):
+    async def test_metrics_accept_the_configured_loopback_address(self):
+        for host, authority in (('127.0.0.2', '127.0.0.2'), ('::1', '[0:0:0:0:0:0:0:1]')):
+            listener = gateway.Gateway(gateway.Pool(self.home), bind=gateway.Bind(host))
+            self.addAsyncCleanup(listener.shutdown)
+            for name, expected in ((authority, 200), ('192.168.1.5', 403), (authority + '.example', 403)):
+                with self.subTest(host=host, name=name):
+                    client = ScriptedClient(f'GET /metrics HTTP/1.1\r\nHost: {name}:8899\r\n\r\n'.encode())
+                    await listener.handle(client, client)
+                    self.assertEqual(client.buf.split()[1], str(expected).encode())
+
     async def test_a_password_is_required_from_every_client_of_a_bound_listener(self):
         up = await self.socks_upstream('socks5')
         self.publish([up.url])

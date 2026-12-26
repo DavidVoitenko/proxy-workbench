@@ -1,7 +1,6 @@
 """Optional rollout in GitHub releases/latest, confirmed before installing a staged release."""
 from __future__ import annotations
 
-from contextlib import suppress
 from datetime import datetime
 import json
 import re
@@ -18,6 +17,7 @@ LOCAL = 'update-group'
 _RESTRICTED = 'update-rollout.json'
 _LOCK = threading.Lock()
 _LIMIT = 32
+_UNSAVED = {}  # A full disk must not let another updater install a known withdrawal.
 WINDOW = 48 * 3600
 _MARKER = re.compile(r'<!-- pwb-rollout-v1 (v[0-9.]{5,29}) (stop|[1-9]|10) -->')
 
@@ -77,11 +77,16 @@ def _saved(data):
     return '', []
 
 
+def _with_unsaved(data, stops):
+    pending = _UNSAVED.get(data, ())
+    return ([v for v in stops if v not in pending] + list(pending))[-_LIMIT:]
+
+
 def known_stops(data):
     if data is None:
         return ()
     with _LOCK:
-        return tuple(_saved(data)[1])
+        return tuple(_with_unsaved(data, _saved(data)[1]))
 
 
 def stopped(data, version):
@@ -94,19 +99,28 @@ def _remember(data, *, restricted=None, version=None, stop=False):
     # The catalog and the updater can both receive metadata in the same process.
     with _LOCK:
         previous, stops = _saved(data)
+        stops = _with_unsaved(data, stops)
         if version is not None:
-            if stop == (version in stops):
+            if stop == (version in stops) and data not in _UNSAVED:
                 return
             restricted = previous
-            if stop:
+            if stop and version not in stops:
                 stops = (stops + [version])[-_LIMIT:]
-            else:
+            elif not stop:
                 stops = [v for v in stops if v != version]
         elif previous == restricted:
             return
         record = dict(restricted=restricted, stopped=stops) if stops else restricted
-        with suppress(OSError, ValueError):
+        try:
             desktop._write_json(local_files.local_path(data / _RESTRICTED), record)
+        except (OSError, ValueError):
+            if stop:
+                if data not in _UNSAVED and len(_UNSAVED) >= _LIMIT:
+                    _UNSAVED.pop(next(iter(_UNSAVED)))
+                pending = _UNSAVED.get(data, [])
+                _UNSAVED[data] = ([v for v in pending if v != version] + [version])[-_LIMIT:]
+        else:
+            _UNSAVED.pop(data, None)
 
 
 def observe(data, release, *, prior=()):
@@ -256,7 +270,7 @@ def _packaged(updates):
             # Keep the restriction with the download even if the separate cache could not be written.
             if changes.get('ready') and isinstance(self.source, Published):
                 ready = changes['ready'] = changes['ready'].copy()
-                if self._restricted(ready):
+                if self.source.restricted == ready['version']:
                     ready['rollout'] = True
                 else:
                     ready.pop('rollout', None)
@@ -276,7 +290,9 @@ def _packaged(updates):
             return super().look(fetch=fetch)
 
         def _restricted(self, ready):
-            return bool(ready and isinstance(self.source, Published) and self.source.restricted == ready['version'])
+            # Another lookup can change the source before its result replaces the prepared file.
+            return bool(ready and isinstance(self.source, Published)
+                        and (ready.get('rollout') is True or self.source.restricted == ready['version']))
 
         def _confirm(self, ready, *, manual):
             self._approved = None

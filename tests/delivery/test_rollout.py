@@ -1,6 +1,6 @@
 """Packaged update checks against a memory-only GitHub release."""
 from contextlib import redirect_stdout
-from datetime import datetime
+from datetime import datetime, timezone
 import hashlib
 import io
 import json
@@ -18,7 +18,7 @@ import httpx
 
 from proxy_workbench.base.branding import PROJECT_URL
 from proxy_workbench.delivery import release_provenance as origin, rollout
-from proxy_workbench.desktop.updates import self_update as updates, self_install as install, version_notice
+from proxy_workbench.desktop.updates import desktop_catalog, self_update as updates, self_install as install, version_notice
 from tests.delivery.test_sign_update import VERSION
 
 
@@ -336,6 +336,34 @@ class Rollout(unittest.TestCase):
         self.assertFalse(app.hold())
         self.assertFalse(app.wanted())
 
+    def test_quit_during_lookup_of_another_release_does_not_approve_the_old_file(self):
+        app = self.prepared()
+        self.release = dict(metadata(), tag_name='v999.0.0', html_url=f'{PROJECT_URL}/releases/tag/v999.0.0',
+                            body='<!-- pwb-rollout-v1 v999.0.0 5 -->')
+        latest = app.source.latest
+
+        def quit_during_lookup(proxy):
+            answer = latest(proxy)
+            app.close()
+            return answer
+
+        with patch.object(app.source, 'latest', side_effect=quit_during_lookup):
+            app.look()
+        self.assertFalse(app.wanted())
+
+    def test_stop_survives_a_failed_cache_write_in_the_running_app(self):
+        self.release = dict(metadata(), body='Notes')
+        app = self.prepared()
+        notice = version_notice.VersionNotice(
+            self.home, transport=httpx.MockTransport(lambda request: httpx.Response(200, json=metadata('stop'))))
+        self.addCleanup(notice.close)
+        with patch.object(updates.desktop, '_write_json', side_effect=OSError('full')):
+            self.assertFalse(notice.action({'action': 'refresh'})['available'])
+            self.assertFalse(app.wanted())
+        self.assertEqual(app.available(), ('', False))
+        app.look()
+        self.assertTrue(app.wanted())
+
     def test_bad_rollout_cache_does_not_authorize_login_or_block_a_fresh_check(self):
         app = self.prepared()
         (self.home / 'update-rollout.json').write_bytes(b'{')
@@ -459,13 +487,32 @@ class Rollout(unittest.TestCase):
             self.assertTrue(rollout.allowed(rollout.policy(self.release), VERSION, data=self.home, manual=True))
             self.assertEqual(path.read_bytes(), raw)
 
-    def test_signed_catalog_lookup_observes_stop_but_provenance_remains_verifiable(self):
+    def catalog_release(self, share):
         digests = {name: '0' * 64 for name in origin.asset_names(TAG)}
         digests[origin.INDEX] = hashlib.sha256(origin.checksum_bytes(digests)).hexdigest()
         digests[origin.CATALOG] = 'a' * 64
         assets = [dict(name=name, digest='sha256:' + digest, state='uploaded', uploader={'login': 'github-actions[bot]'})
                   for name, digest in digests.items()]
-        release = dict(metadata('stop'), assets=assets)
+        return dict(metadata(share), assets=assets)
+
+    def test_catalog_uses_the_same_group_as_the_active_profile(self):
+        other = self.home / 'default'
+        other.mkdir()
+        (other / rollout.LOCAL).write_bytes(bytes([0]))
+        (self.home / rollout.LOCAL).write_bytes(bytes([99]))
+        release = self.catalog_release('5')
+        release['published_at'] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, json=release))
+        with patch.object(rollout.paths, 'default_data', return_value=other):
+            with self.assertRaisesRegex(rollout.check.Refusal, 'catalog_unpublished'):
+                desktop_catalog.publication(transport, '1.0.0', '', lambda: None, data=self.home)
+            (self.home / rollout.LOCAL).write_bytes(bytes([0]))
+            (other / rollout.LOCAL).write_bytes(bytes([99]))
+            self.assertEqual(desktop_catalog.publication(
+                transport, '1.0.0', '', lambda: None, data=self.home)[0], TAG)
+
+    def test_signed_catalog_lookup_observes_stop_but_provenance_remains_verifiable(self):
+        release = self.catalog_release('stop')
         self.assertIsNone(origin._release_digests(TAG, release)[1])
         with patch.object(origin, 'PRODUCT_VERSION', VERSION + 'rc1'):
             self.assertIsNone(origin._release_digests(TAG, release)[1])

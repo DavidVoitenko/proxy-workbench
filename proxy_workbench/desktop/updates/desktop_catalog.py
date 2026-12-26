@@ -47,7 +47,7 @@ def publication(transport, current, highest, active, *, data=None):
                 or highest and desktop.compare_versions(version, highest) < 0):
             raise check.Refusal('catalog_rollback')
         rollout.require_available(data, version, release=release, prior=prior)
-        digests, digest = origin._release_digests(tag, release)
+        digests, digest = origin._release_digests(tag, release, data=data)
         if not digest:
             raise check.Refusal('catalog_unpublished')
         return tag, digests, digest, version_notice._notes(release.get('body'))

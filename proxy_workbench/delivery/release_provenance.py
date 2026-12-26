@@ -229,7 +229,7 @@ def release_metadata(tag, commit=None, *, preparing=False):
     return resolved, digests, release
 
 
-def _release_digests(tag, release, *, preparing=False, for_update=True):
+def _release_digests(tag, release, *, preparing=False, for_update=True, data=None):
     expected = asset_names(tag)
     # An installed copy must keep recognizing later releases that add packages.
     # Unknown names only take part in the comparison with the attested index.
@@ -273,7 +273,8 @@ def _release_digests(tag, release, *, preparing=False, for_update=True):
         from . import rollout
 
         # A stable release also supersedes a preview with the same three numbers.
-        if compare_versions(tag[1:], PRODUCT_VERSION) > 0 and not rollout.allowed(rollout.policy(release), tag[1:]):
+        if (compare_versions(tag[1:], PRODUCT_VERSION) > 0
+                and not rollout.allowed(rollout.policy(release), tag[1:], data=data)):
             catalog = None
     return digests, catalog
 
