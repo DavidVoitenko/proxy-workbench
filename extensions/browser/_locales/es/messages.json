@@ -115,7 +115,7 @@
     "message": "Omitir proxy"
   },
   "bypass_hint": {
-    "message": "Los bancos y las direcciones locales se conectan directamente. localhost y los rangos privados siempre se conectan directamente."
+    "message": "Estos sitios y las direcciones locales van directos sin protección del proxy."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "WebRTC aún puede mostrar su dirección real si el navegador bloquea este ajuste."
   },
   "honest_nothing_sent": {
-    "message": "No se recopila ni se envía nada."
+    "message": "Los ajustes se quedan en este navegador."
   },
   "theme_toggle_label": {
     "message": "Tema"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "Solo este sitio"
+  },
+  "only_tab": {
+    "message": "Solo esta pestaña"
+  },
+  "direct_warning": {
+    "message": "El resto del tráfico va directo, SIN protección de este proxy."
+  },
+  "group_video": {
+    "message": "Vídeo"
+  },
+  "group_ai": {
+    "message": "IA"
+  },
+  "group_social": {
+    "message": "Redes sociales"
+  },
+  "import_rules": {
+    "message": "Importar reglas"
+  },
+  "domains_only": {
+    "message": "Solo dominios y subdominios. Revisa los cambios antes de guardar."
+  },
+  "skipped": {
+    "message": "Omitidos (perfil / regla o línea)"
+  },
+  "add_rules": {
+    "message": "Añadir a la lista"
+  },
+  "invalid_rules": {
+    "message": "Revisa el archivo y los límites (1 MiB, 4096 reglas)."
+  },
+  "err_invalid_scope": {
+    "message": "Elige un sitio público fuera de las excepciones."
+  },
+  "err_auth_required": {
+    "message": "Permite el acceso al proxy y elige HTTP."
+  },
+  "rtc_limit": {
+    "message": "Limitar WebRTC al conectar"
+  },
+  "visibility": {
+    "message": "Qué ven los sitios"
+  },
+  "check_note": {
+    "message": "ipify verá la IP de esta página. La solicitud puede ir directa. WebRTC solo comprueba direcciones locales."
+  },
+  "check_ip": {
+    "message": "Comprobar IP y WebRTC"
+  },
+  "unavailable": {
+    "message": "No visible o no disponible"
   }
 }

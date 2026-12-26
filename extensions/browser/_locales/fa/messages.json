@@ -115,7 +115,7 @@
     "message": "عبور مستقیم"
   },
   "bypass_hint": {
-    "message": "بانک‌ها و نشانی‌های محلی مستقیم وصل می‌شوند. localhost و محدوده‌های خصوصی همیشه مستقیم‌اند."
+    "message": "این سایت‌ها و نشانی‌های محلی مستقیم و بدون محافظت پراکسی باز می‌شوند."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "اگر مرورگر این تنظیم را مسدود کند، WebRTC هنوز می‌تواند نشانی واقعی شما را نشان دهد."
   },
   "honest_nothing_sent": {
-    "message": "هیچ‌چیزی جمع‌آوری یا به جایی فرستاده نمی‌شود."
+    "message": "تنظیمات در این مرورگر می‌ماند."
   },
   "theme_toggle_label": {
     "message": "پوسته"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "فقط این سایت"
+  },
+  "only_tab": {
+    "message": "فقط این زبانه"
+  },
+  "direct_warning": {
+    "message": "بقیهٔ ترافیک مستقیم می‌رود و این پراکسی از آن محافظت نمی‌کند."
+  },
+  "group_video": {
+    "message": "ویدیو"
+  },
+  "group_ai": {
+    "message": "هوش مصنوعی"
+  },
+  "group_social": {
+    "message": "شبکه‌های اجتماعی"
+  },
+  "import_rules": {
+    "message": "ورود قوانین"
+  },
+  "domains_only": {
+    "message": "فقط دامنه‌ها و زیردامنه‌ها. پیش از ذخیره تغییرات را بررسی کنید."
+  },
+  "skipped": {
+    "message": "رد شده (نمایه / قانون یا خط)"
+  },
+  "add_rules": {
+    "message": "افزودن به فهرست"
+  },
+  "invalid_rules": {
+    "message": "فایل و سقف مجاز را بررسی کنید (۱ مگابایت، ۴۰۹۶ قانون)."
+  },
+  "err_invalid_scope": {
+    "message": "یک سایت عمومی خارج از استثناها انتخاب کنید."
+  },
+  "err_auth_required": {
+    "message": "ورود به پراکسی را مجاز کنید و HTTP را انتخاب کنید."
+  },
+  "rtc_limit": {
+    "message": "محدود کردن WebRTC هنگام اتصال"
+  },
+  "visibility": {
+    "message": "سایت‌ها چه می‌بینند"
+  },
+  "check_note": {
+    "message": "ipify نشانی IP این صفحه را می‌بیند. درخواست ممکن است مستقیم برود. WebRTC فقط نشانی‌های محلی را بررسی می‌کند."
+  },
+  "check_ip": {
+    "message": "بررسی IP و WebRTC"
+  },
+  "unavailable": {
+    "message": "پنهان یا در دسترس نیست"
   }
 }

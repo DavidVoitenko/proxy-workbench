@@ -784,3 +784,29 @@ details[open] .card-summary::after {
     animation: pwb-spin 1.8s linear infinite;
   }
 }
+
+.scope-actions, .rtc-control {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+#scope-note, output {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+#rule-changes, #check-result {
+  max-height: 160px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.scope-actions button, .settings-body button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

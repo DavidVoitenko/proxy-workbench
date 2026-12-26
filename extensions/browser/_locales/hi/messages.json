@@ -115,7 +115,7 @@
     "message": "प्रॉक्सी छोड़ें"
   },
   "bypass_hint": {
-    "message": "बैंक और स्थानीय पते सीधे खुलते हैं। localhost और निजी रेंज हमेशा सीधे खुलती हैं।"
+    "message": "ये साइटें और स्थानीय पते प्रॉक्सी की सुरक्षा के बिना सीधे खुलते हैं।"
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "अगर ब्राउज़र यह सेटिंग रोकता है, तो WebRTC आपका असली पता दिखा सकता है।"
   },
   "honest_nothing_sent": {
-    "message": "कुछ भी इकट्ठा करके कहीं नहीं भेजा जाता।"
+    "message": "सेटिंग इसी ब्राउज़र में रहती हैं।"
   },
   "theme_toggle_label": {
     "message": "थीम"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "सिर्फ़ यह साइट"
+  },
+  "only_tab": {
+    "message": "सिर्फ़ यह टैब"
+  },
+  "direct_warning": {
+    "message": "बाकी ट्रैफ़िक सीधे जाता है। यह प्रॉक्सी उसे सुरक्षित नहीं रखती।"
+  },
+  "group_video": {
+    "message": "वीडियो"
+  },
+  "group_ai": {
+    "message": "एआई"
+  },
+  "group_social": {
+    "message": "सोशल मीडिया"
+  },
+  "import_rules": {
+    "message": "नियम आयात करें"
+  },
+  "domains_only": {
+    "message": "सिर्फ़ डोमेन और सबडोमेन। सहेजने से पहले बदलाव जाँचें।"
+  },
+  "skipped": {
+    "message": "छोड़े गए (प्रोफ़ाइल / नियम या पंक्ति)"
+  },
+  "add_rules": {
+    "message": "सूची में जोड़ें"
+  },
+  "invalid_rules": {
+    "message": "फ़ाइल और सीमा जाँचें (1 MiB, 4096 नियम)।"
+  },
+  "err_invalid_scope": {
+    "message": "अपवादों से बाहर कोई सार्वजनिक साइट चुनें।"
+  },
+  "err_auth_required": {
+    "message": "प्रॉक्सी लॉगिन की अनुमति दें और HTTP चुनें।"
+  },
+  "rtc_limit": {
+    "message": "कनेक्शन के दौरान WebRTC सीमित करें"
+  },
+  "visibility": {
+    "message": "साइटें क्या देखती हैं"
+  },
+  "check_note": {
+    "message": "ipify को इस पेज का IP दिखेगा। अनुरोध सीधे जा सकता है। WebRTC सिर्फ़ स्थानीय पते जाँचता है।"
+  },
+  "check_ip": {
+    "message": "IP और WebRTC जाँचें"
+  },
+  "unavailable": {
+    "message": "छिपा या उपलब्ध नहीं"
   }
 }

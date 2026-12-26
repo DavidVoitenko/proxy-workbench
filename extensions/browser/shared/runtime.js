@@ -97,6 +97,7 @@
         : PwbConstants.LOCAL_GATEWAY_DEFAULT.host;
       base.gateway = { scheme, host, port: portNum };
     }
+    base.protectWebRTC = raw.protectWebRTC !== false;
     base.consentAccepted = raw.consentAccepted === true;
     if (raw.theme === 'auto' || raw.theme === 'dark' || raw.theme === 'light') {
       base.theme = raw.theme;
@@ -231,6 +232,30 @@
       return payload;
     }
 
+    // A late settings read or permission check must not put a proxy back after disconnect.
+    let changes = Promise.resolve();
+    function changeProxy(operation) {
+      const result = changes.then(operation);
+      changes = result.catch(() => {});
+      return result;
+    }
+
+    // Serialize privacy policy updates so a late enable cannot outlive disconnect.
+    let rtcChanges = Promise.resolve();
+    function changeRtc(operation) {
+      const result = rtcChanges.then(operation);
+      rtcChanges = result.catch(() => {});
+      return result;
+    }
+
+    let connectBusy = false;
+    let connectSeq = 0;
+
+    function disconnectNow() {
+      connectSeq += 1;
+      return machine.disconnect();
+    }
+
     function persistState(nextState) {
       adapter.storageSet(PwbConstants.STORAGE_KEYS.STATE, nextState).catch(() => {});
     }
@@ -240,12 +265,12 @@
       onState: persistState,
       setBadge: (st) => adapter.setBadge(st),
       loadList,
-      applyProxy: async (cfg) => {
+      applyProxy: (cfg) => changeProxy(async () => {
         const testUrl = await getTestUrl();
         await adapter.applyProxy({ ...cfg, testUrl });
-      },
-      clearProxy: () => adapter.clearProxy(),
-      setWebRtcProtected: (enable) => adapter.setWebRtcProtected(enable),
+      }),
+      clearProxy: () => changeProxy(() => adapter.clearProxy()),
+      setWebRtcProtected: (enable) => changeRtc(() => adapter.setWebRtcProtected(enable)),
       probe: async (_candidate, signal) => {
         const testUrl = await getTestUrl();
         const response = await fetch(testUrl, {
@@ -265,17 +290,19 @@
           await readOverride();
           const savedSettings = await adapter.storageGet(PwbConstants.STORAGE_KEYS.SETTINGS);
           settings = sanitizeSettings(savedSettings);
-          const cachedList = await adapter.storageGet(PwbConstants.STORAGE_KEYS.LIST_CACHE);
-          if (cachedList && cachedList.metadata && Array.isArray(cachedList.entries)) {
-            machine.setMetadata(cachedList.metadata, cachedList.entries.length);
-          }
+          // setMetadata emits a state. Restore before it can overwrite a live connection.
           const savedState = await adapter.storageGet(PwbConstants.STORAGE_KEYS.STATE);
           const ownsProxy = await adapter.isControllingProxy();
           if (savedState && savedState.status === 'connected' && ownsProxy) {
             machine.restore(savedState, settings);
+            if (savedState.source === 'own') adapter.restoreAuth?.(savedState.currentProxy, savedState.isStranger);
             adapter.setBadge(machine.getState());
           } else {
             await machine.disconnect();
+          }
+          const cachedList = await adapter.storageGet(PwbConstants.STORAGE_KEYS.LIST_CACHE);
+          if (cachedList && cachedList.metadata && Array.isArray(cachedList.entries)) {
+            machine.setMetadata(cachedList.metadata, cachedList.entries.length);
           }
         })();
       }
@@ -283,8 +310,14 @@
     }
 
     function publicSnapshot() {
+      const state = machine.getState();
+      if (state.currentProxy) {
+        state.currentProxy = { ...state.currentProxy };
+        delete state.currentProxy.password;
+        delete state.currentProxy.username;
+      }
       return {
-        state: machine.getState(),
+        state,
         settings: {
           ...settings,
           presets: [...settings.presets],
@@ -303,9 +336,18 @@
       if (action === 'getState') {
         return publicSnapshot();
       }
+      if (action === 'changeWebRTC') {
+        if (typeof msg.enable !== 'boolean') throw new Error('invalid_setting');
+        const next = { ...settings, protectWebRTC: msg.enable };
+        await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, next);
+        settings = next;
+        await machine.changeWebRTC(msg.enable);
+        return publicSnapshot();
+      }
       if (action === 'saveSettings') {
-        settings = sanitizeSettings({ ...settings, ...(msg.settings || {}) });
-        await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, settings);
+        const next = sanitizeSettings({ ...settings, ...(msg.settings || {}) });
+        await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, next);
+        settings = next;
         return publicSnapshot();
       }
       if (action === 'acceptConsent') {
@@ -327,15 +369,42 @@
         }
       }
       if (action === 'connect') {
-        if (msg.settings) {
-          settings = sanitizeSettings({ ...settings, ...msg.settings });
-          await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, settings);
+        const current = machine.getState();
+        if (connectBusy || current.status === 'connected' || current.status === 'searching') return publicSnapshot();
+        connectBusy = true;
+        const mySeq = connectSeq;
+        try {
+          const nextSettings = msg.settings ? sanitizeSettings({ ...settings, ...msg.settings }) : settings;
+          let live = nextSettings;
+          if (msg.scope) {
+            const { site, tabId } = msg.scope;
+            if (site && PwbList.normalizeDomain(site) === site && !PwbPac.isLocalOrPrivateHost(site) &&
+                !nextSettings.bypass.some((d) => PwbPac.hostMatchesDomain(site, d))) {
+              live = { ...nextSettings, mode: 'sites', site, presets: [], customSites: [site] };
+            } else if (!site && Number.isInteger(tabId) && tabId >= 0 && await adapter.isActiveTab?.(tabId)) {
+              if (mySeq !== connectSeq) return publicSnapshot();
+              live = { ...nextSettings, mode: 'tab', tabId };
+            } else {
+              return { ...publicSnapshot(), ok: false, error: 'invalid_scope' };
+            }
+          }
+          if (mySeq !== connectSeq) return publicSnapshot();
+          if (live.mode === 'sites' && !live.presets.length && !live.customSites.length) {
+            return { ...publicSnapshot(), ok: false, error: 'invalid_scope' };
+          }
+          if (msg.settings) {
+            await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, nextSettings);
+            settings = nextSettings;
+          }
+          if (mySeq !== connectSeq) return publicSnapshot();
+          await machine.connect(live, { refresh: Boolean(msg.refresh) });
+          return publicSnapshot();
+        } finally {
+          connectBusy = false;
         }
-        await machine.connect(settings, { refresh: Boolean(msg.refresh) });
-        return publicSnapshot();
       }
       if (action === 'disconnect') {
-        await machine.disconnect();
+        await disconnectNow();
         return publicSnapshot();
       }
       if (action === 'checkHealth') {
@@ -364,12 +433,6 @@
           }
         }
         return publicSnapshot();
-      }
-      if (action === 'requestAuthPermission') {
-        const granted = typeof adapter.requestAuthPermission === 'function'
-          ? await adapter.requestAuthPermission()
-          : false;
-        return { ...publicSnapshot(), granted: Boolean(granted) };
       }
       return publicSnapshot();
     }
@@ -406,7 +469,11 @@
       });
     }
 
-    ensureInit();
+    adapter.onTabRemoved?.((id) => {
+      if (machine.getState().route?.tabId === id) return disconnectNow();
+    });
+    const ready = ensureInit();
+    adapter.waitForAuth?.(ready);
     return { ensureInit, handleMessage, machine };
   }
 

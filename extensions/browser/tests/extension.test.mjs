@@ -667,3 +667,819 @@ test('manifests, locales, popup markup, and accessibility wiring are complete fo
   assert.match(js, /End/);
   assert.match(js, /Escape/);
 });
+
+function extensionContext(files, globals = {}) {
+  const ctx = vm.createContext({
+    URL, TextDecoder, TextEncoder, AbortController, atob, setTimeout, clearTimeout,
+    PwbConstants: C, PwbList: L, PwbPac: P, PwbMachine: M,
+    fetch: () => { throw new Error('unexpected network request'); },
+    ...globals,
+  });
+  for (const file of files) vm.runInContext(fs.readFileSync(path.join(EXT_ROOT, file), 'utf8'), ctx);
+  return ctx;
+}
+
+test('Omega schema 2 preview preserves existing sites, marks unknown rules and never displays endpoints', () => {
+  const rules = extensionContext(['shared/rules.js']).PwbRules;
+  const rule = (pattern, profileName = 'remote') => ({
+    condition: { conditionType: 'HostWildcardCondition', pattern }, profileName,
+  });
+  const backup = JSON.stringify({
+    schemaVersion: 2,
+    '+remote': {
+      profileType: 'FixedProfile', fallbackProxy: { host: 'endpoint.example', port: 8888 },
+      bypassList: [{ conditionType: 'BypassCondition', pattern: 'localbank.example' }],
+    },
+    '+switch': {
+      profileType: 'SwitchProfile', defaultProfileName: 'direct',
+      rules: [
+        rule('*.video.example'), rule('news.example', 'direct'), rule('unknown.example', 'missing'),
+        rule('previous.example', 'direct'), rule('*.invalid.example/path'), rule('a.bypass.example'),
+        rule('child.previous.example', 'direct'), rule('parent.example', 'direct'),
+      ],
+    },
+    '+list': { profileType: 'RuleListProfile', format: 'AutoProxy', ruleList: '||listed.example^',
+      matchProfileName: 'remote', defaultProfileName: 'direct' },
+    '+unsupported': { profileType: 'PacProfile', pacScript: 'throw 1' },
+  });
+  const before = ['previous.example', 'keep.parent.example'];
+  const result = rules.preview(rules.parse(backup), before, ['bypass.example']);
+  assert.deepEqual([...result.sites], ['video.example', 'listed.example']);
+  assert.deepEqual([...result.bypass], ['localbank.example', 'news.example']);
+  assert.deepEqual([...result.skipped].sort(), ['#1', '#2/3', '#2/4', '#2/5', '#2/6', '#2/7', '#2/8', '#4']);
+  assert.deepEqual(before, ['previous.example', 'keep.parent.example']);
+  assert.doesNotMatch(JSON.stringify(result), /endpoint|throw/);
+});
+
+test('AutoProxy text and base64 keep exceptions and line numbers, reject oversized and malformed inputs', async () => {
+  const rules = extensionContext(['shared/rules.js']).PwbRules;
+  const text = '[AutoProxy 0.2.9]\n! list\n||sample.example^\n@@||skip.sample.example^\n/unsupported/\n||127.0.0.1^\n||sample.example^';
+  for (const source of [text, Buffer.from(text).toString('base64')]) {
+    const file = new Blob([source]);
+    const result = rules.preview(await rules.read(file), [], []);
+    assert.deepEqual([...result.sites], ['sample.example']);
+    assert.deepEqual([...result.bypass], ['skip.sample.example']);
+    assert.deepEqual([...result.skipped], [5, 6]);
+  }
+  let opened = false;
+  await assert.rejects(rules.read({ size: rules.MAX_BYTES + 1, arrayBuffer() { opened = true; } }));
+  assert.equal(opened, false);
+  await assert.rejects(rules.read(new Blob([new Uint8Array([0xff])])));
+  for (const bad of [null, '{', '{"schemaVersion":3}', 'x'.repeat(rules.MAX_BYTES + 1),
+    '||a.example^\n'.repeat(rules.MAX_RULES + 1), 'a\n'.repeat(17000)]) {
+    assert.throws(() => rules.parse(bad));
+  }
+  const mixed = rules.preview(rules.parse('||foo.example^\n@@||foo.example^'), [], []);
+  assert.deepEqual([...mixed.sites], ['foo.example']);
+  assert.equal(mixed.bypass.length, 0);
+  assert.equal(mixed.skipped.length, 1);
+});
+
+test('Chrome PAC sees the stripped HTTPS probe, supports grouped sites and rejects tab mode', () => {
+  const proxy = { kind: 'http', host: 'proxy.example', port: 8080 };
+  const sites = C.expandSiteDomains(['video', 'ai', 'social'], []);
+  for (const name of ['youtube.com', 'chatgpt.com', 'instagram.com']) assert.ok(sites.includes(name));
+  const script = P.buildPacScript({ mode: 'sites', sites, proxy, testUrl: C.DEFAULT_TEST_URL });
+  assert.equal(evalPac(script, 'https://www.gstatic.com/', 'www.gstatic.com'), 'PROXY proxy.example:8080');
+  assert.equal(evalPac(script, 'https://notyoutube.com/', 'notyoutube.com'), 'DIRECT');
+  assert.throws(() => P.buildPacScript({ mode: 'tab', proxy }), /unsupported_scope/);
+});
+
+function event() {
+  return {
+    addListener(handler, filter, extra) { Object.assign(this, { handler, filter, extra }); },
+    hasListener(handler) { return handler === this.handler; },
+    removeListener(handler) { if (this.handler === handler) this.handler = null; },
+  };
+}
+
+const ownSettings = { ...C.cloneDefaultSettings(), source: 'own',
+  ownProxy: { scheme: 'http', host: 'proxy.example', port: 8080 } };
+
+test('Firefox routes only the selected tab, follows navigation, stops on close and restores ordinary mode', async () => {
+  const onRequest = event();
+  const onRemoved = event();
+  let policy;
+  const browser = {
+    runtime: { onMessage: event() }, proxy: { onRequest }, browserAction: {},
+    tabs: { onRemoved, query: async () => [{ id: 8, url: 'https://tab.example/' }] },
+    storage: { local: { get: async () => ({}), set: async () => {} } },
+    privacy: { network: { webRTCIPHandlingPolicy: {
+      set: async ({ value }) => { policy = value; }, get: async () => ({ value: policy }),
+      clear: async () => { policy = null; },
+    } } },
+  };
+  const ctx = extensionContext(['firefox/adapter.js', 'shared/runtime.js'], {
+    browser, fetch: async () => ({ status: 204 }),
+  });
+  const adapter = ctx.PwbFirefoxAdapter.createAdapter();
+  const runtime = ctx.PwbRuntime.start(adapter);
+  const connect = (scope) => runtime.handleMessage({ action: 'connect', settings: ownSettings, scope });
+  assert.equal((await connect({ tabId: 9 })).error, 'invalid_scope');
+  const live = await connect({ tabId: 8 });
+  assert.equal(live.settings.mode, 'all');
+  assert.equal(live.state.route.tabId, 8);
+  const route = (tabId, url = 'https://new.example/') => onRequest.handler({ tabId, url }).type;
+  assert.equal(route(8), 'http');
+  assert.equal(route(8, 'https://localhost/'), 'direct');
+  assert.equal(route(9), 'direct');
+  assert.equal(route(9, C.DEFAULT_TEST_URL), 'direct');
+  assert.equal(route(-1, C.DEFAULT_TEST_URL), 'http');
+  assert.equal(route(-1), 'direct');
+  assert.equal(policy, 'disable_non_proxied_udp');
+  await runtime.handleMessage({ action: 'changeWebRTC', enable: false });
+  assert.equal(policy, null);
+  assert.equal(runtime.machine.getState().webrtcProtected, false);
+  await runtime.handleMessage({ action: 'changeWebRTC', enable: true });
+  assert.equal(policy, 'disable_non_proxied_udp');
+  onRemoved.handler(9);
+  assert.equal(route(8), 'http');
+  await onRemoved.handler(8);
+  assert.equal(onRequest.handler, null);
+  assert.equal(policy, null);
+  assert.equal(runtime.machine.getState().status, 'off');
+  await connect();
+  assert.equal(route(9), 'http');
+  await runtime.handleMessage({ action: 'disconnect' });
+  assert.equal(onRequest.handler, null);
+});
+
+function chromeWorker(local, session, options = {}) {
+  const onAuthRequired = event();
+  const chrome = {
+    runtime: { onMessage: event() }, action: {}, webRequest: { onAuthRequired },
+    permissions: { contains: async () => options.granted !== false },
+    proxy: { settings: {
+      get: (_, reply) => reply({ levelOfControl: local.script ? 'controlled_by_this_extension' : 'controllable_by_this_extension' }),
+      set: ({ value }, reply) => { local.script = value.pacScript.data; reply(); },
+      clear: (_, reply) => { delete local.script; reply(); },
+    } },
+    storage: {
+      local: {
+        get: (key, reply) => reply({ [key]: local[key] }),
+        set: (patch, reply) => { Object.assign(local, patch); reply(); },
+      },
+      session: {
+        get: async (key) => ({ [key]: session[key] }),
+        set: async (patch) => { Object.assign(session, patch); },
+      },
+    },
+  };
+  const ctx = extensionContext(['chrome/adapter.js', 'shared/runtime.js'], {
+    chrome, fetch: async () => ({ status: 204 }),
+    console: { log: assert.fail, warn: assert.fail, error: assert.fail },
+  });
+  const adapter = ctx.PwbChromeAdapter.createAdapter();
+  const runtime = ctx.PwbRuntime.start(adapter);
+  const challenge = (requestId, changes) => new Promise((reply) => onAuthRequired.handler({
+    isProxy: true, requestId, challenger: { host: 'proxy.example', port: 8080 }, ...changes,
+  }, reply));
+  return { runtime, challenge, onAuthRequired };
+}
+
+test('Chrome worker answers only the active HTTP proxy once per request across cold wakes', async () => {
+  const local = {};
+  const session = {};
+  const first = chromeWorker(local, session);
+  const ownProxy = { ...ownSettings.ownProxy, username: 'fixture', password: 'synthetic-value' };
+  const settings = { ...ownSettings, ownProxy, customSites: ['saved.example'], bypass: ['direct.example'] };
+  const connect = (scope) => first.runtime.handleMessage({ action: 'connect', settings, scope });
+  for (const scope of [{ tabId: 12 }, { site: 'localhost' }, { site: 'direct.example' }]) {
+    assert.equal((await connect(scope)).error, 'invalid_scope');
+    assert.equal(local.script, undefined);
+  }
+  const res = await connect({ site: 'one.example' });
+  assert.equal(res.state.status, 'connected');
+  assert.equal(res.settings.mode, 'all');
+  assert.equal(res.settings.customSites[0], 'saved.example');
+  assert.equal(res.state.currentProxy.password, undefined);
+  assert.doesNotMatch(local.script, /synthetic-value|fixture/);
+  const route = (host) => evalPac(local.script, 'https://' + host + '/', host);
+  assert.equal(route('a.one.example'), 'PROXY proxy.example:8080');
+  assert.equal(route('other.example'), 'DIRECT');
+  local[C.STORAGE_KEYS.LIST_CACHE] = { metadata: { countries: {} }, entries: [] };
+  const second = chromeWorker(local, session);
+  assert.deepEqual([...second.onAuthRequired.extra], ['asyncBlocking']);
+  const answers = await Promise.all([second.challenge('A'), second.challenge('A')]);
+  assert.equal(answers[0].authCredentials.password, ownProxy.password);
+  assert.equal(answers[1].cancel, true);
+  assert.doesNotMatch(JSON.stringify(session), /synthetic-value|fixture/);
+  const third = chromeWorker(local, session);
+  assert.equal((await third.challenge('A')).cancel, true);
+  assert.equal((await third.challenge('B', { isProxy: false })).authCredentials, undefined);
+  assert.equal((await third.challenge('B', { challenger: { host: 'else.example', port: 8080 } })).authCredentials, undefined);
+  assert.equal((await third.challenge('B', { challenger: { host: 'proxy.example', port: 80 } })).authCredentials, undefined);
+  assert.equal((await third.challenge('B')).authCredentials.username, 'fixture');
+  await third.runtime.machine.handleProxyFailure();
+  assert.equal(route('other.example'), 'DIRECT');
+  await third.runtime.handleMessage({ action: 'disconnect' });
+  assert.equal(local.script, undefined);
+  assert.equal((await third.challenge('C')).authCredentials, undefined);
+  await third.runtime.handleMessage({ action: 'connect' });
+  assert.equal(route('other.example'), 'PROXY proxy.example:8080');
+  await third.runtime.handleMessage({ action: 'disconnect' });
+});
+
+test('Chrome refuses missing permission and password-protected SOCKS before installing a PAC', async () => {
+  for (const scheme of ['http', 'socks5']) {
+    const local = {};
+    const { runtime } = chromeWorker(local, {}, { granted: scheme !== 'http' });
+    const ownProxy = { ...ownSettings.ownProxy, scheme, username: 'fixture' };
+    const res = await runtime.handleMessage({ action: 'connect', settings: { ...ownSettings, ownProxy } });
+    assert.equal(res.state.errorCode, 'auth_required');
+    assert.equal(local.script, undefined);
+  }
+});
+
+test('visibility check is opt-in, bounds IP input and closes local ICE on completion or cancellation', async () => {
+  let opened = 0;
+  let closed = 0;
+  let body = '2001:db8::1';
+  let stalled = false;
+  class Peer {
+    constructor(options) {
+      assert.equal(options.iceServers.length, 0);
+      opened++;
+    }
+    createDataChannel() {}
+    async createOffer() { return {}; }
+    async setLocalDescription() {
+      if (stalled) return;
+      for (const address of ['192.168.1.1', 'anon.local', 'bogus']) this.onicecandidate({ candidate: { address } });
+      this.onicecandidate({ candidate: null });
+    }
+    close() { closed++; }
+  }
+  const api = extensionContext(['shared/visibility.js'], {
+    RTCPeerConnection: Peer,
+    fetch: async (url, options) => {
+      assert.equal(url, 'https://api64.ipify.org/');
+      assert.equal(options.credentials, 'omit');
+      assert.equal(options.redirect, 'error');
+      return new Response(body);
+    },
+  }).PwbVisibility;
+  assert.equal(opened, 0);
+  const result = await api.check(new AbortController());
+  assert.equal(result.ip, body);
+  assert.deepEqual([...result.ice], ['192.168.1.1', 'anon.local']);
+  for (body of ['invalid', ' '.repeat(65) + '1.2.3.4', '<html>', 'a:b:c:d']) {
+    assert.equal((await api.check(new AbortController())).ip, '');
+  }
+  stalled = true;
+  const cancel = new AbortController();
+  const pending = api.check(cancel);
+  cancel.abort();
+  await pending;
+  assert.equal(closed, opened);
+});
+
+test('popup shows scope warning, imports into a draft and requests login rights from a click only', async () => {
+  const html = fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.html'), 'utf8');
+  const nodes = new Map();
+  const ready = Promise.withResolvers();
+  function element(id) {
+    return {
+      id, hidden: true, value: '', dataset: {}, style: {}, handlers: {}, options: [],
+      appendChild(item) { this.options.push(item); },
+      addEventListener(name, fn) { this.handlers[name] = fn; },
+      setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; },
+      click() { return this.handlers.click?.(); },
+    };
+  }
+  for (const [, id] of html.matchAll(/ id="([^"]+)"/g)) nodes.set(id, element(id));
+  const node = (id) => nodes.get(id);
+  const document = {
+    documentElement: element(), getElementById: node, createElement: () => element(),
+    querySelectorAll: () => [], addEventListener() {},
+  };
+  const messages = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, '_locales/ru/messages.json'), 'utf8'));
+  let saved = C.cloneDefaultSettings();
+  saved.customSites.push('existing.example');
+  let permission;
+  let requests = 0;
+  const browser = {
+    tabs: { query: async () => [{ id: 43, url: 'https://demo.example/path' }] },
+    proxy: { onRequest: event() },
+    permissions: { request: async (p) => { permission = p; return true; } },
+    runtime: {
+      getURL: (url) => url,
+      sendMessage: async (msg) => {
+        if (msg.action === 'saveSettings') saved = structuredClone(msg.settings);
+        else assert.equal(msg.action, 'getState');
+        return { state: { status: 'off' }, settings: structuredClone(saved) };
+      },
+    },
+  };
+  const ctx = extensionContext(['shared/rules.js', 'shared/visibility.js'], {
+    document, browser, navigator: { languages: ['ru'], language: 'ru' },
+    fetch: async (url) => {
+      requests++;
+      assert.equal(url, '_locales/ru/messages.json');
+      return { ok: true, json: async () => messages };
+    },
+    addEventListener: (name) => { if (name === 'pagehide') ready.resolve(); },
+    setTimeout: (fn) => { fn(); },
+  });
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.js'), 'utf8'), ctx);
+  await ready.promise;
+  assert.match(node('only-site').textContent, /demo\.example/);
+  assert.equal(node('only-tab').hidden, false);
+  node('only-tab').click();
+  assert.match(node('scope-note').textContent, /НЕ защищает/);
+  node('only-tab').click();
+  assert.equal(node('scope-note').hidden, true);
+  assert.match(node('browser-info').textContent, /ru/);
+  assert.ok(node('preset-grid').options.some((btn) => btn.textContent === 'Видео'));
+  node('rules-file').files = [new Blob(['||add.example^\n@@||direct.example^\n/other/'])];
+  await node('rules-file').handlers.change();
+  assert.match(node('rule-changes').textContent, /add\.example/);
+  assert.match(node('rule-changes').textContent, /Пропущено/);
+  assert.equal(node('custom-sites').value, 'existing.example');
+  node('cancel-rules').click();
+  assert.equal(node('import-preview').hidden, true);
+  await node('rules-file').handlers.change();
+  node('add-rules').click();
+  assert.equal(node('custom-sites').value, 'existing.example\nadd.example');
+  assert.equal(node('bypass-sites').value, 'direct.example');
+  assert.equal(saved.mode, 'all');
+  await node('save-btn').click();
+  assert.equal(saved.mode, 'sites');
+  assert.equal(permission, undefined);
+  await node('auth-perm-btn').click();
+  assert.deepEqual([...permission.permissions], ['webRequest', 'webRequestBlocking']);
+  assert.equal(requests, 1);
+});
+
+test('AutoProxy base64 tolerates trailing newline and rejects invalid base64 or JSON', async () => {
+  const rules = extensionContext(['shared/rules.js']).PwbRules;
+  const raw = '[AutoProxy 0.2.9]\n||b64.example^\n';
+  const padded = Buffer.from(raw).toString('base64') + '\r\n';
+  const parsed = await rules.read(new Blob([padded]));
+  assert.deepEqual([...parsed.sites.keys()], ['b64.example']);
+  const nonB64 = rules.parse('===bad===');
+  assert.equal(nonB64.sites.size, 0);
+  assert.equal(nonB64.bypass.size, 0);
+  assert.deepEqual([...nonB64.skipped], [1]);
+  const midPad = rules.parse('YWJj=ZGVm');
+  assert.equal(midPad.sites.size, 0);
+  assert.equal(midPad.bypass.size, 0);
+  assert.deepEqual([...midPad.skipped], [1]);
+  assert.throws(() => rules.parse('YWJjZA='), /invalid_rules/);
+  assert.throws(() => rules.parse('YWJjZ==='), /invalid_rules/);
+  assert.throws(() => rules.parse('{not json'), /invalid_rules/);
+});
+
+test('Chrome auth listener survives throwing callback, caps session attempts at 256, and clears on disconnect', async () => {
+  const local = {};
+  const session = { pwb_proxy_attempts: Array.from({ length: 260 }, (_, i) => `old-${i}`) };
+  const onAuthRequired = event();
+  let removed = false;
+  const chrome = {
+    runtime: { onMessage: event() }, action: {}, webRequest: { onAuthRequired },
+    permissions: { contains: async () => true },
+    proxy: { settings: {
+      get: (_, reply) => reply({ levelOfControl: local.script ? 'controlled_by_this_extension' : 'controllable_by_this_extension' }),
+      set: ({ value }, reply) => { local.script = value.pacScript.data; reply(); },
+      clear: (_, reply) => { delete local.script; reply(); },
+    } },
+    storage: {
+      local: {
+        get: (key, reply) => reply({ [key]: local[key] }),
+        set: (patch, reply) => { Object.assign(local, patch); reply(); },
+      },
+      session: {
+        get: async (key) => ({ [key]: session[key] }),
+        set: async (patch) => { Object.assign(session, patch); },
+        remove: async (key) => { delete session[key]; removed = true; },
+      },
+    },
+  };
+  const ctx = extensionContext(['chrome/adapter.js', 'shared/runtime.js'], {
+    chrome, fetch: async () => ({ status: 204 }),
+  });
+  const adapter = ctx.PwbChromeAdapter.createAdapter();
+  const runtime = ctx.PwbRuntime.start(adapter);
+  const ownProxy = { ...ownSettings.ownProxy, username: 'user1', password: 'pw1' };
+  const res = await runtime.handleMessage({ action: 'connect', settings: { ...ownSettings, ownProxy } });
+  assert.equal(res.state.status, 'connected');
+
+  onAuthRequired.handler(
+    { isProxy: true, requestId: 'boom-1', challenger: { host: 'proxy.example', port: 8080 } },
+    () => { throw new Error('callback exploded'); },
+  );
+  const next = await new Promise((reply) => onAuthRequired.handler(
+    { isProxy: true, requestId: 'after-boom', challenger: { host: 'proxy.example', port: 8080 } },
+    reply,
+  ));
+  assert.equal(next.authCredentials.username, 'user1');
+  assert.ok(session.pwb_proxy_attempts.length <= 256);
+  await runtime.handleMessage({ action: 'disconnect' });
+  assert.equal(removed, true);
+  assert.equal(session.pwb_proxy_attempts, undefined);
+});
+
+test('Firefox refuses missing webRequest or passworded SOCKS5 before installing proxy and strips IPv6 brackets', async () => {
+  for (const [scheme, hasWebRequest] of [['http', false], ['socks5', true]]) {
+    const onRequest = event();
+    const browser = {
+      runtime: { onMessage: event() }, proxy: { onRequest }, browserAction: {},
+      tabs: { onRemoved: event() },
+      storage: { local: { get: async () => ({}), set: async () => {} } },
+      ...(hasWebRequest ? { webRequest: { onAuthRequired: event(), onCompleted: event(), onErrorOccurred: event() } } : {}),
+    };
+    const ctx = extensionContext(['firefox/adapter.js', 'shared/runtime.js'], {
+      browser, fetch: async () => ({ status: 204 }),
+    });
+    const runtime = ctx.PwbRuntime.start(ctx.PwbFirefoxAdapter.createAdapter());
+    const ownProxy = { ...ownSettings.ownProxy, scheme, username: 'user1', password: 'pw1' };
+    const res = await runtime.handleMessage({ action: 'connect', settings: { ...ownSettings, ownProxy } });
+    assert.equal(res.state.errorCode, 'auth_required');
+    assert.equal(onRequest.handler, undefined);
+  }
+
+  const onRequest = event();
+  const onAuthRequired = event();
+  const browser = {
+    runtime: { onMessage: event() }, proxy: { onRequest }, browserAction: {},
+    tabs: { onRemoved: event() },
+    webRequest: { onAuthRequired, onCompleted: event(), onErrorOccurred: event() },
+    storage: { local: { get: async () => ({}), set: async () => {} } },
+  };
+  const ctx = extensionContext(['firefox/adapter.js', 'shared/runtime.js'], {
+    browser, fetch: async () => ({ status: 204 }),
+  });
+  const runtime = ctx.PwbRuntime.start(ctx.PwbFirefoxAdapter.createAdapter());
+  const ownProxy = { scheme: 'http', host: '2001:db8::1', port: 8080, username: 'u', password: 'p' };
+  const res = await runtime.handleMessage({ action: 'connect', settings: { ...ownSettings, ownProxy } });
+  assert.equal(res.state.status, 'connected');
+  const ans = onAuthRequired.handler({
+    isProxy: true, requestId: 'v6-1', challenger: { host: '[2001:db8::1]', port: 8080 },
+  });
+  assert.equal(ans.authCredentials.username, 'u');
+});
+
+test('visibility handles SDP candidate fallback and non-OK or empty response body', async () => {
+  class SdpOnlyPeer {
+    createDataChannel() {}
+    async createOffer() { return {}; }
+    async setLocalDescription() {
+      this.onicecandidate({ candidate: { candidate: 'candidate:1 1 UDP 2122252543 10.0.0.5 54321 typ host' } });
+      this.onicecandidate({ candidate: { candidate: 'candidate:2 1 UDP 2122252543 abcd-1234.local 54322 typ host' } });
+      this.onicecandidate({ candidate: null });
+    }
+    close() {}
+  }
+  const okApi = extensionContext(['shared/visibility.js'], {
+    RTCPeerConnection: SdpOnlyPeer,
+    fetch: async () => ({ ok: false, status: 503, body: null }),
+  }).PwbVisibility;
+  const r1 = await okApi.check(new AbortController());
+  assert.equal(r1.ip, '');
+  assert.deepEqual([...r1.ice], ['10.0.0.5', 'abcd-1234.local']);
+
+  const nullBodyApi = extensionContext(['shared/visibility.js'], {
+    RTCPeerConnection: SdpOnlyPeer,
+    fetch: async () => ({ ok: true, status: 200, body: null }),
+  }).PwbVisibility;
+  const r2 = await nullBodyApi.check(new AbortController());
+  assert.equal(r2.ip, '');
+});
+
+test('machine leaves route null when consent is required', async () => {
+  const machine = M.createMachine({
+    onState: () => {}, setBadge: () => {},
+    loadList: async () => ({ entries: [], metadata: null }),
+    applyProxy: async () => {}, clearProxy: async () => {},
+    setWebRtcProtected: async () => false, probe: async () => false,
+  });
+  const st = await machine.connect(C.cloneDefaultSettings());
+  assert.equal(st.status, 'off');
+  assert.equal(st.errorCode, 'consent_required');
+  assert.equal(st.route, null);
+});
+
+test('runtime prevents connect after disconnect during isActiveTab and keeps saved settings on invalid_scope', async () => {
+  const gate = Promise.withResolvers();
+  const activeTabStarted = Promise.withResolvers();
+  const saved = { [C.STORAGE_KEYS.SETTINGS]: { ...ownSettings, customSites: ['kept.example'] } };
+  let applied = 0;
+  const adapter = {
+    isActiveTab: () => {
+      activeTabStarted.resolve();
+      return gate.promise;
+    },
+    applyProxy: async () => { applied += 1; },
+    clearProxy: async () => {},
+    isControllingProxy: async () => false,
+    setWebRtcProtected: async () => false,
+    setBadge: () => {},
+    storageGet: async (k) => saved[k] ?? null,
+    storageSet: async (k, v) => { saved[k] = structuredClone(v); },
+  };
+  const ctx = extensionContext(['shared/runtime.js'], {
+    fetch: async () => ({ status: 204 }),
+  });
+  const runtime = ctx.PwbRuntime.start(adapter);
+  const bad = await runtime.handleMessage({
+    action: 'connect',
+    settings: { ...ownSettings, customSites: ['unsaved.example'] },
+    scope: { site: 'localhost' },
+  });
+  assert.equal(bad.error, 'invalid_scope');
+  assert.deepEqual(saved[C.STORAGE_KEYS.SETTINGS].customSites, ['kept.example']);
+
+  const firstConnect = runtime.handleMessage({ action: 'connect', settings: ownSettings, scope: { tabId: 8 } });
+  await activeTabStarted.promise;
+  const secondConnect = runtime.handleMessage({ action: 'connect', settings: ownSettings, scope: { tabId: 8 } });
+  await runtime.handleMessage({ action: 'disconnect' });
+  gate.resolve(true);
+  await Promise.all([firstConnect, secondConnect]);
+  assert.equal(applied, 0);
+  assert.equal(runtime.machine.getState().status, 'off');
+});
+
+test('runtime serializes WebRTC policy updates, preserves settings on storage failure and handles thrown policy errors', async () => {
+  const enableGate = Promise.withResolvers();
+  const enableStarted = Promise.withResolvers();
+  let policy = false;
+  let failSave = false;
+  let throwPolicy = false;
+  const saved = {};
+  const adapter = {
+    applyProxy: async () => {},
+    clearProxy: async () => {},
+    isControllingProxy: async () => false,
+    setWebRtcProtected: async (enable) => {
+      if (throwPolicy) throw new Error('blocked');
+      if (enable) {
+        enableStarted.resolve();
+        await enableGate.promise;
+        policy = true;
+        return true;
+      }
+      policy = false;
+      return false;
+    },
+    setBadge: () => {},
+    storageGet: async (k) => saved[k] ?? null,
+    storageSet: async (k, v) => {
+      if (failSave && k === C.STORAGE_KEYS.SETTINGS) throw new Error('quota');
+      saved[k] = structuredClone(v);
+    },
+  };
+  const ctx = extensionContext(['shared/runtime.js'], {
+    fetch: async () => ({ status: 204 }),
+  });
+  const runtime = ctx.PwbRuntime.start(adapter);
+  const startConnect = runtime.handleMessage({ action: 'connect', settings: ownSettings });
+  await enableStarted.promise;
+  const stopPromise = runtime.handleMessage({ action: 'disconnect' });
+  enableGate.resolve();
+  await Promise.all([startConnect, stopPromise]);
+  assert.equal(policy, false);
+  assert.equal(runtime.machine.getState().status, 'off');
+
+  failSave = true;
+  await assert.rejects(runtime.handleMessage({ action: 'changeWebRTC', enable: false }), /quota/);
+  assert.equal((await runtime.handleMessage({ action: 'getState' })).settings.protectWebRTC, true);
+
+  failSave = false;
+  await runtime.handleMessage({ action: 'connect', settings: ownSettings });
+  throwPolicy = true;
+  const res = await runtime.handleMessage({ action: 'changeWebRTC', enable: true });
+  assert.equal(res.state.webrtcProtected, false);
+});
+
+test('Chrome auth does not write stale attempts after clearProxy, awaits session.remove, clears activeAuth on applyProxy failure and strips IPv6 brackets', async () => {
+  const sessionGate = Promise.withResolvers();
+  const sessionStarted = Promise.withResolvers();
+  const removeGate = Promise.withResolvers();
+  const session = {};
+  let writesAfterClear = 0;
+  let cleared = false;
+  let controlling = true;
+  let permissionThrows = false;
+  const onAuthRequired = event();
+  const chrome = {
+    runtime: { onMessage: event() }, action: {}, webRequest: { onAuthRequired },
+    permissions: { contains: async () => {
+      if (permissionThrows) throw new Error('denied');
+      return true;
+    } },
+    proxy: { settings: {
+      get: (_, reply) => reply({ levelOfControl: controlling ? 'controlled_by_this_extension' : 'controllable_by_this_extension' }),
+      set: (_, reply) => reply(),
+      clear: (_, reply) => reply(),
+    } },
+    storage: {
+      local: { get: (_, reply) => reply({}), set: (_, reply) => reply() },
+      session: {
+        get: async (key) => {
+          sessionStarted.resolve();
+          await sessionGate.promise;
+          return { [key]: session[key] };
+        },
+        set: async (patch) => {
+          if (cleared) writesAfterClear += 1;
+          Object.assign(session, patch);
+        },
+        remove: async (key) => {
+          await removeGate.promise;
+          delete session[key];
+        },
+      },
+    },
+  };
+  const ctx = extensionContext(['chrome/adapter.js'], { chrome });
+  const adapter = ctx.PwbChromeAdapter.createAdapter();
+  const plainProxy = { kind: 'http', host: 'proxy.example', port: 8080, username: 'u', password: 'p' };
+  const v6Proxy = { kind: 'http', host: '[2001:db8::1]', port: 8080, username: 'u', password: 'p' };
+  await adapter.applyProxy({ proxy: plainProxy, isStranger: false, mode: 'all', sites: [], bypass: [] });
+
+  const pendingAuth = new Promise((reply) => onAuthRequired.handler({
+    isProxy: true, requestId: 'stale-1', challenger: { host: 'proxy.example', port: 8080 },
+  }, reply));
+  await sessionStarted.promise;
+  cleared = true;
+  let clearDone = false;
+  const clearPromise = adapter.clearProxy().then(() => { clearDone = true; });
+  await Promise.resolve();
+  assert.equal(clearDone, false);
+  removeGate.resolve();
+  await clearPromise;
+  sessionGate.resolve();
+  const authRes = await pendingAuth;
+  assert.equal(authRes.authCredentials, undefined);
+  assert.equal(writesAfterClear, 0);
+  assert.equal(session.pwb_proxy_attempts, undefined);
+
+  // Direct applyProxy failure must clear activeAuth so no credentials are sent.
+  controlling = false;
+  await assert.rejects(adapter.applyProxy({ proxy: plainProxy, isStranger: false, mode: 'all', sites: [], bypass: [] }), /proxy_stopped/);
+  controlling = true;
+  const afterFail = await new Promise((reply) => onAuthRequired.handler({
+    isProxy: true, requestId: 'after-fail', challenger: { host: 'proxy.example', port: 8080 },
+  }, reply));
+  assert.equal(afterFail.authCredentials, undefined);
+
+  // Bracketed IPv6 proxy.host must match challenger.host on restoreAuth.
+  adapter.restoreAuth(v6Proxy, false);
+  const v6Ans = await new Promise((reply) => onAuthRequired.handler({
+    isProxy: true, requestId: 'v6-match', challenger: { host: '2001:db8::1', port: 8080 },
+  }, reply));
+  assert.equal(v6Ans.authCredentials.username, 'u');
+
+  // Rejected permissions.contains must surface as auth_required.
+  permissionThrows = true;
+  await assert.rejects(adapter.applyProxy({ proxy: plainProxy, isStranger: false, mode: 'all', sites: [], bypass: [] }), /auth_required/);
+});
+
+test('Firefox rejects auth_required when blocking listener cannot be installed and cleans up partial listeners', async () => {
+  const makeBrowser = (onAuthAdd, onCompletedAdd) => {
+    const onRequest = event();
+    const onAuthRequired = {
+      handler: null,
+      addListener(h) { onAuthAdd(this, h); },
+      removeListener(h) { if (this.handler === h) this.handler = null; },
+    };
+    const onCompleted = {
+      handler: null,
+      addListener(h) { onCompletedAdd(this, h); },
+      removeListener(h) { if (this.handler === h) this.handler = null; },
+    };
+    const onErrorOccurred = event();
+    return {
+      onRequest, onAuthRequired, onCompleted,
+      browser: {
+        runtime: { onMessage: event() }, proxy: { onRequest }, browserAction: {},
+        tabs: { onRemoved: event() },
+        webRequest: { onAuthRequired, onCompleted, onErrorOccurred },
+        storage: { local: { get: async () => ({}), set: async () => {} } },
+      },
+    };
+  };
+
+  const f1 = makeBrowser(() => { throw new Error('missing webRequestBlocking'); }, (e, h) => { e.handler = h; });
+  const a1 = extensionContext(['firefox/adapter.js'], { browser: f1.browser }).PwbFirefoxAdapter.createAdapter();
+  await assert.rejects(
+    a1.applyProxy({ proxy: { kind: 'http', host: 'proxy.example', port: 8080, username: 'u', password: 'p' }, isStranger: false, mode: 'all' }),
+    /auth_required/
+  );
+  assert.equal(f1.onRequest.handler, undefined);
+
+  const f2 = makeBrowser((e, h) => { e.handler = h; }, () => { throw new Error('boom'); });
+  const a2 = extensionContext(['firefox/adapter.js'], { browser: f2.browser }).PwbFirefoxAdapter.createAdapter();
+  await assert.rejects(
+    a2.applyProxy({ proxy: { kind: 'http', host: 'proxy.example', port: 8080, username: 'u', password: 'p' }, isStranger: false, mode: 'all' }),
+    /auth_required/
+  );
+  assert.equal(f2.onAuthRequired.handler, null);
+  assert.equal(f2.onRequest.handler, undefined);
+
+  const f3 = makeBrowser((e, h) => { e.handler = h; }, (e, h) => { e.handler = h; });
+  const a3 = extensionContext(['firefox/adapter.js'], { browser: f3.browser }).PwbFirefoxAdapter.createAdapter();
+  await a3.applyProxy({ proxy: { kind: 'http', host: 'proxy.example', port: 8080, username: 'u', password: 'p' }, isStranger: false, mode: 'all' });
+  assert.doesNotThrow(() => f3.onCompleted.handler(null));
+});
+
+test('visibility handles already-aborted signal without hanging and avoids unhandled rejection on cancel', async () => {
+  const offerGate = Promise.withResolvers();
+  let closed = 0;
+  let unhandled = 0;
+  const onUnhandled = () => { unhandled += 1; };
+  process.once('unhandledRejection', onUnhandled);
+  try {
+    class SlowPeer {
+      createDataChannel() {}
+      createOffer() { return offerGate.promise; }
+      async setLocalDescription() {}
+      close() { closed += 1; }
+    }
+    const api = extensionContext(['shared/visibility.js'], {
+      RTCPeerConnection: SlowPeer,
+      fetch: async (_url, opts) => {
+        if (opts.signal.aborted) throw new Error('aborted');
+        return new Response('1.2.3.4');
+      },
+    }).PwbVisibility;
+
+    const alreadyAborted = new AbortController();
+    alreadyAborted.abort();
+    const res = await Promise.race([
+      api.check(alreadyAborted),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('hung')), 150)),
+    ]);
+    assert.deepEqual([...res.ice], []);
+
+    const live = new AbortController();
+    const checkPromise = api.check(live);
+    live.abort();
+    await checkPromise;
+    offerGate.reject(new Error('closed'));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(unhandled, 0);
+    assert.equal(closed, 1);
+  } finally {
+    process.removeListener('unhandledRejection', onUnhandled);
+  }
+});
+
+test('popup discards stale rule preview when cancelled during an in-flight file read', async () => {
+  const html = fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.html'), 'utf8');
+  const nodes = new Map();
+  const ready = Promise.withResolvers();
+  const readGate = Promise.withResolvers();
+  function element(id) {
+    return {
+      id, hidden: true, value: '', dataset: {}, style: {}, handlers: {}, options: [],
+      appendChild(item) { this.options.push(item); },
+      addEventListener(name, fn) { this.handlers[name] = fn; },
+      setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; },
+      click() { return this.handlers.click?.(); },
+    };
+  }
+  for (const [, id] of html.matchAll(/ id="([^"]+)"/g)) nodes.set(id, element(id));
+  const node = (id) => nodes.get(id);
+  const document = {
+    documentElement: element(), getElementById: node, createElement: () => element(),
+    querySelectorAll: () => [], addEventListener() {},
+  };
+  const browser = {
+    tabs: { query: async () => [] },
+    permissions: { request: async () => true },
+    runtime: {
+      getURL: (url) => url,
+      sendMessage: async () => ({ state: { status: 'off' }, settings: C.cloneDefaultSettings() }),
+    },
+  };
+  const ctx = extensionContext(['shared/visibility.js'], {
+    document, browser, navigator: { languages: ['en'], language: 'en' },
+    fetch: async () => ({ ok: false }),
+    addEventListener: (name) => { if (name === 'pagehide') ready.resolve(); },
+    setTimeout: (fn) => { fn(); },
+  });
+  ctx.PwbRules = {
+    read: () => readGate.promise,
+    preview: (parsed) => parsed,
+  };
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.js'), 'utf8'), ctx);
+  await ready.promise;
+
+  node('rules-file').files = [new Blob(['||stale.example^'])];
+  const pendingRead = node('rules-file').handlers.change();
+  node('cancel-rules').click();
+  readGate.resolve({ sites: ['stale.example'], bypass: [], skipped: [] });
+  await pendingRead;
+  assert.equal(node('import-preview').hidden, true);
+  assert.equal(node('rule-changes').textContent, '');
+});
+
+test('PAC builder ignores malformed https testUrl instead of throwing', () => {
+  const proxy = { kind: 'http', host: 'proxy.example', port: 8080 };
+  const script = P.buildPacScript({ mode: 'sites', sites: ['example.org'], proxy, testUrl: 'https://' });
+  assert.equal(evalPac(script, 'https://example.org/', 'example.org'), 'PROXY proxy.example:8080');
+  assert.equal(evalPac(script, 'https://other.example/', 'other.example'), 'DIRECT');
+});

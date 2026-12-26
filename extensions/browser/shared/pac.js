@@ -172,7 +172,12 @@
     if (typeof testUrl !== 'string') return '';
     const trimmed = testUrl.trim();
     if (!trimmed.toLowerCase().startsWith('https://')) return '';
-    return trimmed;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' ? trimmed : '';
+    } catch (_) {
+      return '';
+    }
   }
 
   function decideRoute(params) {
@@ -211,6 +216,9 @@
       }
     }
 
+    if (mode === 'tab' && (!Number.isInteger(params.tabId) || params.tabId < 0 || params.requestTabId !== params.tabId)) {
+      return { action: 'direct', directive: 'DIRECT', reason: 'other_tab' };
+    }
     if (mode === 'sites') {
       const siteList = normalizeDomainArray(sites);
       let matched = false;
@@ -233,6 +241,7 @@
   }
 
   function buildPacScript(config) {
+    if (config?.mode === 'tab') throw new Error('unsupported_scope');
     const directive = safeProxyDirective(config && config.proxy);
     const isStranger = config && config.isStranger !== false;
     const mode = config && config.mode === 'sites' ? 'sites' : 'all';
@@ -249,6 +258,7 @@
       bypass,
       localSuffixes: LOCAL_SUFFIXES,
       testUrl: testUrl.toLowerCase(),
+      testOrigin: testUrl ? new URL(testUrl).origin.toLowerCase() + '/' : '',
     };
 
     const json = JSON.stringify(payload);
@@ -384,7 +394,7 @@
       '  globalThis.FindProxyForURL = function FindProxyForURL(url, host) {',
       '    var u = String(url || "").toLowerCase();',
       '    var h = stripHost(host);',
-      '    if (CFG.testUrl && isEncrypted(u) && (u === CFG.testUrl || u.indexOf(CFG.testUrl + "?") === 0)) {',
+      '    if (CFG.testUrl && isEncrypted(u) && (u === CFG.testOrigin || u === CFG.testUrl || u.indexOf(CFG.testUrl + "?") === 0)) {',
       '      return CFG.proxy;',
       '    }',
       '    if (isLocalHost(h)) return "DIRECT";',

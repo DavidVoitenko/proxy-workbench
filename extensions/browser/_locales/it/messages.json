@@ -115,7 +115,7 @@
     "message": "Escludi dal proxy"
   },
   "bypass_hint": {
-    "message": "Banche e indirizzi locali si collegano direttamente. localhost e gli intervalli IP privati si collegano sempre direttamente."
+    "message": "Questi siti e gli indirizzi locali passano direttamente senza protezione del proxy."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "WebRTC può comunque mostrare il tuo indirizzo reale se il browser blocca questa impostazione."
   },
   "honest_nothing_sent": {
-    "message": "Non viene raccolto né inviato nulla."
+    "message": "Le impostazioni restano in questo browser."
   },
   "theme_toggle_label": {
     "message": "Tema"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "Solo questo sito"
+  },
+  "only_tab": {
+    "message": "Solo questa scheda"
+  },
+  "direct_warning": {
+    "message": "Il resto del traffico passa direttamente, SENZA protezione di questo proxy."
+  },
+  "group_video": {
+    "message": "Video"
+  },
+  "group_ai": {
+    "message": "IA"
+  },
+  "group_social": {
+    "message": "Social"
+  },
+  "import_rules": {
+    "message": "Importa regole"
+  },
+  "domains_only": {
+    "message": "Solo domini e sottodomini. Controlla le modifiche prima di salvare."
+  },
+  "skipped": {
+    "message": "Ignorati (profilo / regola o riga)"
+  },
+  "add_rules": {
+    "message": "Aggiungi alla lista"
+  },
+  "invalid_rules": {
+    "message": "Controlla il file e i limiti (1 MiB, 4096 regole)."
+  },
+  "err_invalid_scope": {
+    "message": "Scegli un sito pubblico fuori dalle eccezioni."
+  },
+  "err_auth_required": {
+    "message": "Consenti l’accesso al proxy e scegli HTTP."
+  },
+  "rtc_limit": {
+    "message": "Limita WebRTC durante la connessione"
+  },
+  "visibility": {
+    "message": "Cosa vedono i siti"
+  },
+  "check_note": {
+    "message": "ipify vedrà l’IP di questa pagina. La richiesta può passare direttamente. WebRTC controlla solo gli indirizzi locali."
+  },
+  "check_ip": {
+    "message": "Verifica IP e WebRTC"
+  },
+  "unavailable": {
+    "message": "Non visibile o non disponibile"
   }
 }

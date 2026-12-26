@@ -115,7 +115,7 @@
     "message": "Không dùng proxy"
   },
   "bypass_hint": {
-    "message": "Ngân hàng và địa chỉ nội bộ kết nối trực tiếp. localhost và dải địa chỉ riêng luôn kết nối trực tiếp."
+    "message": "Các trang này và địa chỉ cục bộ mở trực tiếp, không có proxy bảo vệ."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "WebRTC vẫn có thể để lộ địa chỉ thật nếu trình duyệt chặn cài đặt này."
   },
   "honest_nothing_sent": {
-    "message": "Không thu thập hay gửi dữ liệu đi đâu."
+    "message": "Cài đặt được giữ trong trình duyệt này."
   },
   "theme_toggle_label": {
     "message": "Giao diện"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "Chỉ trang này"
+  },
+  "only_tab": {
+    "message": "Chỉ thẻ này"
+  },
+  "direct_warning": {
+    "message": "Lưu lượng còn lại đi trực tiếp, KHÔNG được proxy này bảo vệ."
+  },
+  "group_video": {
+    "message": "Video"
+  },
+  "group_ai": {
+    "message": "AI"
+  },
+  "group_social": {
+    "message": "Mạng xã hội"
+  },
+  "import_rules": {
+    "message": "Nhập quy tắc"
+  },
+  "domains_only": {
+    "message": "Chỉ tên miền và tên miền phụ. Kiểm tra thay đổi trước khi lưu."
+  },
+  "skipped": {
+    "message": "Đã bỏ qua (hồ sơ / quy tắc hoặc dòng)"
+  },
+  "add_rules": {
+    "message": "Thêm vào danh sách"
+  },
+  "invalid_rules": {
+    "message": "Kiểm tra tệp và giới hạn (1 MiB, 4096 quy tắc)."
+  },
+  "err_invalid_scope": {
+    "message": "Chọn trang công khai ngoài danh sách ngoại lệ."
+  },
+  "err_auth_required": {
+    "message": "Cho phép đăng nhập proxy và chọn HTTP."
+  },
+  "rtc_limit": {
+    "message": "Giới hạn WebRTC khi kết nối"
+  },
+  "visibility": {
+    "message": "Trang web thấy gì"
+  },
+  "check_note": {
+    "message": "ipify thấy IP của trang này. Yêu cầu có thể đi trực tiếp. WebRTC chỉ kiểm tra địa chỉ cục bộ."
+  },
+  "check_ip": {
+    "message": "Kiểm tra IP và WebRTC"
+  },
+  "unavailable": {
+    "message": "Bị ẩn hoặc không khả dụng"
   }
 }

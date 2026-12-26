@@ -51,6 +51,12 @@
       <p class="status-meta" id="status-meta" dir="ltr" hidden></p>
     </section>
 
+    <div class="scope-actions" id="scope-actions" hidden>
+      <button class="preset-btn" id="only-site" aria-pressed="false" type="button"></button>
+      <button class="preset-btn" id="only-tab" aria-pressed="false" type="button" hidden></button>
+    </div>
+    <div class="notice warn" id="scope-note" role="status" hidden></div>
+    <label class="rtc-control"><input id="rtc-limit" type="checkbox"> <span id="rtc-label"></span></label>
     <div class="notice warn" id="stranger-banner" role="status" hidden></div>
     <div class="notice bad" id="error-banner" role="alert" hidden></div>
     <div class="notice warn" id="country-note" role="status" hidden></div>
@@ -73,7 +79,7 @@
 
       <div id="panel-own" class="source-panel" hidden>
         <label class="field-label" for="own-paste" id="own-paste-label">Paste proxy line (optional)</label>
-        <input type="text" id="own-paste" class="input" dir="ltr" autocomplete="off" spellcheck="false" placeholder="http://user:pass@host:8080">
+        <input type="password" id="own-paste" class="input" dir="ltr" autocomplete="off" spellcheck="false" placeholder="http://user:pass@host:8080">
         <div class="grid-2">
           <div>
             <label class="field-label" for="own-scheme" id="own-scheme-label">Protocol</label>
@@ -140,8 +146,18 @@
 
         <label class="field-label" for="bypass-sites" id="bypass-label">Bypass proxy</label>
         <textarea id="bypass-sites" class="textarea" dir="ltr" rows="2" spellcheck="false" placeholder="bank.example"></textarea>
-        <p class="hint" id="bypass-hint">Banks and local addresses go directly. localhost and private ranges are always direct.</p>
+        <p class="hint" id="bypass-hint">These sites and local addresses go directly without proxy protection.</p>
 
+        <button type="button" class="btn-secondary" id="import-btn"></button>
+        <input type="file" id="rules-file" hidden>
+        <div id="import-preview" class="settings-body" hidden>
+          <div class="notice warn" id="import-note"></div>
+          <output id="rule-changes" dir="auto"></output>
+          <div class="row">
+            <button type="button" class="btn-primary" id="add-rules"></button>
+            <button type="button" class="btn-secondary" id="cancel-rules"></button>
+          </div>
+        </div>
         <div class="row row-end">
           <span class="saved-badge" id="saved-badge" role="status" hidden>Saved</span>
           <button type="button" class="btn-primary btn-compact" id="save-btn">Save</button>
@@ -149,10 +165,20 @@
       </div>
     </details>
 
+    <details class="card">
+      <summary class="card-summary" id="visibility-title"></summary>
+      <div class="settings-body">
+        <output id="browser-info" dir="ltr"></output>
+        <p class="hint" id="check-note"></p>
+        <button type="button" class="btn-secondary" id="check-ip"></button>
+        <output id="check-result" dir="auto"></output>
+      </div>
+    </details>
+
     <footer class="honest-footer">
       <p id="honest-browser-only">Changes this browser only, not the whole computer. It is not a system VPN.</p>
       <p id="honest-webrtc">WebRTC can still show your real address if the browser blocks this setting.</p>
-      <p id="honest-nothing">Nothing is collected or sent anywhere.</p>
+      <p id="honest-nothing"></p>
     </footer>
 
     <div class="modal-backdrop" id="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title" hidden>
@@ -170,6 +196,9 @@
 
   <script src="constants.js"></script>
   <script src="list.js"></script>
+  <script src="pac.js"></script>
+  <script src="rules.js"></script>
+  <script src="visibility.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

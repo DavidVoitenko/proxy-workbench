@@ -115,7 +115,7 @@
     "message": "Serverni chetlab o‘tish"
   },
   "bypass_hint": {
-    "message": "Banklar va mahalliy manzillar bevosita ochiladi. localhost va shaxsiy tarmoqlar doim bevosita ulanadi."
+    "message": "Bu saytlar va mahalliy manzillar proksi himoyasisiz bevosita ochiladi."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "Brauzer bu sozlamani o‘zgartirishga ruxsat bermasa, WebRTC haqiqiy manzilingizni ko‘rsatishi mumkin."
   },
   "honest_nothing_sent": {
-    "message": "Hech narsa yig‘ilmaydi yoki biror joyga yuborilmaydi."
+    "message": "Sozlamalar shu brauzerda qoladi."
   },
   "theme_toggle_label": {
     "message": "Mavzu"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "Faqat shu sayt"
+  },
+  "only_tab": {
+    "message": "Faqat shu varaq"
+  },
+  "direct_warning": {
+    "message": "Qolgan trafik bevosita oʻtadi. Bu proksi uni himoya QILMAYDI."
+  },
+  "group_video": {
+    "message": "Video"
+  },
+  "group_ai": {
+    "message": "Sunʼiy intellekt"
+  },
+  "group_social": {
+    "message": "Ijtimoiy tarmoqlar"
+  },
+  "import_rules": {
+    "message": "Qoidalarni import qilish"
+  },
+  "domains_only": {
+    "message": "Faqat domen va subdomenlar. Saqlashdan oldin oʻzgarishlarni tekshiring."
+  },
+  "skipped": {
+    "message": "Oʻtkazib yuborildi (profil / qoida yoki qator)"
+  },
+  "add_rules": {
+    "message": "Roʻyxatga qoʻshish"
+  },
+  "invalid_rules": {
+    "message": "Fayl va chegaralarni tekshiring (1 MiB, 4096 qoida)."
+  },
+  "err_invalid_scope": {
+    "message": "Istisnolardan tashqari ochiq saytni tanlang."
+  },
+  "err_auth_required": {
+    "message": "Proksiga kirishga ruxsat bering va HTTP ni tanlang."
+  },
+  "rtc_limit": {
+    "message": "Ulanish vaqtida WebRTC ni cheklash"
+  },
+  "visibility": {
+    "message": "Saytlar nimani koʻradi"
+  },
+  "check_note": {
+    "message": "ipify bu sahifaning IP manzilini koʻradi. Soʻrov bevosita ketishi mumkin. WebRTC faqat mahalliy manzillarni tekshiradi."
+  },
+  "check_ip": {
+    "message": "IP va WebRTC ni tekshirish"
+  },
+  "unavailable": {
+    "message": "Yashirin yoki mavjud emas"
   }
 }

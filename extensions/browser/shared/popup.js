@@ -3,6 +3,7 @@
   'use strict';
 
   const ext = typeof browser !== 'undefined' && browser.runtime ? browser : chrome;
+  const firefox = Boolean(ext.proxy?.onRequest);
   const C = window.PwbConstants;
   const L = window.PwbList;
 
@@ -31,7 +32,7 @@
     sites_presets_label: 'Quick buttons',
     sites_custom_label: 'Your sites (one domain per line)',
     bypass_label: 'Bypass proxy',
-    bypass_hint: 'Banks and local addresses go directly. localhost and private ranges are always direct.',
+    bypass_hint: 'These sites and local addresses go directly without proxy protection.',
     own_paste_label: 'Paste proxy line (optional)',
     own_scheme: 'Protocol',
     own_host: 'Host',
@@ -53,9 +54,27 @@
     honest_browser_only: 'Changes this browser only, not the whole computer. It is not a system VPN.',
     honest_webrtc_on: 'WebRTC non-proxied UDP is limited while connected.',
     honest_webrtc_off: 'WebRTC can still show your real address if the browser blocks this setting.',
-    honest_nothing_sent: 'Nothing is collected or sent anywhere.',
+    honest_nothing_sent: 'Settings stay in this browser.',
     latency_ms: '$1 ms',
     details_toggle: 'Settings',
+    only_site: 'Only this site',
+    only_tab: 'Only this tab',
+    direct_warning: 'Other traffic goes directly and is NOT protected by this proxy.',
+    group_video: 'Video',
+    group_ai: 'AI',
+    group_social: 'Social media',
+    import_rules: 'Import rules',
+    domains_only: 'Domains and subdomains only. Check the changes before saving.',
+    skipped: 'Skipped (profile / rule or line)',
+    add_rules: 'Add to list',
+    invalid_rules: 'Check the file and limits (1 MiB, 4096 rules).',
+    err_invalid_scope: 'Choose a public site outside the bypass list.',
+    err_auth_required: 'Allow proxy login and use HTTP.',
+    rtc_limit: 'Limit WebRTC while connected',
+    visibility: 'What sites can see',
+    check_note: 'ipify sees this page’s IP. The request may go directly. WebRTC checks local addresses only.',
+    check_ip: 'Check IP and WebRTC',
+    unavailable: 'Not visible or unavailable',
   };
 
   let activeLang = 'en';
@@ -66,6 +85,11 @@
   let pollTimer = null;
   let connecting = false;
   let pendingConsentConnect = false;
+  let target = null;
+  let scope = null;
+  let preview = null;
+  let previewSeq = 0;
+  let checking = null;
 
   const el = (id) => document.getElementById(id);
 
@@ -131,18 +155,114 @@
   }
 
   function send(msg) {
-    return new Promise((resolve) => {
-      try {
-        const maybe = ext.runtime.sendMessage(msg, (response) => {
-          resolve(response || null);
-        });
-        if (maybe && typeof maybe.then === 'function') {
-          maybe.then((res) => resolve(res || null)).catch(() => resolve(null));
-        }
-      } catch (_) {
-        resolve(null);
-      }
-    });
+    return ext.runtime.sendMessage(msg).catch(() => null);
+  }
+
+  async function currentTarget() {
+    try {
+      const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
+      const url = new URL(tab.url);
+      const host = url.hostname.toLowerCase().replace(/\.$/, '');
+      if (!['http:', 'https:'].includes(url.protocol) || L.normalizeDomain(host) !== host ||
+          window.PwbPac.isLocalOrPrivateHost(host)) return null;
+      return { host, id: tab.id };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function renderScope(state) {
+    const live = state?.status === 'connected' || state?.status === 'searching';
+    const route = live ? (state.route || snapshot?.settings || draftSettings) : (scope || draftSettings);
+    el('scope-actions').hidden = live || !target;
+    el('only-tab').hidden = !firefox;
+    el('only-site').textContent = t('only_site') + (target ? ' · ' + target.host : '');
+    el('only-site').setAttribute('aria-pressed', String(Boolean(scope?.site)));
+    el('only-tab').setAttribute('aria-pressed', String(scope?.tabId != null));
+    const note = el('scope-note');
+    let label = '';
+    if (route.site) label = t('only_site') + ' · ' + route.site;
+    else if (route.tabId != null) label = t('only_tab') + ' #' + route.tabId;
+    else if (route.mode === 'sites') label = t('mode_sites');
+    const exceptions = live ? route.bypass : L.parseDomainList(el('bypass-sites').value);
+    if (label) label += '\n' + t('direct_warning');
+    if (exceptions?.length) label += (label ? '\n' : '') + t('bypass_label') + ' · ' + exceptions.length +
+      '\n' + t('bypass_hint');
+    note.hidden = !label;
+    note.textContent = label;
+  }
+
+  function clearPreview() {
+    previewSeq += 1;
+    preview = null;
+    el('import-preview').hidden = true;
+    el('rule-changes').textContent = '';
+  }
+
+  function showPreview() {
+    const out = el('rule-changes');
+    el('import-preview').hidden = false;
+    el('import-note').textContent = preview ? t('domains_only') + ' ' +
+      (preview.sites.length || draftSettings.mode === 'sites' ? t('direct_warning') : t('bypass_hint')) : '';
+    el('import-note').hidden = !preview;
+    el('add-rules').hidden = !preview || !(preview.sites.length + preview.bypass.length);
+    out.textContent = preview ? [
+      t(preview.sites.length || draftSettings.mode === 'sites' ? 'mode_sites' : 'mode_all') + ' +' + preview.sites.length, ...preview.sites,
+      t('bypass_label') + ' +' + preview.bypass.length, ...preview.bypass,
+      t('skipped') + ' (' + preview.skipped.length + ')', preview.skipped.join(', '),
+    ].join('\n') : t('invalid_rules');
+    out.scrollTop = 0;
+  }
+
+  async function previewFile() {
+    const file = el('rules-file').files[0];
+    if (!file) return;
+    el('rules-file').value = '';
+    clearPreview();
+    const seq = previewSeq;
+    el('import-btn').disabled = true;
+    let nextPreview = null;
+    try {
+      const parsed = await window.PwbRules.read(file);
+      if (seq !== previewSeq) return;
+      const sites = C.expandSiteDomains(draftSettings.presets, L.parseDomainList(el('custom-sites').value));
+      nextPreview = window.PwbRules.preview(parsed, sites, L.parseDomainList(el('bypass-sites').value));
+    } catch (_) {
+      nextPreview = null;
+    } finally {
+      if (seq === previewSeq) el('import-btn').disabled = false;
+    }
+    if (seq !== previewSeq) return;
+    preview = nextPreview;
+    showPreview();
+  }
+
+  function addRules() {
+    if (!preview) return;
+    collectDraftFromInputs();
+    draftSettings.customSites.push(...preview.sites);
+    draftSettings.bypass.push(...preview.bypass);
+    if (preview.sites.length) draftSettings.mode = 'sites';
+    scope = null;
+    clearPreview();
+    syncDraftInputs();
+  }
+
+  async function checkVisibility() {
+    if (checking) return;
+    const controller = new AbortController();
+    checking = controller;
+    el('check-ip').disabled = true;
+    el('check-result').textContent = '…';
+    try {
+      const { ip, ice } = await window.PwbVisibility.check(controller);
+      const missing = t('unavailable');
+      el('check-result').textContent = 'IP · ' + (ip || missing) +
+        '\nWebRTC · ' + (ice?.join(', ') || missing);
+    } finally {
+      checking = null;
+      el('check-ip').disabled = false;
+    }
   }
 
   function applyTheme(theme) {
@@ -325,6 +445,22 @@
     el('gw-port-label').textContent = t('own_port');
     el('gateway-hint').textContent = t('gateway_hint');
 
+    el('only-tab').textContent = t('only_tab');
+    el('rtc-label').textContent = t('rtc_limit');
+    el('import-btn').textContent = t('import_rules') + ' · SwitchyOmega / ZeroOmega / AutoProxy';
+
+    el('add-rules').textContent = t('add_rules');
+    el('cancel-rules').textContent = t('consent_cancel');
+    el('visibility-title').textContent = t('visibility');
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || t('unavailable');
+    const langs = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages.join(', ')
+      : (navigator.language || t('unavailable'));
+    el('browser-info').textContent = tz + ' · ' + langs;
+    el('check-note').textContent = t('check_note');
+    el('check-ip').textContent = t('check_ip');
+    if (!el('import-preview').hidden) showPreview();
+    renderPresets();
     el('settings-summary').textContent = t('details_toggle');
     el('mode-label').textContent = t('mode_label');
     el('mode-all').textContent = t('mode_all');
@@ -357,11 +493,12 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'preset-btn';
-      btn.dir = 'ltr';
-      btn.textContent = preset.label;
+      btn.dir = 'auto';
+      btn.textContent = preset.labelKey ? t(preset.labelKey) : preset.label;
       btn.dataset.preset = preset.id;
       btn.setAttribute('aria-pressed', active.has(preset.id) ? 'true' : 'false');
       btn.addEventListener('click', () => {
+        clearPreview();
         const list = new Set(draftSettings.presets || []);
         if (list.has(preset.id)) list.delete(preset.id);
         else list.add(preset.id);
@@ -418,7 +555,9 @@
     el('sites-panel').hidden = draftSettings.mode !== 'sites';
     el('custom-sites').value = (draftSettings.customSites || []).join('\n');
     el('bypass-sites').value = (draftSettings.bypass || []).join('\n');
+    el('rtc-limit').checked = draftSettings.protectWebRTC;
     renderPresets();
+    renderScope(snapshot?.state);
   }
 
   function collectDraftFromInputs() {
@@ -462,6 +601,7 @@
 
   function renderState(state) {
     if (!state) return;
+    renderScope(state);
     const app = el('app');
     app.setAttribute('data-state', state.status);
 
@@ -598,16 +738,22 @@
     // The answer comes only after the whole search. Until then the same button has to stop it, and never begins a second one.
     connecting = true;
     if (snapshot && snapshot.state) {
-      snapshot.state = { ...snapshot.state, status: 'searching', attempt: 0, total: 0 };
+      snapshot.state = { ...snapshot.state, route: scope || draftSettings, status: 'searching', attempt: 0, total: 0 };
       renderState(snapshot.state);
     }
     try {
       startPolling();
-      const res = await send({ action: 'connect', settings: draftSettings });
+      const requestScope = scope;
+      scope = null;
+      const res = await send({ action: 'connect', settings: draftSettings, scope: requestScope });
       if (res && res.state) {
         snapshot = res;
         draftSettings = { ...draftSettings, ...res.settings };
         renderState(res.state);
+        if (res.ok === false) {
+          el('error-banner').textContent = errorMessage(res.error);
+          el('error-banner').hidden = false;
+        }
       }
     } finally {
       connecting = false;
@@ -615,6 +761,37 @@
   }
 
   async function bindEvents() {
+    el('only-site').addEventListener('click', () => {
+      scope = scope?.site ? null : { site: target.host };
+      renderScope(snapshot?.state);
+    });
+    el('only-tab').addEventListener('click', () => {
+      scope = scope?.tabId != null ? null : { tabId: target.id };
+      renderScope(snapshot?.state);
+    });
+    el('rtc-limit').addEventListener('change', async () => {
+      const box = el('rtc-limit');
+      box.disabled = true;
+      const res = await send({ action: 'changeWebRTC', enable: box.checked });
+      if (res?.settings) {
+        snapshot = res;
+        draftSettings.protectWebRTC = res.settings.protectWebRTC;
+        renderState(res.state);
+      }
+      box.checked = draftSettings.protectWebRTC;
+      box.disabled = false;
+    });
+    el('check-ip').addEventListener('click', checkVisibility);
+    el('import-btn').addEventListener('click', () => el('rules-file').click());
+    el('rules-file').addEventListener('change', previewFile);
+    el('cancel-rules').addEventListener('click', clearPreview);
+    el('add-rules').addEventListener('click', addRules);
+    for (const id of ['custom-sites', 'bypass-sites']) {
+      el(id).addEventListener('input', () => {
+        clearPreview();
+        renderScope(snapshot?.state);
+      });
+    }
     el('connect-btn').addEventListener('click', async () => {
       const status = snapshot && snapshot.state ? snapshot.state.status : 'off';
       if (connecting || status === 'connected' || status === 'searching') {
@@ -649,6 +826,7 @@
 
     document.querySelectorAll('#source-group .seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        collectDraftFromInputs();
         draftSettings.source = btn.dataset.source;
         syncDraftInputs();
         send({ action: 'saveSettings', settings: { source: draftSettings.source } });
@@ -657,6 +835,9 @@
 
     document.querySelectorAll('#mode-group .seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        collectDraftFromInputs();
+        clearPreview();
+        scope = null;
         draftSettings.mode = btn.dataset.mode;
         syncDraftInputs();
       });
@@ -684,7 +865,12 @@
     el('save-btn').addEventListener('click', async () => {
       collectDraftFromInputs();
       const res = await send({ action: 'saveSettings', settings: draftSettings });
-      if (res && res.settings) {
+      if (!res || res.ok === false) {
+        el('error-banner').hidden = false;
+        el('error-banner').textContent = t('invalid_rules');
+        return;
+      }
+      if (res.settings) {
         snapshot = res;
         draftSettings = res.settings;
         syncDraftInputs();
@@ -695,10 +881,11 @@
     });
 
     el('auth-perm-btn').addEventListener('click', async () => {
-      const res = await send({ action: 'requestAuthPermission' });
-      if (res && res.granted) {
-        el('auth-perm-note').hidden = false;
-      }
+      // Permission requests must run within the click's user gesture.
+      const permissions = ['webRequest', firefox ? 'webRequestBlocking' : 'webRequestAuthProvider'];
+      const granted = await ext.permissions.request({ permissions, origins: ['<all_urls>'] }).catch(() => false);
+      el('auth-perm-note').textContent = t(granted ? 'own_auth_granted' : 'err_auth_required');
+      el('auth-perm-note').hidden = false;
     });
 
     el('lang-btn').addEventListener('click', () => {
@@ -764,6 +951,7 @@
   }
 
   async function init() {
+    target = await currentTarget();
     snapshot = await send({ action: 'getState' });
     if (snapshot && snapshot.settings) {
       draftSettings = snapshot.settings;
@@ -786,7 +974,7 @@
         }
       });
     }
-    window.addEventListener('unload', stopPolling);
+    window.addEventListener('pagehide', () => { stopPolling(); checking?.abort(); });
   }
 
   init();

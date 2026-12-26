@@ -115,7 +115,7 @@
     "message": "Ignorar proxy"
   },
   "bypass_hint": {
-    "message": "Bancos e endereços locais acessam diretamente. localhost e faixas privadas sempre acessam diretamente."
+    "message": "Estes sites e os endereços locais vão direto sem proteção do proxy."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "O WebRTC ainda pode mostrar seu endereço real se o navegador bloquear esta configuração."
   },
   "honest_nothing_sent": {
-    "message": "Nada é coletado nem enviado para lugar algum."
+    "message": "As configurações ficam neste navegador."
   },
   "theme_toggle_label": {
     "message": "Tema"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "Só este site"
+  },
+  "only_tab": {
+    "message": "Só esta guia"
+  },
+  "direct_warning": {
+    "message": "O resto do tráfego vai direto, SEM proteção deste proxy."
+  },
+  "group_video": {
+    "message": "Vídeo"
+  },
+  "group_ai": {
+    "message": "IA"
+  },
+  "group_social": {
+    "message": "Redes sociais"
+  },
+  "import_rules": {
+    "message": "Importar regras"
+  },
+  "domains_only": {
+    "message": "Só domínios e subdomínios. Confira as mudanças antes de salvar."
+  },
+  "skipped": {
+    "message": "Ignorados (perfil / regra ou linha)"
+  },
+  "add_rules": {
+    "message": "Adicionar à lista"
+  },
+  "invalid_rules": {
+    "message": "Confira o arquivo e os limites (1 MiB, 4096 regras)."
+  },
+  "err_invalid_scope": {
+    "message": "Escolha um site público fora das exceções."
+  },
+  "err_auth_required": {
+    "message": "Permita o login no proxy e escolha HTTP."
+  },
+  "rtc_limit": {
+    "message": "Limitar WebRTC durante a conexão"
+  },
+  "visibility": {
+    "message": "O que os sites veem"
+  },
+  "check_note": {
+    "message": "O ipify verá o IP desta página. A solicitação pode ir direto. O WebRTC só verifica endereços locais."
+  },
+  "check_ip": {
+    "message": "Verificar IP e WebRTC"
+  },
+  "unavailable": {
+    "message": "Invisível ou indisponível"
   }
 }

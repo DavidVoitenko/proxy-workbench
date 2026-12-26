@@ -115,7 +115,7 @@
     "message": "প্রক্সি এড়িয়ে চলুন"
   },
   "bypass_hint": {
-    "message": "ব্যাংক ও স্থানীয় ঠিকানায় সরাসরি যায়। লোকালহোস্ট ও ব্যক্তিগত ঠিকানায় সব সময় সরাসরি যায়।"
+    "message": "এই সাইট ও স্থানীয় ঠিকানা প্রক্সির সুরক্ষা ছাড়া সরাসরি খোলে।"
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "ব্রাউজার এই সেটিং বদলাতে না দিলে WebRTC আপনার আসল ঠিকানা দেখাতে পারে।"
   },
   "honest_nothing_sent": {
-    "message": "কিছু সংগ্রহ করে কোথাও পাঠানো হয় না।"
+    "message": "সেটিংস এই ব্রাউজারেই থাকে।"
   },
   "theme_toggle_label": {
     "message": "থিম"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "শুধু এই সাইট"
+  },
+  "only_tab": {
+    "message": "শুধু এই ট্যাব"
+  },
+  "direct_warning": {
+    "message": "বাকি ট্রাফিক সরাসরি যায়। এই প্রক্সি তা সুরক্ষিত রাখে না।"
+  },
+  "group_video": {
+    "message": "ভিডিও"
+  },
+  "group_ai": {
+    "message": "এআই"
+  },
+  "group_social": {
+    "message": "সামাজিক মাধ্যম"
+  },
+  "import_rules": {
+    "message": "নিয়ম আমদানি করুন"
+  },
+  "domains_only": {
+    "message": "শুধু ডোমেন ও সাবডোমেন। সংরক্ষণের আগে পরিবর্তন দেখুন।"
+  },
+  "skipped": {
+    "message": "বাদ গেছে (প্রোফাইল / নিয়ম বা লাইন)"
+  },
+  "add_rules": {
+    "message": "তালিকায় যোগ করুন"
+  },
+  "invalid_rules": {
+    "message": "ফাইল ও সীমা দেখুন (1 MiB, 4096 নিয়ম)।"
+  },
+  "err_invalid_scope": {
+    "message": "ব্যতিক্রমের বাইরে একটি সর্বজনীন সাইট বেছে নিন।"
+  },
+  "err_auth_required": {
+    "message": "প্রক্সি লগইনের অনুমতি দিন ও HTTP বেছে নিন।"
+  },
+  "rtc_limit": {
+    "message": "সংযোগের সময় WebRTC সীমিত করুন"
+  },
+  "visibility": {
+    "message": "সাইট কী দেখতে পায়"
+  },
+  "check_note": {
+    "message": "ipify এই পৃষ্ঠার IP দেখবে। অনুরোধ সরাসরি যেতে পারে। WebRTC শুধু স্থানীয় ঠিকানা দেখে।"
+  },
+  "check_ip": {
+    "message": "IP ও WebRTC পরীক্ষা করুন"
+  },
+  "unavailable": {
+    "message": "লুকানো বা অনুপলব্ধ"
   }
 }

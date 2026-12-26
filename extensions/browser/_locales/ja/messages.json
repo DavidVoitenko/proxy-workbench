@@ -115,7 +115,7 @@
     "message": "プロキシを使わないサイト"
   },
   "bypass_hint": {
-    "message": "銀行やローカルアドレスには直接接続します。localhostとプライベートIPアドレス範囲には常に直接接続します。"
+    "message": "これらのサイトとローカルアドレスはプロキシの保護なしで直接開きます。"
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "ブラウザーがこの設定をブロックすると、WebRTCから実際のアドレスが見えることがあります。"
   },
   "honest_nothing_sent": {
-    "message": "情報は収集せず、どこにも送信しません。"
+    "message": "設定はこのブラウザ内に保存されます。"
   },
   "theme_toggle_label": {
     "message": "テーマ"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "このサイトのみ"
+  },
+  "only_tab": {
+    "message": "このタブのみ"
+  },
+  "direct_warning": {
+    "message": "他の通信は直接接続され、このプロキシで保護されません。"
+  },
+  "group_video": {
+    "message": "動画"
+  },
+  "group_ai": {
+    "message": "AI"
+  },
+  "group_social": {
+    "message": "SNS"
+  },
+  "import_rules": {
+    "message": "ルールを読み込む"
+  },
+  "domains_only": {
+    "message": "ドメインとサブドメインのみ。保存前に変更を確認してください。"
+  },
+  "skipped": {
+    "message": "除外（プロファイル / ルールまたは行）"
+  },
+  "add_rules": {
+    "message": "リストに追加"
+  },
+  "invalid_rules": {
+    "message": "ファイルと上限を確認してください（1 MiB、4096 件）。"
+  },
+  "err_invalid_scope": {
+    "message": "例外にない公開サイトを選んでください。"
+  },
+  "err_auth_required": {
+    "message": "プロキシへのログインを許可し、HTTP を選んでください。"
+  },
+  "rtc_limit": {
+    "message": "接続中は WebRTC を制限"
+  },
+  "visibility": {
+    "message": "サイトから見える情報"
+  },
+  "check_note": {
+    "message": "ipify にこのページの IP が伝わります。直接接続する場合があります。WebRTC はローカルアドレスのみ確認します。"
+  },
+  "check_ip": {
+    "message": "IP と WebRTC を確認"
+  },
+  "unavailable": {
+    "message": "非表示または利用不可"
   }
 }
