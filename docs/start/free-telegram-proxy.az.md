@@ -1,44 +1,66 @@
 ---
 layout: guide
 lang: az
-title: "Telegram üçün işləyən pulsuz proxy"
-description: "Telegram-ı başqalarının serveri olmadan yerli körpü ilə, hər 3 saatdan bir yoxlanılan pulsuz SOCKS5 proxy-lərlə və ya bir düyməlik VPN ilə işə salın."
+title: "Telegram üçün işlək pulsuz proksi"
+description: "Yoxlanmış SOCKS5 və ya MTProto proksini Telegram-da açın, kompüterdə yerli körpüdən istifadə edin və ya VPN-ə qoşulun."
 entrance: open
 order: 7.5
 ---
 
-# Telegram üçün işləyən pulsuz proxy
+# Telegram üçün işlək pulsuz proksi
 
 [English](free-telegram-proxy.md)
 
-Proxy Workbench-də üç yolunuz var: üçüncü tərəf serveri olmadan kompüterdə yerli körpü, [serverlər səhifəsindən](https://proxyworkbench.com/servers.az.html#links-proxies) və ya tətbiqdən yoxlanılmış pulsuz SOCKS5 proxy-lər, ya da bir düyməlik tam VPN.
+## Proksini Telegram-da açmaq
 
-**Lazım olan düymə: Turn on for Telegram (Telegram üçün yandır)**
+1. “[Telegram üçün pulsuz proksilər](https://proxyworkbench.com/telegram-proxy.az.html)” səhifəsini açın və siyahının nə vaxt yoxlandığına baxın.
+2. “**Telegram-da aç**” düyməsinə toxunun və tətbiqdə “**Proksiyə qoşul**” düyməsi ilə təsdiqləyin. Tətbiq açılmasa, “**t.me ilə aç**” düyməsini sınayın.
+3. Ehtiyat proksiləri saxlamaq üçün bunun əvəzinə “**Bir-bir əlavə et**” düyməsinə toxunun. Hər dəfə hazırda işləyən ən sürətli üç proksidən biri açılır. Telegram-da təsdiqləyin və növbətisini əlavə etmək üçün səhifəyə qayıdın. Eyni vaxtda yalnız bir proksi aktiv olur.
 
-## 1. Kompüterdə yerli körpü (üçüncü tərəf serveri olmadan)
+Proksi sahibi IP ünvanınızı və nə vaxt qoşulduğunuzu görə bilir. Telegram mesajları şifrələdiyi üçün proksi sahibi onları oxuya bilmir. Giriş kodunuzu heç kimə deməyin.
 
-Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
+MTProto proksi hansısa kanalı reklam edirsə, həmin kanal söhbətlər siyahısında görünəcək. Yoxlama proqramı hesaba daxil olmadan bunu müəyyən edə bilmir. Proksini dəyişə və ya söndürə bilərsiniz.
 
-Kompüterdə trafiki tanımadığınız şəxslərdən keçirmədən yazışmaq üçün ən yaxşı yol:
+## Mesajlar gəlməsə
 
-1. Proxy Workbench-i açın və **Internet** (İnternet) bölməsini seçin.
-2. **All ways and settings → Free ways: without a server, Telegram → Telegram** (Bütün yollar və ayarlar → Pulsuz yollar: serversiz, Telegram → Telegram) bölməsini açın.
-3. **Turn on for Telegram** (Telegram üçün yandır), sonra **Open in Telegram** (Telegram-da aç) düyməsinə basın.
-4. Telegram-da **Connect Proxy** (Proxy-yə qoşul) düyməsinə basın (`127.0.0.1`). Yazışdığınız müddətdə Proxy Workbench-i açıq saxlayın.
+Telegram-ın proksi ayarlarında saxladığınız ehtiyat proksilərdən birini seçin. Yaxud səhifəyə qayıdın, “**Növbəti**” düyməsinə toxunun, yeni ünvanı açıb yenidən təsdiqləyin. Heç biri cavab verməsə, səhifəni yeniləyib daha yeni siyahının olub-olmadığına baxın və ya aşağıdakı yerli körpünü sınayın.
 
-Tam addımlar və sonra necə söndürmək olar: [Telegram-ı geri qaytarın](telegram.az.md).
+## Proksini söndürmək və ya silmək
 
-## 2. Yoxlanılmış pulsuz SOCKS5 proxy-lər
+Telefonda **Ayarlar → Məlumat və yaddaş → Proksi ayarları** bölməsini açın. Telegram Desktop-da **Ayarlar → Qabaqcıl → Bağlantı növü** bölməsinə keçin.
 
-- **Canlı səhifədən:** [servers.az.html](https://proxyworkbench.com/servers.az.html#links-proxies) səhifəsini açın və `proxies/socks5.txt` keçidini kopyalayın (GitHub yoxlamaları onu hər 3 saatdan bir yeniləyir; GitHub açılmırsa, **güzgü** keçidindən istifadə edin). Ünvanı Telegram-ın proxy ayarlarına yapışdırın.
-- **Kompüter proqramında:** **Check → More settings** (Yoxlama → Daha çox ayar) seçin, **What do you need?** (Sizə nə lazımdır?) bölməsində **Telegram web page** (Telegram veb-səhifəsi) seçin və **Find** (Tap) düyməsinə basın. İşləyən ünvanların siyahısı üçün **Copy** (Kopyala) düyməsinə basın, ya da **Gateway** (Şlüz, `127.0.0.1:8899`) seçimini yandırıb **Open in Telegram Desktop** (Telegram Desktop-da aç) düyməsinə basın. Baxın: [İşləyən pulsuz proxy tapın](find-free-proxies.az.md) və [Proqramım üçün bir ünvan](one-address.az.md).
-- **Android telefonda:** **Workbench VPN** tətbiqində **Daha çox → Pulsuz proxy-lər → Proxy tapın** bölməsini açın, **SOCKS5** üzrə süzün, bir ünvanı kopyalayın və Telegram-ın proxy ayarlarına yapışdırın.
+“**Proksidən istifadə et**” seçimini söndürün və ya “**Proksini söndür**” seçin. Saxlanmış ünvanı silmək üçün onun menyusunu açıb “**Sil**” seçin. Digər tətbiqlərin ayarları dəyişmir.
 
-## Telegram üçün pulsuz proxy-lər haqqında açıq şəkildə
+## Siyahını necə yoxlayırıq?
 
-- **Səsli və görüntülü zənglər:** **Telegram web page** (Telegram veb-səhifəsi) yoxlaması yalnız açıq veb-səhifəni sınayır, zəngləri yox. Əksər pulsuz SOCKS5 proxy-lər və yerli şlüz UDP ötürmür. Zənglər üçün bir düymə ilə qoşulun və [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini yandırın (və ya Android-də UDP ötürən serverlə **Workbench VPN** istifadə edin).
-- **Qısa ömür:** pulsuz proxy-lər tez işdən çıxır. İstifadədən dərhal əvvəl yenidən yoxlayın.
-- **Təhlükəsizlik:** pulsuz proxy-ləri tanımadığınız şəxslər işlədir. Proxy Workbench heç vaxt Telegram giriş kodunuzu və ya şifrənizi soruşmur ([Telegram FAQ](https://telegram.org/faq)). Mesajlarınızı hər zaman olduğu kimi Telegram özü şifrələyir.
-- **Öz proxy-ləriniz:** öz SOCKS5 və ya MTProto siyahınız varsa, [Şəxsi SOCKS5 və MTProto ayarlarının köçürülməsi](../gateway/telegram-profile.md) bölməsinə baxın.
+GitHub-da işləyən proqram hər SOCKS5 və ya MTProto proksi vasitəsilə Telegram-ın ilk sorğusunu ən azı 10 saniyə fasilə ilə iki dəfə göndərir. Səhifədə 20-dək ünvan göstərilir. Hər ünvan üçün iki yoxlamadan daha uzun çəkənin cavab müddətini göstəririk. Sizin şəbəkədə nəticə fərqli ola bilər. Yoxlama hesaba girişdən əvvəl bitir. Zənglər sınaqdan keçirilmir, serverin həqiqiliyi yoxlanılmır.
 
-Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)-da layihəyə yazın.
+Açıq siyahıları [monosans/proxy-list](https://github.com/monosans/proxy-list) ([MIT](https://github.com/monosans/proxy-list/blob/main/LICENSE)) və [0xRadikal/Free-Telegram-Proxy](https://github.com/0xRadikal/Free-Telegram-Proxy) ([MIT](https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE)) layihələrindən alırıq.
+
+## Kompüterdə yerli körpü (kənar server olmadan)
+
+Kompüterdə yazışarkən trafikin tanımadığınız şəxslərin serverlərindən keçməsini istəmirsinizsə, bu üsul daha uyğundur.
+
+1. Proxy Workbench-i açın və **Internet** bölməsini seçin.
+2. **All ways and settings → Free ways: without a server, Telegram → Telegram** bölməsini açın.
+3. **Turn on for Telegram**, sonra **Open in Telegram** düyməsini basın.
+4. Telegram-da “**Proksiyə qoşul**” (`127.0.0.1`) düyməsini basın. Yazışdığınız müddətdə Proxy Workbench-i açıq saxlayın.
+
+Bütün addımlar və sonradan söndürmə qaydası üçün [Telegram-ı yenidən işlətmək](telegram.md) təlimatına baxın.
+
+## SOCKS5 proksilərini tapmağın başqa yolları
+
+Bu siyahılar veb-səhifələrə girişlə yoxlanılır. Proksini Telegram-ın özündə də sınamalısınız.
+
+- **Mütəmadi yenilənən siyahı.** [servers.az.html](https://proxyworkbench.com/servers.az.html#links-proxies) səhifəsini açıb `proxies/socks5.txt` faylını kopyalayın. GitHub-dakı yoxlamalar siyahını hər 3 saatdan bir yeniləyir. GitHub açılmırsa, “**güzgü**” keçidindən istifadə edin. Bir ünvanı Telegram-ın proksi ayarlarına yapışdırın.
+- **Kompüter tətbiqində** **Check → More settings** seçin. **What do you need?** bölməsində **Telegram web page** seçib **Find** düyməsini basın. İşlək ünvanların siyahısını almaq üçün **Copy** düyməsini basın. Yaxud **Gateway** (`127.0.0.1:8899`) xidmətini yandırıb **Open in Telegram Desktop** düyməsini basın. [Pulsuz proksi tapmaq](find-free-proxies.md) və [Proqramım üçün bir ünvan](one-address.md) təlimatlarına baxın.
+- **Android telefonunda** **Workbench VPN** tətbiqində **Daha çox → Pulsuz proxy-lər → Proxy tapın** bölməsini açın. **SOCKS5** üzrə süzgəcdən keçirin, bir ünvanı kopyalayıb Telegram-ın proksi ayarlarına yapışdırın.
+
+## Telegram üçün pulsuz proksilər barədə nəyi bilmək lazımdır?
+
+- **Səsli və video zənglər.** **Telegram web page** yalnız açıq veb-səhifəni yoxlayır, zəngləri sınamır. Pulsuz SOCKS5 proksilərinin çoxu və yerli şlüz UDP trafikini ötürmür. Zənglər üçün bir düymə ilə qoşulub [**Entire computer**](whole-computer.md) rejimini yandırın. Android-də isə **Workbench VPN** tətbiqində UDP trafikini ötürən serverdən istifadə edin.
+- **Qısa istifadə müddəti.** Pulsuz proksilər tez sıradan çıxır. İstifadədən dərhal əvvəl yenidən yoxlayın.
+- **Təhlükəsizlik.** Pulsuz proksiləri tanımadığınız şəxslər idarə edir. Proxy Workbench heç vaxt Telegram giriş kodunuzu və ya parolunuzu istəmir ([Telegram haqqında tez-tez verilən suallar](https://telegram.org/faq)). Mesajları həmişəki kimi Telegram özü şifrələyir.
+- **Öz proksiləriniz.** Öz SOCKS5 və ya MTProto siyahınız varsa, [Şəxsi SOCKS5 və MTProto ayarlarının köçürülməsi](../gateway/telegram-profile.md) təlimatına baxın.
+
+Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) vasitəsilə layihəyə yazın.
