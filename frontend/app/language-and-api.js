@@ -590,6 +590,14 @@ const SETTINGS_FORM_WRITES = {
 let settingsWritesInFlight = 0;
 
 async function api(path, body, opts) {
+  if (path === '/api/unblock' && body && typeof body === 'object') {
+    const sent = typeof beforeUnblockApi === 'function' ? beforeUnblockApi(body) : body;
+    const reply = await requestApi(path, sent, opts);
+    if (typeof afterUnblockApi === 'function') {
+      try { afterUnblockApi(sent, reply); } catch (error) { console.error(error); }
+    }
+    return reply;
+  }
   const startsScan = path === '/api/start' && body && body.action !== 'export' && body.quick_start !== true;
   const write = body === undefined ? null : startsScan ? 'form' : SETTINGS_FORM_WRITES[path];
   if (!write) return requestApi(path, body, opts);
