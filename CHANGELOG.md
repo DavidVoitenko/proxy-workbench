@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **«Включён ли VPN?»** [Страница](https://proxyworkbench.com/vpn-check.ru.html) одной кнопкой показывает, какую страну и адрес видят сайты и не выдаёт ли браузер другой адрес. До нажатия она никого не спрашивает и ничего не хранит.
+- **Одна страница из разных стран: стран стало больше.** Если в списках прокси страна не подписана, программа узнаёт её через сам прокси. Один сломанный прокси больше не обрывает сравнение.
+- **Восемь новых инструкций:** [планшет](docs/start/tablet.ru.md), [раздать VPN с Android](docs/start/android-hotspot-vpn.ru.md), [сервер в нужной стране](docs/start/free-vpn-by-country.ru.md), [прокси для Telegram](docs/start/free-telegram-proxy.ru.md), [без регистрации и рекламы](docs/start/no-account-no-ads.ru.md), [законно ли это](docs/start/is-vpn-legal.ru.md), [в компании](docs/start/use-at-work.ru.md), [Apple TV](docs/start/apple-tv.ru.md).
+
+- **“Is the VPN on?”** One button on a [page](https://proxyworkbench.com/vpn-check.html) shows which country and address websites see, and whether the browser gives away another address. It asks nobody before you press it and keeps nothing.
+- **One page from many countries: more countries.** Where the lists do not name a country, the app learns it through the proxy itself. One broken proxy no longer ends the comparison.
+- **Eight new guides:** [a tablet](docs/start/tablet.md), [share the VPN from Android](docs/start/android-hotspot-vpn.md), [a server in one country](docs/start/free-vpn-by-country.md), [a proxy for Telegram](docs/start/free-telegram-proxy.md), [no account, no ads](docs/start/no-account-no-ads.md), [is it legal](docs/start/is-vpn-legal.md), [at work](docs/start/use-at-work.md), [Apple TV](docs/start/apple-tv.md).
+
 ## [4.3.1] — 2026-12-26
 
 - **Подключение стало быстрее примерно на пятую часть.** Так вышло в проверке обеих версий одновременно, по 15 подключений. Программа больше не ждёт серверов, которые молчат, один мёртвый адрес не задерживает остальные, а ядро VPN проверяется один раз за подключение.

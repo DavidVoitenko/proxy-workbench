@@ -15,6 +15,8 @@ order: 24
 2. Paste a public HTTP or HTTPS link. Leave out personal data and private links. This computer looks up the site address. A proxy can see where you connect. With HTTP it can also read and change the page.
 3. Pick up to 20 countries and press **Compare**. The first ten with the most working proxies are selected. **Refresh list** picks up new results. Use **CSV** or **JSON** to save the table.
 
+When fewer than ten countries are known, the app asks Cloudflare (`1.1.1.1`) through the proxies themselves in which country sites see them. Only the country code is kept, for up to two hours and in memory only.
+
 ## Read the table
 
 Each row shows the outcome, the time in milliseconds with all attempts, the price, the title and language of the page and the time of the check. If the page only asks you to prove that you are human or to sign in, or if the proxy itself has answered, the row says so and shows no price. A failure says only what happened on this route.
