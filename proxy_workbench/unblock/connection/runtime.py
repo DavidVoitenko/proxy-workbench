@@ -579,18 +579,19 @@ class Session(Guests, Apart, Spare, Ruled):
         chain = _route(options)
         if chain:
             return tuple(node for node in pool if node.key in chain or node.key[:16] in chain)
-        if getattr(options, 'two_paths', False) and len(pool) <= LIVE_MAX:
-            # Preserve a working winner when the order of the list changes.
+        pair = getattr(options, 'two_paths', False)
+        if pair and (len(pool) <= LIVE_MAX or options.site_paths):
+            # Keep approved site winners even when the list has gained a faster candidate.
+            winners = {item.partition('>')[2] for item in options.site_paths}
             current = self._node(self._current)
-            if current in pool:
-                return tuple(sorted(pool, key=lambda node: node != current)[:2])
+            if winners or current in pool:
+                return tuple(sorted(pool, key=lambda node: (node.key[:16] not in winners, node != current))[:2])
             return pool[:2]
         if len(pool) <= LIVE_MAX:           # Empty is valid for a local bypass without any server.
             return pool
-        limit = 2 if getattr(options, 'two_paths', False) else LIVE_MAX
         if self._captured():
-            return pool[:limit]          # The supervisor goes through the rest, see `_refill`.
-        rows = check(self.data, pool, url=getattr(options, 'test_url', None) or TEST_URL, want=min(WANT, limit),
+            return pool[:2 if pair else LIVE_MAX]     # The supervisor goes through the rest, see `_refill`.
+        rows = check(self.data, pool, url=getattr(options, 'test_url', None) or TEST_URL, want=2 if pair else WANT,
                      timeout=self._normal.for_link(getattr(options, 'weak_link', False)).timeout,
                      cancelled=self._stop.is_set, cores=self._cores, dns=self._resolver(self._builder().build(
                          pool, options, mixed_port=self.port, control_port=9, secret='-', password=None)))
@@ -601,7 +602,7 @@ class Session(Guests, Apart, Spare, Ruled):
             raise UnblockError('no_working_node')
         self._remember(rows)
         self._refuse([row.node for row in rows if row.code == 'invalid'], silent=True)
-        return tuple(row.node for row in working[:limit])
+        return tuple(row.node for row in (working[:2] if pair else working))
 
     @staticmethod
     def _resolver(config):

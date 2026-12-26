@@ -41,6 +41,21 @@ class Choices(base.Case):
 
 
 class Paths(fake.SessionCase):
+    def test_a_new_candidate_cannot_displace_a_site_winner_on_reload(self):
+        self.health(one=2, two=3, three=1)
+        pair = [fake.node('one'), fake.node('two')]
+        winners = {site: node.key[:16] for site, node in zip(('a.test', 'b.test'), pair)}
+        options = profile.Options(test_url=fake.URL, two_paths=True,
+                                  site_paths=tuple(f'{name}>{ident}' for name, ident in winners.items()))
+        session = self.session(profile=profile)
+        session.start(pair, options)
+        session.reload([fake.node('three'), *pair], options)
+        self.assertEqual(session.site_paths(), winners)
+        self.assertEqual({row['name'] for row in session.state()['nodes']}, {'one', 'two'})
+        session.reload([fake.node('three'), *pair], profile.Options(test_url=fake.URL))
+        self.assertFalse(session.site_paths())
+        self.assertEqual(len(session.state()['nodes']), 3)
+
     def test_silent_initial_pair_does_not_hide_the_working_replacement(self):
         self.health(three=1)
         options = profile.Options(test_url=fake.URL, two_paths=True)

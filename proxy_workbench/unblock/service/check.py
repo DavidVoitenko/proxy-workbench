@@ -334,8 +334,11 @@ async def _video(way, job, check, end, excluded):
                             opening.reschedule(end)
                         now = _video_clock()
                         pause, last = max(pause, now - last), now
-                        total += min(len(part), _VIDEO_BYTES - total)
+                        left = _VIDEO_BYTES - total
+                        total += min(len(part), left)
                         job.progress(total, _VIDEO_BYTES)
+                        if len(part) > left:
+                            raise line_check.NoAnswer('refused')
                         if total == _VIDEO_BYTES:
                             break
                     broken = total < _VIDEO_BYTES

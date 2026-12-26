@@ -656,6 +656,7 @@ class Connection:
     async def swap(self, nodes, settings, check):
         """One explicit retry under the connection lock. Keep the old route if the new servers die on arrival."""
         previous, port = self._service.auto._running_nodes(), self.bypass_port()
+        paths = self._service.sites.active_paths() if settings.get('two_paths') else {}
         self._left = None
         state = await self._reload(nodes, self.options(settings, port, nodes), check=check)
         if state['state'] == 'on' and state['current'] and state['current']['id'] in {node.key[:16] for node in nodes}:
@@ -666,7 +667,10 @@ class Connection:
         public_ok = settings.get('once') or self._service.options()['allow_public']
         previous = [node for node in previous if node.key in allowed and (public_ok or node.source == 'personal')]
         if previous and not self.stopping and self.settings == settings:
-            await self._reload(previous, self.options(settings, port, previous), check=lambda: check(restoring=True))
+            options = self.options(settings, port, previous)
+            if options.two_paths and paths:
+                options = replace(options, site_paths=tuple(f'{name}>{ident}' for name, ident in paths.items()))
+            await self._reload(previous, options, check=lambda: check(restoring=True))
         raise UnblockError('no_working_node')
 
     def look_again(self):
@@ -1184,6 +1188,8 @@ class Connection:
         if self.settings.get('two_paths'):
             paths = set(self._service.sites.active_paths().values())
             carriers.update(row['id'] for row in state['nodes'] if row['id'] in paths and row['source'] != 'personal')
+        if not carriers:
+            return False                        # A personal server leaves the last stranger unchanged.
         new = carriers - self._alone
         self._alone = frozenset(carriers)
         for ident in new:

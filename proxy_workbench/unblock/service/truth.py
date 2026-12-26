@@ -444,6 +444,22 @@ def clock_open(service):
 def _foreign_proxy(manager):
     """Only live settings count. A saved port number alone proves no ownership."""
     from proxy_workbench.network import system_proxy_runtime
+    if sys.platform == 'win32':
+        from proxy_workbench.network import system_proxy_windows as windows
+        if manager is None or isinstance(manager.switch.operations, windows.Operations):
+            # WinINet can use proxies which the reversible switch cannot represent, including SOCKS.
+            flags, server = windows._Native().lan()
+            if type(flags) is not int or not 1 <= flags <= 15:
+                return None
+            if flags & windows._TYPE_SCRIPT:
+                return True
+            if not flags & windows._TYPE_PROXY:
+                return False
+            if manager is not None:
+                status = manager.status()
+                if status.get('state') == 'active' and status.get('port'):
+                    return server != windows.Windows.target(status['port'])['ProxyServer']
+            return True
     if manager is None and sys.platform == 'linux':
         # The reversible GNOME switch refuses third-party proxies. Only the effective mode is needed.
         from proxy_workbench.network import system_proxy_gnome as desktop
@@ -471,7 +487,12 @@ def _foreign_proxy(manager):
     fields = snapshot.fields
     if snapshot.pac or snapshot.auto_detect or fields.get('mode') == 'auto':
         return True
-    adapter.validate(fields)
+    if adapter.name == 'windows':
+        enabled = fields.get('ProxyEnable', 0)
+        if type(enabled) is not int or enabled not in (0, 1):
+            return None
+    else:
+        adapter.validate(fields)
     if not (fields.get('HTTPEnable') or fields.get('HTTPSEnable') or fields.get('ProxyEnable')
             or fields.get('mode') == 'manual'):
         return False

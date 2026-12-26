@@ -1579,6 +1579,8 @@ class DamageTests(Case):
         self.connect('One', system_proxy=True)
         until(lambda: self.adapter.fields)
         port = self.view()['port']
+        # Dropping the lock skips normal shutdown. The simulated crash leaves our test process alive.
+        self.addCleanup(lambda: self.service.loop.run(self.service.guard.gate.close()))
         # The process dies: nothing is given back and its marks stay.
         crashed, self.service._lock = self.service._lock, None
         crashed.__exit__(None, None, None)

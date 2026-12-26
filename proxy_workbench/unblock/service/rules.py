@@ -178,7 +178,9 @@ def web_like(node):
         xhttp = options.get('xhttp-opts', {})
         if type(xhttp) is not dict or xhttp.get('download-settings'):
             return False
-    return node.security in ('tls', 'reality') or node.transport in ('ws', 'http', 'httpupgrade', 'xhttp')
+    # Merely attaching reality-opts to a raw connection does not enable TLS.
+    return (node.kind in ('trojan', 'anytls') or options.get('tls') is True
+            or node.transport in ('ws', 'http', 'httpupgrade', 'xhttp'))
 
 
 def allowed(service, nodes, settings=None, *, web_filter=True):

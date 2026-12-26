@@ -532,8 +532,10 @@ class Sites:
         """The first successful answer for each requested site, among two servers that passed every check."""
         pair = nodes[:2]
         place, arrivals = self._arrivals
-        if not wanted or place != self._service.network() or not self.checked_pair(pair):
+        if not wanted or not self.checked_pair(pair):
             return ()
+        if place != self._service.network():
+            arrivals = {}                       # A live route can outlast the comparison that chose it.
         previous = self.active_paths()
         ids = [node.key[:16] for node in pair]
         paths = []
@@ -704,7 +706,11 @@ class Sites:
                 *public_rest,
             ]
         # A stranger's server without a proof of its own could be anybody on the way. It is for want of another one.
-        return tuple([node for node in found if node.source == 'personal' or encrypted(node)] or found)
+        found = [node for node in found if node.source == 'personal' or encrypted(node)] or found
+        if getattr(options, 'two_paths', False) and (paths := self.active_paths()):
+            winners = {paths[site] for site in sites if site in paths}
+            found.sort(key=lambda node: node.key[:16] not in winners)
+        return tuple(found)
 
     @contextmanager
     def _noted(self, spoken):
@@ -904,10 +910,14 @@ class Sites:
             if set(found.values()) == {'site_unreachable'} and await self._silent(view['port']):
                 return self.rows()              # The node or the network is down: the session looks after that.
             for node, answers in results:
-                if len(answers) == len(sites) or any(answers.values()):
+                if len(answers) == len(sites):
                     self.keep(node, answers)
                 else:
-                    self.note(node, answers)    # A partial success cannot renew proof for the other sites.
+                    self.note(node, answers)
+                    # Keep the age and the answers of sites that went through the other server.
+                    key = self._service.network(), node.key
+                    if (previous := self._known.get(key)) and tuple(previous[1]) == sites:
+                        self._known[key] = previous[0], {**previous[1], **answers}
             if not any(found.values()):
                 self._service.guard.opens()
                 enough = 2 if now.get('two_paths') else FEW

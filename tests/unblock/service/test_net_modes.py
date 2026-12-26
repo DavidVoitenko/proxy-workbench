@@ -1,5 +1,6 @@
 """Network choices, ordinary service entry points with an imitated network."""
 import hashlib
+from dataclasses import replace
 from unittest import mock
 
 from proxy_workbench.unblock.connection import runtime
@@ -20,6 +21,19 @@ def document(options):
 
 
 class Choices(base.Case):
+    def test_retry_that_fails_on_arrival_restores_the_original_site_paths(self):
+        self.connect('One', 'Two', 'Closed', two_paths=True)
+        session = self.sessions[-1]
+        saved = ('a.test>' + self.ident('One'), 'b.test>' + self.ident('Two'))
+        session.options = replace(session.options, site_paths=saved)
+        session.site_paths = lambda: dict(item.split('>') for item in session.loaded.site_paths)
+        closed = self.service.find(self.ident('Closed'))
+        with mock.patch.object(fit, '_ask', return_value={'b.test': 'site_refused'}), \
+                mock.patch.object(fit, '_beside', return_value=[(closed, {'b.test': None})]):
+            row = self.job('sites.retry', site='b.test')
+        self.assertEqual(row['code'], 'no_working_node')
+        self.assertEqual(session.loaded.site_paths, saved)
+
     def test_retry_uses_the_site_winner_as_the_previous_server(self):
         self.connect('One', 'Two', two_paths=True)
         session = self.sessions[-1]
@@ -145,6 +159,13 @@ class Choices(base.Case):
         self.assertFalse(rules.web_like(node.replace(network='grpc', tls=True, alpn=['h2', None])))
         self.assertFalse(rules.web_like(Node.build(dict(type='mieru', server='192.0.2.9', port=80, transport=42))))
 
+    def test_web_filter_does_not_trust_options_ignored_by_the_transport(self):
+        proxy = Node.build(dict(type='socks5', server='192.0.2.4', port=443))
+        self.assertFalse(rules.web_like(proxy))
+        self.assertTrue(rules.web_like(proxy.replace(tls=True)))
+        raw = Node.build(dict(type='vless', server='192.0.2.4', port=443, **{'reality-opts': {'unused': True}}))
+        self.assertFalse(rules.web_like(raw))
+
     def test_timeout_offers_strict_mode_but_clock_and_login_errors_do_not(self):
         connection = self.service.connection
         connection.code = 'no_working_node'
@@ -161,6 +182,62 @@ class Choices(base.Case):
 
 
 class StrictSearch(ladder.Case):
+    def test_a_failure_on_one_path_does_not_invent_a_failure_for_the_other_site(self):
+        one, two = web('One'), web('Two', 80)
+        self.service.save_nodes([one, two])
+        self.opens.update(('One', 'Two'))
+        self.assertEqual(self.start(two_paths=True, must_open=['a.test', 'b.test'])['state'], 'done')
+        watch = self.service.sites
+        paths = {'a.test': one.key[:16], 'b.test': two.key[:16]}
+        result = {'a.test': None, 'b.test': 'site_refused'}
+        with mock.patch.object(watch, 'active_paths', return_value=paths), \
+                mock.patch.object(watch, 'live', return_value=result), \
+                mock.patch.object(self.service.connection, 'replace') as change:
+            self.service.loop.run(watch.recheck())
+        change.assert_awaited_once()
+        self.assertEqual(watch._recent(two), result)
+        self.assertEqual(watch._recent(one), dict.fromkeys(result))
+
+    def test_a_new_candidate_does_not_displace_a_checked_site_winner(self):
+        old = [web('One'), web('Two', 80)]
+        third = Node.build(dict(type='trojan', server='192.0.2.3', port=443, password='sample'), 'Three')
+        names = ['a.test', 'b.test']
+        self.opens.update(('One', 'Two', 'Three'))
+        settings = self.service.options(dict(two_paths=True, must_open=names))
+        watch, options = self.service.sites, self.service.connection.options(settings)
+        paths = {name: node.key[:16] for name, node in zip(names, old)}
+        with mock.patch.object(watch, 'active_paths', return_value=paths):
+            chosen = watch.choose([third, *old], settings, options, lambda: False)
+            self.assertEqual(set(chosen[:2]), set(old))
+            self.assertEqual(dict(item.split('>') for item in watch.paths(chosen, names)), paths)
+
+    def test_turning_every_mode_off_restores_the_public_search_and_document(self):
+        names = ('weak_link', 'strict_network', 'two_paths')
+        self.ok('save_options', **dict.fromkeys(names, True))
+        self.lists = [Node('Public', web('Public', 80).options, 'public')]
+        self.opens.add('Public')
+        self.assertEqual(self.start(allow_public=True, **dict.fromkeys(names, False))['result'], {'way': 'public'})
+        self.assertEqual(list(self.steps()), ['own', 'public', 'without_server', 'warp', 'proxies', 'reserve', 'tor'])
+        self.assertEqual(self.steps()['own'], ('skipped', 'no_nodes'))
+        self.assertEqual(self.steps()['public'], ('chosen', None))
+        session = self.sessions[-1]
+        self.assertEqual(session.log, ['start'])
+        self.assertTrue(all(not self.view()[name] for name in names))
+        self.assertEqual(session.loaded.strategy, 'fallback')
+        self.assertIsNotNone(session.loaded.plain_port)
+        # 4.4.0 with fixed local ports. The HTTP guard gets an ephemeral port on each start.
+        config = profile.build(session.nodes, replace(session.loaded, plain_port=1235), mixed_port=1234)
+        self.assertEqual(hashlib.sha256(profile.encode(config)).hexdigest(),
+                         '5f3d7786f9a4f43fef41f46f159c0d844ded526710c97e95f06598d452dc83d6')
+
+    def test_a_personal_server_does_not_forget_the_last_public_carrier(self):
+        connection = self.service.connection
+        public = ladder.stranger('Public').public()
+        with mock.patch.object(self.service.shield, 'carried') as remember:
+            for node in (public, web('One').public(), public):
+                self.service.loop.run(connection._carried({'current': node}))
+        remember.assert_called_once_with(public['id'])
+
     def test_one_remembered_server_does_not_end_the_search_for_two(self):
         nodes = [web('One'), web('Two', 80)]
         self.service.save_nodes(nodes)

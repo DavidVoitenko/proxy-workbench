@@ -59,6 +59,30 @@ class Conflicts(base.Case):
 
 
 class Routes(unittest.TestCase):
+    def test_windows_uses_the_active_route_without_reading_saved_proxy_values(self):
+        from proxy_workbench.network import system_proxy_windows as desktop
+        with mock.patch.object(truth.sys, 'platform', 'win32'), mock.patch.object(desktop, '_Native') as native:
+            for flags, expected in ((1, False), (2, True), (5, True), (16, None)):
+                native.return_value.lan.return_value = flags, 'socks=private.test:1080'
+                self.assertIs(truth._foreign_proxy(None), expected)
+            manager = mock.Mock()
+            manager.switch.operations = desktop.Operations()
+            manager.status.return_value = {'state': 'active', 'port': 9090}
+            native.return_value.lan.return_value = 2, system_proxy.Windows.target(9090)['ProxyServer']
+            self.assertFalse(truth._foreign_proxy(manager))
+            native.return_value.transaction.assert_not_called()
+
+    def test_an_active_windows_proxy_need_not_be_one_the_switch_can_write(self):
+        manager = mock.Mock()
+        manager.switch.adapter = system_proxy.Windows
+        manager.status.return_value = {'state': 'off'}
+        read = manager.switch.operations.read
+        for enabled in (1, 0):
+            fields = {'ProxyEnable': enabled, 'ProxyServer': 'socks=private.test:1080'}
+            read.return_value = system_proxy.Snapshot('scope', fields, False, False, False, False)
+            self.assertIs(truth._foreign_proxy(manager), bool(enabled))
+        manager.switch.operations.compare_exchange.assert_not_called()
+
     def test_gnome_proxy_is_seen_even_when_the_switch_could_not_restore_it(self):
         from proxy_workbench.network import system_proxy_gnome as desktop
         with mock.patch.object(truth.sys, 'platform', 'linux'), \

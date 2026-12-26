@@ -154,6 +154,20 @@ class Video(base.Case):
         self.assertEqual((result['status'], result['bytes']), ('stalls', 64000))
         self.assertEqual(len(self.requests), 1)
 
+    def test_oversized_stream_is_not_a_complete_sample(self):
+        self.connect()
+
+        async def oversized():
+            for _ in range(123):
+                self.at += .01
+                yield bytes(65536)
+            self.fail('read past the limit')
+
+        self.parts = oversized
+        result = self.job('check.video')['result']
+        self.assertEqual((result['status'], result['bytes']), ('stalls', 8_000_000))
+        self.assertEqual(len(self.closed), 1)
+
     def test_deadline_counts_the_last_pause_and_never_opens_a_second_source(self):
         self.connect()
         limits = []

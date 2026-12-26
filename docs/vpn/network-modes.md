@@ -31,7 +31,7 @@ Request a video check with a server connected for all sites and no app exception
 | --- | --- |
 | `ok` | At least 5 Mbit/s with no pause of two seconds or more. |
 | `slow` | Steady transfer below 5 Mbit/s. Try a lower video quality. |
-| `stalls` | No data arrived, the transfer broke off or a pause lasted at least two seconds. Try another server. |
+| `stalls` | No usable sample arrived, the transfer broke off or a pause lasted at least two seconds. Try another server. |
 
 The result includes the speed and the longest pause in milliseconds. The first pause includes the wait for a reply. A particular video service can have its own limits. Repeat the check if the network or server changes.
 
@@ -53,7 +53,7 @@ This calculation uses a 40,960-byte sample for each check of an ordinary page. T
 
 **Strict network** (`strict_network`) can help in a hotel, office or plane. Sign in to the network first if needed. The app can suggest this mode when ordinary servers do not respond. With ordinary protection, the search uses only connections that look like web traffic on ports 443 and 80. Free servers still require your consent. If there are no suitable servers, the search does not switch to a direct connection. Chains, double protection and Tor keep their own rules.
 
-**Two paths** (`two_paths`) checks two servers in parallel during automatic selection. If you have listed required sites and use the VPN for all sites, the service tests each listed host through both servers. Both servers must pass the checks. For each listed host, the service remembers which server returned the first successful reply for the duration of the connection.
+**Two paths** (`two_paths`) checks two servers in parallel during automatic selection. If you use the VPN for all sites, the service can compare the two paths separately for up to eight required sites. Both servers must pass the checks. For each site, the service remembers which server returned the first successful reply. Updating the list keeps that choice while the server is available and allowed.
 
 Other sites share the first server to answer the control request. The service does not duplicate browser requests. Each site keeps its exit address while its server responds. The address can change on failure. If only one server works, it handles all sites. Country selection, a pinned server, Always hide my address, a chain, double protection and Tor take priority.
 
