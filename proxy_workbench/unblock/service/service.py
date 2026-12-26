@@ -139,7 +139,7 @@ class Service:
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = None
-        self._guard = self._shield = self._opens = self._opened = self._hours = None
+        self._guard = self._shield = self._opens = self._opened = self._hours = self._pins = None
         self.strange = Strange(self)    # the VPN turns itself on in a network that is not the person's
         self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
         self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
@@ -599,6 +599,14 @@ class Service:
                 self._hours = Hours(self)
             return self._hours
 
+    @property
+    def pins(self):
+        with self._life:
+            if self._pins is None:
+                from .fit_more import Pins
+                self._pins = Pins(self)
+            return self._pins
+
     def reserve_wanted(self):
         """Whether the reserve is renewed by itself: only while the consent to public servers stands."""
         return self.options()['allow_public'] and bool(
@@ -939,6 +947,7 @@ class Service:
                 await self.notices.tick()
                 await service_rules.follow(self)
                 await self.truth.tick()
+                await self.pins.tick()
                 await self.proxies.tick()
                 await self.many.tick()
                 if self.home is not None:
@@ -1117,7 +1126,7 @@ class Service:
                     without_server=self.private.get('without_server'),
                     auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(),
                     networks=self.strange.view(),
-                    truth=self.truth.view(), shield=self.shield.view(),
+                    truth=self.truth.view(), pins=self.pins.view(), shield=self.shield.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self),
                                opened=len(self.opened.order())),

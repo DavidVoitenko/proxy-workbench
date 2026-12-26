@@ -122,7 +122,7 @@ class Connection:
             return {name: value for name, value in extra.items() if name in ('platform', 'test_url')}
         return extra
 
-    def options(self, settings, port=None, nodes=()):
+    def options(self, settings, port=None, nodes=(), *, main=None):
         from . import rules as service_rules
         from ..nodes.profile import Options
         device = dict(tun=True, platform=_PLATFORMS.get(sys.platform, 'linux')) if settings['device'] else {}
@@ -142,6 +142,8 @@ class Connection:
             extras.update(weak_link=True, interval=max(1200, extras.get('interval', 0)))
         if settings.get('two_paths') and self._two_paths(settings, nodes):
             extras['two_paths'] = True
+        if pin_opts := self._service.pins.options(settings, nodes, main=main):
+            extras.update(pin_opts)
         return Options(strategy=settings['strategy'], mode=mode, domains=domains,
                        direct_domains=direct_domains, chain=settings['chain'],
                        pairs=settings.get('pairs') or (), proving=settings.get('proving') or '',
@@ -255,7 +257,10 @@ class Connection:
                 not self._fits(node, settings) and (settings.get('pairs') or {node.key, node.key[:16]} & {*settings['chain']})
                 for node in self._allowed(settings)):
             raise UnblockError('local_helper_needs_bypass')     # A shorter chain would be another promise.
-        profile.build(nodes, options, mixed_port=1, control_port=2, secret='-')
+        extra_pins = self._service.pins.extra_nodes(settings, nodes)
+        build_nodes = [*nodes, *extra_pins] if extra_pins else nodes
+        options = self.options(settings, port, build_nodes, main=nodes) if extra_pins else options
+        profile.build(build_nodes, options, mixed_port=1, control_port=2, secret='-')
         return nodes, options
 
     def _stranger(self, *idents):
@@ -658,7 +663,9 @@ class Connection:
         previous, port = self._service.auto._running_nodes(), self.bypass_port()
         paths = self._service.sites.active_paths() if settings.get('two_paths') else {}
         self._left = None
-        state = await self._reload(nodes, self.options(settings, port, nodes), check=check)
+        extra_pins = self._service.pins.extra_nodes(settings, nodes)
+        swap_nodes = [*nodes, *extra_pins] if extra_pins else nodes
+        state = await self._reload(swap_nodes, self.options(settings, port, swap_nodes, main=nodes), check=check)
         if state['state'] == 'on' and state['current'] and state['current']['id'] in {node.key[:16] for node in nodes}:
             alone = state['current']
             await self._carried(state)
@@ -882,6 +889,10 @@ class Connection:
             nodes = [node for node in nodes if chosen in (None, node.key[:16])]
             if not nodes:
                 raise UnblockError('node_unavailable')      # Turned off, or gone with its subscription.
+        if extra_pins := self._service.pins.extra_nodes(settings, nodes):
+            main_nodes = nodes
+            nodes = [*nodes, *extra_pins]
+            options = replace(options, **self._service.pins.options(settings, nodes, main=main_nodes))
         running = self.session is not None and self.session.state()['state'] != 'off'
         return await (self._reload(nodes, options) if running else self._open(nodes, options))
 

@@ -44,4 +44,49 @@ python -m proxy_workbench.unblock.service slow example.org
 - Если в открытом списке `opens.json` есть строки `instagram`, `reddit` или `google_search`, поиск ставит подходящие страны выше. Если этих строк нет, всё работает как раньше.
 - Программа ведёт небольшую локальную память о том, как серверы отвечали в разные часы суток в каждой сети (размер ограничен, срок хранения 14 дней, удаляется вместе с удалёнными серверами). Это влияет только на порядок проверки и никогда не перекрывает выбранный сервер, избранное, отказы или правила защиты.
 
+## Проверить звонки (Telegram, WhatsApp, Discord, Zoom)
+
+Когда подключение через сервер уже работает, выполните:
+
+```sh
+python -m proxy_workbench.unblock.service calls telegram
+python -m proxy_workbench.unblock.service calls all --switch
+```
+
+Команда проверяет без аккаунта, пропускает ли текущий сервер UDP (через запросы STUN внутри прокси) и открывает ли официальные адреса связи Telegram, WhatsApp, Discord или Zoom. Напрямую мимо VPN ничего не отправляется.
+
+Если текущий сервер не подходит, программа проверяет другие разрешённые серверы в фоне и предлагает замену, через которую проходят и звонки, и нужные сайты. Переключение происходит только с флагом `--switch` (или `"switch": true` в `calls.check`). Для звонков в отдельных программах нужен режим всего компьютера (VPN).
+
+## Проверить шаблоны CapCut и видеосервисы
+
+Когда подключение через сервер уже работает, выполните:
+
+```sh
+python -m proxy_workbench.unblock.service media capcut
+python -m proxy_workbench.unblock.service media video
+python -m proxy_workbench.unblock.service media https://www.netflix.com/title/80057281
+```
+
+Имена `capcut` и `video` также можно передавать в `must_open` и `retry`. Проверка открывает нужный раздел (например шаблоны CapCut или указанную страницу каталога по HTTPS) через текущий сервер и возвращает те же коды, что обычные проверки сайтов (`site_country`, `site_captcha`, `site_refused` и другие). Параметры запроса из вашего адреса в ответе не возвращаются.
+
+## Закрепить один сервер за сайтом или нейросетью
+
+Эта возможность выключена по умолчанию. Если нужно, чтобы сайт или нейросеть (например `chatgpt` или `claude`) всегда открывались через один и тот же сервер, выполните:
+
+```sh
+python -m proxy_workbench.unblock.service pin chatgpt
+python -m proxy_workbench.unblock.service pin chatgpt --server ID_СЕРВЕРА
+python -m proxy_workbench.unblock.service pin list
+```
+
+Пока закрепление включено, сайт (и связанные адреса нейросети) идёт только через выбранный сервер. Если сервер пропал, перестал отвечать или нарушает правила защиты, программа не меняет адрес молча и не пускает сайт напрямую. Сайт ждёт на `REJECT`, а программа спрашивает, что делать:
+
+```sh
+python -m proxy_workbench.unblock.service pin chatgpt --answer wait
+python -m proxy_workbench.unblock.service pin chatgpt --answer switch --server ДРУГОЙ_ID
+python -m proxy_workbench.unblock.service pin chatgpt --unpin
+```
+
+Двойная защита, цепочка, Tor и ручной режим важнее и ставят закрепление на паузу без ослабления защиты.
+
 Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
