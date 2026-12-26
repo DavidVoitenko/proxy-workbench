@@ -9,7 +9,7 @@ import time
 from urllib.parse import urlsplit
 
 from .. import host as desktop
-from proxy_workbench.delivery import release_provenance as origin, update_preflight as check
+from proxy_workbench.delivery import release_provenance as origin, rollout, update_preflight as check
 from proxy_workbench.vpn import distribution as https
 
 
@@ -56,12 +56,13 @@ def _fetch(path, tag, size, deadline, active):
                 return
 
 
-def _published(tag, candidate, name):
-    commit, digests = origin.release_info(tag)
-    release = origin._api(f'releases/tags/{tag}')
+def _published(tag, candidate, name, data, unchanged):
+    commit, digests, release = origin.release_metadata(tag)
+    unchanged()
     if (release.get('tag_name') != tag or release.get('draft') is not False
             or release.get('prerelease') is not False or not release.get('published_at')):
         raise check.Refusal('unpublished_release')
+    rollout.require_available(data, candidate.version, release=release)
     if digests[name] != candidate.sha256:
         raise check.Refusal('artifact_mismatch')
     return commit, digests
@@ -89,8 +90,7 @@ def download(destination, candidate, recheck, active, publish, verify_signature=
             raise check.Refusal('output_exists')
 
         unchanged()
-        commit, digests = _published(tag, candidate, name)
-        unchanged()
+        commit, digests = _published(tag, candidate, name, folder.parent, unchanged)
         with tempfile.TemporaryDirectory(prefix='.download-', suffix='.part', dir=folder) as directory:
             staging = Path(directory)
             stage_info = staging.lstat()

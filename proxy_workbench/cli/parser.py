@@ -23,7 +23,7 @@ Additional commands (use COMMAND --help)
   web-bot-auth                                  sign and verify requests for your HTTPS service
   diagnose vpn-error 809                         explain a Windows VPN error offline
   diagnose antivirus                             detect installed antivirus and safe steps offline
-  diagnose vpn-check [show] --yes                check the active VPN (under 1 MB, read-only)
+  diagnose vpn-check [show] --yes                check the system route, sites may see your address
   where                                          list addresses the program can contact and why
   tools list|on|off|status|run                   proxy settings for developer tools
   group-metrics, dev-clients                     group usage and developer tools
@@ -104,7 +104,7 @@ EPILOG_RU = """примеры:
   web-bot-auth                                  подпись и проверка запросов своего HTTPS-клиента
   diagnose vpn-error 809                         что значит ошибка VPN в Windows и что нажать
   diagnose antivirus                             узнать антивирус и безопасные шаги (без сети)
-  diagnose vpn-check [show] --yes                проверить включённый VPN (до 1 МБ, только чтение)
+  diagnose vpn-check [show] --yes                проверить путь через систему, сайты могут увидеть ваш адрес
   where                                          показать все адреса программы и зачем они нужны
   tools list|on|off|status|run                   прокси для инструментов разработчика
   group-metrics, dev-clients                     трафик групп и инструменты разработчика

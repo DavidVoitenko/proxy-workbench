@@ -13,6 +13,7 @@ import httpx
 
 from proxy_workbench import __main__ as entry
 from proxy_workbench.base import i18n, project_sign
+from proxy_workbench.base.maintenance import exclusive_lock
 from proxy_workbench.unblock.diagnosis import diagnose, trust, vpn_check
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.service.service import Service
@@ -207,6 +208,38 @@ class VpnCheckTests(unittest.TestCase):
                 asyncio.run(vpn_check.check(agree=True, guard=guard))
         self.assertEqual(caught.exception.code, 'cancelled')
 
+    def test_no_system_dns_after_protection_changes_during_id_request(self):
+        closed = False
+
+        def guard():
+            if closed:
+                raise UnblockError('address_visible')
+
+        def handler(request):
+            nonlocal closed
+            if request.url.path == '/id':
+                closed = True
+                return _stream_response(200, 'abcdef1234')
+            return _stream_response(200, 'ip=1.2.3.4\n')
+
+        async def run():
+            with patch.object(asyncio.get_running_loop(), 'getaddrinfo', return_value=[]) as dns:
+                with self.assertRaises(UnblockError):
+                    await vpn_check.check(agree=True, guard=guard)
+                dns.assert_not_called()
+
+        with (patch.object(vpn_check, '_client', side_effect=self._make_client_factory(handler)),
+              patch.object(vpn_check, 'getproxies', return_value={})):
+            asyncio.run(run())
+
+    def test_dns_comparison_includes_resolvers_beyond_the_display_limit(self):
+        rows = [dict(address=f'1.2.3.{i}') for i in range(1, 34)] + [dict(address='8.8.8.8')]
+        with (patch.object(vpn_check, '_client', side_effect=self._make_client_factory(lambda req: _stream_response(404, ''))),
+              patch.object(vpn_check.line_check, 'lookups', return_value=rows)):
+            result = asyncio.run(vpn_check.check(agree=True, before={'dns': ['8.8.8.8']}, show=True))
+        self.assertEqual(result['dns'], 'same')
+        self.assertLessEqual(len(result['observed']['dns']), 32)
+
 
 class ServiceAndCliVpnCheckTests(unittest.TestCase):
     def setUp(self):
@@ -234,6 +267,55 @@ class ServiceAndCliVpnCheckTests(unittest.TestCase):
                 reply = service.act({'action': 'check.vpn', 'agree': True, 'show': True})
             self.assertTrue(reply['ok'], reply)
             self.assertNotIn('1.2.3.7', str(service.jobs.rows()))
+
+    def test_service_blocks_system_check_with_pending_proxy_recovery(self):
+        service = Service(self.home / 'data')
+        self.addCleanup(service.close)
+        service.marks.set(system_proxy=8899)
+        with patch.object(service, 'open'), patch.object(vpn_check, '_client') as client:
+            reply = service.act({'action': 'check.vpn', 'agree': True})
+        client.assert_not_called()
+        self.assertEqual(reply['code'], 'busy')
+
+    def refused(self, *extra):
+        with (patch.object(vpn_check, 'check', side_effect=UnblockError('check_failed')) as check,
+              patch.object(project_sign, 'use'), contextlib.redirect_stderr(io.StringIO()) as err):
+            self.assertEqual(entry.main(['diagnose', 'vpn-check', '--yes', '--data', str(self.home), *extra]), 2)
+        check.assert_not_called()
+        return err.getvalue()
+
+    def test_cli_protection_and_interrupted_connection_win_over_yes(self):
+        folder = self.home / 'unblock'
+        folder.mkdir()
+        for options in ({'hide_address': True}, {'kill_switch': True}, {'shield': 'two'}, {'shield': 'tor'}):
+            with self.subTest(options=options):
+                (folder / 'service.json').write_text(json.dumps(dict(options=options)))
+                self.assertIn('E_DIAGNOSE_ADDRESS_VISIBLE', self.refused())
+        for raw in ('{"wanted":true}', '{"resume":{"action":"start"}}', '{', '{"options":3}'):
+            with self.subTest(raw=raw):
+                (folder / 'service.json').write_text(raw)
+                self.refused()
+        (folder / 'service.json').write_text('{}')
+        with exclusive_lock(folder / 'service.lock'):
+            self.assertIn('E_DIAGNOSE_BUSY', self.refused())
+        (folder / 'running.json').write_text('{"system_proxy":7890}')
+        self.refused()
+
+    def test_cli_rejects_bad_baselines_before_reading_unbounded_data(self):
+        path = self.home / 'base.json'
+        for raw in (b' ' * 16385, b'[' * 5000, b'{"dns":[],"dns":[]}'):
+            with self.subTest(size=len(raw)):
+                path.write_bytes(raw)
+                with patch.object(Path, 'read_bytes', side_effect=AssertionError('unbounded read')):
+                    self.assertIn('E_VALIDATION_FIELD', self.refused('--input', str(path)))
+
+    def test_cli_help_warns_about_the_system_route_before_yes(self):
+        from proxy_workbench.cli import parser
+        for language, warning in [('ru', 'сайты могут увидеть ваш адрес'), ('en', 'sites may see your address')]:
+            with patch.object(i18n, 'LANG', language), patch.object(project_sign, 'use'):
+                help_text = parser.parser().format_help()
+            line = next(row for row in help_text.splitlines() if 'diagnose vpn-check' in row)
+            self.assertIn(warning, line)
 
     def test_cli_diagnose_vpn_check_requires_yes_and_runs_with_baseline(self):
         out, err = io.StringIO(), io.StringIO()

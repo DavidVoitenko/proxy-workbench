@@ -1,4 +1,5 @@
 """Interrupt the real POSIX launcher exchange, with no pipx process or installation."""
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -46,6 +47,29 @@ class Interrupted(unittest.TestCase):
         self.assertEqual(self.entry.read_bytes(), b'old')
         self.assertEqual(list(self.home.glob('.pwb-*')), [])
 
+    def test_known_stop_blocks_review_and_the_last_step_of_an_offline_update(self):
+        data = self.home / 'data'
+        data.mkdir()
+        marker = data / 'update-rollout.json'
+
+        def stop(*args):
+            marker.write_text(json.dumps(dict(restricted='', stopped=['999.0.0'])))
+            return self.prepare(*args)
+
+        self.install.side_effect = stop
+        with self.assertRaises(VpnError) as error:
+            self.apply()
+        self.assertEqual(error.exception.code, 'catalog_unpublished')
+        self.assertEqual(self.entry.read_bytes(), b'old')
+        self.assertEqual(list(self.home.glob('.pwb-*')), [])
+        self.args.command = 'review'
+        with self.assertRaises(VpnError) as error:
+            self.apply()
+        self.assertEqual(error.exception.code, 'catalog_unpublished')
+        self.install.assert_called_once()
+        marker.write_bytes(b'{')
+        self.assertEqual(self.apply()['plan'], self.args.plan)
+
     def test_broken_target_at_commit_restores_last_verified_launcher(self):
         replace = os.replace
 
@@ -84,6 +108,20 @@ class Interrupted(unittest.TestCase):
             self.apply()
         self.assertEqual(self.entry.read_bytes(), b'other')
         self.assertEqual(self.old.read_bytes(), b'old')
+
+    def test_competing_link_through_staging_is_not_left_dangling(self):
+        def redirect(release, *args):
+            helper = release / 'current'
+            helper.symlink_to(self.old)
+            replacement = self.home / 'replacement'
+            replacement.symlink_to(helper)
+            os.replace(replacement, self.entry)
+            raise InterruptedError
+
+        self.install.side_effect = redirect
+        with self.assertRaises(InterruptedError):
+            self.apply()
+        self.assertEqual(self.entry.read_bytes(), b'old')
 
     def test_success_keeps_both_versions_and_the_receipt(self):
         self.assertTrue(self.apply()['applied'])

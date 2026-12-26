@@ -15,6 +15,12 @@ BASE = dict(rss_kib=10000, threads=7, files=20)
 
 
 class Resources(unittest.TestCase):
+    def test_scheduled_hour_is_opt_in_and_manual_runs_remain_available(self):
+        text = (ROOT / '.github/workflows/soak.yml').read_text('utf-8')
+        self.assertIn("if: github.event_name == 'workflow_dispatch' || vars.PWB_SOAK == 'enabled'", text)
+        self.assertIn('permissions:\n  contents: read', text)
+        self.assertNotIn('secrets.', text)
+
     def test_counts_only_the_running_process_and_closes_the_directory(self):
         with tempfile.TemporaryDirectory() as home:
             for name in ('0', '1', '2', 'scanner'):

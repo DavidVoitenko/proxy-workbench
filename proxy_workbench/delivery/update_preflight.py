@@ -371,6 +371,8 @@ def _preview(manifest, artifact, data, *, publisher_key, catalog, create=None, e
             candidate = _verify_pointer(payload, publisher_key, require_newer=True)
         target = candidate.extra['target_data_schema']
         result.update(publisher_verified=True, version=candidate.version, target_data_schema=target)
+        from . import rollout
+        rollout.require_available(data, candidate.version)
         if not catalog:
             name = _target(candidate.version)
             if artifact.name != name or candidate.url != f'{PROJECT_URL}/releases/download/v{candidate.version}/{name}':
@@ -383,6 +385,7 @@ def _preview(manifest, artifact, data, *, publisher_key, catalog, create=None, e
         _check_schema(candidate, current)
         if create is not None:
             def recheck():
+                rollout.require_available(data, candidate.version)
                 _require_unchanged(manifest, pointer)
                 _require_unchanged(artifact, original)
             recheck()

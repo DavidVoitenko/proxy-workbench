@@ -150,6 +150,17 @@ class LocalPreview(SignedFixture):
         self.assertEqual(result['code'], 'changed_during_check')
         self.assertFalse(result['package_verified'])
 
+    def test_known_stop_blocks_offline_preview_while_broken_marker_keeps_preview(self):
+        marker = self.data / 'update-rollout.json'
+        marker.write_text(json.dumps(dict(restricted='', stopped=[self.fields['version']])), encoding='utf-8')
+        result = self.preview()
+        self.assertFalse(result['ok'])
+        self.assertEqual(result['code'], 'catalog_unpublished')
+        marker.write_text('{', encoding='utf-8')
+        result = self.preview()
+        self.assertTrue(result['ok'])
+        self.assertEqual(result['code'], 'preview_only')
+
 
 class IsolatedFileTransfer(unittest.TestCase):
     def setUp(self):
