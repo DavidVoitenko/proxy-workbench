@@ -452,7 +452,9 @@ def _config(plan):
     return json.dumps(value, ensure_ascii=False, indent=1).encode() + b'\n'
 
 
-def _unit():
+def _unit(*, account=ACCOUNT, state=SERVICE, command=None, before=None):
+    command = command or f'{PROGRAMS}/mihomo-{core_version()} -d {STATE} -f {CONFIG}'
+    before = before or f'-+/usr/bin/python3 -I {PROGRAMS}/firewall.py up'
     return f'''[Unit]
 Description=Proxy Workbench personal server
 After=network-online.target nss-lookup.target
@@ -461,13 +463,13 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=simple
-User={ACCOUNT}
-Group={ACCOUNT}
-StateDirectory={SERVICE}
+User={account}
+Group={account}
+StateDirectory={state}
 StateDirectoryMode=0700
 UMask=0077
-ExecStartPre=-+/usr/bin/python3 -I {PROGRAMS}/firewall.py up
-ExecStart={PROGRAMS}/mihomo-{core_version()} -d {STATE} -f {CONFIG}
+ExecStartPre={before}
+ExecStart={command}
 Restart=always
 RestartSec=3
 LimitNOFILE=1048576
@@ -507,13 +509,14 @@ def ports(plan):
     return [row for row in found if row[1]]
 
 
-def _firewall(plan, *, openings=None):
+def _firewall(plan, *, openings=None, service=SERVICE, account=ACCOUNT, prefix='pwb'):
     """The same openings in the syntax of each tool a Debian or Ubuntu server may use.
 
     The spellings are the canonical ones printed by `ufw show added` and
     `iptables -S`, so the installer can compare them with the existing rules.
     """
-    value = dict(ufw=[], iptables=[], ip6tables=[], nft=dict(ip=[], ip6=[], inet=[]), **_limits(plan))
+    value = dict(ufw=[], iptables=[], ip6tables=[], nft=dict(ip=[], ip6=[], inet=[]),
+                 **_limits(plan, service, account, prefix))
     for protocol, number in (ports(plan) if openings is None else openings):
         if (protocol, number) == ('tcp', plan.cdn_port):
             continue
@@ -540,7 +543,7 @@ def _families(networks):
     return ('ip', [n for n in networks if ':' not in n]), ('ip6', [n for n in networks if ':' in n])
 
 
-def _limits(plan):
+def _limits(plan, service=SERVICE, account=ACCOUNT, prefix='pwb'):
     """What the kernel must refuse even on a server without a firewall.
 
     Strangers do not reach the CDN's port. The service opens nothing in private
@@ -550,34 +553,35 @@ def _limits(plan):
     leaves the owner's rules alone. A digest in the comment and in the chain names
     tells the installer whether the loaded limits are these.
     """
+    table_name = service.replace('-', '_')
     allowed, private, chains = _families(plan.cdn_sources), _families(_PRIVATE), []
     if plan.domain:
         chains.append(('input', ['iifname "lo" accept', *(
             f'{family} saddr {{ {", ".join(networks)} }} tcp dport {plan.cdn_port} accept'
             for family, networks in allowed if networks), f'tcp dport {plan.cdn_port} drop']))
     chains.append(('output', [f'{protocol} dport 53 accept' for protocol in ('udp', 'tcp')] + [
-        f'meta skuid "{ACCOUNT}" ct direction original {family} daddr {{ {", ".join(networks)} }} drop'
+        f'meta skuid "{account}" ct direction original {family} daddr {{ {", ".join(networks)} }} drop'
         for family, networks in private]))
     digest = hashlib.sha256(json.dumps(chains).encode()).hexdigest()[:12]
-    chains[-1][1][-1] += f' comment "{SERVICE} {digest}"'
+    chains[-1][1][-1] += f' comment "{service} {digest}"'
     table = ''.join(f'\tchain {name} {{\n\t\ttype filter hook {name} priority -10; policy accept;\n'
                     + ''.join(f'\t\t{line}\n' for line in lines) + '\t}\n' for name, lines in chains)
-    result, out, into = {}, f'pwb-{digest}-out', f'pwb-{digest}-in'
+    result, out, into = {}, f'{prefix}-{digest}-out', f'{prefix}-{digest}-in'
     for tool, (_, denied), (_, sources) in zip(_TABLES, private, allowed):
         result[tool] = [f'-N {out}', *(f'-A {out} -p {p} -m {p} --dport 53 -j RETURN' for p in ('udp', 'tcp')),
                         *(f'-A {out} -d {network} -j DROP' for network in denied),
-                        f'-I OUTPUT -m owner --uid-owner {ACCOUNT} -m conntrack --ctdir ORIGINAL -j {out}']
+                        f'-I OUTPUT -m owner --uid-owner {account} -m conntrack --ctdir ORIGINAL -j {out}']
         if plan.domain:
             result[tool] += [f'-N {into}', *(f'-A {into} -s {network} -j RETURN' for network in sources),
                              f'-A {into} -j DROP',
                              f'-I INPUT ! -i lo -p tcp -m tcp --dport {plan.cdn_port} -j {into}']
-    return dict(chains=result, table=f'table inet {TABLE}\ndelete table inet {TABLE}\n'
-                                     f'table inet {TABLE} {{\n{table}}}\n')
+    return dict(chains=result, table=f'table inet {table_name}\ndelete table inet {table_name}\n'
+                                     f'table inet {table_name} {{\n{table}}}\n')
 
 
 # Runs on the server at every start of the service and during installation.
 # Stateless: its own rules carry a comment, so nobody else's are touched.
-FIREWALL_PROGRAM = r'''
+_FIREWALL_TEMPLATE = r'''
 import contextlib
 import hashlib
 import json
@@ -672,8 +676,8 @@ def chain_commands(name, wanted):
     if listing is None or listing.returncode:
         return []
     rows = listing.stdout.splitlines()
-    own = [row[3:] for row in rows if re.match('-N pwb-[0-9a-f]{12}-', row)]
-    jumps = [row for row in rows if re.match('-A (INPUT|OUTPUT) .*-j pwb-[0-9a-f]{12}-', row)]
+    own = [row[3:] for row in rows if re.match('-N @prefix@-[0-9a-f]{12}-', row)]
+    jumps = [row for row in rows if re.match('-A (INPUT|OUTPUT) .*-j @prefix@-[0-9a-f]{12}-', row)]
     need = [row[3:] for row in wanted if row.startswith('-N ')]
     if sorted(own) == sorted(need) == sorted(row.split()[-1] for row in jumps):
         return []
@@ -709,6 +713,16 @@ def firewall_text(rules):
         lines += [args[0].split('-')[0] + ' ' + line for line in rows] or [' '.join(args)]
     return lines
 '''
+
+
+def firewall_program(prefix):
+    # The original script must remain byte-identical on already installed servers.
+    if not re.fullmatch('[a-z][a-z0-9-]{0,10}', prefix):
+        raise ValueError('invalid prefix')
+    return _FIREWALL_TEMPLATE.replace('@prefix@', prefix)
+
+
+FIREWALL_PROGRAM = firewall_program('pwb')
 
 
 def render_server(plan):
