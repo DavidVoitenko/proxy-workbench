@@ -1,4 +1,5 @@
 """Desktop discovery with simulated interfaces, datagrams and the usual service test session."""
+import ctypes
 from dataclasses import asdict, replace
 import socket
 import struct
@@ -38,6 +39,14 @@ class Discovery(unittest.TestCase):
         self.assertFalse(nearby._ssdp(SSDP[:-2]))
         self.assertFalse(nearby._ssdp(SSDP.replace(b'USN:', b'OTHER:')))
         self.assertFalse(nearby._ssdp(b'NOTIFY * HTTP/1.1\r\n\r\n'))
+        self.assertIn('_pdl-datastream._tcp', nearby._SERVICES)
+        self.assertEqual(nearby._SERVICES['_pdl-datastream._tcp'], 'printer')
+        for st, expected in ((b'urn:dial-multiscreen-org:service:dial:1', {'cast'}),
+                             (b'urn:schemas-upnp-org:device:Chromecast:1', {'cast'}),
+                             (b'urn:schemas-onvif-org:device:NetworkVideoTransmitter:1', {'camera'}),
+                             (b'urn:custom:onvif:1', {'camera'})):
+            data = b'HTTP/1.1 200 OK\r\nST: ' + st + b'\r\nUSN: uuid:x\r\n\r\n'
+            self.assertEqual(nearby._ssdp(data), expected)
 
     def test_scope_interface_hops_private_sources_and_deduplication(self):
         sockets = [mock.MagicMock() for _ in range(2)]
@@ -127,8 +136,10 @@ class Profiles(unittest.TestCase):
                 self.assertNotIn('192.168.0.1', str(result['dns']))
                 self.assertNotIn('system', result['dns']['direct-nameserver'])
                 routes = set(result['tun']['route-exclude-address'])
-                expected = {'224.0.0.251/32', '239.255.255.250/32', 'ff02::fb/128', 'ff02::c/128', 'fe80::/10'}
+                expected = set(nearby.HOME_ROUTES)
                 self.assertEqual(routes, {*profile.ROUTE_PROBES, '203.0.113.9/32'} | (expected if home else set()))
+                for forbidden in ('100.64.0.0/10', '198.18.0.0/15', 'fc00::/7'):
+                    self.assertNotIn(forbidden, routes)
                 if home:
                     self.assertIn('AND,((NETWORK,UDP),(RULE-SET,private-networks,no-resolve)),REJECT', result['rules'])
                 else:
@@ -136,12 +147,29 @@ class Profiles(unittest.TestCase):
                     self.assertIn('IP-CIDR6,ff00::/8,REJECT,no-resolve', result['rules'])
                     self.assertNotIn('private-networks', result['rule-providers'])
 
+    def test_route_deduplication_and_default_nearby_off_unchanged(self):
+        node = web('Test')
+        base_opts = profile.Options(platform='linux', tun=True, bypass_addresses=('192.168.0.0/16',))
+        normal = profile.build([node], base_opts, mixed_port=8899)
+        home = profile.build([node], replace(base_opts, nearby=True, direct_private=True), mixed_port=8899)
+        self.assertEqual(normal['tun']['route-exclude-address'], ['192.168.0.0/16'])
+        excluded = home['tun']['route-exclude-address']
+        self.assertEqual(len(excluded), len(set(excluded)))
+        self.assertEqual(set(excluded), set(nearby.HOME_ROUTES))
+        self.assertEqual(profile.build([node], replace(base_opts, nearby=False), mixed_port=8899), normal)
+
     def test_existing_walls_close_both_families_and_keep_dns_first(self):
         for home in (True, False):
             linux = elevated_linux.filters((), home)
             mac = elevated_host.MacWall().rules((), home, 'utun2')
             win = elevated_windows.Wall('test')
-            with mock.patch.object(win, '_call'), mock.patch.object(win, 'clear'), \
+
+            def win_call(name, *args):
+                if name == 'FwpmGetAppIdFromFileName0':
+                    ctypes.cast(args[1], ctypes.POINTER(ctypes.c_void_p)).contents.value = 1
+
+            with mock.patch.object(elevated_windows, '_dll', return_value=mock.Mock()), \
+                    mock.patch.object(win, '_call', side_effect=win_call), mock.patch.object(win, 'clear'), \
                     mock.patch.object(win, '_network', side_effect=str) as allowed, mock.patch.object(win, '_add') as add:
                 win.build((), home, None)
             for net in ('192.168.0.0/16', '224.0.0.0/4', 'fe80::/10', 'ff00::/8'):
@@ -151,6 +179,81 @@ class Profiles(unittest.TestCase):
             self.assertTrue(any(('port', 53) in rules and verdict == elevated_linux.DROP for rules, verdict in linux[:5]))
             self.assertIn('block return out quick on ! lo0 proto { tcp, udp } to any port 53', mac)
             self.assertEqual(sum(call.args[1] == 9 for call in add.call_args_list), 4)
+
+    def test_linux_multicast_policy_routing_and_server_load(self):
+        from tests.unblock.connection.test_unblock_elevated import leaves, lookup, rules
+        core = {4: rules([
+            '9000: to 198.18.0.0/30 lookup 2022', '9001: not dport 53 lookup main suppress_prefixlength 0',
+            '9001: iif pwbopen0 goto 9010', '9002: not iif lo lookup 2022', '9002: iif lo from 0.0.0.0 lookup 2022',
+            '9010: nop']), 6: rules([
+            '9000: not dport 53 lookup main suppress_prefixlength 0', '9000: iif lo from fdfe:dcba:9876::/126 lookup 2022',
+            '9001: iif pwbopen0 goto 9010', '9001: iif lo from ::/1 goto 9010', '9001: iif lo from 8000::/1 goto 9010',
+            '9002: lookup 2022', '9010: nop'])}
+        own = [('0.0.0.0/0', 'eth0'), ('192.168.1.0/24', 'eth0'), ('::/0', 'eth0'), ('fe80::/64', 'eth0')]
+        tables = {'main': own, '2022': [('0.0.0.0/0', 'tun'), ('::/0', 'tun')]}
+
+        def simulate(lan, multicast):
+            wall = elevated_linux.Wall()
+            wall.multicast = multicast
+            row_rules = {f: rules([f'{r[2]}: ' + ' '.join(r[3:]) for r in wall.rules(f, profile.ROUTE_PROBES, lan)])
+                         for f in (4, 6)}
+            filt = elevated_linux.filters(profile.ROUTE_PROBES, lan)
+
+            def way(target, **more):
+                f = 6 if ':' in target else 4
+                combined = sorted([*row_rules[f], *core[f], *rules(['32766: lookup main'])], key=lambda item: item[0])
+                link = lookup(combined, tables, target, **more)
+                if link == 'eth0' and not leaves(filt, link, target, **more):
+                    return 'dropped'
+                return link
+
+            return way
+
+        home = simulate(lan=True, multicast=True)
+        for target in ('224.0.0.251', '239.255.255.250', '255.255.255.255', 'ff02::fb', 'ff02::c', 'fe80::1', '192.168.1.20'):
+            self.assertEqual(home(target, kind='udp', port=5353), 'eth0', target)
+        for target, port in (('192.168.1.1', 53), ('224.0.0.251', 53), ('8.8.8.8', 53)):
+            self.assertEqual(home(target, kind='udp', port=port), 'tun', (target, port))
+        for target in ('1.1.1.1', '10.9.9.9'):
+            self.assertEqual(home(target), 'tun', target)
+
+        closed = simulate(lan=False, multicast=False)
+        for target in ('224.0.0.251', '239.255.255.250', '255.255.255.255', 'ff02::fb', 'ff02::c', 'fe80::1', '192.168.1.20'):
+            self.assertEqual(closed(target, kind='udp', port=5353), 'tun', target)
+
+        # Verify Wall.build rebuilds when multicast toggles.
+        calls = []
+        wall = elevated_linux.Wall()
+        wall._tool = 'ip'
+        with mock.patch.object(wall, '_list', return_value=[]), \
+                mock.patch.object(wall, '_ip', side_effect=lambda *a: (calls.append(a), (0, ''))[1]), \
+                mock.patch.object(wall._filter, 'load'):
+            wall.build(profile.ROUTE_PROBES, True, None)
+            first_count = len(calls)
+            wall.build(profile.ROUTE_PROBES, True, None)
+            self.assertEqual(len(calls), first_count)
+            wall.multicast = True
+            wall.build(profile.ROUTE_PROBES, True, None)
+            self.assertGreater(len(calls), first_count)
+            self.assertTrue(any('224.0.0.0/4' in str(c) for c in calls[first_count:]))
+
+        # Verify Server._load toggles wall.multicast on Linux only when nearby and direct_private.
+        node = web('Test')
+        host_obj = mock.Mock()
+        host_obj.wall = mock.Mock(answers=(), multicast=False)
+        server = elevated_host.Server(host_obj, mock.Mock())
+        core_mock = mock.Mock(number=1)
+        core_mock.child.poll.return_value = None
+        core_mock.call.return_value = (204, b'')
+        server._core = core_mock
+        for nearby_on, direct_on, expected in ((True, True, True), (True, False, False), (False, True, False)):
+            options = profile.Options(platform='linux', tun=True, nearby=nearby_on, direct_private=direct_on)
+            msg = dict(run=1, port=8899, listen=8899, kill_switch=True, options=asdict(options),
+                       nodes=[dict(name=node.name, options=node.options, source=node.source)])
+            with mock.patch.object(elevated_host, 'PLATFORM', 'linux'), \
+                    mock.patch.object(elevated_host, 'has_ipv6', return_value=True):
+                server._load(msg)
+            self.assertEqual(host_obj.wall.multicast, expected)
 
     def test_incompatible_bypass_and_invalid_types_fail_closed(self):
         with self.assertRaises(UnblockError):
@@ -246,3 +349,48 @@ class Actions(base.Case):
             self.assertFalse(self.act('nearby.change', choice='closed', agree=True)['ok'])
         self.assertEqual(self.ok('nearby.status')['mode'], 'normal')
         self.assertFalse(session.held)
+
+    def test_check_reports_blockers_and_can_fix(self):
+        self.connect(device=True)
+        # Normal mode with known router -> vpn_routes, can_fix=True
+        reply = self.check()
+        self.assertEqual(reply['blockers'], ['vpn_routes'])
+        self.assertTrue(reply['can_fix'])
+        # Normal mode with unknown router -> vpn_routes + router_unknown, can_fix=False
+        self.link.return_value = replace(LINK, sign='')
+        reply = self.check()
+        self.assertEqual(reply['blockers'], ['vpn_routes', 'router_unknown'])
+        self.assertFalse(reply['can_fix'])
+        self.assertNotIn('confirm', reply)
+        # Normal mode with blocked discovery -> vpn_routes + firewall
+        self.link.return_value = LINK
+        self.search.return_value = dict(reason='blocked', count=0, kinds=[])
+        reply = self.check()
+        self.assertEqual(reply['blockers'], ['vpn_routes', 'firewall'])
+        self.assertTrue(reply['can_fix'])
+        # Home mode with quiet discovery -> lan_isolation, can_fix=False
+        self.change('home', confirm=reply['confirm'])
+        self.search.return_value = dict(reason='quiet', count=0, kinds=[])
+        reply = self.check()
+        self.assertEqual(reply['blockers'], ['lan_isolation'])
+        self.assertFalse(reply['can_fix'])
+
+    def test_option_updates_respect_protection_and_gateway(self):
+        self.connect(device=True)
+        confirm = self.check()['confirm']
+        self.change('home', confirm=confirm)
+        base_settings = dict(device=True)
+        self.assertEqual(nearby.option_updates(self.service, base_settings), dict(nearby=True, direct_private=True))
+        for wishes in (dict(chain=['a', 'b']), dict(pairs=['a:b']), dict(only='tor'),
+                       dict(strict_network=True), dict(hide_address=True), dict(shield='two')):
+            updates = nearby.option_updates(self.service, {**base_settings, **wishes})
+            self.assertEqual(updates, dict(nearby=True, direct_private=False), wishes)
+        with mock.patch.dict(self.service.extra, dict(gateway=True)):
+            self.assertEqual(nearby.option_updates(self.service, base_settings), {})
+
+    def test_change_normal_returns_offline_when_holding(self):
+        self.connect(device=True)
+        self.change('closed')
+        with mock.patch.object(self.service.connection, 'holding', True):
+            self.assertEqual(self.change('normal')['reason'], 'offline')
+        self.assertEqual(self.ok('nearby.status')['mode'], 'closed')

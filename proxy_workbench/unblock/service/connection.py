@@ -139,8 +139,7 @@ class Connection:
         domains = rules.pop('domains', settings['domains'])
         direct_domains = rules.pop('direct_domains', settings['direct_domains'])
         extras = {**self._service.guard.options(), **rules, **device, **self._extra(nodes)}
-        if settings['device'] and (local := nearby.mode(self._service)) != 'normal':
-            extras.update(nearby=True, direct_private=local == 'home' and not hidden(settings))
+        extras.update(nearby.option_updates(self._service, settings))
         if settings.get('weak_link'):
             extras.update(weak_link=True, interval=max(1200, extras.get('interval', 0)))
         if settings.get('two_paths') and self._two_paths(settings, nodes):

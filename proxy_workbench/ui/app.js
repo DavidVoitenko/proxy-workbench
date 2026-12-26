@@ -9189,6 +9189,10 @@ const messages = {
     'workspace.unblock.nearby.type.media': "media player",
     'workspace.unblock.nearby.type.home': "smart home",
     'workspace.unblock.nearby.type.other': "other device",
+    'workspace.unblock.nearby.blocker.vpn_routes': "In normal whole-computer VPN mode, other apps' multicast and local IPv6 discovery still go into the VPN. Press the fix button to open local routes for this connection.",
+    'workspace.unblock.nearby.blocker.router_unknown': "This router could not be identified, so temporary home rules are not offered here.",
+    'workspace.unblock.nearby.blocker.firewall': "The system firewall or local network permission blocked the request.",
+    'workspace.unblock.nearby.blocker.lan_isolation': "Local routes are already open. Guest Wi-Fi, client isolation, a different Wi-Fi band/subnet, or system local network permission may still hide devices.",
     'workspace.unblock.repair.title': "Fix internet after a VPN",
     'workspace.unblock.repair.lead': "Turned off a VPN and lost access? Inspect settings on this computer without changing anything or opening sites. App names are clues, the cause may be different.",
     'workspace.unblock.repair.code': "Windows VPN error code",
@@ -20549,6 +20553,10 @@ const messages = {
     'workspace.unblock.nearby.type.media': "проигрыватель",
     'workspace.unblock.nearby.type.home': "умный дом",
     'workspace.unblock.nearby.type.other': "другое устройство",
+    'workspace.unblock.nearby.blocker.vpn_routes': "В обычном режиме VPN для всего компьютера поиск устройств и местный IPv6 в других программах уходят в VPN. Нажмите кнопку исправления, чтобы открыть местные маршруты до отключения.",
+    'workspace.unblock.nearby.blocker.router_unknown': "Не удалось определить роутер этой сети, поэтому временные домашние правила здесь не предлагаются.",
+    'workspace.unblock.nearby.blocker.firewall': "Брандмауэр или разрешение системы на доступ к местной сети заблокировали запрос.",
+    'workspace.unblock.nearby.blocker.lan_isolation': "Местные маршруты уже открыты. Устройства могут скрывать гостевой Wi-Fi, разделение клиентов на роутере, другая подсеть или запрет системы на доступ к местной сети.",
     'workspace.unblock.repair.title': "Вернуть интернет после VPN",
     'workspace.unblock.repair.lead': "Выключили VPN, а сайты не открываются? Осмотр проверит настройки этого компьютера. Он ничего не меняет и не открывает сайты. Названия программ дают подсказку, причина может быть другой.",
     'workspace.unblock.repair.code': "Код ошибки VPN в Windows",
@@ -28034,7 +28042,7 @@ function setupNetworkUi() {
   const el = id => $('ob-nearby-' + id);
   const label = (key, values) => uiLabel('unblock.nearby.' + key, values);
   const controls = ['check', 'home', 'closed', 'normal'].map(el);
-  let busy = false, confirmation = '';
+  let busy = false, confirmation = '', currentMode = '', lastResult = null;
 
   async function request(action, fields = {}) {
     const reply = await api('/api/unblock', {action: 'nearby.' + action, ...fields}, {timeoutMs: 60000});
@@ -28042,7 +28050,20 @@ function setupNetworkUi() {
     return reply;
   }
 
+  function renderResult() {
+    if (!lastResult) {
+      el('result').textContent = '';
+      return;
+    }
+    const kinds = (lastResult.kinds || []).map(kind => label('type.' + kind));
+    const parts = [label(lastResult.reason, {count: lastResult.count, kinds: kinds.join(', ')})];
+    const blockers = (lastResult.blockers || []).map(item => label('blocker.' + item));
+    if (blockers.length) parts.push(...blockers);
+    el('result').textContent = parts.join(' ');
+  }
+
   function mode(value) {
+    currentMode = value;
     el('mode').textContent = label(value);
     el('check').hidden = value === 'closed';
     el('closed').hidden = value === 'closed';
@@ -28054,22 +28075,27 @@ function setupNetworkUi() {
     busy = true;
     controls.forEach(button => { button.disabled = true; });
     el('home').hidden = true;
-    el('result').textContent = choice ? label('wait') : '';
+    if (choice) {
+      lastResult = null;
+      el('result').textContent = label('wait');
+    }
     try {
       if (choice === 'check') {
         const reply = await request('check', {agree: true});
         confirmation = reply.confirm || '';
-        const kinds = (reply.kinds || []).map(kind => label('type.' + kind));
-        el('result').textContent = label(reply.reason, {count: reply.count, kinds: kinds.join(', ')});
+        lastResult = {reason: reply.reason, count: reply.count, kinds: reply.kinds, blockers: reply.blockers};
+        renderResult();
         el('home').hidden = !confirmation;
       } else if (choice) {
         const reply = await request('change', {choice, agree: true, confirm: confirmation});
         confirmation = '';
-        el('result').textContent = reply.reason === choice ? '' : label(reply.reason);
+        lastResult = reply.reason === choice ? null : {reason: reply.reason};
+        renderResult();
       }
       mode((await request('status')).mode);
     } catch {
-      el('result').textContent = label('error');
+      lastResult = {reason: 'error'};
+      renderResult();
     } finally {
       controls.forEach(button => { button.disabled = false; });
       busy = false;
@@ -28079,6 +28105,10 @@ function setupNetworkUi() {
   panel.addEventListener('toggle', () => {
     if (panel.open) run('');
     else confirmation = '';
+  });
+  document.addEventListener('pwb:language', () => {
+    if (currentMode) el('mode').textContent = label(currentMode);
+    if (lastResult) renderResult();
   });
   for (const choice of ['check', 'home', 'closed', 'normal']) {
     el(choice).addEventListener('click', () => run(choice));

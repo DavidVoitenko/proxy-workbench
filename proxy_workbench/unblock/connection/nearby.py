@@ -15,12 +15,16 @@ from proxy_workbench.base.local_network import route_addresses
 from ..nodes.model import UnblockError
 
 
+MULTICAST_ROUTES = ('224.0.0.0/4', '255.255.255.255/32', 'ff02::/16')
+# Exclude CGNAT (100.64.0.0/10), TUN/fake-ip (198.18.0.0/15), and fc00::/7 (overlaps Mihomo IPv6 TUN/fake-ip).
+HOME_ROUTES = ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', *MULTICAST_ROUTES, 'fe80::/10')
 _GROUPS = {4: ('224.0.0.251', '239.255.255.250'), 6: ('ff02::fb', 'ff02::c')}
 _PRIVATE = tuple(map(ipaddress.ip_network, ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16',
                                            '169.254.0.0/16', 'fe80::/10', 'fc00::/7')))
 _SERVICES = {
     '_googlecast._tcp': 'cast', '_airplay._tcp': 'airplay', '_raop._tcp': 'airplay',
     '_ipp._tcp': 'printer', '_ipps._tcp': 'printer', '_printer._tcp': 'printer',
+    '_pdl-datastream._tcp': 'printer',
     '_rtsp._tcp': 'camera', '_hap._tcp': 'home', '_matter._tcp': 'home', '_home-assistant._tcp': 'home',
 }
 _PTR = {tuple((name + '.local').encode().split(b'.')): kind for name, kind in _SERVICES.items()}
@@ -39,8 +43,9 @@ def configure(config, options):
     if options.direct_private:
         # No DIRECT rule for discovery UDP. Mihomo reuses a socket's first outbound for later destinations.
         outside = config['tun'].setdefault('route-exclude-address', [])
-        outside.extend([*(group + '/32' for group in _GROUPS[4]), *(group + '/128' for group in _GROUPS[6]),
-                        'fe80::/10'])
+        for net in HOME_ROUTES:
+            if net not in outside:
+                outside.append(net)
     else:
         # Even a later direct-app or "only these sites" rule must not undo isolation.
         first.extend(f'DOMAIN-SUFFIX,{name},REJECT' for name in profile.LOCAL_NAMES)
@@ -163,7 +168,9 @@ def _ssdp(data):
     target = fields.get(b'st', b'')
     if not fields.get(b'usn', b'').startswith(b'uuid:') or not target:
         return set()
-    for part, category in ((b'printer', 'printer'), (b'camera', 'camera'), (b'mediarenderer', 'media'),
+    for part, category in ((b'dial-multiscreen', 'cast'), (b'chromecast', 'cast'),
+                           (b'printer', 'printer'), (b'camera', 'camera'), (b'onvif', 'camera'),
+                           (b'networkvideotransmitter', 'camera'), (b'mediarenderer', 'media'),
                            (b'light', 'home'), (b'basicevent', 'home')):
         if part in target:
             return {category}
@@ -240,12 +247,22 @@ def mode(service):
     return 'closed' if saved or home is False else 'home' if home else 'normal'
 
 
-def _protected(service):
-    settings = service.connection.settings
+def _protected(service, settings=None):
+    settings = service.connection.settings if settings is None else settings
     return (service.promise.hidden_wish() or service.guard.holds or settings.get('hide_address')
             or settings.get('shield', 'one') != 'one' or settings.get('chain') or settings.get('pairs')
             or settings.get('only') in ('double', 'sealed', 'tor') or settings.get('strict_network')
             or service.options().get('strict_network'))
+
+
+def option_updates(service, settings):
+    """Extra profile options for `Connection.options`; empty when in normal mode."""
+    if not settings.get('device') or service.extra.get('gateway'):
+        return {}
+    local = mode(service)
+    if local == 'normal':
+        return {}
+    return dict(nearby=True, direct_private=local == 'home' and not _protected(service, settings))
 
 
 def _reason(service):
@@ -283,9 +300,20 @@ async def check(service, job, agree):
     result = await blocking(discover, link, stopped)
     if stopped() or link != await blocking(_link, service) or stopped():
         return dict(reason='changed')
-    if mode(service) == 'normal' and link.sign:
+    current = mode(service)
+    blockers = []
+    if current == 'normal':
+        blockers.append('vpn_routes')
+        if not link.sign:
+            blockers.append('router_unknown')
+    if result['reason'] == 'blocked':
+        blockers.append('firewall')
+    elif result['reason'] == 'quiet' and current == 'home':
+        blockers.append('lan_isolation')
+    can_fix = current == 'normal' and bool(link.sign)
+    if can_fix:
         job.answer = dict(confirm=service.confirm.issue('nearby', (session, link)))
-    return result
+    return dict(result, blockers=blockers, can_fix=can_fix)
 
 
 async def _apply(service, choice, home=None):
@@ -331,8 +359,11 @@ async def change(service, choice, agree, confirm):
             return dict(reason='changed')
         if home != await blocking(_link, service) or _reason(service) or session is not connection.session:
             return dict(reason='changed')
-    if choice == 'normal' and connection.captured() and (_protected(service) or not connection.steady()):
-        return dict(reason='protected')
+    if choice == 'normal' and connection.captured():
+        if _protected(service):
+            return dict(reason='protected')
+        if not connection.steady() or connection.holding:
+            return dict(reason='offline')
     async with connection._turn:
         # Once the helper has started, cancellation must not separate its rules from our state.
         task = asyncio.create_task(_apply(service, choice, home))

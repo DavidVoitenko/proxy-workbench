@@ -341,7 +341,7 @@ class Wall:
         self._tool = next((path for path in ('/usr/sbin/ip', '/sbin/ip', '/usr/bin/ip', '/bin/ip',
                                              '/run/current-system/sw/bin/ip') if os.access(path, os.X_OK)), None)
         self._now, self._filter = None, Filter()
-        self.answers = ()                       # TCP ports, see the head of this module.
+        self.answers, self.multicast = (), False        # TCP ports, see the head of this module; opt-in LAN multicast.
         self._before = {family: self._list(family) for family in (4, 6)}
 
     def _ip(self, family, *rest):
@@ -371,6 +371,9 @@ class Wall:
             rows += [('from', '0.0.0.0', 'goto', after), ('iif', 'lo', 'goto', last)]
         rows += [('ipproto', kind, 'dport', '53', *way) for kind in ('udp', 'tcp') for way in closed]
         if everything:
+            if lan and self.multicast:
+                from .nearby import MULTICAST_ROUTES
+                rows += [(*to, *main) for to in of(MULTICAST_ROUTES)]
             rows += [(*to, *near) for to in of(profile.PRIVATE_NETWORKS)] if lan else []
             rows += closed
         if len(rows) >= len(self._OWN):
@@ -380,7 +383,7 @@ class Wall:
 
     def build(self, outside, lan, core, everything=True):
         wanted = tuple(outside), lan, everything
-        now = *wanted, *self.answers
+        now = *wanted, *self.answers, self.multicast
         if now == self._now:
             return
         self._withdraw()
