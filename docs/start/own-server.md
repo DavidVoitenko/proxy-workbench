@@ -37,6 +37,42 @@ For experienced people. You rent a small server in another country, and the app 
 
 **One thing to know.** The hosting company knows who pays, and an address can be blocked later. The file `id_ed25519` opens your server: never send it to anyone.
 
+## Three entrances on one server
+
+Choose this installation instead of the button above if you want spare entrances for a computer and an Android phone. One address hosts VLESS Reality with ML-KEM-768 and X25519 key exchange, Hysteria 2 with Salamander obfuscation and AmneziaWG. Switching entrances cannot help if the whole address is blocked.
+
+On your computer, open the Proxy Workbench source folder. You need Python 3.11 or later with the packages in `requirements.txt`, OpenSSH and the Go version in `native/android-vpn/engine/go.mod`. Only installation needs Go. The server needs Debian or Ubuntu, an x86-64 or ARM64 processor, Python 3, systemd and nftables or iptables.
+
+Replace `SERVER` with the server address and `COVER` with a cover site name without `https://`. Run this command on your computer.
+
+```sh
+python3 -m proxy_workbench.unblock.servers.strong install SERVER --cover COVER
+```
+
+1. Compare the SSH fingerprint with the hosting panel. If it matches, type `yes`. The defaults are `root`, port 22 and `~/.ssh/id_ed25519`. To change them, add `--user ubuntu`, `--ssh-port 2222` or `--identity PATH` with your own values to each command. The user needs administrator access without a password prompt.
+2. Review the changes. The default ports are 443 for TCP and UDP and 51820 for UDP. To choose others, use `--port` and `--awg-port`. The program adjusts the server firewall. If your host has a separate firewall, open the same ports there. Type `yes` to install. The computer downloads any missing Go modules and the server gets Mihomo from GitHub. Both services run under a separate account called `pwb-strong`.
+3. Open the folder shown. Paste the entire line from `computer.txt` into the key field under **Internet**. For automatic switching, select **The first working one, in order**. On Android, open the QR scanner in Workbench VPN and scan `phone.svg` on your computer screen. Check that you have three entries and keep automatic selection on. If your list already contains other servers, the app may choose them too.
+4. Each device gets its own set. Its `.txt` and `.svg` files grant the same access. Treat them like passwords and keep them out of shared folders.
+
+### Change ports, cover site and keys
+
+Choose two new free ports and replace `NEW-COVER` with a different site name.
+
+```sh
+python3 -m proxy_workbench.unblock.servers.strong rotate SERVER --cover NEW-COVER --port 8443 --awg-port 51821
+```
+
+The previous entrances stay open. Add the new sets to both devices and try the new entrances individually. Old keys remain valid until you retire them. Then choose one command.
+
+- To retire the old entrances and keep the new ones, run `python3 -m proxy_workbench.unblock.servers.strong finish SERVER`.
+- To keep only the previous entrances, run `python3 -m proxy_workbench.unblock.servers.strong rollback SERVER`.
+
+### Updates and removal
+
+Automatic updates are off. Run `python3 -m proxy_workbench.unblock.servers.strong updates-on SERVER` to check the project's list on GitHub daily for a new Mihomo. The server verifies the SHA-256 checksums of the archive and the program and checks the configuration. Restarting may interrupt Reality and Hysteria 2 connections. If the new core fails to open the ports, the previous version is restored. A fresh installation rebuilds AmneziaWG separately. To turn off updates, run `python3 -m proxy_workbench.unblock.servers.strong updates-off SERVER`.
+
+Run `python3 -m proxy_workbench.unblock.servers.strong remove SERVER` to remove this installation's services, timer, files, firewall rules and account from the server. Delete old entries and files on your devices and close any ports you opened in the hosting panel. Hosting charges continue until you cancel the rental.
+
 ## If it did not work
 
 - **“Could not work with the server.”** Check the address. Some companies use another name instead of `root`, for example `ubuntu`: type it in **User**.

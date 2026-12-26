@@ -55,7 +55,7 @@ if __name__ == '__main__':
     sys.exit(0 if firewall_apply(rules) else 1)
 '''
 
-_WORKER = r'''
+_HELPERS = r'''
 import base64
 import fcntl
 import glob
@@ -263,6 +263,9 @@ def install_core(target, blob):
     return True
 
 
+'''
+
+_WORKER = _HELPERS + r'''
 def wait_started(ports):
     until = time.monotonic() + START_SECONDS
     while time.monotonic() < until:
@@ -629,8 +632,9 @@ async def _receive(proc, on_progress):
     return answer
 
 
-async def _remote(access, request, *, blob=b'', on_progress=None, timeout=60):
-    program = _program()
+async def _remote(access, request, *, blob=b'', on_progress=None, timeout=60, program=None):
+    if program is None:
+        program = _program()
     if blob:
         request = dict(request, blob=len(blob))
     parts = program, json.dumps(request).encode('ascii') + b'\n', blob
