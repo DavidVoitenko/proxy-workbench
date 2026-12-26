@@ -30,6 +30,7 @@ Jika Mac Anda tidak memiliki pemilih program, aktifkan **Entire computer** (Selu
 
 1. Buka [Workbench VPN](phone-android.id.md), ketuk **Untuk apa: semua**, lalu pilih **Panggilan** (atau buka **Lainnya** → **Permainan dan panggilan**).
 2. Ketuk **Hubungkan**. Jika Anda setuju aplikasi lain melihat alamat Anda, matikan aplikasi lain di bawah **Lainnya** → **Aplikasi yang menggunakan VPN**.
+3. Kembali dan ketuk **Hubungkan ulang sekarang** jika diminta. Jika Android memblokir koneksi tanpa VPN, aplikasi lain tidak akan memiliki akses internet.
 
 Server gratis sering memutus UDP atau terputus di tengah panggilan; untuk obrolan suara panjang dan berbagi layar, [server sendiri](own-server.id.md) lebih stabil. Jangan masukkan kata sandi Discord Anda di server publik gratis ([Apakah ini aman?](is-it-safe.id.md)).
 

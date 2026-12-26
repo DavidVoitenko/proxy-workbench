@@ -28,6 +28,7 @@ Mac’inizde program seçici yoksa sesli aramalar için **Tüm bilgisayar** seç
 
 1. [Workbench VPN](phone-android.tr.md) uygulamasını açın, **Ne için: her şey** seçeneğine dokunun ve **Aramalar** seçin (veya **Daha fazla** → **Oyunlar ve aramalar** bölümünü açın).
 2. **Bağlan** seçeneğine dokunun. Diğer uygulamaların adresinizi görmesini kabul ediyorsanız **Daha fazla** → **VPN kullanan uygulamalar** altında diğer uygulamaları kapatın.
+3. Geri dönün ve istenirse **Yeniden bağlan** seçeneğine dokunun. Android VPN olmadan bağlantıları engelliyorsa diğer uygulamaların internet erişimi olmaz.
 
 Ücretsiz sunucular çoğu zaman UDP’yi keser veya görüşmenin ortasında kopar; uzun sesli sohbetler ve ekran paylaşımı için [kendi sunucunuz](own-server.tr.md) daha kararlıdır. Ücretsiz herkese açık sunucularda Discord parolanızı girmeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
 

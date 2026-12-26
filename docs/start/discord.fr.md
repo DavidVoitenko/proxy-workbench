@@ -28,6 +28,7 @@ Si votre Mac n’a pas de sélecteur de programmes, activez **Tout l’ordinateu
 
 1. Ouvrez [Workbench VPN](phone-android.fr.md), touchez **Usage : tout** et choisissez **Appels** (ou ouvrez **Plus** → **Jeux et appels**).
 2. Touchez **Se connecter**. Si vous acceptez que d’autres applications voient votre adresse, désactivez les autres applications sous **Plus** → **Applications utilisant le VPN**.
+3. Revenez en arrière et touchez **Reconnecter** si cela vous est demandé. Si Android bloque les connexions sans VPN, les autres applications n’auront pas accès à Internet.
 
 Les serveurs gratuits coupent souvent l’UDP ou se déconnectent en plein appel ; pour de longs vocaux et le partage d’écran, [votre propre serveur](own-server.fr.md) est plus stable. Ne saisissez pas votre mot de passe Discord sur des serveurs publics gratuits ([Est-ce sûr ?](is-it-safe.fr.md)).
 

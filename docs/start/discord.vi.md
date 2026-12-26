@@ -30,6 +30,7 @@ Nếu máy Mac của bạn không có mục chọn chương trình, hãy bật *
 
 1. Mở [Workbench VPN](phone-android.vi.md), chạm **Dùng cho: mọi việc**, rồi chọn **Cuộc gọi** (hoặc mở **Thêm** → **Trò chơi và cuộc gọi**).
 2. Chạm **Kết nối**. Nếu bạn đồng ý cho các ứng dụng khác thấy địa chỉ của mình, hãy tắt các ứng dụng khác trong mục **Thêm** → **Ứng dụng nào dùng VPN**.
+3. Quay lại và chạm **Kết nối lại** nếu được nhắc. Nếu Android chặn kết nối khi không có VPN, các ứng dụng khác sẽ không có internet.
 
 Máy chủ miễn phí thường chặn UDP hoặc ngắt giữa cuộc gọi; nếu cần gọi thoại lâu và chia sẻ màn hình, [máy chủ của riêng bạn](own-server.vi.md) sẽ ổn định hơn. Đừng nhập mật khẩu Discord trên máy chủ công khai miễn phí ([Có an toàn không?](is-it-safe.vi.md)).
 
