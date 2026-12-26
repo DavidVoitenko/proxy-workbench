@@ -743,6 +743,8 @@ async def more(service, job, country):
             checked_at = int(time.time())
             for node in good:
                 service.lists._found[node.key] = dict(node=node, latency_ms=delays.get(node.key), at=checked_at)
+            while len(service.lists._found) > 200:
+                del service.lists._found[next(iter(service.lists._found))]
             return dict(country=country, found=len(good), checked=done, left=service.lists.left(country)[1])
         finally:
             service.lists._more_lock.release()
@@ -796,3 +798,138 @@ async def other(service, job):
     row = min(rows, key=lambda row: (turn.get(row['id'], 0.0), row['id'] not in stars, row['delay']))
     connection.select(row['id'])
     return dict(id=row['id'], country=place.get(row['id']), latency_ms=row['delay'])
+
+
+@job('site_countries.find', key='site_country', country=str)
+async def find_for_site(service, job, country):
+    """Find and verify a working server for one country rule using the same checks as the main connection."""
+    from ..connection import controller, runtime
+    from ..nodes import profile
+    from . import rules as service_rules, sites as service_sites
+    country = clean(country)
+    if not country:
+        raise UnblockError('invalid_country')
+    settings = service.options()
+    reason = service_rules.site_countries_waits(service, settings)
+    if reason in ('shield', 'tor'):
+        raise UnblockError('shield_on')
+    if reason is not None:
+        raise UnblockError('not_allowed')
+    if country in settings['avoid_countries']:
+        raise UnblockError('countries_avoided')
+    if service.connection.captured():
+        raise UnblockError('not_allowed')
+    if service.auto.running:
+        raise UnblockError('busy')
+    allow_public = bool(settings['allow_public'])
+    await blocking(known_places, service)
+
+    def gather():
+        from .connection import is_warp
+        away = _banned_keys(service)
+        seen_map = service.private.get('seen', {})
+        items, keys = [], set()
+        for entry, public in service.entries():
+            node = entry.node
+            if not entry.enabled or node.key in keys or node.key in away:
+                continue
+            if profile.is_local(node.server) or is_warp(node) or service.guard.bad(node):
+                continue
+            if node.source == 'personal':
+                if of(service, node) == country and not (entry.check and entry.check['ok'] and public['id'] in seen_map):
+                    items.append(node)
+                    keys.add(node.key)
+            elif allow_public and of(service, node) == country and seen_map.get(public['id']) != country:
+                items.append(node)
+                keys.add(node.key)
+        return items, keys
+
+    candidates, have = await blocking(gather)
+    if allow_public and len(candidates) < 8:
+        if not service.lists.nodes:
+            await service.lists.read(strict=service.promise.hidden_wish())
+        known, _ = await blocking(service.lists.left, country)
+        if known < FEW_COUNTRY:
+            await service.lists.read_country(country, strict=service.promise.hidden_wish())
+        extra = await blocking(_more_candidates, service, country)
+        for node in extra:
+            if node.key not in have:
+                candidates.append(node)
+                have.add(node.key)
+    candidates = service.shield.unseen(candidates[:MORE_PORTION])
+    if not candidates:
+        return dict(country=country, found=0, checked=0, need_public=not allow_public)
+
+    assigned = [site for site, code in (settings.get('site_countries') or {}).items() if code == country]
+    needed = list(dict.fromkeys(assigned[:service_sites.MAX_SITES] or service_sites.blocked_sites.SITES))
+    probe_settings = {**settings, 'country': country, 'site_countries': {}}
+    options = service.connection.options(probe_settings)
+    progress_total = len(candidates)
+    job.progress(0, progress_total)
+
+    def stopped():
+        return job.stopped() or service.auto.running or service.connection.stopping or service.connection.captured()
+
+    def search():
+        lock = threading.Lock()
+        done, places, good, failed, checked_rows = 0, {}, [], [], []
+        while not service.lists._more_lock.acquire(timeout=0.05):
+            if stopped():
+                raise UnblockError('cancelled')
+        try:
+            def on_check(row):
+                nonlocal done
+                with lock:
+                    done += 1
+                    checked_rows.append(row)
+                    if not row.ok and row.code != 'not_checked':
+                        failed.append(row.node)
+                job.progress(min(done, progress_total), progress_total)
+
+            def on_result(row):
+                if isinstance(row, service_sites.Seen):
+                    with lock:
+                        if row.place is not None:
+                            places[row.node.key[:16]] = row.place
+                        if row.ok:
+                            good.append(row.node)
+                        else:
+                            failed.append(row.node)
+                else:
+                    with lock:
+                        failed.append(row.node)
+
+            dns = None
+            with suppress(UnblockError):
+                dns = runtime.Session._resolver(profile.build(candidates, options, mixed_port=1, control_port=2, secret='-'))
+            url = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
+            spoken = {}
+            with service.sites._noted(spoken), controller.Cores(service.data) as cores:
+                rows = controller.check(service.data, candidates, want=8, dns=dns, cancelled=stopped,
+                                        on_result=on_check, cores=cores, spoken=spoken, **url)
+                alive = [row.node for row in controller.rank(rows, seed=service.spread_seed()) if row.ok]
+                if alive and not stopped():
+                    scan = service_sites._Scan(cores, needed, timeout=8.0, want=2, dns=dns,
+                                               cancelled=stopped, on_result=on_result, on_site=lambda *_: None,
+                                               network=service.sites.network, country=country)
+                    scan.spoken = spoken
+                    scan.run(alive)
+            if stopped():
+                raise UnblockError('cancelled')
+            if checked_rows:
+                service.remember(checked_rows)
+            if places:
+                seen(service, places)
+            if failed:
+                service.lists.note(failed)
+            public_good = [node for node in good if node.source == 'public']
+            if public_good:
+                service.store.save_public(public_good, replace=False)
+                service.remember([row for row in checked_rows if row.node.key in {node.key for node in public_good}])
+            if good and service.connection.session is not None:
+                service.connection.renew()
+            return dict(country=country, found=len(good), checked=done, need_public=False)
+        finally:
+            service.lists._more_lock.release()
+
+    return await blocking(search)

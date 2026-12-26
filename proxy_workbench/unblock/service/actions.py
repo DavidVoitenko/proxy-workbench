@@ -27,7 +27,7 @@ from . import (
 from ..nodes.model import MAX_NAME, UnblockError
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
-from .rules import APPS, clean_apps_mode, clean_programs
+from .rules import APPS, clean_apps_mode, clean_programs, clean_site_countries
 from .tools import Tool, agreed, given, stopper
 
 
@@ -220,7 +220,7 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  direct_apps=(list, None), apps_mode=(str, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None),
                  shield=(str, None), entry_country=(str, None), own_place=(str, None), checked_only=(bool, None),
                  strange_on=(bool, None), home_off=(bool, None), weak_link=(bool, None),
-                 strict_network=(bool, None), two_paths=(bool, None))
+                 strict_network=(bool, None), two_paths=(bool, None), site_countries=(dict, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), loyal=(bool, False),
@@ -253,6 +253,8 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         changes['direct_apps'] = clean_programs(changes['direct_apps'], service.options()['direct_apps'])
     if 'apps_mode' in changes:
         changes['apps_mode'] = clean_apps_mode(changes['apps_mode'])
+    if 'site_countries' in changes:
+        changes['site_countries'] = clean_site_countries(changes['site_countries'])
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
@@ -314,6 +316,8 @@ def tell(service, before):
             service._lists._found.clear()
     if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public', 'checked_only')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
+    if now['site_countries'] != before['site_countries'] or now['avoid_countries'] != before['avoid_countries']:
+        service.connection.look()
 
 
 @action('ai.services')

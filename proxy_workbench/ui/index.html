@@ -1137,6 +1137,18 @@
               <textarea id="ob-direct" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea>
               <p class="ob-programs-wait" id="ob-sites-wait" hidden data-i18n="workspace.unblock.routes.exceptWait">While your address is hidden, the exceptions do not count.</p>
             </div>
+            <fieldset class="ob-choices" id="ob-site-countries" hidden>
+              <legend data-i18n="workspace.unblock.siteCountry.title">Open a site from a country</legend>
+              <p class="hint" id="ob-site-countries-hint" data-i18n="workspace.unblock.siteCountry.hint">Choose a country for a site. If it is empty, the site opens as before. Up to 20 sites and 4 countries.</p>
+              <p class="ob-programs-wait" id="ob-site-countries-wait" hidden></p>
+              <ul id="ob-site-countries-list" class="ob-programs ob-site-countries-list" hidden></ul>
+              <div class="ob-site-countries-add">
+                <input id="ob-site-country-host" type="text" maxlength="253" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org" data-i18n-aria-label="workspace.unblock.siteCountry.siteLabel" aria-label="Site address">
+                <select id="ob-site-country-code" data-i18n-aria-label="workspace.unblock.siteCountry.countryLabel" aria-label="Country"></select>
+                <button type="button" class="button light" id="ob-site-country-add" data-i18n="workspace.unblock.siteCountry.add">Add</button>
+              </div>
+              <div id="ob-site-countries-message" role="status"></div>
+            </fieldset>
             <fieldset class="ob-choices" id="ob-programs" hidden>
               <legend data-i18n="workspace.unblock.programs.heading">Programs</legend>
               <div id="ob-programs-mode" class="ob-programs-mode">
