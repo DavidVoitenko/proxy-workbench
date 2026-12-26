@@ -7,10 +7,10 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 from proxy_workbench.unblock.diagnosis import passing, stealth
-from proxy_workbench.unblock.diagnosis.diagnose_net import HTTP, SAMPLE, Visit
+from proxy_workbench.unblock.diagnosis.diagnose_net import Ask, HTTP, Network, SAMPLE, Visit, _Stream
 from proxy_workbench.unblock.nodes.model import Node, UnblockError
 from proxy_workbench.unblock.service.service import Service
-from proxy_workbench.unblock.ways.stealth import Choice
+from proxy_workbench.unblock.ways.stealth import Choice, find
 from tests.support.offline_guard import offline_network
 
 
@@ -105,6 +105,15 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.find(agree=True)['method'], 'original')
         self.assertIsNone(self.service.passing.stealth())
 
+    def test_an_unknown_network_cannot_lend_its_hint_to_another_one(self):
+        self.network.return_value = ''
+        self.probe.side_effect = [RESET, OPEN, OPEN]
+        self.assertEqual(self.find(agree=True)['method'], 'records')
+        self.assertIsNone(self.service.passing.known('stealth'))
+        hint = dict(id=self.nodes[0].key[:16], method='records', at=int(passing.time.time()))
+        self.service.passing.note(stealth=hint)
+        self.assertEqual(self.find(agree=True)['method'], 'original')
+
     def test_forget_restores_the_original_first_trial_and_preserves_ordinary_history(self):
         self.service.passing.note(ports={'443': [1, 2]})
         before = self.find(agree=True)
@@ -142,6 +151,23 @@ class ServiceTests(unittest.TestCase):
             self.assertIsNone(self.service.passing.stealth())
         self.assertEqual(self.core.close.call_count, 2)
 
+    def test_a_server_disabled_during_a_trial_is_not_retried_or_remembered(self):
+        def disable(*_):
+            self.service.store.enable(self.nodes[0], enabled=False)
+            return RESET
+
+        self.probe.side_effect = disable
+        self.assertEqual(self.find(agree=True)['code'], 'busy')
+        self.probe.assert_awaited_once()
+        self.assertIsNone(self.service.passing.stealth())
+
+    def test_unconfirmed_cleanup_stops_the_search(self):
+        self.core.close.return_value = False
+        self.probe.side_effect = [RESET, OPEN]
+        self.assertEqual(self.find(agree=True)['code'], 'cleanup_unconfirmed')
+        self.probe.assert_awaited_once()
+        self.assertIsNone(self.service.passing.stealth())
+
     def test_cancel_closes_the_core_and_does_not_learn(self):
         started, closed = threading.Event(), threading.Event()
         self.core.close.side_effect = closed.set
@@ -163,6 +189,31 @@ class ServiceTests(unittest.TestCase):
 
 
 class ProbeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_slow_page_keeps_the_status_and_byte_count_before_the_trial_expires(self):
+        reader, writer = asyncio.StreamReader(), Mock(drain=AsyncMock())
+        partial = b'HTTP/1.1 200 OK\r\nContent-Length: 65536\r\n\r\n' + b'x' * 8192
+        reader.feed_data(partial)
+        network = Network()
+        network._open = AsyncMock(return_value=('ok', _Stream(reader, writer)))
+        network._handshake = AsyncMock(return_value='ok')
+        # Already buffered data can be read. The next read hits the absolute deadline.
+        ask = Ask(deadline=asyncio.get_running_loop().time())
+        visit = await network.visit('entry.test', 443, 'entry.test', ask=ask)
+        self.assertEqual((visit.http.status, visit.http.outcome), (200, 'slow'))
+        self.assertGreaterEqual(visit.http.size, len(partial))
+        writer.transport.abort.assert_called_once()
+
+    async def test_resolver_timeout_is_not_a_hello_failure(self):
+        probe = stealth._Probe(None, Mock(), lambda: None)
+        probe.resolver = AsyncMock()
+        probe.resolver.resolve.side_effect = TimeoutError
+        nodes = [Node.build(dict(type='trojan', server='entry.test', port=port)) for port in (443, 80)]
+        result = await find(nodes, probe)
+        self.assertEqual([row['code'] for row in result.trials], ['dns_failed'])
+        self.assertEqual(result.suspect, 'unknown')
+        probe.resolver.resolve.assert_awaited_once_with('entry.test')
+        probe.network.assert_not_called()
+
     async def test_no_repeated_lookup_after_failure(self):
         probe = stealth._Probe(None, Mock(), lambda: None)
         probe.resolver = AsyncMock()

@@ -6,14 +6,16 @@ Another transport, port, ECH configuration or multiplex protocol needs a matchin
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 from dataclasses import dataclass, field
 from itertools import islice
+import re
 import time
 
 from ..diagnosis.blocked_sites import REFUSALS
 from ..diagnosis.diagnose import _frozen, _literal
 from ..diagnosis.diagnose_net import SAMPLE, Visit
-from ..nodes import profile
+from ..nodes import options, profile
 from ..nodes.model import MAX_NODES, Node, UnblockError
 
 
@@ -56,15 +58,32 @@ class Result:
 
 def _usable(node):
     opts = node.options
-    if any(type(opts.get(key, {})) is not dict for key in ('xhttp-opts', 'ech-opts', 'smux', 'reality-opts')):
+    for key in ('xhttp-opts', 'ech-opts', 'smux', 'reality-opts'):
+        fields = opts.get(key, {})
+        if type(fields) is not dict or fields.keys() - options.OPTIONS[key].keys():
+            return False
+    # Older stores may hold raw fields. A string such as "false" must not enable TLS here.
+    flags = ('tls', 'skip-cert-verify', 'disable-sni', 'global-padding')
+    if any(type(opts.get(key, False)) is not bool for key in flags):
         return False
+    if any(type(opts.get('smux', {}).get(key, False)) is not bool for key in ('enabled', 'padding')):
+        return False
+    if any(type(opts.get(key, '')) is not str for key in ('network', 'sni', 'servername', 'fingerprint')):
+        return False
+    if 'fingerprint' in opts and not re.fullmatch('[a-fA-F0-9]{64}', opts['fingerprint']):
+        return False
+    if node.security == 'reality':
+        key = opts['reality-opts'].get('public-key')
+        if type(key) is not str or not options.decode(key, 32) or not (opts.get('tls') or node.kind == 'trojan'):
+            return False
     if (node.security != 'reality' and not profile._certified(node)) or profile.is_local(node.server):
         return False
     # No extra discovery services or second endpoint in a short comparison.
-    if opts.get('realm-opts') or (opts.get('xhttp-opts') or {}).get('download-settings'):
+    if opts.get('realm-opts') or opts.get('ip') or 'download-settings' in opts.get('xhttp-opts', {}):
         return False
-    ech = opts.get('ech-opts') or {}
-    return not ech.get('enable') or bool(ech.get('config'))
+    ech = opts.get('ech-opts', {})
+    return (ech.get('enable', False) is False or ech.get('enable') is True
+            and type(ech.get('config')) is str and bool(options.decode(ech['config'])))
 
 
 def _method(node):
@@ -104,6 +123,8 @@ def _previous(nodes, remembered):
     if remembered:
         for node in nodes:
             if node.key[:16] == remembered[0]:
+                if remembered[1] == 'encrypted_dns' and not _literal(node.server):
+                    return Choice(node, 'encrypted_dns')
                 return next((item for item in (Choice(node, _method(node)), *_changes(node))
                              if item.key == remembered), None)
 
@@ -144,15 +165,33 @@ def _cut(first, again):
 def _outcome(visit, full):
     from ..service.sites import judge
 
-    if visit.tcp in ('dns', 'invalid', 'unsupported'):
+    if visit.tcp in ('dns', 'invalid', 'unsupported', 'unreachable', 'refused'):
         return 'dns_failed' if visit.tcp == 'dns' else visit.tcp
     code = judge(visit)
-    if code == 'site_unreachable' and _frozen(visit) and visit.http.outcome == 'stalled':
+    if (code == 'site_unreachable' and visit.tls == 'ok' and visit.http
+            and (visit.http.outcome == 'slow' or _frozen(visit) and visit.http.outcome == 'stalled')):
         # A stall inside the first large TLS record can hide even the HTTP response head.
         return 'throttled'
     if code is None and (not 200 <= visit.http.status < 300 or full and visit.http.size < SAMPLE):
         return 'site_error'
     return code
+
+
+def _endpoint(node):
+    return node.server.rstrip('.'), node.port, profile.needs_udp(node)
+
+
+def _alternatives(base, others, visit, suspect):
+    priority = 'udp_blocked' if profile.needs_udp(base) else suspect
+    alternatives = _order(others, 'dns_failed' if visit.tcp == 'dns' else priority)
+    if visit.tcp in ('dns', 'invalid', 'unreachable', 'refused'):
+        return alternatives
+    changes = list(_changes(base))
+    if suspect in ('cut', 'throttled', 'dns_poisoned') or visit.http:
+        return [*alternatives, *changes]
+    if suspect == 'sni_blocked' and changes and changes[0].fragment:
+        return [changes[0], *alternatives, *changes[1:]]
+    return [*changes[:2], *alternatives[:1], *changes[2:], *alternatives[1:]]
 
 
 async def find(nodes, probe, *, report=None, remembered=None, selected=False, guard=lambda: None):
@@ -166,22 +205,37 @@ async def find(nodes, probe, *, report=None, remembered=None, selected=False, gu
     available = [node for node in dict.fromkeys(islice(nodes, MAX_NODES)) if _usable(node)]
     if not available:
         raise UnblockError('no_working_node')
-    if not selected and udp in ('closed', 'filtered'):
+    prefer_tcp = not selected and udp in ('closed', 'filtered') and any(map(profile.needs_udp, available))
+    if prefer_tcp:
         available.sort(key=profile.needs_udp)
     base = available[0]
+    # Use the existing direct diagnosis. Never disclose a server name to the system DNS to compare it.
+    hint = _hint(report)
     ordinary = Choice(base, 'original')
-    changes = list(_changes(base))
+    if (hint == 'dns_poisoned' and getattr(report, 'host', None) == base.server.rstrip('.')
+            and not _literal(base.server) and not report.redirect and report.confidence != 'low'):
+        ordinary = Choice(base, 'encrypted_dns')
+    elif prefer_tcp and not profile.needs_udp(base):
+        ordinary = Choice(base, _method(base))
+        hint = 'udp_blocked'
     others = [Choice(node, _method(node)) for node in available[1:]]
     previous = _previous(available, remembered)
-    if previous and previous.original == base and previous not in changes:
+    if previous and previous.node == base and not previous.fragment:
         previous = None  # The same request as the ordinary one.
-    pending = [previous, ordinary] if previous else [ordinary]
-    suspect = 'udp_blocked' if udp in ('closed', 'filtered') else _hint(report)
+    pending = deque([previous, ordinary] if previous else [ordinary])
+    suspect = hint
+    full = suspect == 'throttled'
     trials, first, winner = [], None, None
-    tried = set()
+    tried, missing, unreachable = set(), set(), set()
+
+    def failed(node):
+        return node.server.rstrip('.') in missing or _endpoint(node) in unreachable
+
     while pending and len(trials) < TRIES:
+        choice = pending.popleft()
+        if failed(choice.original):
+            continue
         guard()
-        choice = pending.pop(0)
         wire = choice.node.key, choice.fragment
         if wire in tried and choice != ordinary:
             continue
@@ -198,13 +252,16 @@ async def find(nodes, probe, *, report=None, remembered=None, selected=False, gu
         except OSError:
             visit = Visit('reset')
         guard()
-        code = _outcome(visit, suspect in ('cut', 'throttled') or first is not None and _frozen(first))
+        code = _outcome(visit, full)
         size = visit.http.size if visit.http else 0
         trials.append(dict(method=choice.method, port=choice.original.port, code=code or 'ok', size=size,
                            ms=round(1000 * (time.monotonic() - begin))))
         if code is None:
             winner = choice
-            if first and first.http is None and first.tcp in ('ok', 'reset', 'timeout'):
+            if first is None:
+                # A cached success alone does not establish a cause on this run.
+                suspect = hint if choice == ordinary and ordinary.method != 'original' else 'unknown'
+            elif first.http is None and first.tcp in ('ok', 'reset', 'timeout'):
                 if choice.fragment:
                     suspect = 'sni_blocked'
                 elif choice.method in _BROWSERS:
@@ -214,26 +271,23 @@ async def find(nodes, probe, *, report=None, remembered=None, selected=False, gu
             break
         if code in REFUSALS or code == 'tls_intercepted':
             break
-        if choice != ordinary:
+        full = full or _frozen(visit) or code == 'throttled'
+        if visit.tcp == 'dns':
+            missing.add(choice.original.server.rstrip('.'))
+        elif visit.tcp in ('unreachable', 'refused'):
+            unreachable.add(_endpoint(choice.original))
+        # A remembered change can fail before sending anything. Skip even the original on that endpoint.
+        if choice != ordinary and (first is not None or not failed(base)):
             continue
         if first is None:
             first = visit
             if _frozen(visit):
-                pending = [ordinary]
+                pending.append(ordinary)
                 continue
         if _cut(first, visit):
             suspect = 'cut'
         elif code == 'throttled':
             suspect = 'throttled'
-        priority = 'udp_blocked' if profile.needs_udp(base) else suspect
-        alternatives = _order(others, 'dns_failed' if visit.tcp == 'dns' else priority)
-        if visit.tcp == 'dns':
-            order = [item for item in alternatives if item.original.server != base.server]
-        elif visit.tcp == 'invalid':
-            order = alternatives
-        elif suspect in ('cut', 'throttled', 'dns_poisoned'):
-            order = [*alternatives, *changes]
-        else:
-            order = [*changes[:2], *alternatives[:1], *changes[2:], *alternatives[1:]]
-        pending = [item for item in order if item != previous]
-    return Result(winner, suspect if first else 'unknown', tuple(trials), round(1000 * (time.monotonic() - started)))
+        pending = deque(_alternatives(base, others, visit, suspect))
+    return Result(winner, suspect if first or winner else 'unknown', tuple(trials),
+                  round(1000 * (time.monotonic() - started)))

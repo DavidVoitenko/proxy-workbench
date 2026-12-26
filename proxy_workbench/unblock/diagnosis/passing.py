@@ -101,6 +101,8 @@ class Passing:
 
     def stealth(self):
         """A hint, never a configuration. Learning other things must not extend its life."""
+        if not self._service.network():
+            return None
         row = self.known('stealth')
         if (self._fresh(row, STEALTH_AGE) and type(row.get('method')) is str and 0 < len(row['method']) <= 16
                 and type(row.get('id')) is str and len(row['id']) == 16
@@ -109,7 +111,8 @@ class Passing:
         return None
 
     def passed(self, node, method):
-        self.note(stealth=dict(at=int(time.time()), id=node.key[:16], method=method))
+        if self._service.network():
+            self.note(stealth=dict(at=int(time.time()), id=node.key[:16], method=method))
 
     # Counting
 

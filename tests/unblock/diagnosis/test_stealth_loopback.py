@@ -10,13 +10,15 @@ import time
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench.unblock.diagnosis import stealth
-from proxy_workbench.unblock.diagnosis.diagnose_net import SAMPLE
+from proxy_workbench.unblock.diagnosis import diagnose, stealth
+from proxy_workbench.unblock.diagnosis.diagnose_net import DNS, Network, SAMPLE
 from proxy_workbench.unblock.nodes.model import Node
 from proxy_workbench.unblock.service.service import Service
 from proxy_workbench.unblock.service.sites import Through
 from proxy_workbench.unblock.ways import tls_hello
+from proxy_workbench.unblock.ways.desync import DnsServer, Resolver
 from tests.support.offline_guard import offline_network
+from tests.unblock.diagnosis import test_unblock_diagnose as lab
 from tests.unblock.ways import test_unblock_desync as local
 from tests.unblock.ways.test_unblock_telegram import frame, handshake_reply, read_frame
 
@@ -64,6 +66,7 @@ class Interference(local.Loopback):
         self.addCleanup(self.service.close)
         self.service.sites.network = LocalVisit
         self.enterContext(patch.object(self.service, 'open'))
+        self.enterContext(patch.object(self.service, 'network', return_value='loopback'))
         self.enterContext(patch.object(stealth, 'SITES', (local.SITE,)))
         self.resolver = local.Resolve(**{'entry.test': ('127.0.0.1',)})
         self.enterContext(patch.object(stealth.desync, 'Resolver', return_value=self.resolver))
@@ -133,7 +136,7 @@ class Interference(local.Loopback):
         self.assertTrue(self.served[-1].startswith(b'GET / HTTP/1.1'))
         self.assertEqual(result['direct'], dict(servers=True, encrypted_dns=True))
         self.assertFalse(result['applied'])
-        self.assertEqual(self.resolver.asked, ['entry.test'])
+        self.assertEqual(self.resolver.asked, [nodes[0].server])
         self.assertTrue(self.resolver.closed)
         self.assertEqual(self.service.connection.view()['phase'], 'stopped')
         self.assertEqual(self.service.passing.stealth(), (result['id'], method))
@@ -168,6 +171,59 @@ class Interference(local.Loopback):
             nodes = [self.node(sink.getsockname()[1], 'hysteria2'), self.node(await self.server())]
             await self.compare(nodes, 'udp_blocked', 'tcp')
             self.assertTrue(sink.recv(65535))
+
+    async def test_closed_port_skips_the_hello_variants(self):
+        with closing(socket.socket()) as closed:
+            closed.bind(('127.0.0.1', 0))
+            nodes = [self.node(closed.getsockname()[1]), self.node(await self.server())]
+            result = await self.compare(nodes, 'unknown', 'tcp')
+            self.assertEqual([row['code'] for row in result['trials']], ['unreachable', 'ok'])
+
+    async def test_poisoned_dns(self):
+        # A local DoH server supplies the real answer. The simulated system resolver returns a sinkhole.
+        queries = []
+        doh = await self.listen(lab.Sockets.resolver((lab.A,), queries), ssl=local.server_context())
+        ports = {'127.0.0.1': doh, lab.A: self.origin}
+
+        class Poisoned(Network):
+            def resolvers(self):
+                return (('127.0.0.1', local.SITE),)
+
+            def _address(self, ip, port):
+                return '127.0.0.1', ports[ip]
+
+            def _context(self, trust):
+                return local.client_context()
+
+            async def system_dns(self, host, *, timeout):
+                return DNS('ok', ('0.0.0.0',))
+
+            async def quic(self, *args, **kwargs):
+                return 'error'
+
+        report = await diagnose.diagnose(local.SITE, network=Poisoned())
+        self.assertEqual((report.code, report.confidence), ('dns_poisoned', 'high'))
+        self.service.found(report)
+        self.served.clear()
+        queries.clear()
+
+        class LoopbackResolver(Resolver):
+            closed = False
+
+            async def resolve(self, name):
+                self.asked = [name]
+                return tuple({lab.A: '127.0.0.1'}[ip] for ip in await super().resolve(name))
+
+            async def close(self):
+                await super().close()
+                self.closed = True
+
+        self.resolver = LoopbackResolver([DnsServer('127.0.0.1', port=doh)], context=local.client_context())
+        stealth.desync.Resolver.return_value = self.resolver
+        node = self.node(await self.server()).replace(server=local.SITE)
+        result = await self.compare([node], 'dns_poisoned', 'encrypted_dns')
+        self.assertEqual(len(result['trials']), 1)
+        self.assertEqual(len(queries), 2)  # A and AAAA, only for the server.
 
 
 if __name__ == '__main__':

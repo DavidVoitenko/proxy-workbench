@@ -48,6 +48,11 @@ class Compare(unittest.IsolatedAsyncioTestCase):
         found = await stealth.find([server(), server(network='ws')], AsyncMock(side_effect=[slow, slow, OPEN]))
         self.assertEqual((found.suspect, found.choice.method), ('throttled', 'ws'))
 
+    async def test_slow_data_inside_a_tls_record_does_not_trigger_browser_changes(self):
+        slow = Visit('ok', 'ok', HTTP(0, 17000, 'slow'))
+        found = await stealth.find([server(), server(network='ws')], AsyncMock(side_effect=[slow, OPEN]))
+        self.assertEqual((found.suspect, found.choice.method), ('throttled', 'ws'))
+
     async def test_do_not_diagnose_an_invalid_profile_or_dns_error_as_a_fingerprint(self):
         for outcome in ('dns', 'invalid'):
             found = await stealth.find([server()], AsyncMock(side_effect=[Visit(outcome), OPEN]))
@@ -63,15 +68,88 @@ class Compare(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((result.suspect, result.choice.node), (suspect, nodes[2]))
             self.assertEqual(result.trials[0]['code'], 'dns_failed')
 
+    async def test_encrypted_dns_is_a_result_only_for_a_matching_direct_diagnosis(self):
+        node = server()
+        for name, via, method in (('entry.test', False, 'encrypted_dns'), ('other.test', False, 'original'),
+                                  ('entry.test', True, 'original')):
+            report = Report(name, 443, 'dns_poisoned', 'high', via_tunnel=via)
+            probe = AsyncMock(return_value=OPEN)
+            found = await stealth.find([node], probe, report=report)
+            self.assertEqual(found.choice.method, method)
+            self.assertEqual(found.suspect, 'dns_poisoned' if method == 'encrypted_dns' else 'unknown')
+            self.assertEqual(probe.await_count, 1)
+        previous = node.key[:16], 'encrypted_dns'
+        found = await stealth.find([server('second.test'), node], AsyncMock(return_value=OPEN), remembered=previous)
+        self.assertEqual(found.choice.key, previous)
+        self.assertEqual(found.suspect, 'unknown')
+
+    async def test_no_hello_can_fix_an_unreachable_port(self):
+        base = server(port=8443)
+        nodes = [base, base.replace(network='ws'), server(port=80), server()]
+        for stage in ('refused', 'unreachable'):
+            result = await stealth.find(nodes, AsyncMock(side_effect=[Visit(stage), OPEN]))
+            self.assertEqual([row['port'] for row in result.trials], [8443, 443])
+            self.assertEqual(result.choice.method, 'tcp')
+            self.assertEqual(result.suspect, 'unknown')
+
+    async def test_bad_tls_flags_and_secondary_addresses_never_enter_a_trial(self):
+        for options in ({'tls': 'false'}, {'skip-cert-verify': True, 'fingerprint': 'bad'},
+                        {'network': ['ws']}, {'ech-opts': {'enable': 'false', 'config': ['x']}},
+                        {'reality-opts': {'short-id': '00'}, 'skip-cert-verify': True}):
+            probe = AsyncMock(return_value=OPEN)
+            with self.subTest(options=options), self.assertRaisesRegex(UnblockError, 'no_working_node'):
+                await stealth.find([server(**options)], probe)
+            probe.assert_not_awaited()
+        with self.assertRaisesRegex(UnblockError, 'no_working_node'):
+            await stealth.find([server(kind='tuic', ip='127.0.0.1')], AsyncMock(return_value=OPEN))
+        for extra in ({'Download-Settings': {'server': 'extra.test'}}, {'download_settings': {'port': 80}}):
+            foreign = server(kind='vless', tls=True, network='xhttp', **{'xhttp-opts': extra})
+            with self.assertRaisesRegex(UnblockError, 'no_working_node'):
+                await stealth.find([foreign], AsyncMock(return_value=OPEN))
+
+    async def test_known_name_block_prioritizes_ech_over_a_browser_change(self):
+        report = Report('entry.test', 443, 'sni_blocked', 'high')
+        ech = server('other.test', **{'ech-opts': dict(enable=True, config='AAEC')})
+        found = await stealth.find([server(), server(network='ws'), ech],
+                                   AsyncMock(side_effect=[RESET, RESET, OPEN]), report=report)
+        self.assertEqual([row['method'] for row in found.trials], ['original', 'records', 'ech'])
+        self.assertEqual(found.suspect, 'sni_blocked')
+
     async def test_known_closed_udp_gives_tcp_priority_without_banning_udp(self):
         report = Report('check.test', 443, 'quic_blocked', 'medium', udp='closed')
         udp = server(kind='hysteria2', ports='443-445')
         result = await stealth.find([udp, server()], AsyncMock(return_value=OPEN), report=report)
         self.assertEqual(result.choice.node, server())
+        self.assertEqual((result.suspect, result.choice.method), ('udp_blocked', 'tcp'))
         result = await stealth.find([udp], AsyncMock(return_value=OPEN), report=report)
         self.assertEqual(result.choice.node, udp)
         result = await stealth.find([udp, server()], AsyncMock(return_value=OPEN), report=report, selected=True)
         self.assertEqual(result.choice.node, udp)
+
+    async def test_failed_alternatives_do_not_spend_the_budget_on_the_same_dead_address(self):
+        base = server()
+        dead = server('dead.test', network='ws')
+        live = server('live.test')
+        for stage in ('unreachable', 'dns'):
+            copies = [dead, dead.replace(network='tcp', smux=dict(enabled=True, padding=True)),
+                      dead.replace(network='tcp', smux=dict(enabled=True))]
+            result = await stealth.find([base, *copies, live], AsyncMock(side_effect=[CUT, CUT, Visit(stage), OPEN]))
+            self.assertEqual(result.choice.node, live)
+            self.assertEqual([row['method'] for row in result.trials], ['original', 'original', 'ws', 'tcp'])
+
+    async def test_failed_remembered_method_does_not_repeat_an_unreachable_dial(self):
+        base = server()
+        result = await stealth.find([base, server(port=80)], AsyncMock(side_effect=[Visit('unreachable'), OPEN]),
+                                    remembered=(base.key[:16], 'records'))
+        self.assertEqual([row['port'] for row in result.trials], [443, 80])
+
+    async def test_a_cut_on_a_cached_choice_still_needs_a_full_sample(self):
+        base, cached = server(), server('other.test', network='ws')
+        small = Visit('ok', 'ok', HTTP(200, 4096))
+        result = await stealth.find([base, cached, server('third.test')], AsyncMock(side_effect=[CUT, small, OPEN]),
+                                    remembered=(cached.key[:16], 'ws'))
+        self.assertEqual(result.trials[1]['code'], 'site_error')
+        self.assertEqual(result.choice.node.server, 'third.test')
 
     async def test_a_single_silent_server_is_not_proof_of_a_udp_filter(self):
         result = await stealth.find([server(kind='hysteria2')], AsyncMock(return_value=Visit('timeout')))

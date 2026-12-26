@@ -33,6 +33,7 @@ class _Probe(controller._Scan):
         self.network, self.guard = network, guard
         self.bridge = self.core = self.deadline = None
         self.lookups = set()
+        self.addresses = {}
 
     def _proxies(self, users, nodes):
         proxies = super()._proxies(users, nodes)
@@ -65,34 +66,42 @@ class _Probe(controller._Scan):
                 self.deadline.reschedule(asyncio.get_running_loop().time())
             raise UnblockError('not_allowed')
         self.dials -= 1
-        return self._hosts.get(name, (name,))
+        return self.addresses.get(name, (name,))
 
     async def __call__(self, choice):
+        self.sample_by = asyncio.get_running_loop().time() + self.timeout * .9
         node = choice.node
         self.server = node.server.rstrip('.').lower()
         if _literal(self.server):
             if not pins.look([node]):
                 return Visit('dns')
-        elif self.server not in self._hosts:
+        elif self.server not in self.addresses:
             # One encrypted lookup per name. No system fallback or stale result from a different network.
             if self.server in self.lookups:
                 return Visit('dns')
             self.lookups.add(self.server)
             try:
-                addresses = await self.resolver.resolve(self.server)
-            except UnblockError:
+                # Leave time to report a DNS failure before the whole trial times out.
+                async with asyncio.timeout(self.timeout / 2):
+                    addresses = await self.resolver.resolve(self.server)
+            except (UnblockError, OSError):
                 return Visit('dns')
             if not addresses:
                 return Visit('dns')
-            self._hosts[self.server] = list(addresses)
-        if node.source == 'public' and not all(map(pins.public, self._hosts.get(self.server, ()))):
+            self.addresses[self.server] = list(addresses)
+        if node.source == 'public' and not all(map(pins.public, self.addresses.get(self.server, ()))):
             return Visit('dns')
+        # TCP names are resolved by the bridge. Do not rewrite the HTTPS destination via a global hosts entry.
+        self._hosts = {}
+        if profile.needs_udp(node) and self.server in self.addresses:
+            self._hosts[self.server] = self.addresses[self.server]
         self.password = secrets.token_urlsafe(24)
         bridge = nullcontext()
         if not profile.needs_udp(node):
             self.dials = 4 if node.transport == 'xhttp' else 1  # XHTTP can use separate uploads.
             strategy = desync.Strategy('records', tls_records=True) if choice.fragment else None
-            bridge = desync.Proxy(strategy, resolver=self, limit=4, password=self.password, connect_timeout=self.timeout)
+            bridge = desync.Proxy(strategy, resolver=self, limit=4, password=self.password,
+                                  connect_timeout=self.timeout)
         async with bridge as self.bridge:
             try:
                 network = await _finish(self._load_one, node)
@@ -105,20 +114,28 @@ class _Probe(controller._Scan):
                 raise
             finally:
                 if self.core is not None:
-                    await _finish(self.core.close)
+                    closed = await _finish(self.core.close)
                     self.core = None
+                    if closed is False:
+                        raise UnblockError('cleanup_unconfirmed')
 
     async def _visit(self, network, choice):
         # One GET, no redirects or filler requests. The target is never supplied by a caller.
         try:
             async with asyncio.timeout(None) as self.deadline:
-                visit = await network.visit(SITES[0], 443, SITES[0], timeout=self.timeout / 2, ask=Ask())
+                visit = await network.visit(SITES[0], 443, SITES[0], timeout=self.timeout / 2,
+                                            ask=Ask(deadline=self.sample_by))
         except TimeoutError:
-            return Visit('reset')
+            visit = Visit('reset')
         finally:
             self.deadline = None
-        if choice.fragment and visit.tls == 'ok' and not self.bridge.state()['changed']:
-            return Visit('unsupported')
+        if self.bridge is not None:
+            state = self.bridge.state()
+            # A silent port can still be dialing when the inner TLS handshake times out.
+            if visit.tls != 'ok' and state['total'] and not state['bytes_up']:
+                return Visit('unreachable')
+            if choice.fragment and visit.tls == 'ok' and not state['changed']:
+                return Visit('unsupported')
         return visit
 
 
@@ -140,10 +157,11 @@ async def check(service, job, agree, ident):
 
     guard()
     place = service.place()
+    stamp = service.store._stamp()
 
     def unchanged():
         guard()
-        if service.place() != place:
+        if service.place() != place or service.store._stamp() != stamp:
             raise UnblockError('busy')
 
     nodes = service.connection.candidates(settings)
