@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import secrets
 
 from ..nodes.model import MAX_NODES, UnblockError
 from ..nodes.store import MANUAL, PUBLIC
@@ -43,6 +44,13 @@ def link(service, id, guest, consent):
                 raise UnblockError('shield_on')
             return family_links.delivery(entry.node)
     raise UnblockError('unknown_node')
+
+
+@action('family.guest', guest=str)
+def guest(service, guest):
+    _, row = _guest(service, guest)
+    return dict(limits=row['limits'], expires=row['expires'], status=row['status'],
+                outdated=row['invite_outdated'])
 
 
 @action('family.limits', guest=str, mb=int, days=int, devices=int, consent=(bool, False))
@@ -124,12 +132,20 @@ def apply(service, confirm):
 def undo(service, confirm):
     if service.connection.view()['phase'] != 'stopped':
         raise UnblockError('stop_first')
-    receipt = service.confirm.take('family.undo', confirm)
+    with service.confirm._lock:
+        saved = service.confirm._plans.get('family.undo')
+        if saved is None or type(confirm) is not str or not confirm.isascii() or not secrets.compare_digest(saved[0], confirm):
+            raise UnblockError('confirm_expired')
+        if service.confirm._clock() >= saved[1]:
+            del service.confirm._plans['family.undo']
+            raise UnblockError('confirm_expired')
+        receipt = saved[2]
     pinned = {ident[:16] for ident in service.options()['chain']}
     pinned.add(service.private.get('selected'))
-    pinned.update(service.private.get('names', {}))
+    pinned.update(service.private.get('names') or ())
     if any(key[:16] in pinned for key in receipt):
         raise UnblockError('in_use')
+    receipt = service.confirm.take('family.undo', confirm)
     # Never remove a subsequent subscription, changed entry or a public node
     # through remove(), which would also blacklist it on future collections.
     with service.store._edit() as state:

@@ -26720,7 +26720,8 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     public_network: 'badWifi', network_unclear: 'badWifi', port_map_failed: 'badWifi',
     nothing_to_share: 'noneFound', public_nodes_need_consent: 'needPublic', shield_on: 'protected',
     stop_first: 'stopFirst', in_use: 'changed', review_changed: 'changed', expired: 'expired',
-    link_too_long: 'badLink', invalid_link: 'badLink', local_server: 'badLink', unsupported_link: 'badLink'
+    link_too_long: 'badLink', invalid_link: 'badLink', local_server: 'badLink', unsupported_link: 'badLink',
+    not_encrypted: 'badLink', invalid_reply: 'badCode'
   };
   const run = fn => work('family', async () => {
     try { await fn(); }
@@ -26734,8 +26735,28 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   const forget = () => {
     revision++;
     clear(part('output'));
+    part('until').textContent = '';
+    part('until').hidden = true;
     part('limits').hidden = true;
   };
+  function showLimits(info) {
+    const {mb_per_day, days, devices} = info.limits;
+    part('mb').value = mb_per_day ?? '';
+    part('days').value = days ?? '';
+    part('devices').value = devices ?? '';
+    part('until').textContent = info.expires ? text('until', {date: day(info.expires)}) : '';
+    part('until').hidden = !info.expires;
+    part('limits').hidden = false;
+  }
+  function loadGuest() {
+    const selected = guest();
+    if (!selected || !panel.open || !part('send').open) return;
+    const current = revision, id = source.value;
+    run(async () => {
+      const info = await task('family.guest', {guest: selected.id});
+      if (current === revision && panel.open && source.value === id && part('send').open) showLimits(info);
+    });
+  }
   const cancel = () => {
     preview++;
     clear(part('review'));
@@ -26750,7 +26771,9 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     const phase = label('phase.' + (answer.phase === 'unknown' ? 'error' : answer.phase));
     const report = [text('request'), phase, text('issue.' + answer.issue), text('counts', answer)].join('\n');
     show(part('report'), ...report.split('\n').map(value => node('p', '', value)), node('p', 'hint', text('manual')),
-      line(button('family.copyReport', () => copy('family', report)), button('phone.hide', () => clear(part('report')))));
+      line(button('family.copyReport', () => copy('family', report)),
+        button('phone.file', () => saveFile({name: 'help-report.txt', content: report})),
+        button('phone.hide', () => clear(part('report')))));
   }));
 
   function review(answer, current) {
@@ -26797,7 +26820,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     notice('family', {key: 'family.undone', tone: 'good'});
   }));
 
-  source.addEventListener('change', () => { forget(); render(); });
+  source.addEventListener('change', () => { forget(); render(); loadGuest(); });
   click('make', () => {
     forget();
     const current = revision, selected = guest(), id = source.value;
@@ -26812,23 +26835,19 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
           button('phone.hide', forget)));
       if (made.qr_svg) output.append(picture(made.qr_svg, text('qr')));
       else output.append(node('p', 'hint', text('noQr')));
-      if (made.limits) {
-        const {mb_per_day, days, devices} = made.limits;
-        if (made.expires) output.append(node('p', 'hint', text('until', {date: day(made.expires)})));
-        part('mb').value = mb_per_day ?? '';
-        part('days').value = days ?? '';
-        part('devices').value = devices ?? '';
-        part('limits').hidden = false;
-      }
+      if (made.limits) showLimits(made);
     });
   });
   submit('limits', () => {
     const selected = guest();
     if (!selected || !window.confirm(text('confirmLimits', {name: named(selected.name)}))) return;
     const change = {guest: selected.id, mb: +part('mb').value, days: +part('days').value, devices: +part('devices').value};
+    const current = revision, id = 'guest:' + selected.id;
     run(async () => {
       await task('family.limits', {...change, consent: true});
-      forget();
+      clear(part('output'));
+      const info = await task('family.guest', {guest: selected.id});
+      if (current === revision && panel.open && source.value === id && part('send').open) showLimits(info);
       notice('family', {key: 'family.changedLimits', tone: 'good'});
     });
   });
@@ -26859,7 +26878,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
   }
   part('lan').addEventListener('toggle', () => { if (!part('lan').open) closeLan(); });
-  part('send').addEventListener('toggle', () => { if (!part('send').open) forget(); });
+  part('send').addEventListener('toggle', () => { if (!part('send').open) forget(); else loadGuest(); });
   panel.addEventListener('toggle', () => {
     if (panel.open) return render();
     closeLan();

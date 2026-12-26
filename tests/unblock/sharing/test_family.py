@@ -3,6 +3,7 @@ import asyncio
 from dataclasses import replace
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import time
 import unittest
@@ -14,6 +15,7 @@ from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.servers import server
 from proxy_workbench.unblock.service.tools import Tool
 from proxy_workbench.unblock.sharing import family_lan, family_links, friend, share, share_page
+from tests.support import web_support
 from tests.unblock.service import test_unblock_service as fixture
 from tests.unblock.sharing.test_unblock_share import reality, vmess
 
@@ -26,7 +28,12 @@ def item(host='first.example.org', public=False):
 class Links(unittest.TestCase):
     def test_one_standard_link_for_the_existing_importers_and_qr(self):
         plan = server.create_plan('relay.example.org', cover='cover.example.org')
-        for node in (item(), reality(), vmess(), *server.client_nodes(plan)):
+        trojan = links.parse_link('trojan://secret@trojan.example.org:443?sni=trojan.example.org#PrivateLabel')
+        tuic = links.parse_link(
+            'tuic://11111111-2222-3333-4444-555555555555:secret@tuic.example.org:443'
+            '?sni=tuic.example.org&alpn=h3&congestion_control=bbr#PrivateLabel'
+        )
+        for node in (item(), reality(), vmess(), trojan, tuic, *server.client_nodes(plan)):
             with self.subTest(kind=node.kind):
                 result = family_links.delivery(node)
                 text = result['link']
@@ -147,6 +154,47 @@ class Actions(fixture.Case):
         sharing.revoke(ident)
         self.assertFalse(self.act('family.link', guest=ident, consent=True)['ok'])
 
+    def test_guest_action_reads_and_recovers_expired_guest_without_secret(self):
+        self.assertEqual(self.act('family.guest', guest='missing')['code'], 'not_running')
+        sharing = self.service.friend()
+        sharing.settings = friend.Settings()
+        ident = sharing.add_guest('Expired', friend.Limits(mb_per_day=500, days=1, devices=2, mbit=6))
+        sharing.plan = server.create_plan('old.example.org', users=[ident], cover='cover.example.org')
+        sharing.guests[ident]['expires'] = int(sharing.clock()) - 10
+        self.enterContext(patch.object(sharing, 'state', side_effect=lambda: dict(
+            sharing._view(), phase='running', running=True)))
+        self.service.tools['sharing'] = Tool(sharing.state, self._noop)
+        self.addCleanup(self.service.tools.pop, 'sharing', None)
+        self.assertEqual(self.act('family.guest', guest='missing')['code'], 'guest_not_found')
+        self.assertEqual(self.act('family.link', guest=ident, consent=True)['code'], 'expired')
+        info = self.ok('family.guest', guest=ident)
+        self.assertEqual(info['status'], 'expired')
+        self.assertEqual(info['limits'], dict(days=1, mb_per_day=500, devices=2, mbit=6))
+        self.assertNotIn('link', info)
+        self.assertNotIn('vless://', json.dumps(info))
+        self.ok('family.limits', guest=ident, mb=750, days=7, devices=3, consent=True)
+        refreshed = self.ok('family.guest', guest=ident)
+        self.assertEqual(refreshed['status'], 'active')
+        self.assertEqual(refreshed['limits'], dict(days=7, mb_per_day=750, devices=3, mbit=6))
+        self.assertTrue(self.act('family.link', guest=ident, consent=True)['ok'])
+
+    def test_undo_guards_stop_first_in_use_and_none_names(self):
+        source = family_links.encode(item())
+        shown = self.ok('family.preview', text=source)
+        undo = self.ok('family.apply', confirm=shown['confirm'])['undo']
+        key = item().key[:16]
+        with patch.object(self.service.connection, 'view', return_value=dict(phase='connected')):
+            self.assertEqual(self.act('family.undo', confirm=undo)['code'], 'stop_first')
+        for patch_fields in (dict(selected=key), dict(names={key: 'Saved'})):
+            self.service.private.set(**patch_fields)
+            self.assertEqual(self.act('family.undo', confirm=undo)['code'], 'in_use')
+            self.service.private.set(selected=None, names=None)
+        with patch.object(self.service, 'options', return_value=dict(self.service.options(), chain=[key])):
+            self.assertEqual(self.act('family.undo', confirm=undo)['code'], 'in_use')
+        self.service.private.set(names=None)
+        # Error checks must not burn the single-use confirmation token.
+        self.assertEqual(self.ok('family.undo', confirm=undo)['removed'], 1)
+
     async def _noop(self):
         pass
 
@@ -157,8 +205,16 @@ class Actions(fixture.Case):
         with patch.object(self.service.connection, 'view', return_value=hostile):
             self.assertEqual(self.ok('family.report'), dict(ok=True, phase='unknown', issue='other',
                                                           enabled=1, checked=1, passed=1))
-            hostile.update(phase='blocked', code='auth')
-            self.assertEqual(self.ok('family.report')['issue'], 'login')
+            for code, expected in (('auth', 'login'), ('offline', 'offline'), ('dns_failed', 'sites'),
+                                   ('timeout', 'server'), (None, 'none')):
+                hostile.update(phase='blocked', code=code)
+                self.assertEqual(self.ok('family.report')['issue'], expected)
+        self.service.core = lambda: dict(installed=False)
+        self.assertEqual(self.ok('family.report')['issue'], 'core')
+        self.service.core = lambda: dict(installed=True)
+        self.service.store.remove(item())
+        with patch.object(self.service.connection, 'view', return_value=dict(phase='stopped', code=None)):
+            self.assertEqual(self.ok('family.report')['issue'], 'empty')
 
 
 class Home(fixture.Case):
@@ -253,3 +309,176 @@ class Home(fixture.Case):
         self.service.store.record([dict(node=self.good, code='timeout')], network='test')
         with self.assertRaises(UnblockError):
             family_lan._finds(self.service)
+
+    def test_max_finds_transfer_over_4kb(self):
+        self.setup_pair()
+        padding = 'x' * 500
+        batch = [links.parse_link(fixture.link('P', host=f'node-{i}.example.org')).replace(password=padding)
+                 for i in range(family_lan.MAX_FINDS)]
+        batch = [replace(node, source='public') for node in batch]
+        self.service.store.save_public(batch, replace=True)
+        self.service.store.record([dict(node=node, delay=1) for node in batch], network='test')
+        offered = self.ok('family.offer', consent=True)
+        self.assertEqual(offered['count'], family_lan.MAX_FINDS)
+        shown = self.get(offered['pairing'])
+        self.assertTrue(shown['ok'], shown)
+        self.assertEqual(len(shown['servers']), family_lan.MAX_FINDS)
+
+    def test_receive_enforces_protection_and_public_consent_and_rejects_bad_reply(self):
+        self.setup_pair()
+        self.peer.private.set(options=dict(allow_public=False))
+        code = self.ok('family.offer', consent=True)['pairing']
+        self.assertEqual(self.get(code)['code'], 'public_nodes_need_consent')
+        for option in ({'shield': 'sealed'}, {'chain': ['a' * 16]}):
+            self.peer.private.set(options=dict(allow_public=True, **option))
+            self.assertEqual(self.get(code)['code'], 'shield_on')
+            self.service.private.set(options=dict(allow_public=True, **option))
+            self.assertEqual(self.act('family.offer', consent=True)['code'], 'shield_on')
+            self.service.private.set(options=dict(allow_public=True))
+        self.peer.private.set(options=dict(allow_public=True))
+        self.ok('family.stop')
+        with patch.object(family_lan, '_fetch', side_effect=ValueError('bad json')):
+            self.assertEqual(self.get(code)['code'], 'invalid_reply')
+
+
+@unittest.skipUnless(shutil.which('node'), 'node is not installed')
+class FamilyUi(unittest.TestCase):
+    def test_ui_guest_limits_report_apply_undo_lan_and_errors(self):
+        source = (Path(__file__).resolve().parents[3] / 'frontend' / 'app' / 'family.js').read_text(encoding='utf-8')
+        web_support.node_ok(r"""
+const assert = require('node:assert/strict');
+let lang = 'en';
+const elements = new Map();
+function makeEl(id) {
+  const listeners = new Map();
+  const node = {
+    id, value: '', textContent: '', hidden: false, open: false, disabled: false, files: [], children: [],
+    addEventListener(type, fn) { listeners.set(type, [...(listeners.get(type) || []), fn]); },
+    dispatch(type, extra = {}) {
+      const event = {preventDefault() {}, ...extra};
+      for (const fn of listeners.get(type) || []) fn(event);
+    },
+    replaceChildren(...items) { this.children = items; },
+    append(...items) { this.children.push(...items); },
+    prepend(...items) { this.children.unshift(...items); },
+    matches(sel) { return sel === ':empty' ? this.children.length === 0 && !this.textContent : false; },
+    scrollIntoView() {},
+    after() {}, before() {},
+    querySelector() { return makeEl('sub-' + id); }
+  };
+  return node;
+}
+const el = id => { if (!elements.has(id)) elements.set(id, makeEl(id)); return elements.get(id); };
+const node = (tag, cls, text) => {
+  const item = makeEl(tag);
+  item.tag = tag; item.cls = cls; item.textContent = text || '';
+  return item;
+};
+const button = (key, run, cls) => {
+  const item = node('button', cls, key);
+  item.onClick = run;
+  return item;
+};
+const calls = [], notices = [], copies = [], saved = [];
+let guestStatus = 'expired', limitsCalls = 0, nextError = null;
+const task = async (action, args = {}) => {
+  calls.push([action, args]);
+  if (nextError) { const err = nextError; nextError = null; throw err; }
+  if (action === 'family.guest') {
+    return {limits: {mb_per_day: limitsCalls ? 900 : 500, days: limitsCalls ? 7 : 1, devices: 2}, expires: 1800000000, status: guestStatus, outdated: false};
+  }
+  if (action === 'family.limits') { limitsCalls++; guestStatus = 'active'; return {}; }
+  if (action === 'family.report') return {phase: 'blocked', issue: 'server', enabled: 2, checked: 2, passed: 0};
+  if (action === 'family.preview') return {servers: [{kind: 'vless', server: 'a.example.org', port: 443}], skipped: 0, public: false, confirm: 'tok-apply'};
+  if (action === 'family.apply') return {added: 1, undo: 'tok-undo'};
+  if (action === 'family.undo') return {removed: 1};
+  if (action === 'family.offer') return {pairing: 'PW1-TEST', count: 1};
+  return {};
+};
+const work = async (area, fn) => { await fn(); };
+const notice = (area, payload) => notices.push(payload);
+const copy = (area, text) => copies.push(text);
+const saveFile = payload => saved.push(payload);
+const label = (key, values) => values ? key + ':' + JSON.stringify(values) : key;
+let lanRunning = false;
+const tools = () => ({
+  sharing: {list: [{id: 'g1', name: 'Alex', outdated: false}]},
+  family: {running: lanRunning, seconds: 250, count: 1}
+});
+globalThis.Option = class { constructor(text, value) { this.text = text; this.value = value; } };
+globalThis.window = { confirm: () => true };
+""" + source + r"""
+const page = createFamilyPage({
+  el, label, node, button, picture: (svg, alt) => node('img', '', alt),
+  nameOf: row => row.name, named: s => s, nodes: () => [], tools, task, work,
+  notice, copy, saveFile, openSection() {}, day: ts => '2027-01-01'
+});
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+(async () => {
+  // Open panel and send section, select expired guest: loads limits via family.guest without calling family.link.
+  el('family').open = true;
+  el('family-send').open = true;
+  page.render();
+  el('family-source').value = 'guest:g1';
+  el('family-source').dispatch('change');
+  await flush();
+  assert.equal(calls.some(([a]) => a === 'family.link'), false);
+  assert.equal(el('family-limits').hidden, false);
+  assert.equal(el('family-mb').value, 500);
+  assert.equal(el('family-until').hidden, false);
+
+  // Submit new limits: sends consent, keeps limits open and refreshed.
+  el('family-mb').value = '900'; el('family-days').value = '7'; el('family-devices').value = '2';
+  el('family-limits').dispatch('submit');
+  await flush();
+  const lim = calls.find(([a]) => a === 'family.limits');
+  assert.deepEqual(lim, ['family.limits', {guest: 'g1', mb: 900, days: 7, devices: 2, consent: true}]);
+  assert.equal(el('family-limits').hidden, false);
+  assert.equal(el('family-mb').value, 900);
+  assert.equal(notices.at(-1).key, 'family.changedLimits');
+
+  // Ask for help: renders report and wires copy + saveFile buttons.
+  el('family-ask').dispatch('click');
+  await flush();
+  const row = el('family-report').children.at(-1);
+  assert.equal(row.children.length, 3);
+  row.children[0].onClick();
+  row.children[1].onClick();
+  assert.equal(copies.length, 1);
+  assert.equal(saved[0].name, 'help-report.txt');
+  assert.equal(saved[0].content, copies[0]);
+
+  // Preview -> Apply -> Undo flow.
+  el('family-text').value = 'vless://x@a.example.org:443';
+  el('family-form').dispatch('submit');
+  await flush();
+  const reviewActions = el('family-review').children.at(-1);
+  reviewActions.children[0].onClick();
+  await flush();
+  assert.equal(el('family-saved').hidden, false);
+  el('family-undo').dispatch('click');
+  await flush();
+  assert.deepEqual(calls.find(([a]) => a === 'family.apply'), ['family.apply', {confirm: 'tok-apply'}]);
+  assert.deepEqual(calls.find(([a]) => a === 'family.undo'), ['family.undo', {confirm: 'tok-undo'}]);
+  assert.equal(el('family-saved').hidden, true);
+
+  // not_encrypted maps to badLink.
+  nextError = {code: 'not_encrypted'};
+  el('family-text').value = 'http://plain';
+  el('family-form').dispatch('submit');
+  await flush();
+  assert.equal(notices.at(-1).key, 'family.badLink');
+
+  // Closing panel during active LAN offer sends family.stop.
+  el('family').open = true;
+  el('family-lan').open = true;
+  lanRunning = true;
+  el('family-offer').dispatch('click');
+  await flush();
+  el('family').open = false;
+  el('family').dispatch('toggle');
+  await flush();
+  assert.ok(calls.some(([a]) => a === 'family.stop'));
+})().catch(err => { console.error(err); process.exit(1); });
+""")
