@@ -240,6 +240,22 @@
       return result;
     }
 
+    // Serialize privacy policy updates so a late enable cannot outlive disconnect.
+    let rtcChanges = Promise.resolve();
+    function changeRtc(operation) {
+      const result = rtcChanges.then(operation);
+      rtcChanges = result.catch(() => {});
+      return result;
+    }
+
+    let connectBusy = false;
+    let connectSeq = 0;
+
+    function disconnectNow() {
+      connectSeq += 1;
+      return machine.disconnect();
+    }
+
     function persistState(nextState) {
       adapter.storageSet(PwbConstants.STORAGE_KEYS.STATE, nextState).catch(() => {});
     }
@@ -254,7 +270,7 @@
         await adapter.applyProxy({ ...cfg, testUrl });
       }),
       clearProxy: () => changeProxy(() => adapter.clearProxy()),
-      setWebRtcProtected: (enable) => adapter.setWebRtcProtected(enable),
+      setWebRtcProtected: (enable) => changeRtc(() => adapter.setWebRtcProtected(enable)),
       probe: async (_candidate, signal) => {
         const testUrl = await getTestUrl();
         const response = await fetch(testUrl, {
@@ -322,8 +338,9 @@
       }
       if (action === 'changeWebRTC') {
         if (typeof msg.enable !== 'boolean') throw new Error('invalid_setting');
-        settings = { ...settings, protectWebRTC: msg.enable };
-        await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, settings);
+        const next = { ...settings, protectWebRTC: msg.enable };
+        await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, next);
+        settings = next;
         await machine.changeWebRTC(msg.enable);
         return publicSnapshot();
       }
@@ -353,31 +370,41 @@
       }
       if (action === 'connect') {
         const current = machine.getState();
-        if (current.status === 'connected' || current.status === 'searching') return publicSnapshot();
-        if (msg.settings) {
-          settings = sanitizeSettings({ ...settings, ...msg.settings });
-          await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, settings);
-        }
-        let live = settings;
-        if (msg.scope) {
-          const { site, tabId } = msg.scope;
-          if (site && PwbList.normalizeDomain(site) === site && !PwbPac.isLocalOrPrivateHost(site) &&
-              !settings.bypass.some((d) => PwbPac.hostMatchesDomain(site, d))) {
-            live = { ...settings, mode: 'sites', site, presets: [], customSites: [site] };
-          } else if (!site && Number.isInteger(tabId) && tabId >= 0 && await adapter.isActiveTab?.(tabId)) {
-            live = { ...settings, mode: 'tab', tabId };
-          } else {
+        if (connectBusy || current.status === 'connected' || current.status === 'searching') return publicSnapshot();
+        connectBusy = true;
+        const mySeq = connectSeq;
+        try {
+          const nextSettings = msg.settings ? sanitizeSettings({ ...settings, ...msg.settings }) : settings;
+          let live = nextSettings;
+          if (msg.scope) {
+            const { site, tabId } = msg.scope;
+            if (site && PwbList.normalizeDomain(site) === site && !PwbPac.isLocalOrPrivateHost(site) &&
+                !nextSettings.bypass.some((d) => PwbPac.hostMatchesDomain(site, d))) {
+              live = { ...nextSettings, mode: 'sites', site, presets: [], customSites: [site] };
+            } else if (!site && Number.isInteger(tabId) && tabId >= 0 && await adapter.isActiveTab?.(tabId)) {
+              if (mySeq !== connectSeq) return publicSnapshot();
+              live = { ...nextSettings, mode: 'tab', tabId };
+            } else {
+              return { ...publicSnapshot(), ok: false, error: 'invalid_scope' };
+            }
+          }
+          if (mySeq !== connectSeq) return publicSnapshot();
+          if (live.mode === 'sites' && !live.presets.length && !live.customSites.length) {
             return { ...publicSnapshot(), ok: false, error: 'invalid_scope' };
           }
+          if (msg.settings) {
+            await adapter.storageSet(PwbConstants.STORAGE_KEYS.SETTINGS, nextSettings);
+            settings = nextSettings;
+          }
+          if (mySeq !== connectSeq) return publicSnapshot();
+          await machine.connect(live, { refresh: Boolean(msg.refresh) });
+          return publicSnapshot();
+        } finally {
+          connectBusy = false;
         }
-        if (live.mode === 'sites' && !live.presets.length && !live.customSites.length) {
-          return { ...publicSnapshot(), ok: false, error: 'invalid_scope' };
-        }
-        await machine.connect(live, { refresh: Boolean(msg.refresh) });
-        return publicSnapshot();
       }
       if (action === 'disconnect') {
-        await machine.disconnect();
+        await disconnectNow();
         return publicSnapshot();
       }
       if (action === 'checkHealth') {
@@ -443,7 +470,7 @@
     }
 
     adapter.onTabRemoved?.((id) => {
-      if (machine.getState().route?.tabId === id) return machine.disconnect();
+      if (machine.getState().route?.tabId === id) return disconnectNow();
     });
     const ready = ensureInit();
     adapter.waitForAuth?.(ready);

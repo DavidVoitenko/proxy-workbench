@@ -34,9 +34,11 @@
   }
 
   async function localICE(signal) {
+    if (signal.aborted) return [];
     // No external STUN or TURN server. The browser can mask host candidates with mDNS.
     const peer = new RTCPeerConnection({ iceServers: [] });
     const found = new Set();
+    let settled = false;
     let finish;
     const done = new Promise((resolve) => { finish = resolve; });
     signal.addEventListener('abort', finish, { once: true });
@@ -54,12 +56,17 @@
       };
       peer.createDataChannel('check');
       await Promise.race([done, (async () => {
-        const offer = await peer.createOffer();
-        if (!signal.aborted) await peer.setLocalDescription(offer);
-        await done;
+        try {
+          const offer = await peer.createOffer();
+          if (!signal.aborted && !settled) await peer.setLocalDescription(offer);
+          await done;
+        } catch (err) {
+          if (!settled) throw err;
+        }
       })()]);
       return [...found];
     } finally {
+      settled = true;
       signal.removeEventListener('abort', finish);
       peer.onicecandidate = null;
       peer.close();

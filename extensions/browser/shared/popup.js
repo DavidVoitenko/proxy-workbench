@@ -88,6 +88,7 @@
   let target = null;
   let scope = null;
   let preview = null;
+  let previewSeq = 0;
   let checking = null;
 
   const el = (id) => document.getElementById(id);
@@ -192,6 +193,7 @@
   }
 
   function clearPreview() {
+    previewSeq += 1;
     preview = null;
     el('import-preview').hidden = true;
     el('rule-changes').textContent = '';
@@ -217,16 +219,21 @@
     if (!file) return;
     el('rules-file').value = '';
     clearPreview();
+    const seq = previewSeq;
     el('import-btn').disabled = true;
+    let nextPreview = null;
     try {
       const parsed = await window.PwbRules.read(file);
+      if (seq !== previewSeq) return;
       const sites = C.expandSiteDomains(draftSettings.presets, L.parseDomainList(el('custom-sites').value));
-      preview = window.PwbRules.preview(parsed, sites, L.parseDomainList(el('bypass-sites').value));
+      nextPreview = window.PwbRules.preview(parsed, sites, L.parseDomainList(el('bypass-sites').value));
     } catch (_) {
-      preview = null;
+      nextPreview = null;
     } finally {
-      el('import-btn').disabled = false;
+      if (seq === previewSeq) el('import-btn').disabled = false;
     }
+    if (seq !== previewSeq) return;
+    preview = nextPreview;
     showPreview();
   }
 

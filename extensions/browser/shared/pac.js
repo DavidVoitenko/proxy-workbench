@@ -172,7 +172,12 @@
     if (typeof testUrl !== 'string') return '';
     const trimmed = testUrl.trim();
     if (!trimmed.toLowerCase().startsWith('https://')) return '';
-    return trimmed;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' ? trimmed : '';
+    } catch (_) {
+      return '';
+    }
   }
 
   function decideRoute(params) {

@@ -127,7 +127,16 @@
     }
 
     function forgetRequest(details) {
+      if (!details || details.requestId == null) return;
       authAttempts.delete(String(details.requestId));
+    }
+
+    function removeAuthListeners() {
+      if (!browser.webRequest || !browser.webRequest.onAuthRequired) return;
+      try { browser.webRequest.onAuthRequired.removeListener(onAuthRequired); } catch (_) {}
+      try { browser.webRequest.onCompleted?.removeListener?.(forgetRequest); } catch (_) {}
+      try { browser.webRequest.onErrorOccurred?.removeListener?.(forgetRequest); } catch (_) {}
+      authListenerInstalled = false;
     }
 
     function syncAuthListener(proxy, isStranger) {
@@ -158,30 +167,42 @@
             browser.webRequest.onErrorOccurred.addListener(forgetRequest, { urls: ['<all_urls>'] });
             authListenerInstalled = true;
           } catch (_) {
-            // Optional permission may not be granted yet.
+            removeAuthListeners();
+            activeAuth = null;
+            return false;
           }
         }
-      } else {
-        activeAuth = null;
-        authAttempts = new Map();
-        if (authListenerInstalled && browser.webRequest && browser.webRequest.onAuthRequired) {
-          try {
-            browser.webRequest.onAuthRequired.removeListener(onAuthRequired);
-            browser.webRequest.onCompleted.removeListener(forgetRequest);
-            browser.webRequest.onErrorOccurred.removeListener(forgetRequest);
-          } catch (_) {
-            // Ignore remove errors.
-          }
-          authListenerInstalled = false;
-        }
+        return true;
       }
+      activeAuth = null;
+      authAttempts = new Map();
+      if (authListenerInstalled) {
+        removeAuthListeners();
+      }
+      return true;
     }
 
     async function applyProxy(config) {
-      if (!config.isStranger && (config.proxy.username || config.proxy.password)) {
+      const needsAuth = !config.isStranger && Boolean(config.proxy.username || config.proxy.password);
+      if (needsAuth) {
         if (!config.proxy.username || config.proxy.kind !== 'http' || !browser.webRequest?.onAuthRequired) {
           throw new Error('auth_required');
         }
+        if (typeof browser.permissions?.contains === 'function') {
+          let granted = false;
+          try {
+            granted = Boolean(await browser.permissions.contains({
+              permissions: ['webRequest', 'webRequestBlocking'],
+              origins: ['<all_urls>'],
+            }));
+          } catch (_) {
+            granted = false;
+          }
+          if (!granted) throw new Error('auth_required');
+        }
+      }
+      if (!syncAuthListener(config.proxy, config.isStranger) && needsAuth) {
+        throw new Error('auth_required');
       }
       activeConfig = {
         proxy: config.proxy,
@@ -192,10 +213,15 @@
         bypass: Array.isArray(config.bypass) ? config.bypass : [],
         testUrl: config.testUrl || PwbConstants.DEFAULT_TEST_URL,
       };
-      syncAuthListener(config.proxy, config.isStranger);
       if (!proxyListenerInstalled) {
-        browser.proxy.onRequest.addListener(onProxyRequest, { urls: ['<all_urls>'] });
-        proxyListenerInstalled = true;
+        try {
+          browser.proxy.onRequest.addListener(onProxyRequest, { urls: ['<all_urls>'] });
+          proxyListenerInstalled = true;
+        } catch (err) {
+          activeConfig = null;
+          syncAuthListener(null, false);
+          throw err;
+        }
       }
       ensureHealthAlarm(true);
     }

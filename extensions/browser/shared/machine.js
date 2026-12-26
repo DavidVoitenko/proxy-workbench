@@ -357,7 +357,12 @@
       if (state.route) state.route = { ...state.route, protectWebRTC: enable };
       if (state.status !== 'connected' && state.status !== 'searching') return;
       const myGen = generation;
-      const webrtcProtected = await deps.setWebRtcProtected(enable);
+      let webrtcProtected = false;
+      try {
+        webrtcProtected = Boolean(await deps.setWebRtcProtected(enable));
+      } catch (_) {
+        webrtcProtected = false;
+      }
       if (myGen === generation) emit({ webrtcProtected });
     }
 

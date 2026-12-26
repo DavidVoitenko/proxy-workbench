@@ -1159,3 +1159,327 @@ test('machine leaves route null when consent is required', async () => {
   assert.equal(st.errorCode, 'consent_required');
   assert.equal(st.route, null);
 });
+
+test('runtime prevents connect after disconnect during isActiveTab and keeps saved settings on invalid_scope', async () => {
+  const gate = Promise.withResolvers();
+  const activeTabStarted = Promise.withResolvers();
+  const saved = { [C.STORAGE_KEYS.SETTINGS]: { ...ownSettings, customSites: ['kept.example'] } };
+  let applied = 0;
+  const adapter = {
+    isActiveTab: () => {
+      activeTabStarted.resolve();
+      return gate.promise;
+    },
+    applyProxy: async () => { applied += 1; },
+    clearProxy: async () => {},
+    isControllingProxy: async () => false,
+    setWebRtcProtected: async () => false,
+    setBadge: () => {},
+    storageGet: async (k) => saved[k] ?? null,
+    storageSet: async (k, v) => { saved[k] = structuredClone(v); },
+  };
+  const ctx = extensionContext(['shared/runtime.js'], {
+    fetch: async () => ({ status: 204 }),
+  });
+  const runtime = ctx.PwbRuntime.start(adapter);
+  const bad = await runtime.handleMessage({
+    action: 'connect',
+    settings: { ...ownSettings, customSites: ['unsaved.example'] },
+    scope: { site: 'localhost' },
+  });
+  assert.equal(bad.error, 'invalid_scope');
+  assert.deepEqual(saved[C.STORAGE_KEYS.SETTINGS].customSites, ['kept.example']);
+
+  const firstConnect = runtime.handleMessage({ action: 'connect', settings: ownSettings, scope: { tabId: 8 } });
+  await activeTabStarted.promise;
+  const secondConnect = runtime.handleMessage({ action: 'connect', settings: ownSettings, scope: { tabId: 8 } });
+  await runtime.handleMessage({ action: 'disconnect' });
+  gate.resolve(true);
+  await Promise.all([firstConnect, secondConnect]);
+  assert.equal(applied, 0);
+  assert.equal(runtime.machine.getState().status, 'off');
+});
+
+test('runtime serializes WebRTC policy updates, preserves settings on storage failure and handles thrown policy errors', async () => {
+  const enableGate = Promise.withResolvers();
+  const enableStarted = Promise.withResolvers();
+  let policy = false;
+  let failSave = false;
+  let throwPolicy = false;
+  const saved = {};
+  const adapter = {
+    applyProxy: async () => {},
+    clearProxy: async () => {},
+    isControllingProxy: async () => false,
+    setWebRtcProtected: async (enable) => {
+      if (throwPolicy) throw new Error('blocked');
+      if (enable) {
+        enableStarted.resolve();
+        await enableGate.promise;
+        policy = true;
+        return true;
+      }
+      policy = false;
+      return false;
+    },
+    setBadge: () => {},
+    storageGet: async (k) => saved[k] ?? null,
+    storageSet: async (k, v) => {
+      if (failSave && k === C.STORAGE_KEYS.SETTINGS) throw new Error('quota');
+      saved[k] = structuredClone(v);
+    },
+  };
+  const ctx = extensionContext(['shared/runtime.js'], {
+    fetch: async () => ({ status: 204 }),
+  });
+  const runtime = ctx.PwbRuntime.start(adapter);
+  const startConnect = runtime.handleMessage({ action: 'connect', settings: ownSettings });
+  await enableStarted.promise;
+  const stopPromise = runtime.handleMessage({ action: 'disconnect' });
+  enableGate.resolve();
+  await Promise.all([startConnect, stopPromise]);
+  assert.equal(policy, false);
+  assert.equal(runtime.machine.getState().status, 'off');
+
+  failSave = true;
+  await assert.rejects(runtime.handleMessage({ action: 'changeWebRTC', enable: false }), /quota/);
+  assert.equal((await runtime.handleMessage({ action: 'getState' })).settings.protectWebRTC, true);
+
+  failSave = false;
+  await runtime.handleMessage({ action: 'connect', settings: ownSettings });
+  throwPolicy = true;
+  const res = await runtime.handleMessage({ action: 'changeWebRTC', enable: true });
+  assert.equal(res.state.webrtcProtected, false);
+});
+
+test('Chrome auth does not write stale attempts after clearProxy, awaits session.remove, clears activeAuth on applyProxy failure and strips IPv6 brackets', async () => {
+  const sessionGate = Promise.withResolvers();
+  const sessionStarted = Promise.withResolvers();
+  const removeGate = Promise.withResolvers();
+  const session = {};
+  let writesAfterClear = 0;
+  let cleared = false;
+  let controlling = true;
+  let permissionThrows = false;
+  const onAuthRequired = event();
+  const chrome = {
+    runtime: { onMessage: event() }, action: {}, webRequest: { onAuthRequired },
+    permissions: { contains: async () => {
+      if (permissionThrows) throw new Error('denied');
+      return true;
+    } },
+    proxy: { settings: {
+      get: (_, reply) => reply({ levelOfControl: controlling ? 'controlled_by_this_extension' : 'controllable_by_this_extension' }),
+      set: (_, reply) => reply(),
+      clear: (_, reply) => reply(),
+    } },
+    storage: {
+      local: { get: (_, reply) => reply({}), set: (_, reply) => reply() },
+      session: {
+        get: async (key) => {
+          sessionStarted.resolve();
+          await sessionGate.promise;
+          return { [key]: session[key] };
+        },
+        set: async (patch) => {
+          if (cleared) writesAfterClear += 1;
+          Object.assign(session, patch);
+        },
+        remove: async (key) => {
+          await removeGate.promise;
+          delete session[key];
+        },
+      },
+    },
+  };
+  const ctx = extensionContext(['chrome/adapter.js'], { chrome });
+  const adapter = ctx.PwbChromeAdapter.createAdapter();
+  const plainProxy = { kind: 'http', host: 'proxy.example', port: 8080, username: 'u', password: 'p' };
+  const v6Proxy = { kind: 'http', host: '[2001:db8::1]', port: 8080, username: 'u', password: 'p' };
+  await adapter.applyProxy({ proxy: plainProxy, isStranger: false, mode: 'all', sites: [], bypass: [] });
+
+  const pendingAuth = new Promise((reply) => onAuthRequired.handler({
+    isProxy: true, requestId: 'stale-1', challenger: { host: 'proxy.example', port: 8080 },
+  }, reply));
+  await sessionStarted.promise;
+  cleared = true;
+  let clearDone = false;
+  const clearPromise = adapter.clearProxy().then(() => { clearDone = true; });
+  await Promise.resolve();
+  assert.equal(clearDone, false);
+  removeGate.resolve();
+  await clearPromise;
+  sessionGate.resolve();
+  const authRes = await pendingAuth;
+  assert.equal(authRes.authCredentials, undefined);
+  assert.equal(writesAfterClear, 0);
+  assert.equal(session.pwb_proxy_attempts, undefined);
+
+  // Direct applyProxy failure must clear activeAuth so no credentials are sent.
+  controlling = false;
+  await assert.rejects(adapter.applyProxy({ proxy: plainProxy, isStranger: false, mode: 'all', sites: [], bypass: [] }), /proxy_stopped/);
+  controlling = true;
+  const afterFail = await new Promise((reply) => onAuthRequired.handler({
+    isProxy: true, requestId: 'after-fail', challenger: { host: 'proxy.example', port: 8080 },
+  }, reply));
+  assert.equal(afterFail.authCredentials, undefined);
+
+  // Bracketed IPv6 proxy.host must match challenger.host on restoreAuth.
+  adapter.restoreAuth(v6Proxy, false);
+  const v6Ans = await new Promise((reply) => onAuthRequired.handler({
+    isProxy: true, requestId: 'v6-match', challenger: { host: '2001:db8::1', port: 8080 },
+  }, reply));
+  assert.equal(v6Ans.authCredentials.username, 'u');
+
+  // Rejected permissions.contains must surface as auth_required.
+  permissionThrows = true;
+  await assert.rejects(adapter.applyProxy({ proxy: plainProxy, isStranger: false, mode: 'all', sites: [], bypass: [] }), /auth_required/);
+});
+
+test('Firefox rejects auth_required when blocking listener cannot be installed and cleans up partial listeners', async () => {
+  const makeBrowser = (onAuthAdd, onCompletedAdd) => {
+    const onRequest = event();
+    const onAuthRequired = {
+      handler: null,
+      addListener(h) { onAuthAdd(this, h); },
+      removeListener(h) { if (this.handler === h) this.handler = null; },
+    };
+    const onCompleted = {
+      handler: null,
+      addListener(h) { onCompletedAdd(this, h); },
+      removeListener(h) { if (this.handler === h) this.handler = null; },
+    };
+    const onErrorOccurred = event();
+    return {
+      onRequest, onAuthRequired, onCompleted,
+      browser: {
+        runtime: { onMessage: event() }, proxy: { onRequest }, browserAction: {},
+        tabs: { onRemoved: event() },
+        webRequest: { onAuthRequired, onCompleted, onErrorOccurred },
+        storage: { local: { get: async () => ({}), set: async () => {} } },
+      },
+    };
+  };
+
+  const f1 = makeBrowser(() => { throw new Error('missing webRequestBlocking'); }, (e, h) => { e.handler = h; });
+  const a1 = extensionContext(['firefox/adapter.js'], { browser: f1.browser }).PwbFirefoxAdapter.createAdapter();
+  await assert.rejects(
+    a1.applyProxy({ proxy: { kind: 'http', host: 'proxy.example', port: 8080, username: 'u', password: 'p' }, isStranger: false, mode: 'all' }),
+    /auth_required/
+  );
+  assert.equal(f1.onRequest.handler, undefined);
+
+  const f2 = makeBrowser((e, h) => { e.handler = h; }, () => { throw new Error('boom'); });
+  const a2 = extensionContext(['firefox/adapter.js'], { browser: f2.browser }).PwbFirefoxAdapter.createAdapter();
+  await assert.rejects(
+    a2.applyProxy({ proxy: { kind: 'http', host: 'proxy.example', port: 8080, username: 'u', password: 'p' }, isStranger: false, mode: 'all' }),
+    /auth_required/
+  );
+  assert.equal(f2.onAuthRequired.handler, null);
+  assert.equal(f2.onRequest.handler, undefined);
+
+  const f3 = makeBrowser((e, h) => { e.handler = h; }, (e, h) => { e.handler = h; });
+  const a3 = extensionContext(['firefox/adapter.js'], { browser: f3.browser }).PwbFirefoxAdapter.createAdapter();
+  await a3.applyProxy({ proxy: { kind: 'http', host: 'proxy.example', port: 8080, username: 'u', password: 'p' }, isStranger: false, mode: 'all' });
+  assert.doesNotThrow(() => f3.onCompleted.handler(null));
+});
+
+test('visibility handles already-aborted signal without hanging and avoids unhandled rejection on cancel', async () => {
+  const offerGate = Promise.withResolvers();
+  let closed = 0;
+  let unhandled = 0;
+  const onUnhandled = () => { unhandled += 1; };
+  process.once('unhandledRejection', onUnhandled);
+  try {
+    class SlowPeer {
+      createDataChannel() {}
+      createOffer() { return offerGate.promise; }
+      async setLocalDescription() {}
+      close() { closed += 1; }
+    }
+    const api = extensionContext(['shared/visibility.js'], {
+      RTCPeerConnection: SlowPeer,
+      fetch: async (_url, opts) => {
+        if (opts.signal.aborted) throw new Error('aborted');
+        return new Response('1.2.3.4');
+      },
+    }).PwbVisibility;
+
+    const alreadyAborted = new AbortController();
+    alreadyAborted.abort();
+    const res = await Promise.race([
+      api.check(alreadyAborted),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('hung')), 150)),
+    ]);
+    assert.deepEqual([...res.ice], []);
+
+    const live = new AbortController();
+    const checkPromise = api.check(live);
+    live.abort();
+    await checkPromise;
+    offerGate.reject(new Error('closed'));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(unhandled, 0);
+    assert.equal(closed, 1);
+  } finally {
+    process.removeListener('unhandledRejection', onUnhandled);
+  }
+});
+
+test('popup discards stale rule preview when cancelled during an in-flight file read', async () => {
+  const html = fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.html'), 'utf8');
+  const nodes = new Map();
+  const ready = Promise.withResolvers();
+  const readGate = Promise.withResolvers();
+  function element(id) {
+    return {
+      id, hidden: true, value: '', dataset: {}, style: {}, handlers: {}, options: [],
+      appendChild(item) { this.options.push(item); },
+      addEventListener(name, fn) { this.handlers[name] = fn; },
+      setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; },
+      click() { return this.handlers.click?.(); },
+    };
+  }
+  for (const [, id] of html.matchAll(/ id="([^"]+)"/g)) nodes.set(id, element(id));
+  const node = (id) => nodes.get(id);
+  const document = {
+    documentElement: element(), getElementById: node, createElement: () => element(),
+    querySelectorAll: () => [], addEventListener() {},
+  };
+  const browser = {
+    tabs: { query: async () => [] },
+    permissions: { request: async () => true },
+    runtime: {
+      getURL: (url) => url,
+      sendMessage: async () => ({ state: { status: 'off' }, settings: C.cloneDefaultSettings() }),
+    },
+  };
+  const ctx = extensionContext(['shared/visibility.js'], {
+    document, browser, navigator: { languages: ['en'], language: 'en' },
+    fetch: async () => ({ ok: false }),
+    addEventListener: (name) => { if (name === 'pagehide') ready.resolve(); },
+    setTimeout: (fn) => { fn(); },
+  });
+  ctx.PwbRules = {
+    read: () => readGate.promise,
+    preview: (parsed) => parsed,
+  };
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.js'), 'utf8'), ctx);
+  await ready.promise;
+
+  node('rules-file').files = [new Blob(['||stale.example^'])];
+  const pendingRead = node('rules-file').handlers.change();
+  node('cancel-rules').click();
+  readGate.resolve({ sites: ['stale.example'], bypass: [], skipped: [] });
+  await pendingRead;
+  assert.equal(node('import-preview').hidden, true);
+  assert.equal(node('rule-changes').textContent, '');
+});
+
+test('PAC builder ignores malformed https testUrl instead of throwing', () => {
+  const proxy = { kind: 'http', host: 'proxy.example', port: 8080 };
+  const script = P.buildPacScript({ mode: 'sites', sites: ['example.org'], proxy, testUrl: 'https://' });
+  assert.equal(evalPac(script, 'https://example.org/', 'example.org'), 'PROXY proxy.example:8080');
+  assert.equal(evalPac(script, 'https://other.example/', 'other.example'), 'DIRECT');
+});

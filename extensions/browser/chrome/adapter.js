@@ -6,6 +6,7 @@
 
   function createAdapter() {
     let activeAuth = null;
+    let authGen = 0;
     let ready = Promise.resolve();
     const attempts = new Set();
     let pending = Promise.resolve();
@@ -62,20 +63,24 @@
 
     async function answerChallenge(details) {
       await ready;
+      const myGen = authGen;
       const proxy = activeAuth;
-      if (!proxy || PwbPac.stripBrackets(details.challenger.host) !== proxy.host.toLowerCase() ||
-          Number(details.challenger.port) !== proxy.port || !await isControllingProxy()) return {};
+      if (!proxy || PwbPac.stripBrackets(details.challenger.host) !== PwbPac.stripBrackets(proxy.host) ||
+          Number(details.challenger.port) !== Number(proxy.port) || !await isControllingProxy()) return {};
+      if (authGen !== myGen || proxy !== activeAuth) return { cancel: true };
       const id = String(details.requestId);
       // A repeated 407 can wake a different instance of the worker.
       const session = chrome.storage.session;
       if (session) {
         try {
           const saved = (await session.get(attemptKey))[attemptKey];
+          if (authGen !== myGen || proxy !== activeAuth) return { cancel: true };
           if (Array.isArray(saved)) saved.slice(-256).forEach((value) => attempts.add(value));
         } catch (_) {
           // Restricted environments may deny session storage.
         }
       }
+      if (authGen !== myGen || proxy !== activeAuth) return { cancel: true };
       if (attempts.has(id)) return { cancel: true };
       attempts.add(id);
       while (attempts.size > 256) attempts.delete(attempts.values().next().value);
@@ -86,7 +91,7 @@
           // Ignore session storage write failures.
         }
       }
-      if (proxy !== activeAuth) return { cancel: true };
+      if (authGen !== myGen || proxy !== activeAuth) return { cancel: true };
       return { authCredentials: { username: proxy.username, password: proxy.password || '' } };
     }
 
@@ -122,48 +127,64 @@
     installListener();
 
     function restoreAuth(proxy, isStranger) {
+      authGen += 1;
       activeAuth = !isStranger && proxy?.kind === 'http' && proxy.username ? proxy : null;
     }
 
     async function checkAuth(proxy) {
       if (!proxy.username && !proxy.password) return;
-      if (!proxy.username || proxy.kind !== 'http' || !installListener() ||
-          !await chrome.permissions.contains({
+      let granted = false;
+      try {
+        granted = Boolean(
+          proxy.username && proxy.kind === 'http' && installListener() &&
+          await chrome.permissions.contains({
             permissions: ['webRequest', 'webRequestAuthProvider'], origins: ['<all_urls>'],
-          })) throw new Error('auth_required');
+          })
+        );
+      } catch (_) {
+        granted = false;
+      }
+      if (!granted) throw new Error('auth_required');
     }
 
     async function applyProxy(config) {
       const script = PwbPac.buildPacScript(config);
       if (!config.isStranger) await checkAuth(config.proxy);
       restoreAuth(config.proxy, config.isStranger);
-      await new Promise((resolve, reject) => {
-        chrome.proxy.settings.set(
-          {
-            value: {
-              mode: 'pac_script',
-              pacScript: { data: script, mandatory: true },
+      try {
+        await new Promise((resolve, reject) => {
+          chrome.proxy.settings.set(
+            {
+              value: {
+                mode: 'pac_script',
+                pacScript: { data: script, mandatory: true },
+              },
+              scope: 'regular',
             },
-            scope: 'regular',
-          },
-          () => {
-            if (chrome.runtime.lastError) {
-              reject(new Error(chrome.runtime.lastError.message));
-            } else {
-              resolve();
+            () => {
+              if (chrome.runtime.lastError) {
+                reject(new Error(chrome.runtime.lastError.message));
+              } else {
+                resolve();
+              }
             }
-          }
-        );
-      });
-      if (!await isControllingProxy()) throw new Error('proxy_stopped');
+          );
+        });
+        if (!await isControllingProxy()) throw new Error('proxy_stopped');
+      } catch (err) {
+        activeAuth = null;
+        authGen += 1;
+        throw err;
+      }
       ensureHealthAlarm(true);
     }
 
     async function clearProxy() {
       activeAuth = null;
+      authGen += 1;
       attempts.clear();
       try {
-        chrome.storage.session?.remove?.(attemptKey)?.catch?.(() => {});
+        await chrome.storage.session?.remove?.(attemptKey);
       } catch (_) {
         // Ignore session storage errors.
       }
